@@ -10,7 +10,7 @@ import { fromChart } from '../../src/core/editor/fromChart';
 import { pieceProblem } from '../../src/core/editor/model';
 import type { Chart } from '../../src/core/chart/schema';
 import {
-  PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, type PhotoMap, audiverisArgs, audiverisHint, pickAudiveris, staleScores, audiverisCandidates, exportOf, importScore, photoMenu, reportLines, sheetKind, sheetsIn, titleOf, type MenuIo,
+  PHOTO_IN, PHOTO_MAP, PHOTO_OUT, readSheet, homrScore, pickHomr, readerFor, staleSheetFiles, type PhotoMap, audiverisArgs, audiverisHint, pickAudiveris, staleScores, audiverisCandidates, exportOf, importScore, photoMenu, reportLines, sheetKind, sheetsIn, titleOf, type MenuIo,
 } from './photo';
 
 const FIXTURE = 'tests/fixtures/musicxml/hands-together.musicxml';
@@ -160,7 +160,7 @@ describe('the photo import menu (ft_Y_04.AC8)', () => {
     await photoMenu(t.io);
     expect(t.said).toContain('  (none yet: put scans, photos, PDFs or MusicXML files there)');
     expect(t.said).toContain('Sheets in D:\\sheets:');
-    expect(t.said).toContain('Audiveris could not read it: Audiveris did not start');
+    expect(t.said).toContain('The sheet could not be read: Audiveris did not start');
     expect(t.said).toContain('Not taken: the score has no notes to play');
     expect(t.written.size).toBe(0);
   });
@@ -185,5 +185,31 @@ describe('reading one sheet for the piece maker (ft_Y_04.AC16)', () => {
     const flat = { ...io, recognise: () => Promise.resolve({ ok: true as const, score: 's.mxl', cleaned: { file: 'x.png', result: { image, note: '', straightened: false, staves: [] } } }) };
     await readSheet(flat, join('in', 'a.jpg'), 'A', 'out');
     expect([...written.keys()].some((k) => k.endsWith(PHOTO_MAP))).toBe(false);
+  });
+});
+
+describe('homr reads single photos when it is set (ft_Y_04.AC34)', () => {
+  it('is used only when HOMR names a program that exists, and a set HOMR that does not exist is said', () => {
+    const has = (p: string) => p === 'D:\\homr\\Scripts\\homr.exe';
+    expect(pickHomr({}, has)).toBeUndefined();
+    expect(pickHomr({ HOMR: 'D:\\homr\\Scripts\\homr.exe' }, has)).toEqual({ ok: true, exe: 'D:\\homr\\Scripts\\homr.exe' });
+    expect(pickHomr({ HOMR: 'D:\\nope.exe' }, has)).toEqual({ ok: false, reason: expect.stringContaining('does not exist') });
+  });
+
+  it('a picture goes to homr where HOMR is set, a PDF and an unset HOMR to Audiveris', () => {
+    const has = (p: string) => p === 'h.exe';
+    expect(readerFor('in/a.jpg', { HOMR: 'h.exe' }, has)).toEqual({ ok: true, reader: 'homr', exe: 'h.exe' });
+    expect(readerFor('in/a.PDF', { HOMR: 'h.exe' }, has)).toEqual({ ok: true, reader: 'audiveris' });
+    expect(readerFor('in/a.jpg', {}, has)).toEqual({ ok: true, reader: 'audiveris' });
+    expect(readerFor('in/a.jpg', { HOMR: 'x.exe' }, has)).toEqual({ ok: false, reason: expect.stringContaining('does not exist') });
+  });
+
+  it('an earlier read leaves no score, bar map or cleaned picture behind a new one', () => {
+    expect(staleSheetFiles(['o/a.mxl', 'o/a.musicxml', 'o/photo.json', 'o/a-jpg-cleaned.png', 'o/a.jpg', 'o/homr.log'])).toEqual(['o/a.mxl', 'o/a.musicxml', 'o/photo.json', 'o/a-jpg-cleaned.png']);
+  });
+
+  it("finds the MusicXML homr wrote beside the picture, and no other", () => {
+    expect(homrScore('out/s/Sheet 1.jpg', ['out/s/Sheet 1.jpg', 'out/s/homr.log', 'out/s/Sheet 1.musicxml'])).toBe('out/s/Sheet 1.musicxml');
+    expect(homrScore('out/s/a.png', ['out/s/b.musicxml', 'out/t/a.musicxml'])).toBeUndefined();
   });
 });

@@ -5,10 +5,10 @@
  * (`tools/vite-photo.ts`). Only wiring: the decisions are in `photo.ts` and `clean.ts`, tested there.
  */
 import { spawn } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, extname, join, resolve } from 'node:path';
 import { cleanImageFile, type Cleaned } from './clean.ts';
-import { audiverisArgs, audiverisBookArgs, audiverisCandidates, audiverisHint, exportOf, exportsOf, pickAudiveris, staleScores, type Recognised } from './photo.ts';
+import { audiverisArgs, audiverisBookArgs, audiverisCandidates, audiverisHint, exportOf, exportsOf, homrScore, pickAudiveris, readerFor, staleScores, staleSheetFiles, type Recognised } from './photo.ts';
 
 /** Where the lines about the run go: the terminal, or the server's log. */
 type Say = (line: string) => void;
@@ -46,10 +46,47 @@ export function audiverisFound(): { ok: true; exe: string } | { ok: false; reaso
   return pickAudiveris(audiverisCandidates(process.platform, process.env), existsSync, process.env);
 }
 
-/** Cleans a photo and runs Audiveris on it, the results in `outDir`; `progress` is called while Audiveris works. */
-export function recognise(original: string, outDir: string, say: Say = console.log, progress: () => void = () => process.stdout.write('.')): Promise<Recognised> {
+/**
+ * Runs homr on a copy of the photo in `outDir` (it writes its MusicXML beside the picture it reads), its output in
+ * `homr.log`. The photo as taken: homr straightens it itself, and it was measured so.
+ */
+function readWithHomr(exe: string, original: string, outDir: string, say: Say, progress: () => void): Promise<string | undefined> {
+  const image = join(outDir, basename(original));
+  if (resolve(image) !== resolve(original)) copyFileSync(original, image);
+  return new Promise((done) => {
+    const out = createWriteStream(join(outDir, 'homr.log'));
+    out.on('error', () => undefined);
+    const child = spawn(exe, [image], { stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout.on('data', (d: Buffer) => { out.write(d); progress(); });
+    child.stderr.on('data', (d: Buffer) => { out.write(d); });
+    child.on('error', (e) => { out.end(); say(`homr did not start (${e.message}).`); done(undefined); });
+    child.on('close', (code) => {
+      out.end();
+      const score = homrScore(image, filesUnder(outDir));
+      if (!score) say(`homr wrote no MusicXML (it ended with code ${code}); its log: ${join(outDir, 'homr.log')}.`);
+      done(score);
+    });
+  });
+}
+
+/**
+ * Reads one sheet, the results in `outDir`: with homr where `HOMR` names it (ft_Y_04.AC34), else, or when homr reads
+ * nothing, the photo cleaned and read by Audiveris; `progress` is called while the reader works.
+ */
+export async function recognise(original: string, outDir: string, say: Say = console.log, progress: () => void = () => process.stdout.write('.')): Promise<Recognised> {
   mkdirSync(outDir, { recursive: true });
-  for (const old of staleScores(filesUnder(outDir))) rmSync(old);
+  for (const old of staleSheetFiles(filesUnder(outDir))) rmSync(old);
+  const reader = readerFor(original, process.env, existsSync);
+  if (!reader.ok) return reader;
+  if (reader.reader === 'homr') {
+    const score = await readWithHomr(reader.exe, original, outDir, say, progress);
+    if (score) return { ok: true, score };
+    say('Audiveris reads it instead.');
+  }
+  return readWithAudiveris(original, outDir, say, progress);
+}
+
+function readWithAudiveris(original: string, outDir: string, say: Say, progress: () => void): Promise<Recognised> {
   const clean = cleaned(original, outDir, say);
   const image = clean.file;
   const picked = audiverisFound();
