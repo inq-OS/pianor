@@ -230,3 +230,11 @@ Check: untestable: a rule for how reports are written
 Where a skill in `.claude/skills/` was wrong, missing a step, or cost needless work in a job that used it heavily, the thread or agent ends that job with a short proposed change (the skill, what failed, the new wording) sent to the coordinator, which gathers the proposals into one skill pull request. An agent does not edit a skill it was only using.
 
 Check: untestable: a rule of the work
+
+## d364
+
+**A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists.** Features: none.
+
+The `researcher` agent (`.claude/agents/researcher.md`, by the `search-before-building` skill) searches the repo, open code, open data and research for the job, and returns a reuse table: what each candidate is, its licence, what we would take, the expected gain, and adopt, try or skip. The budget is spent only on what the table leaves; anything adopted is benchmarked first.
+
+Check: untestable: a rule of the work

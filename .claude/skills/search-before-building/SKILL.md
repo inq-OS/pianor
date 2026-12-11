@@ -1,12 +1,13 @@
 ---
 name: search-before-building
-description: Use in pianor before costly build or data work (a new generator, evaluator, importer, corpus, dataset, model, library or large tool), to search for open code, data and research that already does it and reuse it instead of reinventing it.
+description: Use in pianor whenever new territory is investigated or before costly build or data work (a new generator, evaluator, importer, corpus, dataset, typing or encoding job, model, library or large tool), to search for open code, data and research that already does it and reuse it instead of reinventing it.
 ---
 
 # Search before building
 
 Rules: [d068](../../../docs/decisions/stack.md#d068) (FOSS licences), [core_08](../../../docs/features/core_08-difficulty-estimator.md) rule 20 (take what is given away before typing), `docs/dependencies.md`.
 
+0. **A big job gets the researcher first (d364):** a new area, or work likely to cost more than about a million tokens or a day (typing or encoding music, a new subsystem, training), starts the `researcher` agent with the job and its measure, and waits for its table before any of that budget is spent. A small job does steps 1 to 6 itself.
 1. **Name the job** in one line and what "good enough" is measured by (a command and a number: pairs served, pieces read right, pairwise order, seconds).
 2. **Search, in this order:** what the repo already holds (`git grep`, `docs/architect/`, the feature's research section); open code (GitHub, npm, PyPI); open data (PDMX, Mutopia, IMSLP typeset files, Zenodo); research (arXiv, ISMIR, AAAI/IJCAI). Run the searches in one go.
 3. **For each candidate** write one row: what it is, licence, what we would take (code, data, idea), and the expected gain on the measure of step 1. Licences by d068; data with no licence, a non-commercial one or still in copyright is measured on in `private/` only.
