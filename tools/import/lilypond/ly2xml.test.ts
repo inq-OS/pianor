@@ -26,4 +26,18 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml.match(/<fifths>(\d+)</g)).toEqual(['<fifths>0<', '<fifths>2<']);
     expect(xml).toContain('<sign>F</sign>');
   });
+
+  it('reads an ottava with a plain number as a mark, not as a note of the last pitch', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace("g1~ | g2", "\\ottava 1 g1~ | \\ottava 0 g2"));
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    expect(readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note[ >]/g)).toHaveLength(15);
+  });
+
+  it('an empty chord <> carrying a dynamic takes no time', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace('MS = \\relative c { c1 |', 'MS = \\relative c { <>\\p c1 |'));
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    expect(readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<measure /g)).toHaveLength(4);
+  });
 });
