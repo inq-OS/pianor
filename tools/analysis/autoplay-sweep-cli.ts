@@ -3,7 +3,7 @@
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6 | --levels 14]
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...>
 // --check plays every chart the game makes of each piece (the whole, each hand alone, every learning step in every hands
-// mode) after importing it as the game would; run it on any new musical element or imported piece (the check-musical-element skill).
+// mode) after importing it as the game would, and holds the Tempo judge's timing verdicts against exact presses (timing truth); run it on any new musical element or imported piece (the check-musical-element skill).
 // --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
 // laps on a tempo ramp (from 60%, +10% a clean lap); --levels N lets
 // simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
@@ -17,6 +17,7 @@ import { parseLadder } from '../../src/core/concepts';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { playedCharts } from '../../src/core/autoplay/views';
+import { timingTruth } from '../../src/core/autoplay/timingTruth';
 import { readCheckInputs } from './autoplayInputs';
 
 const args = process.argv.slice(2);
@@ -48,6 +49,8 @@ if (check) {
   const charts = views.flatMap((v) => v.charts);
   const report = sweep(charts, { runs, seed, order: false });
   report.findings.unshift(...views.flatMap((v) => v.refused));
+  // timing truth: an exact player at set offsets and holds, the Tempo judge's verdicts held against what was played
+  report.findings.push(...inputs.pieces.flatMap((p) => timingTruth(p.id, p.chart)));
   process.stdout.write(renderCheck(report, inputs, charts.length, (Date.now() - started) / 1000));
   process.exitCode = report.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--trainers')) {
@@ -115,7 +118,7 @@ function renderCheck(r: SweepReport, inputs: ReturnType<typeof readCheckInputs>,
     '',
     `${inputs.pieces.length} pieces as ${chartCount} charts the game plays (the whole, each hand alone, every learning step), ${r.runs} runs: 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s.`,
     '',
-    r.findings.length === 0 ? 'No findings: every chart played to its end in Wait and Tempo mode, no stray key, and the clean grade played every step right.' : `## ${r.findings.length} findings`,
+    r.findings.length === 0 ? 'No findings: every chart played to its end in Wait and Tempo mode, no stray key, the clean grade played every step right, and the Tempo judge judged every exact press and hold as played.' : `## ${r.findings.length} findings`,
     '',
     ...r.findings.slice(0, 300).map((f) => `- ${f.kind} in ${f.piece} (${f.mode})${f.bar === null ? '' : `, bar ${f.bar}, step ${f.step}`}, grades ${f.grades.join(' ')}: ${f.detail}`),
     '',

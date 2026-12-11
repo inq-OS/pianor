@@ -3,8 +3,8 @@ id: "ft_1_57"
 title: "Auto-play for power users"
 scope: "A power user lets the game press the keys for them wherever it waits for keys, as a player of ability grade 1 (a first week's beginner) to 5 (clean and steady), so gameplay, results, XP and levels can be tried without playing; the same player model serves the demo and the simulated students"
 effort: "medium"
-status: "slices 1 to 3 built: the player model (five grades with ranges, the dice, tuning, comfortable speed, slips, misreadings, early releases) and its validation over every bundled piece, the headless runner, the auto-player on the merged keyboard, the hand and grade picker on the practice screen for a power user, Tempo mode, looped sections, the panel with the dice and tuning, and the sweep over the pieces and their A to B sections in Wait and Tempo mode; the auto-player on every screen that waits for keys and the auto mark on results; Esc stops it; the sweep checks XP; the sweep plays the note, chord, scales and chords, and ear trainers; the sweep loops sections on a tempo ramp and follows simulated students' concept levels and rank; the check over every chart the game makes of a piece (whole, each hand, every learning step), in CI; not built: the simulated students of the difficulty programme and the testing-tool proposals 1 to 8"
-completeness: 85
+status: "slices 1 to 3 built: the player model (five grades with ranges, the dice, tuning, comfortable speed, slips, misreadings, early releases) and its validation over every bundled piece, the headless runner, the auto-player on the merged keyboard, the hand and grade picker on the practice screen for a power user, Tempo mode, looped sections, the panel with the dice and tuning, and the sweep over the pieces and their A to B sections in Wait and Tempo mode; the auto-player on every screen that waits for keys and the auto mark on results; Esc stops it; the sweep checks XP; the sweep plays the note, chord, scales and chords, and ear trainers; the sweep loops sections on a tempo ramp and follows simulated students' concept levels and rank; the check over every chart the game makes of a piece (whole, each hand, every learning step) and timing truth, in CI; not built: the simulated students of the difficulty programme and testing-tool items 2 to 8"
+completeness: 87
 depends_on: ["ft_Y_20", "ft_Y_09"]
 ---
 # ft_1_57: Auto-play for power users
@@ -69,9 +69,9 @@ The first target is plain piece practice (the maintainer's call); other screens 
 
 ## As a testing tool (proposed)
 
-The check sees stalls, keys the judge lets through and the clean player's faults; it does not yet see a judge that is too kind or a timing verdict that is wrong. Proposed, in order (AX-3 provisional: our order; the maintainer may reorder):
+The check sees stalls, keys the judge lets through and the clean player's faults; it does not yet see a judge that is too kind or a timing verdict that is wrong. In order (our technical choice):
 
-1. IDEA: **Timing truth.** A player that plays every step a set number of ms early or late, or holds a set share of the note; the Tempo judge's verdicts (on time, early, late, short) must match what was played. Today nothing checks the timing verdicts.
+1. Built: **Timing truth** (`timingTruth`, part of `--check`): a player with no model in the way presses every note 0, 30, 100 or 170 ms early or late and holds it in full or 40% of it; the Tempo judge's error, verdict, score, missed notes and holds must match what was played, the windows worked out apart from the judge. AX-3 provisional: the set of offsets (`EXACT_PLAYS`). Its first run over 366 pieces found a judge fault in 7 of them: a long note whose key another voice or hand strikes again before it ends was graded short, though nobody can hold through the restrike; its value now ends there (core_01 rule 9).
 2. IDEA: **Reasons match.** The player knows what each wrong key was meant to be (neighbour key, wrong octave, wrong letter); the judge's reason must say the same. A wrong key the judge calls right is a finding.
 3. IDEA: **Smallest repro.** A finding is cut down to the shortest section and one seed, and printed as a ready unit test, so the fix starts from a failing test with no agent work.
 4. IDEA: **The likely ways of d349 as grades' styles.** The hand-made players of `tests/helpers/humanPlay.ts` (hands apart, legato, keys sent twice, optional notes skipped) become options of the model, so the check plays them over every corpus piece, not only the bundled ones.

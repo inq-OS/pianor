@@ -57,6 +57,21 @@ describe('TempoMode: how long a note is held (core_01 slice f)', () => {
     expect(mode.getState().timings![0]!.score).toBeLessThan(100);
   });
 
+  it('core_01.AC6: a note whose key the music strikes again before it ends is held in full when held until then', () => {
+    // the left hand's half note C4; the right hand plays C4 on beat 2 while it should still sound: nobody can hold through
+    const restruck = chartWith([{ tick: 0, dur: 960, midi: 60, track: 'lh' }, { tick: 480, dur: 480, midi: 60 }, { tick: 960, dur: 480, midi: 62 }]);
+    const { mode } = start(restruck);
+    mode.handle(on(60, 0));
+    mode.handle(off(60, 470)); // let go just before the right hand strikes the key again
+    mode.handle(on(60, 500));
+    expect(mode.getState().timings![0]).toMatchObject({ hold: 100, score: 100 });
+    // let go well before the restrike is still short
+    const early = start(restruck);
+    early.mode.handle(on(60, 0));
+    early.mode.handle(off(60, 200));
+    expect(early.mode.getState().timings![0]!.hold).toBeLessThan(100);
+  });
+
   it('core_01.AC6: legato overlap is right playing', () => {
     const c = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }]);
     const { mode } = start(c);
