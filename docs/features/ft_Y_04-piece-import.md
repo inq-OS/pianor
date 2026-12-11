@@ -108,6 +108,7 @@ Bring pieces in from files, MusicXML first, then MIDI. Slice 1 (built) reads Mus
 
 ## TODO
 
+- TODO(R2): try homr (AGPL, run as a separate program like Audiveris) as a second reader for phone photos on the importer's test set; keep it only if it reads more bars right than Audiveris.
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): the rest of slice 2: phrases proposed from double bar lines, repeats and rehearsal marks; the preview page listing `private/pieces/` so a person approves there; a synthetic 300-bar budget test, measured once on the target laptop by a human; MIDI after that.
