@@ -19,6 +19,8 @@ export interface SweepSummary {
 
 /** A change worth a reader's eye: accuracy or finished share by half a point or more, XP by 2% or more. */
 export const NOTABLE = { points: 0.005, xpShare: 0.02 };
+/** Room for floating point at the thresholds' edge. */
+const EPSILON = 1e-9;
 
 /** The report as Markdown: one row a mode and grade, base then branch, the notable changes marked. */
 export function gradeChange(base: SweepSummary | null, head: SweepSummary): string {
@@ -35,14 +37,18 @@ export function gradeChange(base: SweepSummary | null, head: SweepSummary): stri
   lines.push('| mode | grade | accuracy | finished | XP a run |', '| --- | --- | --- | --- | --- |');
   for (const row of [...head.grades].sort((a, b) => a.mode.localeCompare(b.mode) || a.grade - b.grade)) {
     const was = before.get(key(row));
-    const acc = was !== undefined && Math.abs(row.accuracy - was.accuracy) >= NOTABLE.points;
-    const done = was !== undefined && Math.abs(row.completed - was.completed) >= NOTABLE.points;
-    const xp = was !== undefined && Math.abs(row.xp - was.xp) >= NOTABLE.xpShare * Math.max(was.xp, 1);
+    const acc = was !== undefined && Math.abs(row.accuracy - was.accuracy) >= NOTABLE.points - EPSILON;
+    const done = was !== undefined && Math.abs(row.completed - was.completed) >= NOTABLE.points - EPSILON;
+    const xp = was !== undefined && Math.abs(row.xp - was.xp) >= NOTABLE.xpShare * Math.max(was.xp, 1) - EPSILON;
     marked += [acc, done, xp].filter(Boolean).length;
     lines.push(`| ${row.mode} | ${row.grade} | ${cell(row.accuracy, was?.accuracy, pct, acc)} | ${cell(row.completed, was?.completed, pct, done)} | ${cell(row.xp, was?.xp, (x) => x.toFixed(1), xp)} |`);
   }
-  lines.push('');
-  if (base) lines.push(marked === 0 ? 'No notable change: the game judges and pays the grades as on the base.' : `${marked} notable changes (⚠): accuracy or finished share by half a point or more, XP by 2% or more. Say in the pull request whether the change is meant.`);
+  // a grade the base had and the branch has not is a change of its own
+  const now = new Set(head.grades.map(key));
+  const gone = [...before.keys()].filter((k) => !now.has(k));
+  if (gone.length > 0) marked += gone.length;
+  lines.push('', ...(gone.length > 0 ? [`On the base but not on this branch: ${gone.join(', ')} ⚠`, ''] : []));
+  if (base) lines.push(marked === 0 ? 'No notable change: the game judges and pays the grades as on the base.' : `${marked} notable ${marked === 1 ? 'change' : 'changes'} (⚠): accuracy or finished share by half a point or more, XP by 2% or more. Say in the pull request whether the change is meant.`);
   lines.push(`Runs: ${head.runs}${base ? ` (base ${base.runs})` : ''}; findings: ${head.findings}${base ? ` (base ${base.findings})` : ''}.`, '');
   return lines.join('\n');
 }

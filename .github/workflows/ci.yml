@@ -152,10 +152,12 @@ jobs:
       # worktree with this checkout's packages; a base whose sweep has no --json yet gives the branch alone.
       - name: Auto-player grades beside the base (job summary)
         if: env.CODE == 'true' && github.event_name == 'pull_request'
+        # a report, never a gate: a step that cannot sweep the base or the branch leaves the job green
+        continue-on-error: true
         env:
           PR_BASE: ${{ github.base_ref }}
         run: |
-          npm run -s autoplay:grades -- --json /tmp/grades-head.json > /dev/null || true
+          npm run -s autoplay:grades -- --json /tmp/grades-head.json > /dev/null || echo 'the branch sweep reported findings (the check above lists them)'
           git worktree add --detach /tmp/base "origin/$PR_BASE"
           ln -s "$PWD/node_modules" /tmp/base/node_modules
           (cd /tmp/base && npx tsx tools/analysis/autoplay-sweep-cli.ts --runs 10 --json /tmp/grades-base.json > /dev/null) || true
