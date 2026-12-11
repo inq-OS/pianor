@@ -70,4 +70,10 @@ describe('MusicXML files on disk (ft_Y_04.AC4)', () => {
     expect(readMusicXmlFile(junk)).toEqual({ ok: false, reason: expect.stringContaining('not a zip archive') });
     expect(readMusicXmlFile(join(tmp, 'missing.musicxml'))).toEqual({ ok: false, reason: expect.stringContaining('ENOENT') });
   });
+
+  it('ft_1_58.AC8 sends a Guitar Pro file to the tab reader and says when it is not one', () => {
+    const tab = join(tmp, 'not-a-tab.gp5');
+    writeFileSync(tab, 'plain text, not a tab');
+    expect(readMusicXmlFile(tab)).toEqual({ ok: false, reason: expect.stringContaining('not a readable Guitar Pro file') });
+  });
 });
