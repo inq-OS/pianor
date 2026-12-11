@@ -1,0 +1,61 @@
+{
+  "id": "czerny-op599-66",
+  "title": "Czerny, Op. 599 No. 66",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op599",
+    "machine-read"
+  ],
+  "source": "Carl Czerny, Op. 599, No. 66; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 42-46, and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "czerny-op599",
+      "number": 66,
+      "part": 1,
+      "format": "musicxml",
+      "file": "czerny-op599-chunk-10.pdf",
+      "reader": "Audiveris",
+      "repeats": "1-8"
+    }
+  }
+}
