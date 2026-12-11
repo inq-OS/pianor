@@ -1,0 +1,45 @@
+{
+  "id": "czerny-op821-16",
+  "title": "Czerny, Op. 821 No. 16",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op821",
+    "open-file"
+  ],
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 16; an open score file from the Mutopia Project (piece 2082, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op821-16.xml), read by the game's reader and not checked against a print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "czerny-op821",
+      "number": 16,
+      "part": 1,
+      "format": "musicxml",
+      "file": "czerny-op821-16.xml"
+    }
+  }
+}
