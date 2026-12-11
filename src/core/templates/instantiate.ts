@@ -645,7 +645,7 @@ interface Placement {
   readonly shows: boolean;
 }
 
-function placementOf(notes: readonly number[], figure: Figure | null, allowed: Allowed, fresh: NewThing, style: { alters: readonly number[]; figure: StyleFigure } | null = null): Placement {
+function placementOf(notes: readonly number[], figure: Figure | null, allowed: Allowed, fresh: NewThing, style: { alters: readonly number[]; figure: StyleFigure } | null = null, given?: readonly number[]): Placement {
   let ok = true;
   for (let i = 1; i < notes.length; i++) {
     const move = notes[i]! - notes[i - 1]!;
@@ -658,7 +658,7 @@ function placementOf(notes: readonly number[], figure: Figure | null, allowed: A
   let tail = 1;
   while (tail < notes.length && notes[notes.length - 1 - tail] === notes.at(-1)) tail++;
   const lastMove = notes.length >= 2 ? notes.at(-1)! - notes.at(-2)! : 0;
-  const alters = style?.alters ?? notes.map(() => 0);
+  const alters = style?.alters ?? given ?? notes.map(() => 0);
   return {
     notes, alters, figure: style?.figure ?? figure, styled: style !== null, pieces: style ? STYLE_FIGURE_PIECES : figure ? figure.from.pieces : 1, ok, lead, tail,
     pendTail: Math.abs(lastMove) >= 3 ? -Math.sign(lastMove) : 0,
@@ -868,7 +868,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     let next: number = FAILED;
     if ((s.flags & TIED) === 0 && !((s.flags & FEW) !== 0 && shape.sounding <= 1)) {
       if (notes.length === 0) next = barEnd(s, bar, shape);
-      else if (stepOk(notes[0]!, s.last)) next = barEnd(advance(s, { ...placementOf(notes, null, allowed, fresh), alters, styled }, -1), bar, shape);
+      else if (stepOk(notes[0]!, s.last)) next = barEnd(advance(s, { ...placementOf(notes, null, allowed, fresh, null, alters), styled }, -1), bar, shape);
     }
     visit(1, next, width, () => ({ bar, shape: index, notes, alters, figure: null, fixed: placed }));
   };
