@@ -79,7 +79,7 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 
 ## Skills
 
-Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `before-pr`, `file-issue`, `search-before-building` (before a costly build or data job).
+Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `before-pr`, `file-issue`, `search-before-building` (new territory, or before a costly build or data job; starts the `researcher` agent for a big one).
 
 ## Definition of done (any task)
 
