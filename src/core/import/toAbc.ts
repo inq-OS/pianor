@@ -212,7 +212,8 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
     if (same < 0) at.push(n);
     else {
       unison = true;
-      if (n.dur > at[same]!.dur) at[same] = n;
+      const had = at[same]!;
+      if (n.dur > had.dur || (n.dur === had.dur && n.tieNext && !had.tieNext)) at[same] = n;
     }
     byTick.set(n.tick, at);
   }
@@ -273,6 +274,16 @@ function upperVoice(notes: readonly ChartNote[]): number {
     sums.set(n.voice, [sum + n.midi, count + 1]);
   }
   return [...sums.entries()].sort(([va, [sa, ca]], [vb, [sb, cb]]) => sb / cb - sa / ca || va - vb)[0]?.[0] ?? 1;
+}
+
+/** The chart voice that sounds lowest on average. */
+function lowerVoice(notes: readonly ChartNote[]): number {
+  const sums = new Map<number, [number, number]>();
+  for (const n of notes) {
+    const [sum, count] = sums.get(n.voice) ?? [0, 0];
+    sums.set(n.voice, [sum + n.midi, count + 1]);
+  }
+  return [...sums.entries()].sort(([va, [sa, ca]], [vb, [sb, cb]]) => sa / ca - sb / cb || vb - va)[0]?.[0] ?? 2;
 }
 
 /**
@@ -363,6 +374,68 @@ function clashes(upper: readonly ChartNote[], lower: readonly ChartNote[], hand:
   }
 }
 
+/** A key both voices strike alike, kept once: in the voice whose copy is tied on, else the upper voice's (pianoKeys). */
+function withoutAlike(notes: readonly ChartNote[]): ChartNote[] {
+  const kept = new Map<string, ChartNote>();
+  for (const n of notes) {
+    const key = `${n.tick} ${n.midi} ${n.dur}`;
+    const had = kept.get(key);
+    if (!had || (n.tieNext && !had.tieNext)) kept.set(key, n);
+  }
+  return notes.filter((n) => kept.get(`${n.tick} ${n.midi} ${n.dur}`) === n);
+}
+
+/**
+ * A tie the score draws from one voice to the other (a held key the other voice takes over): the note it ends on is
+ * moved to the voice it starts in, since a tie stays in its voice (au02).
+ */
+function tiesInOneVoice(notes: readonly ChartNote[], hand: EditorHand, place: Place, warnings: string[]): ChartNote[] {
+  const out = [...notes].sort((a, b) => a.tick - b.tick || a.midi - b.midi);
+  let said = false;
+  for (const n of out) {
+    if (!n.tieNext) continue;
+    const j = out.findIndex((o) => o.midi === n.midi && o.tick === n.tick + n.dur);
+    if (j < 0 || out.some((o) => o.midi === n.midi && o.tick === n.tick + n.dur && o.voice === n.voice) || out[j]!.voice === n.voice) continue;
+    const moved = { ...out[j]!, voice: n.voice };
+    out[j] = moved;
+    if (!said) warnings.push(problemLabel(place(hand, moved.bar, moved.tick, 'a note a tie from the other voice ends on is written in the voice the tie starts in (and more such places)')));
+    said = true;
+  }
+  return out;
+}
+
+/**
+ * A bar's notes packed into two lines, each line a run of notes and chords that end before the next starts: notes of
+ * one length struck together stay one chord, each goes to its own line (`lineOfNote`: 0 the upper) when that line is
+ * free, else to the other; a note a tie ends on (`tied`) is placed first, so it gets its line. Undefined when the notes need a third line.
+ */
+function packed2(notes: readonly ChartNote[], lineOfNote: (n: ChartNote) => 0 | 1, tied: (n: ChartNote) => boolean): { hi: ChartNote[]; lo: ChartNote[] } | undefined {
+  const groups = new Map<string, ChartNote[]>();
+  for (const n of notes) {
+    const key = `${n.tick} ${n.dur} ${lineOfNote(n)} ${tied(n) ? 1 : 0}`;
+    groups.set(key, [...(groups.get(key) ?? []), n]);
+  }
+  const top = (g: readonly ChartNote[]) => Math.max(...g.map((n) => n.midi));
+  const first = (g: readonly ChartNote[]) => (tied(g[0]!) ? 0 : 1);
+  const order = [...groups.values()].sort((a, b) => a[0]!.tick - b[0]!.tick || first(a) - first(b) || top(b) - top(a));
+  const lines = [
+    { notes: [] as ChartNote[], end: 0, at: -1, dur: 0 },
+    { notes: [] as ChartNote[], end: 0, at: -1, dur: 0 },
+  ];
+  for (const g of order) {
+    const { tick, dur } = g[0]!;
+    const fits = (l: (typeof lines)[number]) => (l.at === tick && l.dur === dur) || l.end <= tick;
+    const own = lineOfNote(g[0]!);
+    const line = [lines[own]!, lines[1 - own]!].find(fits);
+    if (!line) return undefined;
+    line.notes.push(...g);
+    line.end = Math.max(line.end, tick + dur);
+    line.at = tick;
+    line.dur = dur;
+  }
+  return { hi: lines[0]!.notes, lo: lines[1]!.notes };
+}
+
 /**
  * The hand's notes as written, or the places where they cannot be. A bar is one line of chords when it can be; else its
  * upper voice is voice 1 and the others voice 2. A bar tied to or from a bar of two voices by its lower voice is written
@@ -370,19 +443,46 @@ function clashes(upper: readonly ChartNote[], lower: readonly ChartNote[], hand:
  */
 function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, problems: ImportProblem[], warnings: string[]): HandLines {
   const track = frame.tracks.get(hand)!.id;
-  const notes = tiedLengths(pianoKeys(chart.notes.filter((n) => n.track === track), hand, place, warnings));
+  const notes = tiesInOneVoice(tiedLengths(pianoKeys(chart.notes.filter((n) => n.track === track), hand, place, warnings)), hand, place, warnings);
   const upper = upperVoice(notes);
   const byBar = new Map<number, ChartNote[]>();
   for (const n of notes) byBar.set(n.bar, [...(byBar.get(n.bar) ?? []), n]);
   let sharedAlike = false;
+  let repacked = false;
+  // the line each tie of the bars written so far goes on in, by key and tick: a note packed there continues it
+  const tiedLine = new Map<string, 0 | 1>();
+  const noteTies = (line: readonly Onset[], at: 0 | 1) => {
+    for (const o of line) for (const n of o.notes) if (n.tieNext) tiedLine.set(`${n.midi} ${n.tick + n.dur}`, at);
+  };
   const apart = (inBar: readonly ChartNote[], found: ImportProblem[]): { one: Onset[]; two: Onset[] } | undefined => {
-    const hi = inBar.filter((n) => n.voice === upper);
-    // a key both voices strike alike is the upper voice's; the lower rests there (pianoKeys)
-    const lower = inBar.filter((n) => n.voice !== upper);
-    const lo = lower.filter((n) => !hi.some((h) => h.tick === n.tick && h.midi === n.midi && h.dur === n.dur));
-    if (lo.length < lower.length) sharedAlike = true;
+    const notes = withoutAlike(inBar);
+    if (notes.length < inBar.length) sharedAlike = true;
+    const hi = notes.filter((n) => n.voice === upper);
+    const lo = notes.filter((n) => n.voice !== upper);
+    const asVoices: ImportProblem[] = [];
+    const lines = twoLines(hi, lo, new Set(lo.map((n) => n.voice)).size > 1 ? MORE_VOICES : ONE_VOICE, asVoices);
+    if (lines) return lines;
+    // the score's own voices do not fit two lines (a third voice, a chord of one voice ending apart): the notes are
+    // packed into the two lines the game writes, each in its own voice where it fits
+    // the bar's highest voice on top and the rest below, or its lowest voice below and the rest on top; a tied note
+    // stays in the line its tie comes from
+    const top = upperVoice(notes);
+    const bottom = lowerVoice(notes);
+    const moved = [(n: ChartNote) => n.voice !== top, (n: ChartNote) => n.voice === bottom]
+      .map((below) => packed2(notes, (n) => tiedLine.get(`${n.midi} ${n.tick}`) ?? (below(n) ? 1 : 0), (n) => tiedLine.has(`${n.midi} ${n.tick}`)))
+      .map((packed) => packed && twoLines(packed.hi, packed.lo, ONE_VOICE, []))
+      .find((lines) => lines);
+    if (moved) {
+      if (!repacked) warnings.push(problemLabel(place(hand, notes[0]!.bar, notes[0]!.tick, 'notes of a third voice, or of one voice ending apart, are written in the other voice (and more such places)')));
+      repacked = true;
+      return moved;
+    }
+    found.push(...asVoices);
+    return undefined;
+  };
+  const twoLines = (hi: ChartNote[], lo: ChartNote[], words: LineWords, found: ImportProblem[]): { one: Onset[]; two: Onset[] } | undefined => {
     const one = lineOf(hi, frame, hand, place, found, ONE_VOICE).onsets;
-    const two = lineOf(lo, frame, hand, place, found, new Set(lo.map((n) => n.voice)).size > 1 ? MORE_VOICES : ONE_VOICE).onsets;
+    const two = lineOf(lo, frame, hand, place, found, words).onsets;
     clashes(hi, lo, hand, place, found);
     return found.length === 0 && two.length > 0 ? { one, two } : undefined;
   };
@@ -393,22 +493,38 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
     const merged = lineOf(inBar, frame, hand, place, asOne, ONE_VOICE);
     if (asOne.length === 0) {
       written.set(bar, { one: merged.onsets });
+      noteTies(merged.onsets, 0);
       unison ||= merged.unison;
       continue;
     }
     const asTwo: ImportProblem[] = [];
     const lines = apart(inBar, asTwo);
-    if (lines) written.set(bar, lines);
-    else problems.push(...asTwo);
+    if (lines) {
+      written.set(bar, lines);
+      noteTies(lines.one, 0);
+      noteTies(lines.two, 1);
+    } else problems.push(...asTwo);
   }
+  // a tie from a bar of one line into the second line of the next bar, or from a second line into a bar of one line:
+  // that bar of one line is written in two too, the tied note in the second line, so the tie stays in its line
+  const lineHolding = (lines: { one: Onset[]; two?: Onset[] }, midi: number, tick: number): 0 | 1 | undefined => {
+    const holds = (line: readonly Onset[]) => line.some((o) => o.tick === tick && o.notes.some((x) => x.midi === midi));
+    return holds(lines.one) ? 0 : lines.two && holds(lines.two) ? 1 : undefined;
+  };
   for (let changed = true; changed; ) {
     changed = false;
     for (const n of notes) {
       const here = written.get(n.bar);
       const next = written.get(n.bar + 1);
-      if (!n.tieNext || n.voice === upper || !here || !next || !here.two === !next.two) continue;
-      const plain = here.two ? n.bar + 1 : n.bar;
-      const lines = apart(byBar.get(plain)!, []);
+      const end = n.tick + n.dur;
+      if (!n.tieNext || end < frame.bars[n.bar]!.end || !here || !next || !here.two === !next.two) continue;
+      const from = lineHolding(here, n.midi, n.tick);
+      const to = lineHolding(next, n.midi, end);
+      if (from === undefined || to === undefined || from === to) continue;
+      const [plain, second] = here.two ? [n.bar + 1, `${n.midi} ${end}`] : [n.bar, `${n.midi} ${n.tick}`];
+      const inBar = withoutAlike(byBar.get(plain)!);
+      const packed = packed2(inBar, (x) => (`${x.midi} ${x.tick}` === second || x.voice !== upper ? 1 : 0), (x) => `${x.midi} ${x.tick}` === second);
+      const lines = packed && twoLines(packed.hi, packed.lo, ONE_VOICE, []);
       if (lines) {
         written.set(plain, lines);
         changed = true;
