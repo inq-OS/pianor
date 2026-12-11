@@ -205,6 +205,10 @@ class ScoreReader {
   private pending = new Map<string, (Pitch & { slash: boolean })[]>();
   private beams = 0;
   private readonly openBeam = new Map<string, number>();
+  /** Tuplets read from `<time-modification>` (core_09.AC81), from the first member's start to the last's, in their measure. */
+  readonly tuplets: { track: string; xmlVoice: string; measure: number; start: number; last: number; actual: number; normal: number }[] = [];
+  /** The tuplet each voice has open: its ratio, its start, the written length so far and the shortest member's. */
+  private readonly openTuplet = new Map<string, { actual: number; normal: number; measure: number; start: number; last: number; written: number; shortest: number }>();
 
   constructor(readonly measureCount: number) {
     this.contentLength = new Array<number>(measureCount).fill(0);
@@ -358,6 +362,7 @@ class ScoreReader {
     this.reach = Math.max(this.reach, to);
     const voiceKey = `${track}/${xmlVoice}`;
     if (child(el, 'cue') || to <= from) return this.dropGraces(voiceKey);
+    if (!isChord) this.readTupletMember(el, track, xmlVoice, from, to);
     if (child(el, 'rest')) {
       if (!isChord) this.rests.push({ track, xmlVoice, measure: this.measure, start: from, end: to });
       return this.dropGraces(voiceKey);
@@ -382,6 +387,40 @@ class ScoreReader {
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
     }
     if (!isChord) this.attachGraces(voiceKey);
+  }
+
+  /**
+   * A note or rest's place in a tuplet (core_09.AC81): `<time-modification>` gives its ratio; a tuplet ends at a
+   * `<tuplet type="stop">`, or when its written length is `actual` times its shortest member's (five sixteenths of a 5:4, a
+   * quarter and an eighth of a 3:2). A member of another ratio, or a note outside one, ends an open tuplet unclosed: left out.
+   */
+  private readTupletMember(el: XmlElement, track: string, xmlVoice: string, from: number, to: number): void {
+    const key = `${track}/${xmlVoice}`;
+    const mod = child(el, 'time-modification');
+    const actual = num(child(mod, 'actual-notes'));
+    const normal = num(child(mod, 'normal-notes'));
+    let open = this.openTuplet.get(key);
+    const marks = childrenOf(el, 'notations').flatMap((n) => childrenOf(n, 'tuplet'));
+    const starts = marks.some((t) => t.attrs.type === 'start');
+    if (open && (!actual || !normal || actual !== open.actual || normal !== open.normal || open.measure !== this.measure || starts)) {
+      this.warn.add('tuplets left unclosed: their notes keep their lengths with no tuplet mark');
+      this.openTuplet.delete(key);
+      open = undefined;
+    }
+    if (!actual || !normal || actual === normal) return;
+    if (!open) {
+      open = { actual, normal, measure: this.measure, start: from, last: from, written: 0, shortest: Infinity };
+      this.openTuplet.set(key, open);
+    }
+    const written = ((to - from) * actual) / normal;
+    open.last = from;
+    open.written += written;
+    open.shortest = Math.min(open.shortest, written);
+    const stops = marks.some((t) => t.attrs.type === 'stop');
+    if (stops || Math.abs(open.written - open.actual * open.shortest) < 1e-6) {
+      this.tuplets.push({ track, xmlVoice, measure: open.measure, start: open.start, last: open.last, actual, normal });
+      this.openTuplet.delete(key);
+    }
   }
 
   private addDynamics(marks: XmlElement, track: string, at: number): void {
@@ -745,6 +784,9 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     .map((x) => ({ tick: at({ measure: x.measure, at: x.start }), dur: x.end - x.start, track: ids.get(x.track)!, voice: voiceOf(x.track, x.xmlVoice), bar: x.measure }));
 
   const slurs = chartSlurs(r, notes);
+  const tuplets: NonNullable<Chart['tuplets']> = r.tuplets
+    .filter((t) => ids.has(t.track))
+    .map((t) => ({ track: ids.get(t.track)!, voice: voiceOf(t.track, t.xmlVoice), startTick: at({ measure: t.measure, at: t.start }), endTick: at({ measure: t.measure, at: t.last }), actual: t.actual, normal: t.normal }));
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   applyDynamics(r, notes, ids, at);
   const repeats = readRepeats(r);
@@ -774,6 +816,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     phrases: [],
     ...(repeats ? { repeats } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
+    ...(tuplets.length > 0 ? { tuplets } : {}),
     ...(graces.length > 0 ? { graces } : {}),
     range: { low: midis.reduce((a, b) => Math.min(a, b)), high: midis.reduce((a, b) => Math.max(a, b)) },
   };

@@ -246,4 +246,13 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     const refused = surveyTab('five.gp5', musicXmlToChart(guitarProToMusicXml(five).xml, 'five'));
     expect(refused.parts[0]).toMatch(/✗ /);
   });
+
+  it('core_09.AC81 keeps a tab\'s run of five sixteenths and a triplet of a quarter and an eighth as tuplets the writer writes', () => {
+    const five = { value: '16th' as const, dots: 0, tuplet: { num: 5, den: 4 } };
+    const run = [0, 1, 2, 3, 4].map((k) => beat((k * Q * 4) / 20, [note(60 + k)], '16th', { durationTicks: (Q * 4) / 20, rhythm: five }));
+    const tri = { value: 'quarter' as const, dots: 0, tuplet: { num: 3, den: 2 } };
+    const mixed = [beat(Q, [note(67)], 'quarter', { durationTicks: (2 * Q) / 3, rhythm: tri }), beat(Q + (2 * Q) / 3, [note(69)], 'eighth', { durationTicks: Q / 3, rhythm: { ...tri, value: 'eighth' } })];
+    const { chart } = chartOf(song([guitar([[...run, ...mixed]])], [masterBar(0, { timeSignature: { numerator: 2, denominator: 4 }, durationTicks: 2 * Q })]));
+    expect(chart.tuplets?.map((t) => [t.startTick, t.endTick, t.actual, t.normal])).toEqual([[0, 384, 5, 4], [480, 800, 3, 2]]);
+  });
 });

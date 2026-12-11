@@ -367,14 +367,14 @@ describe('slurs (core_09.AC26)', () => {
   });
 
   it('reads ( followed by a digit as a tuplet, never as a slur', () => {
-    expect(only('(2CD E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('only triplets') });
+    expect(only('(2CD E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('needs its ratio') });
   });
 });
 
 describe('unsupported syntax gets a line and a column, never silent acceptance', () => {
   const table: [string, string, number, string][] = [
     ['accidental without a note', '^ C D E F |]', 1, 'must be followed by a note'],
-    ['tuplet other than a triplet', '(5C/C/C/C/ E F |]', 1, 'only triplets'],
+    ['tuplet with no ratio', '(5C/C/C/C/ E F |]', 1, 'needs its ratio'],
     ['chord symbol', '"C"C D E F |]', 1, 'chord symbols'],
     ['overlay over several bars', 'C D E F &) |]', 9, '(& and &)'],
     ['roll', '~C D E F |]', 1, '"~"'],
@@ -681,39 +681,57 @@ describe('triplets (core_09.AC49, d163)', () => {
 
   it('core_09.AC49 (3 before three eighths plays each for 160 ticks, filling one beat, and records the triplet', () => {
     expect(durs('(3CDE F2 G2 A2 |]', E8)).toEqual([160, 160, 160, 480, 480, 480]);
-    expect(tupletsOf('(3CDE F2 G2 A2 |]', E8)).toEqual([{ startTick: 0, endTick: 320 }]);
+    expect(tupletsOf('(3CDE F2 G2 A2 |]', E8)).toEqual([{ startTick: 0, endTick: 320, actual: 3, normal: 2 }]);
   });
 
   it('core_09.AC76 a sixteenth triplet plays 80 ticks each and starts on a beat or half-way through one, never on a sixteenth', () => {
     expect(durs('(3C/D/E/ (3F/G/A/ B2 c2 d2 |]', E8)).toEqual([80, 80, 80, 80, 80, 80, 480, 480, 480]);
-    expect(tupletsOf('(3C/D/E/ (3F/G/A/ B2 c2 d2 |]', E8)).toEqual([{ startTick: 0, endTick: 160 }, { startTick: 240, endTick: 400 }]);
-    expect(only('C/ (3D/E/F/ z/ G2 A2 B2 |]', E8)).toMatchObject({ message: expect.stringContaining('a sixteenth triplet must start on a beat or half-way through one') });
+    expect(tupletsOf('(3C/D/E/ (3F/G/A/ B2 c2 d2 |]', E8)).toEqual([{ startTick: 0, endTick: 160, actual: 3, normal: 2 }, { startTick: 240, endTick: 400, actual: 3, normal: 2 }]);
+    expect(only('C/ (3D/E/F/ z/ G2 A2 B2 |]', E8)).toMatchObject({ message: expect.stringContaining('must start on a beat or half-way through one') });
   });
 
   it('core_09.AC49 a quarter triplet plays 320 ticks each, two beats for three', () => {
     expect(durs('C (3DEF G |]')).toEqual([480, 320, 320, 320, 480]);
-    expect(tupletsOf('C (3DEF G |]')).toEqual([{ startTick: 480, endTick: 1120 }]);
+    expect(tupletsOf('C (3DEF G |]')).toEqual([{ startTick: 480, endTick: 1120, actual: 3, normal: 2 }]);
   });
 
   it('core_09.AC49 a triplet may hold chords and rests of the same length', () => {
     expect(durs('(3[CE]z[DF] G2 A2 B2 |]', E8)).toEqual([160, 160, 160, 480, 480, 480]);
-    expect(tupletsOf('(3[CE]z[DF] G2 A2 B2 |]', E8)).toEqual([{ startTick: 0, endTick: 320 }]);
+    expect(tupletsOf('(3[CE]z[DF] G2 A2 B2 |]', E8)).toEqual([{ startTick: 0, endTick: 320, actual: 3, normal: 2 }]);
   });
 
   it('core_09.AC49 two triplets in a row, and a triplet in a pick-up bar counted from its end', () => {
-    expect(tupletsOf('(3CDE (3FGA B2 c2 |]', E8)).toEqual([{ startTick: 0, endTick: 320 }, { startTick: 480, endTick: 800 }]);
+    expect(tupletsOf('(3CDE (3FGA B2 c2 |]', E8)).toEqual([{ startTick: 0, endTick: 320, actual: 3, normal: 2 }, { startTick: 480, endTick: 800, actual: 3, normal: 2 }]);
     expect(errors('(3ABc | d2 e2 f2 g2 | f2 e2 d2 |]', E8)).toEqual([]);
   });
 
-  it('core_09.AC49 refuses other tuplets with their position', () => {
+  it('core_09.AC49 refuses a bare tuplet number other than 3 with its position, asking for the ratio', () => {
     expect(only('C (2DE F |]')).toMatchObject({ line: 7, column: 3, message: expect.stringContaining('"(2"') });
-    expect(only('(4C/C/C/C/ E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('"(4"') });
-    expect(only('(3:2:3CDE F |]')).toMatchObject({ column: 1, message: expect.stringContaining('"(3:2:3"') });
+    expect(only('(4C/C/C/C/ E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('(4:3:4') });
   });
 
-  it('core_09.AC49 refuses a triplet of mixed lengths, of other lengths, nested, across a bar line or off the beat', () => {
-    expect(only('(3CD2 F2 G2 A2 |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('one length') });
-    expect(only('(3C//D//E// z/ F2 G2 A2 B |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('only sixteenth, eighth and quarter triplets') });
+  it('core_09.AC81 (5:4:5 and (6:4:6 play five or six sixteenths in one beat and record the ratio', () => {
+    expect(durs('(5:4:5C/D/E/F/G/ A2 B2 c2 |]', E8)).toEqual([96, 96, 96, 96, 96, 480, 480, 480]);
+    expect(tupletsOf('(5:4:5C/D/E/F/G/ A2 B2 c2 |]', E8)).toEqual([{ startTick: 0, endTick: 384, actual: 5, normal: 4 }]);
+    expect(durs('(6:4C/D/E/F/G/A/ B2 c2 d2 |]', E8)).toEqual([80, 80, 80, 80, 80, 80, 480, 480, 480]);
+    expect(tupletsOf('C2 (5:4:5D/E/F/G/A/ B2 c2 |]', E8)).toEqual([{ startTick: 480, endTick: 864, actual: 5, normal: 4 }]);
+  });
+
+  it('core_09.AC81 a triplet of mixed lengths fills its beat: a quarter and an eighth, or an eighth and a quarter', () => {
+    expect(durs('(3:2:2C2D E2 F2 G2 |]', E8)).toEqual([320, 160, 480, 480, 480]);
+    expect(durs('(3:2:2CD2 E2 F2 G2 |]', E8)).toEqual([160, 320, 480, 480, 480]);
+    expect(tupletsOf('(3:2:3CDE F2 G2 A2 |]', E8)).toEqual([{ startTick: 0, endTick: 320, actual: 3, normal: 2 }]);
+    expect(durs('(3C/D/E/ F2 G2 A2 B |]', E8).slice(0, 3)).toEqual([80, 80, 80]);
+  });
+
+  it('core_09.AC81 refuses a run that does not fill half a beat or whole beats, or cannot be timed exactly', () => {
+    expect(only('(5:4:4C/D/E/F/ z/ G2 A2 B2 |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('half a beat or whole beats') });
+    expect(only('(7:4:7C/D/E/F/G/A/B/ c2 d2 e2 |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('exactly') });
+    expect(only('C (5:4:5DEFGA z B2 |]', E8)).toMatchObject({ column: 3, message: expect.stringContaining('on a beat') });
+  });
+
+  it('core_09.AC49 refuses a triplet of other lengths, nested, across a bar line or off the beat', () => {
+    expect(only('(3C//D//E// z/ F2 G2 A2 B |]', E8)).toMatchObject({ column: 1, message: expect.stringContaining('half a beat or whole beats') });
     expect(only('(3C(3DE F2 G2 A2 |]', E8)).toMatchObject({ column: 4, message: expect.stringContaining('nested') });
     expect(only('C2 D2 E2 (3FG | A B c2 d2 e2 |]', E8)).toMatchObject({ column: 10, message: expect.stringContaining('cross a bar line') });
     expect(only('C (3DEF G2 A2 B |]', E8)).toMatchObject({ column: 3, message: expect.stringContaining('on a beat') });

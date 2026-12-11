@@ -65,6 +65,6 @@ describe('a meter change inside a piece (core_09.AC78)', () => {
 
   it('core_09.AC78 a triplet starts on a beat of its own bar', () => {
     expect(compile('c4 |\nM:6/8\n(3c/2d/2e/2 z2 |]').tuplets).toHaveLength(1);
-    expect(errors('c4 |\nM:6/8\nz/2 (3c/2d/2e/2 z3/2 |]')).toEqual([expect.stringMatching(/triplet must start on a beat/)]);
+    expect(errors('c4 |\nM:6/8\nz/2 (3c/2d/2e/2 z3/2 |]')).toEqual([expect.stringMatching(/tuplet must start on a beat/)]);
   });
 });
