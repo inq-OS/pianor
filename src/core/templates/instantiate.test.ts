@@ -233,6 +233,20 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 30_000);
 
+  it('core_21.AC24 the hands may take turns: the right hand asks, the left hand answers an octave lower, and the pair reads back across the hands', () => {
+    const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 15 }, count: 24, seed: 'turns' }, context).pairs;
+    const turns = pairs.filter((p) => p.derivation.texture === 'hands-by-turns');
+    expect(turns.length).toBeGreaterThan(0);
+    for (const made of turns) {
+      const [rh, lh] = ['RH', 'LH'].map((h) => made.chart.tracks.find((t) => t.hand === h)!.id);
+      const from = made.pair.answer.bars.from;
+      expect(made.chart.notes.filter((n) => n.track === rh).every((n) => n.bar < from), made.abc).toBe(true);
+      expect(made.chart.notes.filter((n) => n.track === lh).every((n) => n.bar >= from), made.abc).toBe(true);
+      expect(made.pair.answer.endsHome).toBe(true);
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
+  }, 30_000);
+
   it('core_21.AC20 where the company holds the leap, the left hand may move to the fifth under the question\'s last bar and back home', () => {
     const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 12, seed: 'fifth' }, context).pairs;
     expect(pairs).toHaveLength(12);
