@@ -20,14 +20,14 @@ export function slurBars(piece: EditorPiece, range: BarRange): Edit {
   let refusal: Edit | null = null;
   for (const hand of ['RH', 'LH'] as const satisfies readonly EditorHand[]) {
     const notes = piece.notes.filter((n) => n.hand === hand && inside(range, n.bar));
-    const tick = (n: EditorNote) => onsetTick(piece.beats, n);
+    const tick = (n: EditorNote) => onsetTick(piece, n);
     const first = notes.reduce<EditorNote | null>((a, n) => (a === null || tick(n) < tick(a) ? n : a), null);
     const last = notes.reduce<EditorNote | null>((a, n) => (a === null || tick(n) > tick(a) ? n : a), null);
     if (!first || !last || tick(first) === tick(last)) continue;
     const [lo, hi] = [tick(first), tick(last)];
     const kept = slursOf(next).filter((s) => {
       if (s.hand !== hand) return true;
-      const [a, b] = slurSpan(piece.beats, s);
+      const [a, b] = slurSpan(piece, s);
       return !(a >= lo && b <= hi);
     });
     const made = slurInto(withSlurs(next, kept), first, last);

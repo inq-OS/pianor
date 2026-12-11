@@ -5,7 +5,7 @@
  */
 import { PPQ } from '../chart/time';
 import { chartSchema, type Chart } from '../chart/schema';
-import { barLength, barStartTick, barTicks, bpmOf, handsOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorPiece } from './model';
+import { barLength, barStartTick, barTicks, bpmOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorPiece } from './model';
 import { cleanTitle } from './abc';
 import { repeatsOf } from './repeats';
 import { slursOf } from './slurRules';
@@ -43,7 +43,7 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     }))
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track));
   const midis = notes.map((n) => n.midi);
-  const meterMap = [{ tick: 0, num: piece.beats, den: 4 }];
+  const meterMap = [{ tick: 0, ...meterOf(piece) }];
   return chartSchema.parse({
     schemaVersion: 2,
     id: options.id,

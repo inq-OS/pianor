@@ -2,7 +2,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  BARS_DEFAULT, BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, BARS_STEP, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setBeats, setLength, setPitch, shorten, stepBars, stepChord, stepPitch,
+  BARS_DEFAULT, BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, BARS_STEP, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepBars, stepChord, stepPitch,
   type EditorLength, type EditorNote, type EditorPiece, type Edit, type NoteRef, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setKey, placeRest, removeRest, lengthenRest, shortenRest, slotsFor, editorPieceSchema, type PlacedRest, type RestLength,
   setFinger, restLengthFor,
 } from './model';
@@ -259,8 +259,8 @@ describe('the shape of the piece', () => {
   });
 
   it('the meter can change only while the piece is empty', () => {
-    expect(ok(setBeats(piece(), 3)).beats).toBe(3);
-    expect(setBeats(ok(placeNote(piece(), note())), 3)).toEqual({ ok: false, reason: 'not-empty' });
+    expect(ok(setMeter(piece(), { beats: 3 })).beats).toBe(3);
+    expect(setMeter(ok(placeNote(piece(), note())), { beats: 3 })).toEqual({ ok: false, reason: 'not-empty' });
   });
 });
 
@@ -685,7 +685,7 @@ describe('rests placed by the author, and the places a note can go', () => {
   it('fewer bars or the meter: rests go with the notes', () => {
     const p = ok(placeRest(ok(placeRest(piece({ hands: 'both', bars: 2 }), rest({ bar: 1 }))), rest({ hand: 'LH' })));
     expect(setBars(p, 1).rests).toEqual([rest({ hand: 'LH' })]);
-    expect(setBeats(p, 3)).toEqual({ ok: false, reason: 'not-empty' });
+    expect(setMeter(p, { beats: 3 })).toEqual({ ok: false, reason: 'not-empty' });
   });
 
   it('the places a note can go: the start of an empty bar, after the last note or rest, and the start of each gap', () => {

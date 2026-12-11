@@ -6,7 +6,7 @@
  * Insert never wastes space: empty bars at the end of the piece are used up first, so a piece only grows when its real
  * content needs the room (`insertBars`). A cut takes its bars out, so the later bars move back.
  */
-import { BARS_MIN, KEY_HIGH, KEY_LOW, MAX_BARS, handsOf, keepInBars, keyAlterOf, wholeFirstBar, placedRests, settleSlurs, soundingMidi, stepped, withRests, withSlurs } from './model';
+import { BARS_MIN, sameMeter, KEY_HIGH, KEY_LOW, MAX_BARS, handsOf, keepInBars, keyAlterOf, wholeFirstBar, placedRests, settleSlurs, soundingMidi, stepped, withRests, withSlurs } from './model';
 import type { Edit, EditorHand, EditorNote, EditorPiece, EditorSlur, PlacedRest, Refusal, SlurOnset } from './model';
 import { fittedSlurs, slurProblem } from './slurRules';
 
@@ -22,6 +22,8 @@ export interface BarRange {
  */
 export interface Clip {
   beats: EditorPiece['beats'];
+  /** The meter's note when not the quarter (core_09.AC77). */
+  unit?: EditorPiece['unit'];
   hands: EditorHand[];
   bars: number;
   notes: EditorNote[];
@@ -49,6 +51,7 @@ export function copyBars(piece: EditorPiece, range: BarRange): Clip {
     .map((s) => ({ hand: s.hand, from: { bar: s.from.bar - range.from, start: s.from.start }, to: { bar: s.to.bar - range.from, start: s.to.start } }));
   return {
     beats: piece.beats,
+    ...(piece.unit !== undefined ? { unit: piece.unit } : {}),
     hands: handsOf(piece),
     bars: range.to - range.from + 1,
     notes: piece.notes.filter((n) => inRange(n.bar, range)).map((n) => ({ ...n, bar: n.bar - range.from })),
@@ -111,7 +114,7 @@ function lastContentBar(notes: EditorNote[], rests: PlacedRest[]): number {
 export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 1): Edit {
   // bars put in before a pick-up make it a whole bar (core_09.AC30)
   const piece = at === 0 ? wholeFirstBar(before) : before;
-  if (clip.beats !== piece.beats) return refuse('meter');
+  if (!sameMeter(clip, piece)) return refuse('meter');
   const hands = handsOf(piece);
   if (clip.notes.some((n) => !hands.includes(n.hand)) || clip.rests.some((r) => !hands.includes(r.hand))) return refuse('hand');
   if (!Number.isInteger(at) || at < 0 || at > piece.bars) return refuse('bar');
@@ -250,7 +253,7 @@ export function pasteSpan(piece: EditorPiece, selection: BarRange | null, fresh:
  * end first, so the piece only gets longer when its content needs the room. Refused past MAX_BARS.
  */
 export function insertBlankBars(piece: EditorPiece, at: number, count: number): Edit {
-  return insertBars(piece, at, { beats: piece.beats, hands: handsOf(piece), bars: count, notes: [], rests: [] });
+  return insertBars(piece, at, { beats: piece.beats, ...(piece.unit !== undefined ? { unit: piece.unit } : {}), hands: handsOf(piece), bars: count, notes: [], rests: [] });
 }
 
 /**
