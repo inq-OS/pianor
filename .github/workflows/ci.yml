@@ -147,6 +147,21 @@ jobs:
         if: env.CODE == 'true'
       - run: npm run autoplay:check
         if: env.CODE == 'true'
+      # The change report (ft_1_57.AC19): the grades' accuracy, finished share and XP on the base beside this branch, in the
+      # job summary, so a change in how the game judges or pays shows even when nothing fails. The base runs from its own
+      # worktree with this checkout's packages; a base whose sweep has no --json yet gives the branch alone.
+      - name: Auto-player grades beside the base (job summary)
+        if: env.CODE == 'true' && github.event_name == 'pull_request'
+        # a report, never a gate: a step that cannot sweep the base or the branch leaves the job green
+        continue-on-error: true
+        env:
+          PR_BASE: ${{ github.base_ref }}
+        run: |
+          npm run -s autoplay:grades -- --json /tmp/grades-head.json > /dev/null || echo 'the branch sweep reported findings (the check above lists them)'
+          git worktree add --detach /tmp/base "origin/$PR_BASE"
+          ln -s "$PWD/node_modules" /tmp/base/node_modules
+          (cd /tmp/base && npx tsx tools/analysis/autoplay-sweep-cli.ts --runs 10 --json /tmp/grades-base.json > /dev/null) || true
+          npx tsx tools/analysis/grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"
 
   # The browser jobs (browser-tests.yml): on a push to a pull request with a ci: label, and in the weekly and manual runs.
   # Adding the label to a pull request starts them from pr-events.yml.

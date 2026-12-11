@@ -34,6 +34,13 @@ describe('the CI workflows (d042, d090)', () => {
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
 
+  it('ft_1_57.AC19 the auto-player job plays the check and writes the grades beside the base to the job summary', () => {
+    const music = job('ci.yml', 'music');
+    expect(music).toContain('npm run autoplay:check');
+    expect(music).toContain('npm run -s autoplay:grades -- --json /tmp/grades-head.json');
+    expect(music).toContain('grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"');
+  });
+
   it('checks the branch name of every pull request opened, and git checks it before every push', () => {
     expect(job('ci.yml', 'check')).toContain('tools/ci/branch-name-cli.ts');
     expect(job('ci.yml', 'check')).toContain('BRANCH: ${{ github.head_ref }}');
