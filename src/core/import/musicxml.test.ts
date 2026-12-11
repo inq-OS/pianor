@@ -373,6 +373,22 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 160], [160, 160], [320, 160], [480, 160], [640, 160], [800, 160], [960, 960]]);
   });
 
+  it('ft_Y_04.AC40 figures of three plain eighths back to back in one voice that run past the bar are triplets, one a beat, and what follows moves up', () => {
+    // C E G three times, then a quarter: 5.5 beats as written in 4/4 (Czerny Op. 599 No. 31 bar 8 has two figures and a quarter in 3/4)
+    const bar = `${figure(1, ceg)}${figure(1, ceg)}${figure(1, ceg)}${n('C', 5, 6, '<voice>1</voice><type>quarter</type><staff>1</staff>')}`;
+    const { chart, warnings } = read(score([`${attrs('', 6)}${bar}`]));
+    expect(chart.bars[0]!.endTick).toBe(1920);
+    expect(chart.notes.map((x) => [x.tick, x.dur])).toEqual([...Array.from({ length: 9 }, (_, i) => [i * 160, 160]), [1440, 480]]);
+    expect(warnings.some((w) => w.includes('back to back past the bar'))).toBe(true);
+  });
+
+  it('ft_Y_04.AC40 plain eighths back to back that fit their bar stay as written', () => {
+    const bar = `${figure(1, ceg)}${n('C', 5, 15, '<voice>1</voice><staff>1</staff>')}`;
+    const { chart, warnings } = read(score([`${attrs('', 6)}${bar}`]));
+    expect(chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 240], [240, 240], [480, 240], [720, 1200]]);
+    expect(warnings.some((w) => w.includes('triplets'))).toBe(false);
+  });
+
   it('ft_Y_04.AC35 plain eighths under which another voice moves stay as written', () => {
     // voice 1: C E G as eighths then a rest; voice 2: a quarter on beat 2, inside the figure
     const bar = `${figure(1, ceg).replace(/<staff>1<\/staff>/g, '')}${rest(15, '<voice>1</voice>')}<backup><duration>24</duration></backup>${rest(6, '<voice>2</voice>')}${n('A', 4, 6, '<voice>2</voice>')}${rest(12, '<voice>2</voice>')}`;

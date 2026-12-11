@@ -390,6 +390,70 @@ class ScoreReader {
 }
 
 /**
+ * Triplets a reader wrote as plain notes one after another in one voice (Audiveris with implicit triplets still writes
+ * the last bar of a run so: two figures of three, then a quarter, in 3/4 (Czerny Op. 599 No. 31 bars 8 and 16)): where a
+ * voice runs past its bar's end and opens, on a beat, with figures of three plain notes of half a beat each, back to back
+ * and beamed, the figures are read as triplets, one a beat, and what the voice holds after them moves up, when the voice
+ * then fits its bar (ft_Y_04.AC40).
+ */
+function chainedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, RawNote[]>();
+  for (const n of r.notes) {
+    const key = `${n.measure}|${n.track}|${n.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), n]);
+  }
+  let count = 0;
+  const touched = new Set<number>();
+  for (const notes of voices.values()) {
+    const m = notes[0]!.measure;
+    const meter = meterAt(m);
+    const beat = (4 * PPQ) / meter.den;
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const rests = r.rests.filter((x) => x.measure === m && x.track === notes[0]!.track && x.xmlVoice === notes[0]!.xmlVoice);
+    const end = Math.max(...notes.map((n) => n.end), ...rests.map((x) => x.end));
+    if (end <= full || beat % 2 !== 0) continue;
+    const half = beat / 2;
+    // the figures back to back from the voice's first onset, which is on a beat
+    const starts = [...new Set(notes.map((n) => n.start))].sort((a, b) => a - b);
+    const first = starts[0]!;
+    if (first % beat !== 0) continue;
+    const figures: number[] = [];
+    for (let at = first; ; at += 3 * half) {
+      const inFigure = notes.filter((n) => n.start >= at && n.start < at + 3 * half);
+      const beams = new Set(inFigure.map((n) => n.beam));
+      const ok = [0, 1, 2].every((k) => inFigure.some((n) => n.start === at + k * half)) && inFigure.every((n) => !n.timed && n.end - n.start === half && n.beam !== undefined) && beams.size === 1;
+      if (!ok) break;
+      figures.push(at);
+    }
+    if (figures.length < 2) continue;
+    const oldEnd = first + figures.length * 3 * half;
+    const newEnd = first + figures.length * beat;
+    if (end - (oldEnd - newEnd) > full) continue;
+    const third = Math.round(beat / 3);
+    for (const n of notes) {
+      if (n.start < oldEnd) {
+        const k = Math.floor((n.start - first) / (3 * half));
+        const i = (n.start - first - k * 3 * half) / half;
+        n.start = first + k * beat + i * third;
+        n.end = i === 2 ? first + (k + 1) * beat : n.start + third;
+      } else {
+        n.start -= oldEnd - newEnd;
+        n.end -= oldEnd - newEnd;
+      }
+    }
+    for (const x of rests) if (x.start >= oldEnd) {
+      x.start -= oldEnd - newEnd;
+      x.end -= oldEnd - newEnd;
+    }
+    count += figures.length;
+    touched.add(m);
+  }
+  if (count === 0) return;
+  r.warn.add(`figures of three plain notes back to back past the bar's end read as triplets (${count})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
  * Triplets a reader wrote as plain notes (Audiveris marks the triplets of a run only in its first bar, then writes each
  * figure of three as plain eighths in a voice of its own, each starting on its beat, so the figures overlap): a beamed
  * figure of three notes of equal length with no time modification, starting on a beat and lasting one and a half beats,
@@ -584,7 +648,9 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   parts.forEach((part, p) => r.readPart(part, p));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
-  unmarkedTriplets(r, (m) => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 });
+  const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
+  chainedTriplets(r, meterOfMeasure);
+  unmarkedTriplets(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
   const { tracks, ids } = makeTracks(r, parts.length === 1 && (r.staves.get(0) ?? 1) === 2 && r.trackOrder.every((t) => t === '0:1' || t === '0:2'));
