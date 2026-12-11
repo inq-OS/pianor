@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, extname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import type { Chart } from '../../src/core/chart';
 import { chartToAbc } from '../../src/core/import/toAbc.ts';
 import { compilePiece } from '../../src/core/piece/compile.ts';
@@ -24,14 +24,35 @@ const SCORE_EXTENSIONS = new Set(['.mxl', '.musicxml', '.xml', '.ly']);
 const LY2XML = join('tools', 'import', 'lilypond', 'ly2xml.py');
 
 /** Every playable piece under the given paths (folders are walked; a folder with a `piece.abc` or `score.chart.json` is one piece). */
-export function readCheckInputs(paths: readonly string[]): CheckInputs {
-  const out: CheckInputs = { pieces: [], refused: [] };
+export function readCheckInputs(paths: readonly string[], shard: Shard = { index: 0, count: 1 }): CheckInputs {
+  const out: Walk = { pieces: [], refused: [], seen: 0, shard };
   for (const path of paths) walk(path, out);
-  return out;
+  return { pieces: out.pieces, refused: out.refused };
 }
 
-function walk(path: string, out: CheckInputs): void {
-  if (!existsSync(path)) return void out.refused.push({ id: path, reason: 'no such file or folder' });
+/** One worker's share of the inputs (ft_1_57.AC15): every `count`th piece from `index`, in the walk's sorted order. */
+export interface Shard {
+  index: number;
+  count: number;
+}
+
+interface Walk extends CheckInputs {
+  seen: number;
+  shard: Shard;
+}
+
+const PIECE_FILES = new Set(['piece.abc', 'piece.meta.json', 'score.chart.json']);
+
+/** The piece folders whose own files are among the changed files (`npm run autoplay:changed`, part of `npm run check`). */
+export function pieceFoldersOf(files: readonly string[]): string[] {
+  const folders = files.filter((f) => /^content\/(pieces|corpus)\//.test(f) && PIECE_FILES.has(basename(f))).map((f) => dirname(f));
+  return [...new Set(folders)].sort();
+}
+
+function walk(path: string, out: Walk): void {
+  if (!existsSync(path)) return add(out, path, () => {
+    throw new Error('no such file or folder');
+  });
   if (statSync(path).isDirectory()) {
     if (existsSync(join(path, 'piece.abc')) && existsSync(join(path, 'piece.meta.json'))) return add(out, basename(path), () => fromAbc(path));
     if (existsSync(join(path, 'score.chart.json'))) return add(out, basename(path), () => fromChart(JSON.parse(readFileSync(join(path, 'score.chart.json'), 'utf-8')) as Chart));
@@ -49,7 +70,8 @@ function walk(path: string, out: CheckInputs): void {
   });
 }
 
-function add(out: CheckInputs, id: string, read: () => Chart): void {
+function add(out: Walk, id: string, read: () => Chart): void {
+  if (out.seen++ % out.shard.count !== out.shard.index) return;
   try {
     out.pieces.push({ id, chart: read() });
   } catch (error) {
