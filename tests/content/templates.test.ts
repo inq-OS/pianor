@@ -5,21 +5,24 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { barShapes, beatShapes, marksOf, pairShapes, parseTemplates, templateProblems } from '../../src/core/templates';
-import { loadLevelsFile } from '../../tools/piece/levels';
-import { checkPieceFolder } from '../../tools/piece/folder';
+import { compilePiece } from '../../src/core/piece/compile';
+import type { Chart } from '../../src/core/chart';
 import { NOTE_TICKS, PPQ, type NoteLength } from '../../src/core/chart/time';
 
 const root = join(import.meta.dirname, '../..');
 const folder = join(root, 'content/templates');
 const files = readdirSync(folder).filter((name) => name.endsWith('.json')).map((name) => ({ name, file: parseTemplates(JSON.parse(readFileSync(join(folder, name), 'utf8'))) }));
-const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
-const charts = new Map<string, NonNullable<ReturnType<typeof checkPieceFolder>['compiled']>['chart']>();
+const charts = new Map<string, Chart>();
 // a template's places are in the game's pieces or in a book of the corpus (core_21 rule 4)
 const corpus = join(root, 'content/corpus');
 const homes = [join(root, 'content/pieces'), ...readdirSync(corpus).map((book) => join(corpus, book))];
 const homeOf = (piece: string) => homes.find((dir) => existsSync(join(dir, piece, 'piece.abc'))) ?? homes[0]!;
 const chartOf = (piece: string) => {
-  if (!charts.has(piece)) charts.set(piece, checkPieceFolder(homeOf(piece), piece, levels).compiled!.chart);
+  // compiled as the game compiles it; the linter's checks are piece:lint's, not this test's
+  if (!charts.has(piece)) {
+    const dir = join(homeOf(piece), piece);
+    charts.set(piece, compilePiece({ abc: readFileSync(join(dir, 'piece.abc'), 'utf8'), meta: readFileSync(join(dir, 'piece.meta.json'), 'utf8') }).chart!);
+  }
   return charts.get(piece)!;
 };
 /** The names a piece holds at a bar as written: a cell, a figure and its beats' figures; a form at a question's first bar; a cadence at a phrase's last. Each piece is read once: the templates name thousands of places. */
