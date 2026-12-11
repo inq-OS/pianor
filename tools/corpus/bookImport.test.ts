@@ -1,7 +1,7 @@
 // Covers core_08.AC27.
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bookChunks, chunkReport, fateOf, numbersOf, type NumberIndex, type ReadMovement } from './bookImport';
+import { bookChunks, chunkReport, fateOf, numbersOf, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
@@ -88,5 +88,11 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', 'open-file'] }, MACHINE_TAG)).toBe('keep-open');
     expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', MACHINE_TAG] }, MACHINE_TAG)).toBe('replace');
     expect(fateOf(undefined, MACHINE_TAG)).toBe('write');
+  });
+
+  it('core_08.AC27 the report names each bar read wrong with the notes missing and extra', () => {
+    expect(wrongBars([['RH:60@0'], ['RH:62@0', 'LH:48@0']], [['RH:60@0'], ['RH:64@0', 'LH:48@0'], ['RH:65@0']])).toEqual(['bar 2: missing RH:62@0; extra RH:64@0', 'bar 3: missing -; extra RH:65@0']);
+    const report = chunkReport('Chunk 1', 'a movement per number', [{ number: 3, bars: 2, notes: 3, outcome: 'kept (typed)', notation: 'same', warnings: 0, wrong: ['bar 2: missing RH:62@0; extra RH:64@0'] }]);
+    expect(report).toContain('- No. 3 bar 2: missing RH:62@0; extra RH:64@0');
   });
 });

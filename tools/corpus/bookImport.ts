@@ -123,6 +123,24 @@ export interface NumberRow {
   /** The game's notation: written back note for note, or what it refuses. */
   readonly notation: string;
   readonly warnings: number;
+  /** The bars read wrong against the key, each with the notes missing and the notes extra. */
+  readonly wrong?: readonly string[];
+}
+
+/**
+ * The bars of a reading that differ from its key, bar for bar (a number's reading and its key start at the same bar),
+ * each as `bar N: missing ...; extra ...` in the scorer's marks (hand:key@onset), printed bars counted from 1.
+ */
+export function wrongBars(key: readonly (readonly string[])[], read: readonly (readonly string[])[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < Math.max(key.length, read.length); i++) {
+    const k = new Set(key[i] ?? []);
+    const r = new Set(read[i] ?? []);
+    const missing = [...k].filter((m) => !r.has(m));
+    const extra = [...r].filter((m) => !k.has(m));
+    if (missing.length > 0 || extra.length > 0) out.push(`bar ${i + 1}: missing ${missing.join(' ') || '-'}; extra ${extra.join(' ') || '-'}`);
+  }
+  return out;
 }
 
 const pct = (a: number, b: number) => (b === 0 ? '-' : `${Math.round((100 * a) / b)}%`);
@@ -141,6 +159,8 @@ export function chunkReport(title: string, how: string, rows: readonly NumberRow
     ...rows.map((r) => `| ${r.number} | ${r.bars} | ${r.notes} | ${r.score ? `${r.score.barsRight}/${r.score.bars} (${pct(r.score.barsRight, r.score.bars)}), ${pct(r.score.notesRight, r.score.notes)}` : '-'} | ${r.notation} | ${r.warnings} | ${r.outcome} |`),
     '',
   ];
+  const wrong = rows.filter((r) => r.wrong && r.wrong.length > 0);
+  if (wrong.length > 0) lines.push('Bars read wrong (marks are hand:key@ticks into the bar, 480 a quarter):', '', ...wrong.flatMap((r) => r.wrong!.map((w) => `- No. ${r.number} ${w}`)), '');
   if (keyed.length > 0) lines.push(`Against the key: ${keyed.length} numbers, bars ${sum((s) => s.barsRight)}/${sum((s) => s.bars)} (${pct(sum((s) => s.barsRight), sum((s) => s.bars))}), notes ${pct(sum((s) => s.notesRight), sum((s) => s.notes))}.`, '');
   return lines.join('\n');
 }

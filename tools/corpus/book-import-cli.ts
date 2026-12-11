@@ -21,7 +21,7 @@ import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkReport, fateOf, numbersOf, type NumberIndex, type NumberRow, type ReadMovement } from './bookImport.ts';
+import { bookChunks, chunkReport, fateOf, numbersOf, wrongBars, type NumberIndex, type NumberRow, type ReadMovement } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -147,7 +147,9 @@ for (const number of cut.numbers) {
   const key = had ? readCorpusPiece(had, levels) : undefined;
   const fate = fateOf(had ? { file: had.file, tags: key?.meta?.tags ?? [] } : undefined, MACHINE_TAG);
   const keyed = fate === 'keep-typed' || fate === 'keep-open';
-  const score = keyed && key?.chart && chart.ok ? scoreReadings(new Map([[id, barsOf(key.chart)]]), [barsOf(chart.chart)])[0] : undefined;
+  const keyBars = keyed && key?.chart && chart.ok ? barsOf(key.chart) : undefined;
+  const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart)])[0] : undefined;
+  const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart)) : undefined;
   let outcome: string;
   if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
   else if (values.dry) outcome = 'not written (--dry)';
@@ -159,7 +161,7 @@ for (const number of cut.numbers) {
     writeFileSync(join(folder, 'piece.meta.json'), piece.meta);
     outcome = fate === 'replace' ? 'written (replaces the earlier reading)' : 'written';
   }
-  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}) });
+  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}), ...(wrong ? { wrong } : {}) });
 }
 const report = chunkReport(`Chunk ${n}: ${pagesText}`, cut.how, rows);
 writeFileSync(join(work, 'report.md'), report);
