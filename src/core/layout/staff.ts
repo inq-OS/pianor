@@ -14,7 +14,7 @@ import { keyAt, printedAccidentals } from '../chart/key.ts';
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
-import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, noteLengthOf } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
@@ -135,6 +135,14 @@ const timeSignatureX = (fifths: number) => {
   const digitHalf = (GLYPH.timeSignature.digitHeight * 3) / 10; // a digit is 3 cells of a 5-cell height wide, as the view draws it
   return lastSign + ACCIDENTAL_BOX.sharp.width / 2 + KEY_TIME_GAP + digitHalf;
 };
+
+/** A time signature on one staff of a system, its digits centred on `x`. */
+function timeSignatureAt(system: number, st: StaffInfo, meter: Meter, x: number, S: number): TimeSignatureLayout {
+  return {
+    system, staff: st.index, num: meter.num, den: meter.den, x,
+    yNum: st.topLineY + GLYPH.timeSignature.numY * S, yDen: st.topLineY + GLYPH.timeSignature.denY * S, digitHeight: GLYPH.timeSignature.digitHeight * S,
+  };
+}
 
 /** The room a bar gives its accidentals at `tick`, in staff spaces: each accidental's room opens from its `from` to its `at` (ramp). */
 export function accidentalRoomAt(bar: Pick<BarLayout, 'rooms'>, tick: number): number {
@@ -582,15 +590,42 @@ interface Frame {
   above: number[];
   below: number[];
   systemUnits: number;
+  /** The widest whole bar of the piece (core_09.AC78): every bar's share of a line is its length over this. */
   barTicks: number;
-  /** The chart's bars: a pick-up (and the last bar after one) is shorter than `barTicks`. */
+  /** The chart's bars: a pick-up (and the last bar after one) is shorter than a whole bar of its meter. */
   chartBars: Chart['bars'];
+  /** A whole bar of the meter bar `index` is in (core_09.AC78). */
+  fullOf(index: number): number;
+  meters: MeterPlan;
   accidentalPlan: AccidentalPlan;
   spacing: readonly BarSpacing[] | undefined;
   keys: KeyPlan;
-  /** Per bar with a key change: the room its signs take at the start of the bar when it is inside a line, in staff spaces. */
+  /** Per bar with a key or meter change: the room its signs and time signature take at the start of the bar when it is inside a line, in staff spaces. */
   keyRoomOf: Map<number, number>;
 }
+
+/** The meter changes the staff draws (core_09.AC78): per bar where the meter changes, the new meter. */
+interface MeterPlan {
+  changes: Map<number, Meter>;
+}
+
+/** Each meter change at the bar it starts (the chart schema holds a change to a bar line). */
+function meterPlanOf(chart: Chart): MeterPlan {
+  const changes = new Map<number, Meter>();
+  let now = chart.meterMap[0]!;
+  for (const entry of chart.meterMap.slice(1)) {
+    if (entry.num === now.num && entry.den === now.den) continue;
+    const bar = chart.bars.find((b) => b.startTick === entry.tick);
+    if (bar) changes.set(bar.index, { num: entry.num, den: entry.den });
+    now = entry;
+  }
+  return { changes };
+}
+
+/** A time signature's width in staff spaces: its wider number's digits, as the view draws them (3 cells of a 5-cell height each). */
+const timeSignatureWidth = (meter: Meter) => Math.max(String(meter.num).length, String(meter.den).length) * (GLYPH.timeSignature.digitHeight * 3) / 5;
+/** The gap after a time signature that changes the meter inside a line, before the bar's notes (core_09.AC78). */
+const METER_CHANGE_GAP = 1;
 
 /** Everything placed per system: staves, clefs, key signatures, bar lines and the bars' x. */
 interface Systems {
@@ -601,6 +636,8 @@ interface Systems {
   braces: StaffLayout['braces'];
   clefs: StaffLayout['clefs'];
   keySignature: KeyAccidentalGlyph[];
+  /** The time signatures of meter changes (core_09.AC78); the first system's own comes from `layoutStaff`. */
+  timeSignatures: TimeSignatureLayout[];
   staffLeft: number;
   /** With `scroll`: where the lines' rooms stand on the strip and how tall the strip is. */
   strip?: { firstTop: number; pitch: number; slot: number; height: number };
@@ -662,13 +699,15 @@ function reserveGroups(reserve: StaffReserve): { low: number; high: number; size
 }
 
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
-function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, options: StaffLayoutOptions): Frame {
+function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
-  const barTicks = fullBarTicks(chart.meterMap, chart.ppq); // not bars[0]: a pick-up is short (core_09.AC22)
+  // not bars[0]: a pick-up is short (core_09.AC22); the widest meter's bar when the meter changes (core_09.AC78)
+  const barTicks = Math.max(...chart.meterMap.map((m) => ticksPerBar(m, chart.ppq)));
+  const fullOf = (index: number) => ticksPerBar(meterAt(chart.meterMap, chart.bars[index]?.startTick ?? 0), chart.ppq);
   const reserve = options.reserve;
   const durations = staves.flatMap((s) => [
     ...s.notes.map((e) => e.note.dur),
-    ...s.rests.filter((e) => e.rest.dur !== barTicks).map((e) => e.rest.dur),
+    ...s.rests.filter((e) => e.rest.dur !== fullOf(e.rest.bar)).map((e) => e.rest.dur),
   ]).concat(reserve ? [reserve.shortestTicks] : []);
   const shortest = durations.length > 0 ? Math.min(...durations) : barTicks;
 
@@ -706,7 +745,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, op
     ]);
     // a rest moved out of the staff by the other voice (d164) keeps its ink, and a name under it, on the paper
     const restsOut = s.rests.filter((e) => s.twoVoiceBars.has(e.rest.bar)).map(({ rest }) => {
-      const value = rest.dur === barTicks ? 'whole' as const : noteShapeOf(writtenDurOf(chart, rest)).value;
+      const value = rest.dur === fullOf(rest.bar) ? 'whole' as const : noteShapeOf(writtenDurOf(chart, rest)).value;
       const at = restPosition(s, rest, value);
       return { low: at + restInk(value).low, high: at + restInk(value).high };
     });
@@ -716,10 +755,14 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, op
   });
   const accidentalPlan = planAccidentals(chart, staves);
   // A key change's signs stand at the start of its bar, before its notes (core_09.AC57); a repeat that starts there follows them.
+  // A meter change's time signature follows them (core_09.AC78).
   const keyRoomOf = new Map<number, number>();
-  for (const [bar, c] of keys.changes) {
+  for (const bar of new Set([...keys.changes.keys(), ...meters.changes.keys()])) {
     const repeat = chart.repeats?.some((r) => r.startBar === bar) === true;
-    keyRoomOf.set(bar, KEY_CHANGE_LEFT + keyChangeSigns(c.from, c.to, 'treble').length * KEY_STEP + (repeat ? KEY_CHANGE_REPEAT : 0));
+    const c = keys.changes.get(bar);
+    const meter = meters.changes.get(bar);
+    const signs = c ? keyChangeSigns(c.from, c.to, 'treble').length * KEY_STEP : 0;
+    keyRoomOf.set(bar, KEY_CHANGE_LEFT + signs + (meter ? timeSignatureWidth(meter) + METER_CHANGE_GAP : 0) + (repeat ? KEY_CHANGE_REPEAT : 0));
   }
   const roomWithKey = (bar: number) => (accidentalPlan.roomTotalOf.get(bar) ?? 0) + (keyRoomOf.get(bar) ?? 0);
   const last = staves.length - 1;
@@ -765,7 +808,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, op
       }
     }
   }
-  return { plan, request, above, below, systemUnits, barTicks, chartBars: chart.bars, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
+  return { plan, request, above, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
@@ -816,7 +859,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
   const widthOf = (index: number, unit: number) => (plan.spaced ? plan.spaced.barUnits[index]! * S : unit * shareOf(index));
   const last = staves.length - 1;
 
-  const out: Systems = { systems: [], bars: [], staffLines: [], barlines: [], braces: [], clefs: [], keySignature: [], staffLeft };
+  const out: Systems = { systems: [], bars: [], staffLines: [], barlines: [], braces: [], clefs: [], keySignature: [], timeSignatures: [], staffLeft };
   for (let s = 0; s < plan.systemCount; s++) {
     const firstBar = plan.spaced ? plan.spaced.lineStarts[s]! : s * plan.barsPerSystem;
     const count = plan.spaced ? (plan.spaced.lineStarts[s + 1] ?? barCount) - firstBar : Math.min(plan.barsPerSystem, barCount - firstBar);
@@ -850,13 +893,21 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
       // A key change inside a line draws its signs after the bar line and moves the bar's notes past them; at a line start
       // the line's own signature shows the key, and the bar keeps its room for the notes.
       const change = k > 0 ? frame.keys.changes.get(index) : undefined;
-      const keyRoom = change ? frame.keyRoomOf.get(index)! : 0;
+      const meter = frame.meters.changes.get(index);
+      const keyRoom = k > 0 && (change || meter) ? frame.keyRoomOf.get(index)! : 0;
       const start = frame.chartBars[index]!.startTick;
       out.bars.push({ index, system: s, x, width, rooms: keyRoom > 0 ? [{ from: start, at: start, room: keyRoom }, ...rooms] : rooms, roomTotal: roomTotal + keyRoom });
       if (change) {
         infos.forEach((st, i) => keyChangeSigns(change.from, change.to, st.clef).forEach(({ alter, position }, j) => out.keySignature.push({
           system: s, staff: i, alter, x: x + (KEY_CHANGE_LEFT + KEY_HALF + j * KEY_STEP) * S, y: st.bottomLineY - (position * S) / 2, bar: index,
         })));
+      }
+      if (meter) {
+        // a meter change (core_09.AC78): after the bar line and any key change's signs inside a line; at a line start where
+        // the line keeps its time signature's room
+        const signs = change ? keyChangeSigns(change.from, change.to, 'treble').length * KEY_STEP : 0;
+        const at = k > 0 ? x + (KEY_CHANGE_LEFT + signs + timeSignatureWidth(meter) / 2) * S : staffLeft + timeSignatureX(lineKey) * S;
+        for (const st of infos) out.timeSignatures.push(timeSignatureAt(s, st, meter, at, S));
       }
       x += width;
       const isLast = index === barCount - 1;
@@ -880,7 +931,8 @@ interface Placer {
   /** Chord names in the labels (core_09.AC59), or undefined for the notes only. */
   chordNames: StaffLayoutOptions['chordNames'];
   chart: Chart;
-  barTicks: number;
+  /** A whole bar of the meter bar `index` is in (core_09.AC78). */
+  fullOf(index: number): number;
   bars: readonly BarLayout[];
   systems: readonly SystemLayout[];
   accidentalPlan: AccidentalPlan;
@@ -894,14 +946,14 @@ const yOf = (staff: StaffInfo, position: number, S: number) => staff.bottomLineY
 
 function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, placed: Systems, naming: NoteNaming, chordNames: StaffLayoutOptions['chordNames']): Placer {
   const S = frame.plan.staffSpace;
-  const { barTicks } = frame;
+  const { fullOf } = frame;
   // A bar is "open" when something in it is shorter than the bar, on any staff. Only in a bar where every event on every
   // staff fills the whole bar is the event centred (a whole note in 4/4): a whole note under two half notes must sit
   // under the first half note, not under the second, or the student reads the hands as playing at different times.
   const open = new Set<number>();
   for (const s of staves) {
-    for (const { note } of s.notes) if (note.dur !== barTicks) open.add(note.bar);
-    for (const { rest } of s.rests) if (rest.dur !== barTicks) open.add(rest.bar);
+    for (const { note } of s.notes) if (note.dur !== fullOf(note.bar)) open.add(note.bar);
+    for (const { rest } of s.rests) if (rest.dur !== fullOf(rest.bar)) open.add(rest.bar);
   }
   // A note's x: its share of the bar's width, plus the room its accidentals took before it (accidentalRoomAt), so the spacing grows by the accidentals' width.
   const spacing = frame.spacing;
@@ -912,7 +964,7 @@ function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, pl
     // bars as wide as their columns: nothing is centred, and each column has its own room
     // a pick-up's notes spread over its own beats, not over a whole bar (core_09.AC24)
     const span = chart.bars[bar.index]!;
-    const length = Math.min(barTicks, span.endTick - span.startTick);
+    const length = Math.min(fullOf(bar.index), span.endTick - span.startTick);
     if (spacing) return inner.left + spacedOffset(spacing[bar.index]?.columns ?? [], offset, length) * S + room;
     const width = inner.width - bar.roomTotal * S;
     if (centred) return inner.left + width / 2 + room;
@@ -924,7 +976,7 @@ function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, pl
       bar.columns = (spacing[bar.index]?.columns ?? []).map((c) => ({ tick: c.tick, x: xAt(bar, startTick + c.tick, false) }));
     }
   }
-  return { S, naming, chordNames, chart, barTicks, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open };
+  return { S, naming, chordNames, chart, fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open };
 }
 
 /** The stem direction a chord gets on its own: from its lowest and highest heads. */
@@ -941,7 +993,8 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }
   const barOf = (tick: number) => {
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
     const pickup = bar.index === 0 && bar.endTick - bar.startTick < full;
-    return { index: bar.index, beatOrigin: pickup ? bar.endTick - full : bar.startTick };
+    // each bar beams by its own meter's group (core_09.AC78)
+    return { index: bar.index, beatOrigin: pickup ? bar.endTick - full : bar.startTick, beatTicks: beamTicks(meterAt(chart.meterMap, bar.startTick)) };
   };
   // Each voice is beamed on its own (d164); in a bar of two voices its beams take the voice's stem direction.
   const runs: BeamRun[] = [];
@@ -1013,7 +1066,7 @@ function chordGlyphs(
   const low = positions[0]!;
   const high = positions[positions.length - 1]!;
   const up = beam.stemUp ?? chordStemUp(low, high);
-  const column = p.xAt(bar, first.note.tick, first.note.dur === p.barTicks && !p.open.has(bar.index)) + shift;
+  const column = p.xAt(bar, first.note.tick, first.note.dur === p.fullOf(bar.index) && !p.open.has(bar.index)) + shift;
   const headRx = (value === 'whole' ? GLYPH.head.rxWhole : GLYPH.head.rx) * S;
   const headRy = GLYPH.head.ry * S;
   // From the end where the stem starts: a head a second from the one before it goes to the other side of the stem.
@@ -1541,8 +1594,8 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
   return staffSpec.rests.map(({ rest, index }) => {
     const bar = p.bars[rest.bar]!;
     const staff = p.systems[bar.system]!.staves[staffIndex]!;
-    const { value, dotted, double } = rest.dur === p.barTicks ? { value: 'whole' as const, dotted: false, double: false } : noteShapeOf(writtenDurOf(p.chart, rest));
-    const x = p.xAt(bar, rest.tick, rest.dur === p.barTicks);
+    const { value, dotted, double } = rest.dur === p.fullOf(rest.bar) ? { value: 'whole' as const, dotted: false, double: false } : noteShapeOf(writtenDurOf(p.chart, rest));
+    const x = p.xAt(bar, rest.tick, rest.dur === p.fullOf(rest.bar));
     const position = restPosition(staffSpec, rest, value);
     const y = yOf(staff, position, p.S);
     // a whole or half rest out of the staff touches a ledger line, so the two can still be told apart (d164)
@@ -1557,22 +1610,21 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
 export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLayout {
   const vp = options.viewport;
   const tracks = pickTracks(chart, options.trackId, options.allPlayTracks, options.restingTracks);
-  if (chart.meterMap.length !== 1) throw new UnsupportedNotationError('meter changes are not drawn yet');
   const keys = keyPlanOf(chart);
+  const meters = meterPlanOf(chart);
   const fifths = keys.first;
   const meter = chart.meterMap[0]!;
 
   const staves = staffSpecs(chart, tracks);
-  const frame = planFrame(chart, staves, keys, options);
+  const frame = planFrame(chart, staves, keys, meters, options);
   const { plan } = frame;
   const S = plan.staffSpace;
   const placed = layoutSystems(staves, frame, vp);
 
-  const timeSignatures: TimeSignatureLayout[] = placed.systems[0]!.staves.map((st) => ({
-    system: 0, staff: st.index, num: meter.num, den: meter.den,
-    x: placed.staffLeft + timeSignatureX(fifths) * S,
-    yNum: st.topLineY + GLYPH.timeSignature.numY * S, yDen: st.topLineY + GLYPH.timeSignature.denY * S, digitHeight: GLYPH.timeSignature.digitHeight * S,
-  }));
+  const timeSignatures: TimeSignatureLayout[] = [
+    ...placed.systems[0]!.staves.map((st) => timeSignatureAt(0, st, meter, placed.staffLeft + timeSignatureX(fifths) * S, S)),
+    ...placed.timeSignatures,
+  ];
 
   const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames);
   const perStaff = staves.map((staffSpec, staffIndex) => {

@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import type { Chart } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
+import { meterAt } from '../chart/time.ts';
 import { accidentalRoomAt, barInner, type StaffLayout } from './staff.ts';
 
 /** Which marks one hand gets: none, A the ghost heads, B the band, or both. */
@@ -69,9 +70,8 @@ export function durationMarks(layout: StaffLayout, chart: Chart, help: DurationH
   if (help.RH === 'off' && help.LH === 'off') return marks;
   const handOf = new Map(chart.tracks.map((t): [string, Hand] => [t.id, t.hand ?? (t.clef === 'bass' ? 'LH' : 'RH')]));
   const S = layout.staffSpace;
-  const meter = chart.meterMap[0];
-  // one beat is the unit of the time signature's bottom number: a quarter in 3/4 and 4/4, an eighth in 6/8
-  const beat = (chart.ppq * 4) / (meter?.den ?? 4);
+  // one beat is the unit of the time signature's bottom number: a quarter in 3/4 and 4/4, an eighth in 6/8; in each bar its own meter's (core_09.AC78)
+  const beatIn = (tick: number) => (chart.ppq * 4) / meterAt(chart.meterMap, tick).den;
   const xAt = (barIndex: number, tick: number) => {
     const bar = layout.bars[barIndex]!;
     const span = chart.bars[barIndex]!;
@@ -114,6 +114,7 @@ export function durationMarks(layout: StaffLayout, chart: Chart, help: DurationH
       }
     }
     if (style.ghosts && !centred) {
+      const beat = beatIn(span.startTick);
       const first = span.startTick + Math.floor((note.tick - span.startTick) / beat + 1) * beat;
       for (let tick = first; tick < end; tick += beat) {
         marks.ghosts.push({ system: glyph.system, note: glyph.index, x: xAt(glyph.bar, tick), y: glyph.y, rx: glyph.headRx, ry: glyph.headRy });

@@ -1,4 +1,4 @@
-import { PPQ, barIndexAtTick, chartSchema, crossingParts, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { PPQ, barIndexAtTick, chartSchema, crossingParts, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
 import { formatIssues } from '../issues.ts';
 import { parseAbc, type AbcVoice } from './abc.ts';
 import { hasErrors, type Diagnostic } from './diagnostics.ts';
@@ -67,7 +67,8 @@ export function compilePiece(input: CompileInput): CompileResult {
   const voices = resolveVoices(parsed.voices, meta, abcFile, metaFile, error);
   if (!voices || hasErrors(diagnostics)) return failedMeta;
   const meter = parsed.meter!;
-  const barTicks = ticksPerBar(meter);
+  // core_09.AC78: the meter of the header, then each change an M: line in the music made, at its bar line
+  const meterMap = [{ tick: 0, num: meter.num, den: meter.den }, ...(parsed.meterChanges ?? [])];
 
   const barCounts = new Set(voices.map((v) => v.voice.bars));
   if (barCounts.size > 1) {
@@ -108,7 +109,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   checkPhrases(meta.phrases, barCount, firstPrinted, metaFile, error);
   if (hasErrors(diagnostics)) return failedMeta;
 
-  const bars = barSpans(pickup, barTicks, barCount, endTick);
+  const bars = barSpans(pickup, meterMap, barCount, endTick);
   const barOf = (tick: number) => barIndexAtTick(bars, tick);
   const noted = voices
     .flatMap(({ voice, trackIndex, track }) =>
@@ -148,7 +149,6 @@ export function compilePiece(input: CompileInput): CompileResult {
   const marks = marksOf(voices);
 
   const midis = notes.map((n) => n.midi);
-  const meterMap = [{ tick: 0, num: meter.num, den: meter.den }];
   const chart = {
     schemaVersion: 2,
     id: meta.id,
@@ -182,13 +182,15 @@ export function compilePiece(input: CompileInput): CompileResult {
 
 /**
  * The bars of a piece (d120): a pick-up (`pickup` ticks, 0 for none) is a short bar 0, then full bars; the last ends at
- * `endTick`, short by the pick-up's length when there is one (the parser holds each voice to that). One meter for the whole piece, as the compiler reads only one M: line.
+ * `endTick`, short by the pick-up's length when there is one (the parser holds each voice to that). Each bar is as long as the
+ * meter it starts in (core_09.AC78); the parser holds every change to a bar line.
  */
-function barSpans(pickup: number, barTicks: number, barCount: number, endTick: number): BarSpan[] {
+function barSpans(pickup: number, meterMap: readonly MeterChange[], barCount: number, endTick: number): BarSpan[] {
   const bars: BarSpan[] = [];
   let tick = 0;
   for (let index = 0; index < barCount; index++) {
-    const length = index === 0 && pickup > 0 ? pickup : barTicks;
+    const meter = [...meterMap].reverse().find((m) => m.tick <= tick) ?? meterMap[0]!;
+    const length = index === 0 && pickup > 0 ? pickup : ticksPerBar(meter);
     const end = index === barCount - 1 ? endTick : tick + length;
     bars.push({ index, startTick: tick, endTick: end });
     tick = end;
