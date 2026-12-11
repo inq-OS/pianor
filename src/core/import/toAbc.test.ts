@@ -385,6 +385,16 @@ describe('a bar the game cannot write kept as a gap to fill (ft_Y_04.AC33)', () 
     expect(out.abc).toContain('V:LH\nC,8 | G,,8 | C,8 |]');
   });
 
+  it('ft_Y_04.AC33 a tie into a gap bar is left out with a warning, never silently', () => {
+    const fifth = 1920 / 5;
+    const tied = chart.notes.map((n) => (n.track === rh && n.tick === 1440 ? { ...n, tieNext: true as const } : n));
+    const quint = [0, 1, 2, 3, 4].map((k) => ({ ...chart.notes.find((n) => n.track === rh && n.bar === 1)!, midi: 65, spelling: { step: 'F' as const, alter: 0, octave: 4 }, tick: 1920 + k * fifth, dur: fifth }));
+    const out = chartToAbc({ ...chart, notes: [...tied.filter((n) => !(n.track === rh && n.bar === 1)), ...quint] }, { gaps: true });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.gaps.map((g) => g.bar)).toEqual([2]);
+    expect(out.warnings).toContain('bar 1, beat 4 (right hand): a tie with no note of the same pitch after it is left out');
+  });
+
   it('ft_Y_04.AC33 a bar longer than the meter is rests in both hands, and the bars after it keep their notes', () => {
     const long = 1920 + 480;
     const shift = (t: number) => (t >= 3840 ? t + 480 : t);
