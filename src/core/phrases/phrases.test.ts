@@ -24,6 +24,14 @@ describe('cutting a piece into phrases (core_18 rule 1)', () => {
     expect(spans('C D E F | G A B c | c B A G | F E D C |]', { parts: [[1, 2], [3, 4]] })).toEqual([[0, 1], [2, 3]]);
   });
 
+  it('core_18.AC1 follows the melody to the other hand in a bar where the right hand rests throughout (the hands take turns)', () => {
+    const abc = 'V:RH clef=treble\nV:LH clef=bass\nV:RH\nE F G E | F2 D2 | Z | Z |]\nV:LH\nZ | Z | D, E, F, D, | E,2 C,2 |]';
+    const r = compilePiece({ abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:C\n${abc}`, meta: meta([[1, 4]], ['RH', 'LH']) });
+    const phrases = phrasesOf(r.chart!, 't');
+    expect(phrases.map((p) => [p.bars.from, p.bars.to, p.endsHome])).toEqual([[0, 1, false], [2, 3, true]]);
+    expect(pairsOf(r.chart!, 't')).toHaveLength(1);
+  });
+
   it('core_18.AC1 never cuts inside a tie', () => {
     expect(spans('C D E F | G4 | G2 E2 | C4 |]')).toEqual([[0, 1], [2, 3]]);
     expect(spans('C D E F | G4- | G2 E2 | C4 |]')).toEqual([[0, 3]]);

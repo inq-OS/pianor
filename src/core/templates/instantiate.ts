@@ -455,7 +455,7 @@ const VALUE_ABC = (ticks: number) => {
 };
 
 /** How the left hand joins (core_21 rule 9 and 17). */
-export type TextureKind = 'held-home' | 'home-fifth' | 'broken-fifth';
+export type TextureKind = 'held-home' | 'home-fifth' | 'broken-fifth' | 'hands-by-turns';
 
 /**
  * The left hand under the tune. `held-home` holds the home note under every bar, each bar filled with the longest allowed
@@ -468,20 +468,27 @@ export interface HeldTexture {
   readonly bars: readonly (readonly { readonly note: number; readonly ticks: number }[])[];
 }
 
-function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean }, held: HeldTexture | null): string {
+/** Whether the hands take turns: the right hand asks the question, the left hand answers an octave lower (rule 21). */
+export const HANDS_TURN_SHARE = 1 / 4;
+
+function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean }, held: HeldTexture | null, turnAt = -1): string {
   const pitch = (p: number) => abcPitch(letterOf(p) as Step, octaveOf(p));
-  const body = bars
-    .map((b) =>
-      slotsOf(b.cell)
-        .map((s, i, all) => {
-          const p = b.pitches[i];
-          const triplet = s.ticks === TRIPLET_EIGHTH && all.slice(0, i).filter((x) => x.ticks === TRIPLET_EIGHTH).length % 3 === 0 ? '(3' : '';
-          return triplet + (p === null || p === undefined ? 'z' : pitch(p)) + VALUE_ABC(s.ticks) + (s.tie ? '-' : '');
-        })
-        .join(' '),
-    )
-    .join(' | ');
+  const rest = `z${VALUE_ABC((1920 * meter.num) / meter.den)}`;
+  const write = (b: PlacedBar, shift: number) =>
+    slotsOf(b.cell)
+      .map((s, i, all) => {
+        const p = b.pitches[i];
+        const triplet = s.ticks === TRIPLET_EIGHTH && all.slice(0, i).filter((x) => x.ticks === TRIPLET_EIGHTH).length % 3 === 0 ? '(3' : '';
+        return triplet + (p === null || p === undefined ? 'z' : pitch(p + shift)) + VALUE_ABC(s.ticks) + (s.tie ? '-' : '');
+      })
+      .join(' ');
   const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${keyName(key)}\n`;
+  if (turnAt >= 0) {
+    const right = bars.map((b, i) => (i < turnAt ? write(b, 0) : rest)).join(' | ');
+    const left = bars.map((b, i) => (i < turnAt ? rest : write(b, -7))).join(' | ');
+    return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${right} |]\nV:LH\n${left} |]\n`;
+  }
+  const body = bars.map((b) => write(b, 0)).join(' | ');
   if (held) {
     const left = held.bars.map((bar) => bar.map((n) => pitch(n.note) + VALUE_ABC(n.ticks)).join(' ')).join(' | ');
     return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
@@ -536,6 +543,24 @@ function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Reado
     return { kind: 'home-fifth', bars: notes.map(holding) };
   }
   return { kind: 'held-home', bars: notes.map(holding) };
+}
+
+/** How the second hand joins, where `both`: by turns or under the tune; null where it cannot. */
+function handsOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, both: boolean): { held: HeldTexture | null; turnAt: number } | null {
+  if (!both) return { held: null, turnAt: -1 };
+  const turnAt = random.chance(HANDS_TURN_SHARE) ? turnOf(ladders, levels, allowed, drawn) : -1;
+  if (turnAt >= 0) return { held: null, turnAt };
+  const held = heldTextureOf(random, ladders, levels, allowed, drawn);
+  return held ? { held, turnAt } : null;
+}
+
+/** The first bar the left hand plays when the hands take turns: the answer's, an octave lower, where the whole rest is allowed and every note of it is readable on the bass staff; -1 where not. */
+function turnOf(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): number {
+  // the resting hand writes a whole-bar rest, which reads as the whole rest in any meter
+  if (!allowed.rests.has(NOTE_TICKS.whole)) return -1;
+  const left = new Set(allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor).notes);
+  const answer = drawn.bars.slice(drawn.form.bars);
+  return answer.every((b) => b.pitches.every((p) => p === null || left.has(p - 7))) ? drawn.form.bars : -1;
 }
 
 /** The fifth of the key nearest the held home note on the bass staff (where `where` allows it), reached by an allowed step; null where none is. */
@@ -786,21 +811,21 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse(tune);
       continue;
     }
-    const both = fresh.bothStaves || (bothAllowed && random.chance(TWO_HANDS_SHARE));
-    const held = both ? heldTextureOf(random, context.ladders, levels, allowed, drawn) : null;
-    if (both && !held) {
+    const hands = handsOf(random, context.ladders, levels, allowed, drawn, fresh.bothStaves || (bothAllowed && random.chance(TWO_HANDS_SHARE)));
+    if (!hands) {
       refuse('no home note to hold in the left hand');
       continue;
     }
-    const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.note).join(',')).join('/') : ''}`;
+    const { held, turnAt } = hands;
+    const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.note).join(',')).join('/') : ''}|${turnAt}`;
     if (seen.has(signature)) {
       refuse('a double');
       continue;
     }
     const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
-    const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed, held);
+    const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed, held, turnAt);
     const meta = JSON.stringify({
-      id, title: id, level: tableLevel, status: 'draft', hands: held ? ['RH', 'LH'] : [hand],
+      id, title: id, level: tableLevel, status: 'draft', hands: held || turnAt >= 0 ? ['RH', 'LH'] : [hand],
       phrases: [{ name: 'question', bars: [1, drawn.form.bars] }, { name: 'answer', bars: [drawn.form.bars + 1, 2 * drawn.form.bars] }],
       styles: ['exercise'], tags: [],
       source: `made by the Pianor phrase generator (seed ${slug(request.seed)}); original`, license: 'CC0-1.0',
@@ -839,7 +864,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         levels,
         bars: drawn.bars.map((b) => ({ cell: b.cell.id, figures: b.figures })),
         cadences: drawn.cadences,
-        texture: held ? held.kind : null,
+        texture: turnAt >= 0 ? 'hands-by-turns' : held ? held.kind : null,
       },
     });
   }

@@ -54,6 +54,13 @@ export function melodyOf(chart: Chart): string | null {
   return (play.find((t) => t.hand === 'RH') ?? play[0])?.id ?? null;
 }
 
+/** The melody in one bar: the melody's track, or where it rests the whole bar, the other play track that plays (core_18 rule 1). */
+function melodyAt(chart: Chart, melody: string, index: number): string {
+  const plays = (track: string) => chart.notes.some((n) => n.track === track && n.bar === index);
+  if (plays(melody)) return melody;
+  return chart.tracks.find((t) => t.role === 'play' && t.id !== melody && plays(t.id))?.id ?? melody;
+}
+
 interface BarEnd {
   readonly cut: { reason: CutReason; sure: boolean } | null;
   /** The top note of the bar's last onset in the melody, if it has one. */
@@ -61,10 +68,11 @@ interface BarEnd {
 }
 
 /** What happens at the end of chart bar `index`: whether a cut may fall after it, and its last note. */
-function barEnd(chart: Chart, melody: string, index: number, partEnds: ReadonlySet<number>): BarEnd {
+function barEnd(chart: Chart, tune: string, index: number, partEnds: ReadonlySet<number>): BarEnd {
   const bar = chart.bars[index]!;
   const meter = chart.meterMap.filter((m) => m.tick <= bar.startTick).at(-1) ?? chart.meterMap[0]!;
   const pulse = pulseTicks(meter, chart.ppq);
+  const melody = melodyAt(chart, tune, index);
   const notes = chart.notes.filter((n) => n.track === melody && n.voice === 1 && n.bar === index);
   const lastTick = Math.max(-1, ...notes.map((n) => n.tick));
   const last = notes.filter((n) => n.tick === lastTick).sort((a, b) => b.midi - a.midi)[0] ?? null;
