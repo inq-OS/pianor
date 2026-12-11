@@ -210,7 +210,7 @@ class ScoreReader {
   /** The tuplet each voice has open: its ratio, its start, the written length so far and the shortest member's. */
   private readonly openTuplet = new Map<string, { actual: number; normal: number; measure: number; start: number; last: number; written: number; shortest: number }>();
 
-  constructor(readonly measureCount: number) {
+  constructor(public measureCount: number) {
     this.contentLength = new Array<number>(measureCount).fill(0);
     this.implicit = new Array<boolean>(measureCount).fill(false);
   }
@@ -599,6 +599,93 @@ function unmarkedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
   for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
 
+/**
+ * A hand whose opening rest the reader dropped (Audiveris drops an eighth rest that opens a hand's bar and queues that
+ * hand's notes, in the other hand's voice, after the other hand's first note: Czerny Op. 599 Nos 45 and 52): where one
+ * voice holds notes on two staves of a part, the second staff's notes starting just where the first staff's end, and the
+ * voice runs past its bar's end, the second staff's notes and rests move back by the overrun, so they end with the bar
+ * and start after a rest, when that start is still after the voice's first note (ft_Y_04.AC42).
+ */
+function lateHand(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, RawNote[]>();
+  for (const n of r.notes) {
+    const key = `${n.measure}|${n.track.split(':')[0]}|${n.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), n]);
+  }
+  let count = 0;
+  const touched = new Set<number>();
+  for (const notes of voices.values()) {
+    const tracks = [...new Set(notes.map((n) => n.track))];
+    if (tracks.length !== 2) continue;
+    const m = notes[0]!.measure;
+    const meter = meterAt(m);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const of = (t: string) => notes.filter((n) => n.track === t);
+    const startOf = (t: string) => Math.min(...of(t).map((n) => n.start));
+    const [early, late] = [...tracks].sort((a, b) => startOf(a) - startOf(b)) as [string, string];
+    const lateRests = r.rests.filter((x) => x.measure === m && x.track === late && x.xmlVoice === notes[0]!.xmlVoice);
+    const earlyEnd = Math.max(...of(early).map((n) => n.end));
+    const lateStart = startOf(late);
+    const end = Math.max(...of(late).map((n) => n.end), ...lateRests.map((x) => x.end));
+    const over = end - full;
+    // queued: the late staff starts where the early one ends, and the voice is too long by less than that wait
+    if (over <= 0 || lateStart !== earlyEnd || lateStart - over <= startOf(early) || lateRests.some((x) => x.start < lateStart)) continue;
+    for (const d of r.dynamics) if (d.track === late && d.measure === m && d.at >= lateStart) d.at -= over;
+    for (const t of r.tuplets) if (t.track === late && t.measure === m && t.xmlVoice === notes[0]!.xmlVoice && t.start >= lateStart) {
+      t.start -= over;
+      t.last -= over;
+    }
+    for (const x of [...of(late), ...lateRests]) {
+      x.start -= over;
+      x.end -= over;
+    }
+    count++;
+    touched.add(m);
+  }
+  if (count === 0) return;
+  r.warn.add(`a hand queued after the other hand in one voice read as starting after a rest (${count})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
+ * An empty measure a reader put between the end of one repeat and the start of the next (Audiveris writes one at a
+ * printed `:||:`: Czerny Op. 599 Nos 45, 46 and 49) is taken out: a measure with no notes and no rests in any part, a
+ * repeat ending at or just before it and one starting at or just after it. What it carried (a time signature, a page
+ * or system start, the next repeat's start) goes to the measure after it (ft_Y_04.AC43).
+ */
+function emptyRepeatSeams(r: ScoreReader): void {
+  const used = new Set([...r.notes, ...r.rests].map((x) => x.measure));
+  const ends = new Set(r.repeatEnds);
+  const starts = new Set(r.repeatStarts);
+  const dropped: number[] = [];
+  for (let m = 1; m < r.measureCount; m++) {
+    if (!used.has(m) && (ends.has(m - 1) || ends.has(m)) && (starts.has(m) || starts.has(m + 1))) dropped.push(m);
+  }
+  if (dropped.length === 0) return;
+  // a measure's new number; what ends in a dropped measure ends in the one before it
+  const to = (m: number) => m - dropped.filter((d) => d < m).length;
+  const toEnd = (m: number) => (dropped.includes(m) ? to(m) - 1 : to(m));
+  for (const list of [r.notes, r.rests, r.meters, r.keys, r.tempos, r.dynamics, r.tuplets]) for (const x of list) x.measure = to(x.measure);
+  for (const x of r.rehearsals) x.bar = to(x.bar);
+  // a rehearsal mark moved onto a bar that has one gives way to it
+  const kept = r.rehearsals.filter((x, i) => r.rehearsals.findIndex((y) => y.bar === x.bar) === i);
+  r.rehearsals.splice(0, r.rehearsals.length, ...kept);
+  const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
+  renumber(r.repeatStarts, to);
+  renumber(r.repeatEnds, toEnd);
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.sectionEnds, toEnd]] as const) {
+    const next = [...set].map(f);
+    set.clear();
+    for (const m of next) set.add(m);
+  }
+  for (const m of [...dropped].reverse()) {
+    r.contentLength.splice(m, 1);
+    r.implicit.splice(m, 1);
+  }
+  r.measureCount -= dropped.length;
+  r.warn.add(`empty measures between two repeats taken out (${dropped.length})`);
+}
+
 /** Bars from the time signatures and what each measure holds. */
 function layBars(r: ScoreReader): { bars: Chart['bars']; meterAt: (m: number) => Meter } {
   const meterAt = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
@@ -731,7 +818,9 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
   chordMarks(r);
+  emptyRepeatSeams(r);
   const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
+  lateHand(r, meterOfMeasure);
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
