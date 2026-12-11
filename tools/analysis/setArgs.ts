@@ -24,7 +24,9 @@ export function setFromArgs(args: readonly string[]): SetArgs {
       if (pieceIn(f)) return [f];
       return statSync(join(dir, f)).isDirectory() ? readdirSync(join(dir, f)).map((g) => `${f}/${g}`).filter(pieceIn) : [];
     });
-    const metas = paths.map((path) => ({ ...(JSON.parse(readFileSync(join(dir, path, 'piece.meta.json'), 'utf-8')) as { id: string; generator: { params?: Record<string, unknown> } }), path }));
+    // a typed piece is read as its folder, an open score file kept in the corpus (core_08 rule 20) as that file
+    const scoreOf = (path: string) => (existsSync(join(dir, path, 'piece.abc')) || !existsSync(join(dir, path, 'score.chart.json')) ? path : `${path}/score.chart.json`);
+    const metas = paths.map((path) => ({ ...(JSON.parse(readFileSync(join(dir, path, 'piece.meta.json'), 'utf-8')) as { id: string; generator: { params?: Record<string, unknown> } }), path: scoreOf(path) }));
     return { ok: true, manifest: booksManifest(metas), baseDir: dir, skipped: [] };
   }
   if (args[0] === '--mikrokosmos') {

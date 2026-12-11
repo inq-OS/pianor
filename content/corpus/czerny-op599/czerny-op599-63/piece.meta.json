@@ -1,0 +1,60 @@
+{
+  "id": "czerny-op599-63",
+  "title": "Czerny, Op. 599 No. 63",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op599",
+    "open-file"
+  ],
+  "source": "Carl Czerny, Op. 599, No. 63; an open score file from the PDMX dataset (QmWRxYQDfXpXsQj9RbrcVMza6LNZk7PLTYYcXTcZnurZD5.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "czerny-op599",
+      "number": 63,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmWRxYQDfXpXsQj9RbrcVMza6LNZk7PLTYYcXTcZnurZD5.mxl",
+      "repeats": "1-8,9-16"
+    }
+  }
+}

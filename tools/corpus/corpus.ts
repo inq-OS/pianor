@@ -1,20 +1,24 @@
 /**
- * The corpus of old teaching books (core_08 rule 19): `content/corpus/<book>/<id>/` holds one typed piece, in the
- * format of every piece (`piece.abc`, `piece.meta.json`). It is content for the fit and for mining, not for the song
- * list, so nothing that sweeps `content/pieces` reads it; this is the one place that lists it.
+ * The corpus of old teaching books (core_08 rules 19 and 20): `content/corpus/<book>/<id>/` holds one piece and its
+ * `piece.meta.json`. A typed piece is in the format of every piece (`piece.abc`); an open score file someone else
+ * encoded is kept as the chart read from it (`score.chart.json`). It is content for the fit and for mining, not for the song list, so nothing
+ * that sweeps `content/pieces` reads it; this is the one place that lists and reads it.
  */
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { LevelDefinition } from '../../src/core/chart/index.ts';
-import { listPieceFolders } from '../piece/folder.ts';
+import { parseChart, pieceMetaSchema, type Chart, type LevelDefinition, type PieceMeta } from '../../src/core/chart/index.ts';
+import { checkPieceFolder } from '../piece/folder.ts';
+import { OPEN_SCORE_FILE } from './openImport.ts';
 
 export interface CorpusPiece {
   /** The book's folder name, which is the `book` of the piece's meta. */
   book: string;
   /** The piece's folder inside the book, which is its id. */
   folder: string;
-  /** The book's folder: `checkPieceFolder(dir, folder, levels)` reads the piece. */
+  /** The book's folder, which holds the piece's folder. */
   dir: string;
+  /** The file the notes are in: `piece.abc` for a typed piece, `score.chart.json` for an open score file. */
+  file: 'piece.abc' | typeof OPEN_SCORE_FILE;
 }
 
 /** Every piece of the corpus under `corpusDir`, by book and then by folder name. */
@@ -23,7 +27,47 @@ export function listCorpus(corpusDir: string): CorpusPiece[] {
   return readdirSync(corpusDir)
     .filter((book) => statSync(join(corpusDir, book)).isDirectory())
     .sort()
-    .flatMap((book) => listPieceFolders(join(corpusDir, book)).map((folder) => ({ book, folder, dir: join(corpusDir, book) })));
+    .flatMap((book) => {
+      const dir = join(corpusDir, book);
+      return readdirSync(dir).sort().flatMap((folder): CorpusPiece[] => {
+        const file = (['piece.abc', OPEN_SCORE_FILE] as const).find((name) => existsSync(join(dir, folder, name)));
+        return file ? [{ book, folder, dir, file }] : [];
+      });
+    });
+}
+
+export interface CorpusRead {
+  /** The piece's notes, every printed bar once (rule 19); null when it could not be read. */
+  chart: Chart | null;
+  meta: PieceMeta | null;
+  /** Why the piece cannot be used, each with its file; empty when it can. */
+  errors: string[];
+}
+
+/** One corpus piece as a chart and its meta: a typed piece is compiled, an open score file's kept chart is parsed. */
+export function readCorpusPiece(piece: CorpusPiece, levels: readonly LevelDefinition[]): CorpusRead {
+  if (piece.file === 'piece.abc') {
+    const check = checkPieceFolder(piece.dir, piece.folder, levels);
+    const errors = check.diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.file}: ${d.message}`);
+    return { chart: check.compiled?.chart ?? null, meta: check.compiled?.meta ?? null, errors };
+  }
+  const errors: string[] = [];
+  const json = (name: string): unknown => {
+    const path = join(piece.dir, piece.folder, name);
+    if (!existsSync(path)) return errors.push(`${piece.folder}/${name}: missing`), undefined;
+    try {
+      return JSON.parse(readFileSync(path, 'utf-8')) as unknown;
+    } catch (e) {
+      return errors.push(`${piece.folder}/${name}: ${e instanceof Error ? e.message : String(e)}`), undefined;
+    }
+  };
+  const metaJson = json('piece.meta.json');
+  const meta = metaJson === undefined ? null : pieceMetaSchema.safeParse(metaJson);
+  if (meta && !meta.success) errors.push(...meta.error.issues.map((i) => `${piece.folder}/piece.meta.json: ${i.path.join('.')}: ${i.message}`));
+  const chartJson = json(piece.file);
+  const chart = chartJson === undefined ? null : parseChart(chartJson);
+  if (chart && !chart.ok) errors.push(...chart.errors.map((e) => `${piece.folder}/${piece.file}: ${e}`));
+  return { chart: chart?.ok ? chart.chart : null, meta: meta?.success ? meta.data : null, errors };
 }
 
 /**

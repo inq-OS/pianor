@@ -1,0 +1,87 @@
+{
+  "id": "duvernoy-op176-01",
+  "title": "Duvernoy, Op. 176 No. 1",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-33",
+      "bars": [
+        29,
+        33
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "duvernoy-op176",
+    "open-file"
+  ],
+  "source": "Jean-Baptiste Duvernoy, École primaire Op. 176, No. 1; an open score file from the PDMX dataset (QmSKsFjf24tonfSwbfx62wkQDrbHzAnR6Tt15DAEM2RRKH.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "duvernoy-op176",
+      "number": 1,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmSKsFjf24tonfSwbfx62wkQDrbHzAnR6Tt15DAEM2RRKH.mxl"
+    }
+  }
+}

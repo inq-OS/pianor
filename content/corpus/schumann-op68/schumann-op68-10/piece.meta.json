@@ -1,0 +1,66 @@
+{
+  "id": "schumann-op68-10",
+  "title": "Schumann, Op. 68 No. 10",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "open-file"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 10; an open score file from the PDMX dataset (QmUjLViyrL4YTakw284DWbAKEBJKtWED9F8aQJYfpGm4hW.mxl), read by the game's reader and not checked against a print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 10,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmUjLViyrL4YTakw284DWbAKEBJKtWED9F8aQJYfpGm4hW.mxl"
+    }
+  }
+}

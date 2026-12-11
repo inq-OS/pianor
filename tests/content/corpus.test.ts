@@ -1,18 +1,19 @@
-// Covers core_08.AC23.
+// Covers core_08.AC23, core_08.AC24.
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { corpusLevels, listCorpus } from '../../tools/corpus/corpus';
-import { checkPieceFolder } from '../../tools/piece/folder';
+import { corpusLevels, listCorpus, readCorpusPiece } from '../../tools/corpus/corpus';
+import { OPEN_LICENSES } from '../../tools/corpus/openImport';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
 /**
- * The gate for everything in content/corpus/: a typed book piece that does not compile, or whose meta does not say
- * where in which book it stands, cannot be fitted on or mined.
+ * The gate for everything in content/corpus/: a book piece that cannot be read (a typed one that does not compile, an
+ * open score file the reader refuses), or whose meta does not say where in which book it stands, cannot be fitted on
+ * or mined.
  */
 const root = join(__dirname, '../..');
 const levels = corpusLevels(loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels);
 const pieces = listCorpus(join(root, 'content/corpus'));
-const checks = pieces.map((p) => ({ ...p, check: checkPieceFolder(p.dir, p.folder, levels) }));
+const reads = pieces.map((p) => ({ ...p, read: readCorpusPiece(p, levels) }));
 
 describe('content/corpus (core_08.AC23)', () => {
   it('core_08.AC23 holds the old books, every piece under its own id', () => {
@@ -20,14 +21,14 @@ describe('content/corpus (core_08.AC23)', () => {
     expect(new Set(pieces.map((p) => p.folder)).size).toBe(pieces.length);
   });
 
-  it('core_08.AC23 compiles every piece with no error of any kind', () => {
-    const errors = checks.flatMap((c) => c.check.diagnostics.filter((d) => d.severity === 'error').map((d) => `${c.book}/${d.file}: ${d.message}`));
-    expect(errors).toEqual([]);
+  it('core_08.AC23 reads every piece with no error of any kind', () => {
+    expect(reads.flatMap((c) => c.read.errors.map((e) => `${c.book}/${e}`))).toEqual([]);
+    expect(reads.filter((c) => !c.read.chart || c.read.chart.notes.length === 0).map((c) => c.folder)).toEqual([]);
   });
 
-  it('core_08.AC23 has every piece say its book and number, as a public-domain draft', () => {
-    const wrong = checks.flatMap((c) => {
-      const meta = c.check.compiled?.meta;
+  it('core_08.AC23 has every piece say its book and number, as a draft that is free to use', () => {
+    const wrong = reads.flatMap((c) => {
+      const meta = c.read.meta;
       if (!meta) return [`${c.book}/${c.folder}: no meta`];
       const params = meta.generator.params ?? {};
       const said = [
@@ -37,11 +38,19 @@ describe('content/corpus (core_08.AC23)', () => {
         (Number.isInteger(params['number']) && (params['number'] as number) >= 1) || 'a number in the book',
         (Number.isInteger(params['part']) && (params['part'] as number) >= 1) || 'a part of 1 or more',
         meta.status === 'draft' || 'a draft',
-        meta.license === 'public-domain' || 'public domain',
+        (c.file === 'piece.abc' ? meta.license === 'public-domain' : (OPEN_LICENSES as readonly string[]).includes(meta.license)) || 'public domain, or given away when it is an open file',
         meta.source.length > 0 || 'a source',
+        c.file === 'piece.abc' || (meta.generator.kind === 'import' && typeof params['file'] === 'string') || 'an open file names the file it came as',
       ];
       return said.filter((s): s is string => s !== true).map((s) => `${c.book}/${c.folder}: ${s}`);
     });
     expect(wrong).toEqual([]);
+  });
+
+  it('core_08.AC24 holds open score files beside the typed pieces, every printed bar once', () => {
+    const open = reads.filter((c) => c.file === 'score.chart.json');
+    expect(open.length).toBeGreaterThanOrEqual(80);
+    expect(open.filter((c) => c.read.chart?.repeats !== undefined).map((c) => c.folder)).toEqual([]);
+    expect(reads.filter((c) => c.file === 'piece.abc').length).toBeGreaterThanOrEqual(155);
   });
 });

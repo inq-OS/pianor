@@ -1,0 +1,604 @@
+[
+ {
+  "book": "burgmuller-op100",
+  "number": 2,
+  "file": "burgmuller-op100/QmZfHayYiHJJBpxa5yZpMwR9RDMcDRYGvFC25NyyKa8ziH.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 3,
+  "file": "burgmuller-op100/QmRNxuXgvgqbqF4W4QvuZdnhTPJYbVhApSxHdehFHcqGzc.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 4,
+  "file": "burgmuller-op100/QmXQUxkVLSZUanTaciCVpsBfNdnovofwRzybJp6aAda382.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 7,
+  "file": "burgmuller-op100/QmY9NPgydX3kdd9cJbZwrsH2HXTUMY9FaP56fzfnVHhSJ6.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op599",
+  "number": 63,
+  "file": "czerny-op599/QmWRxYQDfXpXsQj9RbrcVMza6LNZk7PLTYYcXTcZnurZD5.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op599",
+  "number": 69,
+  "file": "czerny-op599/QmcnHx5NQFbrBC7NxcNec9Zn4WcEVxTi9JQc3ZcqtRht3y.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 1,
+  "file": "czerny-op821/QmQWr1UengcgoHx2v2AWwUytQY3KhwxvBRp3TZtvYNhqfy.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 2,
+  "file": "czerny-op821/QmZpr1abwcpaSbTZKKsVJb6y2BcjrWxiqTy59tLeuk2yKf.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 3,
+  "file": "czerny-op821/Qmbx2G4kGQ45oPi4qVqSYnGQ1s1LgVwhfYsCDhbPpDSUpN.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 4,
+  "file": "czerny-op821/QmeWbQT39PyNhkPKYbthTT4PpKktFzvRgvbQdpAhZXfKWN.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 5,
+  "file": "czerny-op821/QmSLJDjdWtjrvLGwwzJ88nogzZWCtuQFVzpXKVG4cPtqPj.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 7,
+  "file": "czerny-op821/QmVwS6BNxeHudX2ShksnFWHgyYLSTXDesYKh3rfLsyyMvx.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 8,
+  "file": "czerny-op821/Qmbd8MQPitJkHFXRd5S9goAB5Kgz2hNziaHxFQpzh1eFNp.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 9,
+  "file": "czerny-op821/QmYpHVVe5VeFmCTRFyFHiNcAKbVfBQy73FRuY1X5LjAQ9L.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 10,
+  "file": "czerny-op821/QmSqoPiQaeUegVC4PYWSfP7Ru6tCLoc64zdDZyTb6pfqNi.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 11,
+  "file": "czerny-op821/QmTweH6fqVhz4zYvL7uDEj1Lj4vGcSsuG8E2ou1swGDHo2.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 1,
+  "file": "duvernoy-op176/QmSKsFjf24tonfSwbfx62wkQDrbHzAnR6Tt15DAEM2RRKH.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 2,
+  "file": "duvernoy-op176/QmQTS9efHxwxbt8RMrJeiZPia9r4kSKRP696C2o7Xa4NKX.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 3,
+  "file": "duvernoy-op176/QmTsCiXWCh3ggFRndi6DfFvogb94S3Gj2HL46cf5Bfgzx7.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 4,
+  "file": "duvernoy-op176/QmZSkkMsNLuU9vFB1MXJAJpCncYyCvehigxXEutumcSkGV.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 5,
+  "file": "duvernoy-op176/Qmc9Km8ufiLXnpMepS5vBYXxfBuSRU5ZMEkTwzLb3EdzS5.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 6,
+  "file": "duvernoy-op176/QmX8Adb4sJp5KsY7PS6ECNa4hxci1voWafLU5p99PSygXg.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 7,
+  "file": "duvernoy-op176/QmUoPiKBCbG6U7A1HQpgpKfgYMaN862Y7cEvX72TMvVu19.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 8,
+  "file": "duvernoy-op176/Qmb9FznCmCeajMPZ8Pqt7Mjid57MAAJ9NSR2pS6ac79ZCz.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 9,
+  "file": "duvernoy-op176/QmRpxhZo8SGNNrxNEthwA6UUSE1zPMe5MMqrP6btpXduSt.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 10,
+  "file": "duvernoy-op176/QmejRNBbCxTb1rHxbu3enM4Ch29MR7Nn2S7wyR6DNKH9Q9.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 11,
+  "file": "duvernoy-op176/QmPYtfcM5EjGQr5TnBATQte5ZW68ptkFzB9ENB3F6HAem3.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 13,
+  "file": "duvernoy-op176/QmWv8j5aBfrngumYUtvweQSPTktWuP9dcK6U1yYegfX8HU.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 15,
+  "file": "duvernoy-op176/Qmf5AjxKyR2tQEWruKi8zyNHpXg1zhz79bTzBa6cmYVhVh.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 16,
+  "file": "duvernoy-op176/QmSXB1DWnqKnuj3FEiGFQe1hQpWCGmzFniyNcD8typjpcr.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 18,
+  "file": "duvernoy-op176/QmNbf4MLLRvF5rVJbsks3GzaqnmCghwi1ZgKEUX2Sbowxf.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "duvernoy-op176",
+  "number": 19,
+  "file": "duvernoy-op176/QmTQNZfJ93arTcjRvXP6E4pFxXXREVpfqVvKXC65Ce28XY.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 1,
+  "file": "lemoine-op37/QmTB8JLeWuY2o3WxtARaKg7p6LCmCV8eDUkg71smFVkAMq.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 2,
+  "file": "lemoine-op37/QmVw5uLZf9zfzqzkBWT8xKuBX9vXZ5SUCL4CCdRSnUJjmr.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 4,
+  "file": "lemoine-op37/QmQS3ZrekjxAPZprawcGhGqr1eFAF4KxzTju7X1diPRXyX.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 5,
+  "file": "lemoine-op37/QmPoBmXaEnsTfa9FZ8MAQRUEEiAEjs2mYC6Ta38R4nHt8q.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 6,
+  "file": "lemoine-op37/QmbqmQjEVxiyCmmdmGPBAMDYTSDsfDFxgS8HdQe7kgFm6v.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 7,
+  "file": "lemoine-op37/QmWzoWDuMenyrawN3s8bNz9s5NLADBmSSm1jJZKkBb6ZUM.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 12,
+  "file": "lemoine-op37/QmcQsnnzorLzs1YRpa5YCzEWxHvxNEKLiF9Rih3C67Yo75.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 14,
+  "file": "lemoine-op37/QmQVnDKSjV2kkfDoHYu92o9LAV29eJwX17WVw3ykkdAAb8.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 15,
+  "file": "lemoine-op37/QmcHfAjabEk9u3JJoMZRKPT6TvXs5jFC94Xo28USbXfu2b.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 16,
+  "file": "lemoine-op37/Qmanb7t1S9RSRSt7Yy9zWzzLfsMBdaVvMEJMoDwJuUvNLu.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 17,
+  "file": "lemoine-op37/QmfTvtpvFyWHHZ95rBcfNob9yWF1wme3VoKo2S24WARpVX.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 18,
+  "file": "lemoine-op37/QmasXS6JcJbF8zbYytgRDZ1qCfEHP1tvzeQQSanYPBsewM.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 19,
+  "file": "lemoine-op37/QmVhEjy7RH7GBVDMmZ3xE9gkSsygd4yuJEnCxh3iBD7AzV.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 21,
+  "file": "lemoine-op37/Qmaeb2NaNBDbg1Ed6FAXJ58gQAoSLwk56Yti9wFvwHk5Y1.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 22,
+  "file": "lemoine-op37/QmT9dsYHXujDY8weVjYBiKd4717hbqK2FDRc8UjrnNKsbK.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 25,
+  "file": "lemoine-op37/QmcibUVKciUYWV84FmNEgG1Fz1KBDoGPapXVx6Y3KfS6B6.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 26,
+  "file": "lemoine-op37/QmSSpxWJcGsVEFHcm8NUh7DFF2hTc8ffu6kcRsFzY8NNqq.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 27,
+  "file": "lemoine-op37/QmPbPALatG3PJWYphoxyRqKRiwbK8AFh3mTG3iWbkvqUcY.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 28,
+  "file": "lemoine-op37/QmUZSdMpnmadMnkRaiLVxQAwyMbvu5SFsT2vXpx6zjYJu1.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 29,
+  "file": "lemoine-op37/QmeSrZrdF28AA3sVYRsmi9Eos46B77D9vhqpM93AostmXt.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 30,
+  "file": "lemoine-op37/QmQ28Yxrk2nx7uWVcDZF5ZXanRrBCQSdegzyCoaJXX79KJ.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 32,
+  "file": "lemoine-op37/QmZFmBizj98vteXpGqpWfQ9Xf9oAKEJ8zw1WPQ5azLiCJ5.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 33,
+  "file": "lemoine-op37/QmcmPtY7yU2SuvFawoyPFEUqR43MfU1dvUVFBviftUkp5v.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 34,
+  "file": "lemoine-op37/QmR2F2ASyKfTWhKM6gB6Qcc5SJyuwcZBbvnzmRZW8YxMeA.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 35,
+  "file": "lemoine-op37/QmXrV8VzEXWj5Cb7DTsMnQrEJabUrX6eHJQazGGN4zBAF2.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 36,
+  "file": "lemoine-op37/QmYCLDXeG1pN2pPmKXkQuaQgxpfNECaDUvjmtAF5wN8jAs.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 38,
+  "file": "lemoine-op37/Qmdfbk7NKM7aMGSm3nKtahjCG9guY88pGa86hYq73JsWQM.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 39,
+  "file": "lemoine-op37/QmQCN43DjjA1iKpUXEWGqPKiXWosDSqV25RQAnaYsJbVKq.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 40,
+  "file": "lemoine-op37/QmVnqoCSpfXukuHqS1szmjLPEFvH4xUrC3HAuRxNuWBW3E.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 42,
+  "file": "lemoine-op37/QmavZZZRxHYcu1BX1CQPHXx1jt3mYhdWJo43ZrTtmW8sai.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 43,
+  "file": "lemoine-op37/QmaYaHuseatKuhxin7yBu7Kx1CH9VzxbaR5khoBot918z3.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 44,
+  "file": "lemoine-op37/QmXUZtzTjArGemB7PvJFUBCSTa6frGBYzaNQ4gQtyT4zsy.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 45,
+  "file": "lemoine-op37/QmWftP3RBg1To9Afb1eYP2TWjSf5qosWso3WsZvCAm9Gh1.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 49,
+  "file": "lemoine-op37/QmTAoKvK1hKq24Wnw6FVSFugiEDPKgXurEKowycFN9tNTU.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "lemoine-op37",
+  "number": 50,
+  "file": "lemoine-op37/QmR1XyEYYWU2FG9xBeFXDAihgM5Zh4JA73mHNPfHv1NVcr.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 1,
+  "file": "schumann-op68/QmQpYnSgWdZyuqx7dsdwh9DQo7or7f1agVLjqsoK6UyNfo.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 2,
+  "file": "schumann-op68/QmShZjqEGhJ7ehVM5mcPQhHUwT9jRioyVeBKSp8TXw1NQN.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 3,
+  "file": "schumann-op68/QmWtdfjiWmcuRCyiESBj2ycQ3i9TZsNfqQLK2sXw4MPcBq.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 4,
+  "file": "schumann-op68/QmZV18xdpHyW6Yhdc2uFEALbKNFkHsBX6xbV2qzgLS2J42.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 5,
+  "file": "schumann-op68/QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 6,
+  "file": "schumann-op68/QmZKna9E8zfnV3rG3KeNafWy2rqXcBiaQwxci1Z8BjuTNH.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 7,
+  "file": "schumann-op68/QmT6BtJwE9qzQ7wb4w9cEk4f988aQzDYxzCDWHyPDbw3MG.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 8,
+  "file": "schumann-op68/QmPBCJp9UEHZaWFiwK18jP5DRQFjki5VrPiQfAqaeh6qbe.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 10,
+  "file": "schumann-op68/QmUjLViyrL4YTakw284DWbAKEBJKtWED9F8aQJYfpGm4hW.mxl",
+  "license": "public-domain",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 11,
+  "file": "schumann-op68/Qmepg1r1PyQ5N2bT28PjPV6ZRVVBNopDd8nHJjbcJc3np9.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 12,
+  "file": "schumann-op68/QmbWunB17ujTVJRfAHeBUoL75ZwntQNPLaaQAErv1AHZ2b.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 13,
+  "file": "schumann-op68/QmYsvuAhMmDSnFy3fyHJfxnDQVn5j6S2XBq4ZDbQkCCC7M.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 14,
+  "file": "schumann-op68/QmTqcy2mY1vfL5RyJZ2HUp6jEYMHevt1yHAmdq5yinK7RX.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 15,
+  "file": "schumann-op68/QmWQGeMMH6h27WrVL62zjr5zRmRx1DA89Bkv5oNNEDLstW.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 16,
+  "file": "schumann-op68/QmQ91CoSnRCiMV4oVgLTJruJcnLjXPS4Myxj5P5o7Rr3ug.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 17,
+  "file": "schumann-op68/QmXnQ9fmNqCZQnr5YPyutjTh53qfEHVkvtxgV3egdEbzoC.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 18,
+  "file": "schumann-op68/QmSWXZfDRB7aBd3rD3eRa5tMR4oP7SmxcPruY89nnZ8NBz.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 19,
+  "file": "schumann-op68/QmTJXhw9fpnpkvxUQ8n7s1L4zt4CZaBK9LWmjn9A1zmV4T.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ },
+ {
+  "book": "schumann-op68",
+  "number": 35,
+  "file": "schumann-op68/QmSzc2FtVV7AhDBxGRELK58b5FtWmc3m9h3H2cnPoquB8K.mxl",
+  "license": "CC0-1.0",
+  "origin": "the PDMX dataset"
+ }
+]

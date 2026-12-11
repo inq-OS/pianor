@@ -1,10 +1,10 @@
-// Covers core_08.AC23.
+// Covers core_08.AC23, core_08.AC24.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadLevelsFile } from '../piece/levels';
-import { corpusLevels, listCorpus } from './corpus';
+import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
 
 const tmp = mkdtempSync(join(tmpdir(), 'pianor-corpus-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -19,7 +19,23 @@ describe('the corpus of old books as folders (core_08.AC23)', () => {
     writeFileSync(join(tmp, 'README.md'), 'not a book');
     expect(listCorpus(tmp).map((p) => `${p.book}/${p.folder}`)).toEqual(['a-book/a-01', 'b-book/b-01', 'b-book/b-02']);
     expect(listCorpus(tmp)[0]!.dir).toBe(join(tmp, 'a-book'));
+    expect(listCorpus(tmp)[0]!.file).toBe('piece.abc');
     expect(listCorpus(join(tmp, 'nowhere'))).toEqual([]);
+  });
+
+  it('core_08.AC24 lists an open score file kept in a book, and says why one cannot be read', () => {
+    const dir = join(tmp, 'open');
+    mkdirSync(join(dir, 'c-book/c-01'), { recursive: true });
+    writeFileSync(join(dir, 'c-book/c-01/score.chart.json'), '{ "schemaVersion": 0 }');
+    const [piece] = listCorpus(dir);
+    expect(piece).toMatchObject({ book: 'c-book', folder: 'c-01', file: 'score.chart.json' });
+    const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curriculum/levels.json'));
+    expect(readCorpusPiece(piece!, levels).errors).toContain('c-01/piece.meta.json: missing');
+    writeFileSync(join(dir, 'c-book/c-01/piece.meta.json'), '{ "id": "c-01" }');
+    const read = readCorpusPiece(piece!, levels);
+    expect(read).toMatchObject({ chart: null, meta: null });
+    expect(read.errors.some((e) => e.startsWith('c-01/score.chart.json: '))).toBe(true);
+    expect(read.errors.some((e) => e.startsWith('c-01/piece.meta.json: '))).toBe(true);
   });
 
   it("core_08.AC23 checks a book against the game's levels without their hand positions", () => {

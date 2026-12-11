@@ -1,0 +1,73 @@
+{
+  "id": "duvernoy-op176-09",
+  "title": "Duvernoy, Op. 176 No. 9",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-22",
+      "bars": [
+        21,
+        22
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "duvernoy-op176",
+    "open-file"
+  ],
+  "source": "Jean-Baptiste Duvernoy, École primaire Op. 176, No. 9; an open score file from the PDMX dataset (QmRpxhZo8SGNNrxNEthwA6UUSE1zPMe5MMqrP6btpXduSt.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "duvernoy-op176",
+      "number": 9,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmRpxhZo8SGNNrxNEthwA6UUSE1zPMe5MMqrP6btpXduSt.mxl"
+    }
+  }
+}

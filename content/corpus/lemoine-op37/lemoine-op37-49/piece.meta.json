@@ -1,0 +1,74 @@
+{
+  "id": "lemoine-op37-49",
+  "title": "Lemoine, Op. 37 No. 49",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "lemoine-op37",
+    "open-file"
+  ],
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 49; an open score file from the PDMX dataset (QmTAoKvK1hKq24Wnw6FVSFugiEDPKgXurEKowycFN9tNTU.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "lemoine-op37",
+      "number": 49,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmTAoKvK1hKq24Wnw6FVSFugiEDPKgXurEKowycFN9tNTU.mxl",
+      "repeats": "1-8"
+    }
+  }
+}
