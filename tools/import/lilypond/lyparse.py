@@ -417,6 +417,11 @@ class Parser:
             else:
                 pass
         s.next()
+        if not ps:
+            # `<>` is an empty chord that takes no time: it only carries the dynamics or marks after it
+            if s.at('NUM'): s.take_duration()
+            s.parse_postfix(N('note', pitches=[], dur=F(0), tie=False, rest=None, chord=True, q=False))
+            return N('noop')
         d = s.take_duration()
         n = N('note', pitches=ps, dur=d, tie=False, rest=None, chord=True, q=False)
         s.last_chord = [p.copy() for p in ps]
@@ -631,7 +636,8 @@ class Parser:
         if c == 'markup':
             s.skip_markup(); return N('noop')
         if c in ('ottava', 'barNumberCheck', 'tupletUp', 'tupletDown'):
-            if s.at('SCM'): s.next()
+            # the argument is a Scheme value or, in newer LilyPond, a plain number (\ottava 0)
+            if s.at('SCM') or s.at('NUM'): s.next()
             return N('noop')
         if c == 'with':
             s.skip_block(); return N('noop')

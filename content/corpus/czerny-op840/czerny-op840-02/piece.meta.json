@@ -1,0 +1,87 @@
+{
+  "id": "czerny-op840-02",
+  "title": "Czerny, Op. 840 No. 2",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op840",
+    "open-file"
+  ],
+  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 2; an open score file from the Mutopia Project (piece 2147, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-2.xml), read by the game's reader and not checked against a print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "czerny-op840",
+      "number": 2,
+      "part": 1,
+      "format": "musicxml",
+      "file": "czerny-op840-2.xml"
+    }
+  }
+}

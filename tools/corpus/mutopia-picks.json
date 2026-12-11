@@ -1,0 +1,233 @@
+[
+ {
+  "book": "burgmuller-op100",
+  "number": 1,
+  "file": "burgmuller-op100-1.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 202, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 5,
+  "file": "burgmuller-op100-5.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 214, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 6,
+  "file": "burgmuller-op100-6.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 215, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 8,
+  "file": "burgmuller-op100-8.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 217, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 9,
+  "file": "burgmuller-op100-9.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 220, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 10,
+  "file": "burgmuller-op100-10.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 221, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 11,
+  "file": "burgmuller-op100-11.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 222, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 12,
+  "file": "burgmuller-op100-12.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 223, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 13,
+  "file": "burgmuller-op100-13.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 224, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 14,
+  "file": "burgmuller-op100-14.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 225, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 15,
+  "file": "burgmuller-op100-15.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 227, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 16,
+  "file": "burgmuller-op100-16.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 228, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 17,
+  "file": "burgmuller-op100-17.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 229, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "burgmuller-op100",
+  "number": 18,
+  "file": "burgmuller-op100-18.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 230, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 6,
+  "file": "czerny-op821-6.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2067, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 12,
+  "file": "czerny-op821-12.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2077, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 13,
+  "file": "czerny-op821-13.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2078, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 14,
+  "file": "czerny-op821-14.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2079, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 15,
+  "file": "czerny-op821-15.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2081, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 16,
+  "file": "czerny-op821-16.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2082, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 17,
+  "file": "czerny-op821-17.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2083, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 18,
+  "file": "czerny-op821-18.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2084, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op821",
+  "number": 19,
+  "file": "czerny-op821-19.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2085, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 1,
+  "file": "czerny-op840-1.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2146, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 2,
+  "file": "czerny-op840-2.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2147, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 3,
+  "file": "czerny-op840-3.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2148, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 4,
+  "file": "czerny-op840-4.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2149, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 5,
+  "file": "czerny-op840-5.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2150, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 6,
+  "file": "czerny-op840-6.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2151, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 7,
+  "file": "czerny-op840-7.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2152, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 8,
+  "file": "czerny-op840-8.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2153, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 9,
+  "file": "czerny-op840-9.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2154, converted from its LilyPond file and checked note for note against its MIDI file)"
+ },
+ {
+  "book": "czerny-op840",
+  "number": 10,
+  "file": "czerny-op840-10.xml",
+  "license": "public-domain",
+  "origin": "the Mutopia Project (piece 2177, converted from its LilyPond file and checked note for note against its MIDI file)"
+ }
+]
