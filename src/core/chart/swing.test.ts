@@ -6,7 +6,9 @@ import { playPiece } from '../autoplay/run';
 import { sweep } from '../autoplay/sweep';
 import { chartToAbc } from '../import/toAbc';
 import { TempoMode, swingError } from '../judge/tempo';
-import type { NoteEvent } from '../judge/types';
+import { WaitMode } from '../judge/wait';
+import { runTempo } from '../learn/tempo';
+import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { layoutStaff } from '../layout/staff';
 import { parseAbc } from '../piece/abc';
 import { compilePiece } from '../piece/compile';
@@ -97,6 +99,69 @@ describe('swing in playback and judging (ft_1_58.AC4)', () => {
     const run = playPiece(chart, abilityGrade(5), { seed: 1, mode: 'tempo' });
     const done = run.events.find((e) => e.type === 'PieceCompleted');
     expect(done && done.type === 'PieceCompleted' ? done.result.timing?.holds : null).toMatchObject({ short: 0 });
+  });
+});
+
+describe('swing on the clock (core_09.AC80)', () => {
+  it('core_09.AC80 runs the clock without a jump into a swung eighth pick-up, and puts its note where it is heard', () => {
+    const chart = chartOf('c | c2 d2 e2 f2 | g7 |]');
+    const transport = new Transport(chart, { countInBars: 1 });
+    transport.start(0);
+    const song = transport.songStartMs!;
+    // the pick-up is a beat's second eighth: heard a sixth of a quarter (83 ms at 120) after the even place
+    expect(transport.timeOfTick(0)! - song).toBeCloseTo(500 / 6);
+    expect(transport.evenTimeOfTick(0)).toBeCloseTo(song);
+    const ticks = Array.from({ length: 80 }, (_, k) => transport.tickAt(song - 200 + k * 5)!);
+    ticks.slice(1).forEach((t, k) => expect(t, `${k}`).toBeGreaterThanOrEqual(ticks[k]!));
+    expect(transport.tickAt(transport.timeOfTick(240)!)).toBe(240);
+  });
+
+  it('core_09.AC80 keeps the swung places at another tempo percent, after a start on a note and on the following clock', () => {
+    const chart = chartOf('cdef gabc\' |]');
+    const slow = new Transport(chart, { countInBars: 0, tempoPercent: 50 });
+    slow.start(0);
+    expect(slow.timeOfTick(240)).toBeCloseTo(2000 / 3);
+    const late = new Transport(chart, { countInBars: 0 });
+    late.startAtTick(240, 1000);
+    expect(late.timeOfTick(240)).toBeCloseTo(1000);
+    expect(late.timeOfTick(480)).toBeCloseTo(1000 + 500 / 3);
+    late.follow(480, 2000);
+    expect(late.timeOfTick(720)).toBeCloseTo(2000 + 1000 / 3);
+    expect(late.tickAt(late.timeOfTick(720)!)).toBe(720);
+  });
+});
+
+describe('swing in Wait mode and the pace of a run (core_09.AC80)', () => {
+  const chart = chartOf('cdef gabc\' | c\'8 |]');
+  const play = (times: number[]): JudgeEvent[] => {
+    const mode = new WaitMode(chart);
+    const midis = chart.notes.map((n) => n.midi);
+    return times.flatMap((t, i) => [
+      ...mode.handle({ kind: 'on', midi: midis[i]!, velocity: 80, timeMs: t, source: 'test' }),
+      ...mode.handle({ kind: 'off', midi: midis[i]!, velocity: 0, timeMs: t + 100, source: 'test' }),
+    ]);
+  };
+  const even = Array.from({ length: 9 }, (_, i) => i * 250);
+  const swung = Array.from({ length: 9 }, (_, i) => Math.floor(i / 2) * 500 + (i % 2) * (1000 / 3));
+  const intervalErrors = (events: JudgeEvent[]) => events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'correct' && e.intervalErrorMs !== null ? [e.intervalErrorMs] : []));
+
+  it('core_09.AC80 counts no rhythm error for eighths played even or swung in Wait mode', () => {
+    for (const times of [even, swung]) for (const e of intervalErrors(play(times))) expect(Math.abs(e)).toBeLessThan(1);
+  });
+
+  it('core_09.AC80 reads a run of even or swung eighths as steady at the written tempo', () => {
+    for (const times of [even, swung]) expect(runTempo(chart, play(times))).toMatchObject({ bpm: 120, steady: true });
+  });
+
+  it('core_09.AC80 scores an early swing eighth against the window from its even place', () => {
+    const transport = new Transport(chart, { countInBars: 0 });
+    const mode = new TempoMode(chart, transport);
+    transport.start(0);
+    mode.handle({ kind: 'on', midi: 72, velocity: 80, timeMs: 0, source: 'test' });
+    mode.handle({ kind: 'on', midi: 74, velocity: 80, timeMs: 200, source: 'test' });
+    // 50 ms before the even place (250 ms), whose early side is cut to 83 ms by the half gap to the swung beat before: on
+    // time but not full, never kinder than the same press against the swung place
+    expect(mode.getState().timings![1]).toMatchObject({ errorMs: -50, verdict: 'on-time', score: 80 });
   });
 });
 

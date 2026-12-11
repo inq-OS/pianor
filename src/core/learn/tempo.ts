@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { heardMs } from '../chart';
+import { heardMs, nearerGapMs, tickToMs } from '../chart';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -99,7 +99,16 @@ export function runTempo(chart: Chart, events: readonly JudgeEvent[]): RunTempo 
 }
 
 /** A step played: its written tick and time, its time on the clock, its bar and hands. */
-export interface Onset { tick: number; writtenMs: number; timeMs: number; bar: number; hands: readonly ('RH' | 'LH')[] }
+export interface Onset {
+  tick: number;
+  /** Where the step is heard: its swung place in a swing piece (core_09.AC80). */
+  writtenMs: number;
+  /** Where it would be heard played even: the same as `writtenMs` but in a swing piece. */
+  evenMs: number;
+  timeMs: number;
+  bar: number;
+  hands: readonly ('RH' | 'LH')[];
+}
 
 /** The first right key of each step played, with the step's written time, in written order. */
 export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
@@ -109,7 +118,7 @@ export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
     if (e.type === 'NoteJudged' && e.verdict === 'correct' && !onsets.has(e.stepIndex)) onsets.set(e.stepIndex, e.timeMs);
   }
   return [...onsets]
-    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: heardMs(chart, steps[index]!.tick), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands }))
+    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: heardMs(chart, steps[index]!.tick), evenMs: tickToMs(chart.tempoMap, steps[index]!.tick, chart.ppq), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands }))
     .sort((a, b) => a.writtenMs - b.writtenMs);
 }
 
@@ -117,8 +126,8 @@ export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
 function gapsOf(points: readonly Onset[]): { pace: number; bar: number }[] {
   const gaps: { pace: number; bar: number }[] = [];
   for (let i = 1; i < points.length; i++) {
-    const written = points[i]!.writtenMs - points[i - 1]!.writtenMs;
     const playedMs = points[i]!.timeMs - points[i - 1]!.timeMs;
+    const written = nearerGapMs(points[i]!.writtenMs - points[i - 1]!.writtenMs, points[i]!.evenMs - points[i - 1]!.evenMs, playedMs);
     // two steps with the same key time (a replay, a burst of keys) are no gap to measure
     if (written > 0 && playedMs > 0) gaps.push({ pace: playedMs / written, bar: points[i - 1]!.bar });
   }

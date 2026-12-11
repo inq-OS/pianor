@@ -369,9 +369,11 @@ export class TempoMode implements PlayMode {
     }
 
     const at = this.timeOf(step.index);
-    const errorMs = swingError(event.timeMs, at, this.transport.evenTimeOfTick(step.tick)!);
-    // scored against the window as it was cut on that side; a note the following clock waited for is late, whatever its window
-    const scored = timingOf(errorMs, this.windows, errorMs < 0 ? at - from : to - at);
+    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
+    const errorMs = swingError(event.timeMs, at, evenAt);
+    // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
+    // eighth's two); a note the following clock waited for is late, whatever its window
+    const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
     const timing: NoteTiming = this.follow && this.waited ? { ...scored, verdict: 'late', score: 0 } : scored;
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);

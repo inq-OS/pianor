@@ -1,4 +1,4 @@
-import { heardMs } from '../chart';
+import { heardMs, nearerGapMs, tickToMs } from '../chart';
 import type { Chart } from '../chart';
 import { midiToSpelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
@@ -48,8 +48,10 @@ export function playedTempoRatio(chart: Chart, onsets: readonly PlayedOnset[]): 
   const ms = moments(onsets);
   const ratios: number[] = [];
   for (let i = 1; i < ms.length; i++) {
-    const written = heardMs(chart, ms[i]!.tick) - heardMs(chart, ms[i - 1]!.tick);
     const took = ms[i]!.ms - ms[i - 1]!.ms;
+    // a swing piece's eighths count at either place (core_09.AC80)
+    const even = tickToMs(chart.tempoMap, ms[i]!.tick, chart.ppq) - tickToMs(chart.tempoMap, ms[i - 1]!.tick, chart.ppq);
+    const written = nearerGapMs(heardMs(chart, ms[i]!.tick) - heardMs(chart, ms[i - 1]!.tick), even, took);
     if (written > 0 && took > 0) ratios.push(written / took);
   }
   if (ratios.length < MIN_BEAT_TIMES) return null;

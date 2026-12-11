@@ -14,7 +14,7 @@
  * Each place is asked once a pass. Pure: judge events in, item answers out. AX-3 provisional: the tolerance, the gaps a run
  * needs before its rhythm is judged, and a stop (a gap far longer than the pace) as a wrong value.
  */
-import { type Chart, heardMs } from '../chart';
+import { type Chart, heardMs, nearerGapMs, tickToMs } from '../chart';
 import { itemOfThing, soundsOn, thingsByPlace } from '../concepts';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -49,6 +49,8 @@ export class PieceLadderTally {
   private readonly landingItems = new Map<number, string[]>();
   /** Per step index: its written time (ms at the chart's tempo map). */
   private readonly writtenMs: number[];
+  /** The steps' times played even: the same as `writtenMs` but in a swing piece (core_09.AC80). */
+  private readonly evenMs: number[];
   private pass = new Map<number, StepPlay>();
   private lastStep = -1;
   private answers: ItemAnswer[] = [];
@@ -56,6 +58,7 @@ export class PieceLadderTally {
   constructor(chart: Chart) {
     const steps = buildSteps(chart);
     this.writtenMs = steps.map((step) => heardMs(chart, step.tick));
+    this.evenMs = steps.map((step) => tickToMs(chart.tempoMap, step.tick, chart.ppq));
     const values = thingsByPlace(chart, 'values');
     const intervals = thingsByPlace(chart, 'intervals');
     const play = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
@@ -119,8 +122,9 @@ export class PieceLadderTally {
     const paceOf = (k: number): number | null => {
       const a = pass.get(k - 1), b = pass.get(k);
       if (!a || !b || a.wrong || b.wrong || a.onsetMs === null || b.onsetMs === null) return null;
-      const written = this.writtenMs[k]! - this.writtenMs[k - 1]!;
       const played = b.onsetMs - a.onsetMs;
+      // a swing piece's eighths count at either place (core_09.AC80)
+      const written = nearerGapMs(this.writtenMs[k]! - this.writtenMs[k - 1]!, this.evenMs[k]! - this.evenMs[k - 1]!, played);
       return written > 0 && played > 0 ? played / written : null;
     };
     const paces = [...pass.keys()].map(paceOf).filter((p): p is number => p !== null);

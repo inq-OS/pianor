@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { heardMs, tieChain, type TieLinks, tieLinks } from '../chart';
+import { heardMs, nearerGapMs, tickToMs, tieChain, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments } from './steps';
@@ -102,6 +102,8 @@ export class WaitMode implements PlayMode {
   private wrongsInStep = 0;
   private lastOnsetMs: number | null = null;
   private lastExpectedMs: number | null = null;
+  /** The tick of the step `lastExpectedMs` belongs to (a swing piece measures its even gap from it too). */
+  private lastTick: number | null = null;
   private stepOnsetMs: number | null = null;
   private stepLastPressMs = 0;
   private readonly togetherWindowMs: number;
@@ -203,9 +205,12 @@ export class WaitMode implements PlayMode {
     let intervalErrorMs: number | null = null;
     if (this.stepOnsetMs === null) {
       this.stepOnsetMs = event.timeMs;
-      const expected = heardMs(this.chart, step.tick);
-      if (this.lastOnsetMs !== null && this.lastExpectedMs !== null) {
-        intervalErrorMs = event.timeMs - this.lastOnsetMs - (expected - this.lastExpectedMs);
+      if (this.lastOnsetMs !== null && this.lastExpectedMs !== null && this.lastTick !== null) {
+        // a swing piece's eighths are right at either place (core_09.AC80): the nearer written gap counts
+        const playedMs = event.timeMs - this.lastOnsetMs;
+        const swung = heardMs(this.chart, step.tick) - this.lastExpectedMs;
+        const even = tickToMs(this.chart.tempoMap, step.tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, this.lastTick, this.chart.ppq);
+        intervalErrorMs = playedMs - nearerGapMs(swung, even, playedMs);
       }
     }
     const firstTry = this.wrongsInStep === 0;
@@ -244,6 +249,7 @@ export class WaitMode implements PlayMode {
     // a step left by a wrong key has no onset of its own: the rhythm is measured again from the next played step
     this.lastOnsetMs = this.stepOnsetMs;
     this.lastExpectedMs = this.stepOnsetMs === null ? null : heardMs(this.chart, step.tick);
+    this.lastTick = this.stepOnsetMs === null ? null : step.tick;
     this.stepOnsetMs = null;
     this.pressed = new Set();
     this.pressedAt = new Map();

@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { beatQuarters, meterAt, MS_PER_MINUTE, msPerBeat, pulsesPerBar, pulseTicks } from '../chart';
+import { beatQuarters, meterAt, MS_PER_MINUTE, msPerBeat, nearerGapMs, pulsesPerBar, pulseTicks } from '../chart';
 import type { JudgeEvent } from '../judge/types';
 import { paceMark, paceOff, type PaceMark } from '../layout/beat';
 import { onsetsOf, runTempo } from './tempo';
@@ -55,7 +55,8 @@ export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineB
   if (bpm !== null && before && last.writtenMs > before.writtenMs && last.timeMs > before.timeMs) {
     // the pace as played against written time: 2 is half the written tempo
     const pace = chart.tempoMap[0]!.bpm / bpm;
-    const off = paceOff(last.writtenMs - before.writtenMs, last.timeMs - before.timeMs, pace);
+    const playedMs = last.timeMs - before.timeMs;
+    const off = paceOff(nearerGapMs(last.writtenMs - before.writtenMs, last.evenMs - before.evenMs, playedMs), playedMs, pace);
     const writtenBeats = (last.tick - before.tick) / pulseTicks(meter, chart.ppq);
     const shift = Math.max(-MARK_REACH, Math.min(MARK_REACH, off * writtenBeats));
     mark = { ...paceMark(off), at: place + shift };

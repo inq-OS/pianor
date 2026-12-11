@@ -210,11 +210,10 @@ export class Transport {
     const start = this.songStartMs;
     if (start === null) return null;
     const chartMs = this.pin ? this.pin.chartMs + (timeMs - this.pin.atMs) * this.speed * this.rateNow : (timeMs - start) * this.speed;
-    if (chartMs >= 0) {
-      const heard = msToTick(this.chart.tempoMap, chartMs, this.chart.ppq);
-      return this.heard ? Math.round(unswungTick(heard, swingPhase(this.chart), this.chart.ppq)) : heard;
-    }
-    return Math.round((chartMs * this.firstBpm * this.chart.ppq) / MS_PER_MINUTE);
+    // heard ticks: before the song's start (the count-in) at the first tempo
+    const heard = chartMs >= 0 ? msToTick(this.chart.tempoMap, chartMs, this.chart.ppq) : Math.round((chartMs * this.firstBpm * this.chart.ppq) / MS_PER_MINUTE);
+    // a swing piece is undone to written ticks on both sides of the start, so a swung pick-up does not jump (core_09.AC80)
+    return this.heard ? Math.round(unswungTick(heard, swingPhase(this.chart), this.chart.ppq)) : heard;
   }
 
   /**

@@ -57,3 +57,11 @@ export function heardMs(chart: Pick<Chart, 'swing' | 'bars' | 'meterMap' | 'ppq'
   const swung = swingOf(chart);
   return tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq);
 }
+
+/**
+ * The written gap (ms) a played gap is measured against in a swing piece (core_09.AC80): the swung or the even one, whichever
+ * is nearer to what was played, so a student who plays the eighths even is not counted off the pace. Even pieces: `swung`.
+ */
+export function nearerGapMs(swung: number, even: number, playedMs: number): number {
+  return Math.abs(playedMs - even) < Math.abs(playedMs - swung) ? even : swung;
+}
