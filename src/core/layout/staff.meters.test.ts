@@ -53,4 +53,10 @@ describe('a meter change on the staff (core_09.AC78)', () => {
     const layout = lay(chartOf(body, '4/4', ['RH', 'LH']));
     expect(layout.timeSignatures.filter((t) => t.num === 3).map((t) => t.staff)).toEqual([0, 1]);
   });
+
+  it('core_09.AC78 a pick-up before a change keeps its beats counted from the first meter\'s bar end', () => {
+    const layout = lay(chartOf('cd | c8 |\nM:6/8\ncde fed | c4 |]'));
+    expect(layout.timeSignatures.map((t) => `${t.num}/${t.den}`)).toEqual(['4/4', '6/8']);
+    expect(layout.beams.map((b) => b.notes.length)).toEqual([2, 3, 3]);
+  });
 });

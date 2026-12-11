@@ -114,7 +114,7 @@ More of real music, as a beginner's lessons need it. The renderer and the compil
 
 ## TODO
 
-- TODO(R2): meter changes inside a piece (core_09.AC78) beyond the compiler and the staff: the click, beat lane, info card, sight reading and learning pace count each bar's meter, and the importers (chartToAbc, the piece maker) write them; then the linter's `meter` refusal goes.
+- TODO(R2): meter changes inside a piece (core_09.AC78) beyond the compiler and the staff: the duration help's bands (`durationHelp.ts` reads the first meter), the click, beat lane, info card, sight reading and learning pace count each bar's meter, and the importers (chartToAbc, the piece maker) write them; then the linter's `meter` refusal goes.
 - TODO(R2): `AX-3 provisional:` a thirty-second's stem is as long as a sixteenth's, its three flags closer to the head; lengthen it if the maintainer finds the flags crowded on the staff (core_09.AC76).
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
