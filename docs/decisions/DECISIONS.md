@@ -229,4 +229,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d360](game.md#d360) | The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level | core_22, ft_0_10 |
 | [d361](game.md#d361) | The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield | ft_0_10, core_22 |
 | [d362](game.md#d362) | The phrase book holds two kinds of pair, a question with its answer and a phrase with how it goes on; the exchange opens from three askable pairs; a piece played well in practice counts beside one learned | core_18, ft_1_21, ft_1_22 |
+| [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
+| [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |
 <!-- /docs:index -->

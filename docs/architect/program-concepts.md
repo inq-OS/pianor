@@ -137,7 +137,7 @@ The simulated players, as fixed tests: the perfect player always wins three to n
 Each is `AX-3 provisional` until the maintainer or the home trial says otherwise.
 
 1. **The word.** "Exchange" in the repo; the characters call it whatever their line says, through string keys. TODO(R2): the maintainer's word.
-2. **The numbers** (`content/exchange/rules.json`): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 5 (an exchange is at most five turns and asks no pair twice, so a visitor is held back below five usable pairs). TODO(R2): tune at the home trial.
+2. **The numbers** (`content/exchange/rules.json`): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 3 (d362: an exchange is at most five turns; with fewer pairs a pair comes back at most once, never twice in a row). TODO(R2): tune at the home trial.
 3. **The week's piece** is the assigned piece with the nearest due day (core_16), else the piece learned or practised most recently. TODO(R2): settle with the home trial.
 4. **The stage 1 visitor** (the maintainer's choice): Puuvaim on the knoll, from his talk: his menu offers the exchange in place of the tug once the student's book holds `minPairs` askable pairs; the tug stays for a smaller book until slice 1.6.
 5. **First concepts:** register, note values, steps and skips, all read straight off the staff. TODO(R2): the maintainer's word before stage 2.
