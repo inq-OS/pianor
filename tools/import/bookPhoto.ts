@@ -34,8 +34,43 @@ function foundBars(pages: readonly PhotoLayout[], page: number, systems: readonl
 }
 
 /**
- * Matches the score's bars to the bars found on the pages. When the score marks as many page starts as there are pages, each
- * page is matched on its own, and inside it each system when the system counts agree too, so a bar missed or found twice
+ * Which of the score's page starts begin the pages read: every movement begins at a page start of its own, though a later
+ * one may begin halfway down a page, so with more starts than pages the starts are chosen whose page lengths come closest
+ * to the bars found on each page (the first start always kept). Undefined with fewer starts than pages.
+ */
+export function pageRuns(starts: readonly number[], total: number, found: readonly number[]): number[] | undefined {
+  const n = starts.length;
+  const pages = found.length;
+  if (pages === 0 || n < pages || starts[0] !== 0) return undefined;
+  // cost[p][i]: the least miss of pages p.. when page p begins at start i; next[p][i] the start page p + 1 begins at
+  const cost = Array.from({ length: pages }, () => new Array<number>(n).fill(Infinity));
+  const next = Array.from({ length: pages }, () => new Array<number>(n).fill(-1));
+  for (let p = pages - 1; p >= 0; p--) {
+    for (let i = p; i <= n - (pages - p); i++) {
+      if (p === pages - 1) {
+        cost[p]![i] = Math.abs(found[p]! - (total - starts[i]!));
+        continue;
+      }
+      for (let j = i + 1; j <= n - (pages - p - 1); j++) {
+        const c = Math.abs(found[p]! - (starts[j]! - starts[i]!)) + cost[p + 1]![j]!;
+        if (c < cost[p]![i]!) {
+          cost[p]![i] = c;
+          next[p]![i] = j;
+        }
+      }
+    }
+  }
+  const chosen = [0];
+  for (let p = 0, i = 0; p < pages - 1; p++) {
+    i = next[p]![i]!;
+    chosen.push(starts[i]!);
+  }
+  return chosen;
+}
+
+/**
+ * Matches the score's bars to the bars found on the pages. When the score marks at least as many page starts as there are pages
+ * (`pageRuns` picks which begin them), each page is matched on its own, and inside it each system when the system counts agree too, so a bar missed or found twice
  * puts off only its own system or page; otherwise the bars are matched in order from the first.
  */
 export function matchBars(movements: readonly MovementBars[], pages: readonly PhotoLayout[]): Matched {
@@ -53,8 +88,8 @@ export function matchBars(movements: readonly MovementBars[], pages: readonly Ph
   const fill = (from: number, to: number, found: readonly BarPlace[]): void => {
     for (let i = from; i < to && i - from < found.length; i++) global[i] = found[i - from];
   };
-  const starts = [...pageStarts].sort((a, b) => a - b);
-  if (starts.length === pages.length) {
+  const starts = pageRuns([...pageStarts].sort((a, b) => a - b), total, pages.map((_, page) => foundBars(pages, page, pages[page]?.systems.map((_, s) => s) ?? []).length));
+  if (starts) {
     starts.forEach((from, page) => {
       const to = starts[page + 1] ?? total;
       const layout = pages[page];
