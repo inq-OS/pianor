@@ -260,6 +260,9 @@ class Parser:
             s.next(); s.skip_markup(); return N('markup')
         if x.t == 'CMD' and x.v in ('layout', 'midi', 'paper', 'header'):
             s.next(); s.skip_block(); return N('scm', v='block')
+        if x.t == 'P' and x.v in ('^', '_', '-') and s.at('CMD', 'markup', 1):
+            # a text mark kept for use after notes (grc = ^\markup {...}): only a mark, no notes
+            s.next(); s.next(); s.skip_markup(); return N('markup')
         m = s.parse_music()
         if m is None: raise ParseError(f'bad value {x} at {x.pos}')
         return m
@@ -521,6 +524,13 @@ class Parser:
             typ, name = s.parse_ctx_spec()
             m = s.parse_music()
             return N('ctx', typ=typ, name=name, new=(c == 'new'), music=m)
+        if c in ('addlyrics', 'lyricmode', 'lyrics', 'lyricsto'):
+            # song words: no notes; \lyricsto names the voice it follows ("melody" or melody)
+            if c == 'lyricsto' and (s.at('STR') or s.at('WORD')): s.next()
+            if c != 'lyricmode' and s.at('CMD', 'lyricmode'): s.next()
+            if s.at('P', '{'): s.skip_block()
+            elif s.at('CMD'): s.next()
+            return N('noop')
         if c == 'change':
             typ = s.expect('WORD').v; s.expect('P', '=')
             y = s.next(); return N('change', typ=typ, name=y.v)
