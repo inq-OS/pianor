@@ -123,6 +123,31 @@ jobs:
           PIANOR_PAINT_CACHE: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 3 * * 1') && '0' || '1' }}
         run: npm run test:art
 
+  # The auto-player's check (ft_1_57 rule 9, d349): every bundled and corpus piece imported as the game would, then played
+  # whole, each hand alone and every learning step, by players of every grade in Wait and Tempo mode. A stall, a key the
+  # judge let through or a step the clean player fails is a rules bug. Beside the check job, skipped like it.
+  music:
+    name: auto-player check
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Did code change? (a docs-only pull request skips the play)
+        env:
+          PR_BASE: ${{ github.base_ref }}
+        run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
+      - run: npm ci --ignore-scripts
+        if: env.CODE == 'true'
+      - run: npm run autoplay:check
+        if: env.CODE == 'true'
+
   # The browser jobs (browser-tests.yml): on a push to a pull request with a ci: label, and in the weekly and manual runs.
   # Adding the label to a pull request starts them from pr-events.yml.
   browser:

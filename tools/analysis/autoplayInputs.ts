@@ -1,0 +1,86 @@
+/**
+ * The pieces the auto-player's check plays (ft_1_57 rule 9, `autoplay-sweep-cli.ts --check`), read from disk the way the
+ * game would get them: a piece folder (`piece.abc` + `piece.meta.json`) compiled as written; a corpus score
+ * (`score.chart.json`), a MusicXML file (`.mxl`, `.musicxml`, `.xml`) or a LilyPond file (`.ly`, through
+ * `tools/import/lilypond/ly2xml.py`) first written as the game's ABC (`chartToAbc`) and compiled back, as an imported piece
+ * is. A file that does not get that far is named with its reason: an import refusal, not a play finding.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, extname, join } from 'node:path';
+import type { Chart } from '../../src/core/chart';
+import { chartToAbc } from '../../src/core/import/toAbc.ts';
+import { compilePiece } from '../../src/core/piece/compile.ts';
+import { readMusicXmlFile } from './scoreFile.ts';
+
+export interface CheckInputs {
+  pieces: { id: string; chart: Chart }[];
+  /** Files that did not become a playable piece, and why. */
+  refused: { id: string; reason: string }[];
+}
+
+const SCORE_EXTENSIONS = new Set(['.mxl', '.musicxml', '.xml', '.ly']);
+const LY2XML = join('tools', 'import', 'lilypond', 'ly2xml.py');
+
+/** Every playable piece under the given paths (folders are walked; a folder with a `piece.abc` or `score.chart.json` is one piece). */
+export function readCheckInputs(paths: readonly string[]): CheckInputs {
+  const out: CheckInputs = { pieces: [], refused: [] };
+  for (const path of paths) walk(path, out);
+  return out;
+}
+
+function walk(path: string, out: CheckInputs): void {
+  if (!existsSync(path)) return void out.refused.push({ id: path, reason: 'no such file or folder' });
+  if (statSync(path).isDirectory()) {
+    if (existsSync(join(path, 'piece.abc')) && existsSync(join(path, 'piece.meta.json'))) return add(out, basename(path), () => fromAbc(path));
+    if (existsSync(join(path, 'score.chart.json'))) return add(out, basename(path), () => fromChart(JSON.parse(readFileSync(join(path, 'score.chart.json'), 'utf-8')) as Chart));
+    for (const name of readdirSync(path).sort()) walk(join(path, name), out);
+    return;
+  }
+  const ext = extname(path).toLowerCase();
+  if (!SCORE_EXTENSIONS.has(ext) || basename(path).startsWith('.')) return;
+  const id = basename(path, extname(path));
+  add(out, id, () => {
+    const xml = ext === '.ly' ? lyToXml(path) : path;
+    const read = readMusicXmlFile(xml);
+    if (!read.ok) throw new Error(`MusicXML: ${read.reason}`);
+    return fromChart(read.chart);
+  });
+}
+
+function add(out: CheckInputs, id: string, read: () => Chart): void {
+  try {
+    out.pieces.push({ id, chart: read() });
+  } catch (error) {
+    out.refused.push({ id, reason: error instanceof Error ? error.message : String(error) });
+  }
+}
+
+function fromAbc(dir: string): Chart {
+  const { chart, diagnostics } = compilePiece({ abc: readFileSync(join(dir, 'piece.abc'), 'utf-8'), meta: readFileSync(join(dir, 'piece.meta.json'), 'utf-8') });
+  if (!chart) throw new Error(diagnostics.filter((d) => d.severity === 'error').map((d) => d.message).slice(0, 3).join('; '));
+  return chart;
+}
+
+/** A chart as an imported piece: written as the game's ABC and compiled back. */
+function fromChart(chart: Chart): Chart {
+  const written = chartToAbc(chart);
+  if (!written.ok) throw new Error(`not written as ABC: ${written.reason}`);
+  const meta = JSON.stringify({ id: 'checked', title: 'Checked', level: 1, status: 'draft', hands: written.hands, phrases: [], styles: [], tags: [], source: 'auto-player check', license: 'NaN', generator: { kind: 'manual' } });
+  const back = compilePiece({ abc: written.abc, meta });
+  if (!back.chart) throw new Error(`written ABC does not compile: ${back.diagnostics.filter((d) => d.severity === 'error').map((d) => d.message).slice(0, 3).join('; ')}`);
+  return back.chart;
+}
+
+function lyToXml(path: string): string {
+  const xml = join(mkdtempSync(join(tmpdir(), 'autoplay-ly-')), `${basename(path, '.ly')}.musicxml`);
+  try {
+    execFileSync('python3', [LY2XML, path, xml], { stdio: ['ignore', 'ignore', 'pipe'] });
+  } catch (error) {
+    // the reader's own last line says why (a Python traceback ends with it)
+    const stderr = String((error as { stderr?: unknown }).stderr ?? '').trim().split('\n');
+    throw new Error(`LilyPond reader: ${stderr.at(-1) || (error instanceof Error ? error.message : String(error))}`, { cause: error });
+  }
+  return xml;
+}

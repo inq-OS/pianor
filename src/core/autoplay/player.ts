@@ -13,8 +13,19 @@ export interface AutoKey {
 export interface AwaitedStep {
   /** The keys to press together (a note, a chord, both hands). */
   keys: readonly number[];
+  /**
+   * The hand of each key (same order as `keys`), where the screen knows it: each hand rolls its own chord, the two hands
+   * land together. Without it every key is one hand's. Found by the check on a fast Scarlatti sonata: a melody note over a
+   * four-key chord came last in one roll across both hands, 40 ms late, past a sixteenth's window.
+   */
+  keyHands?: readonly (string | null | undefined)[];
   /** The written time from the step before to this one at the piece's tempo (ms), where the screen knows it. */
   gapMs?: number;
+  /**
+   * The written time since the last step a hand of this one played (ms), where the screen knows the hands: the hand's pace,
+   * which speed (rule 6) is judged on. Without it the gap from the step before is the pace.
+   */
+  paceMs?: number;
   /** How long the step's longest note is written to sound at the piece's tempo (ms), where the screen knows it: the player holds it that long. */
   holdMs?: number;
   /** When the step is due on the song clock (ms), where a clock sets the pace (Tempo mode); the player aims at it. */
@@ -104,7 +115,9 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
   const clocked = step.dueAtMs !== undefined && options.nowMs !== undefined;
   // with no clock the player slows to a pace they keep up with
   const slot = clocked ? (step.gapMs ?? DEFAULT_GAP_MS) : Math.max((step.gapMs ?? DEFAULT_GAP_MS) / grade.tempoScale, 1000 / grade.comfortStepsPerSecond);
-  const { rightShare, spreadMs } = atSpeed(grade, slot);
+  // the hand's own pace: two hands in crossing rhythms leave short gaps between steps that no hand plays that fast
+  const pace = step.paceMs === undefined ? slot : Math.max(slot, clocked ? step.paceMs : step.paceMs / grade.tempoScale);
+  const { rightShare, spreadMs } = atSpeed(grade, pace);
   const hesitatedMs = random() < grade.hesitateShare ? grade.hesitateMs[0] + random() * (grade.hesitateMs[1] - grade.hesitateMs[0]) : 0;
   const aim = clocked ? step.dueAtMs! - options.nowMs! : slot;
   let at = Math.max(clocked ? 0 : MIN_REACTION_MS, aim + (random() * 2 - 1) * spreadMs) + hesitatedMs;
@@ -139,7 +152,15 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
   // the note's own written length where the screen tells it (at the player's tempo with no clock), else the time to this step
   const length = step.holdMs === undefined ? slot : clocked ? step.holdMs : step.holdMs / grade.tempoScale;
   const hold = Math.max(MIN_HOLD_MS, length * HOLD_SHARE, length - LIFT_MS);
-  [...step.keys].sort((a, b) => a - b).forEach((midi, k) => press(midi, at + k * grade.chordSpreadMs, random() < grade.earlyReleaseShare ? Math.max(MIN_HOLD_MS, hold * EARLY_SHARE) : hold));
+  // each hand rolls its own keys from the bottom up; the hands start together
+  const handOf = (k: number) => step.keyHands?.[k] ?? '';
+  const order = step.keys.map((midi, k) => ({ midi, hand: handOf(k) })).sort((a, b) => a.midi - b.midi);
+  const inHand = new Map<string, number>();
+  for (const { midi, hand } of order) {
+    const k = inHand.get(hand) ?? 0;
+    inHand.set(hand, k + 1);
+    press(midi, at + k * grade.chordSpreadMs, random() < grade.earlyReleaseShare ? Math.max(MIN_HOLD_MS, hold * EARLY_SHARE) : hold);
+  }
   keys.sort((a, b) => a.atMs - b.atMs || (a.kind === b.kind ? 0 : a.kind === 'off' ? -1 : 1));
   return { keys, wrongKeys, hesitatedMs };
 }

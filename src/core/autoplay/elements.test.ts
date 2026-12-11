@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { compilePiece } from '../piece/compile';
+import { abilityGrade } from './grades';
+import { playPiece } from './run';
+import { sweep } from './sweep';
+
+const piece = (abc: string, hands: string[]) => {
+  const { chart, diagnostics } = compilePiece({ abc, meta: JSON.stringify({ id: 'x', title: 'X', level: 3, status: 'draft', hands, phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } }) });
+  if (!chart) throw new Error(JSON.stringify(diagnostics));
+  return chart;
+};
+
+describe('the sweep on written elements (ft_1_57 rule 9)', () => {
+  it('ft_1_57.AC8 counts a press of a grace note\'s pitch as no stray: the judge rightly lets it be (d121)', () => {
+    const chart = piece(['X:1', 'M:4/4', 'L:1/4', 'Q:1/4=90', 'K:C', ...Array(4).fill('{B}c {B}c {B}c {B}c |')].join('\n'), ['RH']);
+    const report = sweep([{ id: 'graces', chart }], { runs: 20, seed: 1, modes: ['wait'] });
+    // grade 1 hits the grace's pitch (a neighbour of c) now and then: proof the test reaches the case
+    const hits = Array.from({ length: 20 }, (_, seed) => playPiece(chart, abilityGrade(1), { seed, mode: 'wait' })).filter((r) => r.keys.some((k) => k.kind === 'on' && k.midi === 71));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(report.findings.filter((f) => f.kind === 'stray')).toEqual([]);
+  });
+
+  it('ft_1_57.AC8 judges speed per hand: a dotted rhythm against triplets leaves 40 ticks between the hands, and the clean grade still plays it clean in Tempo mode', () => {
+    const rh = Array(8).fill('c3/2 d/2 e3/2 f/2 |').join(' ');
+    const lh = Array(8).fill('(3C,E,G, (3C,E,G, |').join(' ');
+    const chart = piece(['X:1', 'M:2/4', 'L:1/8', 'Q:1/4=120', 'K:C', 'V:RH clef=treble', 'V:LH clef=bass', `V:RH`, rh, 'V:LH', lh].join('\n'), ['RH', 'LH']);
+    const report = sweep([{ id: 'cross', chart }], { runs: 10, seed: 1, modes: ['tempo'] });
+    expect(report.findings.filter((f) => f.grades.includes(5))).toEqual([]);
+  });
+
+  it('ft_1_57.AC8 rolls a chord in each hand on its own: a melody note over a four-key chord in fast sixteenths lands on time for the clean grade in Tempo mode', () => {
+    const rh = Array(4).fill("d'afd ecaf d'afd ecaf |").join(' ');
+    const lh = Array(4).fill('[D,F,A,D]16 |').join(' ');
+    const chart = piece(['X:1', 'M:2/2', 'L:1/16', 'Q:1/2=120', 'K:D', 'V:RH clef=treble', 'V:LH clef=bass', 'V:RH', rh, 'V:LH', lh].join('\n'), ['RH', 'LH']);
+    const report = sweep([{ id: 'roll', chart }], { runs: 4, seed: 1, modes: ['tempo'] });
+    expect(report.findings.filter((f) => f.grades.includes(5))).toEqual([]);
+  });
+});
