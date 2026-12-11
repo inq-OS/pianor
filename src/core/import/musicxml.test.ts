@@ -426,6 +426,13 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(chart.notes.filter((x) => x.midi >= 72).map((x) => [x.tick, x.dur])).toEqual([[240, 240], [480, 240], [720, 240], [960, 960]]);
     expect(chart.notes.find((x) => x.midi < 60)!.tick).toBe(0);
     expect(warnings.some((w) => w.includes('queued after the other hand'))).toBe(true);
+    // the other voices laid out after the queued hand move back with it: the LH's rest of the bar, read from beat 1.5
+    const withRest = read(score([`${attrs('<staves>2</staves>', 4)}${lh}${rh(half)}<backup><duration>12</duration></backup>${rest(12, '<voice>6</voice><staff>2</staff>')}`])).chart;
+    expect(withRest.bars[0]!.endTick).toBe(1920);
+    expect(withRest.rests.map((x) => [x.tick, x.dur])).toEqual([[480, 1440]]);
+    // one that runs past the bar by less than the hand waited is left as read
+    const short = read(score([`${attrs('<staves>2</staves>', 4)}${lh}${rh(half)}<backup><duration>12</duration></backup>${rest(11, '<voice>6</voice><staff>2</staff>')}`])).chart;
+    expect(short.rests.map((x) => x.tick)).toEqual([720]);
     // a triplet written in the queued hand moves with it
     const trip = (s: string) => n(s, 5, 2, '<voice>5</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><staff>1</staff>');
     const withTriplet = read(score([`${attrs('<staves>2</staves>', 6)}${n('G', 3, 6, '<voice>5</voice><staff>2</staff>')}${trip('C')}${trip('D')}${trip('E')}${n('F', 5, 15, '<voice>5</voice><staff>1</staff>')}`])).chart;
