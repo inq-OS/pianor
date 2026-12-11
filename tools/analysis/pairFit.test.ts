@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { booksManifest, fitPairs, heldOutReport, orderedPairs } from './pairFit';
+import { booksManifest, fitPairs, heldOutReport, orderedPairs, pooledAccuracy } from './pairFit';
 
 const meta = (id: string, book?: string, number?: number, part = 1) => ({ id, generator: { kind: 'manual', params: book ? { book, number, part } : undefined } });
 
@@ -46,5 +46,13 @@ describe('the fit on page order (core_08.AC22)', () => {
       expect(r.count).toBe(1);
       expect(r.pairs).toBe(15);
     }
+  });
+});
+
+describe('the held-out accuracy over every book (core_08.AC25)', () => {
+  it('core_08.AC25 counts each book by its pairs', () => {
+    const row = (pairs: number, fitted: number) => ({ book: 'x', pairs, fitted, prior: 0, count: 0, weights: [] });
+    expect(pooledAccuracy([row(10, 1), row(30, 0.6)], (r) => r.fitted)).toBeCloseTo(0.7);
+    expect(pooledAccuracy([], (r) => r.fitted)).toBeNaN();
   });
 });

@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { DIFFICULTY_WEIGHTS, DIMENSIONS, difficultyOf, type BarFeatures, type Difficulty, type Dimension, type DimensionParts } from '../../src/core/difficulty';
 import { spearman } from './fitting';
 import { readScore, type Manifest, type ReadResult } from './labelledSet';
+import { pitchEntropy } from './pitchEntropy';
 
 /** One labelled piece, scored. */
 export interface BenchItem {
@@ -197,10 +198,11 @@ export function benchItems(manifest: Manifest, baseDir: string, read: (path: str
       skipped.push({ id: it.id, reason: [...new Set(failed.map((r) => r.reason))].join('; ') });
       continue;
     }
-    const scored = results.map((r) => ({ d: difficultyOf((r as Extract<ReadResult, { ok: true }>).chart), warnings: (r as Extract<ReadResult, { ok: true }>).warnings?.length ?? 0 }));
+    const scored = results.map((r) => ({ d: difficultyOf((r as Extract<ReadResult, { ok: true }>).chart), chart: (r as Extract<ReadResult, { ok: true }>).chart, warnings: (r as Extract<ReadResult, { ok: true }>).warnings?.length ?? 0 }));
     const bpm = (results[0] as Extract<ReadResult, { ok: true }>).chart.tempoMap[0]?.bpm ?? 0;
     const hardest = scored.reduce((a, b) => (b.d.score > a.d.score ? b : a));
-    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures: measuresOf(hardest.d), parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm });
+    const measures = { ...measuresOf(hardest.d), 'piece.pitchEntropy': pitchEntropy(hardest.chart) };
+    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures, parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm });
   }
   return { items, skipped };
 }
