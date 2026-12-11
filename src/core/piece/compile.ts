@@ -146,7 +146,7 @@ export function compilePiece(input: CompileInput): CompileResult {
 
   const slurs = voices.flatMap(({ voice, track }) => voice.slurs.map((s) => ({ track: track.id, voice: s.voice ?? 1, startTick: s.startTick, endTick: s.endTick })));
   // Triplets (core_09.AC49, d163): three in the time of two, from the first member's start to the last's.
-  const tuplets = voices.flatMap(({ voice, track }) => voice.tuplets.map((t) => ({ track: track.id, voice: t.voice ?? 1, startTick: t.startTick, endTick: t.endTick, actual: 3, normal: 2 })));
+  const tuplets = voices.flatMap(({ voice, track }) => voice.tuplets.map((t) => ({ track: track.id, voice: t.voice ?? 1, startTick: t.startTick, endTick: t.endTick, actual: t.actual, normal: t.normal })));
   const marks = marksOf(voices);
 
   const midis = notes.map((n) => n.midi);

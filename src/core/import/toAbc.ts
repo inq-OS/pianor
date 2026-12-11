@@ -15,7 +15,8 @@
 import { METERS, PPQ, meterAt, meterName, ticksPerBar } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch } from '../chart/pitch';
-import { MAX_GRACE_GROUP, type Chart, type ChartNote } from '../chart/schema';
+import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
+import { tupletOf } from '../chart/tuplets';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
 import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations';
 import { abcBarLine } from '../editor/repeats';
@@ -81,6 +82,16 @@ interface Onset {
   closes: boolean;
   /** The triplet it is in (au02, d163): where it starts in the bar as written, and its note's played length. */
   triplet?: Triplet;
+  /** The tuplet the score marks that it is in (core_09.AC81), shared by its members. */
+  group?: Group;
+}
+
+/** A tuplet the chart marks: its ratio, where it starts in the bar as written and how long it plays. */
+interface Group {
+  start: number;
+  span: number;
+  actual: number;
+  normal: number;
 }
 
 interface Triplet {
@@ -111,6 +122,9 @@ interface Frame {
   meterChanges: Map<number, string>;
   /** With `gaps`: the bars left as rests, each hand's with why, filled as they are found; else undefined. */
   gaps?: ImportProblem[];
+  /** The chart's tuplets and rests, for the tuplets the score marks (core_09.AC81). */
+  tuplets: ChartTuplet[];
+  rests: Chart['rests'];
   /** Bars longer than the meter, left as rests in every hand (only with `gaps`). */
   overfull: Set<number>;
 }
@@ -215,7 +229,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (chart.bars[bar]?.startTick !== m.tick) return `the meter changes inside bar ${bar + bars.printedOffset}: the game changes meter at a bar line`;
     if (bar > 0) meterChanges.set(bar, meterName(m));
   }
-  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}) };
+  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
 }
 
 /** The written position of a tick in its bar (rests put in front of a pick-up count). */
@@ -253,16 +267,57 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
     const at = byTick.get(tick)!.sort((a, b) => a.midi - b.midi);
     const first = at[0]!;
     const problem = (what: string) => problems.push(place(hand, first.bar, tick, what));
+    const marked = at.some((n) => tupletOf(frame, n) !== undefined);
     if (tick < soundingUntil) problem(words.overlap);
     else if (at.some((x) => x.dur !== first.dur)) problem(words.apart);
-    else if (!ABC_LENGTHS.has(first.dur) && !TRIPLET_UNITS.includes(first.dur)) problem(lengthProblem(first.dur));
+    else if (marked) {
+      if (tick + first.dur > frame.bars[first.bar]!.end) problem('a note across a bar line');
+    } else if (!ABC_LENGTHS.has(first.dur) && !TRIPLET_UNITS.includes(first.dur)) problem(lengthProblem(first.dur));
     else if (!TRIPLET_UNITS.includes(first.dur) && offsetIn(frame, first.bar, tick) % THIRTY_SECOND !== 0) problem('a note off the thirty-second grid (after a tuplet)');
     else if (tick + first.dur > frame.bars[first.bar]!.end) problem('a note across a bar line');
     soundingUntil = Math.max(soundingUntil, tick + first.dur);
     onsets.push({ tick, dur: first.dur, bar: first.bar, notes: at, tie: false, opens: false, closes: false });
   }
+  groupsOf(onsets, frame, (o, what) => problems.push(place(hand, o.bar, o.tick, what)));
   tripletsOf(onsets, frame, (o, what) => problems.push(place(hand, o.bar, o.tick, what)));
   return { onsets, unison };
+}
+
+/** A played length inside a tuplet of `actual` in the time of `normal`, as written. */
+const writtenIn = (g: Pick<Group, 'actual' | 'normal'>, ticks: number) => (ticks * g.actual) / g.normal;
+
+/**
+ * The tuplets the chart marks (core_09.AC81), such as a tab's five sixteenths in a beat or a triplet of a quarter and an
+ * eighth: each must fill half a beat or whole beats from a beat (half a beat: from an eighth), stay in its bar and hold
+ * notes and rests the subset writes at their written length. The onsets are marked with their group; one the subset cannot
+ * hold is named.
+ */
+function groupsOf(onsets: Onset[], frame: Frame, problem: (o: Onset, what: string) => void): void {
+  const seen = new Set<ChartTuplet>();
+  for (const o of onsets) {
+    const t = o.notes.map((n) => tupletOf(frame, n)).find((x) => x !== undefined);
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    const members = onsets.filter((x) => x.notes.some((n) => tupletOf(frame, n) === t));
+    const restAtEnd = frame.rests.find((r) => r.track === t.track && r.voice === t.voice && r.tick === t.endTick);
+    const end = Math.max(...members.map((x) => x.tick + x.dur), restAtEnd ? restAtEnd.tick + restAtEnd.dur : 0);
+    const start = offsetIn(frame, o.bar, t.startTick);
+    const group = { start, span: end - t.startTick, actual: t.actual, normal: t.normal };
+    const fits = group.span % (PPQ / 2) === 0 && start % Math.min(PPQ, group.span) === 0 && start + group.span <= frame.bars[o.bar]!.length;
+    if (!fits) {
+      problem(o, 'a tuplet that does not fill half a beat or whole beats from a beat, or runs past the bar line');
+      continue;
+    }
+    let at = start;
+    const odd = members.find((x) => {
+      const off = offsetIn(frame, x.bar, x.tick);
+      const gap = writtenIn(group, off - at);
+      at = off + x.dur;
+      return !ABC_LENGTHS.has(writtenIn(group, x.dur)) || !Number.isInteger(gap) || gap % THIRTY_SECOND !== 0;
+    });
+    if (odd || writtenIn(group, start + group.span - at) % THIRTY_SECOND !== 0) problem(odd ?? o, 'a tuplet note the game cannot write at its length');
+    else for (const x of members) x.group = group;
+  }
 }
 
 /**
@@ -272,7 +327,7 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
  */
 function tripletsOf(onsets: Onset[], frame: Frame, problem: (o: Onset, what: string) => void): void {
   for (const o of onsets) {
-    if (o.triplet || !TRIPLET_UNITS.includes(o.dur)) continue;
+    if (o.triplet || o.group || !TRIPLET_UNITS.includes(o.dur)) continue;
     const at = offsetIn(frame, o.bar, o.tick);
     const span = o.dur * 3;
     const grid = Math.min(PPQ, span);
@@ -708,6 +763,22 @@ function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => 
   for (const o of inBar) {
     const start = offsetIn(frame, b, o.tick);
     if (start < at) continue;
+    const g = o.group;
+    if (g) {
+      const members = inBar.filter((x) => x.group === g);
+      const tokens2: string[] = [];
+      let inside = g.start;
+      for (const x of members) {
+        const off = offsetIn(frame, b, x.tick);
+        tokens2.push(...restsFor(writtenIn(g, off - inside)), onsetText({ ...x, dur: writtenIn(g, x.dur) }, marks));
+        inside = off + x.dur;
+      }
+      tokens2.push(...restsFor(writtenIn(g, g.start + g.span - inside)));
+      const plain = g.actual === 3 && g.normal === 2 && tokens2.length === 3;
+      tokens.push(...restsFor(g.start - at), `${plain ? '(3' : `(${g.actual}:${g.normal}:${tokens2.length}`}${tokens2.join(' ')}`);
+      at = g.start + g.span;
+      continue;
+    }
     const t = o.triplet;
     if (t) {
       const slots = [0, 1, 2].map((k) => {

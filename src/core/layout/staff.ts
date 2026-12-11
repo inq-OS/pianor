@@ -352,7 +352,7 @@ function pickTracks(chart: Chart, trackId: string | undefined, allPlayTracks = f
 
 function checkSubset(notes: ChartNote[], rests: ChartRest[], tuplets: readonly { tuplet: ChartTuplet }[]): void {
   for (const { tuplet } of tuplets) {
-    if (tuplet.actual !== 3 || tuplet.normal !== 2) throw new UnsupportedNotationError('only triplets (3 in the time of 2) are drawn yet');
+    if (tuplet.actual > 9) throw new UnsupportedNotationError('tuplets of more than nine notes are not drawn');
   }
   const seen = new Map<string, ChartNote>();
   const pitches = new Set<string>();
@@ -1302,9 +1302,9 @@ function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, r
 }
 
 /**
- * The triplets of one staff (core_09.AC50, d163). One that is exactly a beamed run gets a small 3 centred on the beam's
- * outer side; any other (a quarter triplet, one holding a rest) a bracket over its notes and rests, hooked toward them, with
- * the 3 in a gap at its middle. Above, unless all its stems point down (`tupletSides`). `top` and `bottom` bound its ink.
+ * The tuplets of one staff (core_09.AC50, AC81, d163). One that is exactly a beamed run gets its small number (3, 5, 6)
+ * centred on the beam's outer side; any other (a quarter triplet, one holding a rest, one of mixed lengths beamed apart) a
+ * bracket over its notes and rests, hooked toward them, with the number in a gap at its middle. Above, unless all its stems point down (`tupletSides`). `top` and `bottom` bound its ink.
  */
 function layoutStaffTuplets(p: Placer, staffSpec: StaffSpec, notes: readonly NoteGlyph[], rests: readonly RestGlyph[], beams: readonly BeamGlyph[]): TupletGlyph[] {
   const { S, chart } = p;
@@ -1320,7 +1320,7 @@ function layoutStaffTuplets(p: Placer, staffSpec: StaffSpec, notes: readonly Not
     const base = { index, system: first.system, staff: first.staff, notes: ids, rests: restMembers.map((r) => r.index) };
     if (beam) {
       const y = beam.up ? beam.y - (TUPLET_GAP * S + height / 2) : beam.y + TUPLET_GAP * S + height / 2;
-      return [{ ...base, above: beam.up, number: { x: (beam.x1 + beam.x2) / 2, y, height }, bracket: null, top: y - height / 2, bottom: y + height / 2 }];
+      return [{ ...base, above: beam.up, number: { x: (beam.x1 + beam.x2) / 2, y, height, value: tuplet.actual }, bracket: null, top: y - height / 2, bottom: y + height / 2 }];
     }
     const stems = members.flatMap((g) => (g.stem ? [g.stem] : []));
     const above = !(stems.length > 0 && stems.every((st) => !st.up));
@@ -1331,7 +1331,7 @@ function layoutStaffTuplets(p: Placer, staffSpec: StaffSpec, notes: readonly Not
     const x1 = Math.min(...xs);
     const x2 = Math.max(...xs);
     return [{
-      ...base, above, number: { x: (x1 + x2) / 2, y: edge, height },
+      ...base, above, number: { x: (x1 + x2) / 2, y: edge, height, value: tuplet.actual },
       bracket: { x1, x2, y: edge, hook: (above ? 1 : -1) * TUPLET_HOOK * S },
       top: edge - height / 2, bottom: edge + height / 2,
     }];

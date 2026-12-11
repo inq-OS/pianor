@@ -17,6 +17,8 @@ export const ELEMENTS: Readonly<Record<string, string>> = {
   doubleDotted: 'c7d e4 c4',
   triplets: '(3c2d2e2 f4 (3g2f2e2 c4',
   sixteenthTriplets: '(3cde f2 (3gfe d2 e4 c4',
+  quintupletsSextuplets: '(5:4:5cdefg f4 (6:4:6gfedcd c4',
+  mixedTriplets: '(3:2:2c4d2 e4 (3:2:2f2g4 c4',
   tieInBar: 'c4- c4 d4 c4',
   rests: 'c4 z4 d4 c4',
   chords: '[ce]4 [df]4 [eg]4 c4',

@@ -331,7 +331,8 @@ export interface TupletGlyph {
   notes: number[];
   rests: number[];
   above: boolean;
-  number: { x: number; y: number; height: number };
+  /** The number drawn: how many notes the tuplet plays in the time of fewer (3, 5, 6). */
+  number: { x: number; y: number; height: number; value: number };
   bracket: { x1: number; x2: number; y: number; hook: number } | null;
   top: number;
   bottom: number;

@@ -112,6 +112,6 @@ describe('voice overlay & (core_09.AC52)', () => {
     expect(out.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     expect(out.chart!.tuplets).toEqual([{ track: 'rh', voice: 2, startTick: 0, endTick: 320, actual: 3, normal: 2 }]);
     expect(out.chart!.notes.filter((n) => n.voice === 2).map((n) => [n.tick, n.dur])).toEqual([[0, 160], [160, 160], [320, 160], [480, 1440]]);
-    expect(errors('(3c/d/ & C4 | c4 |]').map((e) => e.message)).toEqual(expect.arrayContaining([expect.stringMatching(/triplet needs its three notes before the &/)]));
+    expect(errors('(3c/d/ & C4 | c4 |]').map((e) => e.message)).toEqual(expect.arrayContaining([expect.stringMatching(/tuplet needs its three notes before the &/)]));
   });
 });
