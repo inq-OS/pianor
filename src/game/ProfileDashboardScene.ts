@@ -36,7 +36,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
-import { deliverList, lineSaid, prizeGiven, takeoverList, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
+import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
@@ -1844,14 +1844,14 @@ export class ProfileDashboardScene extends PixelScene {
 
   /**
    * The telephone's bubble (ft_Y_17.AC25): each deliverer offered as its head with its treat, named; the teacher's call
-   * too when there is one. A deliverer cannot be called while a list is open (dim).
+   * too when there is one. While a list is still open a press is still taken: the deliverer says why it cannot come yet
+   * and that list opens on the desk (a dim head that took no press looked like a frozen game).
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
     if (!this.phoneBubbleAt || !this.errandBook) return null;
-    const busy = errandsInBackpack(this.errandBook, contextOf(this).profiles.profile.id).list !== null || this.phoneErrand() !== null;
     const items: ToolbarItem[] = this.offered().map(({ deliverer, treat }) => {
       const name = t(`errands.visitor.${deliverer}` as TextKey);
-      return { label: name, tooltip: name, icon: delivererHead(deliverer, treat), disabled: busy, onClick: () => void this.callDeliverer(deliverer) };
+      return { label: name, tooltip: name, icon: delivererHead(deliverer, treat), onClick: () => void this.callDeliverer(deliverer) };
     });
     const now = this.call();
     if (now) items.push({ label: t('room.phone.teacher'), tooltip: t('room.phone.teacher'), icon: ICONS.freePlay, onClick: () => this.answerTeacher(now) });
@@ -1865,13 +1865,39 @@ export class ProfileDashboardScene extends PixelScene {
   private async callDeliverer(deliverer: string): Promise<void> {
     const visit = this.worldVisit;
     const player = contextOf(this).profiles.profile.id;
+    if (this.deliveryWaits(deliverer, visit)) return;
     const id = `l-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-    if (!(await this.changeErrands((b) => callDeliverer(b, player, deliverer, id, Date.now()), visit))) return;
+    if (!(await this.changeErrands((b) => callDeliverer(b, player, deliverer, id, Date.now()), visit))) {
+      // refused (a list came meanwhile, or the laptop did not take it): say why rather than nothing
+      if (this.sys.isActive() && visit === this.worldVisit) {
+        await this.readErrands(visit);
+        if (!this.deliveryWaits(deliverer, visit)) this.redraw();
+      }
+      return;
+    }
     if (!this.sys.isActive() || visit !== this.worldVisit) return;
     const treat = treatOf(deliverer);
     // the price is said from the telephone first, read in full; then the desk opens with the list on it
     this.sayCarrier({ kind: 'visitor', id: deliverer as 'pizza-courier' }, t('errands.offer.price', { treat: treat ? t(`errands.token.${treat}` as TextKey) : '' }), false, () => void this.openListAfterCall(visit));
     this.redraw();
+  }
+
+  /**
+   * A deliverer called while the player still has a list open (ft_Y_17.AC25): it cannot come yet, says so from the telephone
+   * (finish that list first, or wait for home to confirm the ticks), and that list opens on the desk. False with no list open.
+   */
+  private deliveryWaits(deliverer: string, visit: number): boolean {
+    const open = this.errandBook ? openListOf(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
+    if (!open) return false;
+    // a list still to hand over is the telephone's own call: answered, it lies on the desk
+    if (open.state === 'sent') {
+      void this.answerPhone();
+      return true;
+    }
+    const ticked = open.errands.every((e) => e.state === 'ticked' || e.state === 'confirmed' || e.tick === 'locked');
+    this.sayCarrier({ kind: 'visitor', id: deliverer as 'pizza-courier' }, t(ticked ? 'errands.offer.waitHome' : 'errands.offer.finishFirst'), false, () => void this.openListAfterCall(visit));
+    this.redraw();
+    return true;
   }
 
   /** The called deliverer's list on the desk, open as its sheet, unless the room was left or something else opened meanwhile. */

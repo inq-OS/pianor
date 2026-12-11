@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { emptyBook, errandBookSchema, openListOf, setPlayers, takeBack, tickErrand, type ErrandBook, type Step } from './errands';
+import {
+  confirmErrand, emptyBook, errandBookSchema, lineSaid, openListOf, prizeGiven, sendBack, sendList, setPlayers, takeBack, tickErrand, type ErrandBook, type Step,
+} from './errands';
 import { DELIVERERS, GRACE_PRESETS, callDeliverer, clockOf, lapseLists, offersFor, removeOffer, setOffer, type Offer } from './offers';
 
 function ok(step: Step): ErrandBook {
@@ -79,5 +81,79 @@ describe('errands from home: an offer\'s time and its grace (ft_Y_17.AC26)', () 
     const book = ok(setOffer(timed(), offer({ deliverer: 'cinema-operator', minutes: 10, autoReject: true })));
     expect(errandBookSchema.parse(JSON.parse(JSON.stringify(book)))).toEqual(book);
     expect(errandBookSchema.parse({ players: [], coinCents: 50, lists: [], cashIns: [], history: [] }).offers).toEqual([]);
+  });
+
+  // A simulated sweep of the whole errand flow (parent and student at random, every deliverer): a press on an offered
+  // deliverer is never refused for any reason but a list still open (the room says that one and opens the list), and an
+  // open list always closes, so the next call comes. The room's dead press (a dim head that took nothing) is what it guards.
+  it('ft_Y_17.AC25 a sweep of random errand play: a call to any offered deliverer either comes or waits for the open list, and the open list always closes', () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648);
+    const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)]!;
+    const ticks = [undefined, 'free', 'locked'] as const;
+    const errandOf = (i: number) => {
+      const tick = pick(ticks);
+      return rnd() < 0.3
+        ? { words: `e${i}`, steps: [{ words: 'a' }, { words: 'b', ...(tick ? { tick } : {}) }] }
+        : { words: `e${i}`, ...(rnd() < 0.3 ? { picture: 'bed' as const, line: 'again' } : {}), ...(tick ? { tick } : {}) };
+    };
+    const try_ = (book: ErrandBook, step: Step) => (step.ok ? step.book : book);
+    let calls = 0, waits = 0, closed = 0;
+    for (let run = 0; run < 300; run++) {
+      let book = base;
+      let now = T0;
+      for (let move = 0; move < 40; move++) {
+        const player = pick(['p1', 'p2']);
+        const open = openListOf(book, player);
+        const r = rnd();
+        now += Math.floor(rnd() * 20) * MIN;
+        if (r < 0.25) {
+          const d = pick(DELIVERERS).id;
+          book = ok(setOffer(book, { player, deliverer: d, errands: Array.from({ length: 1 + Math.floor(rnd() * 3) }, (_, i) => errandOf(i)), ...(rnd() < 0.5 ? { minutes: 15, ...(rnd() < 0.5 ? { autoReject: true as const } : {}) } : {}), ...(rnd() < 0.5 ? { by: { owner: 'o1', name: 'M' } } : {}) }));
+        } else if (r < 0.45) {
+          const offered = offersFor(book, player);
+          if (offered.length === 0) continue;
+          const call = callDeliverer(book, player, pick(offered).deliverer, `l${run}-${move}`, now);
+          if (call.ok) calls++;
+          else {
+            expect(call.why).toBe('list-open');
+            expect(openListOf(book, player)).toBeDefined();
+            waits++;
+          }
+          book = try_(book, call);
+        } else if (r < 0.55 && !open) {
+          book = try_(book, sendList(book, { id: `k${run}-${move}`, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands: [errandOf(0)] }));
+        } else if (open) {
+          const e = pick(open.errands);
+          const s = e.steps ? pick(e.steps).id : undefined;
+          const act = pick(['tick', 'tick', 'confirm', 'back', 'line', 'prize', 'lapse', 'take'] as const);
+          book = act === 'tick' ? try_(book, tickErrand(book, open.id, e.id, s))
+            : act === 'confirm' ? try_(book, confirmErrand(book, open.id, e.id, s))
+            : act === 'back' ? try_(book, sendBack(book, open.id, e.id, undefined, s))
+            : act === 'line' ? try_(book, lineSaid(book, open.id, e.id))
+            : act === 'prize' ? try_(book, prizeGiven(book, open.id))
+            : act === 'lapse' ? lapseLists(book, now)
+            : rnd() < 0.2 ? try_(book, takeBack(book, open.id)) : book;
+        }
+        // the book stays a valid book, with at most one open list a player
+        expect(errandBookSchema.safeParse(JSON.parse(JSON.stringify(book))).success).toBe(true);
+        for (const p of ['p1', 'p2']) expect(book.lists.filter((l) => l.player === p && l.state !== 'prized' && l.state !== 'withdrawn').length).toBeLessThanOrEqual(1);
+      }
+      // whatever state the run ended in, the parent can always close the open list (prize given, or taken back), and then a call comes
+      for (const p of ['p1', 'p2']) {
+        const open = openListOf(book, p);
+        if (open) {
+          book = open.state === 'complete' ? ok(prizeGiven(book, open.id)) : ok(takeBack(book, open.id));
+          closed++;
+        }
+        expect(openListOf(book, p)).toBeUndefined();
+        book = ok(setOffer(book, { player: p, deliverer: pick(DELIVERERS).id, errands: [errandOf(0)] }));
+        expect(callDeliverer(book, p, offersFor(book, p)[0]!.deliverer, `end-${run}-${p}`, now).ok).toBe(true);
+      }
+    }
+    // the sweep reached every branch it guards
+    expect(calls).toBeGreaterThan(100);
+    expect(waits).toBeGreaterThan(100);
+    expect(closed).toBeGreaterThan(50);
   });
 });
