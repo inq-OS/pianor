@@ -75,6 +75,9 @@ interface RawNote extends Pitch {
   end: number;
   tie: boolean;
   finger?: number;
+  /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
+  beam?: number;
+  timed?: boolean;
 }
 interface RawGrace extends Pitch {
   slash: boolean;
@@ -165,6 +168,8 @@ class ScoreReader {
   private lastStart = 0;
   private reach = 0;
   private pending = new Map<string, (Pitch & { slash: boolean })[]>();
+  private beams = 0;
+  private readonly openBeam = new Map<string, number>();
 
   constructor(readonly measureCount: number) {
     this.contentLength = new Array<number>(measureCount).fill(0);
@@ -326,7 +331,13 @@ class ScoreReader {
     }
     const finger = textOf(childAt(el, 'notations', 'technical', 'fingering')).match(/[1-5]/)?.[0];
     const tie = childrenOf(el, 'tie').some((t) => t.attrs.type === 'start');
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}) });
+    const beamMark = childrenOf(el, 'beam').find((b) => (b.attrs.number ?? '1') === '1');
+    const beamText = textOf(beamMark);
+    if (beamText === 'begin') this.openBeam.set(voiceKey, ++this.beams);
+    const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
+    if (beamText === 'end') this.openBeam.delete(voiceKey);
+    const timed = child(el, 'time-modification') !== undefined;
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -369,6 +380,70 @@ class ScoreReader {
     if (before.length > 1) this.warn.add('runs of several grace notes kept as their last one');
     this.graces.push({ ...before[before.length - 1]!, main: this.notes.length - 1 });
   }
+}
+
+/**
+ * Triplets a reader wrote as plain notes (Audiveris marks the triplets of a run only in its first bar, then writes each
+ * figure of three as plain eighths in a voice of its own, each starting on its beat, so the figures overlap): a beamed
+ * figure of three notes of equal length with no time modification, starting on a beat and lasting one and a half beats,
+ * that runs into another such figure of its staff or past the end of the bar, is read as a triplet in one beat, and the
+ * figures of a bar so read share one voice. Measured on Czerny Op. 599 No. 15 (ft_Y_04.AC35).
+ */
+function unmarkedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const groups = new Map<number, number[]>();
+  r.notes.forEach((n, i) => {
+    if (n.beam === undefined) return;
+    const list = groups.get(n.beam) ?? [];
+    list.push(i);
+    groups.set(n.beam, list);
+  });
+  // the figures of the right shape: three starts a plain eighth (half a beat) apart, on a beat
+  const figures: { notes: RawNote[]; starts: number[]; start: number; end: number; beat: number; full: number }[] = [];
+  for (const members of groups.values()) {
+    const notes = members.map((i) => r.notes[i]!);
+    const first = notes[0]!;
+    const starts = [...new Set(notes.map((n) => n.start))].sort((a, b) => a - b);
+    if (starts.length !== 3 || notes.some((n) => n.timed || n.measure !== first.measure || n.track !== first.track)) continue;
+    const step = starts[1]! - starts[0]!;
+    if (step <= 0 || starts[2]! - starts[1]! !== step || notes.some((n) => n.end - n.start !== step)) continue;
+    const meter = meterAt(first.measure);
+    const beat = (4 * PPQ) / meter.den;
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    if (2 * step !== beat || starts[0]! % beat !== 0) continue;
+    figures.push({ notes, starts, start: starts[0]!, end: starts[0]! + 3 * step, beat, full });
+  }
+  // only figures that run into another such figure of their staff, or past the bar's end, are triplets misread
+  const same = (f: (typeof figures)[number], g: (typeof figures)[number]) => f !== g && f.notes[0]!.track === g.notes[0]!.track && f.notes[0]!.measure === g.notes[0]!.measure;
+  const misread = figures.filter((f) => f.end > f.full || figures.some((g) => same(f, g) && ((g.start > f.start && g.start < f.end) || (f.start > g.start && f.start < g.end))));
+  if (misread.length === 0) return;
+  const fixedVoice = new Map<string, string>();
+  const touched = new Set<number>();
+  const moved = new Set<object>();
+  for (const f of misread) {
+    const first = f.notes[0]!;
+    const third = Math.round(f.beat / 3);
+    const key = `${first.track}@${first.measure}`;
+    const voice = fixedVoice.get(key) ?? first.xmlVoice;
+    fixedVoice.set(key, voice);
+    for (const n of f.notes) {
+      const k = f.starts.indexOf(n.start);
+      const from = f.start + k * third;
+      // a dynamic at the note's place moves with it, unless a figure starts there too (the mark is that figure's)
+      const starting = misread.some((g) => g.start === n.start && g.notes[0]!.track === n.track && g.notes[0]!.measure === n.measure);
+      for (const d of starting ? [] : r.dynamics) {
+        if (moved.has(d) || d.track !== n.track || d.measure !== n.measure || d.at !== n.start) continue;
+        d.at = from;
+        moved.add(d);
+      }
+      n.start = from;
+      n.end = k === 2 ? f.start + f.beat : from + third;
+      n.xmlVoice = voice;
+    }
+    touched.add(first.measure);
+  }
+  r.warn.add(`figures of three plain notes that overlap the next read as triplets (${misread.length})`);
+  // a bar's length was its longest voice: measure it again from what it now holds
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
 
 /** Bars from the time signatures and what each measure holds. */
@@ -502,6 +577,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   parts.forEach((part, p) => r.readPart(part, p));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
+  unmarkedTriplets(r, (m) => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 });
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
   const { tracks, ids } = makeTracks(r, parts.length === 1 && (r.staves.get(0) ?? 1) === 2 && r.trackOrder.every((t) => t === '0:1' || t === '0:2'));
