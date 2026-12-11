@@ -1,6 +1,6 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--sections | --trainers | --laps 6 | --levels 14]
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--json grades.json] [--sections | --trainers | --laps 6 | --levels 14]
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] [--jobs N] [--sections] [--laps N] [--pool N] [--made] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...> | --changed
 // --check plays every chart the game makes of each piece (the whole, each hand alone, every learning step in every hands
 // mode, every exchange answer and tug phrase) after importing it as the game would; with --sections every one- and two-bar
@@ -57,7 +57,7 @@ const pieces = check ? [] : readdirSync(dir).flatMap((id) => {
 const sections = args.includes('--sections');
 if (check) {
   // every argument that is not an option or an option's value is a path
-  const valued = new Set(['--runs', '--seed', '--pieces', '--laps', '--levels', '--jobs', '--shard', '--pool']);
+  const valued = new Set(['--runs', '--seed', '--pieces', '--laps', '--levels', '--jobs', '--shard', '--pool', '--json']);
   const named = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
   // --changed: only the pieces the branch touches against origin/main, committed or not (part of npm run check)
   const paths = args.includes('--changed') ? changedPieces() : named;
@@ -130,6 +130,8 @@ if (check) {
   const report = sweep(played.pieces, { runs, seed, order: !sections });
   report.findings.unshift(...played.refused);
   process.stdout.write(render(report, played.pieces.length, (Date.now() - started) / 1000));
+  // --json FILE: the grades for the change report (grade-change-cli.ts)
+  if (args.includes('--json')) writeFileSync(arg('json', 'test-logs/autoplay-grades.json'), JSON.stringify({ runs: report.runs, findings: report.findings.length, grades: report.grades }));
   process.exitCode = report.findings.length > 0 ? 1 : 0;
 }
 
