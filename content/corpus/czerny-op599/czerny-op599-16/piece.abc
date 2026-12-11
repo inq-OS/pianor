@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 16
+M:4/4
+L:1/16
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c d e f g4 c d e f g4 | g f e d c4 g f e d c4 | !2!d e f e d4 d e f e d4 | !3!e f g f e4 !2!e8 |
+c d e f g4 g f e d c4 | g f e d c4 g f e d c4 | d e f e d4 d e f e d4 | !1!c d e d c4 !2!c8 |
+!2!d e f g !4!f4 d e f g f4 | !3!e f e d c4 e f e d c4 | d e f g f4 d e f g f4 | e f e d c4 e f e d c4 |
+!1!c d e f !5!g f e d c d e f g f e d | c d e f g f e d c d e f g e c e | !5!g f e !2!d g f e d g f e d g f e d | c d e f g e g e c8 |]
+V:LH
+z4 [!2!E!1!G]4 [EG]4 [EG]4 & !4!C16 | z4 [EG]4 [EG]4 [EG]4 & C16 | z4 [!3!D!1!G]4 [DG]4 [DG]4 & !5!B,16 | z4 [EG]4 [EG]4 [EG]4 & C16 |
+z4 [EG]4 [EG]4 [EG]4 & C16 | z4 [EG]4 [EG]4 [EG]4 & C16 | z4 [!2!F!1!G]4 [FG]4 [FG]4 & !5!B,16 | z4 [EG]4 [EG]4 [EG]4 & C16 |
+z4 [!3!D!1!G]4 [DG]4 [DG]4 & !5!B,16 | z4 [!2!E!1!G]4 [EG]4 [EG]4 & !4!C16 | z4 [DG]4 [DG]4 [DG]4 & B,16 | z4 [EG]4 [EG]4 [EG]4 & C16 |
+z4 [EG]4 [EG]4 [EG]4 & C16 | z4 [EG]4 [EG]4 [EG]4 & C16 | z4 [!2!F!1!G]4 [FG]4 [FG]4 & !5!B,16 | z4 [EG]4 [EG]4 [EG]4 & C16 |]

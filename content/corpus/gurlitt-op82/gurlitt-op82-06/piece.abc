@@ -1,0 +1,12 @@
+X:1
+T:Gurlitt, Op. 82 No. 6
+M:3/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c c c | !2!d2 d | !3!e e e | !4!f2 f | !5!g g g | !3!e e e | !4!f !3!e !2!d | !1!c3 |]
+V:LH
+!5!C C C | !4!D2 D | !3!E E E | !2!F2 F | !1!G G G | !3!E E E | !2!F !3!E !4!D | !5!C3 |]

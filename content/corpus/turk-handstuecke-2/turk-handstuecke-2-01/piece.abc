@@ -1,0 +1,14 @@
+X:1
+T:Türk, Handstücke II No. 1
+M:4/4
+L:1/4
+Q:1/4=160
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!c c c c | !5!g g g2 | !3!e e !4!f/ !3!e/ !2!d/ !1!c/ | !2!d2 d2 |
+!5!g g g g | !3!e e e2 | !2!d d !3!e/ !2!d/ !1!c/ !2!d/ | !1!c2 z2 |]
+V:LH
+!1!C4 | !2!B,4 | !1!C2 C2 | !4!G,4 |
+!2!B,4 | !1!C4 | !5!F,2 !4!G,2 | !1!C2 z2 |]

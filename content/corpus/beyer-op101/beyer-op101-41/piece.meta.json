@@ -1,0 +1,65 @@
+{
+  "id": "beyer-op101-41",
+  "title": "Beyer, Op. 101 No. 41",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "beyer-op101"
+  ],
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 41, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and checked against it bar by bar. Pupil part (Prima) only; the Seconda is not typed",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "beyer-op101",
+      "number": 41,
+      "part": 1,
+      "tempoWord": "Allegretto",
+      "repeats": "9-20"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 33
+M:3/4
+L:1/4
+Q:1/4=100
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!b !1!g !5!d' | b g d' | !4!c' !2!a !5!d' | b2 g | b g d' | b g d' | c' a d' | g3 |
+!4!c' a d' | !3!b a g | c' a d' | b a g | b g d' | b g d' | c' a d' | g3 |]
+V:LH
+!3!B !5!G !1!d | B G d | !2!c !4!A !1!d | B2 G | B G d | B G d | c A d | G3 |
+!2!c A d | !3!B A G | c A d | B A G | B G d | B G d | c A d | G3 |]

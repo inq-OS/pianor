@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 7
+M:3/8
+L:1/8
+Q:3/8=48
+K:Bb
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!4!f2 d | g2 f | e2 c | f2 e | d c d | e d c | !2!B c A | B2 z |]
+V:LH
+!2!D B, F | z E !1!D | C F, !2!E | z !1!D C | B, A, B, | !1!G, F, E, | D, E, F, | B,,2 z |]

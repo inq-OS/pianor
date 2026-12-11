@@ -1,0 +1,22 @@
+X:1
+T:Czerny, Op. 599 No. 18
+M:4/4
+L:1/16
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c e d c !2!d f e d !3!e g f e !2!d f e d | c e d c d f e d e g f e c e d c |
+!2!d g d g !3!e g e g !4!f g f g !2!d g d g | !3!e g e g e g e g !1!c g c g c g c g | c e d c d f e d e g f e d f e d |
+c e d c d f e d e g f e c e d c | !2!d g d g !3!e g e g !4!f g f g !2!d g d g | !1!c e g e c e g e c8 |
+!5!g f e d g f e d g f e d g f e d | e f e d c d e f g c e c g c e c |
+g f e d g f e d g f e d g f e d | e f e d c d e f g c e c g c e c | e g f e d f e d c e d c d f e d |
+e g f e d f e d c e d c e g f e | !2!d g !3!e g !4!f g !3!e g !2!d g !4!f g e g d g | c g e g c g e g c8 |]
+V:LH
+[!4!C!2!E!1!G]4 [!5!B,!3!D!1!G]4 [CEG]4 [B,DG]4 | [CEG]4 [B,DG]4 [CEG]8 |
+[!5!B,G]4 [!4!CG]4 [!3!DG]4 [!5!B,G]4 | [!4!CG]8 [!2!EG]8 | [CEG]4 [B,DG]4 [CEG]4 [B,DG]4 |
+[CEG]4 [B,DG]4 [CEG]8 | [!5!B,G]4 [!4!CG]4 [!3!DG]4 [!5!B,G]4 | [CEG]16 |
+[!5!B,!3!D!1!G]8 [B,DG]8 | [!4!C!2!E!1!G]16 |
+[B,DG]8 [B,DG]8 | [CEG]16 | [CEG]4 [B,DG]4 [CEG]4 [B,DG]4 |
+[CEG]4 [B,DG]4 [CEG]8 | [!5!B,!2!F!1!G]8 [B,FG]8 | [CEG]16 |]

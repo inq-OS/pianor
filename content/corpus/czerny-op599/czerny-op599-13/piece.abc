@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 13
+M:4/4
+L:1/8
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c e c e g4 | g e g e c4 | !2!d g f g e g d g | e f g e c d c d |
+e c e c !5!g2 !4!g2 | !2!e !4!g e g !1!c2 !2!c2 | !1!d !4!g !3!g !2!f !3!f !2!e !3!e !2!d | !1!c e c e c4 |
+!2!d !5!g !4!g !3!g !5!g f e d | !3!e !5!g !1!c !2!c !1!c d e c | !2!d !5!g !4!g !3!g !5!g f e d | e g e g c4 |
+!1!c d c d !3!e f e f | !5!g !4!g !3!g !2!g !1!e !4!g e c | !5!g !4!g !3!g !2!g !1!f !4!g !3!f !1!d | !2!c !4!e c e !1!c4|]
+V:LH
+z2 [!2!E!1!G]2 [EG]2 [EG]2 & !4!C8 | z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [!3!D!1!G]2 [DG]2 [DG]2 & !5!B,8 | z2 [EG]2 [EG]2 [EG]2 & C8 |
+z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [FG]2 [FG]2 [FG]2 & B,8 | z2 [EG]2 [EG]2 [EG]2 & C8 |
+z2 [!3!D!1!G]2 [DG]2 [DG]2 & !5!B,8 | z2 [!2!E!1!G]2 [EG]2 [EG]2 & !4!C8 | z2 [DG]2 [DG]2 [DG]2 & B,8 | z2 [EG]2 [EG]2 [EG]2 & C8 |
+z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [FG]2 [FG]2 [FG]2 & B,8 | z2 [EG]2 [EG]2 [EG]2 & C8|]

@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 41
+M:4/4
+L:1/4
+Q:1/4=100
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!5!e' !4!d' !3!c' !2!b | !1!a b c' a | b c' d' b | !3!c' !5!e' !3!c' !1!a | e' d' c' b | a b c' a | b c' d' e' | a4 |
+b c' d' b | c' d' e' c' | b c' d' b | c' d' e' e' | e' d' c' b | a b c' a | b c' d' b | c' e' c' a | e' d' c' b | a b c' a | b c' d' e' | a4 |]
+V:LH
+!1!e !2!d !3!c !4!B | !5!A B c A | B c d B | !3!c !1!e !3!c !5!A | e d c B | A B c A | B c d e | A4 |
+B c d B | c d e c | B c d B | c d e e | e d c B | A B c A | B c d B | c e c A | e d c B | A B c A | B c d e | A4 |]

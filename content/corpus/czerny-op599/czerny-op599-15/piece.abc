@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 15
+M:4/4
+L:1/8
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+(3!1!c!3!e!5!g (3ceg (3ceg (3ceg | (3ceg (3ceg (3ceg (3ceg | (3!2!d!4!f!5!g (3dfg (3dfg (3dfg | (3!3!efg (3fed c4 |
+(3gec (3gec (3gec (3gec | (3gec (3gec (3gec (3gec | (3!5!g!4!f!2!d (3gfd (3gfd (3gfd | (3cge (3cge c4 |
+(3!4!f!2!d!5!g (3fdg f2 d2 | (3!3!ecg (3ecg e2 c2 | (3fdg (3fdg f2 d2 | (3ecg (3ecg e4 |
+(3cge (3cge (3cge (3cge | (3cge (3cge (3cge (3cge | (3dgf (3dgf (3!2!ded (3!4!fed | (3cge (3cge c4|]
+V:LH
+z2 [!2!E!1!G]2 [EG]2 [EG]2 & !4!C8 | z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [!3!D!1!G]2 [DG]2 [DG]2 & !5!B,8 | z2 [EG]2 [EG]2 [EG]2 & C8 |
+z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [DG]2 [DG]2 [DG]2 & B,8 | z2 [EG]2 [EG]2 [EG]2 & C8 |
+z2 [!3!D!1!G]2 [DG]2 [DG]2 & !5!B,8 | z2 [!2!E!1!G]2 [EG]2 [EG]2 & !4!C8 | z2 [DG]2 [DG]2 [DG]2 & B,8 | z2 [EG]2 [EG]2 [EG]2 & C8 |
+z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [EG]2 [EG]2 [EG]2 & C8 | z2 [DG]2 [DG]2 [DG]2 & B,8 | z2 [EG]2 [EG]2 [EG]2 & C8|]

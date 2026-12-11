@@ -1,0 +1,12 @@
+X:1
+T:Gurlitt, Op. 82 No. 16
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!e2 !2!d2 | !1!c/2 d/2 e/2 f/2 !5!g f | e2 d2 | c/2 d/2 e/2 f/2 g f | e/2 d/2 c/2 d/2 e/2 d/2 c/2 d/2 | e/2 d/2 c/2 d/2 e/2 d/2 c/2 d/2 | e/2 d/2 c/2 d/2 e/2 f/2 g/2 f/2 | e d c z |]
+V:LH
+!5!C/2 D/2 E/2 F/2 !1!G F | !3!E2 !4!D2 | !5!C/2 D/2 E/2 F/2 G F | E2 D2 | C/2 D/2 E/2 F/2 G/2 F/2 E/2 D/2 | C/2 D/2 E/2 F/2 G/2 F/2 E/2 D/2 | C/2 D/2 E/2 F/2 G/2 F/2 E/2 D/2 | C z z2 |]

@@ -1,0 +1,13 @@
+X:1
+T:Beyer, Op. 101 No. 51 (part 2)
+M:4/4
+L:1/8
+Q:1/4=88
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!5!f2 !2!d2 !3!e4 | !4!f2 !2!d2 e4 | d2 c2 f2 e2 | d e d e d !5!g !4!f !2!d |
+!3!e f g e c d e c | d e f !2!d !1!B4 | c d e c d e f d | B c d B c4 |]
+V:LH
+!5!B, !1!G B, G !5!C !1!G C G | B, G B, G C G C G | !2!F !1!G !3!E G !4!D G !5!C G | !5!G,4 !1!G4 | !5!C4 !3!E4 | F4 G F E D | C4 F4 | G4 E G C2 |]

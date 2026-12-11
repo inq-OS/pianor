@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 19
+M:3/4
+L:1/4
+Q:1/4=100
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c !2!d !3!e | !1!c !2!d !3!e | d c d | !3!e !3!e !3!e | c d e | c d e | d e d | c3 |
+!2!d !1!c d | e e c | d c d | e e e | c d e | c d e | d e d | c3 |]
+V:LH
+Z | !3!E !2!F !1!G | F E F | G3 | E F G | E F G | F G F | !3!E !1!G !5!C |
+!2!F !3!E F | G2 E | F E F | G3 | E F G | E F G | F G F | E G C |]

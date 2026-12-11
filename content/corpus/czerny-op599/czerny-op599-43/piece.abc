@@ -1,0 +1,20 @@
+X:1
+T:Czerny, Op. 599 No. 43
+M:4/4
+L:1/8
+Q:1/4=108
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z2 |
+z2 [EGc]2 z2 [Gce]2 | z2 [ceg]2 [egc']2 c' g | !1!e !3!g !2!g !1!g !4!a !3!g !2!e !1!c | !3!e4 !2!d2 !3!g/ !5!b/ a/ g/ |
+!2!^f6 !2!f/ !5!b/ !3!a/ !2!f/ | !1!g6 !1!g/ !4!d'/ !2!b/ !1!g/ | e'2 z [e!4!c'] [d!5!b] [c!4!a] [B!5!g] [A!4!^f] | [Bg]2 [Bdg]2 [Bdg]2 !4!a/ g/ a/ g/ |
+!1!d6 !4!a/ g/ a/ g/ | !1!e6 !5!a/ !4!g/ a/ g/ | !1!B2 [!2!G!4!B]2 [!1!G!3!c]2 [!1!G!5!e]2 | [G!4!d]2 z2 z4 |
+[Egc]2 [Gce]2 [ceg]2 [egc']2 | [cfa]2 [fac']4 !5!b/ a/ g/ !2!f/ | !1!e2 !4!a/ g/ a/ g/ d2 !4!a/ g/ a/ g/ | c2 [Egc]2 [Egc]2 |]
+V:LH
+z2 |
+[C,E,G,]2 z2 [C,E,G,]2 z2 | [C,E,G,]2 [C,E,G,]2 [C,E,G,]2 z2 | [C,E,G,]2 z2 [E,G,C]2 z2 | z2 [!4!G,!1!C]2 [!4!G,!2!B,]2 z2 |
+z2 [A,CD]2 [A,CD]2 z2 | z2 [!3!B,!1!D]2 [B,D]2 z2 | [C,E,G,]2 !2!C,2 !1!D,2 D,,2 | G,,2 [G,,B,,D,]2 [G,,B,,D,]2 z2 |
+z2 [G,B,F]2 [G,B,F]2 z2 | z2 [CEG]2 [CEG]2 z2 | [G,DF]2 [G,DF]2 [G,CE]2 [G,CE]2 | [G,B,D]2 !5!G,,1 !4!B,,1 !2!D,1 !1!G,1 !2!F,1 D,1 |
+[C,E,G,]2 [C,E,G,]2 [C,E,G,]2 [C,E,G,]2 | [F,A,C]2 [F,A,C]2 [F,A,C]2 z2 | [G,,C,E,]2 z2 [G,,B,,F,]2 z2 | [C,E,]2 [C,E,G,]2 [C,E,G,]2 |]

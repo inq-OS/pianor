@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 31
+M:3/4
+L:1/8
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+[!1!e !4!c']2 [ec']2 [ec']2 | [!1!g !5!e']4 [ec']2 | [!1!e !2!g]2 [ec']2 [!1!c !2!e]2 | [!1!d !4!g]4 [!1!d !3!f]2 | [!1!e !4!c']2 [ec']2 [ec']2 |
+[!3!d' !5!f']4 [!1!f !4!d']2 | [!1!g !2!b]2 [!1!b !2!d' !5!g']2 [bd'g']2 | c'6 |
+[!1!f !3!a]2 [!2!a !4!c']2 [fa]2 | [!2!e !4!g]4 [!1!c e]2 | [!2!f !4!a]2 [!3!a !5!c']2 [!2!f !4!a]2 | [!1!e !3!g]6 |
+[f g d']2 [fgd']2 [fgd']2 | [g !4!e']4 [!3!e' !5!g']2 | [!2!d' !4!f']2 [!1!b !3!d']2 [!2!g !4!b]2 | [e g c']6 |]
+V:LH
+(3!4!CEG (3CEG (3CEG | (3CEG (3CEG (3CEG | (3CEG (3CEG (3CEG | (3!5!B,DG (3B,DG (3B,DG | (3B,DG (3B,DG (3B,DG |
+(3B,DG (3B,DG (3B,DG | (3!5!G,DF (3G,DF (3G,DF | (3!4!CEG (3CEG C2 |
+(3!5!CFA (3CFA (3CFA | (3CEG (3CEG (3CEG | (3CFA (3CFA (3CFA | (3CEG (3CEG (3CEG |
+(3!5!B,DG (3B,DG (3B,DG | (3!4!CEG (3CEG (3CEG | (3!5!G,DF (3G,DF (3G,DF | (3!4!CEG (3CEG C2 |]

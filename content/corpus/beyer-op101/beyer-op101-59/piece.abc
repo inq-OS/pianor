@@ -1,0 +1,16 @@
+X:1
+T:Beyer, Op. 101 No. 59
+M:3/8
+L:1/8
+Q:3/8=67
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!e2 d | e2 f | g2 f | e2 c | d2 e | f2 g | e3 | c3 | e2 d | e2 f |
+g2 f | e2 c | !2!d !3!e !4!f | !1!B !2!c !3!d | !2!c2 !4!e | c c e | !5!f !3!d !1!B | c2 e | f d B | !2!c2 !1!c | !3!e2 d |
+c d e | d d e | g f d | e2 d | e2 f | g2 f | e2 c | d e f | B c d | c2 e | c3 |]
+V:LH
+!5!C E G | C E G | !5!B, D G | C E G | B, D G | B, D G | C E G | C E G | C E G | C E G |
+B, D G | C E G | F E D | G3 | C E G | C2 z | G, !3!B, D | G, !2!C E | G, B, D | G, C E | G, C E |
+G, C E | !5!G,3 | !1!G3 | !5!C E G | C E G | B, D G | C E G | F E D | G3 | C E G | C3 |]

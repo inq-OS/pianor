@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 22
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+Z | !1!c !3!e !5!g !3!e | !2!d !4!f !3!e !2!d | e4 | c e g e | c2 e2 | d f e d | c e c2 |
+!2!d !3!e !1!c2 | d e c2 | !2!d !3!e !4!f !5!g | f e d c | d e c2 | d e c2 | !2!d !4!f !3!e !2!d | !1!c !3!e !1!c2 |]
+V:LH
+!5!C !3!E !1!G !3!E | C2 E2 | !2!F2 !1!G2 | C E G E | C2 z2 | C E G E | F2 G2 | C3 E |
+!2!F !1!G !3!E !5!C | F G E C | !4!D !3!E !2!F !1!G | F E D C | !2!F G E C | F G E C | !2!F !4!D !1!G !2!F | !1!E !3!G !5!C2 |]

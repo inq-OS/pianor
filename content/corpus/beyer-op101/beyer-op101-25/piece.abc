@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 25
+M:3/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!5!g !4!f !3!e | !3!e !2!d !1!c | d e d | c d e | g f e | e d c | d e d | c3 |
+!4!f g f | e d c | d e d | c d e | !5!g f e | !3!e d c | d e d | c3 |]
+V:LH
+Z | !1!G !2!F !3!E | F G F | E D C | Z | G F E | F G F | E G C |
+!4!D E D | C D E | F G F | E D C | Z | !1!G F E | F G F | E G C |]

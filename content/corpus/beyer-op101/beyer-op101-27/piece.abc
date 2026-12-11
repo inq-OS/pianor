@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 27
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c !2!d !3!e d | c4 | !2!d !3!e !4!f e | d4 | !3!e !4!f !5!g f | e4 | !2!d !3!e !4!f !2!d | c4 |
+!2!d e f e | d4 | e f g f | e c e d | c d e d | c4 | d e f d | c e c2 |]
+V:LH
+!3!E2 !1!G2 | E F G E | !2!F2 !4!D2 | F E D G | !5!C2 !3!E2 | !1!G !3!E G E | !2!F !3!E !4!D !1!G | !3!E F G C |
+!2!F2 !4!D2 | F E D G | !5!C2 !3!E2 | !1!G3 F | E2 G2 | E F G E | F E D G | E G C2 |]
