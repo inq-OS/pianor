@@ -79,7 +79,8 @@ function lyToXml(path: string): string {
     execFileSync('python3', [LY2XML, path, xml], { stdio: ['ignore', 'ignore', 'pipe'] });
   } catch (error) {
     // the reader's own last line says why (a Python traceback ends with it)
-    const stderr = String((error as { stderr?: unknown }).stderr ?? '').trim().split('\n');
+    const raw = (error as { stderr?: unknown }).stderr;
+    const stderr = (raw instanceof Uint8Array ? Buffer.from(raw).toString('utf-8') : typeof raw === 'string' ? raw : '').trim().split('\n');
     throw new Error(`LilyPond reader: ${stderr.at(-1) || (error instanceof Error ? error.message : String(error))}`, { cause: error });
   }
   return xml;
