@@ -416,6 +416,37 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(compound.warnings.some((w) => w.includes('back to back'))).toBe(false);
   });
 
+  it('ft_Y_04.AC42 a hand queued after the other hand in one voice, past the bar, starts after the rest the reader dropped', () => {
+    // printed: LH a quarter; RH an eighth rest, three eighths and a half. Read: the RH in the LH's voice, after its quarter
+    const lh = n('G', 3, 4, '<voice>5</voice><type>quarter</type><staff>2</staff>');
+    const rh = (tail: string) => `${['C', 'D', 'E'].map((s) => n(s, 5, 2, '<voice>5</voice><type>eighth</type><staff>1</staff>')).join('')}${tail}`;
+    const half = n('F', 5, 8, '<voice>5</voice><type>half</type><staff>1</staff>');
+    const { chart, warnings } = read(score([`${attrs('<staves>2</staves>', 4)}${lh}${rh(half)}`]));
+    expect(chart.bars[0]!.endTick).toBe(1920);
+    expect(chart.notes.filter((x) => x.midi >= 72).map((x) => [x.tick, x.dur])).toEqual([[240, 240], [480, 240], [720, 240], [960, 960]]);
+    expect(chart.notes.find((x) => x.midi < 60)!.tick).toBe(0);
+    expect(warnings.some((w) => w.includes('queued after the other hand'))).toBe(true);
+    // a hand that fits its bar, or one too long by more than it waited, stays as read
+    const fits = read(score([`${attrs('<staves>2</staves>', 4)}${lh}${rh(n('F', 5, 4, '<voice>5</voice><staff>1</staff>'))}`]));
+    expect(fits.chart.notes.filter((x) => x.midi >= 72)[0]!.tick).toBe(480);
+    const tooLong = read(score([`${attrs('<staves>2</staves>', 4)}${lh}${rh(`${half}${n('G', 5, 4, '<voice>5</voice><staff>1</staff>')}`)}`]));
+    expect(tooLong.warnings.some((w) => w.includes('queued after the other hand'))).toBe(false);
+  });
+
+  it('ft_Y_04.AC43 an empty measure between the end of a repeat and the start of the next is taken out', () => {
+    const end = '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
+    const start = '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>';
+    const result = musicXmlToChart(score([`${attrs()}${n('C', 5, 4)}${end}`, '', `${start}${n('D', 5, 4)}`, `${n('E', 5, 4)}${end}`]), 'seam');
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.chart.bars.length).toBe(3);
+    expect(result.chart.notes.map((x) => [x.tick, x.bar])).toEqual([[0, 0], [1920, 1], [3840, 2]]);
+    expect(result.chart.repeats).toEqual([{ startBar: 0, endBar: 0 }, { startBar: 1, endBar: 2 }]);
+    expect(result.marks.sectionEnds).toEqual([0, 2]);
+    expect(result.warnings.some((w) => w.includes('empty measures between two repeats'))).toBe(true);
+    // an empty measure with no repeat around it is a bar of silence as printed
+    expect(read(score([`${attrs()}${n('C', 5, 4)}`, '', n('D', 5, 4)])).chart.bars.length).toBe(3);
+  });
+
   it('ft_Y_04.AC40 plain eighths back to back that fit their bar stay as written', () => {
     const bar = `${figure(1, ceg)}${n('C', 5, 15, '<voice>1</voice><staff>1</staff>')}`;
     const { chart, warnings } = read(score([`${attrs('', 6)}${bar}`]));
