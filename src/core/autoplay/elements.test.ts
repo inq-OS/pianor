@@ -35,4 +35,14 @@ describe('the sweep on written elements (ft_1_57 rule 9)', () => {
     const report = sweep([{ id: 'roll', chart }], { runs: 4, seed: 1, modes: ['tempo'] });
     expect(report.findings.filter((f) => f.grades.includes(5))).toEqual([]);
   });
+
+  it('ft_1_57.AC1 holds a tied note through its tie, so the clean grade holds every note full in Tempo mode, a tie over the bar line too', () => {
+    // a note tied over the bar line into a step where the other hand strikes (as in Lemoine Op. 37 No. 44)
+    const chart = piece(['X:1', 'M:4/4', 'L:1/8', 'Q:1/4=130', 'K:C', 'V:RH clef=treble', 'V:LH clef=bass', 'V:RH', 'c4 e2 g2- | g4 c4 |]', 'V:LH', 'C,8 | E,4 C,4 |]'].join('\n'), ['RH', 'LH']);
+    for (const tempoPercent of [60, 100]) {
+      const run = playPiece(chart, abilityGrade(5), { seed: 1, mode: 'tempo', tempoPercent });
+      const done = run.events.find((e) => e.type === 'PieceCompleted');
+      expect(done && done.type === 'PieceCompleted' ? done.result.timing?.holds : null, `${tempoPercent}%`).toMatchObject({ short: 0 });
+    }
+  });
 });
