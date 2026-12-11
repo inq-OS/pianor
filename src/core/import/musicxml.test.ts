@@ -456,6 +456,18 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(result.warnings).toContain('a tuplet mark over one note left unmarked');
   });
 
+  it('ft_Y_04.AC45 a tie onto a note with a staccato is a slur the reader took for a tie: both notes play, under a slur', () => {
+    const tied = (marks: string) => n('D', 5, 2, `<voice>1</voice><tie type="start"/><notations><tied type="start"/>${marks}</notations>`);
+    const second = (marks: string) => n('D', 5, 2, `<voice>1</voice><tie type="stop"/><notations><tied type="stop"/>${marks}</notations>`);
+    const dot = '<articulations><staccato/></articulations>';
+    const portato = read(score([`${attrs()}${tied(dot)}${second(dot)}`]));
+    expect(portato.chart.notes.map((x) => [x.tick, x.tieNext ?? false])).toEqual([[0, false], [960, false]]);
+    expect(portato.chart.slurs).toEqual([{ track: portato.chart.notes[0]!.track, voice: 1, startTick: 0, endTick: 960 }]);
+    expect(portato.warnings.some((w) => w.includes('read as slurs'))).toBe(true);
+    // a plain tie, or one whose first note only is marked, stays a tie
+    expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
+  });
+
   it('ft_Y_04.AC43 an empty measure between the end of a repeat and the start of the next is taken out', () => {
     const end = '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
     const start = '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>';
