@@ -108,6 +108,9 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(pickReading(read(fits.chart), read(long.chart)).plain).toBe(false);
     expect(pickReading(read(fits.chart), read(fits.chart)).plain).toBe(false);
     expect(pickReading(read(long.chart), undefined).plain).toBe(false);
+    // readings with different bar counts: one lost or made a bar, so the number is held
+    expect(pickReading(read(fits.chart), read(fits.chart)).disagree).toBeUndefined();
+    expect(pickReading(read(fits.chart), read(long.chart)).disagree).toBe(`the two readings have ${fits.chart.bars.length} and 3 bars`);
     // such a number, or one whose notation the game refuses, is held back from the corpus; the rest is written
     expect(heldFor(long.chart, 'same')).toBe('1 bar longer than the meter');
     expect(heldFor(fits.chart, 'refused: a bar is longer than a 2/4 bar')).toBe('notation refused: a bar is longer than a 2/4 bar');

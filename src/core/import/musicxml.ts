@@ -907,7 +907,13 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   const slurs = chartSlurs(r, notes);
   const tuplets: NonNullable<Chart['tuplets']> = r.tuplets
     .filter((t) => ids.has(t.track))
-    .map((t) => ({ track: ids.get(t.track)!, voice: voiceOf(t.track, t.xmlVoice), startTick: at({ measure: t.measure, at: t.start }), endTick: at({ measure: t.measure, at: t.last }), actual: t.actual, normal: t.normal }));
+    .map((t) => ({ track: ids.get(t.track)!, voice: voiceOf(t.track, t.xmlVoice), startTick: at({ measure: t.measure, at: t.start }), endTick: at({ measure: t.measure, at: t.last }), actual: t.actual, normal: t.normal }))
+    // a tuplet mark over one onset (a reader's lone triplet note, Czerny Op. 599 No. 63) is no group: the note keeps its length unmarked
+    .filter((t) => {
+      if (t.endTick > t.startTick) return true;
+      r.warn.add('a tuplet mark over one note left unmarked');
+      return false;
+    });
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   applyDynamics(r, notes, ids, at);
   const repeats = readRepeats(r);

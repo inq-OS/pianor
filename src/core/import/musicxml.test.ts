@@ -447,6 +447,15 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(tooLong.warnings.some((w) => w.includes('queued after the other hand'))).toBe(false);
   });
 
+  it('ft_Y_04.AC44 a tuplet mark over one note is left unmarked, the note keeping its length', () => {
+    const lone = n('C', 5, 2, '<voice>1</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><notations><tuplet type="start"/><tuplet type="stop"/></notations>');
+    const result = musicXmlToChart(score([`${attrs('', 6)}${lone}${n('D', 5, 22, '<voice>1</voice>')}`]), 'lone');
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.chart.tuplets ?? []).toEqual([]);
+    expect(result.chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 160], [160, 1760]]);
+    expect(result.warnings).toContain('a tuplet mark over one note left unmarked');
+  });
+
   it('ft_Y_04.AC43 an empty measure between the end of a repeat and the start of the next is taken out', () => {
     const end = '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
     const start = '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>';
