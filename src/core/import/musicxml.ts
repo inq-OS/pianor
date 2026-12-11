@@ -680,6 +680,30 @@ function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over
 }
 
 /**
+ * A tie onto a note that carries a staccato, accent or fermata is a slur the reader took for a tie (portato: two notes
+ * of one pitch under a slur, each with a dot; Audiveris writes a tie, Czerny Op. 599 Nos 76 and 77). The game never
+ * marks a tie's second note, so the tie becomes a slur and both notes are played (ft_Y_04.AC45).
+ */
+function portatoTies(r: ScoreReader): void {
+  let count = 0;
+  // one slur per place, however many notes of a chord were tied there
+  const slurred = new Set<string>();
+  r.notes.forEach((n, i) => {
+    if (!n.tie) return;
+    const atBarEnd = n.end >= r.contentLength[n.measure]!;
+    const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
+    if (j < 0 || !r.notes[j]!.marks?.length) return;
+    n.tie = false;
+    const to = r.notes[j]!;
+    const place = `${n.track}|${n.xmlVoice}|${n.measure}:${n.start}|${to.measure}:${to.start}`;
+    if (!slurred.has(place)) r.slurs.push({ start: i, end: j });
+    slurred.add(place);
+    count++;
+  });
+  if (count > 0) r.warn.add(`ties onto a note with a staccato, accent or fermata read as slurs (${count})`);
+}
+
+/**
  * An empty measure a reader put between the end of one repeat and the start of the next (Audiveris writes one at a
  * printed `:||:`: Czerny Op. 599 Nos 45, 46 and 49) is taken out: a measure with no notes and no rests in any part, a
  * repeat ending at or just before it and one starting at or just after it. What it carried (a time signature, a page
@@ -850,6 +874,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
   chordMarks(r);
+  portatoTies(r);
   emptyRepeatSeams(r);
   const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
   lateHand(r, meterOfMeasure);

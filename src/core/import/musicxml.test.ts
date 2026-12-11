@@ -456,6 +456,24 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(result.warnings).toContain('a tuplet mark over one note left unmarked');
   });
 
+  it('ft_Y_04.AC45 a tie onto a note with a staccato is a slur the reader took for a tie: both notes play, under a slur', () => {
+    const tied = (marks: string) => n('D', 5, 2, `<voice>1</voice><tie type="start"/><notations><tied type="start"/>${marks}</notations>`);
+    const second = (marks: string) => n('D', 5, 2, `<voice>1</voice><tie type="stop"/><notations><tied type="stop"/>${marks}</notations>`);
+    const dot = '<articulations><staccato/></articulations>';
+    const portato = read(score([`${attrs()}${tied(dot)}${second(dot)}`]));
+    expect(portato.chart.notes.map((x) => [x.tick, x.tieNext ?? false])).toEqual([[0, false], [960, false]]);
+    expect(portato.chart.slurs).toEqual([{ track: portato.chart.notes[0]!.track, voice: 1, startTick: 0, endTick: 960 }]);
+    expect(portato.warnings.some((w) => w.includes('read as slurs'))).toBe(true);
+    // across the bar line, a chord tied: both notes of each chord play, under one slur
+    const chordTied = (step: string, chord: boolean, type: 'start' | 'stop', marks: string) => n(step, 5, 1, `${chord ? '<chord/>' : ''}<voice>1</voice><tie type="${type}"/><notations><tied type="${type}"/>${marks}</notations>`);
+    const across = read(score([`${attrs()}${n('C', 4, 3, '<voice>1</voice>')}${chordTied('D', false, 'start', '')}${chordTied('F', true, 'start', '')}`, `${chordTied('D', false, 'stop', dot)}${chordTied('F', true, 'stop', dot)}`]));
+    expect(across.chart.notes.filter((x) => x.midi > 70).map((x) => [x.tick, x.tieNext ?? false])).toEqual([[1440, false], [1440, false], [1920, false], [1920, false]]);
+    expect(across.chart.slurs?.length).toBe(1);
+    expect(across.warnings.some((w) => w.includes('overlapping slurs'))).toBe(false);
+    // a plain tie, or one whose first note only is marked, stays a tie
+    expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
+  });
+
   it('ft_Y_04.AC43 an empty measure between the end of a repeat and the start of the next is taken out', () => {
     const end = '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
     const start = '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>';
