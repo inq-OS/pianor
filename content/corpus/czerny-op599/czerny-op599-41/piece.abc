@@ -1,0 +1,26 @@
+X:1
+T:Czerny, Op. 599 No. 41
+M:3/8
+L:1/8
+Q:3/8=54
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!d2 !3!g | !5!b2 !3!g | !2!f2 !5!c' | !5!c' !4!a !2!f |
+!1!d2 !2!f | !3!a2 !5!d' | !4!c'3 | b3 |
+!2!a2 !1!a | !2!a !3!b !1!a | !2!a2 d' | !3!b2 d' |
+!2!f2 !4!a | !5!a !4!g !2!e | !1!d !3!d !2!d | !1!d3 |
+[Adf]2 [Adf] | [Adf]2 [Adf] | [Bdg]3 | !1!d !2!g !4!b |
+[dac']2 [dac'] | [dgb]2 [dgb] | [dfa]3 | !1!d !3!d !2!d |
+!1!d2 !2!g | !4!b2 !5!d' | !4!c' b !2!a | !1!g !3!f !2!e |
+!1!d2 !2!g | !5!b2 !4!a | !3!g !2!g !1!g | !2!g3 |]
+V:LH
+!4!G,/ D/ B,/ D/ B,/ D/ | G,/ D/ B,/ D/ B,/ D/ | !4!A,/ D/ C/ D/ C/ D/ | A,/ D/ C/ D/ C/ D/ |
+!4!F,/ D/ A,/ D/ A,/ D/ | F,/ D/ A,/ D/ A,/ D/ | F,/ D/ A,/ D/ A,/ D/ | !4!G,/ D/ B,/ D/ B,/ D/ |
+!5!G,/ E/ ^C/ E/ ^C/ E/ | G,/ E/ ^C/ E/ ^C/ E/ | !4!F,/ D/ A,/ D/ A,/ D/ | !4!F,/ D/ A,/ D/ A,/ D/ |
+!5!A,/ F/ D/ F/ D/ F/ | A,/ G/ ^C/ G/ C/ G/ | !4!D/ A/ F/ A/ F/ A/ | D3 |
+D,/ =C/ A,/ C/ A,/ C/ | D,/ C/ A,/ C/ A,/ C/ | D,/ B,/ G,/ B,/ G,/ B,/ | D,/ B,/ G,/ B,/ G,/ B,/ |
+D,/ A,/ F,/ A,/ F,/ A,/ | D,/ B,/ G,/ B,/ G,/ B,/ | D,/ A,/ F,/ A,/ F,/ A,/ | D,/ A,/ F,/ A,/ F,/ A,/ |
+B,,/ G,/ D,/ G,/ D,/ G,/ | B,,/ G,/ D,/ G,/ D,/ G,/ | !4!C,/ A,/ E,/ A,/ E,/ A,/ | C,/ A,/ E,/ A,/ E,/ A,/ |
+!5!D,/ B,/ G,/ B,/ G,/ B,/ | D,/ C/ F,/ C/ F,/ C/ | !4!G,/ D/ B,/ D/ B,/ D/ | G,3 |]

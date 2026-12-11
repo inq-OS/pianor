@@ -1,0 +1,14 @@
+X:1
+T:Beyer, Op. 101 No. 39
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!3!B2 c2 | d2 c2 | B2 A2 | G4 | A2 G2 | A2 G2 | !4!c2 B2 | !2!A d c A |
+B2 c2 | d2 c2 | B2 A2 | G4 | A2 G2 | c2 B2 | !2!A !4!c !3!B !2!A | !1!G B G2 |]
+V:LH
+!5!G, !1!D !4!A, D | !3!B, D A, D | G, D !2!C D | B, D B, D | C D B, D | C D B, D | A, D G, B, | D4 |
+G, D A, D | B, D A, D | G, D C D | B, D B, D | C D B, D | A, D G, B, | !2!C !4!A, !1!D !2!C | !3!B, D G,2 |]

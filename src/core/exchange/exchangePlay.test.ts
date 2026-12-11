@@ -4,7 +4,7 @@ import { compilePiece } from '../piece/compile';
 import { pairsForPlay } from '../phrases';
 import { answer, exchangeRulesSchema, startExchange } from './answer';
 import { WaitMode } from '../judge';
-import { answerBarPlays, exchangeAfter, turnCharts } from './exchangePlay';
+import { answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
 import rulesJson from '../../../content/exchange/rules.json';
 
 const rules = exchangeRulesSchema.parse(rulesJson);
@@ -61,6 +61,19 @@ describe('the answer as practice (ft_1_21.AC29)', () => {
     expect(plays.map((p) => [p.pieceId, p.bar, p.notes, p.firstTry])).toEqual([['au', 2, 4, 3], ['au', 3, 1, 1]]);
     expect(plays[0]!.section).toEqual({ first: 2, last: 3 });
     expect(plays[0]!.misses).toHaveLength(1);
+  });
+});
+
+describe('a pair played whole from the phrase book (ft_1_22.AC13)', () => {
+  it('ft_1_22.AC13 its bars are a section play of the piece, question and answer', () => {
+    const turn = turnCharts(chart, pair);
+    const mode = new WaitMode(turn.staff);
+    const press = (midi: number, i: number) => [...mode.handle({ kind: 'on', midi, velocity: 80, timeMs: 1000 + i * 400, source: 'test' }), ...mode.handle({ kind: 'off', midi, velocity: 0, timeMs: 1100 + i * 400, source: 'test' })];
+    const events = turn.staff.notes.map((n) => n.midi).flatMap(press);
+    const plays = pairBarPlays(events, turn, '2000-01-05T10:00:00.000Z');
+    expect(plays.map((p) => p.bar)).toEqual([0, 1, 2, 3]);
+    expect(plays.every((p) => p.notes === p.firstTry && p.pieceId === 'au')).toBe(true);
+    expect(plays[0]!.section).toEqual({ first: 0, last: 3 });
   });
 });
 

@@ -1,0 +1,12 @@
+X:1
+T:Gurlitt, Op. 82 No. 7
+M:3/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c2 !2!d | !3!e !2!d !1!c | !4!f2 !3!e | !2!d3 | !5!g2 !4!f | !3!e !4!f !3!e | !2!d !3!e !2!d | !1!c3 |]
+V:LH
+!5!C2 !4!D | !3!E !4!D !5!C | !2!F2 !3!E | !4!D3 | !1!G2 !2!F | !3!E !2!F !3!E | !4!D !3!E !4!D | !5!C3 |]

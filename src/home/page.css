@@ -177,3 +177,11 @@ p.me { margin-top: -0.5rem; font-weight: 600; }
 /* a tick box that asks by a second press: red after the first */
 .tickbox { min-width: 44px; min-height: 44px; font-size: 26px; line-height: 1; padding: 0 8px; }
 .tickbox.pending { border-color: #b3261e; background: #f6d4d1; color: #b3261e; }
+
+.bar button.wide { flex: 3; }
+.bar > button:not(.wide):not(.primary) { min-width: 56px; }
+.lock { min-width: 64px; min-height: 44px; }
+.lock.pending { border-color: #b3261e; background: #f6d4d1; color: #b3261e; }
+.bars { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.bars button { flex: 1; min-width: 52px; }
+.bars button[aria-pressed='true'], .scale button[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); background: #fff; }

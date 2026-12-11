@@ -1,0 +1,16 @@
+X:1
+T:Beyer, Op. 101 No. 32
+M:3/4
+L:1/4
+Q:1/4=72
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!5!d' c' b | a3 | !4!c' b a | b3 | d' c' b | a3 | c' b a | g3 |
+!2!a b a | d'2 !2!a | b2 a | b2 a | a b a | d'2 a | b2 a | d'3 |
+d' c' b | a3 | c' b a | g3 | d' c' b | a3 | c' b a | g3 |]
+V:LH
+!1!d c B | A3 | !2!c B A | B3 | d c B | A3 | c B A | G3 |
+!4!A B A | d2 !4!A | B2 A | B2 A | A B A | d2 A | B2 A | d3 |
+d c B | A3 | c B A | G3 | d c B | A3 | c B A | G3 |]

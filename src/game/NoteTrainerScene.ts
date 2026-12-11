@@ -1,4 +1,8 @@
+import readingLadderJson from '../../content/ladders/reading.json';
 import stepsJson from '../../content/trainer/steps.json';
+import { parseLadder } from '../core/concepts';
+import { readingRange } from '../core/trainer/readingRound';
+import type { TrainerRange } from '../core/trainer/noteTrainer';
 import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -37,6 +41,10 @@ const STAFF_TOP = 36;
 const AGAIN_PAUSE_MS = 1000;
 
 const steps = loadTrainerSteps(stepsJson).steps;
+/** The reading ladder (core_22): the trainer's first choice asks at the student's reading level (ft_0_17.AC14). */
+const READING_LADDER = parseLadder(readingLadderJson);
+/** The step choice that asks at the student's reading level, before the four steps of content (ft_0_17.AC14). */
+const LEVEL_STEP = -1;
 
 /** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
 const dayOf = (iso: string): string => dayString(new Date(iso));
@@ -66,7 +74,10 @@ export class NoteTrainerScene extends PixelScene {
   protected override autoPlayHere = true;
   protected override keyboardNavigation = false;
 
-  private stepIndex = 0;
+  private stepIndex = LEVEL_STEP;
+  /** The reading level's round range, taken when the round started (the level may rise during it). */
+  private levelRange: TrainerRange = readingRange(READING_LADDER, 0);
+  private levelAt = 0;
   private round!: TrainerRound;
   private staff: StaffView | null = null;
   /** The last press was wrong: the shown note's name stands on it; null after a right press (AC1). */
@@ -165,15 +176,21 @@ export class NoteTrainerScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     // the same staff for every note and for the steps of the same size, so it never moves under the student (ft_0_17.AC7)
-    const layout = noteTrainerLayout(this.round.target, steps.map(rangeOf), this.staffStep, options, profiles.staffSettings);
+    const ranges = [...steps.map(rangeOf), this.levelRange];
+    const layout = noteTrainerLayout(this.round.target, ranges, this.staffStep === LEVEL_STEP ? steps.length : this.staffStep, options, profiles.staffSettings);
     // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3), and the one the auto-player plays (ft_1_57)
     contextOf(this).awaited?.(this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` });
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
-      const mark = playedMark(layout, trainerChart(this.round.target, rangeOf(steps[this.staffStep]!)), [0], this.wrong.midi);
+      const mark = playedMark(layout, trainerChart(this.round.target, this.rangeFor(this.staffStep)), [0], this.wrong.midi);
       this.staff.setPlayed(mark, mark ? noteLabel(mark.spelling, profiles.noteNaming) : '', this.wrong.reason === 'wrong-octave');
     }
+  }
+
+  /** The keys of a step choice: the reading level's, or a step's of content. */
+  private rangeFor(index: number): TrainerRange {
+    return index === LEVEL_STEP ? this.levelRange : rangeOf(steps[index]!);
   }
 
   /** A drill is drawn on its own step's staff; a step's round on the step's. */
@@ -192,6 +209,8 @@ export class NoteTrainerScene extends PixelScene {
    */
   private startRound(index: number, drill: TrainerRound | null = null): void {
     this.stepIndex = index;
+    this.levelAt = contextOf(this).profiles.readingLevel;
+    this.levelRange = readingRange(READING_LADDER, this.levelAt);
     this.roundCount += 1;
     this.wrong = null;
     this.levelUp = null;
@@ -202,9 +221,9 @@ export class NoteTrainerScene extends PixelScene {
     this.keeper.session.nextItem();
     // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(rangeOf(steps[index]!), `${Date.now()}-${this.roundCount}`, this.streakPay());
+    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.streakPay());
     this.notes.show(this.round.target, performance.now());
-    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: steps[this.staffStep]!.id });
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
@@ -221,7 +240,12 @@ export class NoteTrainerScene extends PixelScene {
   protected override toolbarItems(): ToolbarItem[] {
     // in a drill the step button goes back to the step it left, unchanged (ft_1_51 rule 5)
     const items: ToolbarItem[] = [
-      { label: displayText(t('theory.step', { n: this.stepIndex + 1 })), value: String(this.stepIndex + 1), icon: TOOL_ICONS.steps, tooltip: t('theory.stepTip'), active: !this.drilling && this.hasDrill(), onClick: () => this.startRound(this.drilling ? this.stepIndex : (this.stepIndex + 1) % steps.length) },
+      // the step: the reading level first (the note-names symbol and the level, no number before level 1: a 0 reads as
+      // nothing, ergonomics review), then the four steps (stairs and the number),
+      // each press the next, round again to the level (ft_0_17.AC14)
+      this.stepIndex === LEVEL_STEP
+        ? { label: displayText(t('theory.readingLevel', { n: this.levelAt })), ...(this.levelAt > 0 ? { value: String(this.levelAt) } : {}), icon: TOOL_ICONS.noteNames, tooltip: t('theory.readingLevelTip'), active: !this.drilling && this.hasDrill(), onClick: () => this.startRound(this.drilling ? this.stepIndex : 0) }
+        : { label: displayText(t('theory.step', { n: this.stepIndex + 1 })), value: String(this.stepIndex + 1), icon: TOOL_ICONS.steps, tooltip: t('theory.stepTip'), active: !this.drilling && this.hasDrill(), onClick: () => this.startRound(this.drilling ? this.stepIndex : this.stepIndex + 1 < steps.length ? this.stepIndex + 1 : LEVEL_STEP) },
       { label: displayText(t('theory.naming', { n: contextOf(this).profiles.noteNaming })), tooltip: t('theory.namingTip'), onClick: () => this.toggleNaming() },
       // the circle of fifths, with no key marked (ft_1_28 rule 3)
       circleItem(() => void openOverlay(this, 'circle', { key: null }).then(() => this.redraw())),

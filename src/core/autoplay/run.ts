@@ -24,6 +24,8 @@ export interface PieceRun {
 export interface PieceRunOptions {
   seed: number;
   mode: 'wait' | 'tempo';
+  /** The screen's tempo setting (percent of the written tempo, default 100): the Tempo clock runs at it, and in Wait mode the player waits the written gaps at it. */
+  tempoPercent?: number;
   /** Give up after this much song time (ms): a run that never completes is a finding, not a hang. */
   maxMs?: number;
   /** The judge to play against (the real Wait or Tempo mode by default): the sweep's own test plants a fault through it. */
@@ -33,12 +35,12 @@ export interface PieceRunOptions {
 /**
  * One headless run of a piece by a player of `grade` (ft_1_57): the same moves the auto-player makes at the keyboard, fed
  * straight to the judge on a song clock that jumps from key to key. Pure and seeded: the engine of the model's own
- * validation and of the sweep. In Tempo mode the clock starts at 0 with no count-in, at the piece's tempo.
+ * validation and of the sweep. In Tempo mode the clock starts at 0 with no count-in, at the piece's tempo times `tempoPercent`.
  */
 export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOptions): PieceRun {
   const random = mulberry32(options.seed);
   const steps = buildSteps(chart);
-  const transport = options.mode === 'tempo' ? new Transport(chart, { tempoPercent: 100, countInBars: 0 }) : null;
+  const transport = options.mode === 'tempo' ? new Transport(chart, { tempoPercent: options.tempoPercent ?? 100, countInBars: 0 }) : null;
   transport?.start(0);
   const mode: PlayMode = options.judge?.(chart, transport) ?? (transport ? new TempoMode(chart, transport) : new WaitMode(chart));
   const maxMs = options.maxMs ?? 30 * 60_000;
@@ -51,7 +53,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let strays = 0;
   let stuckAt: number | null = null;
   const down = new Set<number>();
-  const msOf = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
+  const msOf = (tick: number) => (tickToMs(chart.tempoMap, tick, chart.ppq) * 100) / (options.tempoPercent ?? 100);
 
   const announce = () => {
     const state = mode.getState();
@@ -63,8 +65,9 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const before = state.stepIndex === 0 ? null : steps[state.stepIndex - 1]!.tick;
     const dueAtMs = transport?.timeOfTick(tick) ?? undefined;
     const gapMs = before === null ? undefined : msOf(tick) - msOf(before);
+    const holdMs = Math.max(...state.awaiting.map((i) => msOf(tick + chart.notes[i]!.dur) - msOf(tick)));
     const move = planMove(
-      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), id: state.stepIndex, ...(gapMs === undefined ? {} : { gapMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
+      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
       grade, random, { nowMs: now },
     );
     for (const k of move.keys) queue.push({ atMs: now + k.atMs, order: order++, kind: k.kind, midi: k.midi, velocity: k.velocity });
@@ -95,7 +98,11 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     if (next.kind === 'on') {
       const state = mode.getState();
       if (!state.awaiting.some((i) => chart.notes[i]!.midi === next.midi)) strays++;
-      if (down.has(next.midi)) send('off', next.midi, 0);
+      if (down.has(next.midi)) {
+        // the same key still down from a step before goes up first, and its own planned lift goes too: it would cut this note
+        send('off', next.midi, 0);
+        queue = queue.filter((q) => !(q.kind === 'off' && q.midi === next.midi && q.order < next.order));
+      }
       down.add(next.midi);
       send('on', next.midi, next.velocity);
     } else if (down.delete(next.midi)) send('off', next.midi, 0);

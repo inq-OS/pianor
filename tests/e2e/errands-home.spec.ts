@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -390,6 +390,63 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect.poll(() => words(page)).toContain('Helper off');
     expectNoErrors(errors);
   });
+  test('ft_1_55.AC13 on the phone a helper is made from marked bars, shown before it is sent, then sent by the room as a note for the player', async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    type Book = { players: { id: string; name: string }[]; pieces?: { id: string; bars?: number }[]; asks?: unknown[]; weeks?: { player: string }[] };
+    await expect.poll(() => page.evaluate(async () => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? ((read.book as Book).pieces ?? []).filter((p) => p.bars !== undefined).length : 0;
+    })).toBeGreaterThan(3);
+    const me = await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string, name = profiles.profile.name as string;
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [] }))) throw new Error('the curriculum was not saved');
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name }], asks: [], weeks: (book.weeks ?? []).filter((w) => w.player !== player),
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return { player, name };
+    });
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('tab', { name: /Lessons/ }).click();
+    const tab = parent.getByRole('button', { name: me.name, exact: true });
+    if (await tab.count() > 0) await tab.click();
+    await parent.getByRole('button', { name: '♪ Helper' }).click();
+    await parent.getByRole('searchbox').fill('clair');
+    await parent.locator('#choices button').first().click();
+    // nothing is sent before 2 to 4 bars are marked
+    await expect(parent.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await parent.locator('.bars button', { hasText: /^3$/ }).click();
+    await parent.locator('.bars button', { hasText: /^4$/ }).click();
+    await parent.getByRole('button', { name: 'Right' }).click();
+    await expect(parent.getByText('♪3-4 R  _ _ _')).toBeVisible();
+    await parent.screenshot({ path: 'test-results/phone-helper-card.png' });
+    await parent.getByRole('button', { name: 'Send' }).click();
+    await expect(parent.getByText(/^⏳ Helper waiting for the game/)).toBeVisible();
+    await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, me.name));
+    const active = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
+    await expect.poll(async () => (await active()).some((k) => k === 'profile' || k === 'profileGate')).toBe(true);
+    if ((await active()).includes('profileGate')) {
+      await page.keyboard.type('kodu');
+      await page.keyboard.press('Enter');
+    }
+    await waitForScene(page, 'profile');
+    await expect.poll(() => page.evaluate(async (player) => {
+      const c = await window.__game.registry.get('context').profiles.curriculumOf(player);
+      return c?.plans?.[0]?.own?.nodes?.[0] ?? null;
+    }, me.player), { timeout: 20_000 }).toMatchObject({ kind: 'helper', bars: [3, 4], hand: 'right', plays: 3 });
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_18.AC8 ft_Y_18.AC9 ft_Y_18.AC10 ft_Y_18.AC11 on the phone\'s Lessons: playing now, a piece added and shown before it is sent, then applied by the room', async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);

@@ -1,0 +1,12 @@
+X:1
+T:Gurlitt, Op. 82 No. 21
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+z !3!e d c | z !4!f e d | z !3!e d c | z !2!d !5!g f | z !3!e d c | z f e d | z !3!e d !5!g | !1!c4 |]
+V:LH
+[!4!C !1!G]4 | [!5!B, !1!G]4 | [CG]4 | [B,G]4 | [CG]4 | [B,G]4 | [!4!C !1!G]2 [!2!F !1!G]2 | [!3!E !1!G]4 |]

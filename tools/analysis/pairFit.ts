@@ -17,13 +17,16 @@ export interface PairItem {
 /** AX-3 provisional (4.4): pairs fewer than three places apart say little about difficulty; a book groups by topic. */
 export const MIN_GAP = 3;
 
-/** The books in content as a labelled set: every piece whose `generator.params` names a `book`, labelled by its `number`. */
-export function booksManifest(metas: readonly { id: string; generator: { params?: Record<string, unknown> | undefined } }[]): Manifest {
+/**
+ * The books in content as a labelled set: every piece whose `generator.params` names a `book`, labelled by its `number`.
+ * `path` is the piece's folder from the set's folder when it is not just its id (a book's own folder in the corpus).
+ */
+export function booksManifest(metas: readonly { id: string; path?: string; generator: { params?: Record<string, unknown> | undefined } }[]): Manifest {
   const items = metas.flatMap((m) => {
     const p = m.generator.params;
     if (typeof p?.['book'] !== 'string' || typeof p['number'] !== 'number') return [];
     const part = typeof p['part'] === 'number' ? p['part'] : 1;
-    return [{ id: m.id, group: p['book'], book: p['book'], label: p['number'] + (part - 1) / 2, files: [m.id] }];
+    return [{ id: m.id, group: p['book'], book: p['book'], label: p['number'] + (part - 1) / 2, files: [m.path ?? m.id] }];
   });
   items.sort((a, b) => a.book.localeCompare(b.book) || a.label - b.label);
   return { schemaVersion: 1, name: 'the books in content', licence: 'public-domain', publishable: true, label: { name: 'number in the book', min: 0, max: 1000 }, order: 'within-book', items };

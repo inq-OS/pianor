@@ -10,7 +10,7 @@
  */
 import type { Chart, LevelDefinition } from '../chart';
 import { abcPitch, type Step } from '../chart/pitch.ts';
-import { NOTE_TICKS, noteLengthOf } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, noteLengthOf } from '../chart/time.ts';
 import { readingAllowed, type Ladder } from '../concepts/index.ts';
 import { difficultyOf, profileOf, type Profile } from '../difficulty/index.ts';
 import { melodiesOf, sharesWindow } from '../generate/similarity.ts';
@@ -19,7 +19,13 @@ import { pairsForPlay, type Pair } from '../phrases/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 import { Random } from '../random.ts';
 import type { TemplateRepository } from './reflect.ts';
-import type { Cadence, Figure, Form, RhythmCell } from './schema.ts';
+import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
+
+/** A rhythm cell read from music, or entered by hand for a ladder level (rule 14). */
+type Cell = RhythmCell | HandCell;
+/** AX-3 provisional: a cell entered by hand is drawn as often as one met in this many pieces. */
+const HAND_CELL_PIECES = 3;
+const piecesOf = (c: Cell): number => ('from' in c ? c.from.pieces : HAND_CELL_PIECES);
 
 /** The ladders a made pair is held to; the ear ladder is asked by ear, never read from notes. */
 export const MADE_LADDERS = ['reading', 'values', 'intervals'] as const;
@@ -45,6 +51,8 @@ export const ESTIMATOR_SCORER: LoadScorer = { id: 'estimator', fitted: false, lo
 
 /** The repository a pair is made from: reflection's cells and figures, with the beat figures, forms and cadences. */
 export interface MakingRepository extends TemplateRepository {
+  /** Cells entered by hand for ladder levels no piece shows (rule 14). */
+  readonly handCells?: readonly HandCell[];
   readonly beatFigures: readonly Figure[];
   readonly forms: readonly Form[];
   readonly cadences: readonly Cadence[];
@@ -88,8 +96,8 @@ export interface Derivation {
   /** Per bar: its rhythm cell and the figures placed in it (a bar figure, or one per beat; none for a single note). */
   readonly bars: readonly { cell: string; figures: readonly string[] }[];
   readonly cadences: readonly [string, string];
-  /** How a second hand joins: `held-home` (the left hand holds the home note), or none. */
-  readonly texture: 'held-home' | null;
+  /** How a second hand joins: `held-home` (the left hand holds the home note), `home-fifth` (it moves to the fifth under the question's last bar), or none. */
+  readonly texture: TextureKind | null;
 }
 
 /** A made pair: the exchange takes `pair` and `chart` as it takes a pair of a learned piece. */
@@ -124,6 +132,13 @@ const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 export const MADE_KEYS: readonly number[] = [0, 1, -1, 2, -2];
 const KEY_WEIGHT_C = 3;
 const KEY_NAMES: Readonly<Record<number, string>> = { 0: 'C', 1: 'G', '-1': 'F', 2: 'D', '-2': 'Bb' };
+const MINOR_NAMES: Readonly<Record<number, string>> = { 0: 'A', 1: 'E', '-1': 'D', 2: 'B', '-2': 'G' };
+/**
+ * AX-3 provisional (TODO(R2) in core_21, rule 18): the natural minor key on the same signature is drawn as often as a
+ * major key other than C, where its home note and five notes are readable.
+ */
+const KEY_WEIGHT_MINOR = 1;
+const keyName = (a: { fifths: number; minor: boolean }) => (a.minor ? `${MINOR_NAMES[a.fifths]}m` : KEY_NAMES[a.fifths]!);
 const SHARPS = 'FCGDAEB';
 const FLATS = 'BEADGCF';
 /** The alteration a major key's signature gives a letter: 1 sharp, -1 flat, 0 none. */
@@ -143,11 +158,15 @@ interface Allowed {
   hand: 'RH' | 'LH';
   /** The key, by its fifths. */
   fifths: number;
+  /** The natural minor on that signature (home note a sixth above the major's). */
+  minor: boolean;
   /** Readable notes on the hand's staff in this key, as diatonic indices (octave * 7 + letter). */
   notes: number[];
   steps: Set<number>;
   lengths: Set<number>;
   rests: Set<number>;
+  /** The values ladder's marks the levels allow: tie, syncopation, triplet. */
+  marks: Set<string>;
   /** The degree of the key's scale, 1 the home note. */
   degree(d: number): number;
   /** Whether the key's signature alters this note. */
@@ -161,7 +180,7 @@ function levelOf(ladders: readonly Ladder[], id: string): Ladder {
 }
 
 /** What the levels allow in a key, read from the ladders up to each level. */
-function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0): Allowed {
+function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0, minor = false): Allowed {
   const clef = hand === 'LH' ? 'bass' : 'treble';
   const readable = new Set<string>();
   for (const at of levelOf(ladders, 'reading').levels) {
@@ -171,6 +190,7 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
   const steps = new Set<number>();
   const lengths = new Set<number>();
   const rests = new Set<number>();
+  const marks = new Set<string>();
   for (const ladder of ['values', 'intervals']) {
     for (const at of levelOf(ladders, ladder).levels) {
       if (at.level > (levels[ladder] ?? 0)) continue;
@@ -179,12 +199,13 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
       if (rule.kind === 'values') {
         for (const l of rule.notes ?? []) lengths.add(NOTE_TICKS[l]);
         for (const l of rule.rests ?? []) rests.add(NOTE_TICKS[l]);
+        for (const m of rule.marks ?? []) marks.add(m);
       }
     }
   }
-  const tonic = tonicLetter(fifths);
+  const tonic = (tonicLetter(fifths) + (minor ? 5 : 0)) % 7;
   return {
-    hand, fifths, notes, steps, lengths, rests,
+    hand, fifths, minor, notes, steps, lengths, rests, marks,
     degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
     altered: (d) => alterIn(letterOf(d), fifths) !== 0,
   };
@@ -192,8 +213,8 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
 
 /** The keys a pair may be made in at these levels: C, and each other whose altered notes are partly readable and holds a scale's home note. */
 function keysAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fresh: NewThing): Allowed[] {
-  const keys = MADE_KEYS.map((k) => allowedAt(ladders, levels, hand, k)).filter(
-    (a) => a.fifths === 0 || (a.notes.some((d) => a.altered(d)) && a.notes.some((d) => a.degree(d) === 1) && a.notes.length >= 5),
+  const keys = MADE_KEYS.flatMap((k) => [allowedAt(ladders, levels, hand, k), allowedAt(ladders, levels, hand, k, true)]).filter(
+    (a) => (a.fifths === 0 && !a.minor) || ((a.fifths === 0 || a.notes.some((d) => a.altered(d))) && a.notes.some((d) => a.degree(d) === 1) && a.notes.length >= 5),
   );
   // a new note of the reading ladder is shown in a key that spells it
   return fresh.notes.size === 0 ? keys : keys.filter((a) => a.notes.some((d) => fresh.notes.has(spellIn(d, a.fifths))));
@@ -215,43 +236,82 @@ interface Slot {
   ticks: number;
   rest: boolean;
   tick: number;
+  /** Tied to the next slot. */
+  tie: boolean;
+  /** Tied from the slot before: it sounds on, at the same pitch, and takes no pitch of its own. */
+  tiedFrom: boolean;
 }
 
 const pulseOf = (meter: { num: number; den: number }) => (meter.den === 8 && meter.num % 3 === 0 ? 720 : 1920 / meter.den);
 
 /** A cell whose lengths all are allowed, with its slots. */
-function cellsFor(repo: MakingRepository, allowed: Allowed, meter: string): RhythmCell[] {
-  return repo.cells.filter(
-    (c) => `${c.meter.num}-${c.meter.den}` === meter && c.lengths.every((l) => (l.rest ? allowed.rests.has(l.ticks) : allowed.lengths.has(l.ticks)) && noteLengthOf(l.ticks) !== undefined),
+function cellsFor(repo: MakingRepository, allowed: Allowed, meter: string): Cell[] {
+  const lengthOk = (l: Cell['lengths'][number]) =>
+    l.ticks === TRIPLET_EIGHTH ? !l.rest : (l.rest ? allowed.rests.has(l.ticks) : allowed.lengths.has(l.ticks)) && noteLengthOf(l.ticks) !== undefined;
+  return [...repo.cells, ...(repo.handCells ?? [])].filter(
+    (c) => `${c.meter.num}-${c.meter.den}` === meter && c.lengths.every(lengthOk) && [...marksOf(c)].every((m) => allowed.marks.has(m)),
   );
 }
 
-const slotsOf = (cell: RhythmCell): Slot[] => {
+/** An eighth of a triplet: three in the time of a quarter (core_21 rule 16). */
+export const TRIPLET_EIGHTH = PPQ / 3;
+
+/** The values ladder's marks a cell writes: a tie, a note off the pulse held past the next, a triplet. */
+export function marksOf(cell: Cell): Set<string> {
+  const marks = new Set<string>();
+  const pulse = pulseOf(cell.meter);
+  let at = 0;
+  cell.lengths.forEach((l, i) => {
+    if (l.tie) marks.add('tie');
+    if (l.ticks === TRIPLET_EIGHTH) marks.add('triplet');
+    // a tied note sounds on through the next length
+    const end = at + l.ticks + (cell.lengths[i - 1]?.tie ? 0 : tiedOn(cell.lengths, i));
+    if (!l.rest && !cell.lengths[i - 1]?.tie && at % pulse !== 0 && Math.floor(at / pulse) < Math.floor((end - 1) / pulse)) marks.add('syncopation');
+    at += l.ticks;
+  });
+  return marks;
+}
+
+/** How long the lengths tied on after length `i` last. */
+function tiedOn(lengths: Cell['lengths'], i: number): number {
+  let sum = 0;
+  for (let j = i; lengths[j]?.tie && j + 1 < lengths.length; j++) sum += lengths[j + 1]!.ticks;
+  return sum;
+}
+
+const slotsOf = (cell: Cell): Slot[] => {
   let tick = 0;
-  return cell.lengths.map((l) => {
-    const slot = { ticks: l.ticks, rest: l.rest, tick };
+  return cell.lengths.map((l, i) => {
+    const slot = { ticks: l.ticks, rest: l.rest, tick, tie: l.tie === true, tiedFrom: cell.lengths[i - 1]?.tie === true };
     tick += l.ticks;
     return slot;
   });
 };
 
 /** A phrase's last bar ends on a note of two pulses or more with no rest; a bar inside a phrase ends on neither (no cut). */
-function endsLong(cell: RhythmCell): boolean {
+function endsLong(cell: Cell): boolean {
   const last = cell.lengths.at(-1)!;
   return !last.rest && last.ticks >= 2 * pulseOf(cell.meter) && cell.lengths.every((l) => !l.rest);
 }
-function flowsOn(cell: RhythmCell): boolean {
+function flowsOn(cell: Cell): boolean {
   const last = cell.lengths.at(-1)!;
   const long = last.ticks >= 2 * pulseOf(cell.meter);
   return !last.rest && !long;
 }
 
 interface PlacedBar {
-  cell: RhythmCell;
+  cell: Cell;
   /** Diatonic index per slot; null for a rest. */
   pitches: (number | null)[];
   figures: string[];
+  /** The bar's first note is tied from the last of the bar before (rule 16). */
+  tiedIn?: boolean;
 }
+
+/** Whether a cell's last note is tied into the next bar. */
+const endsTied = (cell: Cell) => cell.lengths.at(-1)!.tie === true;
+/** The slots of a placed bar, its first tied from the bar before where it is. */
+const placedSlots = (bar: { cell: Cell; tiedIn?: boolean }) => slotsOf(bar.cell).map((s, i) => (i === 0 && bar.tiedIn ? { ...s, tiedFrom: true } : s));
 
 /** Every way to place `steps` from a start so all notes are readable and the move from `prev` is allowed. */
 function starts(steps: readonly number[], allowed: Allowed, prev: number | null): number[] {
@@ -265,12 +325,13 @@ const movesAllowed = (steps: readonly number[], allowed: Allowed) => steps.every
  * Pitches for one bar's notes: a figure of the whole bar where one fits, else a beat figure per beat (a beat of one note is
  * a free note). `last` asks the bar's last two notes to be these degrees (the phrase's cadence).
  */
-function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: RhythmCell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing): PlacedBar | null {
+function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell: Cell, prev: number | null, last: readonly [number, number] | null, fresh: NewThing, tiedIn = false): PlacedBar | null {
   const shows = (notes: readonly number[], before: number | null) =>
     notes.some((n, i) => fresh.notes.has(spellIn(n, allowed.fifths)) || fresh.steps.has(Math.abs(n - (i === 0 ? (before ?? n) : notes[i - 1]!))) && (i > 0 || before !== null));
   const weightOf = (pieces: number, notes: readonly number[], before: number | null) => pieces * (shows(notes, before) ? SHOW_WEIGHT : 1);
-  const slots = slotsOf(cell);
-  const sounding = slots.map((s, i) => [s, i] as const).filter(([s]) => !s.rest);
+  const slots = placedSlots({ cell, tiedIn });
+  if (tiedIn && (slots[0]!.rest || prev === null)) return null;
+  const sounding = slots.map((s, i) => [s, i] as const).filter(([s]) => !s.rest && !s.tiedFrom);
   const k = sounding.length;
   const pitches: (number | null)[] = slots.map(() => null);
   const endsOn = (notes: readonly number[], before: number | null) => {
@@ -278,7 +339,15 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     const pen = notes.length >= 2 ? notes.at(-2)! : before;
     return pen !== null && allowed.degree(pen) === last[0] && allowed.degree(notes.at(-1)!) === last[1];
   };
-  const fill = (notes: readonly number[]) => sounding.forEach(([, i], j) => (pitches[i] = notes[j]!));
+  const fill = (notes: readonly number[]) => {
+    sounding.forEach(([, i], j) => (pitches[i] = notes[j]!));
+    slots.forEach((s, i) => s.tiedFrom && (pitches[i] = i === 0 ? prev : pitches[i - 1]!));
+  };
+  if (k === 0) {
+    if (last) return null;
+    fill([]);
+    return { cell, pitches, figures: [], tiedIn };
+  }
   // a whole bar's figure
   const whole: (readonly [Figure, number])[] = [];
   for (const f of repo.figures) {
@@ -290,12 +359,12 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     if (options.length === 0) return null;
     const n = random.weighted(options.map((o) => [o, weightOf(1, [o], prev)] as const));
     fill([n]);
-    return { cell, pitches, figures: [] };
+    return { cell, pitches, figures: [], tiedIn };
   }
   if (whole.length > 0) {
     const [f, s] = random.weighted(whole.map((w) => [w, weightOf(w[0].from.pieces, w[0].steps.map((x) => w[1] + x), prev)] as const));
     fill(f.steps.map((x) => s + x));
-    return { cell, pitches, figures: [f.id] };
+    return { cell, pitches, figures: [f.id], tiedIn };
   }
   // one figure per beat
   const pulse = pulseOf(cell.meter);
@@ -333,7 +402,7 @@ function placeBar(random: Random, repo: MakingRepository, allowed: Allowed, cell
     before = placed.at(-1)!;
   }
   fill(notes);
-  return { cell, pitches, figures };
+  return { cell, pitches, figures, tiedIn };
 }
 
 /** The tune checks of 4.6 item 5: a leap (a fourth or more) is followed by a step back, no note four times in a row. */
@@ -349,34 +418,79 @@ export function tuneProblems(notes: readonly number[]): string | null {
   return null;
 }
 
+/**
+ * Whether a tune stands still: two bars in a row that each sound one note or none (the by-ear board refused such pairs;
+ * AX-3 provisional, core_21 rule 15). `perBar` counts the sounding notes of each bar.
+ */
+export function standsStill(perBar: readonly number[]): boolean {
+  return perBar.some((n, i) => i > 0 && n <= 1 && perBar[i - 1]! <= 1);
+}
+
+/** AX-3 provisional (core_21 rule 19): the share of bars that may hold one pitch only. */
+export const ONE_PITCH_BAR_SHARE = 1 / 4;
+/** AX-3 provisional (core_21 rule 19): the different notes a pair of four bars plays at least, and one of eight. */
+export const MIN_PITCHES: Readonly<Record<number, number>> = { 4: 4, 8: 5 };
+
+/**
+ * What makes a tune dull (core_21 rule 19, from the reviews of the second and third by-ear boards): more bars on one
+ * pitch than `ONE_PITCH_BAR_SHARE`, more than half the bars on one pitch or rocking on two, a bar's notes played twice in a row, or fewer different notes
+ * than `MIN_PITCHES` where that many are readable. `bars` holds each bar's sounding pitches.
+ */
+export function dullProblem(bars: readonly (readonly number[])[], readable: number): string | null {
+  const onePitch = bars.filter((b) => new Set(b).size <= 1).length;
+  if (onePitch > Math.floor(bars.length * ONE_PITCH_BAR_SHARE)) return 'too many bars on one pitch';
+  // a bar of three notes or more on two pitches rocks back and forth; with the bars on one pitch, at most half the tune
+  const rocking = bars.filter((b) => b.length >= 3 && new Set(b).size === 2).length;
+  if (onePitch + rocking > bars.length / 2) return 'a tune that rocks on two notes';
+  if (bars.some((b, i) => i > 0 && b.length > 0 && b.join() === bars[i - 1]!.join())) return 'a bar played twice in a row';
+  const want = Math.min(MIN_PITCHES[bars.length] ?? MIN_PITCHES[4]!, readable);
+  if (new Set(bars.flat()).size < want) return 'too few different notes';
+  return null;
+}
+
 const VALUE_ABC = (ticks: number) => {
-  const sixteenths = ticks / 120;
+  // a triplet's eighth is written as an eighth under (3
+  const sixteenths = ticks === TRIPLET_EIGHTH ? 2 : ticks / 120;
   return sixteenths === 1 ? '' : String(sixteenths);
 };
 
-/** The left hand of the first texture: the home note held under every bar, each bar filled with the longest allowed lengths. */
+/** How the left hand joins (core_21 rule 9 and 17). */
+export type TextureKind = 'held-home' | 'home-fifth' | 'broken-fifth' | 'hands-by-turns';
+
+/**
+ * The left hand under the tune. `held-home` holds the home note under every bar, each bar filled with the longest allowed
+ * lengths; `home-fifth` moves to the fifth under the question's last bar, so the question ends open; `broken-fifth` plays
+ * the home note and the fifth above it by turns on every beat and holds the home note under the last bar (rule 20).
+ */
 export interface HeldTexture {
-  /** Diatonic index of the held note. */
-  readonly note: number;
-  /** The lengths of one bar, in ticks. */
-  readonly lengths: readonly number[];
+  readonly kind: TextureKind;
+  /** The left hand's notes in each bar: a diatonic index and a length in ticks. */
+  readonly bars: readonly (readonly { readonly note: number; readonly ticks: number }[])[];
 }
 
-function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, fifths: number, held: HeldTexture | null): string {
+/** Whether the hands take turns: the right hand asks the question, the left hand answers an octave lower (rule 21). */
+export const HANDS_TURN_SHARE = 1 / 4;
+
+function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, hand: 'RH' | 'LH', id: string, key: { fifths: number; minor: boolean }, held: HeldTexture | null, turnAt = -1): string {
   const pitch = (p: number) => abcPitch(letterOf(p) as Step, octaveOf(p));
-  const body = bars
-    .map((b) =>
-      slotsOf(b.cell)
-        .map((s, i) => {
-          const p = b.pitches[i];
-          return (p === null || p === undefined ? 'z' : pitch(p)) + VALUE_ABC(s.ticks);
-        })
-        .join(' '),
-    )
-    .join(' | ');
-  const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${KEY_NAMES[fifths]}\n`;
+  const rest = `z${VALUE_ABC((1920 * meter.num) / meter.den)}`;
+  const write = (b: PlacedBar, shift: number) =>
+    slotsOf(b.cell)
+      .map((s, i, all) => {
+        const p = b.pitches[i];
+        const triplet = s.ticks === TRIPLET_EIGHTH && all.slice(0, i).filter((x) => x.ticks === TRIPLET_EIGHTH).length % 3 === 0 ? '(3' : '';
+        return triplet + (p === null || p === undefined ? 'z' : pitch(p + shift)) + VALUE_ABC(s.ticks) + (s.tie ? '-' : '');
+      })
+      .join(' ');
+  const head = `X:1\nT:${id}\nM:${meter.num}/${meter.den}\nL:1/16\nQ:1/4=${MADE_BPM}\nK:${keyName(key)}\n`;
+  if (turnAt >= 0) {
+    const right = bars.map((b, i) => (i < turnAt ? write(b, 0) : rest)).join(' | ');
+    const left = bars.map((b, i) => (i < turnAt ? rest : write(b, -7))).join(' | ');
+    return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${right} |]\nV:LH\n${left} |]\n`;
+  }
+  const body = bars.map((b) => write(b, 0)).join(' | ');
   if (held) {
-    const left = bars.map(() => held.lengths.map((t) => pitch(held.note) + VALUE_ABC(t)).join(' ')).join(' | ');
+    const left = held.bars.map((bar) => bar.map((n) => pitch(n.note) + VALUE_ABC(n.ticks)).join(' ')).join(' | ');
     return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
   }
   const voice = hand === 'LH' ? 'V:LH clef=bass\n' : '';
@@ -402,16 +516,63 @@ export const TWO_HANDS_SHARE = 1 / 3;
 /** The held note sits at or below G3 where it can (diatonic index of G3). */
 const HELD_TOP = 3 * 7 + 4;
 
+/** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs whose left hand moves to the fifth where it can. */
+export const HOME_FIFTH_SHARE = 1 / 2;
+/** The question's last notes a fifth in the bass sounds well under: the second, fifth and seventh of the scale. */
+const OVER_FIFTH = new Set([2, 5, 7]);
+
+/** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs in 2/4, 3/4 or 4/4 whose left hand breaks the fifth where it can. */
+export const BROKEN_FIFTH_SHARE = 1 / 3;
+
 /** The held texture for a drawn pair, or null where the left hand cannot hold the home note. */
-function heldTextureOf(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, meter: { num: number; den: number }): HeldTexture | null {
-  const note = heldNote(ladders, levels, allowed.fifths);
-  const lengths = fillBar((1920 * meter.num) / meter.den, allowed);
-  return note === null || !lengths ? null : { note, lengths };
+function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): HeldTexture | null {
+  const home = heldNote(ladders, levels, allowed);
+  const lengths = fillBar((1920 * drawn.meter.num) / drawn.meter.den, allowed);
+  if (home === null || !lengths) return null;
+  const holding = (note: number) => lengths.map((ticks) => ({ note, ticks }));
+  const above = fifthFrom(ladders, levels, allowed, home, (d) => d > home);
+  if (above !== null && drawn.meter.den === 4 && allowed.lengths.has(PPQ) && random.chance(BROKEN_FIFTH_SHARE)) {
+    const broken = Array.from({ length: drawn.meter.num }, (_, beat) => ({ note: beat % 2 === 0 ? home : above, ticks: PPQ }));
+    return { kind: 'broken-fifth', bars: drawn.bars.map((_, b) => (b === drawn.bars.length - 1 ? holding(home) : broken)) };
+  }
+  const notes = drawn.bars.map(() => home);
+  const fifth = fifthFrom(ladders, levels, allowed, home);
+  const questionEnd = lastNoteOf(drawn.bars[drawn.form.bars - 1]!);
+  if (fifth !== null && questionEnd !== null && OVER_FIFTH.has(allowed.degree(questionEnd)) && random.chance(HOME_FIFTH_SHARE)) {
+    notes[drawn.form.bars - 1] = fifth;
+    return { kind: 'home-fifth', bars: notes.map(holding) };
+  }
+  return { kind: 'held-home', bars: notes.map(holding) };
+}
+
+/** How the second hand joins, where `both`: by turns or under the tune; null where it cannot. */
+function handsOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, both: boolean): { held: HeldTexture | null; turnAt: number } | null {
+  if (!both) return { held: null, turnAt: -1 };
+  const turnAt = random.chance(HANDS_TURN_SHARE) ? turnOf(ladders, levels, allowed, drawn) : -1;
+  if (turnAt >= 0) return { held: null, turnAt };
+  const held = heldTextureOf(random, ladders, levels, allowed, drawn);
+  return held ? { held, turnAt } : null;
+}
+
+/** The first bar the left hand plays when the hands take turns: the answer's, an octave lower, where the whole rest is allowed and every note of it is readable on the bass staff; -1 where not. */
+function turnOf(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): number {
+  // the resting hand writes a whole-bar rest, which reads as the whole rest in any meter
+  if (!allowed.rests.has(NOTE_TICKS.whole)) return -1;
+  const left = new Set(allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor).notes);
+  const answer = drawn.bars.slice(drawn.form.bars);
+  return answer.every((b) => b.pitches.every((p) => p === null || left.has(p - 7))) ? drawn.form.bars : -1;
+}
+
+/** The fifth of the key nearest the held home note on the bass staff (where `where` allows it), reached by an allowed step; null where none is. */
+function fifthFrom(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, home: number, where: (d: number) => boolean = () => true): number | null {
+  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor);
+  const fifths = left.notes.filter((d) => left.degree(d) === 5 && where(d) && allowed.steps.has(Math.abs(d - home)));
+  return fifths.sort((a, b) => Math.abs(a - home) - Math.abs(b - home))[0] ?? null;
 }
 
 /** The held home note for the left hand in this key, or null where the bass staff holds none readable. */
-function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, fifths: number): number | null {
-  const left = allowedAt(ladders, levels, 'LH', fifths);
+function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, key: { fifths: number; minor: boolean }): number | null {
+  const left = allowedAt(ladders, levels, 'LH', key.fifths, key.minor);
   const homes = left.notes.filter((d) => left.degree(d) === 1);
   return homes.filter((d) => d <= HELD_TOP).at(-1) ?? homes[0] ?? null;
 }
@@ -431,6 +592,8 @@ export interface NewThing {
   readonly lengths: ReadonlySet<number>;
   readonly rests: ReadonlySet<number>;
   readonly steps: ReadonlySet<number>;
+  /** The values ladder's marks it adds: tie, syncopation, triplet. */
+  readonly marks: ReadonlySet<string>;
   /** Spelled, as the ladder writes them. */
   readonly notes: ReadonlySet<string>;
   /** The level adds reading both staves at once. */
@@ -443,12 +606,15 @@ function newThingOf(ladders: readonly Ladder[], request: PoolRequest): NewThing 
     lengths: new Set(rule.kind === 'values' ? (rule.notes ?? []).map((l) => NOTE_TICKS[l]) : []),
     rests: new Set(rule.kind === 'values' ? (rule.rests ?? []).map((l) => NOTE_TICKS[l]) : []),
     steps: new Set(rule.kind === 'intervals' ? rule.steps : []),
+    marks: new Set(rule.kind === 'values' ? (rule.marks ?? []) : []),
     notes: new Set(rule.kind === 'reading' ? (rule.notes ?? []) : []),
     bothStaves: rule.kind === 'reading' && rule.bothStaves === true,
   };
 }
 
-const showsLength = (cell: RhythmCell, fresh: NewThing) => cell.lengths.some((l) => (l.rest ? fresh.rests.has(l.ticks) : fresh.lengths.has(l.ticks)));
+/** Whether a cell writes the level's new thing: its note or rest length, or its mark (tie, syncopation, triplet). */
+const showsLength = (cell: Cell, fresh: NewThing) =>
+  cell.lengths.some((l) => (l.rest ? fresh.rests.has(l.ticks) : fresh.lengths.has(l.ticks))) || [...marksOf(cell)].some((m) => fresh.marks.has(m));
 
 /** AX-3 provisional: how much likelier a cell or figure is drawn where it fits its place in the phrase, or shows the new thing. */
 const FIT_WEIGHT = 4;
@@ -461,6 +627,11 @@ const SHOW_WEIGHT = 12;
  */
 export const FREE_QUESTION_CADENCE = 'cad-q-free';
 
+/** Whether a bar ends on the home note, or on no note at all. */
+const endsHome = (bar: PlacedBar, allowed: Allowed) => {
+  const end = lastNoteOf(bar);
+  return end === null || allowed.degree(end) === 1;
+};
 const lastNoteOf = (bar: PlacedBar): number | null => [...bar.pitches].reverse().find((p) => p !== null) ?? null;
 /** Whether a bar's first note can follow `prev` by an allowed step. */
 function followsOn(bar: PlacedBar, prev: number | null, allowed: Allowed): boolean {
@@ -485,25 +656,26 @@ function chooseCadences(random: Random, repo: MakingRepository, allowed: Allowed
 
 /** One draw of the two passes: the form, a cell per bar, then the pitches figure by figure. */
 function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: NewThing): Draw | string {
-  const meters = [...new Set(repo.cells.map((c) => `${c.meter.num}-${c.meter.den}`))];
+  const meters = [...new Set([...repo.cells, ...(repo.handCells ?? [])].map((c) => `${c.meter.num}-${c.meter.den}`))];
   const usable = meters.map((m) => [m, cellsFor(repo, allowed, m)] as const).filter(([, cs]) => cs.length > 0);
   if (usable.length === 0) return 'no rhythm cell fits these note values';
-  const showing = fresh.lengths.size + fresh.rests.size > 0;
+  const showing = fresh.lengths.size + fresh.rests.size + fresh.marks.size > 0;
   const withNew = usable.filter(([, cs]) => !showing || cs.some((c) => showsLength(c, fresh)));
   if (withNew.length === 0) return 'no rhythm cell shows the new value';
-  const [meterId, cells] = random.weighted(withNew.map((u) => [u, u[1].reduce((s, c) => s + c.from.pieces, 0)] as const));
+  const [meterId, cells] = random.weighted(withNew.map((u) => [u, u[1].reduce((s, c) => s + piecesOf(c), 0)] as const));
   const [num, den] = meterId.split('-').map(Number) as [number, number];
   const form = random.weighted(repo.forms.map((f) => [f, f.from.pieces] as const));
   const chosen = chooseCadences(random, repo, allowed);
   if (typeof chosen === 'string') return chosen;
   const { question, answer, questionId } = chosen;
   // the bar that shows the new value: one of the question's, so it comes early
-  const showAt = showing ? random.int(0, form.bars - 1) : -1;
+  const showAt = showing ? random.int(0, form.bars - (fresh.marks.has('tie') ? 2 : 1)) : -1;
   const pick = (closing: boolean, show: boolean) => {
-    const options = cells.filter((c) => !show || showsLength(c, fresh));
+    // a phrase's last bar never ties into the next phrase
+    const options = cells.filter((c) => (!show || showsLength(c, fresh)) && !(closing && endsTied(c)));
     if (options.length === 0) return null;
-    const fits = (c: RhythmCell) => (closing ? endsLong(c) : flowsOn(c));
-    return random.weighted(options.map((c) => [c, c.from.pieces * (fits(c) ? FIT_WEIGHT : 1)] as const));
+    const fits = (c: Cell) => (closing ? endsLong(c) : flowsOn(c));
+    return random.weighted(options.map((c) => [c, piecesOf(c) * (fits(c) ? FIT_WEIGHT : 1)] as const));
   };
   const bars: PlacedBar[] = [];
   let prev: number | null = null;
@@ -521,8 +693,8 @@ function draw(random: Random, repo: MakingRepository, allowed: Allowed, fresh: N
       for (let tries = 0; tries < 6 && !placed; tries++) {
         const cell = pick(closing, phrase === 0 && b === showAt);
         if (!cell) return 'no rhythm cell for this place';
-        placed = placeBar(random, repo, allowed, cell, prev, target, fresh);
-        if (placed && closing && phrase === 0 && !question && allowed.degree(lastNoteOf(placed) ?? tonicLetter(allowed.fifths)) === 1) placed = null;
+        placed = placeBar(random, repo, allowed, cell, prev, target, fresh, bars.length > 0 && endsTied(bars.at(-1)!.cell));
+        if (placed && closing && phrase === 0 && !question && endsHome(placed, allowed)) placed = null;
       }
       if (!placed) return closing ? 'no figure reaches the cadence' : 'no figure fits the notes and steps';
       bars.push(placed);
@@ -557,10 +729,20 @@ function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<
   return levels;
 }
 
-/** What the drawn notes break: a key signature none of them uses, or a tune check. */
+/** What the drawn notes break: a key signature none of them uses, a tune that stands still, or a tune check. */
 function notesProblem(drawn: Draw, allowed: Allowed): string | null {
-  const notes = drawn.bars.flatMap((b) => b.pitches.filter((p): p is number => p !== null));
+  // a tied note is one note to the ear
+  const notes = drawn.bars.flatMap((b) => {
+    const slots = placedSlots(b);
+    return b.pitches.filter((p, i): p is number => p !== null && !slots[i]!.tiedFrom);
+  });
   if (allowed.fifths !== 0 && !notes.some((d) => allowed.altered(d))) return 'a key signature with no note it alters';
+  if (standsStill(drawn.bars.map((b) => b.pitches.filter((p) => p !== null).length))) return 'a tune that stands still';
+  const dull = dullProblem(drawn.bars.map((b) => b.pitches.filter((p): p is number => p !== null)), allowed.notes.length);
+  if (dull) return dull;
+  // a minor question ending on the major's home note sounds major (rule 19)
+  const questionEnd = lastNoteOf(drawn.bars[drawn.form.bars - 1]!);
+  if (allowed.minor && questionEnd !== null && allowed.degree(questionEnd) === 3) return 'a minor question ending on the major home note';
   return tuneProblems(notes);
 }
 
@@ -618,7 +800,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse('no key spells the new note');
       break;
     }
-    const allowed = random.weighted(keys.map((k) => [k, k.fifths === 0 ? KEY_WEIGHT_C : 1] as const));
+    const allowed = random.weighted(keys.map((k) => [k, k.minor ? KEY_WEIGHT_MINOR : k.fifths === 0 ? KEY_WEIGHT_C : 1] as const));
     const drawn = draw(random, context.repo, allowed, fresh);
     if (typeof drawn === 'string') {
       refuse(drawn);
@@ -629,21 +811,21 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse(tune);
       continue;
     }
-    const both = fresh.bothStaves || (bothAllowed && random.chance(TWO_HANDS_SHARE));
-    const held = both ? heldTextureOf(context.ladders, levels, allowed, drawn.meter) : null;
-    if (both && !held) {
+    const hands = handsOf(random, context.ladders, levels, allowed, drawn, fresh.bothStaves || (bothAllowed && random.chance(TWO_HANDS_SHARE)));
+    if (!hands) {
       refuse('no home note to hold in the left hand');
       continue;
     }
-    const signature = `${signatureOf(drawn.bars)}|${held ? held.note : ''}`;
+    const { held, turnAt } = hands;
+    const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.note).join(',')).join('/') : ''}|${turnAt}`;
     if (seen.has(signature)) {
       refuse('a double');
       continue;
     }
     const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
-    const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed.fifths, held);
+    const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed, held, turnAt);
     const meta = JSON.stringify({
-      id, title: id, level: tableLevel, status: 'draft', hands: held ? ['RH', 'LH'] : [hand],
+      id, title: id, level: tableLevel, status: 'draft', hands: held || turnAt >= 0 ? ['RH', 'LH'] : [hand],
       phrases: [{ name: 'question', bars: [1, drawn.form.bars] }, { name: 'answer', bars: [drawn.form.bars + 1, 2 * drawn.form.bars] }],
       styles: ['exercise'], tags: [],
       source: `made by the Pianor phrase generator (seed ${slug(request.seed)}); original`, license: 'CC0-1.0',
@@ -677,12 +859,12 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         attempt,
         form: drawn.form.id,
         meter: `${drawn.meter.num}/${drawn.meter.den}`,
-        key: `${KEY_NAMES[allowed.fifths]} major`,
+        key: allowed.minor ? `${MINOR_NAMES[allowed.fifths]} minor` : `${KEY_NAMES[allowed.fifths]} major`,
         hand,
         levels,
         bars: drawn.bars.map((b) => ({ cell: b.cell.id, figures: b.figures })),
         cadences: drawn.cadences,
-        texture: held ? 'held-home' : null,
+        texture: turnAt >= 0 ? 'hands-by-turns' : held ? held.kind : null,
       },
     });
   }

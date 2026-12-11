@@ -5,6 +5,7 @@ import { applyAsk, settleAsks, waitingAsks, withPieceChoices, type PieceChoice, 
 import type { ErrandBook, Step } from '../../core/errands/errands';
 import { weekWanted, withWeek, type Week } from '../../core/errands/week';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
+import { sendHelper } from '../../core/plans/helper';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { weekSummary } from './weekSummary';
@@ -32,7 +33,7 @@ export interface PhoneLessonsDeps {
 
 /** The pieces the teacher's Add offers on the laptop, as the phone's picker lists them. */
 export function pieceChoices(pieces: PhoneLessonsDeps['pieces']): PieceChoice[] {
-  return pieces.list().map((p) => ({ id: p.chart.id, title: pieceTitle(p.chart) }));
+  return pieces.list().map((p) => ({ id: p.chart.id, title: pieceTitle(p.chart), bars: Math.min(999, Math.max(1, p.chart.bars.length)) }));
 }
 
 /** A player's week as the phone shows it (ft_Y_18.AC6), for any player of this computer; null when their level cannot be read. */
@@ -70,8 +71,16 @@ export async function settlePhoneAsks(deps: PhoneLessonsDeps, book: ErrandBook):
     let next = before;
     const applied: Settled[] = [];
     for (const ask of mine) {
-      if (ask.kind === 'set' && !deps.pieces.find(ask.piece)) settled.push({ id: ask.id, refused: 'no-piece' });
-      else if (next) {
+      if (ask.kind !== 'remove' && !deps.pieces.find(ask.piece)) settled.push({ id: ask.id, refused: 'no-piece' });
+      else if (next && ask.kind === 'helper') {
+        // the teacher's helper (ft_1_55): sent as on the laptop's Helper page; a full house or a bad ask is refused
+        try {
+          next = sendHelper(next, player, { piece: ask.piece, from: ask.from!, to: ask.to!, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays!, days: ask.days! }, deps.pieces.find(ask.piece)!.chart.bars.length, dayString(deps.now));
+          applied.push({ id: ask.id });
+        } catch {
+          settled.push({ id: ask.id, refused: 'full' });
+        }
+      } else if (next) {
         next = applyAsk(next, ask);
         applied.push({ id: ask.id });
       } else settled.push({ id: ask.id, refused: 'failed' });

@@ -1,0 +1,43 @@
+{
+  "id": "turk-handstuecke-1-05",
+  "title": "Türk, Handstücke I No. 5",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-1"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, first part, No. 5; the second edition of the first print (IMSLP #299257); typed from the scan and checked against it bar by bar",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-1",
+      "number": 5,
+      "part": 1,
+      "tempoWord": "Andantino"
+    }
+  }
+}

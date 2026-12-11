@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "kind": "rhythm-cells-by-hand",
+  "templates": [
+    { "id": "4-4-q-er-e-q-q", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 480, "rest": false }, { "ticks": 240, "rest": true }, { "ticks": 240, "rest": false }, { "ticks": 480, "rest": false }, { "ticks": 480, "rest": false }], "for": { "ladder": "values", "level": 11 } },
+    { "id": "4-4-e-q-e-h", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 240, "rest": false }, { "ticks": 480, "rest": false }, { "ticks": 240, "rest": false }, { "ticks": 960, "rest": false }], "for": { "ladder": "values", "level": 12 } },
+    { "id": "4-4-q-s-s-s-s-h", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 480, "rest": false }, { "ticks": 120, "rest": false }, { "ticks": 120, "rest": false }, { "ticks": 120, "rest": false }, { "ticks": 120, "rest": false }, { "ticks": 960, "rest": false }], "for": { "ladder": "values", "level": 13 } },
+    { "id": "4-4-q-sr-s-e-q-q", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 480, "rest": false }, { "ticks": 120, "rest": true }, { "ticks": 120, "rest": false }, { "ticks": 240, "rest": false }, { "ticks": 480, "rest": false }, { "ticks": 480, "rest": false }], "for": { "ladder": "values", "level": 16 } },
+    { "id": "4-4-q-q-ht", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 480, "rest": false }, { "ticks": 480, "rest": false }, { "ticks": 960, "rest": false, "tie": true }], "for": { "ladder": "values", "level": 9 } },
+    { "id": "4-4-h-ht", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 960, "rest": false }, { "ticks": 960, "rest": false, "tie": true }], "for": { "ladder": "values", "level": 9 } },
+    { "id": "4-4-q-t160-t160-t160-h", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 480, "rest": false }, { "ticks": 160, "rest": false }, { "ticks": 160, "rest": false }, { "ticks": 160, "rest": false }, { "ticks": 960, "rest": false }], "for": { "ladder": "values", "level": 15 } },
+    { "id": "4-4-t160-t160-t160-q-q-q", "meter": { "num": 4, "den": 4 }, "lengths": [{ "ticks": 160, "rest": false }, { "ticks": 160, "rest": false }, { "ticks": 160, "rest": false }, { "ticks": 480, "rest": false }, { "ticks": 480, "rest": false }, { "ticks": 480, "rest": false }], "for": { "ladder": "values", "level": 15 } }
+  ]
+}

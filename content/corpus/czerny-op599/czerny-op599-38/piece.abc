@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 38
+M:6/8
+L:1/8
+Q:3/8=54
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!g !2!c' !3!d' !4!^d'2 !5!e' | g c' =d' ^d'2 e' | !2!^c'2 !1!=d' !3!^f'2 !4!g' | [!3!e' !5!g']3 [!2!c' !4!e']3 |
+!1!g !2!c' !3!d' !4!^d'2 e' | g c' =d' ^d'2 e' | !2!=d' !5!g' !1!b !4!d' !3!c' !1!a | !2!g d b g3 |
+!2!_a2 !1!g !3!=a2 !2!g | !1!g e' c' g3 | !2!_a2 g !3!=a2 !2!g | !1!g e' c' g3 |
+!4!c' !3!b !2!_b !4!b !3!b !2!b | !2!^g2 !3!a !2!a !4!c' !1!f | !2!e !4!=g !1!c !3!d !5!f !1!B | !2!c G e c3 |]
+V:LH
+!4!C [E G] [E G] C [E G] [E G] | C [E G] [E G] C [E G] [E G] | !5!G, [B, F] [B, F] G, [B, F] [B, F] | !4!C [E G] [E G] C [E G] [E G] |
+C [E G] [E G] C [E G] [E G] | C [E G] [E G] C [E G] [E G] | !5!D [G B] [G B] D [!3!^F !1!c] [^F c] | [!2!G !1!B] [G B] [G B] [G B]3 |
+!5!B, [D F] [D F] B, [D F] [D F] | !4!C [E G] [E G] C [E G] [E G] | B, [D F] [D F] B, [D F] [D F] | C [E G] [E G] C [E G] [E G] |
+!5!E, [G, C] [G, C] E, [G, C] [G, C] | !4!F, [A, C] [A, C] F, [A, C] [A, C] | !5!G, [C E] [C E] G, [D F] [D F] | [!3!C !1!E] [C E] [C E] [C E]3 |]

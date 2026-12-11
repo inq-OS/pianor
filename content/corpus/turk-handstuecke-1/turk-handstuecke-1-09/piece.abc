@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 9
+M:3/4
+L:1/4
+Q:1/4=50
+K:Em
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!5!B | E2 B | !2!^D2 D | !1!E F G | A2 A | c2 ^D | B2 !1!E | A G F | E2 |]
+V:LH
+z | z !1!G, z | z F, z | z/ G,/ ^D, E, | !1!C, F,, z | z !2!A, z | z G, z | z/ F,/ B, B,, | E, E,, |]

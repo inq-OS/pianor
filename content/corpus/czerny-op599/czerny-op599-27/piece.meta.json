@@ -1,0 +1,43 @@
+{
+  "id": "czerny-op599-27",
+  "title": "Czerny, Op. 599 No. 27",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op599"
+  ],
+  "source": "Carl Czerny, Op. 599, No. 27; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and checked against it bar by bar",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op599",
+      "number": 27,
+      "part": 1,
+      "repeats": "1-4,5-8"
+    }
+  }
+}

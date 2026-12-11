@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 12
+M:6/8
+L:1/8
+Q:3/8=42
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!5!c | A3/2 B/2 A G3/2 A/2 G | F2 G A2 F | d3/2 ^c/2 d D3/2 G/2 F | E3- E2 !2!G | A3/2 B/2 c G G G | A3/2 B/2 c G2 A | B3/2 A/2 G A3/2 B/2 G | F3- F2 |]
+V:LH
+z | z z !1!C B,3 | A,3/2 C/2 E, F,2 z | !3!B,,3- B,,2 =B,, | C,3/2 =B,,/2 C, C,,2 z | !1!F3 F E C | F3 E2 F | D3/2 !1!C/2 B, C2 C, | !1!F,3/2 !2!C,/2 !4!A,, !5!F,,2 |]

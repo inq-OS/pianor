@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classifyWrongNote } from '../judge/classify';
+import { fullHoldMs } from '../judge/timing';
 import { mulberry32 } from '../random';
 import { ABILITY_GRADES, abilityGrade, gradeRange, rollPlayer, stepPlayer, TOP_GRADE, TUNABLE, TUNABLES, TUNE_STEP, tunePlayer } from './grades';
 import { planMove } from './player';
@@ -110,6 +111,15 @@ describe('more ways to go wrong (ft_1_57 rule 8)', () => {
     const early = { ...abilityGrade(5), earlyReleaseShare: 1 };
     const move = planMove({ keys: [60], gapMs: 900 }, early, mulberry32(1));
     const [on, off] = move.keys;
-    expect(off!.atMs - on!.atMs).toBeCloseTo(900 * 0.8 / 3);
+    expect(off!.atMs - on!.atMs).toBeCloseTo((900 - 40) / 3);
+  });
+
+  it('a right key is held its written length, so the Tempo judge counts the hold full (found by the laps sweep)', () => {
+    const clean = abilityGrade(5);
+    for (const holdMs of [150, 500, 909, 2000]) {
+      const move = planMove({ keys: [60], gapMs: 300, holdMs, dueAtMs: 1000 }, clean, mulberry32(1), { nowMs: 0 });
+      const [on, off] = move.keys;
+      expect(off!.atMs - on!.atMs).toBeGreaterThanOrEqual(fullHoldMs(holdMs));
+    }
   });
 });

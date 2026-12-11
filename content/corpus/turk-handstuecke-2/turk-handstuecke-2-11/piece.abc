@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 11
+M:2/4
+L:1/8
+Q:1/4=100
+K:D
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!A !2!d !4!f a | a g e2 | f e/f/ g e | d !3!c !uppermordent!B A | A d f a | a/g/f/g/ e2 | f/g/a/d/ f !uppermordent!e | d2 z2 |]
+V:LH
+!2!F2 D2 | !1!E2 C2 | !1!D2 B, G, | A,2 z2 | F2 D2 | E2 C2 | !1!D F, A, A, | D, D D,2 |]

@@ -11,25 +11,26 @@ import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
 import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
+import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { levelsFileSchema } from '../chart';
 import { parseLadder } from '../concepts';
 import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, tuneProblems, type Cadence, type Figure, type Form, type PoolContext, type RhythmCell } from './index';
+import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
 const ladders = [readingJson, valuesJson, intervalsJson, earJson].map(parseLadder);
 const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[];
-const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson) };
+const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson), handCells: t<HandCell>(handCellsJson) };
 const context: PoolContext = { ladders, repo, levels, styles };
 
 /** The levels the repository of the game's 75 pieces does not fill, or fills seldom; the others must give a pair at once. */
 const UNSERVED: Readonly<Record<string, readonly number[]>> = {
   reading: [],
-  values: [9, 11, 12, 13, 15, 16],
+  values: [],
   intervals: [1, 10, 11, 12, 13, 14, 15], // a tenth and wider: made, but seldom in one pair's draws (TODO(R2) in core_21)
 };
 const SERVED = Object.fromEntries(
@@ -94,6 +95,60 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 30_000);
 
+  it('core_21.AC19 a tie is written across the bar line between two notes of one pitch and a triplet under (3; the pair then shows that mark', () => {
+    const bar = (lengths: { ticks: number; rest: boolean; tie?: true }[]) => ({ id: 't', meter: { num: 4, den: 4 }, lengths, for: { ladder: 'values', level: 9 } });
+    expect([...marksOf(bar([{ ticks: 960, rest: false, tie: true }, { ticks: 480, rest: false }, { ticks: 480, rest: false }]))]).toEqual(['tie']);
+    expect([...marksOf(bar([{ ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 1440, rest: false }]))]).toEqual(['triplet']);
+    expect([...marksOf(bar([{ ticks: 240, rest: false }, { ticks: 480, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }]))]).toEqual(['syncopation']);
+    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-ht-hr', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: true }], for: { ladder: 'values', level: 9 } }] };
+    expect(templateProblems(parseTemplates(loose))).toEqual(['4-4-ht-hr: a tie with no note after it']);
+    for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac19' }, context).pairs) {
+      // the tie crosses the bar line: inside one bar it would only be a dotted note
+      expect(made.abc, made.abc).toMatch(/([A-Ga-g][,']*)\d*- \| \1\d*/u);
+      const tied = made.chart.notes.filter((n) => n.tieNext);
+      expect(tied.length, made.id).toBeGreaterThan(0);
+      for (const n of tied) expect(made.chart.notes.some((m) => m.midi === n.midi && m.tick === n.tick + n.dur && m.bar !== n.bar), made.abc).toBe(true);
+    }
+    for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac19' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
+  }, 30_000);
+
+  it('core_21.AC22 a dull tune is refused: more than one bar in four on one pitch, too few different notes, a minor question ending on the major home note', () => {
+    expect(dullProblem([[1], [1, 2], [1], [1, 0]], 7)).toBe('too many bars on one pitch'); // the second board's intervals 2
+    expect(dullProblem([[1, 1], [2], [3, 1], [1, 0]], 7)).toBe('too many bars on one pitch');
+    expect(dullProblem([[1, 2], [3, 2], [1, 2], [1, 3]], 7)).toBe('too few different notes');
+    expect(dullProblem([[1, 2], [3, 2], [1, 2], [1, 3]], 3)).toBeNull(); // only three notes are readable
+    expect(dullProblem([[1, 2, 3], [4], [3, 2], [1, 0]], 7)).toBeNull();
+    expect(dullProblem([[5, 7, 5, 7], [8], [5, 7, 5, 7], [6, 7, 8, 9]], 7)).toBe('a tune that rocks on two notes'); // the third board's reading 27
+    expect(dullProblem([[1, 2, 3], [4, 3, 1], [-1, 0, -1, 0], [-1, 0, -1, 0]], 7)).toBe('a bar played twice in a row'); // the fourth board's reading 8
+    for (const [ladder, level, levels] of [['intervals', 2, {}], ['values', 9, {}], ['reading', 51, {}], ['values', 2, { reading: 17 }]] as const) {
+      for (const made of poolFor({ ladder, level, levels, count: 6, seed: 'ac22' }, context).pairs) {
+        const rh = made.chart.tracks[0]!.id;
+        const bars = made.chart.bars.map((_, b) => made.chart.notes.filter((n) => n.track === rh && n.bar === made.chart.bars[b]!.index).map((n) => n.midi));
+        expect(Math.max(...bars.map((b) => b.length)), made.id).toBeGreaterThan(0);
+        expect(bars.filter((b) => new Set(b).size <= 1).length, `${made.id} ${made.abc}`).toBeLessThanOrEqual(bars.length / 4);
+        if (made.derivation.key.endsWith('minor')) {
+          const question = made.chart.notes.filter((n) => n.track === rh && n.bar < made.pair.answer.bars.from).at(-1)!;
+          expect(question.spelling.step, made.abc).not.toBe('CGFDB'['AEDBG'.indexOf(made.derivation.key[0]!)]);
+        }
+      }
+    }
+  }, 60_000);
+
+  it('core_21.AC18 a tune that stands still is refused: two bars in a row with one note or none', () => {
+    expect(standsStill([1, 1, 1, 1])).toBe(true);
+    expect(standsStill([3, 1, 1, 2])).toBe(true);
+    expect(standsStill([4, 0, 1, 2])).toBe(true);
+    expect(standsStill([2, 1, 3, 1])).toBe(false);
+    for (const [ladder, level] of [['reading', 1], ['reading', 29], ['values', 3], ['values', 5]] as const) {
+      const { pairs } = poolFor({ ladder, level, count: 6, seed: 'ac18' }, context);
+      expect(pairs.length, `${ladder} ${level}`).toBe(6);
+      for (const made of pairs) {
+        const perBar = made.abc.split('\n').find((l) => l.includes('|'))!.split('|').filter((b) => b.trim() && b.trim() !== ']').map((b) => (b.match(/[A-Ga-g]/gu) ?? []).length);
+        expect(standsStill(perBar), `${made.id} ${made.abc}`).toBe(false);
+      }
+    }
+  }, 30_000);
+
   it('core_21.AC11 the tune checks hold: a leap is followed by a step back, no note four times in a row, no double, no eight notes of an avoided tune', () => {
     expect(tuneProblems([0, 4, 3])).toBeNull();
     expect(tuneProblems([0, 4, 5])).toBe('a leap not followed by a step back');
@@ -124,38 +179,100 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(() => poolFor({ ladder: 'ear', level: 1, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
     expect(() => poolFor({ ladder: 'reading', level: 999, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
     expect(() => poolFor({ ladder: 'nope', level: 1, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
-    const tie = poolFor({ ladder: 'values', level: 9, count: 1, seed: 'x' }, { ...context, maxAttempts: 40 });
-    expect(tie.pairs).toEqual([]);
-    expect(tie.refused[0]!.count).toBeGreaterThan(0);
-    expect(poolFor({ ladder: 'values', level: 11, count: 1, seed: 'x' }, { ...context, maxAttempts: 5 }).refused[0]!.reason).toBe('no rhythm cell shows the new value');
+    const unison = poolFor({ ladder: 'intervals', level: 1, count: 1, seed: 'x' }, { ...context, maxAttempts: 40 });
+    expect(unison.pairs).toEqual([]);
+    expect(unison.refused[0]!.count).toBeGreaterThan(0);
     expect(poolFor({ ladder: 'reading', level: 2, count: 1, seed: 'A seed: "odd" |]' }, context).pairs[0]!.id).toBe('made-reading-2-a-seed-odd-1');
   }, 30_000);
 
   it('core_21.AC15 a pair is made in another major key only where a note it alters is readable, and then plays such a note; a new sharp or flat is shown in a key that spells it', () => {
-    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(made.derivation.key).toBe('C major');
+    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(['C major', 'A minor']).toContain(made.derivation.key);
     const flats = poolFor({ ladder: 'reading', level: 17, count: 4, seed: 'keys' }, context).pairs;
     expect(flats).toHaveLength(4);
     for (const made of flats) {
-      expect(['F major', 'Bb major']).toContain(made.derivation.key);
+      expect(['F major', 'Bb major', 'D minor', 'G minor']).toContain(made.derivation.key);
       expect(made.chart.keyMap[0]!.fifths).toBeLessThan(0);
       expect(made.chart.notes.some((n) => n.spelling.alter === -1)).toBe(true);
       expect(made.profile.demand.reading).toBe(17);
       expect(made.pair.answer.endsHome).toBe(true);
     }
     const company = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 12, seed: 'keys' }, context).pairs;
-    for (const made of company.filter((p) => p.derivation.key !== 'C major')) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
+    for (const made of company.filter((p) => p.chart.keyMap[0]!.fifths !== 0)) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
     expect(new Set(company.map((p) => p.derivation.key)).size).toBeGreaterThan(1);
+  }, 30_000);
+
+  it('core_21.AC21 a pair may be made in the natural minor on a readable signature: its answer ends on the minor home note', () => {
+    const pairs = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 16, seed: 'minor' }, context).pairs;
+    const minor = pairs.filter((p) => p.derivation.key.endsWith('minor'));
+    expect(minor.length).toBeGreaterThan(0);
+    expect(minor.length).toBeLessThan(pairs.length);
+    for (const made of minor) {
+      expect(made.chart.keyMap[0]!.mode).toBe('minor');
+      const last = made.chart.notes.filter((n) => n.track === made.chart.tracks[0]!.id).at(-1)!;
+      expect(last.spelling.step).toBe(made.derivation.key[0]);
+      expect(made.pair.answer.endsHome).toBe(true);
+    }
+    for (const made of poolFor({ ladder: 'reading', level: 3, count: 6, seed: 'minor' }, context).pairs) expect(made.derivation.key).toBe('C major'); // A not readable yet
+  }, 30_000);
+
+  it('core_21.AC23 where the company holds the fifth, some two-hand pairs break it in the left hand on every beat and hold the home note under the last bar', () => {
+    const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 16, seed: 'broken' }, context).pairs;
+    expect(pairs).toHaveLength(16);
+    const broken = pairs.filter((p) => p.derivation.texture === 'broken-fifth');
+    expect(broken.length).toBeGreaterThan(0);
+    for (const made of broken) {
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
+      const notes = made.chart.notes.filter((n) => n.track === left.id);
+      const lastBar = Math.max(...notes.map((n) => n.bar));
+      const moving = notes.filter((n) => n.bar !== lastBar);
+      expect(new Set(moving.map((n) => n.dur))).toEqual(new Set([480]));
+      expect(new Set(moving.map((n) => n.midi)).size).toBe(2);
+      expect(moving[1]!.midi - moving[0]!.midi).toBe(7); // a fifth above the home note
+      expect(new Set(notes.filter((n) => n.bar === lastBar).map((n) => n.midi))).toEqual(new Set([moving[0]!.midi]));
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
+  }, 30_000);
+
+  it('core_21.AC24 the hands may take turns: the right hand asks, the left hand answers an octave lower, and the pair reads back across the hands', () => {
+    const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 15 }, count: 24, seed: 'turns' }, context).pairs;
+    const turns = pairs.filter((p) => p.derivation.texture === 'hands-by-turns');
+    expect(turns.length).toBeGreaterThan(0);
+    for (const made of turns) {
+      const [rh, lh] = ['RH', 'LH'].map((h) => made.chart.tracks.find((t) => t.hand === h)!.id);
+      const from = made.pair.answer.bars.from;
+      expect(made.chart.notes.filter((n) => n.track === rh).every((n) => n.bar < from), made.abc).toBe(true);
+      expect(made.chart.notes.filter((n) => n.track === lh).every((n) => n.bar >= from), made.abc).toBe(true);
+      expect(made.pair.answer.endsHome).toBe(true);
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
+  }, 30_000);
+
+  it('core_21.AC20 where the company holds the leap, the left hand may move to the fifth under the question\'s last bar and back home', () => {
+    const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 12, seed: 'fifth' }, context).pairs;
+    expect(pairs).toHaveLength(12);
+    const moved = pairs.filter((p) => p.derivation.texture === 'home-fifth');
+    expect(moved.length).toBeGreaterThan(0);
+    for (const made of moved) {
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
+      const held = made.chart.notes.filter((n) => n.track === left.id);
+      const lastQuestionBar = made.pair.answer.bars.from - 1;
+      const under = new Set(held.filter((n) => n.bar === lastQuestionBar).map((n) => n.spelling.step));
+      const [home, fifth] = made.derivation.key === 'A minor' ? ['A', 'E'] : ['C', 'G'];
+      expect([...under]).toEqual([fifth]);
+      expect(new Set(held.filter((n) => n.bar !== lastQuestionBar).map((n) => n.spelling.step))).toEqual(new Set([home]));
+      expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+    }
   }, 30_000);
 
   it('core_21.AC16 both staves are shown with the left hand holding the home note under every bar, and a second hand joins only where both staves are readable', () => {
     const both = poolFor({ ladder: 'reading', level: 15, count: 3, seed: 'hands' }, context).pairs;
     expect(both).toHaveLength(3);
     for (const made of both) {
-      expect(made.derivation.texture).toBe('held-home');
+      expect(made.derivation.texture).toBe('held-home'); // a fifth below the home note is a leap the company does not hold
       const left = made.chart.tracks.find((t) => t.hand === 'LH')!;
       const held = made.chart.notes.filter((n) => n.track === left.id);
       expect(new Set(held.map((n) => n.midi)).size).toBe(1);
-      expect(held[0]!.spelling.step).toBe('C'); // reading 15 reads no sharp or flat yet, so the key is C
+      expect(held[0]!.spelling.step).toBe(made.derivation.key === 'A minor' ? 'A' : 'C'); // reading 15 reads no sharp or flat yet: C major or A minor
       expect(new Set(held.map((n) => n.bar)).size).toBe(made.chart.bars.length);
       expect(made.profile.demand.reading).toBe(15);
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);

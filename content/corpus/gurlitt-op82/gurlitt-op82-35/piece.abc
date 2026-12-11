@@ -1,0 +1,22 @@
+X:1
+T:Gurlitt, Op. 82 No. 35
+M:C
+L:1/4
+Q:1/4=72
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!4!B2 !2!G !1!E | !4!B2 G E | !5!c2 c2 | !4!B4 |
+!3!A2 !4!B A | G2 !4!A G | F2 !3!G F | E2 z2 |
+!2!F2 !4!E F | !3!G2 !2!F G | !4!A2 !1!G !2!A | !3!B2 !2!A !3!B |
+!4!c z !2!A B | c z !2!A B | c z !2!A B | c z !2!G A |
+!4!B2 G E | B2 G E | !5!c2 c2 | !4!B4 |
+!3!A !3!A B A | !2!G !3!G A G | !2!F !3!F G F | E2 z2 |]
+V:LH
+!5!E, !1!B, !3!G, !1!B, | !5!E, B, G, B, | !5!E, !1!C G, C | E, B, G, B, |
+!5!^D, B, F, B, | E, B, G, B, | !5!B,, !1!B, !2!A, !1!B, | !5!E, B, G, B, |
+!5!^D, !1!B, z2 | !5!E, [A,B,] z2 | !4!F, B, z2 | !3!G, B, z2 |
+!2!A, B, z2 | A, B, z2 | A, B, z2 | A, B, z2 |
+E, B, G, B, | E, B, G, B, | E, C G, C | E, B, G, B, |
+^D, B, F, B, | E, B, G, B, | B,, B, A, B, | [E,G,]2 z2 |]

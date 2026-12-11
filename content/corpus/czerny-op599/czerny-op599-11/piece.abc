@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 11
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c !3!e !1!c !3!e | !5!g e c e | !2!d !5!g !4!f !2!d | !3!e c g e |
+c e c e | g e c e | !2!d !5!g !4!f !2!d | !1!c e c2 |
+!2!d e f d | !3!e !5!g e c | d e f d | !3!e !5!g !4!f !2!d |
+!1!c e c e | g e c e | !2!d !5!g !4!f !2!d | !1!c e c2|]
+V:LH
+[!4!C!2!E!1!G]4 | [CEG]4 | [!5!B,!3!D!1!G]4 | [!4!C!2!E!1!G]4 |
+[CEG]4 | [CEG]4 | [!5!B,!2!F!1!G]4 | [!4!C!2!E!1!G]4 |
+[!5!B,!3!D!1!G]4 | [!4!C!2!E!1!G]4 | [B,DG]4 | [CEG]2 [B,DG]2 |
+[CEG]4 | [CEG]4 | [B,FG]2 [B,FG]2 | [CEG]4|]

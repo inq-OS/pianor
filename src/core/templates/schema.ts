@@ -12,13 +12,25 @@ export const TEMPLATES_SCHEMA_VERSION = 1;
 const placeSchema = z.object({ piece: z.string().min(1), bar: z.int().positive() }).strict();
 /** Where a template was read: in how many pieces, and up to five places as `piece` and bar as written (1 the first full bar). */
 const originSchema = z.object({ pieces: z.int().positive(), places: z.array(placeSchema).min(1).max(5) }).strict();
-const lengthSchema = z.object({ ticks: z.int().positive(), rest: z.boolean() }).strict();
+/** A length of a cell; `tie` ties the note to the next one of the bar, which sounds on at the same pitch (core_21 rule 16). */
+const lengthSchema = z.object({ ticks: z.int().positive(), rest: z.boolean(), tie: z.literal(true).optional() }).strict();
 
 export const rhythmCellSchema = z.object({
   id: z.string().min(1),
   meter: z.object({ num: z.int().positive(), den: z.int().positive() }).strict(),
   lengths: z.array(lengthSchema).min(1),
   from: originSchema,
+}).strict();
+
+/**
+ * A rhythm cell entered by hand (core_21 rule 14): one a ladder level needs and no piece of the game shows, so it names
+ * that level as its reason instead of the places it was read.
+ */
+export const handCellSchema = z.object({
+  id: z.string().min(1),
+  meter: z.object({ num: z.int().positive(), den: z.int().positive() }).strict(),
+  lengths: z.array(lengthSchema).min(1),
+  for: z.object({ ladder: z.string().min(1), level: z.int().positive() }).strict(),
 }).strict();
 
 export const figureSchema = z.object({
@@ -46,6 +58,7 @@ export const cadenceSchema = z.object({
 
 export const templateFileSchema = z.discriminatedUnion('kind', [
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('rhythm-cells'), templates: z.array(rhythmCellSchema) }).strict(),
+  z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('rhythm-cells-by-hand'), templates: z.array(handCellSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('figures'), templates: z.array(figureSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('beat-figures'), templates: z.array(figureSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('forms'), templates: z.array(formSchema) }).strict(),
@@ -53,6 +66,7 @@ export const templateFileSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type RhythmCell = z.infer<typeof rhythmCellSchema>;
+export type HandCell = z.infer<typeof handCellSchema>;
 export type Figure = z.infer<typeof figureSchema>;
 export type Form = z.infer<typeof formSchema>;
 export type Cadence = z.infer<typeof cadenceSchema>;
@@ -80,6 +94,9 @@ export function templateProblems(file: TemplateFile): string[] {
       const bar = (BAR_TICKS_PER_WHOLE * t.meter.num) / t.meter.den;
       const lasts = t.lengths.reduce((sum, l) => sum + l.ticks, 0);
       if (lasts !== bar) problems.push(`${t.id}: lasts ${lasts} ticks, a ${t.meter.num}/${t.meter.den} bar ${bar}`);
+      t.lengths.forEach((l, i) => {
+        if (l.tie && (l.rest || t.lengths[i + 1]?.rest === true)) problems.push(`${t.id}: a tie with no note after it`);
+      });
     }
   }
   return problems;

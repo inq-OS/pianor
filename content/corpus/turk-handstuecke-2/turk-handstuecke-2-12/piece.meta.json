@@ -1,0 +1,43 @@
+{
+  "id": "turk-handstuecke-2-12",
+  "title": "Türk, Handstücke II No. 12",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 12; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar. LH staff changes from bass to treble clef after the pick-up rest and back to bass in bar 5; typed at sounding pitch with clef=bass. Grace note before RH bar 7 F typed as plain grace; footnote stars not typed",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 12,
+      "part": 1,
+      "tempoWord": "Larghetto"
+    }
+  }
+}

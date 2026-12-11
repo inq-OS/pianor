@@ -67,6 +67,15 @@ export function answerBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, 
 }
 
 /**
+ * A pair played whole from the phrase book (ft_1_22.AC13): the bar plays of its staff chart, a section play of the piece from
+ * the question's first bar to the answer's last, in Wait mode at the written tempo.
+ */
+export function pairBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, at: string): BarPlay[] {
+  const first = turn.answerInPiece.first - turn.answerBars.from;
+  return barPlaysFromEvents(events, turn.staff, { at, pieceId: turn.piece, mode: 'wait', tempoPercent: 100, section: { first, last: turn.answerInPiece.last } });
+}
+
+/**
  * A finished exchange kept in the world: every pair asked is heard, one answered clean on a later day is mine (ft_1_22.AC12);
  * a won one counts with the character as a won tug did and gives the rung of its ladder (`item`, AC18). A lost or left one
  * takes nothing away (AX-1.1). `heardOn` gives the book's heard day of a pair already in it (a taught piece).

@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 15
+M:3/4
+L:1/4
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!3!!lowermordent!D A, z | !3!!lowermordent!F D z | !2!^G3/2 G/ G/ G/ | A3/4 ^G/4 A z | z/ !4!b/ a/ g/ f/ !2!e/ | f/ g/ a/ f/ e/ d/ | e/ g/ d ^c | d2 z |]
+V:LH
+!2!D, A,, z | F, D, z | !2!^G, G, G, | A,3/4 ^G,/4 A, z | !2!^C3 | D z !3!F, | G,/ E,/ A,/ G,/ A,/ A,,/ | !1!D, E,, z |]

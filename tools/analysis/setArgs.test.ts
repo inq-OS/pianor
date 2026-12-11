@@ -28,6 +28,27 @@ describe('the labelled set a command line names (core_08.AC12)', () => {
     expect(set.manifest.items.find((i) => i.id === 'czerny-op599-03')).toMatchObject({ label: 3, files: ['czerny-op599-03'] });
   });
 
+  it('core_08.AC21 reads the corpus with --books, a folder for each book, the score paths with the book in front', () => {
+    const set = setFromArgs(['--books', join(import.meta.dirname, '../../content/corpus')]);
+    expect(set.ok).toBe(true);
+    if (!set.ok) return;
+    expect(new Set(set.manifest.items.map((i) => i.book)).size).toBeGreaterThanOrEqual(4);
+    expect(set.manifest.items.find((i) => i.id === 'gurlitt-op82-07')).toMatchObject({ book: 'gurlitt-op82', label: 7, files: ['gurlitt-op82/gurlitt-op82-07'] });
+  });
+
+  it('core_08.AC21 reads a folder that holds pieces and books side by side', () => {
+    const dir = join(tmp, 'mixed');
+    const meta = (id: string, book: string, number: number) => JSON.stringify({ id, generator: { kind: 'manual', params: { book, number } } });
+    mkdirSync(join(dir, 'flat-02'), { recursive: true });
+    mkdirSync(join(dir, 'deep', 'deep-01'), { recursive: true });
+    mkdirSync(join(dir, 'own-piece'), { recursive: true });
+    writeFileSync(join(dir, 'flat-02', 'piece.meta.json'), meta('flat-02', 'flat', 2));
+    writeFileSync(join(dir, 'deep', 'deep-01', 'piece.meta.json'), meta('deep-01', 'deep', 1));
+    writeFileSync(join(dir, 'own-piece', 'piece.meta.json'), JSON.stringify({ id: 'own-piece', generator: { kind: 'manual' } }));
+    const set = setFromArgs(['--books', dir]);
+    expect(set.ok && set.manifest.items.map((i) => i.files[0])).toEqual(['deep/deep-01', 'flat-02']);
+  });
+
   it('core_08.AC12 reads our own manifest', () => {
     const path = join(tmp, 'set.json');
     writeFileSync(path, JSON.stringify({ schemaVersion: 1, name: 'Own', licence: 'ours', publishable: false, label: { name: 'step', min: 1, max: 10 }, items: [{ id: 'a', group: 'g', label: 2, files: ['a'] }] }));

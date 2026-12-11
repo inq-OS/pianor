@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 8
+M:2/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!4!d B B B | c z c z | d A A A | B z B z | G g g g | f e d c | !1!B G !4!A F | G2 z2 |]
+V:LH
+z2 !2!G2 | A z A z | z2 F2 | G z G z | z2 !3!B,2 | C2 A,2 | D2 D,2 | G,2 G,,2 |]
