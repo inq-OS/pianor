@@ -46,7 +46,7 @@ describe('Wait mode: a repeated note before the other hand', () => {
     for (const [midi, at] of [...presses, [50, 5] as [number, number], [72, 417] as [number, number]].sort((a, b) => a[1] - b[1])) {
       waited.push(...wait.handle({ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }), ...wait.handle({ kind: 'off', midi, velocity: 0, timeMs: at + 40, source: 'test' }));
     }
-    expect(waited.filter((e) => e.type === 'NoteJudged').map((e) => (e as NoteJudged).verdict)).toEqual(Array(8).fill('correct'));
+    expect(waited.flatMap((e) => (e.type === 'NoteJudged' ? [e.verdict] : []))).toEqual(Array(8).fill('correct'));
     const transport = new Transport(fast, { countInBars: 0 });
     transport.start(0);
     const tempo = new TempoMode(fast, transport);
@@ -63,7 +63,7 @@ describe('Wait mode: a repeated note before the other hand', () => {
     for (const [midi, at] of [[74, 0], [74, 69], [50, 100], [74, 139], [74, 208], [74, 278], [74, 347], [72, 417]] as [number, number][]) {
       lateVerdicts.push(...late.handle({ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }), ...late.handle({ kind: 'off', midi, velocity: 0, timeMs: at + 30, source: 'test' }));
     }
-    expect(lateVerdicts.filter((e) => e.type === 'NoteJudged').map((e) => (e as NoteJudged).verdict)).toEqual(Array(8).fill('correct'));
+    expect(lateVerdicts.flatMap((e) => (e.type === 'NoteJudged' ? [e.verdict] : []))).toEqual(Array(8).fill('correct'));
     // at 150% the Tempo clock's gaps are shorter still: 46 ms apart
     const quick = new Transport(fast, { countInBars: 0, tempoPercent: 150 });
     quick.start(0);
