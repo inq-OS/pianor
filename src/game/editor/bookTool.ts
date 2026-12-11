@@ -15,7 +15,7 @@ import type { PhotoLayout } from '../../core/editor/photoOverlay';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { t } from '../../core/text/strings';
 import { barsToFill } from './photoImport';
-import { bookStatus, readBook, sendBook, sendPage, stopBook, type BarPlace, type BookStatus } from './bookImport';
+import { bookPage, bookStatus, readBook, sendBook, sendPage, stopBook, type BarPlace, type BookStatus } from './bookImport';
 import { jpegOf, openPdf, PAGE_WIDTH, type PdfPages } from './pdfPages';
 import { titleOfName } from './photoTool';
 import { STAFF_FONT } from '../ui/staff/staffFont';
@@ -94,7 +94,10 @@ export class BookTool {
     else this.close();
   };
 
-  constructor(private readonly host: BookToolHost, first: { name: string; bytes: Uint8Array }) {
+  /** A book of one page the photo import read (ft_Y_04.AC37): checked and saved here, never read again from step 1. */
+  private adopted = false;
+
+  constructor(private readonly host: BookToolHost, first: { name: string; bytes: Uint8Array } | { name: string; title: string; book: string }) {
     this.root = el('div', { id: 'book-tool', style: `position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#f4f4f2;color:#111;font:bold 15px ${STAFF_FONT}` });
     this.note = el('div', { id: 'book-tool-note', style: 'padding:8px 12px;min-height:1.4em' });
     this.stage = el('div', { style: 'flex:1;position:relative;overflow:auto;padding:0 12px 12px' });
@@ -108,7 +111,26 @@ export class BookTool {
     this.root.addEventListener('keyup', (e) => e.stopPropagation());
     document.body.append(this.root);
     window.addEventListener('keydown', this.escape, true);
-    void this.load(first);
+    if ('book' in first) void this.adopt(first);
+    else void this.load(first);
+  }
+
+  /** A sheet of several numbers the photo import already read (ft_Y_04.AC37): its picture as the one page, then the parts. */
+  private async adopt(read: { name: string; title: string; book: string }): Promise<void> {
+    this.say(t('editor.book.opening'));
+    const blob = await bookPage(read.book, 1);
+    const picture = blob ? await createImageBitmap(blob).catch(() => null) : null;
+    const status = await bookStatus(read.book);
+    if (this.closed) return;
+    if (!picture || status.state !== 'done') return this.say(t('editor.book.cannotOpen'));
+    this.adopted = true;
+    this.pdf = picturePages(picture);
+    this.name = read.name;
+    this.title = read.title;
+    this.book = read.book;
+    this.thumbs = [await this.pdf.render(1, THUMB * 2)];
+    if (this.closed) return;
+    this.readDone(status);
   }
 
   private say(text: string): void {
@@ -411,7 +433,8 @@ export class BookTool {
     const written = parts.filter((p) => 'piece' in p).length;
     this.say(parts.length === 1 ? t('editor.book.checkOne') : t('editor.book.checkHint', { parts: parts.length }));
     this.bar.replaceChildren(...this.buttons(
-      { label: t('editor.book.back'), id: 'book-tool-back', act: () => this.showPages() },
+      // a sheet the photo import read has no pages to choose again: the photo tool reads it anew
+      ...(this.adopted ? [] : [{ label: t('editor.book.back'), id: 'book-tool-back', act: () => this.showPages() }]),
       { label: parts.length === 1 ? t('editor.photoTool.open') : t('editor.book.make', { parts: parts.length }), id: 'book-tool-make', disabled: written === 0, act: () => void this.make(parts), primary: true },
     ));
   }
@@ -546,6 +569,24 @@ export class BookTool {
     this.pdf?.close();
     this.root.remove();
   }
+}
+
+/** One picture as a book of one page, drawn as wide as asked on white (ft_Y_04.AC37). */
+function picturePages(picture: ImageBitmap): PdfPages {
+  return {
+    count: 1,
+    render: (_n, width) => {
+      const canvas = el('canvas', { width, height: Math.max(1, Math.round((picture.height * width) / picture.width)) });
+      const g = canvas.getContext('2d');
+      if (g) {
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, canvas.width, canvas.height);
+        g.drawImage(picture, 0, 0, canvas.width, canvas.height);
+      }
+      return Promise.resolve(canvas);
+    },
+    close: () => picture.close(),
+  };
 }
 
 const STEP_SEMITONES: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
