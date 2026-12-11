@@ -198,3 +198,16 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
   if (plain && overlongBars(withTuplets.chart) > overlongBars(plain.chart)) return { reading: plain, plain: true };
   return { reading: withTuplets, plain: false };
 }
+
+/**
+ * Why a number read by machine is held back from the corpus, or undefined to write it: a bar longer than its meter
+ * (a rhythm misread) or notation the game refuses or cannot build. The reading stays in the chunk's work folder and
+ * the report; an earlier machine reading of the number is taken out, so the corpus never keeps a reading the latest
+ * pass found wrong. Notation only changed by the round trip is written (the chart is what is kept).
+ */
+export function heldFor(chart: Chart, notation: string): string | undefined {
+  const long = overlongBars(chart);
+  if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
+  if (notation.startsWith('refused') || notation === 'not compiled' || notation === 'not parsed') return `notation ${notation}`;
+  return undefined;
+}
