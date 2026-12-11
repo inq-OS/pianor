@@ -1,0 +1,139 @@
+/**
+ * A teaching book read by machine into the corpus (core_08 rule 22): the book's pages are read in chunks, one after
+ * another, each chunk starting on a page that begins with a number, so a chunk holds whole numbers; the movements the
+ * reader finds are cut into the chunk's numbers, and each number becomes a corpus piece (`openPiece`). Pure: the page
+ * index and the read charts in, the chunks, the numbers and the report out. The files, the reader and the terminal are
+ * `book-import-cli.ts`.
+ */
+import { sliceChart } from '../../src/core/chart/section.ts';
+import type { Chart } from '../../src/core/chart/index.ts';
+import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
+
+/** Where each number's heading stands: its page (from 1) and the top of the heading in points from the page's top. */
+export interface NumberIndex {
+  readonly numbers: Readonly<Record<string, { readonly page: number; readonly y: number }>>;
+}
+
+/**
+ * `AX-3 provisional:` a heading this near the page's top (points) begins the page: nothing of the number before is on
+ * it. Measured on the Czerny typeset: page-top headings at 82 to 94, the first page's under the title at 121.
+ */
+export const TOP_Y = 100;
+/** `AX-3 provisional:` about this many pages to a chunk (TODO(R2) in core_08: measure what the reader handles best). */
+export const CHUNK_PAGES = 5;
+
+/** A chunk of the book: its pages (from 1, inclusive) and the numbers that start on them, in order. */
+export interface Chunk {
+  readonly first: number;
+  readonly last: number;
+  readonly numbers: readonly number[];
+}
+
+/**
+ * The book cut into chunks of about `size` pages, each starting on a page that a number begins at its top (or the first
+ * number's page), so no number is split between chunks. A run of pages with no such page in reach stays one longer chunk.
+ */
+export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_PAGES): Chunk[] {
+  const heads = Object.entries(index.numbers)
+    .map(([n, at]) => ({ number: Number(n), ...at }))
+    .filter((h) => Number.isInteger(h.number) && h.page >= 1 && h.page <= pageCount)
+    .sort((a, b) => a.number - b.number);
+  const firstHead = heads[0];
+  if (!firstHead) return [];
+  const clean = new Set([firstHead.page, ...heads.filter((h) => h.y <= TOP_Y).map((h) => h.page)]);
+  const starts = [...clean].sort((a, b) => a - b);
+  const chunks: Chunk[] = [];
+  for (let i = 0; i < starts.length; ) {
+    const first = starts[i]!;
+    // the furthest clean page in reach ends the chunk before it; none in reach: the next one
+    let j = i + 1;
+    while (j + 1 < starts.length && starts[j + 1]! <= first + size) j++;
+    const last = j < starts.length ? starts[j]! - 1 : pageCount;
+    chunks.push({ first, last, numbers: heads.filter((h) => h.page >= first && h.page <= last).map((h) => h.number) });
+    i = j;
+  }
+  return chunks;
+}
+
+/** One movement as the reader wrote it: its chart and its printed marks. */
+export interface ReadMovement {
+  readonly chart: Chart;
+  readonly marks: ScoreMarks;
+}
+
+/** One number of the chunk: the bars of the movement it was cut from (0-based, inclusive) and its chart. */
+export interface ReadNumber {
+  readonly number: number;
+  readonly movement: number;
+  readonly bars: readonly [number, number];
+  readonly chart: Chart;
+}
+
+export type NumbersRead = { ok: true; numbers: ReadNumber[]; how: string } | { ok: false; reason: string };
+
+/** A bar inside a movement where a number may begin: after a double or final bar line, at the start of a system. */
+function seamsOf(movement: ReadMovement): number[] {
+  const { marks, chart } = movement;
+  return marks.systemStarts.filter((b) => b > 0 && b < chart.bars.length && marks.sectionEnds.includes(b - 1));
+}
+
+/**
+ * The chunk's movements cut into its numbers, in order. A movement per number is taken as it is. With fewer movements
+ * than numbers, a movement is cut further where a number may begin (`seamsOf`), but only when the seams found are
+ * exactly the cuts missing; anything else is refused with what was found, so the reader is mended rather than the
+ * numbers guessed.
+ */
+export function numbersOf(movements: readonly ReadMovement[], numbers: readonly number[]): NumbersRead {
+  const shape = movements.map((m, i) => `movement ${i + 1}: ${m.chart.bars.length} bars${seamsOf(m).length > 0 ? `, seams before bars ${seamsOf(m).map((b) => b + 1).join(', ')}` : ''}`).join('; ');
+  if (movements.length === numbers.length) {
+    return { ok: true, how: 'a movement per number', numbers: movements.map((m, i) => ({ number: numbers[i]!, movement: i, bars: [0, m.chart.bars.length - 1], chart: m.chart })) };
+  }
+  if (movements.length > numbers.length) return { ok: false, reason: `${movements.length} movements for ${numbers.length} numbers (${shape})` };
+  const seams = movements.reduce((n, m) => n + seamsOf(m).length, 0);
+  if (seams !== numbers.length - movements.length) {
+    return { ok: false, reason: `${movements.length} movements and ${seams} seams inside them for ${numbers.length} numbers (${shape})` };
+  }
+  const out: ReadNumber[] = [];
+  movements.forEach((m, i) => {
+    const cuts = [0, ...seamsOf(m), m.chart.bars.length];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const bars: [number, number] = [cuts[k]!, cuts[k + 1]! - 1];
+      out.push({ number: numbers[out.length]!, movement: i, bars, chart: sliceChart(m.chart, bars[0], bars[1]) });
+    }
+  });
+  return { ok: true, how: 'movements cut at double bar lines that end a system', numbers: out };
+}
+
+/** One number's line in the chunk's report. */
+export interface NumberRow {
+  readonly number: number;
+  readonly bars: number;
+  readonly notes: number;
+  /** What happened to it: written, kept as it was (a typed or open piece), or left out and why. */
+  readonly outcome: string;
+  /** Against the answer key, when the number has one: bars and notes read right. */
+  readonly score?: { readonly bars: number; readonly barsRight: number; readonly notes: number; readonly notesRight: number };
+  /** The game's notation: written back note for note, or what it refuses. */
+  readonly notation: string;
+  readonly warnings: number;
+}
+
+const pct = (a: number, b: number) => (b === 0 ? '-' : `${Math.round((100 * a) / b)}%`);
+
+/** The chunk's report as Markdown: a line per number and the totals against the answer key. */
+export function chunkReport(title: string, how: string, rows: readonly NumberRow[]): string {
+  const keyed = rows.filter((r) => r.score);
+  const sum = (f: (s: NonNullable<NumberRow['score']>) => number) => keyed.reduce((n, r) => n + f(r.score!), 0);
+  const lines = [
+    `## ${title}`,
+    '',
+    `Cut: ${how}.`,
+    '',
+    '| No. | bars | notes | against the key (bars, notes) | notation | reader notes | outcome |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...rows.map((r) => `| ${r.number} | ${r.bars} | ${r.notes} | ${r.score ? `${r.score.barsRight}/${r.score.bars} (${pct(r.score.barsRight, r.score.bars)}), ${pct(r.score.notesRight, r.score.notes)}` : '-'} | ${r.notation} | ${r.warnings} | ${r.outcome} |`),
+    '',
+  ];
+  if (keyed.length > 0) lines.push(`Against the key: ${keyed.length} numbers, bars ${sum((s) => s.barsRight)}/${sum((s) => s.bars)} (${pct(sum((s) => s.barsRight), sum((s) => s.bars))}), notes ${pct(sum((s) => s.notesRight), sum((s) => s.notes))}.`, '');
+  return lines.join('\n');
+}

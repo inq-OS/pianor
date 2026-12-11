@@ -16,6 +16,9 @@ export type OpenLicense = (typeof OPEN_LICENSES)[number];
 /** The level every corpus piece names: the corpus is not in the song list, so the level only has to exist. */
 const CORPUS_LEVEL = 7;
 
+/** The tag of a piece a machine reader read from a print (core_08 rule 22): it may be replaced by a later, better reading. */
+export const MACHINE_TAG = 'machine-read';
+
 /** The name of the kept chart in a corpus piece's folder. */
 export const OPEN_SCORE_FILE = 'score.chart.json';
 
@@ -47,6 +50,11 @@ export interface OpenPick {
   license: OpenLicense;
   /** The collection the file is from, as the source line says it ("the PDMX dataset"). */
   origin: string;
+  /**
+   * Set when the file is what a machine reader made of a print (core_08 rule 22): the reader and the pages it read, so the
+   * source says the piece was read by machine and the piece is tagged `machine-read` instead of `open-file`.
+   */
+  machine?: { reader: string; pages: string };
 }
 
 export type OpenPiece = { ok: true; id: string; chart: string; meta: string; warnings: string[] } | { ok: false; reason: string };
@@ -105,10 +113,12 @@ export function openPiece(pick: OpenPick, read: MusicXmlResult): OpenPiece {
   const pickup = pickupTicks(chart.bars, chart.meterMap) > 0 ? 1 : 0;
   const repeats = repeatsOf(chart, pickup);
   const meta = {
-    id, title, level: CORPUS_LEVEL, status: 'draft', hands, phrases: phrasesOf(chart.bars.length - pickup), styles: [book.style], tags: [pick.book, 'open-file'],
-    source: `${book.work}, No. ${pick.number}; an open score file from ${pick.origin} (${basename(pick.file)}), read by the game's reader and not checked against a print`,
+    id, title, level: CORPUS_LEVEL, status: 'draft', hands, phrases: phrasesOf(chart.bars.length - pickup), styles: [book.style], tags: [pick.book, pick.machine ? MACHINE_TAG : 'open-file'],
+    source: pick.machine
+      ? `${book.work}, No. ${pick.number}; read by machine (${pick.machine.reader}) from ${pick.origin}, ${pick.machine.pages}, and not checked against a print`
+      : `${book.work}, No. ${pick.number}; an open score file from ${pick.origin} (${basename(pick.file)}), read by the game's reader and not checked against a print`,
     license: pick.license,
-    generator: { kind: 'import', params: { book: pick.book, number: pick.number, part: 1, format: 'musicxml', file: basename(pick.file), ...(repeats ? { repeats } : {}) } },
+    generator: { kind: 'import', params: { book: pick.book, number: pick.number, part: 1, format: 'musicxml', file: basename(pick.file), ...(pick.machine ? { reader: pick.machine.reader } : {}), ...(repeats ? { repeats } : {}) } },
   };
   return { ok: true, id, chart: chartText(once), meta: `${JSON.stringify(meta, null, 2)}\n`, warnings: [...read.warnings] };
 }
