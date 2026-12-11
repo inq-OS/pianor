@@ -1,6 +1,6 @@
 /**
  * `npx tsx tools/corpus/book-import-cli.ts --book <book> --pdf <book.pdf> --index <number-index.json> --origin <text>
- *   --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--dry]`
+ *   --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--key content/corpus] [--dry]`
  * (core_08 rule 22): a teaching book read by machine into the corpus, one chunk at a time. `--plan` lists the chunks;
  * `--chunk N` draws that chunk's pages at 300 dots an inch, reads them with Audiveris as one PDF, cuts the movements
  * into the chunk's numbers and writes each as a corpus piece, then writes the chunk's report beside the reading and
@@ -21,7 +21,7 @@ import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkReport, numbersOf, type NumberIndex, type NumberRow, type ReadMovement } from './bookImport.ts';
+import { bookChunks, chunkReport, fateOf, numbersOf, type NumberIndex, type NumberRow, type ReadMovement } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -29,17 +29,21 @@ const { values } = parseArgs({
   options: {
     book: { type: 'string' }, pdf: { type: 'string' }, index: { type: 'string' }, origin: { type: 'string' }, license: { type: 'string' },
     plan: { type: 'boolean' }, chunk: { type: 'string' }, size: { type: 'string' }, 'page-count': { type: 'string' },
-    work: { type: 'string' }, out: { type: 'string' }, dry: { type: 'boolean' },
+    work: { type: 'string' }, out: { type: 'string' }, key: { type: 'string' }, dry: { type: 'boolean' },
   },
 });
-const usage = 'usage: npx tsx tools/corpus/book-import-cli.ts --book <book> --pdf <book.pdf> --index <number-index.json> --origin <text> --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--dry]';
+const usage = 'usage: npx tsx tools/corpus/book-import-cli.ts --book <book> --pdf <book.pdf> --index <number-index.json> --origin <text> --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--key content/corpus] [--dry]';
 if (!values.book || !values.index || (!values.plan && (!values.chunk || !values.pdf || !values.origin || !values.license))) {
   console.error(usage);
   process.exit(2);
 }
 const book = values.book;
 const index = JSON.parse(readFileSync(values.index, 'utf-8')) as NumberIndex;
-const pageCount = Number(values['page-count'] ?? Math.max(...Object.values(index.numbers).map((n) => n.page)));
+const pageCount = Number(values['page-count'] ?? index.pages);
+if (!(pageCount >= 1)) {
+  console.error('the print\'s page count is needed, so the last number is read to its end: give --page-count, or "pages" in the index');
+  process.exit(2);
+}
 const chunks = bookChunks(index, pageCount, Number(values.size ?? 5));
 if (values.plan) {
   chunks.forEach((c, i) => console.log(`chunk ${i + 1}: pages ${c.first}-${c.last}, Nos ${c.numbers.join(', ')}`));
@@ -113,7 +117,10 @@ if (!cut.ok) {
 }
 
 const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
-const inCorpus = new Map(listCorpus(out).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
+// the keys are looked up where the typed and open pieces are, which is the output too unless a grey-area book goes to private/
+const keyDir = values.key ?? join('content', 'corpus');
+const inCorpus = new Map(listCorpus(keyDir).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
+const inOut = new Map(listCorpus(out).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
 const rows: NumberRow[] = [];
 for (const number of cut.numbers) {
   const id = openPieceId(book, number.number);
@@ -135,13 +142,14 @@ for (const number of cut.numbers) {
   mkdirSync(reading, { recursive: true });
   writeFileSync(join(reading, OPEN_SCORE_FILE), piece.chart);
   writeFileSync(join(reading, 'piece.meta.json'), piece.meta);
-  // a number already in the corpus, typed or from an open file, is the key; an earlier machine reading is replaced
-  const had = inCorpus.get(id);
+  // a number already in the corpus, typed or from an open file, is the key and is kept; an earlier machine reading is replaced
+  const had = inCorpus.get(id) ?? inOut.get(id);
   const key = had ? readCorpusPiece(had, levels) : undefined;
-  const machineBefore = key?.meta?.tags.includes(MACHINE_TAG) ?? false;
-  const score = key?.chart && !machineBefore && chart.ok ? scoreReadings(new Map([[id, barsOf(key.chart)]]), [barsOf(chart.chart)])[0] : undefined;
+  const fate = fateOf(had ? { file: had.file, tags: key?.meta?.tags ?? [] } : undefined, MACHINE_TAG);
+  const keyed = fate === 'keep-typed' || fate === 'keep-open';
+  const score = keyed && key?.chart && chart.ok ? scoreReadings(new Map([[id, barsOf(key.chart)]]), [barsOf(chart.chart)])[0] : undefined;
   let outcome: string;
-  if (had && !machineBefore) outcome = `kept (${had.file === 'piece.abc' ? 'typed' : 'open file'})`;
+  if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
   else if (values.dry) outcome = 'not written (--dry)';
   else {
     const folder = join(out, book, id);
@@ -149,7 +157,7 @@ for (const number of cut.numbers) {
     for (const old of readdirSync(folder)) rmSync(join(folder, old));
     writeFileSync(join(folder, OPEN_SCORE_FILE), piece.chart);
     writeFileSync(join(folder, 'piece.meta.json'), piece.meta);
-    outcome = had ? 'written (replaces the earlier reading)' : 'written';
+    outcome = fate === 'replace' ? 'written (replaces the earlier reading)' : 'written';
   }
   rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}) });
 }

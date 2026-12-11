@@ -11,6 +11,8 @@ import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
 
 /** Where each number's heading stands: its page (from 1) and the top of the heading in points from the page's top. */
 export interface NumberIndex {
+  /** The print's page count, so the last number is read to its end. */
+  readonly pages?: number;
   readonly numbers: Readonly<Record<string, { readonly page: number; readonly y: number }>>;
 }
 
@@ -136,4 +138,20 @@ export function chunkReport(title: string, how: string, rows: readonly NumberRow
   ];
   if (keyed.length > 0) lines.push(`Against the key: ${keyed.length} numbers, bars ${sum((s) => s.barsRight)}/${sum((s) => s.bars)} (${pct(sum((s) => s.barsRight), sum((s) => s.bars))}), notes ${pct(sum((s) => s.notesRight), sum((s) => s.notes))}.`, '');
   return lines.join('\n');
+}
+
+/** A piece of the number already in the corpus: the file its notes are in and its tags. */
+export interface Existing {
+  readonly file: 'piece.abc' | 'score.chart.json';
+  readonly tags: readonly string[];
+}
+
+/**
+ * What becomes of a number read by machine: a typed piece or an open file of it is never replaced (it is the answer
+ * key); an earlier machine reading is replaced; a new number is written.
+ */
+export function fateOf(existing: Existing | undefined, machineTag: string): 'keep-typed' | 'keep-open' | 'replace' | 'write' {
+  if (!existing) return 'write';
+  if (existing.file === 'piece.abc') return 'keep-typed';
+  return existing.tags.includes(machineTag) ? 'replace' : 'keep-open';
 }

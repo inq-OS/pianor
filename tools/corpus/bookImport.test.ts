@@ -1,8 +1,8 @@
 // Covers core_08.AC27.
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bookChunks, chunkReport, numbersOf, type NumberIndex, type ReadMovement } from './bookImport';
-import { openPiece } from './openImport';
+import { bookChunks, chunkReport, fateOf, numbersOf, type NumberIndex, type ReadMovement } from './bookImport';
+import { MACHINE_TAG, openPiece } from './openImport';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
 const index: NumberIndex = {
@@ -78,5 +78,12 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     ]);
     expect(report).toContain('| 11 | 16 | 90 | 12/16 (75%), 89% | same | 0 | kept (typed) |');
     expect(report).toContain('Against the key: 1 numbers, bars 12/16 (75%), notes 89%.');
+  });
+
+  it('core_08.AC27 a typed piece or an open file of the number is kept as the key; only an earlier machine reading is replaced', () => {
+    expect(fateOf({ file: 'piece.abc', tags: ['czerny-op599'] }, MACHINE_TAG)).toBe('keep-typed');
+    expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', 'open-file'] }, MACHINE_TAG)).toBe('keep-open');
+    expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', MACHINE_TAG] }, MACHINE_TAG)).toBe('replace');
+    expect(fateOf(undefined, MACHINE_TAG)).toBe('write');
   });
 });
