@@ -1,4 +1,4 @@
-// Covers ft_Y_04.AC9, ft_Y_04.AC10, ft_Y_04.AC11, ft_Y_04.AC31.
+// Covers ft_Y_04.AC9, ft_Y_04.AC10, ft_Y_04.AC11, ft_Y_04.AC31, ft_Y_04.AC32.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
 import { compilePiece } from '../piece/compile';
@@ -166,32 +166,29 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(chartToAbc(long)).toMatchObject({ ok: false, reason: 'bar 1 is longer than a 4/4 bar' });
   });
 
-  it('ft_Y_04.AC10 lists every place by bar and beat: a sixteenth triplet, a thirty-second, a double dot, two voices, a bar line crossed', () => {
+  it('ft_Y_04.AC10 lists every place by bar and beat: a quintuplet, a sixty-fourth, two voices, a bar line crossed', () => {
     const notes = (...ns: [number, number, number][]) => ns.map(([tick, dur, midi]) => ({ ...base.notes[0]!, tick, dur, midi, spelling: { step: 'C' as const, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) }));
     const chart: Chart = {
       ...base,
       range: { low: 36, high: 96 },
-      notes: notes([0, 80, 60], [80, 80, 60], [160, 80, 60], [480, 60, 60], [540, 420, 60], [960, 480, 60], [960, 240, 72], [1440, 960, 60], [2400, 960, 72], [3360, 480, 60]),
+      notes: notes([0, 96, 60], [96, 384, 60], [480, 30, 60], [540, 420, 60], [960, 480, 60], [960, 240, 72], [1440, 960, 60], [2400, 960, 72], [3360, 480, 60]),
     };
     const r = chartToAbc(chart);
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.reason).toBe('7 places the game cannot write yet');
+    expect(r.reason).toBe('5 places the game cannot write yet');
     expect(r.problems.map((p) => [p.bar, p.beat, p.hand, p.what])).toEqual([
-      [1, 1, 'RH', 'a triplet or another tuplet'],
-      [1, 1.167, 'RH', 'a triplet or another tuplet'],
-      [1, 1.333, 'RH', 'a triplet or another tuplet'],
-      [1, 2, 'RH', 'a note shorter than a sixteenth (a thirty-second)'],
-      [1, 2.125, 'RH', 'a double-dotted note'],
+      [1, 1, 'RH', 'a tuplet other than a sixteenth, eighth or quarter triplet'],
+      [1, 1.2, 'RH', 'a tuplet other than a sixteenth, eighth or quarter triplet'],
+      [1, 2, 'RH', 'a note shorter than a thirty-second'],
       [1, 3, 'RH', 'notes of one voice that start together end apart (give the score a second voice there)'],
       [1, 4, 'RH', 'a note across a bar line'],
     ]);
-    const overlap = chartToAbc({ ...base, notes: notes([0, 960, 60], [480, 480, 64], [1920, 1920, 60]) });
-    expect(overlap).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'a note of one voice starts while the one before still sounds (give the score a second voice there)' }] });
-    const offGrid = chartToAbc({ ...base, bars: [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 3840 }], notes: notes([60, 240, 60], [1920, 1920, 60]) });
-    expect(offGrid).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1.125, what: 'a note off the sixteenth grid (after a triplet)' }] });
-    const dotted16 = chartToAbc({ ...base, notes: notes([0, 180, 60], [1920, 1920, 60]) });
-    expect(dotted16).toMatchObject({ ok: false, problems: [{ what: 'a dotted sixteenth' }] });
+    const overlap = chartToAbc({ ...base, notes: notes([0, 1440, 60], [480, 960, 64], [960, 480, 67], [1920, 1920, 60]) });
+    const sounds = 'a note of one voice starts while the one before still sounds (give the score a second voice there)';
+    expect(overlap).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: sounds }, { bar: 1, beat: 3, what: sounds }] });
+    const offGrid = chartToAbc({ ...base, bars: [{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 3840 }], notes: notes([30, 240, 60], [1920, 1920, 60]) });
+    expect(offGrid).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1.063, what: 'a note off the thirty-second grid (after a tuplet)' }] });
   });
 
   it('ft_Y_04.AC10 numbers the bars as the score prints them: a pick-up is bar 0', () => {
@@ -316,5 +313,64 @@ describe('what a piano plays where the subset has no sign (ft_Y_04.AC31)', () =>
     const out = write({ ...four, bars, notes });
     expect(out.abc).toContain('C8 | z6 D2 | E6 z2 | F8 |]');
     expect(out.warnings).toEqual(['bar 2 is shorter than the others: it is written as a whole bar with rests in front', 'bar 3 is shorter than the others: it is written as a whole bar with rests after it']);
+  });
+});
+
+describe('voices the score has more of than the game writes (ft_Y_04.AC32)', () => {
+  const base = compile(head() + 'C2 D2 E2 F2 | G8 |]');
+  const steps = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' } as const;
+  const v = (voice: number, tick: number, dur: number, midi: number, tieNext?: true) => ({
+    ...base.notes[0]!,
+    voice,
+    tick,
+    dur,
+    midi,
+    spelling: { step: steps[(midi % 12) as keyof typeof steps], alter: 0, octave: Math.floor(midi / 12) - 1 },
+    bar: Math.floor(tick / 1920),
+    ...(tieNext ? { tieNext } : {}),
+  });
+  const played = (c: Chart) => c.notes.map((n) => [n.tick, n.dur, n.midi, n.tieNext ?? false]).sort((a, b) => Number(a[0]) - Number(b[0]) || Number(a[2]) - Number(b[2]));
+  const packedWarning = 'bar 1, beat 1 (right hand): notes of a third voice, or of one voice ending apart, are written in the other voice (and more such places)';
+
+  it('ft_Y_04.AC32 a third voice that sounds while the upper voice rests is written in the upper voice', () => {
+    const chart = { ...base, notes: [v(1, 0, 960, 79), v(2, 0, 1920, 64), v(3, 960, 960, 72), v(1, 1920, 1920, 79)] };
+    const out = write(chart);
+    expect(out.abc).toContain('g4 c4 & E8 | g8 |]');
+    expect(out.warnings).toContain(packedWarning);
+    expect(played(compile(out.abc))).toEqual(played(chart));
+  });
+
+  it('ft_Y_04.AC32 a chord of one voice whose notes end apart is written in two voices', () => {
+    const chart = { ...base, notes: [v(1, 0, 1920, 60), v(1, 0, 960, 64), v(1, 960, 960, 67), v(1, 1920, 1920, 60)] };
+    const out = write(chart);
+    expect(out.abc).toContain('E4 G4 & C8 | C8 |]');
+    expect(out.warnings).toContain(packedWarning);
+    expect(played(compile(out.abc))).toEqual(played(chart));
+  });
+
+  it('ft_Y_04.AC32 a tie the score draws from one voice into the other stays one held key, in the voice it starts in', () => {
+    const chart = { ...base, notes: [v(1, 0, 960, 72), v(1, 960, 960, 74), v(2, 0, 1920, 60, true), v(1, 1920, 1920, 60)] };
+    const out = write(chart);
+    expect(out.abc).toContain('c4 d4 & C8- | z8 & C8 |]');
+    expect(out.warnings).toContain('bar 2, beat 1 (right hand): a note a tie from the other voice ends on is written in the voice the tie starts in (and more such places)');
+    expect(played(compile(out.abc))).toEqual(played(chart));
+  });
+
+  it('ft_Y_04.AC32 a tie from a bar of chords into the lower voice of the next bar is written in two voices', () => {
+    const chart = { ...base, notes: [v(1, 1440, 480, 60, true), v(1, 1440, 480, 67, true), v(2, 1920, 960, 60), v(1, 1920, 480, 67), v(1, 2400, 480, 69), v(1, 2880, 960, 71)] };
+    const out = write(chart);
+    expect(played(compile(out.abc))).toEqual(played(chart));
+  });
+
+  it('ft_Y_04.AC32 three voices sounding at once are still refused', () => {
+    const r = chartToAbc({ ...base, notes: [v(1, 0, 1920, 79), v(2, 0, 1440, 67), v(3, 0, 960, 60), v(1, 1920, 1920, 79)] });
+    expect(r.ok).toBe(false);
+  });
+});
+
+describe('the short and double-dotted lengths of full scores (core_09.AC76)', () => {
+  it('core_09.AC76 writes thirty-seconds, a dotted sixteenth, double dots and a sixteenth triplet, and they compile back the same', () => {
+    roundTrip(head() + '(3C/D/E/ F/4G/4A/4B/4 c3/4d/4 e/2 f2 g2 z/ |]');
+    roundTrip(head() + 'C7 D | E7/2 F/4 G7/4 A/4 B2 z/4 |]');
   });
 });

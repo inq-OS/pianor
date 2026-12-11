@@ -5,7 +5,7 @@ import type { SourceLocation } from './compile.ts';
 import type { Diagnostic } from './diagnostics.ts';
 import { costlyFingers, searchedFingerAt } from '../fingering/chart.ts';
 
-const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'] as const;
+const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond'] as const;
 /** The licences a committed piece may have (anything else is a warning a person reviews). */
 export const KNOWN_LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-3.0', 'CC-BY-SA-4.0', 'CC-BY-SA-3.0', 'public-domain'];
 const MAX_REPORTS_PER_RULE = 8;
@@ -128,7 +128,7 @@ function checkKeyAndNotes({ chart, level, playNotes, error }: LintContext): void
     const tuplet = tupletOf(chart, n) !== undefined;
     const value = noteLengthOf(writtenDurOf(chart, n), ALLOWED_LENGTHS);
     if (tuplet && !level.tuplets) error('note-value', `triplets are not allowed at level ${level.level}`, at(e));
-    else if (!value) error('note-value', `a note of ${n.dur} ticks is not a whole, dotted half, half, dotted quarter, quarter, dotted eighth, eighth or sixteenth note (other dotted and shorter notes, and triplet lengths outside a triplet, are not allowed)`, at(e));
+    else if (!value) error('note-value', `a note of ${n.dur} ticks is not a length the staff draws: whole to thirty-second, one dot on a half, quarter, eighth or sixteenth, two on a half, quarter or eighth (triplet lengths outside a triplet are not allowed)`, at(e));
     else if (!level.noteValues.includes(value)) error('note-value', `${value} notes are not allowed at level ${level.level} (allowed: ${level.noteValues.join(', ')})`, at(e));
     const inKey = keyAlters(keyAt(chart.keyMap, n.tick).fifths)[n.spelling.step];
     if (n.spelling.alter !== inKey && !level.accidentals) error('accidental', `${name(n)} needs an accidental, which level ${level.level} does not use`, at(e));

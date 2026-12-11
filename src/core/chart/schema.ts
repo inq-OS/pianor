@@ -294,7 +294,7 @@ export const pieceMetaSchema = z.object({
 });
 export type PieceMeta = z.infer<typeof pieceMetaSchema>;
 
-const noteValueSchema = z.enum(['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth']);
+const noteValueSchema = z.enum(['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond']);
 
 /** One row of `content/curriculum/levels.json`. The piece linter applies it. */
 export const levelSchema = z.object({

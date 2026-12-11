@@ -1,0 +1,66 @@
+{
+  "id": "burgmuller-op100-16",
+  "title": "Burgmüller, Op. 100 No. 16",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-18",
+      "bars": [
+        17,
+        18
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "burgmuller-op100",
+    "open-file"
+  ],
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 16; an open score file from the Mutopia Project (piece 228, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-16.xml), read by the game's reader and not checked against a print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "burgmuller-op100",
+      "number": 16,
+      "part": 1,
+      "format": "musicxml",
+      "file": "burgmuller-op100-16.xml"
+    }
+  }
+}

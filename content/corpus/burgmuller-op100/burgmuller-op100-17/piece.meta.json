@@ -1,0 +1,94 @@
+{
+  "id": "burgmuller-op100-17",
+  "title": "Burgmüller, Op. 100 No. 17",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-35",
+      "bars": [
+        33,
+        35
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "burgmuller-op100",
+    "open-file"
+  ],
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 17; an open score file from the Mutopia Project (piece 229, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-17.xml), read by the game's reader and not checked against a print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "burgmuller-op100",
+      "number": 17,
+      "part": 1,
+      "format": "musicxml",
+      "file": "burgmuller-op100-17.xml"
+    }
+  }
+}

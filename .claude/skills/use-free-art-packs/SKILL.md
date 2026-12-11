@@ -7,9 +7,11 @@ description: Use before drawing any icon, sprite, panel, frame, tile, effect or 
 
 Rule: [d084](../../../docs/decisions/art.md#d084). Standard shapes (arrows, check, cross, lock, gear, key, cursor, frames, sparks, tiles) come from a free pack; draw your own only when nothing fits or the thing is the game's identity (Kiur, the characters, the staff).
 
+**Which layer (d338)?** Packs are for the adventure layer only: speech, story symbols, backpack items, coins, the adventure's bubbles. An icon on an application screen (practice, trainers, piece maker, settings, admin, teacher) is a flat sharp shape in `src/game/ui/sharp/`, drawn in its pixel icon's box, never a pack. Unsure which layer: ask, and leave it as it is.
+
 ## 1. Will it fit?
 
-The art canvas is 640 x 360 fine pixels (d110); layouts, the font and most sprites count in cells of 2 x 2 fine pixels (320 x 180 cells). A background that needs depth and light (a room, a map, a scene) is not made from packs: it is painted by code (`docs/art-direction.md`, d111). A pack fits only if it is **real pixel art (hard edges, no soft alpha) at roughly our size, 5 to 32 px**. Our button icons are 10 to 17 px, Kiur 24 x 29, tiles 16 px, battle monsters up to 64 x 48.
+The art canvas is 640 x 360 fine pixels (d110); layouts, the font and most sprites count in cells of 2 x 2 fine pixels (320 x 180 cells). A background that needs depth and light (a room, a map, a scene) is not made from packs: it is painted by code (`docs/art-direction.md`, d111). A pack fits only if it is **real pixel art (hard edges, no soft alpha) at roughly our size, 5 to 32 px**. Our button icons are 10 to 17 px, Kiur 24 x 29, tiles 16 px, characters up to 64 x 48.
 
 **Vector or soft packs are shape reference only**, never imported: Kenney `game-icons`, `ranks-pack`, `foliage-sprites`, `particle-pack`, `board-game-icons`, `smoke-particles`. Shrunk to 12 px they turn to mush.
 

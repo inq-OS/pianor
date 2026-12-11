@@ -222,3 +222,11 @@ Check: `src/core/judge/humanPlay.test.ts` "ft_0_08.AC5 every piece compiles"
 When a task, slice or set of work units is done, the report to the maintainer gives: roughly how far the feature is (a rough percent or "8 of about 12 work units"), what is done now, what comes next, and the big chunks still left. It never lists the whole roadmap, and it never reads as if a feature is finished when work remains. The numbers may be rough.
 
 Check: untestable: a rule for how reports are written
+
+## d363
+
+**An agent that leans on a skill for its work proposes the skill's improvements through the coordinator.** Features: none.
+
+Where a skill in `.claude/skills/` was wrong, missing a step, or cost needless work in a job that used it heavily, the thread or agent ends that job with a short proposed change (the skill, what failed, the new wording) sent to the coordinator, which gathers the proposals into one skill pull request. An agent does not edit a skill it was only using.
+
+Check: untestable: a rule of the work
