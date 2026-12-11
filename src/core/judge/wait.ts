@@ -28,6 +28,37 @@ export const DEFAULT_TOGETHER_WINDOW_MS = 300;
  * came in. AX-3 provisional: TODO(R2) in ft_0_08.
  */
 export const DOUBLE_PRESS_MS = 80;
+/** A key sent twice comes back this soon or sooner (a contact's bounce): never a note, however fast the music repeats it. */
+export const BOUNCE_MS = 25;
+/** A repeat of a key the music writes again sooner than `DOUBLE_PRESS_MS` allows counts once it comes this share of the written gap after the last press. */
+export const REPEAT_SHARE = 0.4;
+
+/**
+ * How soon a press of a key after its last press is the same press sent twice: `DOUBLE_PRESS_MS`, or less when the note the
+ * step awaits on this key follows its last written note on the key sooner (`gapMs`: a fast repeated note, written as close
+ * as 70 ms in repeated-note studies, found by the human players over the corpus): `REPEAT_SHARE` of that gap, never below
+ * `BOUNCE_MS`. AX-3 provisional: TODO(R2) in ft_0_08, with the EZ-220's measured bounce.
+ */
+export function doublePressMs(gapMs: number | null): number {
+  return gapMs === null ? DOUBLE_PRESS_MS : Math.max(BOUNCE_MS, Math.min(DOUBLE_PRESS_MS, gapMs * REPEAT_SHARE));
+}
+
+/**
+ * Per chart note, the written ticks from the last note pressed on its key to it, or null for the first on its key: what a
+ * fast repeated note's key sent twice is told from (`doublePressMs`).
+ */
+export function repeatGapTicks(chart: Chart, steps: readonly { tick: number; noteIndices: readonly number[] }[]): (number | null)[] {
+  const gaps: (number | null)[] = chart.notes.map(() => null);
+  const last = new Map<number, number>();
+  for (const step of steps) {
+    for (const i of step.noteIndices) {
+      const before = last.get(chart.notes[i]!.midi);
+      if (before !== undefined && step.tick > before) gaps[i] = step.tick - before;
+    }
+    for (const i of step.noteIndices) last.set(chart.notes[i]!.midi, step.tick);
+  }
+  return gaps;
+}
 
 /**
  * The keys of an ornament sign stay open after its note, so a sign played as written (main, neighbour, main) is never wrong
@@ -58,6 +89,8 @@ export class WaitMode implements PlayMode {
   private readonly graces: ReadonlySet<number>[];
   /** Per step, the pitches its ornament signs use (d306). */
   private readonly ornaments: ReadonlySet<number>[];
+  /** Per chart note, the written ticks from the last note on its key (`repeatGapTicks`). */
+  private readonly repeatGaps: (number | null)[];
   private readonly tracker: ResultTracker;
   private readonly progress: NoteProgress[];
   /** Per chart note: right only after a wrong key in its step. */
@@ -88,6 +121,7 @@ export class WaitMode implements PlayMode {
     this.steps = buildSteps(chart);
     this.graces = stepGraces(chart, this.steps);
     this.ornaments = stepOrnaments(chart, this.steps);
+    this.repeatGaps = repeatGapTicks(chart, this.steps);
     this.tracker = new ResultTracker(chart, this.steps);
     this.progress = chart.notes.map(() => 'pending');
     this.retried = chart.notes.map(() => false);
@@ -110,8 +144,21 @@ export class WaitMode implements PlayMode {
     // the same key again within a moment is one press sent twice: never a second note, never a wrong one
     const before = this.lastOn.get(event.midi);
     this.lastOn.set(event.midi, event.timeMs);
-    if (before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS && !EXACT_SOURCES.has(event.source)) return [];
+    if (before !== undefined && event.timeMs - before < doublePressMs(this.repeatGapMs(event.midi)) && !EXACT_SOURCES.has(event.source)) return [];
     return this.press(event);
+  }
+
+  /** The written gap (ms) to the note the open step awaits on `midi` from the last note on that key, or null. */
+  private repeatGapMs(midi: number): number | null {
+    // the open step's note on the key, or the next step's when the open step has it pressed already (a repeat played
+    // before the other hand's key of the open step, kept for the next step)
+    const open = this.steps[this.stepIndex];
+    const onKey = (s: typeof open, skipPressed: boolean) => s?.noteIndices.find((i) => !(skipPressed && this.pressed.has(i)) && this.chart.notes[i]!.midi === midi);
+    const here = onKey(open, true);
+    const step = here === undefined ? this.steps[this.stepIndex + 1] : open;
+    const note = here ?? onKey(step, false);
+    const gap = note === undefined ? null : this.repeatGaps[note]!;
+    return gap === null ? null : tickToMs(this.chart.tempoMap, step!.tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, step!.tick - gap, this.chart.ppq);
   }
 
   /** A press that is a note: right, wrong, or nothing (a repeat, a grace, an ornament). */
@@ -129,7 +176,7 @@ export class WaitMode implements PlayMode {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
         const next = this.steps[this.stepIndex + 1];
         const firstAt = this.pressedAt.get(event.midi);
-        if (next && firstAt !== undefined && event.timeMs - firstAt >= DOUBLE_PRESS_MS && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
+        if (next && firstAt !== undefined && event.timeMs - firstAt >= doublePressMs(this.repeatGapMs(event.midi)) && next.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
           this.carried = event;
         }
         return [];

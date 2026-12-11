@@ -18,6 +18,7 @@ import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { playedCharts } from '../../src/core/autoplay/views';
 import { timingTruthRun } from '../../src/core/autoplay/timingTruth';
+import { humanRuns } from '../../src/core/autoplay/human';
 import { readCheckInputs } from './autoplayInputs';
 
 const args = process.argv.slice(2);
@@ -50,6 +51,8 @@ if (check) {
   const report = sweep(charts, { runs, seed, order: false });
   report.findings.unshift(...views.flatMap((v) => v.refused));
   // timing truth: an exact player at set offsets and holds, the Tempo judge's verdicts held against what was played
+  // the likely ways a person plays right (d349), over the whole piece and each hand alone
+  report.findings.push(...views.flatMap((v) => v.charts.filter((c) => !c.id.includes(' learn ')).flatMap((c) => humanRuns(c.id, c.chart))));
   const truth = inputs.pieces.map((p) => timingTruthRun(p.id, p.chart));
   report.findings.push(...truth.flatMap((t) => t.findings));
   const checked = truth.reduce((n, t) => n + t.checked, 0);
@@ -122,7 +125,7 @@ function renderCheck(r: SweepReport, inputs: ReturnType<typeof readCheckInputs>,
     `${inputs.pieces.length} pieces as ${chartCount} charts the game plays (the whole, each hand alone, every learning step), ${r.runs} runs: 5 grades x ${runs} players x 2 modes, seed ${seed}, ${seconds.toFixed(1)} s.`,
     truth,
     '',
-    r.findings.length === 0 ? 'No findings: every chart played to its end in Wait and Tempo mode, no stray key, the clean grade played every step right, and the Tempo judge judged every exact press and hold as played.' : `## ${r.findings.length} findings`,
+    r.findings.length === 0 ? 'No findings: every chart played to its end in Wait and Tempo mode, no stray key, the clean grade played every step right, every likely way of playing right was judged right, and the Tempo judge judged every exact press and hold as played.' : `## ${r.findings.length} findings`,
     '',
     ...r.findings.slice(0, 300).map((f) => `- ${f.kind} in ${f.piece} (${f.mode})${f.bar === null ? '' : `, bar ${f.bar}, step ${f.step}`}, grades ${f.grades.join(' ')}: ${f.detail}`),
     '',

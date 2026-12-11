@@ -4,7 +4,7 @@ import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
-import { DEFAULT_TOGETHER_WINDOW_MS, DOUBLE_PRESS_MS, openOrnament } from './wait';
+import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, openOrnament, repeatGapTicks } from './wait';
 import {
   EXACT_SOURCES, JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
   type PlayMode, type PlayState,
@@ -127,6 +127,8 @@ export class TempoMode implements PlayMode {
   private lastJudged: NoteJudged | null = null;
   /** The keys of the last ornament sign played, open until a right key outside them (`openOrnament`). */
   private ornamentOpen: ReadonlySet<number> = new Set();
+  /** Per chart note, the written ticks from the last note on its key (`repeatGapTicks`). */
+  private readonly repeatGaps: (number | null)[];
   /** When each key was last pressed, for a key sent twice (`DOUBLE_PRESS_MS`). */
   private readonly lastOn = new Map<number, number>();
 
@@ -134,6 +136,7 @@ export class TempoMode implements PlayMode {
     this.steps = buildSteps(chart);
     this.graces = stepGraces(chart, this.steps);
     this.ornaments = stepOrnaments(chart, this.steps);
+    this.repeatGaps = repeatGapTicks(chart, this.steps);
     this.gradeHold = options.gradeHold !== false;
     this.holdRules = options.hold ?? DEFAULT_HOLD_RULES;
     this.tracker = new ResultTracker(chart, this.steps, true, this.gradeHold);
@@ -382,11 +385,25 @@ export class TempoMode implements PlayMode {
     return events;
   }
 
+  /** The gap (ms on the clock) to the note the open step awaits on `midi` from the last note on that key, or null (`doublePressMs`). */
+  private repeatGapMs(midi: number): number | null {
+    // the open step's note on the key, or the next step's when the open step has it pressed already (a repeat played
+    // before the other hand's key of the open step, kept for the next step)
+    const open = this.steps[this.stepIndex];
+    const onKey = (s: typeof open, skipPressed: boolean) => s?.noteIndices.find((i) => !(skipPressed && this.pressed.has(i)) && this.chart.notes[i]!.midi === midi);
+    const here = onKey(open, true);
+    const step = here === undefined ? this.steps[this.stepIndex + 1] : open;
+    const note = here ?? onKey(step, false);
+    const gap = note === undefined ? null : this.repeatGaps[note]!;
+    if (gap === null || !this.transport.started) return null;
+    return this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(step!.tick - gap)!;
+  }
+
   /** The same key again within a moment is one press sent twice, as in Wait mode (ft_0_08). */
   private sentTwice(event: NoteEvent): boolean {
     const before = this.lastOn.get(event.midi);
     this.lastOn.set(event.midi, event.timeMs);
-    return before !== undefined && event.timeMs - before < DOUBLE_PRESS_MS && event.source !== START_REPLAY && !EXACT_SOURCES.has(event.source);
+    return before !== undefined && event.timeMs - before < doublePressMs(this.repeatGapMs(event.midi)) && event.source !== START_REPLAY && !EXACT_SOURCES.has(event.source);
   }
 
   /**
