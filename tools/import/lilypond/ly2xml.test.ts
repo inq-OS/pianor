@@ -47,6 +47,15 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note[ >]/g)).toHaveLength(15);
   });
 
+  it('song words in lyric mode, after \\addlyrics or a named voice (\\lyricsto), are left out too', () => {
+    for (const words of ['\\addlyrics \\lyricmode { Good King Wen -- ces -- las }', '\\new Lyrics \\lyricsto "v" \\lyricmode { a b c d e }', '\\new Lyrics \\lyricsto v { a b c d e }']) {
+      const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+      writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace('\\new Staff { \\Global \\MD }', `\\new Staff { \\Global \\MD } ${words}`));
+      execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+      expect(readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note[ >]/g)).toHaveLength(15);
+    }
+  });
+
   it('a text mark kept in a name (grc = ^\\markup {...}) is read as a mark after a note', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     const ly = SYNTHETIC.replace('Global =', 'grc = ^\\markup { \\finger "1" }\nGlobal =').replace('c4 d e f', 'c4\\grc d e f');

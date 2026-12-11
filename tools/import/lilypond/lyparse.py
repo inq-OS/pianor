@@ -527,6 +527,7 @@ class Parser:
         if c in ('addlyrics', 'lyricmode', 'lyrics', 'lyricsto'):
             # song words: no notes; \lyricsto names the voice it follows ("melody" or melody)
             if c == 'lyricsto' and (s.at('STR') or s.at('WORD')): s.next()
+            if c != 'lyricmode' and s.at('CMD', 'lyricmode'): s.next()
             if s.at('P', '{'): s.skip_block()
             elif s.at('CMD'): s.next()
             return N('noop')
