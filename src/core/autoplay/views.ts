@@ -12,7 +12,7 @@ import type { SweepFinding } from './sweep';
  * plays it, each hand alone as one-hand practice plays it (`oneHand`), and every step of learning it bar by bar in every
  * hands mode (`learnPlan`, the chart `LearnSession` plays: `handChart` of `sliceChart`), each answer the exchange asks of it
  * (`turnCharts` of every sure pair, with both hands and with each hand alone, as a piece last learned with one hand is
- * answered, where that hand has something to play), and every phrase the student plays in its tug (`tugPhrases`, both passes, the whole piece), each once. A piece
+ * answered, where that hand has something to play), and every phrase the student plays in its tug (`tugPhrases`, both passes, levels 1 and 2), each once. A piece
  * that imports and draws but cannot be played through shows in one of them. A step the slicer refuses is a finding of its own.
  */
 export function playedCharts(id: string, chart: Chart): { charts: { id: string; chart: Chart }[]; refused: SweepFinding[] } {
@@ -51,7 +51,8 @@ export function playedCharts(id: string, chart: Chart): { charts: { id: string; 
   const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq) > 0;
   const full = chart.bars.length - (pickup ? 1 : 0);
   if (full >= 1) {
-    for (const phrase of tugPhrases(tugPart(full, 2), pickup, DEFAULT_TUG_RULES.phraseBars)) {
+    // level 1 plays the first half, so its last phrase can be one bar short of level 2's
+    for (const phrase of [1, 2].flatMap((level) => tugPhrases(tugPart(full, level as 1 | 2), pickup, DEFAULT_TUG_RULES.phraseBars))) {
       const { first, last } = turnChartBars(phrase, pickup);
       add(`${id} tug bars ${first + 1}-${last + 1}`, () => sliceChart(chart, first, last), 'the tug\'s phrase', first + 1);
     }
