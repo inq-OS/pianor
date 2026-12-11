@@ -92,27 +92,42 @@ console.log(`chunk ${n}: ${pagesText}, Nos ${chunk.numbers.join(', ')}`);
 const chunkPdf = join(work, `${book}-chunk-${String(n).padStart(2, '0')}.pdf`);
 writeFileSync(chunkPdf, pagesPdf(pages.length, (i) => decodePngGray(pagePng(pages[i]!))));
 console.log(`drawn: ${chunkPdf}; Audiveris reads it`);
-/** One reading of the chunk by Audiveris, cut into the chunk's numbers, with each movement's reader notes. */
-async function readChunk(dir: string, options: readonly string[]): Promise<{ ok: true; numbers: ReadNumber[]; how: string; movements: ReadMovement[]; notes: string[][] } | { ok: false; reason: string }> {
+type ChunkRead = { ok: true; numbers: ReadNumber[]; how: string; movements: ReadMovement[]; notes: string[][]; borrowed: number[] } | { ok: false; reason: string };
+/**
+ * One reading of the chunk by Audiveris, cut into the chunk's numbers, with each movement's reader notes. A movement
+ * the game's reader refuses is taken from `fallback` (the other reading) when that has as many movements, so one bad
+ * movement does not cost the whole chunk its reading; `borrowed` lists them.
+ */
+async function readChunk(dir: string, options: readonly string[], fallback?: ChunkRead): Promise<ChunkRead> {
   const run = await readBook(chunkPdf, [], join(work, dir), () => process.stdout.write('.'), options).done;
   process.stdout.write('\n');
   if (!run.ok) return { ok: false, reason: `not read: ${run.reason}` };
   const movements: ReadMovement[] = [];
   const notes: string[][] = [];
-  for (const file of run.scores) {
+  const borrowed: number[] = [];
+  for (const [i, file] of run.scores.entries()) {
     const read = readMusicXmlFile(file);
-    if (!read.ok) return { ok: false, reason: `${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again` };
-    movements.push({ chart: read.chart, marks: read.marks });
-    notes.push(read.warnings);
+    if (read.ok) {
+      movements.push({ chart: read.chart, marks: read.marks });
+      notes.push(read.warnings);
+      continue;
+    }
+    if (fallback?.ok && fallback.movements.length === run.scores.length) {
+      movements.push(fallback.movements[i]!);
+      notes.push([...fallback.notes[i]!, `this movement from the other reading: ${read.reason}`]);
+      borrowed.push(i);
+      continue;
+    }
+    return { ok: false, reason: `${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again` };
   }
   const cut = numbersOf(movements, chunk!.numbers);
-  return cut.ok ? { ...cut, movements, notes } : cut;
+  return cut.ok ? { ...cut, movements, notes, borrowed } : cut;
 }
 
 // read twice: with triplets read throughout a run marked only in its first bar, and plain; each number keeps the reading
 // whose bars fit their meter better (`pickReading`), the triplet one when equal; --plain-tuplets reads plain only
-const tuplets = values['plain-tuplets'] ? undefined : await readChunk('audiveris', IMPLICIT_TUPLETS);
 const plain = await readChunk('audiveris-plain', []);
+const tuplets = values['plain-tuplets'] ? undefined : await readChunk('audiveris', IMPLICIT_TUPLETS, plain);
 const first = tuplets?.ok ? tuplets : plain;
 if (!first.ok) {
   const report = `## Chunk ${n}: ${pagesText}\n\nNot read: ${first.reason}.\n`;
@@ -124,7 +139,7 @@ const plainNumbers = plain.ok && plain !== first ? new Map(plain.numbers.map((r)
 const chosen = first.numbers.map((r) => {
   const pick = first === plain ? { reading: r, plain: true } : pickReading(r, plainNumbers.get(r.number));
   const from = pick.plain ? (plain.ok ? plain : first) : first;
-  return { number: pick.reading, plain: pick.plain && first !== plain, movements: from.movements, notes: from.notes };
+  return { number: pick.reading, plain: (pick.plain && first !== plain) || (first.ok && first.borrowed.includes(r.movement)), movements: from.movements, notes: from.notes, disagree: pick.disagree };
 });
 const cut = { how: `${first.how}${first === plain ? '; read plain' : `; triplets read throughout, plain kept for Nos ${chosen.filter((c) => c.plain).map((c) => c.number.number).join(', ') || 'none'}`}` };
 
@@ -134,7 +149,7 @@ const keyDir = values.key ?? join('content', 'corpus');
 const inCorpus = new Map(listCorpus(keyDir).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
 const inOut = new Map(listCorpus(out).filter((p) => p.book === book).map((p) => [p.folder, p] as const));
 const rows: NumberRow[] = [];
-for (const { number, movements, notes: readerNotes } of chosen) {
+for (const { number, movements, notes: readerNotes, disagree } of chosen) {
   const id = openPieceId(book, number.number);
   const piece = openPiece(
     { book, number: number.number, file: chunkPdf, license, origin: values.origin!, machine: { reader: 'Audiveris', pages: pagesText } },
@@ -162,7 +177,7 @@ for (const { number, movements, notes: readerNotes } of chosen) {
   const keyBars = keyed && key?.chart && chart.ok ? barsOf(key.chart) : undefined;
   const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart)])[0] : undefined;
   const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart)) : undefined;
-  const held = chart.ok ? heldFor(chart.chart, notation) : `notation ${notation}`;
+  const held = disagree ?? (chart.ok ? heldFor(chart.chart, notation) : `notation ${notation}`);
   let outcome: string;
   if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
   else if (held) {

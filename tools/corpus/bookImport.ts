@@ -192,11 +192,15 @@ export function overlongBars(chart: Chart): number {
 /**
  * Of two readings of one number, the one with triplets read throughout (`withTuplets`) is kept unless it has more bars
  * longer than their meter than the plain one: Audiveris's implicit triplets mend a run marked only in its first bar
- * (Czerny Op. 599 No. 31) but now and then make a plain run in 6/8 a triplet (No. 23).
+ * (Czerny Op. 599 No. 31) but now and then make a plain run in 6/8 a triplet (No. 23). Readings with different bar
+ * counts are named in `disagree`, and the number is held back.
  */
-export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefined): { reading: ReadNumber; plain: boolean } {
-  if (plain && overlongBars(withTuplets.chart) > overlongBars(plain.chart)) return { reading: plain, plain: true };
-  return { reading: withTuplets, plain: false };
+export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefined): { reading: ReadNumber; plain: boolean; disagree?: string } {
+  // the two readings disagree on how many bars the number has: one lost or made a bar (Audiveris's plain reading of
+  // No. 62 drops a measure), and which is right cannot be told without the print, so the number is held
+  const counts = plain && plain.chart.bars.length !== withTuplets.chart.bars.length ? { disagree: `the two readings have ${withTuplets.chart.bars.length} and ${plain.chart.bars.length} bars` } : {};
+  if (plain && overlongBars(withTuplets.chart) > overlongBars(plain.chart)) return { reading: plain, plain: true, ...counts };
+  return { reading: withTuplets, plain: false, ...counts };
 }
 
 /**
