@@ -9,10 +9,10 @@
 // simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
 // chord, scales and chords, and ear trainers on every step instead.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { mergeSweeps, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
 import { parseLadder } from '../../src/core/concepts';
@@ -32,6 +32,10 @@ const runs = Number(arg('runs', '10'));
 const seed = Number(arg('seed', '1'));
 const dir = arg('pieces', 'content/pieces');
 
+/** How many findings a worker cuts down to a repro: the first few say enough, and each costs a few checks of its own. */
+const REPROS = 5;
+const REPRO_DIR = join('test-logs', 'autoplay-repro');
+
 const check = args.includes('--check');
 const pieces = check ? [] : readdirSync(dir).flatMap((id) => {
   const abc = join(dir, id, 'piece.abc');
@@ -48,6 +52,8 @@ if (check) {
   const named = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
   // --changed: only the pieces the branch touches against origin/main, committed or not (part of npm run check)
   const paths = args.includes('--changed') ? changedPieces() : named;
+  // a worker gets the paths themselves, so every worker shares the same list
+  const forWorkers = [...args.filter((a) => a !== '--changed' && !named.includes(a)), ...(paths.length > 0 ? paths : [dir])];
   const shard = args.includes('--shard') ? arg('shard', '0/1').split('/').map(Number) : null;
   if (args.includes('--changed') && paths.length === 0) {
     process.stdout.write('Auto-player check: no piece changed.\n');
@@ -57,14 +63,22 @@ if (check) {
   } else {
     const started = Date.now();
     const jobs = Math.max(1, Number(arg('jobs', String(availableParallelism()))));
-    const shares = jobs === 1 ? [checkShare(paths.length > 0 ? paths : [dir], { index: 0, count: 1 })] : await Promise.all(Array.from({ length: jobs }, (_, index) => worker(index, jobs)));
+    const shares = jobs === 1 ? [checkShare(paths.length > 0 ? paths : [dir], { index: 0, count: 1 })] : await Promise.all(Array.from({ length: jobs }, (_, index) => worker(index, jobs, forWorkers)));
     const report = mergeSweeps(shares.map((s) => s.report));
     report.findings.unshift(...shares.flatMap((s) => s.refusedViews));
     const inputs = { pieces: shares.flatMap((s) => s.pieces), refused: shares.flatMap((s) => s.refused) };
     const checked = shares.reduce((n, s) => n + s.checked, 0);
     const looked = shares.reduce((n, s) => n + s.looked, 0);
     const charts = shares.reduce((n, s) => n + s.charts, 0);
+    const repros = shares.flatMap((s) => s.repros);
+    // the last run's repros go, so none is mistaken for this run's
+    rmSync(REPRO_DIR, { recursive: true, force: true });
+    if (repros.length > 0) {
+      mkdirSync(REPRO_DIR, { recursive: true });
+      repros.forEach((r, i) => writeFileSync(join(REPRO_DIR, `repro-${i + 1}.test.ts`), r.test));
+    }
     process.stdout.write(renderCheck(report, inputs, charts, jobs, (Date.now() - started) / 1000, `Timing truth held ${checked} of ${looked} exact presses against the Tempo judge's verdicts (the rest: a grace or ornament near, a shared key, a window's edge).`));
+    if (repros.length > 0) process.stdout.write(['', `## ${repros.length} smallest repros, each a ready unit test (copy one into src/core/autoplay/ and fix until it passes)`, '', ...repros.map((r, i) => `- ${join(REPRO_DIR, `repro-${i + 1}.test.ts`)}: ${r.about}, ${r.bars ? `bars ${r.bars[0]}-${r.bars[1]}` : 'the whole chart'}`), ''].join('\n'));
     process.exitCode = report.findings.length > 0 ? 1 : 0;
   }
 } else if (args.includes('--trainers')) {
@@ -128,7 +142,12 @@ function render(r: SweepReport, pieceCount: number, seconds: number): string {
 
 function changedPieces(): string[] {
   const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf-8' }).split('\n').filter(Boolean);
-  const base = git('merge-base', 'origin/main', 'HEAD')[0]!;
+  let base: string;
+  try {
+    base = git('merge-base', 'origin/main', 'HEAD')[0]!;
+  } catch (error) {
+    throw new Error('--changed compares with origin/main: run git fetch origin main first', { cause: error });
+  }
   return pieceFoldersOf([...git('diff', '--name-only', base), ...git('ls-files', '--others', '--exclude-standard', 'content')]).filter((f) => existsSync(f));
 }
 
@@ -144,13 +163,21 @@ function checkShare(paths: readonly string[], shard: Shard): CheckShare {
   const truth = inputs.pieces.map((p) => timingTruthRun(p.id, p.chart));
   report.findings.push(...truth.flatMap((t) => t.findings));
   const checked = truth.reduce((n, t) => n + t.checked, 0);
+  // the first findings cut down to the smallest section that still shows them, each a ready unit test
+  const byId = new Map(charts.map((c) => [c.id, c.chart]));
+  const repros = report.findings.slice(0, REPROS).flatMap((f) => {
+    const chart = byId.get(f.piece);
+    const repro = chart ? smallestRepro(f, chart, { runs, seed }) : null;
+    return repro ? [{ about: `${f.kind} in ${f.piece} (${f.mode})`, bars: repro.bars, test: reproTest(repro) }] : [];
+  });
   return {
-    report, refusedViews: views.flatMap((v) => v.refused), pieces: inputs.pieces.map((p) => ({ id: p.id })), refused: inputs.refused,
+    repros, report, refusedViews: views.flatMap((v) => v.refused), pieces: inputs.pieces.map((p) => ({ id: p.id })), refused: inputs.refused,
     charts: charts.length, checked, looked: checked + truth.reduce((n, t) => n + t.skipped, 0),
   };
 }
 
 interface CheckShare {
+  repros: { about: string; bars: [number, number] | null; test: string }[];
   report: SweepReport;
   refusedViews: SweepFinding[];
   pieces: { id: string }[];
@@ -161,9 +188,9 @@ interface CheckShare {
 }
 
 /** This program again on one share of the pieces, in its own process, so the shares play at once on every core. */
-function worker(index: number, count: number): Promise<CheckShare> {
+function worker(index: number, count: number, forWorkers: readonly string[]): Promise<CheckShare> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args, '--shard', `${index}/${count}`], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...forWorkers, '--shard', `${index}/${count}`], { stdio: ['ignore', 'pipe', 'inherit'] });
     const out: Buffer[] = [];
     child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
     child.on('error', reject);

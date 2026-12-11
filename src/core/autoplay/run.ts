@@ -21,6 +21,8 @@ export interface PieceRun {
    * mode. A press of the step's grace pitch (d121) or of an ornament's (d306) is never wrong, so it is not counted.
    */
   strays: number;
+  /** The step the judge was on at the first stray press, so a finding can name its bar; null with no stray. */
+  strayAt: number | null;
   /** The step a run that never completed ended on: in Wait mode the player had nothing left to press, in Tempo mode the time ran out (`maxMs`); null when it completed. */
   stuckAt: number | null;
 }
@@ -59,6 +61,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let now = 0;
   let planned: number | null = null;
   let strays = 0;
+  let strayAt: number | null = null;
   let stuckAt: number | null = null;
   const down = new Set<number>();
   const msOf = (tick: number) => (tickToMs(chart.tempoMap, tick, chart.ppq) * 100) / (options.tempoPercent ?? 100);
@@ -113,7 +116,10 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     now = Math.max(now, next.atMs);
     events.push(...(mode.advance?.(now) ?? []));
     if (next.kind === 'on') {
-      if (isStray(next.midi)) strays++;
+      if (isStray(next.midi)) {
+        strays++;
+        strayAt ??= mode.getState().stepIndex;
+      }
       if (down.has(next.midi)) {
         // the same key still down from a step before goes up first, and its own planned lift goes too: it would cut this note
         send('off', next.midi, 0);
@@ -133,5 +139,5 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   const heldAtEnd = [...down];
   for (const midi of heldAtEnd) send('off', midi, 0);
   events.push(...(mode.advance?.(now + 60_000) ?? []));
-  return { events, keys, completed: events.some((e) => e.type === 'PieceCompleted'), heldAtEnd, strays, stuckAt };
+  return { events, keys, completed: events.some((e) => e.type === 'PieceCompleted'), heldAtEnd, strays, strayAt, stuckAt };
 }
