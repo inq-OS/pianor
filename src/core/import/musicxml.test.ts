@@ -343,3 +343,40 @@ describe('the score inside a .mxl (ft_Y_04.AC4)', () => {
     expect(mxlRootPath(undefined, ['META-INF/x.xml'])).toBeUndefined();
   });
 });
+
+describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
+  // synthetic, shaped as Audiveris wrote Czerny Op. 599 No. 15: from the second bar each figure of three is plain eighths in
+  // a voice of its own, starting on its beat, so the figures overlap
+  const figure = (voice: number, steps: [string, number][]) =>
+    steps.map(([s, o], i) => n(s, o, 3, `<voice>${voice}</voice><type>eighth</type><staff>1</staff><beam number="1">${i === 0 ? 'begin' : i === 2 ? 'end' : 'continue'}</beam>`)).join('');
+  const ceg: [string, number][] = [['C', 5], ['E', 5], ['G', 5]];
+  const lh = `${n('C', 4, 24, '<voice>5</voice><staff>2</staff>')}`;
+  const spread = (figures: string[], tail = '') =>
+    figures.map((f, k) => (k === 0 ? f : `<backup><duration>${9 + 6 * (k - 1)}</duration></backup><forward><duration>${6 * k}</duration><voice>${k + 1}</voice><staff>1</staff></forward>${f}`)).join('') + tail;
+
+  it('ft_Y_04.AC35 overlapping figures of three plain eighths on the beats are read as triplets in one voice, the bar as long as its meter', () => {
+    const bar = spread([1, 2, 3, 4].map((v) => figure(v, ceg)), `<backup><duration>27</duration></backup>${lh}`);
+    const { chart, warnings } = read(score([`${attrs('<staves>2</staves>', 6)}${bar}`]));
+    expect(chart.bars[0]!.endTick).toBe(1920);
+    const rh = chart.notes.filter((x) => x.spelling.octave === 5).sort((a, b) => a.tick - b.tick);
+    expect(rh.map((x) => [x.tick, x.dur])).toEqual(Array.from({ length: 12 }, (_, i) => [i * 160, 160]));
+    expect(new Set(rh.map((x) => x.voice)).size).toBe(1);
+    expect(warnings.some((w) => w.includes('read as triplets (4)'))).toBe(true);
+  });
+
+  it('ft_Y_04.AC35 a figure ending past the bar is read so too, and a held note after the figures stays as written', () => {
+    // E F G, F E D, then a half note: 5 beats as written
+    const bar = `${figure(1, [['E', 5], ['F', 5], ['G', 5]])}<backup><duration>9</duration></backup><forward><duration>6</duration><voice>2</voice><staff>1</staff></forward>${figure(2, [['F', 5], ['E', 5], ['D', 5]])}<backup><duration>15</duration></backup><forward><duration>12</duration><voice>3</voice><staff>1</staff></forward>${n('C', 5, 12, '<voice>3</voice><type>half</type><staff>1</staff>')}`;
+    const { chart } = read(score([`${attrs('', 6)}${bar}`]));
+    expect(chart.bars[0]!.endTick).toBe(1920);
+    expect(chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 160], [160, 160], [320, 160], [480, 160], [640, 160], [800, 160], [960, 960]]);
+  });
+
+  it('ft_Y_04.AC35 plain eighths that overlap nothing, and triplets written as triplets, stay as written', () => {
+    const plain = read(score([`${attrs('', 2)}${figure(1, ceg).replace(/<duration>3<\/duration>/g, '<duration>1</duration>')}${rest(5)}`]));
+    expect(plain.chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 240], [240, 240], [480, 240]]);
+    expect(plain.warnings.some((w) => w.includes('triplets'))).toBe(false);
+    const marked = `${attrs('', 6)}${ceg.map(([s, o]) => n(s, o, 2, '<voice>1</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><beam number="1">begin</beam>')).join('')}${rest(18)}`;
+    expect(read(score([marked])).chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 160], [160, 160], [320, 160]]);
+  });
+});
