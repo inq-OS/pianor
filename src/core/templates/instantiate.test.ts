@@ -395,4 +395,16 @@ describe('style figures (ft_1_58)', () => {
     for (const made of without) expect(made.derivation.bars.every((b) => b.figures.every((f) => !f.startsWith('sty-')))).toBe(true);
     expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, context).pairs.map((p) => p.abc));
   });
+
+  it('ft_1_58.AC7 the cool style\'s pairs keep their tune within an eleventh, ten letter steps', () => {
+    for (const seed of ['ac7a', 'ac7b', 'ac7c']) {
+      const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 20, intervals: 8 }, count: 10, seed, style: 'cool' }, styled).pairs;
+      expect(pairs.length).toBe(10);
+      for (const made of pairs) {
+        const tune = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track);
+        const steps = tune.map((n) => n.spelling.octave * 7 + 'CDEFGAB'.indexOf(n.spelling.step));
+        expect(Math.max(...steps) - Math.min(...steps), made.abc).toBeLessThanOrEqual(10);
+      }
+    }
+  });
 });
