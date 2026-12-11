@@ -11,9 +11,12 @@ import type { Gray } from './clean.ts';
 /** The dots an inch the pages are drawn at (`PAGE_WIDTH` 2480 on an A4 page). */
 const DPI = 300;
 
-/** A PDF of the pages, one picture each, in order. */
-export function pagesPdf(pages: readonly Gray[]): Uint8Array {
-  if (pages.length === 0) throw new Error('no page to write');
+/**
+ * A PDF of `count` pages, one picture each, in order; `pageAt(i)` gives page i's picture when it is written, so only one
+ * page is held at a time (a book's page is about 9 MB of grey).
+ */
+export function pagesPdf(count: number, pageAt: (i: number) => Gray): Uint8Array {
+  if (count === 0) throw new Error('no page to write');
   const ascii = (text: string) => new TextEncoder().encode(text);
   const parts: Uint8Array[] = [];
   const offsets: number[] = [];
@@ -34,10 +37,13 @@ export function pagesPdf(pages: readonly Gray[]): Uint8Array {
   };
   // objects: 1 catalogue, 2 page tree, then per page: page, picture, drawing
   const pageObject = (i: number) => 3 + i * 3;
-  put(ascii('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  // the second line's bytes above 127 tell a reader the file is binary
+  put(new Uint8Array([...ascii('%PDF-1.4\n%'), 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
   object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  object(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${pageObject(i)} 0 R`).join(' ')}] /Count ${pages.length} >>`);
-  pages.forEach((page, i) => {
+  const indexes = Array.from({ length: count }, (_, i) => i);
+  object(2, `<< /Type /Pages /Kids [${indexes.map((i) => `${pageObject(i)} 0 R`).join(' ')}] /Count ${count} >>`);
+  for (const i of indexes) {
+    const page = pageAt(i);
     const [p, picture, drawing] = [pageObject(i), pageObject(i) + 1, pageObject(i) + 2];
     const w = (page.width * 72) / DPI;
     const h = (page.height * 72) / DPI;
@@ -47,11 +53,11 @@ export function pagesPdf(pages: readonly Gray[]): Uint8Array {
     object(picture, `<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length ${pixels.length} >>`, pixels);
     const draw = ascii(`q ${size.split(' ')[0]} 0 0 ${size.split(' ')[1]} 0 0 cm /P Do Q`);
     object(drawing, `<< /Length ${draw.length} >>`, draw);
-  });
-  const count = pageObject(pages.length);
+  }
+  const objects = pageObject(count);
   const xref = length;
   const rows = ['0000000000 65535 f ', ...offsets.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n `)];
-  put(ascii(`xref\n0 ${count}\n${rows.join('\n')}\ntrailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`));
+  put(ascii(`xref\n0 ${objects}\n${rows.join('\n')}\ntrailer\n<< /Size ${objects} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`));
   const out = new Uint8Array(length);
   let at = 0;
   for (const part of parts) {

@@ -135,12 +135,16 @@ export class BookServer {
     const sorted = [...new Set(pages)].sort((a, b) => a - b);
     // the chosen pages as a PDF of their own, read whole: Audiveris 5.11 keeps only the last movement of a range of
     // sheets (`-sheets`), but every movement of a whole PDF, a piece over a page break as one
-    const pictures = sorted.map((p) => this.io.decode(book.pageFiles.get(p)!));
-    const unreadable = sorted.filter((_, i) => !pictures[i]);
-    if (unreadable.length > 0) return no(`the pictures of pages ${unreadable.join(', ')} cannot be read`);
     const chosen = join(book.dir, 'chosen-pages.pdf');
+    const unreadable: number[] = [];
     try {
-      this.io.writeFile(chosen, pagesPdf(pictures as Gray[]));
+      const pdf = pagesPdf(sorted.length, (i) => {
+        const picture = this.io.decode(book.pageFiles.get(sorted[i]!) ?? '');
+        if (!picture) unreadable.push(sorted[i]!);
+        return picture ?? { width: 1, height: 1, data: new Uint8Array([255]) };
+      });
+      if (unreadable.length > 0) return no(`the pictures of pages ${unreadable.join(', ')} cannot be read`);
+      this.io.writeFile(chosen, pdf);
     } catch (e) {
       return no(`the chosen pages could not be written: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -176,8 +180,8 @@ export class BookServer {
         }
         movements.push({ chart: read.chart, marks: read.marks, warnings: read.warnings });
       }
-      book.layouts = sorted.map((_, i) => {
-        const img = pictures[i];
+      book.layouts = sorted.map((p) => {
+        const img = this.io.decode(book.pageFiles.get(p) ?? '');
         return img ? pageLayout(img) : { width: 1, height: 1, systems: [] };
       });
       const matched = matchBars(movements.map((m) => ({ bars: m.chart.bars.length, marks: m.marks })), book.layouts);

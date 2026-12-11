@@ -69,6 +69,13 @@ describe('the PDF import on the game server (ft_Y_04.AC25)', () => {
     server.page('book-waltz', 1, JPEG);
     server.page('book-waltz', 3, JPEG);
     expect(body(server.read('book-waltz', [1, 2, 3], false)).reason).toMatch(/pages 2 did not arrive/);
+    server.page('book-waltz', 5, JPEG);
+    const unreadable = new BookServer({ ...f.io, decode: (path) => (path.includes('page-5') ? null : BLANK) });
+    unreadable.create('Waltz', PDF);
+    unreadable.page('book-waltz', 1, JPEG);
+    unreadable.page('book-waltz', 5, JPEG);
+    expect(body(unreadable.read('book-waltz', [1, 5], false)).reason).toBe('the pictures of pages 5 cannot be read');
+    expect(f.runs).toEqual([]);
     expect(body(server.read('book-waltz', [3, 1], true)).reason).toMatch(/another sheet/);
     expect(body(server.read('book-waltz', [3, 1], false))).toEqual({ ok: true });
     // the chosen pages as a PDF of their own, read whole (Audiveris keeps only the last movement of a -sheets range)
