@@ -651,7 +651,8 @@ function lateHand(r: ScoreReader, meterAt: (m: number) => Meter): void {
 
 /**
  * The reader laid a bar's other voices of the part out after a queued hand too (ft_Y_04.AC42): those that start from
- * where the hand waited and run past the bar move back with it, when they then fit after what stays.
+ * where the hand waited and run past the bar move back with it, when they then fill the bar exactly after what stays.
+ * Dynamics are by staff: the late staff's moved with the hand, the other staff's stay.
  */
 function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over: number, full: number): void {
   const m = queued.measure;
@@ -666,7 +667,7 @@ function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over
     const moving = items.filter((x) => x.start >= lateStart);
     const staying = items.filter((x) => x.start < lateStart);
     const reach = Math.max(...items.map((x) => x.end));
-    if (moving.length === 0 || reach <= full || reach - over > full || Math.min(...moving.map((x) => x.start)) - over < Math.max(0, ...staying.map((x) => x.end))) continue;
+    if (moving.length === 0 || reach - over !== full || Math.min(...moving.map((x) => x.start)) - over < Math.max(0, ...staying.map((x) => x.end))) continue;
     for (const x of moving) {
       x.start -= over;
       x.end -= over;
