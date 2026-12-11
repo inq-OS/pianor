@@ -1,7 +1,7 @@
 // Covers core_08.AC27.
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bookChunks, chunkReport, fateOf, heldFor, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bookChunks, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
@@ -118,5 +118,12 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(heldFor(fits.chart, 'not parsed')).toBe('notation not parsed');
     expect(heldFor(fits.chart, 'changed: bar 3')).toBeUndefined();
     expect(heldFor(fits.chart, 'same')).toBeUndefined();
+    // a number whose measure numbers skip lost a measure, though its bars fit (Czerny Op. 599 No. 97)
+    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip)');
+    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip)');
+    const number = { number: 97, movement: 0, bars: [4, 9] as const, chart: fits.chart };
+    expect(lostMeasures(number, { numberGaps: [1, 6, 12] })).toBe(1);
+    expect(lostMeasures(number, { numberGaps: [4, 9] })).toBe(2);
+    expect(lostMeasures(number, {})).toBe(0);
   });
 });
