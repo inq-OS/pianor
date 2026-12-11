@@ -940,6 +940,8 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.book.range': '{from} kuni {to}',
   'editor.book.opening': 'Avan PDF-i...',
   'editor.book.cannotOpen': 'Seda faili ei saanud PDF-ina avada.',
+  'editor.book.openingSheet': 'Avan noodilehte...',
+  'editor.book.cannotOpenSheet': 'Noodilehte ei saanud avada: saada see uuesti.',
   'editor.book.pagesHint': 'PDF-is on {pages} {pages|leht|lehte}. Klõpsa lehel, et see välja jätta (kaas, tekst, harjutused), siis loe ülejäänud.',
   'editor.book.pageIn': 'Leht {n}',
   'editor.book.pageOut': 'Leht {n}, välja jäetud',

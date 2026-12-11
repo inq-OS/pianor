@@ -249,9 +249,11 @@ export async function readSheet(io: Pick<MenuIo, 'recognise' | 'readScore' | 'wr
     score = run.score;
     cleaned = run.cleaned;
     const reads = (run.scores ?? [run.score]).map((s) => io.readScore(s));
-    const failed = reads.find((r) => !r.ok);
-    if (failed && !failed.ok) return { ok: false, reason: `Not taken: ${failed.reason}` };
-    const movements = reads.flatMap((r) => (r.ok ? [{ chart: r.chart, marks: r.marks, warnings: r.warnings }] : []));
+    const first = reads[0];
+    if (first && !first.ok) return { ok: false, reason: `Not taken: ${first.reason}` };
+    // a later number the reader could not take is left out with a warning, never the whole sheet
+    const dropped = reads.flatMap((r, i) => (r.ok ? [] : [`number ${i + 1} left out: ${r.reason}`]));
+    const movements = reads.flatMap((r, i) => (r.ok ? [{ chart: r.chart, marks: r.marks, warnings: i === 0 ? [...r.warnings, ...dropped] : r.warnings }] : []));
     if (isSeveral(movements.map((m) => m.chart))) return { ok: true, several: { movements, picture: cleaned?.file ?? path } };
   }
   const result = importScore(io.readScore(score), title);

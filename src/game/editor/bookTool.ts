@@ -117,12 +117,12 @@ export class BookTool {
 
   /** A sheet of several numbers the photo import already read (ft_Y_04.AC37): its picture as the one page, then the parts. */
   private async adopt(read: { name: string; title: string; book: string }): Promise<void> {
-    this.say(t('editor.book.opening'));
+    this.say(t('editor.book.openingSheet'));
     const blob = await bookPage(read.book, 1);
     const picture = blob ? await createImageBitmap(blob).catch(() => null) : null;
     const status = await bookStatus(read.book);
     if (this.closed) return;
-    if (!picture || status.state !== 'done') return this.say(t('editor.book.cannotOpen'));
+    if (!picture || status.state !== 'done') return this.say(t('editor.book.cannotOpenSheet'));
     this.adopted = true;
     this.pdf = picturePages(picture);
     this.name = read.name;
