@@ -16,6 +16,7 @@ The auto-player's check (ft_1_57 rule 9, d349) imports each piece as the game wo
    - `stray`: a key the judge did not await went by without being called wrong. A judge bug, unless the key is optional by a rule (grace, ornament) the check does not know yet: then teach `playPiece` that rule.
    - `fault` with grade 5: the clean player went wrong at that step. A rules bug, or the player model misreads the written music (as it once took the gap between two hands' crossing rhythms for its speed): find which by replaying that seed (`playPiece` with `runSeeds`).
    - `timing`: an exact press or hold (timing truth: every note a set number of ms off, held in full or 40%) that the Tempo judge did not judge as played: a wrong error, verdict or score, a press in its window called missed, or a held note called short. A judge bug, unless a rule the check does not know yet takes the press (then teach `timingTruth` that rule).
+   - `human`: a likely way of playing right (d349: hands apart, legato, rolled chords, keys sent twice) judged wrong or missed. A judge bug, unless the way itself stops being right at that speed (then cap it in `humanKeys`).
    - `crash`: the rules threw, or a learning step would not slice.
    - "files not played": the piece did not import. That is the importer's to fix, not a play finding.
 4. **Fix the cause, never the finding:** a fault in the player model is fixed in `src/core/autoplay` with its own test, so every later check stands on it.

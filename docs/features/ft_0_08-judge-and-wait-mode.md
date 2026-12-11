@@ -17,7 +17,9 @@ Index: [FEATURES.md](FEATURES.md).
 On the staff a note right at the first try turns green; one right only after a wrong key in its step stays orange (the mistimed orange of Tempo mode), so a pass with misses never looks perfect (AX-2.1). The judge marks it in `PlayState.retried`; `StaffView` draws `theme.retried`. A tied note goes with the note it is tied from: right when that key was pressed, missed when a wrong key ended the step first (`moveOnWrong`).
 
 One key, one press. A press of a key sooner than `DOUBLE_PRESS_MS` (80 ms) after its last press is that press sent twice
-(a bounce, a light second touch) and is ignored, in Wait and Tempo mode. A key written in two voices or hands at once is
+(a bounce, a light second touch) and is ignored, in Wait and Tempo mode; where the music repeats the awaited key sooner
+than that (a repeated-note study, notes 70 ms apart), 40% of the written gap from the last note on the key, never below
+`BOUNCE_MS` (25 ms) (`doublePressMs`). AX-3 provisional: TODO(R2) fit both to the EZ-220's measured bounce. A key written in two voices or hands at once is
 pressed once (`PlayStep.unisons`). A key the open step already has, pressed again later while another key of the step (often
 the other hand's) is still awaited, is no mistake: when the next step has that key it is kept and judged as the next step's
 note at its own time, once the open step is played, so a repeated note played before the other hand came in still counts.
@@ -30,7 +32,9 @@ sign begun on its neighbour key (a turn) in its note's window plays that note.
 Every bundled piece is played right by a simulated person (`tests/helpers/humanPlay.ts`: hands up to 60 ms apart, uneven
 presses, legato, rolled chords, keys sent twice; in Tempo mode at the written tempo hands within 30 ms) and must be judged
 right in Wait mode and both Tempo clocks (AC5); each musical element has its own small charts in
-`src/core/judge/elements.*.test.ts` (d349). A new piece is covered by being in `content/pieces/`.
+`src/core/judge/elements.*.test.ts` (d349). A new piece is covered by being in `content/pieces/`. The auto-player's check
+plays the same likely ways (`humanRuns`, no press straying more than a quarter of the gap to its neighbours) over every
+bundled and corpus piece and each hand alone in CI (`npm run autoplay:check`).
 
 ## Acceptance criteria
 

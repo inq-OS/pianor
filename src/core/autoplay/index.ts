@@ -9,3 +9,4 @@ export * from './laps';
 export * from './levels';
 export * from './views';
 export * from './timingTruth';
+export * from './human';

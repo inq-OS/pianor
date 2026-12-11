@@ -37,6 +37,33 @@ describe('Wait mode: a repeated note before the other hand', () => {
     expect(verdicts.map((v) => v.midi)).toEqual([71, 48, 71, 67, 52, 67, 65]);
   });
 
+  it('ft_0_08.AC4 a fast repeated note written closer than a key sent twice still counts each time, in Wait and Tempo mode', () => {
+    // a repeated-note study: D5 as sixteenth triplets (80 ticks, 69 ms at 144 bpm) over a left-hand quarter
+    const fast = chartWith([...[0, 80, 160, 240, 320, 400].map((tick) => ({ tick, dur: 80, midi: 74 })), { tick: 0, dur: 480, midi: 50, track: 'lh' }, { tick: 480, dur: 480, midi: 72 }], { tempoMap: [{ tick: 0, bpm: 144 }] });
+    const presses = [0, 69, 139, 208, 278, 347].map((at): [number, number] => [74, at]);
+    const wait = new WaitMode(fast);
+    const waited: JudgeEvent[] = [];
+    for (const [midi, at] of [...presses, [50, 5] as [number, number], [72, 417] as [number, number]].sort((a, b) => a[1] - b[1])) {
+      waited.push(...wait.handle({ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }), ...wait.handle({ kind: 'off', midi, velocity: 0, timeMs: at + 40, source: 'test' }));
+    }
+    expect(waited.filter((e) => e.type === 'NoteJudged').map((e) => (e as NoteJudged).verdict)).toEqual(Array(8).fill('correct'));
+    const transport = new Transport(fast, { countInBars: 0 });
+    transport.start(0);
+    const tempo = new TempoMode(fast, transport);
+    const keys = [...presses, [50, 5] as [number, number], [72, 417] as [number, number]].flatMap(([midi, at]) => [{ kind: 'on' as const, midi, at }, { kind: 'off' as const, midi, at: at + 40 }]);
+    for (const { kind, midi, at } of keys.sort((a, b) => a.at - b.at)) {
+      tempo.advance(at);
+      tempo.handle({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs: at, source: 'test' });
+    }
+    tempo.advance(5000);
+    expect(tempo.getState().noteProgress).toEqual(Array(8).fill('correct'));
+    // a bounce a few ms after a press is still one press
+    const bounced = new WaitMode(fast);
+    bounced.handle({ kind: 'on', midi: 74, velocity: 80, timeMs: 0, source: 'test' });
+    bounced.handle({ kind: 'on', midi: 50, velocity: 80, timeMs: 5, source: 'test' });
+    expect(bounced.handle({ kind: 'on', midi: 74, velocity: 80, timeMs: 20, source: 'test' })).toEqual([]);
+  });
+
   it('ft_0_08.AC4 a repeat is kept only for a next step that has its key', () => {
     // B4 pressed again while C3 is awaited: the next step is B4 too, so it is kept; a repeat of C3 is never kept
     const kept = play([[71, 0], [71, 300], [48, 350], [67, 1000], [52, 1010], [67, 1200], [65, 1500]]);
