@@ -1671,6 +1671,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(endings.length > 0 ? { endings } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
+    ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: bars[0].x, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
@@ -1695,6 +1696,12 @@ function ornamentsOf(chart: Chart, notes: readonly NoteGlyph[], beams: readonly 
     return [{ index, main, system: glyph.system, staff: glyph.staff, kind: o.kind, x: glyph.x, y: top - ORNAMENT_GAP * S - height / 2, width, height }];
   });
 }
+
+/**
+ * A swing piece's mark (core_09.AC80): two eighths = a triplet quarter and eighth, over the first bar's start, its notes'
+ * heads this far (staff spaces) above the top line. AX-3 provisional: TODO(R2) in ft_1_58: kept clear of high notes there.
+ */
+const SWING_MARK_RISE = 3;
 
 /** A staccato dot or an accent stands this far (staff spaces) from its head, and a fermata this far above the staff or the note. */
 const ARTICULATION_GAP = 0.4;

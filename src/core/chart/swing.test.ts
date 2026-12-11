@@ -1,0 +1,175 @@
+// Covers core_09.AC80 and ft_1_58.AC4: a swing piece is played long-short and judged right at the even or the swung place.
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { abilityGrade } from '../autoplay/grades';
+import { playPiece } from '../autoplay/run';
+import { sweep } from '../autoplay/sweep';
+import { chartToAbc } from '../import/toAbc';
+import { TempoMode, swingError } from '../judge/tempo';
+import { WaitMode } from '../judge/wait';
+import { runTempo } from '../learn/tempo';
+import type { JudgeEvent, NoteEvent } from '../judge/types';
+import { layoutStaff } from '../layout/staff';
+import { parseAbc } from '../piece/abc';
+import { compilePiece } from '../piece/compile';
+import { Transport } from '../transport';
+import { playbackNotes } from './playback';
+import { swingPhase, swungTick, unswungTick } from './swing';
+
+const META = JSON.stringify({ id: 'x', title: 'X', level: 3, status: 'draft', hands: ['RH'], phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
+const chartOf = (body: string, head = 'M:4/4\nL:1/8\nQ:1/4=120\nR:swing') => {
+  const { chart, diagnostics } = compilePiece({ abc: `X:1\n${head}\nK:C\n${body}\n`, meta: META });
+  if (!chart) throw new Error(JSON.stringify(diagnostics));
+  return chart;
+};
+
+describe('the swing map (core_09.AC80)', () => {
+  it('core_09.AC80 keeps every beat in place and moves the second eighth to two thirds of the beat', () => {
+    expect([0, 240, 480, 720, 960].map((t) => swungTick(t))).toEqual([0, 320, 480, 800, 960]);
+    expect(swungTick(840, 120)).toBe(120 + 480 + 320);
+  });
+
+  it('core_09.AC80 is undone by its inverse and never runs backwards', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 20000 }), fc.integer({ min: 0, max: 479 }), (t, phase) => {
+      expect(unswungTick(swungTick(t, phase), phase)).toBeCloseTo(t, 6);
+      expect(swungTick(t + 1, phase)).toBeGreaterThan(swungTick(t, phase));
+    }));
+  });
+
+  it('core_09.AC80 swings by the beats of the first full bar, so an eighth pick-up is the beat\'s second eighth', () => {
+    expect(swingPhase(chartOf('c | c2 d2 e2 f2 | g7 |]'))).toBe(240);
+  });
+});
+
+describe('swing in ABC (core_09.AC80)', () => {
+  it('core_09.AC80 reads R:swing in x/4 and 2/2, ignores any other rhythm, and refuses swing in a meter of eighths', () => {
+    expect(chartOf('cdef gabc\' |]').swing).toBe(true);
+    expect(chartOf('cdef gabc\' |]', 'M:2/2\nL:1/8\nR:swing').swing).toBe(true);
+    expect(chartOf('cdef gabc\' |]', 'M:4/4\nL:1/8\nR:reel').swing).toBeUndefined();
+    const errors = parseAbc('X:1\nM:6/8\nL:1/8\nR:swing\nK:C\ncde fga |]\n').diagnostics.filter((d) => d.severity === 'error');
+    expect(errors).toEqual([expect.objectContaining({ line: 4, message: expect.stringContaining('x/4 and 2/2') })]);
+  });
+
+  it('core_09.AC80 writes R:swing back so the piece swings again', () => {
+    const written = chartToAbc(chartOf('cdef gabc\' |]'));
+    if (!written.ok) throw new Error(written.reason);
+    expect(written.abc).toContain('R:swing');
+    expect(compilePiece({ abc: written.abc, meta: META }).chart?.swing).toBe(true);
+  });
+});
+
+describe('swing in playback and judging (ft_1_58.AC4)', () => {
+  it('ft_1_58.AC4 plays each pair of even eighths 2 to 1', () => {
+    const sounds = playbackNotes(chartOf('cdef gabc\' |]'));
+    // a quarter is 500 ms at 120: the long eighth 333 ms, the short one 167 ms
+    expect(sounds[0]!.endMs - sounds[0]!.startMs).toBeCloseTo(1000 / 3);
+    expect(sounds[1]!.startMs).toBeCloseTo(1000 / 3);
+    expect(sounds[1]!.endMs - sounds[1]!.startMs).toBeCloseTo(500 / 3);
+    expect(sounds[2]!.startMs).toBeCloseTo(500);
+  });
+
+  it('ft_1_58.AC4 judges an eighth right at its even place, its swung place and between them in Tempo mode', () => {
+    const chart = chartOf('cd e2 f2 g2 |]');
+    for (const pressMs of [250, 290, 333]) {
+      const transport = new Transport(chart, { countInBars: 0 });
+      const mode = new TempoMode(chart, transport);
+      transport.start(0);
+      const ev = (kind: 'on' | 'off', midi: number, timeMs: number): NoteEvent => ({ kind, midi, velocity: 80, timeMs, source: 'test' });
+      mode.handle(ev('on', 72, 0));
+      mode.handle(ev('off', 72, pressMs - 5));
+      mode.handle(ev('on', 74, pressMs));
+      mode.handle(ev('off', 74, 495));
+      const [first, second] = mode.getState().timings!;
+      expect(second, `${pressMs} ms`).toMatchObject({ verdict: 'on-time', score: 100 });
+      expect(first!.hold, `${pressMs} ms`).toBe(100);
+    }
+  });
+
+  it('ft_1_58.AC4 counts a press outside the two places from the nearer one', () => {
+    expect(swingError(240, 333, 250)).toBe(-10);
+    expect(swingError(350, 333, 250)).toBe(17);
+    expect(swingError(300, 333, 250)).toBe(0);
+    expect(swingError(510, 500, 500)).toBe(10);
+  });
+
+  it('ft_1_58.AC4 lets the auto-player play a swing piece in both modes with no finding, the clean grade holding every note', () => {
+    const chart = chartOf(Array(4).fill("cdef gfed | c2 e2 g2 c'2 |").join(' ').replace(/\|$/, '|]'));
+    const report = sweep([{ id: 'swing', chart }], { runs: 4, seed: 1 });
+    expect(report.findings.filter((f) => f.kind !== 'order' && f.kind !== 'xp')).toEqual([]);
+    const run = playPiece(chart, abilityGrade(5), { seed: 1, mode: 'tempo' });
+    const done = run.events.find((e) => e.type === 'PieceCompleted');
+    expect(done && done.type === 'PieceCompleted' ? done.result.timing?.holds : null).toMatchObject({ short: 0 });
+  });
+});
+
+describe('swing on the clock (core_09.AC80)', () => {
+  it('core_09.AC80 runs the clock without a jump into a swung eighth pick-up, and puts its note where it is heard', () => {
+    const chart = chartOf('c | c2 d2 e2 f2 | g7 |]');
+    const transport = new Transport(chart, { countInBars: 1 });
+    transport.start(0);
+    const song = transport.songStartMs!;
+    // the pick-up is a beat's second eighth: heard a sixth of a quarter (83 ms at 120) after the even place
+    expect(transport.timeOfTick(0)! - song).toBeCloseTo(500 / 6);
+    expect(transport.evenTimeOfTick(0)).toBeCloseTo(song);
+    const ticks = Array.from({ length: 80 }, (_, k) => transport.tickAt(song - 200 + k * 5)!);
+    ticks.slice(1).forEach((t, k) => expect(t, `${k}`).toBeGreaterThanOrEqual(ticks[k]!));
+    expect(transport.tickAt(transport.timeOfTick(240)!)).toBe(240);
+  });
+
+  it('core_09.AC80 keeps the swung places at another tempo percent, after a start on a note and on the following clock', () => {
+    const chart = chartOf('cdef gabc\' |]');
+    const slow = new Transport(chart, { countInBars: 0, tempoPercent: 50 });
+    slow.start(0);
+    expect(slow.timeOfTick(240)).toBeCloseTo(2000 / 3);
+    const late = new Transport(chart, { countInBars: 0 });
+    late.startAtTick(240, 1000);
+    expect(late.timeOfTick(240)).toBeCloseTo(1000);
+    expect(late.timeOfTick(480)).toBeCloseTo(1000 + 500 / 3);
+    late.follow(480, 2000);
+    expect(late.timeOfTick(720)).toBeCloseTo(2000 + 1000 / 3);
+    expect(late.tickAt(late.timeOfTick(720)!)).toBe(720);
+  });
+});
+
+describe('swing in Wait mode and the pace of a run (core_09.AC80)', () => {
+  const chart = chartOf('cdef gabc\' | c\'8 |]');
+  const play = (times: number[]): JudgeEvent[] => {
+    const mode = new WaitMode(chart);
+    const midis = chart.notes.map((n) => n.midi);
+    return times.flatMap((t, i) => [
+      ...mode.handle({ kind: 'on', midi: midis[i]!, velocity: 80, timeMs: t, source: 'test' }),
+      ...mode.handle({ kind: 'off', midi: midis[i]!, velocity: 0, timeMs: t + 100, source: 'test' }),
+    ]);
+  };
+  const even = Array.from({ length: 9 }, (_, i) => i * 250);
+  const swung = Array.from({ length: 9 }, (_, i) => Math.floor(i / 2) * 500 + (i % 2) * (1000 / 3));
+  const intervalErrors = (events: JudgeEvent[]) => events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'correct' && e.intervalErrorMs !== null ? [e.intervalErrorMs] : []));
+
+  it('core_09.AC80 counts no rhythm error for eighths played even or swung in Wait mode', () => {
+    for (const times of [even, swung]) for (const e of intervalErrors(play(times))) expect(Math.abs(e)).toBeLessThan(1);
+  });
+
+  it('core_09.AC80 reads a run of even or swung eighths as steady at the written tempo', () => {
+    for (const times of [even, swung]) expect(runTempo(chart, play(times))).toMatchObject({ bpm: 120, steady: true });
+  });
+
+  it('core_09.AC80 scores an early swing eighth against the window from its even place', () => {
+    const transport = new Transport(chart, { countInBars: 0 });
+    const mode = new TempoMode(chart, transport);
+    transport.start(0);
+    mode.handle({ kind: 'on', midi: 72, velocity: 80, timeMs: 0, source: 'test' });
+    mode.handle({ kind: 'on', midi: 74, velocity: 80, timeMs: 200, source: 'test' });
+    // 50 ms before the even place (250 ms), whose early side is cut to 83 ms by the half gap to the swung beat before: on
+    // time but not full, never kinder than the same press against the swung place
+    expect(mode.getState().timings![1]).toMatchObject({ errorMs: -50, verdict: 'on-time', score: 80 });
+  });
+});
+
+describe('the swing mark on the staff (core_09.AC80)', () => {
+  it('core_09.AC80 marks a swing piece over its first bar, above the staff, and an even piece not at all', () => {
+    const layout = layoutStaff(chartOf('cdef gabc\' |]'), { viewport: { width: 1366, height: 768 } });
+    expect(layout.swingMark).toMatchObject({ system: 0, x: layout.bars[0]!.x });
+    expect(layout.swingMark!.y).toBeLessThan(layout.systems[0]!.topLineY);
+    expect(layoutStaff(chartOf('cdef gabc\' |]', 'M:4/4\nL:1/8'), { viewport: { width: 1366, height: 768 } }).swingMark).toBeUndefined();
+  });
+});

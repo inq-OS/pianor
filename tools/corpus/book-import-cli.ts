@@ -17,6 +17,7 @@ import { parseChart, pieceMetaSchema } from '../../src/core/chart/index.ts';
 import { readMusicXmlFile } from '../analysis/scoreFile.ts';
 import { decodePngGray } from '../import/clean.ts';
 import { readBook } from '../import/audiveris.ts';
+import { IMPLICIT_TUPLETS } from '../import/photo.ts';
 import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
@@ -29,10 +30,10 @@ const { values } = parseArgs({
   options: {
     book: { type: 'string' }, pdf: { type: 'string' }, index: { type: 'string' }, origin: { type: 'string' }, license: { type: 'string' },
     plan: { type: 'boolean' }, chunk: { type: 'string' }, size: { type: 'string' }, 'page-count': { type: 'string' },
-    work: { type: 'string' }, out: { type: 'string' }, key: { type: 'string' }, dry: { type: 'boolean' },
+    work: { type: 'string' }, out: { type: 'string' }, key: { type: 'string' }, 'plain-tuplets': { type: 'boolean' }, dry: { type: 'boolean' },
   },
 });
-const usage = 'usage: npx tsx tools/corpus/book-import-cli.ts --book <book> --pdf <book.pdf> --index <number-index.json> --origin <text> --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--key content/corpus] [--dry]';
+const usage = 'usage: npx tsx tools/corpus/book-import-cli.ts --book <book> --pdf <book.pdf> --index <number-index.json> --origin <text> --license CC0-1.0 (--plan | --chunk N) [--size 5] [--page-count N] [--work private/book-import] [--out content/corpus] [--key content/corpus] [--plain-tuplets] [--dry]';
 if (!values.book || !values.index || (!values.plan && (!values.chunk || !values.pdf || !values.origin || !values.license))) {
   console.error(usage);
   process.exit(2);
@@ -91,7 +92,8 @@ console.log(`chunk ${n}: ${pagesText}, Nos ${chunk.numbers.join(', ')}`);
 const chunkPdf = join(work, `${book}-chunk-${String(n).padStart(2, '0')}.pdf`);
 writeFileSync(chunkPdf, pagesPdf(pages.length, (i) => decodePngGray(pagePng(pages[i]!))));
 console.log(`drawn: ${chunkPdf}; Audiveris reads it`);
-const run = await readBook(chunkPdf, [], join(work, 'audiveris'), () => process.stdout.write('.')).done;
+// triplets marked only in a run's first bar are read as triplets throughout, unless --plain-tuplets (to compare)
+const run = await readBook(chunkPdf, [], join(work, 'audiveris'), () => process.stdout.write('.'), values['plain-tuplets'] ? [] : IMPLICIT_TUPLETS).done;
 process.stdout.write('\n');
 if (!run.ok) {
   console.error(`not read: ${run.reason}`);

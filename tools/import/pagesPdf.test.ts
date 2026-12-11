@@ -1,7 +1,7 @@
 // Covers ft_Y_04.AC25.
 import { describe, expect, it } from 'vitest';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { audiverisBookArgs } from './photo';
+import { IMPLICIT_TUPLETS, audiverisBookArgs } from './photo';
 import { pagesPdf } from './pagesPdf';
 
 /** synthetic: a plain grey page picture. */
@@ -23,5 +23,6 @@ describe('the chosen pages as a PDF of their own (ft_Y_04.AC25)', () => {
   it('ft_Y_04.AC25 Audiveris reads such a PDF whole, without -sheets', () => {
     expect(audiverisBookArgs('book.pdf', 'out', [])).toEqual(['-batch', '-export', '-output', 'out', '--', 'book.pdf']);
     expect(audiverisBookArgs('book.pdf', 'out', [2, 3])).toEqual(['-batch', '-export', '-output', 'out', '-sheets', '2', '3', '--', 'book.pdf']);
+    expect(audiverisBookArgs('book.pdf', 'out', [], IMPLICIT_TUPLETS)).toEqual(['-batch', '-export', '-option', 'org.audiveris.omr.sheet.ProcessingSwitches.implicitTuplets=true', '-output', 'out', '--', 'book.pdf']);
   });
 });

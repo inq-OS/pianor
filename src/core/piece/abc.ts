@@ -1,6 +1,7 @@
 import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Meter, type Spelling } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, type Dynamic } from '../chart/dynamics.ts';
+import { SWING_METERS } from '../chart/swing.ts';
 import { ABC_ARTICULATIONS, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
@@ -110,6 +111,8 @@ export interface ParsedAbc {
   meter?: { num: number; den: number };
   /** Quarter-note beats per minute. */
   bpm?: number;
+  /** `R:swing`: even eighths played long and short (ft_1_58 rule 5, core_09.AC80). */
+  swing?: true;
   /** The K: signature; C major when the piece has none yet. */
   key: { fifths: number; mode: 'major' | 'minor' };
   /** The keys a K: line in the music changes to, each from a bar line, in time order (core_09.AC56); absent when the key never changes. */
@@ -844,6 +847,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   let title: string | undefined;
   let meter: { num: number; den: number } | undefined;
   let bpm: number | undefined;
+  const swingMark: { at?: { line: number; column: number } } = {};
   let unit: { num: number; den: number } | undefined;
   let keySeen = false;
   let keyInfo: { fifths: number; mode: 'major' | 'minor' } = { fifths: 0, mode: 'major' };
@@ -998,6 +1002,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     },
     K: readKeyField,
     V: readVoiceField,
+    // R: names a rhythm; only swing changes how the piece is played (core_09.AC80), any other is a note for the reader
+    R: (value, line, column) => {
+      if (!/^swing$/i.test(value)) return;
+      if (keySeen) return error(line, column, 'swing goes in the header, before the K: line');
+      swingMark.at = { line, column };
+    },
   };
 
   const parseField = (letter: string, rawValue: string, line: number, valueColumn: number): void => {
@@ -1232,7 +1242,15 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;
-  return result;
+  return { ...result, ...swingField(swingMark.at, meter, error) };
+}
+
+/** `{ swing: true }` when `R:swing` was read and the meter swings (core_09.AC80): x/4 or 2/2; a meter in eighths is refused at the R: line. */
+function swingField(at: { line: number; column: number } | undefined, meter: { den: number } | undefined, error: (line: number, column: number, message: string) => void): Pick<ParsedAbc, 'swing'> {
+  if (!at) return {};
+  if (!meter || SWING_METERS.includes(meter.den)) return { swing: true };
+  error(at.line, at.column, 'swing is played in x/4 and 2/2 only (a meter in eighths already swings by its beat)');
+  return {};
 }
 
 /**
