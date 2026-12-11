@@ -1,0 +1,34 @@
+/**
+ * The features the fit on page order sees (core_08 rule 18): all of the score, not only the bars' means. A piece's
+ * score is the mean of its bars plus half the way to its hardest bar, plus terms of the piece (its range, key signature,
+ * length, clefs, changes); so each bar feature enters as that blend of its mean and the hardest bar's value, and each piece
+ * term as the number it is multiplied by. Today's weights over these features give today's score, so the fit starts from
+ * the score as it is and only moves a weight where the books say so. The hardest bar is the one today's weights find.
+ */
+import { DIFFICULTY_WEIGHTS, type BarFeatures, type Difficulty } from '../../src/core/difficulty';
+
+const BAR = Object.keys(DIFFICULTY_WEIGHTS.bar) as (keyof typeof DIFFICULTY_WEIGHTS.bar & keyof BarFeatures)[];
+
+/** The bar features, then the piece terms: how far the range goes past a five-finger span, sharps or flats, doublings of length past 4 bars, both clefs, and the meter, key and tempo changes together. */
+export const FIT_FEATURES = [...BAR, 'range', 'keySignature', 'length', 'bothClefs', 'changes'] as const;
+
+/** Today's weights, one for each of `FIT_FEATURES`; the three kinds of change are one feature, weighted as today's mix of them. */
+export function fitPrior(): number[] {
+  return [...BAR.map((f) => DIFFICULTY_WEIGHTS.bar[f]), DIFFICULTY_WEIGHTS.piece.range, DIFFICULTY_WEIGHTS.piece.keySignature, DIFFICULTY_WEIGHTS.piece.length, DIFFICULTY_WEIGHTS.piece.bothClefs, 1];
+}
+
+/** A scored piece as the fit sees it. */
+export function fitFeaturesOf(d: Difficulty): number[] {
+  const w = DIFFICULTY_WEIGHTS;
+  const presses = d.bars.reduce((sum, b) => sum + b.features.presses, 0);
+  // the bar the score counts as the hardest: the first at the largest raw score under today's weights (a bar with nothing to play scores 0)
+  const raw = (b: Difficulty['bars'][number]) => (b.features.presses > 0 ? BAR.reduce((s, f) => s + w.bar[f] * b.features[f], 0) : 0);
+  const peak = d.bars.reduce<Difficulty['bars'][number] | null>((best, b) => (best === null || raw(b) > raw(best) ? b : best), null);
+  const bar = BAR.map((f) => {
+    const mean = presses > 0 ? d.bars.reduce((s, b) => s + b.features[f] * b.features.presses, 0) / presses : 0;
+    return (1 - w.piece.peak) * mean + w.piece.peak * (peak && peak.features.presses > 0 ? peak.features[f] : 0);
+  });
+  const p = d.piece;
+  const changes = w.piece.meterChanges * p.meterChanges + w.piece.keyChanges * p.keyChanges + w.piece.tempoChanges * p.tempoChanges;
+  return [...bar, Math.max(0, p.range - 4), p.keySignature, Math.log2(Math.max(1, p.bars / 4)), p.bothClefs ? 1 : 0, changes];
+}
