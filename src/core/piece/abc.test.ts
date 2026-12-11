@@ -377,7 +377,7 @@ describe('unsupported syntax gets a line and a column, never silent acceptance',
     ['tuplet other than a triplet', '(5C/C/C/C/ E F |]', 1, 'only triplets'],
     ['chord symbol', '"C"C D E F |]', 1, 'chord symbols'],
     ['overlay over several bars', 'C D E F &) |]', 9, '(& and &)'],
-    ['staccato', '.C D E F |]', 1, '"."'],
+    ['roll', '~C D E F |]', 1, '"~"'],
     ['stray character', 'C D E ? |]', 7, 'unexpected character "?"'],
     ['unsupported clef', 'C4 |]', 0, ''],
   ];

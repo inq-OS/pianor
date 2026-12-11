@@ -17,6 +17,7 @@ import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote } from '../chart/schema';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
+import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations';
 import { abcBarLine } from '../editor/repeats';
 import { abcKey } from '../editor/key';
 import { cleanTitle } from '../editor/abc';
@@ -373,6 +374,7 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
       if (at !== n.tick) {
         delete part.finger;
         delete part.dynamic;
+        delete part.articulations;
       }
       parts.push(part);
       at += len;
@@ -686,15 +688,16 @@ function restsFor(ticks: number): string[] {
   return out;
 }
 
-/** One onset as ABC: dynamic, slur start, grace, fingerings and accidentals, the length, tie and slur end. */
+/** One onset as ABC: dynamic, slur start, grace, articulation marks, ornament sign, fingerings and accidentals, the length, tie and slur end. */
 function onsetText(o: Onset, marks: () => string): string {
   let grace = '';
   if (o.graces) grace = `{${o.graces[0]!.slash ? '/' : ''}${o.graces.map((g) => `${marks()}${abcPitch(g.pitch.spelling.step, g.pitch.spelling.octave)}`).join('')}}`;
   const sign = o.ornament ? `!${ORNAMENT_DECORATION[o.ornament.kind]}!` : '';
+  const art = sortedMarks(o.notes.flatMap((n) => n.articulations ?? [])).map((a) => ARTICULATION_DECORATION[a]).join('');
   const pitches = o.notes.map((n) => `${n.finger === undefined ? '' : `!${n.finger}!`}${marks()}${abcPitch(n.spelling.step, n.spelling.octave)}${o.tiedKeys?.has(n.midi) ? '-' : ''}`);
   const dynamic = o.notes.find((n) => n.dynamic !== undefined)?.dynamic;
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${sign}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}`;
+  return `${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */

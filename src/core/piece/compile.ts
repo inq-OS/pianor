@@ -124,6 +124,7 @@ export function compilePiece(input: CompileInput): CompileResult {
                 ...(n.finger === undefined ? {} : { finger: n.finger }),
                 ...(n.tieNext ? { tieNext: true } : {}),
                 ...(n.dynamic === undefined ? {} : { dynamic: n.dynamic }),
+                ...(n.articulations ? { articulations: n.articulations } : {}),
               },
             }))
           : [],
