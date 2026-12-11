@@ -4,7 +4,7 @@
  * the scale from the first note, of a whole bar or of one beat), question-and-answer forms and cadences. A template enters only with the places in real music it was read from.
  */
 import { z } from 'zod';
-import { cellIdOf, figureIdOf } from './shape.ts';
+import { cellIdOf, figureIdOf, styleFigureIdOf } from './shape.ts';
 import { cadenceIdOf, formIdOf } from './form.ts';
 
 export const TEMPLATES_SCHEMA_VERSION = 1;
@@ -40,6 +40,26 @@ export const figureSchema = z.object({
   from: originSchema,
 }).strict();
 
+/** The styles whose figures the generator may be asked for (ft_1_58). */
+export const STYLES = ['manouche', 'cool'] as const;
+export type StyleName = (typeof STYLES)[number];
+
+/**
+ * A figure of a style, entered by hand (ft_1_58 rule 1): a shape in letters (`steps`) whose notes are fixed in semitones
+ * from its `anchor` note (`semitones`, null where the scale gives the note), so it may leave the key by a half step and is
+ * spelled by its letters. It is placed only with its anchor on one of `degrees` of a key of its `mode`, the anchor itself
+ * never altered.
+ */
+export const styleFigureSchema = z.object({
+  id: z.string().min(1),
+  steps: z.array(z.int()).min(2).refine((s) => s[0] === 0, 'a figure starts at step 0'),
+  semitones: z.array(z.int().nullable()).min(2),
+  anchor: z.int().min(0),
+  degrees: z.array(z.int().min(1).max(7)).min(1),
+  mode: z.enum(['major', 'minor', 'any']),
+  for: z.object({ style: z.enum(STYLES), idiom: z.string().min(1) }).strict(),
+}).strict();
+
 /** A question-and-answer form (program-difficulty 4.6 item 2): bars per phrase, and whether the answer opens with the question's first bar. */
 export const formSchema = z.object({
   id: z.string().min(1),
@@ -61,6 +81,7 @@ export const templateFileSchema = z.discriminatedUnion('kind', [
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('rhythm-cells-by-hand'), templates: z.array(handCellSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('figures'), templates: z.array(figureSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('beat-figures'), templates: z.array(figureSchema) }).strict(),
+  z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('style-figures'), templates: z.array(styleFigureSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('forms'), templates: z.array(formSchema) }).strict(),
   z.object({ schemaVersion: z.literal(TEMPLATES_SCHEMA_VERSION), kind: z.literal('cadences'), templates: z.array(cadenceSchema) }).strict(),
 ]);
@@ -68,6 +89,7 @@ export const templateFileSchema = z.discriminatedUnion('kind', [
 export type RhythmCell = z.infer<typeof rhythmCellSchema>;
 export type HandCell = z.infer<typeof handCellSchema>;
 export type Figure = z.infer<typeof figureSchema>;
+export type StyleFigure = z.infer<typeof styleFigureSchema>;
 export type Form = z.infer<typeof formSchema>;
 export type Cadence = z.infer<typeof cadenceSchema>;
 export type TemplateFile = z.infer<typeof templateFileSchema>;
@@ -84,12 +106,15 @@ export function templateProblems(file: TemplateFile): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
   const ownId = (t: TemplateFile['templates'][number]) =>
-    'steps' in t ? figureIdOf(t.steps) : 'lengths' in t ? cellIdOf(t.meter, t.lengths) : 'opening' in t ? formIdOf(t.bars, t.opening) : cadenceIdOf(t.role, t.degrees);
+    'semitones' in t ? styleFigureIdOf(t.steps, t.anchor, t.semitones) : 'steps' in t ? figureIdOf(t.steps) : 'lengths' in t ? cellIdOf(t.meter, t.lengths) : 'opening' in t ? formIdOf(t.bars, t.opening) : cadenceIdOf(t.role, t.degrees);
   for (const t of file.templates) {
     const own = ownId(t);
     if (t.id !== own) problems.push(`${t.id}: the id of this shape is ${own}`);
     if (seen.has(own)) problems.push(`${t.id}: twice`);
     seen.add(own);
+    if ('semitones' in t && (t.semitones.length !== t.steps.length || t.anchor >= t.steps.length || t.semitones[t.anchor] !== 0)) {
+      problems.push(`${t.id}: needs a semitone per note and 0 at its anchor`);
+    }
     if ('lengths' in t) {
       const bar = (BAR_TICKS_PER_WHOLE * t.meter.num) / t.meter.den;
       const lasts = t.lengths.reduce((sum, l) => sum + l.ticks, 0);
