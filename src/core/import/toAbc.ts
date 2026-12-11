@@ -392,12 +392,13 @@ function withoutAlike(notes: readonly ChartNote[]): ChartNote[] {
 function tiesInOneVoice(notes: readonly ChartNote[], hand: EditorHand, place: Place, warnings: string[]): ChartNote[] {
   const out = [...notes].sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   let said = false;
-  for (const [i, n] of out.entries()) {
+  for (const n of out) {
     if (!n.tieNext) continue;
     const j = out.findIndex((o) => o.midi === n.midi && o.tick === n.tick + n.dur);
     if (j < 0 || out.some((o) => o.midi === n.midi && o.tick === n.tick + n.dur && o.voice === n.voice) || out[j]!.voice === n.voice) continue;
-    out[j] = { ...out[j]!, voice: out[i]!.voice };
-    if (!said) warnings.push(problemLabel(place(hand, out[j]!.bar, out[j]!.tick, 'a note a tie from the other voice ends on is written in the voice the tie starts in (and more such places)')));
+    const moved = { ...out[j]!, voice: n.voice };
+    out[j] = moved;
+    if (!said) warnings.push(problemLabel(place(hand, moved.bar, moved.tick, 'a note a tie from the other voice ends on is written in the voice the tie starts in (and more such places)')));
     said = true;
   }
   return out;
