@@ -283,7 +283,7 @@ describe('a scan that is already level (ft_Y_04.AC36)', () => {
     expect(Math.max(...dark)).toBeGreaterThan(0.97);
   });
 
-  it('ft_Y_04.AC36 staves are level when every line is straight and turned under a degree, an indented first system too', () => {
+  it('ft_Y_04.AC36 staves are level when their lines are straight and turned under a degree, one wandering trace in ten let through, an indented first system too', () => {
     // a staff's outer lines from x0 to 560, turned `degrees`, bowed `bow` pixels in the middle
     const staff = (y: number, x0: number, degrees = 0, bow = 0): TracedStaff => {
       const line = (y0: number): Point[] => Array.from({ length: 27 }, (_, i) => {
@@ -298,6 +298,12 @@ describe('a scan that is already level (ft_Y_04.AC36)', () => {
     expect(alreadyLevel([staff(60, 40, 2), staff(160, 40, 2)], 10)).toBe(false); // turned: straightened
     expect(alreadyLevel([staff(60, 40), staff(160, 40, 0, 8)], 10)).toBe(false); // a bent page: straightened
     expect(alreadyLevel([], 10)).toBe(false);
+    // ten staves (twenty outer lines): one wandering trace in ten is let through, a third is not, nor a page mostly bowed
+    const flat = Array.from({ length: 10 }, (_, i) => staff(60 + 100 * i, 40));
+    const wander = (y: number): TracedStaff => ({ ...staff(y, 40), bottom: staff(y, 40, 1.5, 6).bottom });
+    expect(alreadyLevel([...flat.slice(0, 8), wander(860), wander(960)], 10)).toBe(true);
+    expect(alreadyLevel([...flat.slice(0, 7), wander(760), wander(860), wander(960)], 10)).toBe(false);
+    expect(alreadyLevel(Array.from({ length: 10 }, (_, i) => staff(60 + 100 * i, 40, 0, 8)), 10)).toBe(false);
     // keystone: straight, level lines, but the staves have different sizes
     const wide = (y: number): TracedStaff => ({ ...staff(y, 40), staff: { ...staff(y, 40).staff, interline: 12 } as TracedStaff['staff'] });
     expect(alreadyLevel([staff(60, 40), wide(160)], 10)).toBe(false);

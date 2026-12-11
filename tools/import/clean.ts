@@ -559,11 +559,13 @@ export interface LevelStaff {
 
 /** The most a flat scan's staff lines may be turned and still be only scaled, in degrees: Audiveris takes such a small turn itself. */
 const LEVEL_TURN = 1;
+/** One outer line in this many may fail the level test and the page still count as level: its trace wandered. */
+const WANDERING = 10;
 
 /**
- * Whether the staves already stand level: every outer line of every staff is straight (no point of it off its own line by
- * half a staff space or more) and turned less than a degree (a flat scan). Judged line by line, never by the block's
- * corners, which an indented first system of a number leans. Such a picture is only scaled: straightening it bends lines
+ * Whether the staves already stand level: the outer lines of the staves are straight (no point of a line off its own line by
+ * half a staff space or more) and turned less than a degree (a flat scan), all but one line in ten, whose trace may
+ * wander. Judged line by line, never by the block's corners, which an indented first system of a number leans. Such a picture is only scaled: straightening it bends lines
  * that were straight (ft_Y_04.AC36, measured on the scan test set: Audiveris read 4% of the bars straightened, 43% scaled).
  */
 export function alreadyLevel(traced: readonly TracedStaff[], interline: number): boolean {
@@ -572,11 +574,13 @@ export function alreadyLevel(traced: readonly TracedStaff[], interline: number):
   if (long.length === 0 || long.some((t) => Math.abs(t.staff.interline - interline) > 0.1 * interline)) return false;
   const lines = long.flatMap((t) => [t.top, t.bottom]);
   if (lines.some((line) => line.length < 5)) return false;
-  return lines.every((line) => {
+  const off = lines.filter((line) => {
     const [a, b] = fit(line.map((p) => [p.x, p.y]));
     const turn = (Math.abs(Math.atan(a)) * 180) / Math.PI;
-    return turn < LEVEL_TURN && line.every((p) => Math.abs(p.y - (a * p.x + b)) < interline / 2);
+    return turn >= LEVEL_TURN || line.some((p) => Math.abs(p.y - (a * p.x + b)) >= interline / 2);
   });
+  // one trace in ten may wander (a slur or a beam along a line): measured on three flat scans that each missed by one line
+  return off.length <= Math.floor(lines.length / WANDERING);
 }
 
 /** The picture's greys stretched so its darkest ink is black and white stays white (a faint print darkened, edges kept smooth). */
