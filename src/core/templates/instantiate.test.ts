@@ -27,7 +27,7 @@ const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[]
 const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson), handCells: t<HandCell>(handCellsJson) };
 const context: PoolContext = { ladders, repo, levels, styles };
 
-/** The levels the repository of the game's 75 pieces does not fill, or fills seldom; the others must give a pair at once. */
+/** The levels the repository mined from the pieces and the corpus does not fill, or fills seldom; the others must give a pair at once. */
 const UNSERVED: Readonly<Record<string, readonly number[]>> = {
   reading: [],
   values: [],
@@ -303,6 +303,21 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       const { pairs, refused } = poolFor({ ladder, level, count: 6, seed: 'ac25' }, context);
       expect(pairs, `${ladder} ${level}`).toHaveLength(6);
       expect(refused.map((r) => r.reason).filter((r) => compiled.includes(r)), `${ladder} ${level}`).toEqual([]);
+    }
+  }, 60_000);
+
+  it('core_21.AC27 the hands never cross: the melody of each bar stays above the notes of the left hand', () => {
+    for (const [ladder, level] of [['intervals', 14], ['reading', 25], ['reading', 42], ['values', 3]] as const) {
+      const { pairs } = poolFor({ ladder, level, levels: ladder === 'values' ? { reading: 17 } : {}, count: 12, seed: 'ac27' }, context);
+      expect(pairs.length, `${ladder} ${level}`).toBe(12);
+      for (const made of pairs.filter((p) => p.derivation.texture !== null && p.derivation.texture !== 'hands-by-turns')) {
+        const [right, left] = (['RH', 'LH'] as const).map((h) => made.chart.tracks.find((t) => t.hand === h)!.id);
+        for (const bar of made.chart.bars) {
+          const at = (track: string) => made.chart.notes.filter((n) => n.track === track && n.bar === bar.index).map((n) => n.midi);
+          const [r, l] = [at(right!), at(left!)];
+          if (r.length > 0 && l.length > 0) expect(Math.min(...r), `${made.id} bar ${bar.index}\n${made.abc}`).toBeGreaterThan(Math.max(...l));
+        }
+      }
     }
   }, 60_000);
 });

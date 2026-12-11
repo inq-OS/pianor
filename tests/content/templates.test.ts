@@ -1,7 +1,7 @@
 // Every file in content/templates reads and keeps the repository rules (core_21.AC1), and every template is found where
 // it says it was read (core_21.AC3): a template enters only with places in real music. After a piece changes, rerun
 // `npx tsx tools/analysis/template-mine-cli.ts`.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { barShapes, beatShapes, marksOf, pairShapes, parseTemplates, templateProblems } from '../../src/core/templates';
@@ -14,8 +14,12 @@ const folder = join(root, 'content/templates');
 const files = readdirSync(folder).filter((name) => name.endsWith('.json')).map((name) => ({ name, file: parseTemplates(JSON.parse(readFileSync(join(folder, name), 'utf8'))) }));
 const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
 const charts = new Map<string, NonNullable<ReturnType<typeof checkPieceFolder>['compiled']>['chart']>();
+// a template's places are in the game's pieces or in a book of the corpus (core_21 rule 4)
+const corpus = join(root, 'content/corpus');
+const homes = [join(root, 'content/pieces'), ...readdirSync(corpus).map((book) => join(corpus, book))];
+const homeOf = (piece: string) => homes.find((dir) => existsSync(join(dir, piece, 'piece.abc'))) ?? homes[0]!;
 const chartOf = (piece: string) => {
-  if (!charts.has(piece)) charts.set(piece, checkPieceFolder(join(root, 'content/pieces'), piece, levels).compiled!.chart);
+  if (!charts.has(piece)) charts.set(piece, checkPieceFolder(homeOf(piece), piece, levels).compiled!.chart);
   return charts.get(piece)!;
 };
 /** The names a piece holds at a bar as written: a cell, a figure and its beats' figures; a form at a question's first bar; a cadence at a phrase's last. */
