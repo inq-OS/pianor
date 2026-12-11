@@ -174,9 +174,11 @@ describe('every hard rule has a failing and a passing piece', () => {
     expect(rules(lint('C3/2 D3/2 | E3 |]', { meter: '6/8', level: 4, meta: { level: 4, phrases: [] } }).diagnostics)).toContain('meter');
   });
 
-  it('core_09.AC78 a meter change inside a piece fails meter until the staff, click and beat lane follow it', () => {
-    const { diagnostics } = lint('C D E F |\nM:3/4\nG2 F | E3 |]', { level: 5, meta: { level: 5, phrases: [] } });
-    expect(errors(diagnostics).filter((d) => d.rule === 'meter').map((d) => d.message)).toEqual([expect.stringMatching(/meter changes inside the piece .* not played yet/)]);
+  it('core_09.AC78 a meter change inside a piece passes where the level allows both meters, and fails meter where it does not', () => {
+    const piece = 'C D E F |\nM:6/8\nG3/2 F3/2 | E3 |]';
+    expect(rules(lint(piece, { level: 5, meta: { level: 5, phrases: [] } }).diagnostics)).not.toContain('meter');
+    expect(rules(lint(piece, { level: 4, meta: { level: 4, phrases: [] } }).diagnostics)).toContain('meter');
+    expect(rules(lint(piece, { level: 5, meta: { level: 5, phrases: [] } }).diagnostics)).not.toContain('bar-length');
   });
 
   it('core_09.AC12 a tie across a bar line draws no tie error at any level', () => {

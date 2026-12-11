@@ -3,7 +3,7 @@
  * (docs/authoring/au02-abc-subset.md) can hold comes over note for note, so `piece:build` gives the same notes back. Pure.
  *
  * The notes are never changed in silence. What the subset cannot hold in the notes themselves (a tuplet other than an
- * eighth or quarter triplet, a third voice in one hand, a meter change, a key change inside a bar) refuses the piece, with the bar and beat of every place, so a person
+ * eighth or quarter triplet, a third voice in one hand, a key change inside a bar) refuses the piece, with the bar and beat of every place, so a person
  * can fix the score; nothing is written then. A mark the subset cannot hold where it stands (a grace note before a chord, a
  * tie with no note after it, a slur across a repeat sign) is left out with a warning that says where. Each bar of a hand
  * is one line of chords when it can be (two voices that move together are that hand's chords); where its voices move
@@ -12,7 +12,7 @@
  * let go when it is struck again; a short bar inside the piece (a section's pick-up, the half of a bar split at a repeat
  * sign) is written as a whole bar with rests; each with a warning (ft_Y_04.AC31).
  */
-import { METERS, PPQ, meterName } from '../chart/time';
+import { METERS, PPQ, meterAt, meterName, ticksPerBar } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote } from '../chart/schema';
@@ -97,7 +97,8 @@ interface BarFrame {
 
 interface Frame {
   meter: { num: number; den: number };
-  full: number;
+  /** A whole bar of each bar's own meter (core_09.AC78). */
+  fullOf: number[];
   bars: BarFrame[];
   /** The bar numbers as the score prints them: the pick-up is 0. */
   printedOffset: number;
@@ -105,6 +106,8 @@ interface Frame {
   repeats: { startBar: number; endBar: number }[];
   /** The key each bar changes to, as the `K:` line that starts it. */
   keyChanges: Map<number, string>;
+  /** The meter each bar changes to, as the `M:` line that starts it (core_09.AC78). */
+  meterChanges: Map<number, string>;
   /** With `gaps`: the bars left as rests, each hand's with why, filled as they are found; else undefined. */
   gaps?: ImportProblem[];
   /** Bars longer than the meter, left as rests in every hand (only with `gaps`). */
@@ -146,16 +149,17 @@ function latestEnd(notes: readonly ChartNote[], bar: Chart['bars'][number]): num
  * what the pick-up lacks: a last bar with nothing played past that point is cut to it, a short one filled with rests, and
  * when it is full of notes the pick-up becomes a whole bar with rests in front.
  */
-function frameBars(chart: Chart, full: number, played: readonly ChartNote[], warnings: string[], gaps: boolean): { bars: BarFrame[]; printedOffset: number; overfull: Set<number> } | string {
+function frameBars(chart: Chart, fullOf: readonly number[], played: readonly ChartNote[], warnings: string[], gaps: boolean): { bars: BarFrame[]; printedOffset: number; overfull: Set<number> } | string {
   const bars = chart.bars.map((b) => ({ start: b.startTick, end: b.endTick, lead: 0, length: b.endTick - b.startTick }));
   const n = bars.length;
-  const pickup = n > 1 && bars[0]!.length < full ? bars[0]!.length : 0;
+  const pickup = n > 1 && bars[0]!.length < fullOf[0]! ? bars[0]!.length : 0;
   const printedOffset = pickup > 0 ? 0 : 1;
   const overfull = new Set<number>();
   for (const [i, bar] of bars.entries()) {
     const printed = i + printedOffset;
+    const full = fullOf[i]!;
     if (bar.length > full) {
-      if (!gaps) return `bar ${printed} is longer than a ${chart.meterMap[0]!.num}/${chart.meterMap[0]!.den} bar`;
+      if (!gaps) return `bar ${printed} is longer than a ${meterName(meterAt(chart.meterMap, bar.start))} bar`;
       // a misread bar: its notes are left out and it is written as a whole bar of rests (`gaps`)
       overfull.add(i);
       bar.length = full;
@@ -171,13 +175,15 @@ function frameBars(chart: Chart, full: number, played: readonly ChartNote[], war
     }
   }
   const last = bars[n - 1]!;
+  // with a pick-up the last bar makes up a whole bar of its own meter (core_09.AC78)
+  const full = fullOf[n - 1]!;
   const target = full - pickup;
   if (last.length < target) last.length = target;
   else if (last.length > target) {
     if (latestEnd(played, chart.bars[n - 1]!) <= target) last.length = target;
     else {
-      bars[0]!.lead = full - pickup;
-      bars[0]!.length = full;
+      bars[0]!.lead = fullOf[0]! - pickup;
+      bars[0]!.length = fullOf[0]!;
       warnings.push('the pick-up is written as a whole bar with rests in front, because the last bar is whole');
     }
   }
@@ -185,16 +191,15 @@ function frameBars(chart: Chart, full: number, played: readonly ChartNote[], war
 }
 
 function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Frame | string {
-  if (chart.meterMap.length > 1) return 'the meter changes inside the piece';
   const meter = chart.meterMap[0]!;
   const names = METERS.map(meterName);
-  if (!names.includes(meterName(meter))) return `the meter ${meterName(meter)}: the game reads ${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
+  for (const m of chart.meterMap) if (!names.includes(meterName(m))) return `the meter ${meterName(m)}: the game reads ${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
   if (chart.tempoMap.length > 1) warnings.push(`tempo changes are left out: the whole piece goes at ${Math.round(chart.tempoMap[0]!.bpm)} beats a minute`);
   const tracks = pickTracks(chart, options, warnings);
   if (typeof tracks === 'string') return tracks;
   const ids = new Set([...tracks.values()].map((t) => t.id));
-  const full = (meter.num * 4 * PPQ) / meter.den;
-  const bars = frameBars(chart, full, chart.notes.filter((n) => ids.has(n.track)), warnings, options.gaps ?? false);
+  const fullOf = chart.bars.map((b) => ticksPerBar(meterAt(chart.meterMap, b.startTick)));
+  const bars = frameBars(chart, fullOf, chart.notes.filter((n) => ids.has(n.track)), warnings, options.gaps ?? false);
   if (typeof bars === 'string') return bars;
   const keyChanges = new Map<number, string>();
   for (const k of chart.keyMap.slice(1)) {
@@ -202,7 +207,14 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (chart.bars[bar]?.startTick !== k.tick) return `the key changes inside bar ${bar + bars.printedOffset}: the game changes key at a bar line`;
     if (bar > 0) keyChanges.set(bar, abcKey(k.fifths, k.mode));
   }
-  return { meter, full, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, ...(options.gaps ? { gaps: [] } : {}) };
+  // a meter change at a bar line (core_09.AC78); a chart's meter map holds every change to a bar line
+  const meterChanges = new Map<number, string>();
+  for (const m of chart.meterMap.slice(1)) {
+    const bar = chart.bars.findIndex((b) => b.startTick <= m.tick && m.tick < b.endTick);
+    if (chart.bars[bar]?.startTick !== m.tick) return `the meter changes inside bar ${bar + bars.printedOffset}: the game changes meter at a bar line`;
+    if (bar > 0) meterChanges.set(bar, meterName(m));
+  }
+  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}) };
 }
 
 /** The written position of a tick in its bar (rests put in front of a pick-up count). */
@@ -721,7 +733,7 @@ function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[]):
   const bars = frame.bars.map((bar, b) => {
     const one = lines.one.filter((o) => o.bar === b);
     if (lines.split.has(b)) return `${barText(frame, b, one, marksOne)} & ${barText(frame, b, lines.two.filter((o) => o.bar === b), marksTwo)}`;
-    if (one.length === 0 && bar.length === frame.full && bar.lead === 0) return 'Z';
+    if (one.length === 0 && bar.length === frame.fullOf[b] && bar.lead === 0) return 'Z';
     return barText(frame, b, one, marksOne);
   });
   const n = bars.length;
@@ -729,7 +741,9 @@ function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[]):
   bars.forEach((text, b) => {
     const line = abcBarLine(frame.repeats, b, n);
     const key = frame.keyChanges.get(b);
-    if (key !== undefined) parts.push(`${line}\nK:${key}\n`, `${text} `);
+    const meter = frame.meterChanges.get(b);
+    const fields = `${meter === undefined ? '' : `M:${meter}\n`}${key === undefined ? '' : `K:${key}\n`}`;
+    if (fields !== '') parts.push(`${line}\n${fields}`, `${text} `);
     else parts.push(b > 0 && b % BARS_PER_LINE === 0 ? `${line}\n` : line === '' ? '' : `${line} `, `${text} `);
   });
   return `${parts.join('')}${abcBarLine(frame.repeats, n, n)}`;
@@ -745,8 +759,7 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
   const hands = (['RH', 'LH'] as const).filter((h) => frame.tracks.has(h));
   const written = new Map(hands.map((h) => [h, handLines(chart, frame, h, place, problems, warnings)]));
   const gaps = frame.gaps ?? [];
-  const meter = `${frame.meter.num}/${frame.meter.den}`;
-  for (const bar of frame.overfull) for (const hand of hands) gaps.push({ bar: bar + frame.printedOffset, beat: 1, hand, what: `the bar is longer than a ${meter} bar` });
+  for (const bar of frame.overfull) for (const hand of hands) gaps.push({ bar: bar + frame.printedOffset, beat: 1, hand, what: `the bar is longer than a ${meterName(meterAt(chart.meterMap, chart.bars[bar]!.startTick))} bar` });
   gaps.sort((a, b) => a.bar - b.bar || Number(a.hand === 'LH') - Number(b.hand === 'LH'));
   for (const gap of gaps) warnings.push(`${problemLabel(gap)}: the bar is left as rests to fill`);
   if (problems.length > 0) {
