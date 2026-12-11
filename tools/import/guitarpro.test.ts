@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Beat, FrettedNote, MasterBar, NoteValue, Song, StringedTrack, Track } from 'guitarpro-parser';
 import { musicXmlToChart } from '../../src/core/import/musicxml.ts';
 import { surveyReport, surveyTab } from './tabSurvey.ts';
-import { decompressBcfzLenient, guitarProToMusicXml, isGuitarProFile, readGuitarPro, soundsOctaveLower } from './guitarpro.ts';
+import { decompressBcfzLenient, guitarProToChart, guitarProToMusicXml, isGuitarProFile, readGuitarPro, soundsOctaveLower, swingOf } from './guitarpro.ts';
 
 const Q = 960;
 
@@ -136,5 +136,23 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     const report = surveyReport([row, surveyTab('b.gp4', { ok: false, reason: 'not a tab' })]);
     expect(report).toContain('1 of 2 tabs read; 1 notes.');
     expect(report).toContain('not read: not a tab');
+  });
+
+  it('ft_1_58.AC8 reads the eighth-note triplet feel as swing when most bars have it', () => {
+    const tab = (feels: (MasterBar['tripletFeel'])[]) => song([], feels.map((tripletFeel, i) => masterBar(i, { tripletFeel })));
+    expect(swingOf(tab(['triplet8th', 'triplet8th']))).toEqual({ swing: true });
+    expect(swingOf(tab([null, null]))).toEqual({ swing: false });
+    expect(swingOf(tab(['triplet8th', 'triplet8th', null]))).toEqual({ swing: true, warning: 'the triplet feel of 2 of 3 bars played in every bar' });
+    expect(swingOf(tab(['triplet8th', null, 'triplet16th']))).toEqual({ swing: false, warning: 'the triplet feel of 1 of 3 bars played even; a feel other than eighth triplets played even (1 bars)' });
+  });
+
+  it('ft_1_58.AC8 marks a swung tab as a swing piece, and keeps a swung 6/8 tab even', () => {
+    const tab = (num: number, den: number) => song([guitar([[beat(0, [note(60)], 'eighth'), beat(Q / 2, [note(62)], 'eighth')]])],
+      [masterBar(0, { tripletFeel: 'triplet8th', timeSignature: { numerator: num, denominator: den }, durationTicks: Q })]);
+    const swung = guitarProToChart(new Uint8Array(1), 'a', () => tab(1, 4));
+    expect(swung.ok && swung.chart.swing).toBe(true);
+    const even = guitarProToChart(new Uint8Array(1), 'b', () => tab(3, 8));
+    expect(even.ok && [even.chart.swing, even.warnings.includes('the triplet feel played even: swing is played in x/4 and 2/2 only')]).toEqual([undefined, true]);
+    expect(guitarProToChart(new Uint8Array(1), 'c', () => { throw new Error('bad'); })).toEqual({ ok: false, reason: 'not a readable Guitar Pro file: bad' });
   });
 });

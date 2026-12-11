@@ -170,6 +170,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
     ...(tuplets.length > 0 ? { tuplets } : {}),
+    ...swingField(parsed),
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 
@@ -292,4 +293,9 @@ function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][numb
     .sort((a, b) => a.tick - b.tick);
   // absent when there are none, as the chart format says
   return { ...(graces.length > 0 ? { graces } : {}), ...(ornaments.length > 0 ? { ornaments } : {}) };
+}
+
+/** A swing piece's chart field (core_09.AC80): absent when the piece is even. */
+function swingField(parsed: { swing?: true }): { swing?: true } {
+  return parsed.swing ? { swing: true } : {};
 }

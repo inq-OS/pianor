@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { tickToMs } from '../chart';
+import { heardMs } from '../chart';
 import { buildSteps, stepGraces, stepOrnaments, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { mulberry32 } from '../random';
@@ -64,7 +64,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let strayAt: number | null = null;
   let stuckAt: number | null = null;
   const down = new Set<number>();
-  const msOf = (tick: number) => (tickToMs(chart.tempoMap, tick, chart.ppq) * 100) / (options.tempoPercent ?? 100);
+  const msOf = (tick: number) => (heardMs(chart, tick) * 100) / (options.tempoPercent ?? 100);
 
   const announce = () => {
     const state = mode.getState();

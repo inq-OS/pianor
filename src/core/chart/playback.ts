@@ -3,6 +3,7 @@ import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 import { ornamentNotes } from './ornaments.ts';
 import { markedVelocity, soundingTicks } from './articulations.ts';
+import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
 export interface PlaybackNote {
@@ -47,7 +48,9 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   const holds = slurHolds(chart);
   const ornamentOf = new Map((chart.ornaments ?? []).map((o) => [`${o.track}/${o.voice}/${o.tick}`, o]));
 
-  const ms = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq) / tempoScale;
+  // a swing piece's second eighths sound late (core_09.AC80): every tick goes where it is heard
+  const swung = swingOf(chart);
+  const ms = (tick: number) => tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq) / tempoScale;
   const notes: PlaybackNote[] = candidates
     .filter(({ index }) => !links.continuations.has(index))
     .map(({ note, index }) => {

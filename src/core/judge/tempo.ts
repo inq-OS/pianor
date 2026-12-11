@@ -47,6 +47,18 @@ export type TempoStart = 'anyKey' | 'firstNote';
 /** The source of the presses `startWith` hands back to `handle`: no key sent twice. */
 const START_REPLAY = 'first-step';
 
+/**
+ * How far a press is from its note (ms, negative early). In a swing piece (core_09.AC80) an eighth is right at its swung
+ * place, at its even one and anywhere between: a press between them is on time, one outside is counted from the nearer.
+ */
+export function swingError(pressMs: number, swungMs: number, evenMs: number): number {
+  const from = Math.min(swungMs, evenMs);
+  const to = Math.max(swungMs, evenMs);
+  if (pressMs < from) return pressMs - from;
+  if (pressMs > to) return pressMs - to;
+  return 0;
+}
+
 /** A looped section decides its last holds this long (ms) before the next lap's first window opens. */
 const LOOP_WRAP_SLACK_MS = 50;
 
@@ -357,9 +369,11 @@ export class TempoMode implements PlayMode {
     }
 
     const at = this.timeOf(step.index);
-    const errorMs = event.timeMs - at;
-    // scored against the window as it was cut on that side; a note the following clock waited for is late, whatever its window
-    const scored = timingOf(errorMs, this.windows, errorMs < 0 ? at - from : to - at);
+    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
+    const errorMs = swingError(event.timeMs, at, evenAt);
+    // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
+    // eighth's two); a note the following clock waited for is late, whatever its window
+    const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
     const timing: NoteTiming = this.follow && this.waited ? { ...scored, verdict: 'late', score: 0 } : scored;
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);
@@ -487,7 +501,13 @@ export class TempoMode implements PlayMode {
     // the following clock goes on from an early press, so the note's length is counted from that press, not from where the
     // clock stood before it
     const startMs = this.follow ? Math.min(writtenMs, pressMs) : writtenMs;
-    const valueMs = this.transport.timeOfTick(this.endTicks[noteIndex]!)! - writtenMs;
+    const endTick = this.endTicks[noteIndex]!;
+    const stepTick = this.steps[stepIndex]!.tick;
+    // a swing eighth may be played even too (core_09.AC80): its value is the shorter of the two
+    const valueMs = Math.min(
+      this.transport.timeOfTick(endTick)! - writtenMs,
+      this.transport.evenTimeOfTick(endTick)! - this.transport.evenTimeOfTick(stepTick)!,
+    );
     let dueMs = startMs + fullHoldMs(valueMs, this.holdRules);
     // AX-3 provisional: a looped section's last notes count as full once held to the wrap (at most 50 ms before the next
     // lap's first window opens, never before the last window closes), so the scene has wrapped on before that lap's first

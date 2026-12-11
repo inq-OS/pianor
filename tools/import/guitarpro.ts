@@ -9,6 +9,8 @@
  * The tabs are other people's work: everything read from them stays in `private/` (d365).
  */
 import { parseGuitarPro, type Beat, type FrettedNote, type MasterBar, type PitchedNote, type Song, type Track } from 'guitarpro-parser';
+import { SWING_METERS } from '../../src/core/chart/swing.ts';
+import { musicXmlToChart, type MusicXmlResult } from '../../src/core/import/musicxml.ts';
 import { keyAlters } from '../../src/core/chart/key.ts';
 import { midiToSpelling, STEP_SEMITONES, STEPS, type Spelling } from '../../src/core/chart/pitch.ts';
 
@@ -275,6 +277,22 @@ export function trackLabel(track: Track): string {
   return `${track.name || `track ${track.index + 1}`} (${track.kind}${octave})`;
 }
 
+/**
+ * Whether the piece swings (ft_1_58 rule 5): Guitar Pro's eighth-note triplet feel is the game's swing. The chart swings
+ * whole, so a tab that swings in only some bars swings throughout if most of its bars do, and a feel other than the eighth
+ * triplet (sixteenths, dotted, Scottish) is played even; each is said.
+ */
+export function swingOf(song: Song): { swing: boolean; warning?: string } {
+  const bars = song.masterBars.length;
+  const swung = song.masterBars.filter((b) => b.tripletFeel === 'triplet8th').length;
+  const other = song.masterBars.filter((b) => b.tripletFeel && b.tripletFeel !== 'triplet8th').length;
+  const swing = swung * 2 > bars;
+  const notes: string[] = [];
+  if (swung > 0 && swung < bars) notes.push(swing ? `the triplet feel of ${swung} of ${bars} bars played in every bar` : `the triplet feel of ${swung} of ${bars} bars played even`);
+  if (other > 0) notes.push(`a feel other than eighth triplets played even (${other} bars)`);
+  return notes.length > 0 ? { swing, warning: notes.join('; ') } : { swing };
+}
+
 export interface GuitarProXml {
   xml: string;
   warnings: string[];
@@ -285,11 +303,24 @@ export function guitarProToMusicXml(song: Song): GuitarProXml {
   const plans: TrackPlan[] = song.tracks.filter((t) => t.kind !== 'percussion').map((track) => ({ track, transpose: soundsOctaveLower(track) ? 12 : 0 }));
   const warnings: string[] = [];
   if (plans.length < song.tracks.length) warnings.push(`drum tracks left out (${song.tracks.length - plans.length})`);
-  if (song.masterBars.some((b) => b.tripletFeel)) warnings.push('triplet feel (swing) not carried: mark the piece R:swing');
   const dropped = new Dropped();
   const partList = plans.map((p, i) => `<score-part id="P${i + 1}"><part-name>${escapeXml(trackLabel(p.track))}</part-name></score-part>`).join('');
   const parts = plans.map((p, i) => partXml(song, p, i, dropped));
   const title = song.info.title ? `<work><work-title>${escapeXml(song.info.title)}</work-title></work>` : '';
   const xml = `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0">${title}<part-list>${partList}</part-list>${parts.join('')}</score-partwise>`;
   return { xml, warnings: [...warnings, ...dropped.list()] };
+}
+
+/** A Guitar Pro file's bytes as a chart, as the game's reader reads its MusicXML, the tab's own warnings first. */
+export function guitarProToChart(bytes: Uint8Array, id: string, parse: GuitarProParse = parseGuitarPro): MusicXmlResult {
+  const tab = readGuitarPro(bytes, parse);
+  if (!tab.ok) return { ok: false, reason: `not a readable Guitar Pro file: ${tab.reason}` };
+  const score = guitarProToMusicXml(tab.song);
+  const read = musicXmlToChart(score.xml, id);
+  if (!read.ok) return read;
+  const feel = swingOf(tab.song);
+  const swingable = read.chart.meterMap.every((m) => SWING_METERS.includes(m.den));
+  const warnings = [...tab.warnings, ...score.warnings, ...(feel.warning ? [feel.warning] : []), ...read.warnings];
+  if (feel.swing && !swingable) warnings.push('the triplet feel played even: swing is played in x/4 and 2/2 only');
+  return { ...read, chart: feel.swing && swingable ? { ...read.chart, swing: true } : read.chart, warnings };
 }

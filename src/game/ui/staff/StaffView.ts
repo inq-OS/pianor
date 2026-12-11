@@ -231,6 +231,40 @@ export class StaffView {
     this.articulationsDrawn.push({ note: mark.note, x, y, kind: mark.kind });
   }
 
+  /**
+   * The swing mark (core_09.AC80): two beamed eighths = a quarter and an eighth under a triplet's 3, the symbol printed
+   * scores use, small and plain. TODO(painter, R2) in ft_1_58.
+   */
+  private drawSwingMark(mark: { x: number; y: number }): void {
+    const S = this.layout.staffSpace * 0.7;
+    const g = this.notesGfx;
+    const ink = this.theme.ink;
+    const stem = 2.6 * S;
+    const head = (x: number) => {
+      g.fillStyle(ink, 1).fillEllipse(x, mark.y, 1.1 * S, 0.8 * S);
+      g.lineStyle(Math.max(1.5, 0.12 * S), ink, 1).lineBetween(x + 0.5 * S, mark.y, x + 0.5 * S, mark.y - stem);
+    };
+    const x0 = mark.x;
+    head(x0);
+    head(x0 + 1.6 * S);
+    g.fillStyle(ink, 1).fillRect(x0 + 0.5 * S, mark.y - stem, 1.6 * S, 0.35 * S);
+    g.lineStyle(Math.max(1.5, 0.12 * S), ink, 1);
+    g.lineBetween(x0 + 2.9 * S, mark.y - 1.4 * S, x0 + 3.9 * S, mark.y - 1.4 * S);
+    g.lineBetween(x0 + 2.9 * S, mark.y - 0.9 * S, x0 + 3.9 * S, mark.y - 0.9 * S);
+    const x1 = x0 + 4.8 * S;
+    head(x1);
+    head(x1 + 1.6 * S);
+    // the eighth's flag
+    g.lineBetween(x1 + 2.1 * S, mark.y - stem, x1 + 2.8 * S, mark.y - stem + 1.1 * S);
+    this.drawNumber(g, 3, x1 + 1.05 * S, mark.y - stem - 0.8 * S, 1.0 * S);
+    this.swingDrawn = true;
+  }
+
+  /** Whether the swing mark is drawn on the page shown (for tests). */
+  get swingShown(): boolean {
+    return this.swingDrawn;
+  }
+
   /** The articulation marks drawn on the page shown (for tests: what is drawn, not only the layout). */
   get articulationsShown(): readonly { note: number; x: number; y: number; kind: string }[] {
     return this.articulationsDrawn;
@@ -239,6 +273,7 @@ export class StaffView {
   /** The ornament signs drawn on the page shown (core_09.AC60). */
   private ornamentsDrawn: { index: number; x: number; y: number; kind: string }[] = [];
   private articulationsDrawn: { note: number; x: number; y: number; kind: string }[] = [];
+  private swingDrawn = false;
   private readonly fingerTexts: Phaser.GameObjects.Text[] = [];
   /** Where the hand moves along the keyboard (ft_1_30.AC10): an arrow above the staff over the note, shown with the finger numbers. */
   private shifts: { x: number; y: number; direction: 'up' | 'down'; system: number; staff: number }[] = [];
@@ -1424,9 +1459,11 @@ export class StaffView {
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];
     this.articulationsDrawn = [];
+    this.swingDrawn = false;
     for (const grace of layout.graces) if (this.onPage(grace.system)) this.drawGrace(grace);
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system)) this.drawOrnament(sign);
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system)) this.drawArticulation(mark);
+    if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
     for (const tie of layout.ties) if (this.onPage(tie.system) && shown(tie.from) && shown(tie.to)) this.drawTie(tie);

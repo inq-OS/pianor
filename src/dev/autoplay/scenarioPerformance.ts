@@ -3,7 +3,7 @@
  * always gives the same run. The director (`director.ts`) plays the result through the virtual EZ-220.
  */
 import type { Chart } from '../../core/chart';
-import { tickToMs } from '../../core/chart';
+import { heardMs } from '../../core/chart';
 import { buildSteps } from '../../core/judge';
 import { abilityGrade, playPiece } from '../../core/autoplay';
 import { mulberry32 } from '../../core/random';
@@ -26,7 +26,7 @@ const MISTAKE_SEED_SALT = 0x5eed;
 
 /** The step times of a chart in ms at the piece's own tempo. */
 function stepTimesMs(chart: Chart): number[] {
-  return buildSteps(chart).map((step) => tickToMs(chart.tempoMap, step.tick, chart.ppq));
+  return buildSteps(chart).map((step) => heardMs(chart, step.tick));
 }
 
 /**
