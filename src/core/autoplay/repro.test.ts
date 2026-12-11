@@ -48,7 +48,7 @@ describe('the smallest repro of a finding (ft_1_57 testing tool 3)', () => {
     expect(text).toContain('.toEqual([])');
     const json = /chartSchema\.parse\((.*)\);$/m.exec(text)![1]!;
     const chart = chartSchema.parse(JSON.parse(json));
-    expect(sweep([{ id: repro.id, chart }], { runs: repro.runs, seed: repro.seed, modes: [repro.finding.mode as 'wait' | 'tempo'], judge: deafTo(66), order: false }).findings.length).toBeGreaterThan(0);
+    expect(sweep([{ id: repro.id, chart }], { runs: repro.runs, seed: repro.seed, modes: [repro.finding.mode], judge: deafTo(66), order: false }).findings.length).toBeGreaterThan(0);
   });
 
   it('ft_1_57.AC16 leaves a finding over all pieces (the grades\' order) unshrunk', () => {
