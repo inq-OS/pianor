@@ -159,6 +159,14 @@ export function printedBar(chart: Parameters<typeof firstPrintedBar>[0], index: 
   return index + firstPrintedBar(chart);
 }
 
+/** The meter in force at `tick`: the last entry of the meter map at or before it (core_09.AC78). */
+export function meterAt(meterMap: readonly MeterChange[], tick: number): MeterChange {
+  let found = meterMap[0];
+  if (!found) throw new Error('meterMap must not be empty');
+  for (const m of meterMap) if (m.tick <= tick) found = m;
+  return found;
+}
+
 /** Bars (0-based index) for `barCount` bars following a meter map. Meter changes must fall on bar lines. */
 export function buildBars(meterMap: readonly MeterChange[], barCount: number, ppq = PPQ): BarSpan[] {
   const bars: BarSpan[] = [];
