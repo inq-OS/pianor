@@ -17,7 +17,7 @@ async function tapBar(page: Page, bar: number): Promise<void> {
 }
 
 test.describe("the teacher's helpers (ft_1_55)", () => {
-  test('ft_1_55.AC6 ft_1_55.AC7 a helper sent for today stands in a scene of Keri (never the room), asks in symbols, and Play it opens the practice on its bars', async ({ page }) => {
+  test('ft_1_55.AC6 ft_1_55.AC7 ft_1_55.AC16 a helper sent for today stands in a scene of Keri (never the room), asks in symbols, and Play it opens the practice on its bars', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -51,7 +51,9 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     expect(key).not.toBe('');
     expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { pressHelper(): boolean }).pressHelper(), key)).toBe(true);
     // the ask is symbols only: the bars, then a tick for the play made and a slot for each still to make (d312)
-    await expect.poll(() => sceneTexts(page, key)).toContain('♪1-2  ✓ _ _');
+    await expect.poll(() => sceneTexts(page, key)).toContain('✓ _ _');
+    // the bars to play are drawn on a small staff over the board, not written as numbers (ft_1_55.AC16)
+    expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { root: { getByName(n: string): unknown } }).root.getByName('helperPlate') !== null, key)).toBe(true);
     await page.screenshot({ path: 'test-results/helper-asks.png' });
     await page.waitForTimeout(600);
     await clickButton(page, key, await sceneButton(page, key, 'Play it'));
