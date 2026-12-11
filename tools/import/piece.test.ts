@@ -121,4 +121,14 @@ describe('what piece:import refuses (ft_Y_04.AC13)', () => {
     const parts = run({ file: FIXTURE, rh: 'p9s9' });
     expect(parts.text).toContain('there is no part "p9s9"');
   });
+
+  it('ft_1_58.AC9 writes a beginner arrangement of the right hand\'s tune with the chords\' bass notes, kept on this machine', () => {
+    const r = run({ file: FIXTURE, beginner: true, chords: 'C | G | C | G', id: 'hands-beginner' });
+    expect(r.ok).toBe(true);
+    const meta = JSON.parse([...r.files.entries()].find(([path]) => path.endsWith('piece.meta.json'))![1]);
+    expect(meta.hands).toEqual(['RH', 'LH']);
+    expect(meta.source).toBe('beginner arrangement of hands-together.musicxml');
+    expect(run({ file: FIXTURE, beginner: true, grid: 'sixteenth' }).text).toBe('Not imported: --grid is quarter or eighth.');
+    expect(run({ file: FIXTURE, beginner: true, chords: 'H7' }).text).toContain('Not imported: cannot read the chord H7.');
+  });
 });
