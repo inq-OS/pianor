@@ -7,7 +7,7 @@
    "bars": 2,
    "opening": "new",
    "from": {
-    "pieces": 31,
+    "pieces": 97,
     "places": [
      {
       "piece": "au-clair-de-la-lune",
@@ -37,7 +37,7 @@
    "bars": 4,
    "opening": "new",
    "from": {
-    "pieces": 7,
+    "pieces": 46,
     "places": [
      {
       "piece": "beyer-op101-01",
@@ -67,7 +67,7 @@
    "bars": 4,
    "opening": "repeated",
    "from": {
-    "pieces": 4,
+    "pieces": 31,
     "places": [
      {
       "piece": "beyer-op101-08",
@@ -82,12 +82,42 @@
       "bar": 25
      },
      {
-      "piece": "fisherman-3",
+      "piece": "beyer-op101-14",
       "bar": 1
      },
      {
-      "piece": "rowing-home",
+      "piece": "beyer-op101-16",
       "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "qa-2-repeated",
+   "bars": 2,
+   "opening": "repeated",
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "beyer-op101-06",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-15",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-28",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-28",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 17
      }
     ]
    }

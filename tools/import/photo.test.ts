@@ -108,8 +108,8 @@ describe('photo import (ft_Y_04.AC8)', () => {
 
   it('ft_Y_04.AC8 what is not a score, or not a piece maker piece, is not taken, with the reason', () => {
     expect(importScore({ ok: false, reason: 'not readable XML' }, 't')).toEqual({ ok: false, reason: 'not readable XML' });
-    const six = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1"><attributes><divisions>2</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>6</duration></note></measure></part></score-partwise>`, 'x');
-    expect(importScore(six, 't')).toEqual({ ok: false, reason: expect.stringContaining('6/8') });
+    const six = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1"><attributes><divisions>2</divisions><time><beats>5</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>10</duration></note></measure></part></score-partwise>`, 'x');
+    expect(importScore(six, 't')).toEqual({ ok: false, reason: expect.stringContaining('5/4') });
   });
 });
 

@@ -39,7 +39,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, BPM_MAX, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setBeats, setPickup, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, stepBars,
+  BARS_DEFAULT, BPM_MAX, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, stepBars,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
 } from '../core/editor/model';
@@ -2906,8 +2906,9 @@ export class EditorScene extends PixelScene {
       values = valuesAt(song, rows, place.at);
     }
     const { meter } = values;
-    const beats = meter.den === 4 && (meter.num === 2 || meter.num === 3 || meter.num === 4) ? meter.num : 4;
-    const empty = emptyPiece({ title, hands: 'both', beats, bars });
+    // the song's time where the piece maker writes it, else 4/4 (core_09.AC77)
+    const time = EDITOR_METERS.find((m) => m.beats === meter.num && (m.unit ?? 4) === meter.den) ?? { beats: 4 as const };
+    const empty = emptyPiece({ title, hands: 'both', beats: time.beats, ...(time.unit !== undefined ? { unit: time.unit } : {}), bars });
     return setBpm(setKey(empty, values.key.fifths, values.key.mode), values.bpm);
   }
 
@@ -4087,11 +4088,12 @@ export class EditorScene extends PixelScene {
     this.bpmText?.setText(t('editor.bpm', { bpm: typed ? `${typed}_` : bpmOf(this.piece) }));
   }
 
-  /** 2, 3 or 4 in the time panel: that time, as stepping to it would set it. */
-  private setMeterTo(beats: 2 | 3 | 4): void {
-    if (this.written()) return this.tryMeter(beats);
-    if (!this.meterAuto && this.piece.beats === beats) return;
-    const edit = setBeats(this.piece, beats);
+  /** 2, 3, 4, 6 or 9 in the time panel: that time, as stepping to it would set it. */
+  private setMeterTo(beats: 2 | 3 | 4 | 6 | 9): void {
+    const meter = meterOfDigit(beats);
+    if (this.written()) return this.tryMeter(meter);
+    if (!this.meterAuto && sameMeter(this.piece, meter)) return;
+    const edit = setMeter(this.piece, meter);
     if (!edit.ok) return this.apply(edit, null);
     this.meterAuto = false;
     this.apply(edit, null);
@@ -4113,13 +4115,13 @@ export class EditorScene extends PixelScene {
    * Tries `beats` on the written piece (ft_1_02d.AC56): the staff shows it re-barred and the time panel what came through,
    * until the tick takes it. The piece's own time again drops the try.
    */
-  private tryMeter(beats: Beats): void {
-    if (beats === this.piece.beats) {
+  private tryMeter(meter: EditorMeter): void {
+    if (sameMeter(meter, this.piece)) {
       if (this.meterTry) this.dropMeterTry();
       return;
     }
-    if (this.meterTry?.piece.beats === beats) return;
-    this.meterTry = { ...rebar(this.piece, beats), base: this.piece };
+    if (this.meterTry && sameMeter(this.meterTry.piece, meter)) return;
+    this.meterTry = { ...rebar(this.piece, meter), base: this.piece };
     this.panel = 'time';
     this.redraw();
   }
@@ -4147,25 +4149,31 @@ export class EditorScene extends PixelScene {
     const { action } = timePanelKey({ ...TIME_PANEL_START }, e.code);
     if (e.repeat) return;
     if (action.kind === 'step') this.stepMeter(action.direction);
-    else if (action.kind === 'meter') this.tryMeter(action.beats);
+    else if (action.kind === 'meter') this.tryMeter(meterOfDigit(action.beats));
   }
 
   private meterLabel(): string {
-    return this.meterAuto ? t('editor.meter.auto') : `${(this.meterTry?.piece ?? this.piece).beats}/4`;
+    const { num, den } = meterOf(this.meterTry?.piece ?? this.piece);
+    return this.meterAuto ? t('editor.meter.auto') : `${num}/${den}`;
   }
 
-  /** One step of the time: 2/4, 3/4, 4/4, then A (the first bar written sets it, ft_1_02d.AC21); only while the piece is empty. */
+  /**
+   * One step of the time: 2/2, 2/4, 3/4, 4/4, A (the first bar written sets it, ft_1_02d.AC21, while the piece is empty),
+   * then 3/8, 6/8, 9/8, 12/8 (core_09.AC77).
+   */
   private stepMeter(direction: 1 | -1): void {
-    // a written piece steps through the three times only, each tried before it is taken (ft_1_02d.AC56)
+    const at = (m: EditorMeter) => Math.max(0, EDITOR_METERS.findIndex((x) => sameMeter(x, m)));
+    // a written piece steps through the times only, each tried before it is taken (ft_1_02d.AC56)
     if (this.written()) {
-      const now = (this.meterTry?.piece ?? this.piece).beats;
-      return this.tryMeter(Math.max(2, Math.min(4, now + direction)) as Beats);
+      const now = at(this.meterTry?.piece ?? this.piece);
+      return this.tryMeter(EDITOR_METERS[Math.max(0, Math.min(EDITOR_METERS.length - 1, now + direction))]!);
     }
-    const order = [2, 3, 4, 'A'] as const;
-    const now = order.indexOf(this.meterAuto ? 'A' : this.piece.beats);
+    const four = EDITOR_METERS.findIndex((m) => sameMeter(m, { beats: 4 }));
+    const order: readonly (EditorMeter | 'A')[] = [...EDITOR_METERS.slice(0, four + 1), 'A', ...EDITOR_METERS.slice(four + 1)];
+    const now = this.meterAuto ? four + 1 : order.findIndex((m) => m !== 'A' && sameMeter(m, this.piece));
     const next = order[Math.max(0, Math.min(order.length - 1, now + direction))]!;
     if (next === order[now]) return;
-    const edit = setBeats(this.piece, next === 'A' ? 4 : next);
+    const edit = setMeter(this.piece, next === 'A' ? { beats: 4 } : next);
     if (!edit.ok) return this.apply(edit, null);
     const piece = next === 'A' ? setPickup(edit.piece, 0) : edit;
     this.meterAuto = next === 'A';
@@ -4320,9 +4328,14 @@ export class EditorScene extends PixelScene {
   }
 }
 
+/** The time a digit of the time panel sets: 2, 3 or 4 quarters, 6 or 9 eighths (core_09.AC77). */
+function meterOfDigit(beats: 2 | 3 | 4 | 6 | 9): EditorMeter {
+  return beats === 6 || beats === 9 ? { beats, unit: 8 } : { beats };
+}
+
 /** The pick-up as the time panel shows it: none, or its beats as a time is written (core_09.AC30). */
-function pickupLabel(piece: Pick<EditorPiece, 'pickup'>): string {
-  return piece.pickup === undefined ? t('editor.pickup.none') : t('editor.pickup', { beats: piece.pickup });
+function pickupLabel(piece: Pick<EditorPiece, 'pickup' | 'unit'>): string {
+  return piece.pickup === undefined ? t('editor.pickup.none') : t('editor.pickup', { beats: piece.pickup, unit: piece.unit ?? 4 });
 }
 
 const spotKey = (spot: { x: number; y: number } | null): string => (spot ? `${spot.x},${spot.y}` : '');

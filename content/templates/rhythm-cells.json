@@ -15,7 +15,7 @@
     }
    ],
    "from": {
-    "pieces": 42,
+    "pieces": 108,
     "places": [
      {
       "piece": "au-clair-de-la-lune",
@@ -36,48 +36,6 @@
      {
       "piece": "beyer-op101-01",
       "bar": 2
-     }
-    ]
-   }
-  },
-  {
-   "id": "4-4-h-h",
-   "meter": {
-    "num": 4,
-    "den": 4
-   },
-   "lengths": [
-    {
-     "ticks": 960,
-     "rest": false
-    },
-    {
-     "ticks": 960,
-     "rest": false
-    }
-   ],
-   "from": {
-    "pieces": 32,
-    "places": [
-     {
-      "piece": "au-clair-de-la-lune",
-      "bar": 2
-     },
-     {
-      "piece": "beyer-op101-01",
-      "bar": 9
-     },
-     {
-      "piece": "beyer-op101-01",
-      "bar": 10
-     },
-     {
-      "piece": "beyer-op101-01",
-      "bar": 11
-     },
-     {
-      "piece": "beyer-op101-01",
-      "bar": 12
      }
     ]
    }
@@ -107,7 +65,7 @@
     }
    ],
    "from": {
-    "pieces": 23,
+    "pieces": 95,
     "places": [
      {
       "piece": "au-clair-de-la-lune",
@@ -133,6 +91,48 @@
    }
   },
   {
+   "id": "4-4-h-h",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 960,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 91,
+    "places": [
+     {
+      "piece": "au-clair-de-la-lune",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 12
+     }
+    ]
+   }
+  },
+  {
    "id": "3-4-h.",
    "meter": {
     "num": 3,
@@ -145,7 +145,7 @@
     }
    ],
    "from": {
-    "pieces": 22,
+    "pieces": 48,
     "places": [
      {
       "piece": "beyer-op101-06",
@@ -191,7 +191,7 @@
     }
    ],
    "from": {
-    "pieces": 12,
+    "pieces": 46,
     "places": [
      {
       "piece": "beyer-op101-01",
@@ -217,6 +217,52 @@
    }
   },
   {
+   "id": "3-4-q-q-q",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 36,
+    "places": [
+     {
+      "piece": "beyer-op101-09",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-09",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
    "id": "3-4-h-q",
    "meter": {
     "num": 3,
@@ -233,7 +279,7 @@
     }
    ],
    "from": {
-    "pieces": 9,
+    "pieces": 27,
     "places": [
      {
       "piece": "beyer-op101-06",
@@ -254,6 +300,790 @@
      {
       "piece": "beyer-op101-06",
       "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h-q-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 27,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 23
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 31
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 47
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 39
+     },
+     {
+      "piece": "beyer-op101-02",
+      "bar": 47
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-e-e-e-e-e-e-e-e",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 26,
+    "places": [
+     {
+      "piece": "beyer-op101-44",
+      "bar": 17
+     },
+     {
+      "piece": "beyer-op101-44",
+      "bar": 17
+     },
+     {
+      "piece": "beyer-op101-44",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-44",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-44",
+      "bar": 19
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h.-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1440,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 22,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 17
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 19
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 20
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h-hr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 960,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 19,
+    "places": [
+     {
+      "piece": "beyer-op101-04",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-22",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-38",
+      "bar": 4
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 17
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-e-e-e-e-h",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 960,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 16,
+    "places": [
+     {
+      "piece": "beyer-op101-45",
+      "bar": 16
+     },
+     {
+      "piece": "beyer-op101-45",
+      "bar": 16
+     },
+     {
+      "piece": "beyer-op101-46",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-46",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-46",
+      "bar": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-wr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1920,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 13,
+    "places": [
+     {
+      "piece": "beyer-op101-03",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-03",
+      "bar": 18
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-04",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-17",
+      "bar": 16
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-4-e-e-e-e",
+   "meter": {
+    "num": 2,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 12,
+    "places": [
+     {
+      "piece": "beyer-op101-53",
+      "bar": 4
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 9
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 18
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 18
+     },
+     {
+      "piece": "burgmuller-op100-02-arabesque",
+      "bar": 19
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-4-q-q",
+   "meter": {
+    "num": 2,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 11,
+    "places": [
+     {
+      "piece": "beyer-op101-16",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h-e-e-e-e",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 10,
+    "places": [
+     {
+      "piece": "beyer-op101-46",
+      "bar": 8
+     },
+     {
+      "piece": "beyer-op101-51",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-51",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-51-part2",
+      "bar": 6
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 22
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-qr-q-q-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 10,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 49
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 50
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 51
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 53
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 54
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-e-e-e-e-e-e",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 3
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 4
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 7
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 8
+     },
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 11
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-h-qr",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "gurlitt-op82-32",
+      "bar": 4
+     },
+     {
+      "piece": "gurlitt-op82-32",
+      "bar": 8
+     },
+     {
+      "piece": "gurlitt-op82-32",
+      "bar": 16
+     },
+     {
+      "piece": "gurlitt-op82-32",
+      "bar": 20
+     },
+     {
+      "piece": "gurlitt-op82-32",
+      "bar": 24
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-qr-q-q",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "beyer-op101-11",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-11",
+      "bar": 6
+     },
+     {
+      "piece": "beyer-op101-11",
+      "bar": 7
+     },
+     {
+      "piece": "beyer-op101-11",
+      "bar": 8
+     },
+     {
+      "piece": "beyer-op101-11",
+      "bar": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-e-e-e-e-q-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "beyer-op101-46",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-46",
+      "bar": 9
+     },
+     {
+      "piece": "beyer-op101-46",
+      "bar": 10
+     },
+     {
+      "piece": "czerny-op599-12",
+      "bar": 1
+     },
+     {
+      "piece": "czerny-op599-12",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-e-e-e-e-e-e",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 9,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-h.r",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1440,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "bach-invention-08-bwv779",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-06",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-11",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-11",
+      "bar": 12
      }
     ]
    }
@@ -417,6 +1247,56 @@
    }
   },
   {
+   "id": "4-4-q-q-q-qr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 8,
+    "places": [
+     {
+      "piece": "czerny-op599-25",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-25",
+      "bar": 16
+     },
+     {
+      "piece": "czerny-op599-43",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-43",
+      "bar": 9
+     },
+     {
+      "piece": "czerny-op599-43",
+      "bar": 15
+     }
+    ]
+   }
+  },
+  {
    "id": "4-4-q.-e-q-e.-s",
    "meter": {
     "num": 4,
@@ -471,7 +1351,7 @@
    }
   },
   {
-   "id": "3-4-q-q-q",
+   "id": "3-4-q-q-qr",
    "meter": {
     "num": 3,
     "den": 4
@@ -487,44 +1367,6 @@
     },
     {
      "ticks": 480,
-     "rest": false
-    }
-   ],
-   "from": {
-    "pieces": 7,
-    "places": [
-     {
-      "piece": "beyer-op101-09",
-      "bar": 1
-     },
-     {
-      "piece": "beyer-op101-09",
-      "bar": 2
-     },
-     {
-      "piece": "beyer-op101-09",
-      "bar": 3
-     },
-     {
-      "piece": "beyer-op101-09",
-      "bar": 4
-     },
-     {
-      "piece": "beyer-op101-09",
-      "bar": 5
-     }
-    ]
-   }
-  },
-  {
-   "id": "4-4-wr",
-   "meter": {
-    "num": 4,
-    "den": 4
-   },
-   "lengths": [
-    {
-     "ticks": 1920,
      "rest": true
     }
    ],
@@ -532,24 +1374,170 @@
     "pieces": 7,
     "places": [
      {
-      "piece": "beyer-op101-03",
-      "bar": 18
+      "piece": "beyer-op101-49",
+      "bar": 9
      },
      {
-      "piece": "beyer-op101-03",
-      "bar": 18
+      "piece": "standchen-lass-auch-dir",
+      "bar": 2
      },
      {
-      "piece": "beyer-op101-04",
-      "bar": 12
+      "piece": "turk-handstuecke-1-02",
+      "bar": 4
      },
      {
-      "piece": "beyer-op101-04",
-      "bar": 12
+      "piece": "turk-handstuecke-1-02",
+      "bar": 8
      },
      {
-      "piece": "burgmuller-op100-04-petite-reunion",
+      "piece": "turk-handstuecke-1-09",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-8-e-e-e",
+   "meter": {
+    "num": 3,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 7,
+    "places": [
+     {
+      "piece": "beyer-op101-59",
       "bar": 1
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-e-e-e-q.",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 720,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 7,
+    "places": [
+     {
+      "piece": "czerny-op599-23",
+      "bar": 10
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 12
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 16
+     },
+     {
+      "piece": "czerny-op599-24",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-24",
+      "bar": 16
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-q-e-q-e",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 7,
+    "places": [
+     {
+      "piece": "czerny-op599-23",
+      "bar": 1
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 2
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 5
+     },
+     {
+      "piece": "czerny-op599-23",
+      "bar": 6
      }
     ]
    }
@@ -609,18 +1597,76 @@
    }
   },
   {
-   "id": "4-4-h-q-q",
+   "id": "4-4-q-q-e-e-e-e",
    "meter": {
     "num": 4,
     "den": 4
    },
    "lengths": [
     {
-     "ticks": 960,
+     "ticks": 480,
      "rest": false
     },
     {
      "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 6,
+    "places": [
+     {
+      "piece": "czerny-op599-20",
+      "bar": 14
+     },
+     {
+      "piece": "czerny-op599-25",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-36",
+      "bar": 14
+     },
+     {
+      "piece": "czerny-op599-36",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-39",
+      "bar": 9
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-4-e-e-q",
+   "meter": {
+    "num": 2,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
      "rest": false
     },
     {
@@ -629,82 +1675,90 @@
     }
    ],
    "from": {
-    "pieces": 6,
+    "pieces": 5,
     "places": [
      {
-      "piece": "beyer-op101-01",
-      "bar": 23
+      "piece": "beyer-op101-53",
+      "bar": 8
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 31
+      "piece": "beyer-op101-53",
+      "bar": 8
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 47
+      "piece": "beyer-op101-54",
+      "bar": 8
      },
      {
-      "piece": "beyer-op101-02",
-      "bar": 39
+      "piece": "czerny-op599-22",
+      "bar": 8
      },
      {
-      "piece": "beyer-op101-02",
-      "bar": 47
+      "piece": "czerny-op599-22",
+      "bar": 8
      }
     ]
    }
   },
   {
-   "id": "4-4-h.-q",
+   "id": "2-4-er-e-e-e",
    "meter": {
-    "num": 4,
+    "num": 2,
     "den": 4
    },
    "lengths": [
     {
-     "ticks": 1440,
+     "ticks": 240,
+     "rest": true
+    },
+    {
+     "ticks": 240,
      "rest": false
     },
     {
-     "ticks": 480,
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
      "rest": false
     }
    ],
    "from": {
-    "pieces": 6,
+    "pieces": 5,
     "places": [
      {
-      "piece": "beyer-op101-01",
-      "bar": 17
+      "piece": "beyer-op101-53",
+      "bar": 1
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 18
+      "piece": "beyer-op101-53",
+      "bar": 2
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 19
+      "piece": "beyer-op101-53",
+      "bar": 3
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 20
+      "piece": "beyer-op101-53",
+      "bar": 5
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 21
+      "piece": "beyer-op101-53",
+      "bar": 6
      }
     ]
    }
   },
   {
-   "id": "3-4-h-qr",
+   "id": "2-4-q-qr",
    "meter": {
-    "num": 3,
+    "num": 2,
     "den": 4
    },
    "lengths": [
     {
-     "ticks": 960,
+     "ticks": 480,
      "rest": false
     },
     {
@@ -713,27 +1767,73 @@
     }
    ],
    "from": {
-    "pieces": 4,
+    "pieces": 5,
     "places": [
      {
-      "piece": "mist-waltz",
+      "piece": "turk-handstuecke-1-03",
+      "bar": 1
+     },
+     {
+      "piece": "turk-handstuecke-1-03",
+      "bar": 2
+     },
+     {
+      "piece": "turk-handstuecke-1-03",
       "bar": 4
      },
      {
-      "piece": "mist-waltz",
-      "bar": 10
+      "piece": "turk-handstuecke-1-03",
+      "bar": 5
      },
      {
-      "piece": "mist-waltz",
+      "piece": "turk-handstuecke-1-03",
+      "bar": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-q-qr-qr",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "czerny-op599-30",
       "bar": 16
      },
      {
-      "piece": "mist-waltz",
-      "bar": 22
+      "piece": "gurlitt-op82-19",
+      "bar": 16
      },
      {
-      "piece": "standchen-komm-zu-mir",
-      "bar": 2
+      "piece": "gurlitt-op82-19",
+      "bar": 16
+     },
+     {
+      "piece": "gurlitt-op82-34",
+      "bar": 14
+     },
+     {
+      "piece": "gurlitt-op82-34",
+      "bar": 14
      }
     ]
    }
@@ -763,7 +1863,7 @@
     }
    ],
    "from": {
-    "pieces": 4,
+    "pieces": 5,
     "places": [
      {
       "piece": "standchen-ending",
@@ -784,6 +1884,440 @@
      {
       "piece": "standchen-interlude-2",
       "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-8-q-e",
+   "meter": {
+    "num": 3,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "beyer-op101-59",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-e-e-q-e-e",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 1
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 7
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 8
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 9
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 11
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-qr-hr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 960,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "beyer-op101-07",
+      "bar": 8
+     },
+     {
+      "piece": "beyer-op101-07",
+      "bar": 8
+     },
+     {
+      "piece": "czerny-op599-43",
+      "bar": 13
+     },
+     {
+      "piece": "gurlitt-op82-16",
+      "bar": 8
+     },
+     {
+      "piece": "gurlitt-op82-27",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q.-e-q-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "beyer-op101-58",
+      "bar": 7
+     },
+     {
+      "piece": "turk-handstuecke-1-13",
+      "bar": 2
+     },
+     {
+      "piece": "turk-handstuecke-1-13",
+      "bar": 2
+     },
+     {
+      "piece": "turk-handstuecke-1-13",
+      "bar": 3
+     },
+     {
+      "piece": "turk-handstuecke-1-13",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-q-e-e-e-e",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "czerny-op599-23",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-34",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-34",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-37",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-37",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-q-e-q.",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 720,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 5,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 5
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 6
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 8
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-4-h",
+   "meter": {
+    "num": 2,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "beyer-op101-16",
+      "bar": 1
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-16",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-e-e-e-e-q",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "beyer-op101-47",
+      "bar": 2
+     },
+     {
+      "piece": "beyer-op101-47",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-47",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-50",
+      "bar": 20
+     },
+     {
+      "piece": "beyer-op101-50",
+      "bar": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-q-qr-q",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "gurlitt-op82-36",
+      "bar": 1
+     },
+     {
+      "piece": "gurlitt-op82-36",
+      "bar": 2
+     },
+     {
+      "piece": "gurlitt-op82-36",
+      "bar": 3
+     },
+     {
+      "piece": "gurlitt-op82-36",
+      "bar": 4
+     },
+     {
+      "piece": "gurlitt-op82-36",
+      "bar": 5
      }
     ]
    }
@@ -843,7 +2377,7 @@
    }
   },
   {
-   "id": "4-4-e-e-e-e-e-e-e-e",
+   "id": "4-4-e-e-e-e-q-qr",
    "meter": {
     "num": 4,
     "den": 4
@@ -860,6 +2394,538 @@
     {
      "ticks": 240,
      "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 8
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 16
+     },
+     {
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 8
+     },
+     {
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 8
+     },
+     {
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 24
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h-q-qr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "turk-handstuecke-1-04",
+      "bar": 4
+     },
+     {
+      "piece": "turk-handstuecke-1-04",
+      "bar": 8
+     },
+     {
+      "piece": "turk-handstuecke-1-05",
+      "bar": 5
+     },
+     {
+      "piece": "turk-handstuecke-1-15",
+      "bar": 2
+     },
+     {
+      "piece": "turk-handstuecke-1-15",
+      "bar": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-h.-qr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 1440,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "beyer-op101-05",
+      "bar": 12
+     },
+     {
+      "piece": "beyer-op101-05",
+      "bar": 12
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 8
+     },
+     {
+      "piece": "burgmuller-op100-01-la-candeur",
+      "bar": 16
+     },
+     {
+      "piece": "echo-giant",
+      "bar": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-qr-q-qr",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": true
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 5
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 5
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 6
+     },
+     {
+      "piece": "burgmuller-op100-04-petite-reunion",
+      "bar": 6
+     },
+     {
+      "piece": "burgmuller-op100-10-tendre-fleur",
+      "bar": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-s-s-s-s-s-s-s-s-s-s-s-s-s-s-s-s",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "czerny-op599-16",
+      "bar": 13
+     },
+     {
+      "piece": "czerny-op599-16",
+      "bar": 14
+     },
+     {
+      "piece": "czerny-op599-16",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-18",
+      "bar": 1
+     },
+     {
+      "piece": "czerny-op599-18",
+      "bar": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-q.-q.",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 720,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 4,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
+      "bar": 4
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 10
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 12
+     },
+     {
+      "piece": "czerny-op599-24",
+      "bar": 4
+     },
+     {
+      "piece": "czerny-op599-24",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-4-e-e-s-s-s-s",
+   "meter": {
+    "num": 2,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-22",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-40",
+      "bar": 3
+     },
+     {
+      "piece": "czerny-op599-40",
+      "bar": 9
+     },
+     {
+      "piece": "czerny-op599-40",
+      "bar": 11
+     },
+     {
+      "piece": "turk-handstuecke-2-14",
+      "bar": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-4-q-e-e",
+   "meter": {
+    "num": 2,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-40",
+      "bar": 12
+     },
+     {
+      "piece": "turk-handstuecke-2-07",
+      "bar": 5
+     },
+     {
+      "piece": "turk-handstuecke-2-11",
+      "bar": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "2-4-s-s-s-s-s-s-s-s",
+   "meter": {
+    "num": 2,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-22",
+      "bar": 6
+     },
+     {
+      "piece": "czerny-op599-22",
+      "bar": 10
+     },
+     {
+      "piece": "czerny-op599-22",
+      "bar": 14
+     },
+     {
+      "piece": "czerny-op599-40",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-40",
+      "bar": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-e-e-q-q",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-49",
+      "bar": 16
+     },
+     {
+      "piece": "beyer-op101-57",
+      "bar": 3
+     },
+     {
+      "piece": "turk-handstuecke-2-15",
+      "bar": 7
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-4-er-e-e-e-e-e",
+   "meter": {
+    "num": 3,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 240,
+     "rest": true
     },
     {
      "ticks": 240,
@@ -883,27 +2949,27 @@
     }
    ],
    "from": {
-    "pieces": 4,
+    "pieces": 3,
     "places": [
      {
-      "piece": "burgmuller-op100-01-la-candeur",
+      "piece": "bach-invention-08-bwv779",
       "bar": 1
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
+      "piece": "bach-invention-08-bwv779",
       "bar": 2
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 3
+      "piece": "bach-invention-08-bwv779",
+      "bar": 12
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 4
+      "piece": "bach-invention-08-bwv779",
+      "bar": 13
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 5
+      "piece": "standchen-intro",
+      "bar": 1
      }
     ]
    }
@@ -947,18 +3013,18 @@
    }
   },
   {
-   "id": "4-4-h-hr",
+   "id": "3-8-q-er",
    "meter": {
-    "num": 4,
-    "den": 4
+    "num": 3,
+    "den": 8
    },
    "lengths": [
     {
-     "ticks": 960,
+     "ticks": 480,
      "rest": false
     },
     {
-     "ticks": 960,
+     "ticks": 240,
      "rest": true
     }
    ],
@@ -966,66 +3032,162 @@
     "pieces": 3,
     "places": [
      {
-      "piece": "beyer-op101-04",
-      "bar": 11
-     },
-     {
-      "piece": "beyer-op101-04",
-      "bar": 11
-     },
-     {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 17
-     },
-     {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 22
-     },
-     {
-      "piece": "burgmuller-op100-04-petite-reunion",
+      "piece": "beyer-op101-59",
       "bar": 16
+     },
+     {
+      "piece": "turk-handstuecke-1-07",
+      "bar": 8
+     },
+     {
+      "piece": "turk-handstuecke-1-07",
+      "bar": 8
+     },
+     {
+      "piece": "turk-handstuecke-1-11",
+      "bar": 8
      }
     ]
    }
   },
   {
-   "id": "4-4-h.-qr",
+   "id": "3-8-q.",
    "meter": {
-    "num": 4,
-    "den": 4
+    "num": 3,
+    "den": 8
    },
    "lengths": [
     {
-     "ticks": 1440,
+     "ticks": 720,
      "rest": false
-    },
-    {
-     "ticks": 480,
-     "rest": true
     }
    ],
    "from": {
     "pieces": 3,
     "places": [
      {
-      "piece": "beyer-op101-05",
-      "bar": 12
+      "piece": "beyer-op101-59",
+      "bar": 7
      },
      {
-      "piece": "beyer-op101-05",
-      "bar": 12
-     },
-     {
-      "piece": "burgmuller-op100-01-la-candeur",
+      "piece": "beyer-op101-59",
       "bar": 8
      },
      {
-      "piece": "burgmuller-op100-01-la-candeur",
-      "bar": 16
+      "piece": "beyer-op101-59",
+      "bar": 14
      },
      {
-      "piece": "echo-giant",
-      "bar": 20
+      "piece": "beyer-op101-59",
+      "bar": 23
+     },
+     {
+      "piece": "beyer-op101-59",
+      "bar": 24
+     }
+    ]
+   }
+  },
+  {
+   "id": "3-8-s-s-s-s-s-s",
+   "meter": {
+    "num": 3,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "czerny-op599-26",
+      "bar": 2
+     },
+     {
+      "piece": "czerny-op599-26",
+      "bar": 6
+     },
+     {
+      "piece": "czerny-op599-26",
+      "bar": 7
+     },
+     {
+      "piece": "czerny-op599-26",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-41",
+      "bar": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "4-4-q-h-q",
+   "meter": {
+    "num": 4,
+    "den": 4
+   },
+   "lengths": [
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 960,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-01",
+      "bar": 33
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 34
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 35
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 37
+     },
+     {
+      "piece": "beyer-op101-01",
+      "bar": 38
      }
     ]
    }
@@ -1073,7 +3235,7 @@
    }
   },
   {
-   "id": "4-4-q-qr-q-qr",
+   "id": "4-4-qr-h.",
    "meter": {
     "num": 4,
     "den": 4
@@ -1081,68 +3243,76 @@
    "lengths": [
     {
      "ticks": 480,
-     "rest": false
-    },
-    {
-     "ticks": 480,
      "rest": true
     },
     {
-     "ticks": 480,
+     "ticks": 1440,
      "rest": false
-    },
-    {
-     "ticks": 480,
-     "rest": true
     }
    ],
    "from": {
     "pieces": 3,
     "places": [
      {
-      "piece": "burgmuller-op100-04-petite-reunion",
-      "bar": 5
+      "piece": "impromptu-c-minor-call-3",
+      "bar": 1
      },
      {
-      "piece": "burgmuller-op100-04-petite-reunion",
-      "bar": 5
+      "piece": "impromptu-c-minor-call-4",
+      "bar": 1
      },
      {
-      "piece": "burgmuller-op100-04-petite-reunion",
-      "bar": 6
+      "piece": "turk-handstuecke-2-06",
+      "bar": 4
      },
      {
-      "piece": "burgmuller-op100-04-petite-reunion",
-      "bar": 6
-     },
-     {
-      "piece": "burgmuller-op100-10-tendre-fleur",
-      "bar": 13
+      "piece": "turk-handstuecke-2-06",
+      "bar": 8
      }
     ]
    }
   },
   {
-   "id": "4-4-qr-q-q-q",
+   "id": "4-4-s-s-s-s-s-s-s-s-h",
    "meter": {
     "num": 4,
     "den": 4
    },
    "lengths": [
     {
-     "ticks": 480,
-     "rest": true
-    },
-    {
-     "ticks": 480,
+     "ticks": 120,
      "rest": false
     },
     {
-     "ticks": 480,
+     "ticks": 120,
      "rest": false
     },
     {
-     "ticks": 480,
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 120,
+     "rest": false
+    },
+    {
+     "ticks": 960,
      "rest": false
     }
    ],
@@ -1150,24 +3320,120 @@
     "pieces": 3,
     "places": [
      {
-      "piece": "beyer-op101-01",
-      "bar": 49
+      "piece": "czerny-op599-16",
+      "bar": 16
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 50
+      "piece": "czerny-op599-18",
+      "bar": 8
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 51
+      "piece": "czerny-op599-18",
+      "bar": 16
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 53
+      "piece": "czerny-op599-33",
+      "bar": 9
      },
      {
-      "piece": "beyer-op101-01",
-      "bar": 54
+      "piece": "czerny-op599-33",
+      "bar": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-q.-e-e-e",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
+      "bar": 7
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 11
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 15
+     },
+     {
+      "piece": "czerny-op599-37",
+      "bar": 4
+     },
+     {
+      "piece": "turk-handstuecke-1-12",
+      "bar": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "6-8-q.-q-e",
+   "meter": {
+    "num": 6,
+    "den": 8
+   },
+   "lengths": [
+    {
+     "ticks": 720,
+     "rest": false
+    },
+    {
+     "ticks": 480,
+     "rest": false
+    },
+    {
+     "ticks": 240,
+     "rest": false
+    }
+   ],
+   "from": {
+    "pieces": 3,
+    "places": [
+     {
+      "piece": "beyer-op101-52",
+      "bar": 3
+     },
+     {
+      "piece": "beyer-op101-52",
+      "bar": 9
+     },
+     {
+      "piece": "rowing-home",
+      "bar": 5
+     },
+     {
+      "piece": "turk-handstuecke-1-12",
+      "bar": 4
+     },
+     {
+      "piece": "turk-handstuecke-1-12",
+      "bar": 5
      }
     ]
    }

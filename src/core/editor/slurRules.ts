@@ -9,26 +9,32 @@ import { PPQ } from '../chart/time.ts';
 import type { EditorPiece, EditorSlur, Refusal, SlurOnset } from './model.ts';
 import { repeatsOf } from './repeats.ts';
 
-type SlurPiece = Pick<EditorPiece, 'beats' | 'bars' | 'notes' | 'repeats' | 'slurs'>;
+type SlurPiece = Pick<EditorPiece, 'beats' | 'unit' | 'bars' | 'notes' | 'repeats' | 'slurs'>;
+
+/** The time a slur's onsets are counted in: the meter (as `EditorMeter` in model.ts, kept here as a type of its own). */
+type Meter = Pick<EditorPiece, 'beats' | 'unit'>;
+
+/** The ticks of a whole bar of the meter (as `barTicks` in model.ts, which this module cannot import at run time). */
+const wholeBar = (m: Meter): number => (m.beats * 4 * PPQ) / (m.unit ?? 4);
 
 /** The tick of an onset, from the start of the piece (480 a quarter). */
-export function onsetTick(beats: number, onset: SlurOnset): number {
-  return onset.bar * beats * PPQ + onset.start;
+export function onsetTick(meter: Meter, onset: SlurOnset): number {
+  return onset.bar * wholeBar(meter) + onset.start;
 }
 
-function onsetAt(beats: number, tick: number): SlurOnset {
-  const bar = beats * PPQ;
+function onsetAt(meter: Meter, tick: number): SlurOnset {
+  const bar = wholeBar(meter);
   return { bar: Math.floor(tick / bar), start: tick % bar };
 }
 
 /** The first and the last tick of a slur. */
-export function slurSpan(beats: number, slur: EditorSlur): [number, number] {
-  return [onsetTick(beats, slur.from), onsetTick(beats, slur.to)];
+export function slurSpan(meter: Meter, slur: EditorSlur): [number, number] {
+  return [onsetTick(meter, slur.from), onsetTick(meter, slur.to)];
 }
 
 /** Slurs in time order: by first onset, the right hand first when both start together (the order the file keeps). */
-export function sortSlurs(beats: number, slurs: readonly EditorSlur[]): EditorSlur[] {
-  return [...slurs].sort((a, b) => slurSpan(beats, a)[0] - slurSpan(beats, b)[0] || (a.hand === b.hand ? 0 : a.hand === 'RH' ? -1 : 1));
+export function sortSlurs(meter: Meter, slurs: readonly EditorSlur[]): EditorSlur[] {
+  return [...slurs].sort((a, b) => slurSpan(meter, a)[0] - slurSpan(meter, b)[0] || (a.hand === b.hand ? 0 : a.hand === 'RH' ? -1 : 1));
 }
 
 /**
@@ -39,12 +45,12 @@ export function sortSlurs(beats: number, slurs: readonly EditorSlur[]): EditorSl
 export function fittedSlurs(piece: SlurPiece): EditorSlur[] {
   const kept: EditorSlur[] = [];
   for (const slur of piece.slurs ?? []) {
-    const [from, to] = slurSpan(piece.beats, slur);
-    const ticks = [...new Set(piece.notes.filter((n) => n.hand === slur.hand).map((n) => onsetTick(piece.beats, n)))]
+    const [from, to] = slurSpan(piece, slur);
+    const ticks = [...new Set(piece.notes.filter((n) => n.hand === slur.hand).map((n) => onsetTick(piece, n)))]
       .filter((t) => from <= t && t <= to)
       .sort((a, b) => a - b);
     if (ticks.length < 2) continue;
-    kept.push({ hand: slur.hand, from: onsetAt(piece.beats, ticks[0]!), to: onsetAt(piece.beats, ticks.at(-1)!) });
+    kept.push({ hand: slur.hand, from: onsetAt(piece, ticks[0]!), to: onsetAt(piece, ticks.at(-1)!) });
   }
   return kept;
 }
@@ -55,12 +61,12 @@ export function fittedSlurs(piece: SlurPiece): EditorSlur[] {
  * so the ABC marks are never ambiguous). Repeat signs are not looked at here: see `slurProblem`. The refusal, or null.
  */
 export function slurShapeProblem(piece: SlurPiece, slur: EditorSlur): Refusal | null {
-  const [from, to] = slurSpan(piece.beats, slur);
+  const [from, to] = slurSpan(piece, slur);
   const held = (o: SlurOnset) => piece.notes.some((n) => n.hand === slur.hand && n.bar === o.bar && n.start === o.start);
   if (to <= from || !held(slur.from) || !held(slur.to)) return 'slur-target';
   const overlaps = (piece.slurs ?? []).some((o) => {
     if (o.hand !== slur.hand) return false;
-    const [a, b] = slurSpan(piece.beats, o);
+    const [a, b] = slurSpan(piece, o);
     return a <= to && from <= b;
   });
   return overlaps ? 'slur-overlap' : null;
@@ -71,11 +77,11 @@ export function slurShapeProblem(piece: SlurPiece, slur: EditorSlur): Refusal | 
  * `slurShapeProblem` because a pitch edit can make a stored slur so, and the piece file must still open (like repeats).
  */
 function slurPitchProblem(piece: SlurPiece, slur: EditorSlur): Refusal | null {
-  const [from, to] = slurSpan(piece.beats, slur);
-  const under = piece.notes.filter((n) => n.hand === slur.hand && onsetTick(piece.beats, n) >= from && onsetTick(piece.beats, n) <= to);
+  const [from, to] = slurSpan(piece, slur);
+  const under = piece.notes.filter((n) => n.hand === slur.hand && onsetTick(piece, n) >= from && onsetTick(piece, n) <= to);
   const pitchSets = new Set<string>();
-  for (const t of new Set(under.map((n) => onsetTick(piece.beats, n)))) {
-    pitchSets.add(under.filter((n) => onsetTick(piece.beats, n) === t).map((n) => (n.octave + 1) * 12 + STEP_SEMITONES[n.step] + n.alter).sort((a, b) => a - b).join(','));
+  for (const t of new Set(under.map((n) => onsetTick(piece, n)))) {
+    pitchSets.add(under.filter((n) => onsetTick(piece, n) === t).map((n) => (n.octave + 1) * 12 + STEP_SEMITONES[n.step] + n.alter).sort((a, b) => a - b).join(','));
   }
   return pitchSets.size < 2 ? 'slur-pitch' : null;
 }
@@ -97,7 +103,7 @@ export function slurProblem(piece: SlurPiece, slur: EditorSlur): Refusal | null 
  */
 export function slursOf(piece: SlurPiece): EditorSlur[] {
   const written: EditorSlur[] = [];
-  for (const slur of sortSlurs(piece.beats, fittedSlurs(piece))) {
+  for (const slur of sortSlurs(piece, fittedSlurs(piece))) {
     if (!slurProblem({ ...piece, slurs: written }, slur)) written.push(slur);
   }
   return written;

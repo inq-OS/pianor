@@ -10,11 +10,11 @@ const refuse = (reason: Refusal): Edit => ({ ok: false, reason });
 
 /** The slur of the note's hand whose span holds the note's onset, its first and last onset included, or null. */
 function slurHolding(piece: EditorPiece, note: EditorNote): EditorSlur | null {
-  const t = onsetTick(piece.beats, note);
+  const t = onsetTick(piece, note);
   // only the slurs that are drawn count: a stored slur the staff does not show (one pitch, a repeat sign inside) is not there to the parent
   return slursOf(piece).find((s) => {
     if (s.hand !== note.hand) return false;
-    const [from, to] = slurSpan(piece.beats, s);
+    const [from, to] = slurSpan(piece, s);
     return from <= t && t <= to;
   }) ?? null;
 }
@@ -27,12 +27,12 @@ export function slurHolds(piece: EditorPiece, ref: NoteRef): boolean {
 
 /** The note of the same hand that comes next in time after the note's onset (any pitch), or null when there is none. */
 function nextOnsetOf(piece: EditorPiece, note: EditorNote): EditorNote | null {
-  const t = onsetTick(piece.beats, note);
+  const t = onsetTick(piece, note);
   let next: EditorNote | null = null;
   for (const m of piece.notes) {
-    const at = onsetTick(piece.beats, m);
+    const at = onsetTick(piece, m);
     if (m.hand !== note.hand || at <= t) continue;
-    if (next === null || at < onsetTick(piece.beats, next)) next = m;
+    if (next === null || at < onsetTick(piece, next)) next = m;
   }
   return next;
 }
@@ -62,8 +62,8 @@ export function removeSlur(piece: EditorPiece, ref: NoteRef): Edit {
   if (!slur) return refuse('slur-none');
   return { ok: true, piece: withSlurs(piece, (piece.slurs ?? []).filter((s) => {
     if (s.hand !== slur.hand) return true;
-    const [a, b] = slurSpan(piece.beats, s);
-    const [from, to] = slurSpan(piece.beats, slur);
+    const [a, b] = slurSpan(piece, s);
+    const [from, to] = slurSpan(piece, slur);
     return !(a <= to && from <= b);
   })) };
 }

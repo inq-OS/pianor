@@ -139,7 +139,7 @@ describe('what the piece maker cannot hold (ft_Y_04.AC7)', () => {
       const r = fromChart(chartOf(text));
       return r.ok ? null : r.reason;
     };
-    expect(refused(score([n('C', 4, 6)], { beats: 6, beatType: 8 }))).toContain('6/8');
+    expect(refused(score([n('C', 4, 10)], { beats: 5, beatType: 4 }))).toContain('5/4');
     expect(refused(score([n('C', 4, 10)], { beats: 5 }))).toContain('5/4');
     expect(refused(score([`<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>${n('C', 4, 6)}`, n('C', 4, 8)].reverse()))).toContain('meter changes');
     expect(refused(score([n('C', 4, 8)], { parts: 2 }))).toContain('two parts for the right hand');

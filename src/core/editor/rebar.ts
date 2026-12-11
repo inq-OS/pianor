@@ -5,12 +5,11 @@
  * is lost. The change is always made, however messy: fixing a re-barred piece is quicker than writing it again. Pure.
  */
 import {
-  barLength, BARS_MIN, EDITOR_LENGTHS, LENGTH_TICKS, MAX_BARS, placedRests, REST_LENGTHS, settleSlurs, tickOf, withRests,
+  barLength, BARS_MIN, pickupTicks, sameMeter, unitTicks, withMeter, type EditorMeter, EDITOR_LENGTHS, LENGTH_TICKS, MAX_BARS, placedRests, REST_LENGTHS, settleSlurs, tickOf, withRests,
   type EditorLength, type EditorNote, type EditorPiece, type PlacedRest, type RestLength,
 } from './model.ts';
 import { repeatsOf } from './repeats.ts';
 
-export type Beats = EditorPiece['beats'];
 
 /** How the notes came through (counted per head): unchanged in length, split into tied notes, or lost past the last bar. */
 export interface RebarReport {
@@ -25,7 +24,7 @@ export interface Rebarred {
   report: RebarReport;
 }
 
-type Shape = Pick<EditorPiece, 'beats' | 'bars' | 'pickup'>;
+type Shape = Pick<EditorPiece, 'beats' | 'unit' | 'bars' | 'pickup'>;
 
 /** The ticks the piece holds: its bars, a pick-up and the short last bar after it making one whole bar. */
 function capacity(shape: Shape): number {
@@ -77,14 +76,18 @@ export function cut<L extends string>(shape: Shape, from: number, to: number, le
 }
 
 /**
- * The piece in `beats` time (ft_1_02d.AC56). A pick-up keeps its length where the new bar has room for it (else what is left
+ * The piece in another time (ft_1_02d.AC56, any the piece maker writes: core_09.AC77). A pick-up keeps its length where the new bar has room for it (else what is left
  * over a whole new bar, or none), so the downbeats after it stay downbeats. The piece keeps at least its length.
  */
-export function rebar(piece: EditorPiece, beats: Beats): Rebarred {
+export function rebar(piece: EditorPiece, meter: EditorMeter): Rebarred {
   const heads = piece.notes.length;
-  if (beats === piece.beats) return { piece, report: { notes: heads, kept: heads, split: 0, lost: 0 } };
-  const pickupBeats = (piece.pickup ?? 0) % beats;
-  const base: Omit<Shape, 'bars'> = pickupBeats > 0 ? { beats, pickup: pickupBeats } : { beats };
+  if (sameMeter(meter, piece)) return { piece, report: { notes: heads, kept: heads, split: 0, lost: 0 } };
+  // the pick-up in beats of the new meter's note: kept where it is whole beats of it (core_09.AC77), else none
+  const unit = unitTicks(meter);
+  const pickupLength = pickupTicks(piece) % (meter.beats * unit);
+  const pickupBeats = pickupLength % unit === 0 ? pickupLength / unit : 0;
+  const timed = withMeter({ beats: piece.beats }, meter);
+  const base: Omit<Shape, 'bars'> = pickupBeats > 0 ? { ...timed, pickup: pickupBeats } : timed;
   const at = (e: { bar: number; start: number }) => tickOf(piece, e.bar, e.start);
   const lastEnd = Math.max(0, ...[...piece.notes, ...placedRests(piece)].map((e) => at(e) + LENGTH_TICKS[e.length]));
   const bars = barsFor(base, Math.max(lastEnd, capacity(piece)));
@@ -117,7 +120,7 @@ export function rebar(piece: EditorPiece, beats: Beats): Rebarred {
 
   // in time order, as the edits keep them (a chord's split heads were added head by head)
   notes.sort((x, y) => tickOf(shape, x.bar, x.start) - tickOf(shape, y.bar, y.start));
-  const moved: EditorPiece = { ...piece, ...shape, notes };
+  const moved: EditorPiece = { ...withMeter(piece, meter), ...shape, notes };
   if (pickupBeats === 0) delete moved.pickup;
   // a slur keeps its ends on the notes it joined; `settleSlurs` fits it to what is left
   if (piece.slurs) moved.slurs = piece.slurs.map((s) => ({ ...s, from: placeOf(shape, at(s.from)), to: placeOf(shape, at(s.to)) }));
