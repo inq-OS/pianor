@@ -1,4 +1,4 @@
-// Covers ft_Y_04.AC9, ft_Y_04.AC10, ft_Y_04.AC11, ft_Y_04.AC31, ft_Y_04.AC32.
+// Covers ft_Y_04.AC9, ft_Y_04.AC10, ft_Y_04.AC11, ft_Y_04.AC31, ft_Y_04.AC32, ft_Y_04.AC33.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
 import { compilePiece } from '../piece/compile';
@@ -365,6 +365,40 @@ describe('voices the score has more of than the game writes (ft_Y_04.AC32)', () 
   it('ft_Y_04.AC32 three voices sounding at once are still refused', () => {
     const r = chartToAbc({ ...base, notes: [v(1, 0, 1920, 79), v(2, 0, 1440, 67), v(3, 0, 960, 60), v(1, 1920, 1920, 79)] });
     expect(r.ok).toBe(false);
+  });
+});
+
+describe('a bar the game cannot write kept as a gap to fill (ft_Y_04.AC33)', () => {
+  const chart = compile(twoHands('C2 D2 E2 F2 | G8 | c8 |]', 'C,8 | G,,8 | C,8 |]'), ['RH', 'LH']);
+  const rh = chart.tracks.find((t) => t.hand === 'RH')!.id;
+
+  it('ft_Y_04.AC33 a bar of one hand the subset refuses is written as rests and named; the rest of the piece is kept', () => {
+    // synthetic: bar 2 of the right hand read as a quintuplet
+    const fifth = 1920 / 5;
+    const misread = { ...chart, notes: [...chart.notes.filter((n) => !(n.track === rh && n.bar === 1)), ...[0, 1, 2, 3, 4].map((k) => ({ ...chart.notes.find((n) => n.track === rh && n.bar === 1)!, tick: 1920 + k * fifth, dur: fifth }))] };
+    expect(chartToAbc(misread).ok).toBe(false);
+    const out = chartToAbc(misread, { gaps: true });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.gaps).toEqual([{ bar: 2, beat: 1, hand: 'RH', what: 'a tuplet other than a sixteenth, eighth or quarter triplet' }]);
+    expect(out.warnings).toContain('bar 2, beat 1 (right hand): a tuplet other than a sixteenth, eighth or quarter triplet: the bar is left as rests to fill');
+    expect(out.abc).toContain('V:RH\nC2 D2 E2 F2 | Z | c8 |]');
+    expect(out.abc).toContain('V:LH\nC,8 | G,,8 | C,8 |]');
+  });
+
+  it('ft_Y_04.AC33 a bar longer than the meter is rests in both hands, and the bars after it keep their notes', () => {
+    const long = 1920 + 480;
+    const shift = (t: number) => (t >= 3840 ? t + 480 : t);
+    const misread: Chart = {
+      ...chart,
+      bars: chart.bars.map((b) => (b.index === 1 ? { ...b, endTick: b.startTick + long } : b.index === 2 ? { ...b, startTick: b.startTick + 480, endTick: b.endTick + 480 } : b)),
+      notes: chart.notes.map((n) => ({ ...n, tick: shift(n.tick), ...(n.bar === 1 ? { dur: n.dur + 480 } : {}) })),
+    };
+    expect(chartToAbc(misread)).toMatchObject({ ok: false, reason: 'bar 2 is longer than a 4/4 bar' });
+    const out = chartToAbc(misread, { gaps: true });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.gaps.map((g) => [g.bar, g.hand, g.what])).toEqual([[2, 'RH', 'the bar is longer than a 4/4 bar'], [2, 'LH', 'the bar is longer than a 4/4 bar']]);
+    expect(out.abc).toContain('V:RH\nC2 D2 E2 F2 | Z | c8 |]');
+    expect(out.abc).toContain('V:LH\nC,8 | Z | C,8 |]');
   });
 });
 

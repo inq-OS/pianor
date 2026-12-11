@@ -104,11 +104,13 @@ type Written = Extract<ReturnType<typeof chartToAbc>, { ok: true }>;
 type Read = Extract<MusicXmlResult, { ok: true }>;
 
 /** The score read and written as ABC, or null after saying why not. */
-function writeScore(args: ImportArgs, io: ImportIo): { read: Read; written: Written } | null {
+function writeScore(args: ImportArgs, io: ImportIo, privateFolder: boolean): { read: Read; written: Written } | null {
   const read = io.readScore(args.file);
   if (!read.ok) return io.say(`Not imported: ${args.file} could not be read: ${read.reason}`), null;
   const tracks = { ...(args.rh ? { RH: args.rh } : {}), ...(args.lh ? { LH: args.lh } : {}) };
-  const written = chartToAbc(read.chart, { ...(args.title ? { title: args.title } : {}), tracks });
+  // AX-3 provisional: a piece kept on this machine keeps a bar it cannot write as rests to fill (often a machine reading's
+  // misread bar); a shared piece must be whole, so such a bar refuses it. TODO(R2) in ft_Y_04.
+  const written = chartToAbc(read.chart, { ...(args.title ? { title: args.title } : {}), tracks, gaps: privateFolder });
   if (written.ok) return { read, written };
   io.say(`Not imported: ${written.reason}.`);
   for (const p of written.problems) io.say(`  ${problemLabel(p)}`);
@@ -166,7 +168,7 @@ export function importPiece(args: ImportArgs, io: ImportIo): boolean {
   const privateFolder = isPrivatePiecesDir(args.out);
   const refusal = licenceProblem(args, privateFolder);
   if (refusal) return io.say(`Not imported: ${refusal}`), false;
-  const score = writeScore(args, io);
+  const score = writeScore(args, io, privateFolder);
   if (!score) return false;
   const { read, written } = score;
   // the reader names a score without a title after its file
@@ -189,5 +191,9 @@ export function importPiece(args: ImportArgs, io: ImportIo): boolean {
   io.write(join(folder, 'piece.abc'), written.abc);
   io.write(join(folder, 'piece.meta.json'), `${meta(level)}\n`);
   report(best, title, folder, [...read.warnings, ...written.warnings], written.hands, io, privateFolder);
+  if (written.gaps.length > 0) {
+    const bars = [...new Set(written.gaps.map((g) => g.bar))];
+    io.say(`${bars.length === 1 ? 'Bar' : 'Bars'} ${bars.join(', ')} ${bars.length === 1 ? 'is' : 'are'} left as rests: fill ${bars.length === 1 ? 'it' : 'them'} from the score (the warnings say why), then play it through.`);
+  }
   return true;
 }

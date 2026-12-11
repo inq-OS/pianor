@@ -1,4 +1,4 @@
-// Covers ft_Y_04.AC12, ft_Y_04.AC13.
+// Covers ft_Y_04.AC12, ft_Y_04.AC13, ft_Y_04.AC33.
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
@@ -94,13 +94,22 @@ describe('a score imported as a game piece (ft_Y_04.AC12)', () => {
 });
 
 describe('what piece:import refuses (ft_Y_04.AC13)', () => {
-  it('ft_Y_04.AC13 lists every place to fix in the score and writes nothing', () => {
-    const r = run({ file: 'triplet.musicxml' });
+  it('ft_Y_04.AC13 lists every place to fix in a shared piece and writes nothing', () => {
+    const r = run({ file: 'triplet.musicxml', out: 'content/pieces', license: 'CC0-1.0', source: 'synthetic' });
     expect(r.ok).toBe(false);
     expect(r.files.size).toBe(0);
     expect(r.lines[0]).toBe('Not imported: 4 places the game cannot write yet.');
     expect(r.lines[1]).toContain('(right hand): a triplet with notes of more than one length');
     expect(r.text).toContain('Fix these in the score');
+  });
+
+  it('ft_Y_04.AC33 a piece kept on this machine keeps a bar it cannot write as rests, and says which bar to fill', () => {
+    const r = run({ file: 'triplet.musicxml' });
+    expect(r.ok).toBe(true);
+    const abc = [...r.files.entries()].find(([path]) => path.endsWith('piece.abc'))![1];
+    expect(abc).toContain('Z | C8 |]');
+    expect(r.text).toContain('warning: bar 1, beat 1.667 (right hand): a triplet with notes of more than one length: the bar is left as rests to fill');
+    expect(r.text).toContain('Bar 1 is left as rests: fill it from the score');
   });
 
   it('ft_Y_04.AC13 refuses an unreadable score, a taken folder or id, a bad id, and says how to choose parts', () => {
