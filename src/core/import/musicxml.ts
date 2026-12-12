@@ -1196,6 +1196,17 @@ function scoreMarks(r: ScoreReader): ScoreMarks {
 }
 
 /** Read a MusicXML document's text as a chart named `id`. */
+/** The page's width less its margins, in tenths, when the score's layout gives them (ft_Y_04.AC59). */
+function pageSpanOf(root: XmlElement): number | undefined {
+  const layout = childAt(root, 'defaults', 'page-layout');
+  const pageWidth = num(child(layout, 'page-width'));
+  const allMargins = layout ? childrenOf(layout, 'page-margins') : [];
+  const pageMargins = allMargins.find((m) => (m.attrs.type ?? 'both') === 'both') ?? allMargins[0];
+  const left = num(child(pageMargins, 'left-margin'));
+  const right = num(child(pageMargins, 'right-margin'));
+  return pageWidth !== undefined && left !== undefined && right !== undefined ? pageWidth - left - right : undefined;
+}
+
 export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   let root: XmlElement;
   try {
@@ -1211,13 +1222,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   if (measureCount === 0) return { ok: false, reason: 'the score has no measures' };
 
   const r = new ScoreReader(measureCount);
-  const layout = childAt(root, 'defaults', 'page-layout');
-  const pageWidth = num(child(layout, 'page-width'));
-  const allMargins = layout ? childrenOf(layout, 'page-margins') : [];
-  const pageMargins = allMargins.find((m) => (m.attrs.type ?? 'both') === 'both') ?? allMargins[0];
-  const pageLeft = num(child(pageMargins, 'left-margin'));
-  const pageRight = num(child(pageMargins, 'right-margin'));
-  if (pageWidth !== undefined && pageLeft !== undefined && pageRight !== undefined) r.pageSpan = pageWidth - pageLeft - pageRight;
+  r.pageSpan = pageSpanOf(root);
   parts.forEach((part, p) => {
     r.readPart(part, p, offsets[p]);
     if (p === 0) r.closeSystem();
