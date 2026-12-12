@@ -72,12 +72,14 @@ export function awaitedStep(chart: Chart, state: Pick<PlayState, 'done' | 'await
   const at = timeOfTick?.(tick) ?? null;
   if (at !== null) {
     const before = state.stepIndex === 0 ? null : timeOfTick!(tickOf(state.stepIndex - 1));
+    const next = state.stepIndex + 1 < ticks.length ? timeOfTick!(tickOf(state.stepIndex + 1)) : null;
     const end = timeOfTick!(tick + longest);
     const handAt = handTick === null ? null : timeOfTick!(handTick);
-    return { keys, keyHands, id: `${mark}:clock:${state.stepIndex}`, dueAtMs: at, ...(end === null ? {} : { holdMs: end - at }), ...(before === null ? {} : { gapMs: at - before }), ...(handAt === null ? {} : { paceMs: at - handAt }) };
+    return { keys, keyHands, id: `${mark}:clock:${state.stepIndex}`, dueAtMs: at, ...(end === null ? {} : { holdMs: end - at }), ...(before === null ? {} : { gapMs: at - before }), ...(next === null ? {} : { nextGapMs: next - at }), ...(handAt === null ? {} : { paceMs: at - handAt }) };
   }
   const msOf = (t: number) => heardMs(chart, t);
   const holdMs = msOf(tick + longest) - msOf(tick);
-  if (state.stepIndex === 0) return { keys, keyHands, id: `${mark}:${state.stepIndex}`, holdMs };
-  return { keys, keyHands, id: `${mark}:${state.stepIndex}`, holdMs, gapMs: msOf(tick) - msOf(tickOf(state.stepIndex - 1)), ...(handTick === null ? {} : { paceMs: msOf(tick) - msOf(handTick) }) };
+  const nextGap = state.stepIndex + 1 < ticks.length ? { nextGapMs: msOf(tickOf(state.stepIndex + 1)) - msOf(tick) } : {};
+  if (state.stepIndex === 0) return { keys, keyHands, id: `${mark}:${state.stepIndex}`, holdMs, ...nextGap };
+  return { keys, keyHands, id: `${mark}:${state.stepIndex}`, holdMs, gapMs: msOf(tick) - msOf(tickOf(state.stepIndex - 1)), ...nextGap, ...(handTick === null ? {} : { paceMs: msOf(tick) - msOf(handTick) }) };
 }

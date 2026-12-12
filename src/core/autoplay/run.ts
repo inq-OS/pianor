@@ -76,11 +76,13 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const before = state.stepIndex === 0 ? null : steps[state.stepIndex - 1]!.tick;
     const dueAtMs = transport?.timeOfTick(tick) ?? undefined;
     const gapMs = before === null ? undefined : msOf(tick) - msOf(before);
+    const after = steps[state.stepIndex + 1]?.tick;
+    const nextGapMs = after === undefined ? undefined : msOf(after) - msOf(tick);
     const holdMs = Math.max(...state.awaiting.map((i) => msOf(tick + soundingTicks(chart, i)) - msOf(tick)));
     const handTick = hands[state.stepIndex] ?? null;
     const paceMs = handTick === null ? undefined : msOf(tick) - msOf(handTick);
     const move = planMove(
-      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), keyHands: state.awaiting.map((i) => handOfTrack.get(chart.notes[i]!.track)), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(paceMs === undefined ? {} : { paceMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
+      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), keyHands: state.awaiting.map((i) => handOfTrack.get(chart.notes[i]!.track)), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(nextGapMs === undefined ? {} : { nextGapMs }), ...(paceMs === undefined ? {} : { paceMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
       grade, random, { nowMs: now },
     );
     for (const k of move.keys) queue.push({ atMs: now + k.atMs, order: order++, kind: k.kind, midi: k.midi, velocity: k.velocity });

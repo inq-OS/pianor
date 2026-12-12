@@ -22,6 +22,12 @@ export interface AwaitedStep {
   /** The written time from the step before to this one at the piece's tempo (ms), where the screen knows it. */
   gapMs?: number;
   /**
+   * The written time from this step to the next (ms), where the screen knows it: a chord is rolled within a quarter of the
+   * nearer gap, since the judge's window on each side is half its gap. Found on Czerny Op. 599 No. 59: a four-key chord under
+   * thirty-second notes, rolled at the full spread, landed its top key at the window's edge.
+   */
+  nextGapMs?: number;
+  /**
    * The written time since the last step a hand of this one played (ms), where the screen knows the hands: the hand's pace,
    * which speed (rule 6) is judged on. Without it the gap from the step before is the pace.
    */
@@ -156,10 +162,13 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
   const handOf = (k: number) => step.keyHands?.[k] ?? '';
   const order = step.keys.map((midi, k) => ({ midi, hand: handOf(k) })).sort((a, b) => a.midi - b.midi);
   const inHand = new Map<string, number>();
+  const widest = Math.max(1, ...[...new Set(order.map((o) => o.hand))].map((h) => order.filter((o) => o.hand === h).length));
+  const nearest = Math.min(step.gapMs ?? Infinity, step.nextGapMs ?? Infinity);
+  const roll = widest > 1 && Number.isFinite(nearest) ? Math.min(grade.chordSpreadMs, nearest / 4 / (widest - 1)) : grade.chordSpreadMs;
   for (const { midi, hand } of order) {
     const k = inHand.get(hand) ?? 0;
     inHand.set(hand, k + 1);
-    press(midi, at + k * grade.chordSpreadMs, random() < grade.earlyReleaseShare ? Math.max(MIN_HOLD_MS, hold * EARLY_SHARE) : hold);
+    press(midi, at + k * roll, random() < grade.earlyReleaseShare ? Math.max(MIN_HOLD_MS, hold * EARLY_SHARE) : hold);
   }
   keys.sort((a, b) => a.atMs - b.atMs || (a.kind === b.kind ? 0 : a.kind === 'off' ? -1 : 1));
   return { keys, wrongKeys, hesitatedMs };
