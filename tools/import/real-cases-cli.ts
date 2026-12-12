@@ -23,6 +23,7 @@ for (const c of REAL_CASES.filter((x) => !values.only || x.id === values.only)) 
     continue;
   }
   // each picture holds one number: the first movement is it, its bars numbered from 1 as printed
+  // a bar the reader splits in two or drops shifts every later bar, so the case then fails on the bars after it
   const read = readMusicXmlFile((run.scores ?? [run.score])[0]!);
   const problems = read.ok ? checkCase(c, read.chart, read.marks, (printed) => printed - 1) : [`refused: ${read.reason}`];
   if (problems.length > 0) failed++;
