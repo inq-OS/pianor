@@ -42,6 +42,7 @@ export interface Chunk {
 /**
  * The book cut into chunks of about `size` pages, each starting on a page that a number begins at its top (or the first
  * number's page), so no number is split between chunks. A run of pages with no such page in reach stays one longer chunk.
+ * Pages at a chunk's end that hold no number and open with an item without one are left out of it.
  */
 export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_PAGES): Chunk[] {
   const heads = Object.entries(index.numbers)
@@ -59,7 +60,11 @@ export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_P
     // the furthest clean page in reach ends the chunk before it; none in reach: the next one
     let j = i + 1;
     while (j + 1 < starts.length && starts[j + 1]! <= first + size) j++;
-    const last = j < starts.length ? starts[j]! - 1 : pageCount;
+    let last = j < starts.length ? starts[j]! - 1 : pageCount;
+    // trailing pages that open with an item without a number and hold no number are not read: the number before ends
+    // above them, and what is on them would only be cut and passed over (Beyer Op. 101 page 74, the chromatic scales)
+    const onlyOthers = (page: number) => !heads.some((h) => h.page === page) && others.some((o) => o.page === page && o.y <= TOP_Y);
+    if (heads.some((h) => h.page >= first && h.page <= last)) while (last > first && onlyOthers(last)) last--;
     const inside = <T extends { page: number }>(h: T) => h.page >= first && h.page <= last;
     const items = [...heads.filter(inside).map((h) => ({ ...h, item: h.number })), ...others.filter(inside).map((o) => ({ ...o, item: o.what }))]
       .sort((a, b) => a.page - b.page || a.y - b.y)
