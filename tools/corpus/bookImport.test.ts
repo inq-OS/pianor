@@ -36,7 +36,8 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
     const withOthers: NumberIndex = { ...index, numbers: { ...index.numbers, '8': { page: 6, y: 82 }, '9': { page: 7, y: 300 } }, others: [{ page: 5, y: 82, what: 'No. 8, the other part' }, { page: 7, y: 82, what: 'a scale' }] };
     // a page an other begins at its top is a clean start too
     const chunks = bookChunks(withOthers, 10, 2);
-    expect(chunks.flatMap((c) => c.items).slice(7, 11)).toEqual(['No. 8, the other part', 8, 'a scale', 9]);
+    // the other part ends the chunk of pages 4-5 and holds no number there, so it is not read (Beyer's page 74 below)
+    expect(chunks.flatMap((c) => c.items).slice(7, 10)).toEqual([8, 'a scale', 9]);
     expect(bookChunks(withOthers, 10, 1).map((c) => c.first)).toContain(5);
     const read = numbersOf([movement(2), movement(3), movement(1), movement(4)], ['No. 8, the other part', 8, 'a scale', 9]);
     if (!read.ok) throw new Error(read.reason);
@@ -45,6 +46,21 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
     // one movement short: refused, as for numbers
     const short = numbersOf([movement(2), movement(3), movement(1)], ['No. 8, the other part', 8, 'a scale', 9]);
     expect(short.ok).toBe(false);
+  });
+
+  it('core_08.AC27 pages at a chunk\'s end that hold only items without a number, from their top, are not read', () => {
+    // synthetic: No. 3 ends on page 2; page 3 opens with a scale and holds nothing numbered
+    const tail: NumberIndex = { numbers: { '1': { page: 1, y: 82 }, '2': { page: 1, y: 400 }, '3': { page: 2, y: 82 }, '4': { page: 4, y: 82 } }, others: [{ page: 3, y: 82, what: 'a scale' }, { page: 3, y: 400, what: 'another scale' }] };
+    expect(bookChunks(tail, 5, 3)[0]).toEqual({ first: 1, last: 2, numbers: [1, 2, 3], items: [1, 2, 3] });
+    // an other that begins below the top may share its page with the end of the number before: the page is read
+    const shared: NumberIndex = { ...tail, others: [{ page: 3, y: 300, what: 'a scale' }] };
+    expect(bookChunks(shared, 5, 3)[0]).toMatchObject({ first: 1, last: 3, items: [1, 2, 3, 'a scale'] });
+    // real: Beyer Op. 101's chromatic scales fill page 74 after No. 107 and the appendix fills pages 77-79 after No. 109;
+    // read with them, the reader glued the scales into seams the cut could not match (chunk 13)
+    const beyer = JSON.parse(readFileSync(join(__dirname, 'books', 'beyer-op101.index.json'), 'utf-8')) as NumberIndex;
+    const chunks = bookChunks(beyer, 88);
+    expect(chunks.find((c) => c.numbers.includes(101))).toEqual({ first: 70, last: 73, numbers: [101, 102, 103, 104, 105, 106, 107], items: [101, 102, 103, 104, 105, 106, 107] });
+    expect(chunks.find((c) => c.numbers.includes(108))).toEqual({ first: 75, last: 76, numbers: [108, 109], items: ['chromatic scale VIII', 108, 109] });
   });
 
   it('core_08.AC27 a larger chunk takes the furthest clean page in reach', () => {
