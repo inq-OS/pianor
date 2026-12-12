@@ -87,14 +87,17 @@ export interface ReadNumber {
 export type NumbersRead = { ok: true; numbers: ReadNumber[]; how: string } | { ok: false; reason: string };
 
 /**
- * A bar inside a movement where a number begins: a system that starts by printing the time signature again. A repeat
+ * A bar inside a movement where a number begins: a system that starts by printing the time signature again, or where a
+ * part that starts late comes in while the piano part rests (ft_Y_04.AC54). A repeat
  * sign or double bar inside a number is no seam (measured on the Czerny typeset: every number is ||: 8 :||: 8 :||, and
  * Audiveris writes a time signature only where a number starts).
  */
 function seamsOf(movement: ReadMovement): number[] {
   const { marks, chart } = movement;
   const shown = marks.meterShown ?? [];
-  return marks.systemStarts.filter((b) => b > 0 && b < chart.bars.length && shown.includes(b));
+  // a part that comes in late while the piano part rests is a further item glued on (ft_Y_04.AC54)
+  const late = (marks.lateParts ?? []).filter((b) => b > 0 && b < chart.bars.length);
+  return [...new Set([...marks.systemStarts.filter((b) => b > 0 && b < chart.bars.length && shown.includes(b)), ...late])].sort((a, b) => a - b);
 }
 
 /**

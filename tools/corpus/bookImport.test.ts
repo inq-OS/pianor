@@ -1,4 +1,4 @@
-// Covers core_08.AC27, ft_Y_04.AC52.
+// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -82,6 +82,14 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(numbersOf([movement(4), movement(4), movement(4)], [1, 2])).toEqual({ ok: false, reason: expect.stringContaining('3 movements for 2 numbers') });
     // as many movements as items only by luck: one holds two glued at a seam, another item was read apart (Beyer No. 64)
     expect(numbersOf([movement(8, [], [4], [4]), movement(4)], [64, 'an exercise'])).toEqual({ ok: false, reason: expect.stringContaining('movement 1 has a seam inside') });
+  });
+
+  it('ft_Y_04.AC54 a part that comes in late while the piano part rests is a seam: Beyer No. 64 and the exercise glued after it', () => {
+    // the real reading: No. 64's measures 1, 2, 16 and the next page's right-hand exercise line in measures 17 and 18
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-64-late-part.xml'), 'utf8'), 'beyer-64');
+    if (!read.ok) throw new Error(read.reason);
+    const cut = numbersOf([{ chart: read.chart, marks: read.marks }], [64, 'an exercise on turning under']);
+    expect(cut.ok && cut.numbers.map((n) => [n.number, n.bars])).toEqual([[64, [0, 2]]]);
   });
 
   it('core_08.AC27 a number read by machine says so in its source and its tag', () => {
