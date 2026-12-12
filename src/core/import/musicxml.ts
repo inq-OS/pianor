@@ -679,7 +679,7 @@ function dotAsNote(r: ScoreReader, meterAt: (m: number) => Meter): void {
     if (gap <= 0 || staffEnd === full || Math.max(0, ...inBar.filter((x) => x.track !== track).map((x) => x.end)) !== full) continue;
     const closing = items.filter((x) => x.end === end);
     if (closing.length !== 2 || !closing.every((x): x is RawNote => 'step' in x && !x.timed && x.end - x.start === 2 * gap && x.start === closing[0]!.start)) continue;
-    const [a, b] = (closing as RawNote[]).sort((x, y) => height(x) - height(y));
+    const [a, b] = closing.sort((x, y) => height(x) - height(y));
     if (height(b!) - height(a!) !== 1) continue;
     a!.end += gap;
     drop.push({ kept: a!, dot: b! });
