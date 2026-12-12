@@ -849,13 +849,13 @@ function joinSplitSystems(r: ScoreReader): void {
   r.warn.add(`a system read as two one-staff parts joined into the piano part (${joined})`);
 }
 
-/** One track per staff that has notes or rests, hands from staves and clefs. */
 /** Whether every staff read belongs to one two-staff part (after `joinSplitSystems`): its tracks are then the hands. */
 function onePianoPart(r: ScoreReader): boolean {
   const part = r.trackOrder[0]?.split(':')[0];
   return part !== undefined && (r.staves.get(Number(part)) ?? 1) === 2 && r.trackOrder.every((t) => t === `${part}:1` || t === `${part}:2`);
 }
 
+/** One track per staff that has notes or rests, hands from staves and clefs. */
 function makeTracks(r: ScoreReader, onePiano: boolean): { tracks: Chart['tracks']; ids: Map<string, string> } {
   const tracks: Chart['tracks'] = [];
   const ids = new Map<string, string>();
