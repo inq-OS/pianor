@@ -283,3 +283,13 @@ describe('a key the print does not show (ft_Y_04.AC58)', () => {
     expect(unprintedKeys(number, { sectionEnds: [1] })).toEqual([]);
   });
 });
+
+describe('the closing half of an opening pick-up (core_08.AC27)', () => {
+  it('core_08.AC27 a last bar both hands leave short by exactly the pick-up is as printed: Beyer No. 58, a one-beat pick-up in 4/4', () => {
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-58-closing-pickup.xml'), 'utf8'), 'No. 58');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.chart.bars.map((b) => b.endTick - b.startTick)).toEqual([480, 1920, 1920]);
+    expect(bareBars(read.chart)).toEqual([]);
+    expect(heldFor(read.chart, 'same')).toBeUndefined();
+  });
+});
