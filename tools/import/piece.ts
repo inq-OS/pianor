@@ -11,7 +11,7 @@
  */
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { LevelDefinition } from '../../src/core/chart';
+import { sliceChart, type LevelDefinition } from '../../src/core/chart';
 import type { MusicXmlResult } from '../../src/core/import/musicxml';
 import { beginnerArrangement } from '../../src/core/import/beginner';
 import { chartToAbc } from '../../src/core/import/toAbc';
@@ -40,6 +40,8 @@ export const IMPORT_USAGE = [
   '  --beginner  write a beginner arrangement: the --rh part\'s tune one note a beat (--grid eighth: an eighth; --rh p1,p3:',
   '              the next part where the first plays nothing), kept in G3 to C6, and with',
   '              --chords "Am7b5 D7 | G6 | %" a left hand of each chord\'s bass note (ft_1_58 rule 8)',
+  '  --bars 9-40 keep only these bars, counted from the score\'s first bar as 1 (a head without its solos);',
+  '              --chords still name the whole score\'s bars',
 ].join('\n');
 
 export interface ImportArgs {
@@ -55,13 +57,14 @@ export interface ImportArgs {
   beginner?: boolean;
   chords?: string;
   grid?: string;
+  bars?: string;
 }
 
 export function parseImportArgs(args: string[]): CliArgs<ImportArgs> {
   const options = {
     id: { type: 'string' }, title: { type: 'string' }, out: { type: 'string' }, license: { type: 'string' }, source: { type: 'string' },
     rh: { type: 'string' }, lh: { type: 'string' }, force: { type: 'boolean' },
-    beginner: { type: 'boolean' }, chords: { type: 'string' }, grid: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    beginner: { type: 'boolean' }, chords: { type: 'string' }, grid: { type: 'string' }, bars: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   } as const;
   try {
     const { values, positionals } = parseArgs({ args, options, allowPositionals: true, strict: true });
@@ -126,6 +129,18 @@ function arrange(read: Read, args: ImportArgs, io: ImportIo): Read['chart'] | nu
   }
 }
 
+/** The chart cut to `--bars first-last` (counted from 1), keeping its own id and title; the chart itself without it; null after saying why not. */
+function cutBars(chart: Read['chart'], args: ImportArgs, io: ImportIo): Read['chart'] | null {
+  if (args.bars === undefined) return chart;
+  const m = /^(\d+)-(\d+)$/.exec(args.bars.trim());
+  const first = m ? Number(m[1]) : NaN;
+  const last = m ? Number(m[2]) : NaN;
+  if (!(first >= 1 && first <= last && last <= chart.bars.length)) {
+    return io.say(`Not imported: --bars ${args.bars} is not first-last inside the score's ${chart.bars.length} bars.`), null;
+  }
+  return { ...sliceChart(chart, first - 1, last - 1), id: chart.id, title: chart.title };
+}
+
 /** The score read and written as ABC, or null after saying why not. */
 function writeScore(args: ImportArgs, io: ImportIo, privateFolder: boolean): { read: Read; written: Written } | null {
   const read = io.readScore(args.file);
@@ -133,11 +148,14 @@ function writeScore(args: ImportArgs, io: ImportIo, privateFolder: boolean): { r
   const tracks = { ...(args.rh ? { RH: args.rh } : {}), ...(args.lh ? { LH: args.lh } : {}) };
   // AX-3 provisional: a piece kept on this machine keeps a bar it cannot write as rests to fill (often a machine reading's
   // misread bar); a shared piece must be whole, so such a bar refuses it. TODO(R2) in ft_Y_04.
+  // the arrangement is made from the whole score, then cut, so --chords name the score's bars and the tune keeps its band
   const arranged = args.beginner ? arrange(read, args, io) : null;
   if (args.beginner && !arranged) return null;
+  const chart = cutBars(arranged ?? read.chart, args, io);
+  if (!chart) return null;
   const written = arranged
-    ? chartToAbc(arranged, { ...(args.title ? { title: args.title } : {}), gaps: privateFolder })
-    : chartToAbc(read.chart, { ...(args.title ? { title: args.title } : {}), tracks, gaps: privateFolder });
+    ? chartToAbc(chart, { ...(args.title ? { title: args.title } : {}), gaps: privateFolder })
+    : chartToAbc(chart, { ...(args.title ? { title: args.title } : {}), tracks, gaps: privateFolder });
   if (written.ok) return { read, written };
   io.say(`Not imported: ${written.reason}.`);
   for (const p of written.problems) io.say(`  ${problemLabel(p)}`);
