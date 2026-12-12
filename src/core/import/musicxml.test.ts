@@ -474,6 +474,18 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
   });
 
+  it('ft_Y_04.AC47 divisions of 0 take their unit from the note types, so whole and half notes keep their lengths', () => {
+    // Audiveris on Czerny Op. 599 No. 1: a quarter is half a division, written as 0; a whole note lasts 2, a half 1
+    const typed = (step: string, octave: number, staff: number, duration: number, type: string) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${duration}</duration><type>${type}</type><staff>${staff}</staff></note>`;
+    const head = '<attributes><divisions>0</divisions><time symbol="common"><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const bar = (i: number) => `<measure number="${i}">${i === 1 ? head : ''}${typed('C', 5, 1, 2, 'whole')}<backup><duration>2</duration></backup>${typed('C', 4, 2, 1, 'half')}${typed('E', 4, 2, 1, 'half')}</measure>`;
+    const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${bar(1)}${bar(2)}</part></score-partwise>`, 'zero');
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.chart.bars.map((b) => b.endTick - b.startTick)).toEqual([1920, 1920]);
+    expect(result.chart.notes.map((x) => [x.midi, x.tick, x.dur]).sort((a, b) => a[1]! - b[1]! || a[0]! - b[0]!)).toEqual([[60, 0, 960], [72, 0, 1920], [64, 960, 960], [60, 1920, 960], [72, 1920, 1920], [64, 2880, 960]]);
+    expect(result.warnings.some((w) => w.includes('divisions of 0'))).toBe(true);
+  });
+
   it('ft_Y_04.AC46 a measure number that skips marks a measure the reader lost', () => {
     const numbered = (numbers: string[]) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${numbers.map((no, i) => `<measure number="${no}">${i === 0 ? attrs() : ''}${n('C', 5, 4)}</measure>`).join('')}</part></score-partwise>`;
     const lost = musicXmlToChart(numbered(['1', '3', '4', '5', '7']), 'lost');
