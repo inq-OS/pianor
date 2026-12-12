@@ -56,6 +56,11 @@ export interface ScoreMarks {
    */
   readonly courtesyBars?: number[];
   /**
+   * Bars that end with a final barline (light-heavy, with no repeat sign or ending): where a number of a book ends, also
+   * where the reader missed the next number's time signature (Gurlitt Op. 82 Nos 37 and 40, core_08 rule 22).
+   */
+  readonly finalBars?: number[];
+  /**
    * Bars where the reader gives the piano's staves different keys, or a key to one staff only: the print has one key for
    * both (Beyer Op. 101 Nos 81, 82 and 83, where a hand's notes took the wrong sharps or flats, ft_Y_04.AC61).
    */
@@ -245,6 +250,7 @@ class ScoreReader {
   readonly pageStarts = new Set<number>([0]);
   readonly systemStarts = new Set<number>([0]);
   readonly sectionEnds = new Set<number>();
+  readonly finalBars = new Set<number>();
   readonly meterShown = new Set<number>();
   readonly numberGaps = new Set<number>();
   readonly lateParts = new Set<number>();
@@ -478,6 +484,7 @@ class ScoreReader {
       // a line at a measure's left end closes the section before it
       const after = (el.attrs.location ?? 'right') === 'left' ? this.measure - 1 : this.measure;
       if (sectionLine && after >= 0) this.sectionEnds.add(after);
+      if (style === 'light-heavy' && direction === undefined && !child(el, 'ending') && (el.attrs.location ?? 'right') === 'right') this.finalBars.add(this.measure);
     }
     if (direction === 'forward') this.repeatStarts.push(this.measure);
     if (direction === 'backward') this.repeatEnds.push(this.measure);
@@ -993,7 +1000,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.shortSystems, to], [r.courtesyBars, to], [r.staffKeys, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.shortSystems, to], [r.courtesyBars, to], [r.staffKeys, to], [r.sectionEnds, toEnd], [r.finalBars, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -1237,7 +1244,7 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
 /** The reading's marks, each set of bars in order. */
 function scoreMarks(r: ScoreReader): ScoreMarks {
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), ...(r.courtesyBars.size > 0 ? { courtesyBars: sorted(r.courtesyBars) } : {}), ...(r.staffKeys.size > 0 ? { staffKeys: sorted(r.staffKeys) } : {}), rehearsals: r.rehearsals };
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), ...(r.courtesyBars.size > 0 ? { courtesyBars: sorted(r.courtesyBars) } : {}), ...(r.staffKeys.size > 0 ? { staffKeys: sorted(r.staffKeys) } : {}), ...(r.finalBars.size > 0 ? { finalBars: sorted(r.finalBars) } : {}), rehearsals: r.rehearsals };
 }
 
 /** The page's width less its margins, in tenths, when the score's layout gives them (ft_Y_04.AC60). */
