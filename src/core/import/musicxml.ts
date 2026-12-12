@@ -39,6 +39,11 @@ export interface ScoreMarks {
    * the notes up to its early stop are at the height they sound and the rest an octave off (ft_Y_04.AC50).
    */
   readonly octaveShifts?: number[];
+  /**
+   * Bars where a one-staff part that starts late in the movement comes in while the piano part only rests: a further
+   * item of the print glued on (Beyer Op. 101 No. 64 and the right-hand exercise line on the next page; ft_Y_04.AC54).
+   */
+  readonly lateParts?: number[];
   readonly rehearsals: { bar: number; text: string }[];
 }
 
@@ -203,6 +208,7 @@ class ScoreReader {
   readonly sectionEnds = new Set<number>();
   readonly meterShown = new Set<number>();
   readonly numberGaps = new Set<number>();
+  readonly lateParts = new Set<number>();
   readonly octaveShifts = new Set<number>();
   private lastNumber: number | undefined;
   readonly rehearsals: { bar: number; text: string }[] = [];
@@ -240,7 +246,7 @@ class ScoreReader {
     return Math.round(exact);
   }
 
-  readPart(part: XmlElement, index: number): void {
+  readPart(part: XmlElement, index: number, offset = 0): void {
     this.part = index;
     this.divisions = 1;
     // Audiveris writes <divisions>0</divisions> when a quarter is half a division (whole and half notes only: Czerny
@@ -252,7 +258,7 @@ class ScoreReader {
         this.warn.add('divisions of 0 read from the note types');
       }
     }
-    childrenOf(part, 'measure').forEach((measure, m) => this.readMeasure(measure, m));
+    childrenOf(part, 'measure').forEach((measure, m) => this.readMeasure(measure, m + offset));
   }
 
   private readMeasure(measure: XmlElement, m: number): void {
@@ -854,7 +860,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.sectionEnds, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -904,6 +910,49 @@ export function divisionsByTypes(part: XmlElement): number | undefined {
     }
   }
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+/**
+ * Where each part's first measure stands among the longest part's: parts are laid side by side by position, but a part
+ * whose measure numbers start later (Audiveris on Beyer Op. 101 No. 64: a one-staff part holding only measures 17 to
+ * 25, the line printed after the number) starts at the longest part's measure of that number, when every number of the
+ * part then matches the longest part's there (ft_Y_04.AC54).
+ */
+function partOffsets(parts: readonly XmlElement[]): number[] {
+  const numbers = parts.map((p) => childrenOf(p, 'measure').map((m) => m.attrs.number ?? ''));
+  const longest = numbers.reduce((best, ns) => (ns.length > best.length ? ns : best), [] as string[]);
+  return numbers.map((ns) => {
+    if (ns === longest || ns.length === 0 || ns[0] === longest[0]) return 0;
+    const at = longest.indexOf(ns[0]!);
+    return at > 0 && ns.every((n, i) => longest[at + i] === n) ? at : 0;
+  });
+}
+
+/**
+ * A one-staff part that starts late and plays only where the piano part rests whole measures (Beyer Op. 101 No. 64:
+ * the next page's right-hand exercise line, read as a part of its own beside the piano part's fillers) is put into the
+ * piano part's staff of its clef, and the bar it comes in is named a seam (`lateParts`) where a book cuts its numbers.
+ */
+function latePart(r: ScoreReader, offsets: readonly number[]): void {
+  const partOf = (track: string) => Number(track.split(':')[0]);
+  const parts = [...new Set(r.trackOrder.map(partOf))];
+  const piano = parts.filter((p) => (r.staves.get(p) ?? 1) === 2);
+  if (piano.length !== 1) return;
+  const pianoPart = piano[0]!;
+  for (const p of parts) {
+    const from = offsets[p] ?? 0;
+    if (from === 0 || (r.staves.get(p) ?? 1) !== 1) continue;
+    const measures = new Set([...r.notes, ...r.rests].filter((x) => partOf(x.track) === p).map((x) => x.measure));
+    const pianoPlays = r.notes.some((n) => partOf(n.track) === pianoPart && measures.has(n.measure)) || r.rests.some((x) => partOf(x.track) === pianoPart && !x.whole && measures.has(x.measure));
+    if (pianoPlays || [...measures].some((m) => m < from)) continue;
+    const staff = r.clefs.get(`${p}:1`) === 'bass' ? 2 : 1;
+    const into = `${pianoPart}:${staff}`;
+    r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(x.track === into && x.whole && measures.has(x.measure))));
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics]) for (const x of list) if (partOf(x.track) === p) x.track = into;
+    r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
+    r.lateParts.add(from);
+    r.warn.add('a part that starts late, where the piano part rests, put into the piano part');
+  }
 }
 
 /**
@@ -1055,7 +1104,7 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
 /** The reading's marks, each set of bars in order. */
 function scoreMarks(r: ScoreReader): ScoreMarks {
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), rehearsals: r.rehearsals };
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), rehearsals: r.rehearsals };
 }
 
 /** Read a MusicXML document's text as a chart named `id`. */
@@ -1069,13 +1118,15 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   if (root.name === 'score-timewise') return { ok: false, reason: 'a score-timewise file: save it as score-partwise (the usual MusicXML)' };
   if (root.name !== 'score-partwise') return { ok: false, reason: `not a MusicXML score (the root is <${root.name}>)` };
   const parts = childrenOf(root, 'part');
-  const measureCount = parts.reduce((most, p) => Math.max(most, childrenOf(p, 'measure').length), 0);
+  const offsets = partOffsets(parts);
+  const measureCount = parts.reduce((most, p, i) => Math.max(most, offsets[i]! + childrenOf(p, 'measure').length), 0);
   if (measureCount === 0) return { ok: false, reason: 'the score has no measures' };
 
   const r = new ScoreReader(measureCount);
-  parts.forEach((part, p) => r.readPart(part, p));
+  parts.forEach((part, p) => r.readPart(part, p, offsets[p]));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
+  latePart(r, offsets);
   joinSplitSystems(r);
   chordMarks(r);
   portatoTies(r);

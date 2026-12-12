@@ -543,6 +543,32 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(length(nt('C', 1, 6) + rest(1, 3, true), nt('C', 2, 8), 9)).toEqual({ bar: 960, warned: true });
   });
 
+  it('ft_Y_04.AC54 a one-staff part whose measure numbers start late stands at its own measures, and goes into the piano part where that rests', () => {
+    // the real case is Beyer Op. 101 No. 64 (tools/import/realCases.ts); here the edges (synthetic)
+    const note = (step: string, staff = '') => `<note><pitch><step>${step}</step><octave>5</octave></pitch><duration>4</duration>${staff}</note>`;
+    const whole = (staff: string) => `<note><rest measure="yes"/><duration>4</duration>${staff}</note>`;
+    const head = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>';
+    const piano = (bars: string[]) => `<part id="P2">${bars.map((b, i) => `<measure number="${i + 1}">${i === 0 ? head : ''}${b}</measure>`).join('')}</part>`;
+    const late = (from: number, steps: string[]) => `<part id="P1">${steps.map((st, i) => `<measure number="${from + i}">${i === 0 ? '<attributes><divisions>1</divisions><clef><sign>G</sign><line>2</line></clef></attributes>' : ''}${note(st)}</measure>`).join('')}</part>`;
+    const read = (parts: string) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/>${parts}</score-partwise>`, 'late');
+      if (!result.ok) throw new Error(result.reason);
+      return result;
+    };
+    const plays = (st: string) => `${note(st, '<staff>1</staff>')}<backup><duration>4</duration></backup>${note('C', '<staff>2</staff>')}`;
+    const rests = `${whole('<staff>1</staff>')}<backup><duration>4</duration></backup>${whole('<staff>2</staff>')}`;
+    const glued = read(late(3, ['A', 'B']) + piano([plays('D'), plays('E'), rests, rests]));
+    expect(glued.chart.tracks.map((t) => t.id)).toEqual(['rh', 'lh']);
+    expect(glued.chart.notes.filter((n) => n.track === 'rh').map((n) => [n.bar, n.spelling.step])).toEqual([[0, 'D'], [1, 'E'], [2, 'A'], [3, 'B']]);
+    expect(glued.marks.lateParts).toEqual([2]);
+    // a late part beside a piano part that plays there stays a part of its own, at its own measures
+    const beside = read(late(2, ['A']) + piano([plays('D'), plays('E')]));
+    expect(beside.marks.lateParts).toBeUndefined();
+    expect(beside.chart.notes.filter((n) => n.track === 'p1s1').map((n) => n.bar)).toEqual([1]);
+    // numbers that do not match the longest part's: laid by position as before
+    expect(read(late(7, ['A']) + piano([plays('D'), plays('E')])).chart.notes.filter((n) => n.track === 'p1s1').map((n) => n.bar)).toEqual([0]);
+  });
+
   it('ft_Y_04.AC48 a system read as two one-staff parts goes back into the piano part, the first part its upper staff', () => {
     // Audiveris on Beyer Op. 101 No. 60: the middle system came out as two "Voice" parts; the piano part sits it out
     // with a whole-measure rest on each staff, and the two parts sit out the other systems the same way

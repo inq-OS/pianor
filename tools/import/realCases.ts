@@ -78,6 +78,19 @@ export const REAL_CASES: readonly RealCase[] = [
     pictureFirstBar: 0,
   },
   {
+    id: 'beyer-101-64-late-part',
+    source: 'Beyer Op. 101 No. 64, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, pages 47 and 48 (the picture is the two crops one above the other)',
+    license: 'Public domain',
+    fault: 'the right-hand exercise line at the top of the next page was read as a one-staff part holding measures 17 to 25 only, and laid over the number\'s first bars',
+    bars: {
+      1: { rh: 'B5/4 D6/4 D6/4 E6/4', lh: 'B4/4 D5/4 D5/4 E5/4' },
+      17: { rh: 'B4/4 C5/4 D5/4 C5/4', lh: '' },
+      18: { rh: 'B4/4 C5/4 D5/4 C5/4', lh: '' },
+    },
+    excerptBars: [1, 2, 16, 17, 18],
+    pictureFirstBar: 0,
+  },
+  {
     id: 'beyer-101-60-split-staves',
     source: 'Beyer Op. 101 No. 60, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 44',
     license: 'Public domain',
