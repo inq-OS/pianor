@@ -1,4 +1,4 @@
-// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56, ft_Y_04.AC58, ft_Y_04.AC59.
+// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56, ft_Y_04.AC58, ft_Y_04.AC60.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -294,8 +294,8 @@ describe('the closing half of an opening pick-up (core_08.AC27)', () => {
   });
 });
 
-describe('a measure the reader left out (ft_Y_04.AC59)', () => {
-  it('ft_Y_04.AC59 a number with bars in a system that falls short of its width is held: Beyer No. 70', () => {
+describe('a measure the reader left out (ft_Y_04.AC60)', () => {
+  it('ft_Y_04.AC60 a number with bars in a system that falls short of its width is held: Beyer No. 70', () => {
     const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-70-lost-measure.xml'), 'utf8'), 'No. 70');
     if (!read.ok) throw new Error(read.reason);
     expect(read.marks.shortSystems).toEqual([0]);

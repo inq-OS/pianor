@@ -286,7 +286,7 @@ export function fateOf(existing: Existing | undefined, machineTag: string): 'kee
 
 /**
  * The places in a number's bars where the reader lost a measure: its measure numbers skip (ft_Y_04.AC46), or a system
- * the number has bars in falls short of its width, a measure left out and numbered on (ft_Y_04.AC59).
+ * the number has bars in falls short of its width, a measure left out and numbered on (ft_Y_04.AC60).
  */
 export function lostMeasures(number: Pick<ReadNumber, 'bars'>, marks: { readonly numberGaps?: readonly number[]; readonly shortSystems?: readonly number[]; readonly systemStarts?: readonly number[] }): number {
   const inside = (b: number) => b >= number.bars[0] && b <= number.bars[1];

@@ -226,7 +226,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     ]);
   });
 
-  it('ft_Y_04.AC59 a system whose measures fall short of its width marks a measure the reader left out', () => {
+  it('ft_Y_04.AC60 a system whose measures fall short of its width marks a measure the reader left out', () => {
     // synthetic: a page 1000 wide with margins 50 and 50, systems with margins 40 and 10: each system is 850 wide
     const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
     const sys = (fresh: boolean) => `<print${fresh ? ' new-system="yes"' : ''}><system-layout><system-margins><left-margin>40</left-margin><right-margin>10</right-margin></system-margins></system-layout></print>`;

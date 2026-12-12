@@ -47,7 +47,7 @@ export interface ScoreMarks {
   /**
    * Bars that start a system whose measures' widths fall short of the system's width by more than `SHORT_SYSTEM`: the
    * reader left a measure out and numbered on (Audiveris drops a measure it found only whole notes in, or none: Beyer
-   * Op. 101 Nos 70 and 71). Read from the widths and margins the reader writes; a score without them has none (ft_Y_04.AC59).
+   * Op. 101 Nos 70 and 71). Read from the widths and margins the reader writes; a score without them has none (ft_Y_04.AC60).
    */
   readonly shortSystems?: number[];
   /** Bars the reader starts a new printed page at (`pageStarts` also counts the movement's first bar, wherever it is). */
@@ -292,7 +292,7 @@ class ScoreReader {
 
   /**
    * The system read so far is checked: its measures' widths should fill the page's width less the page's and the
-   * system's margins; a shortfall is a measure the reader left out (ft_Y_04.AC59).
+   * system's margins; a shortfall is a measure the reader left out (ft_Y_04.AC60).
    */
   closeSystem(): void {
     const sys = this.system;
@@ -1195,7 +1195,7 @@ function scoreMarks(r: ScoreReader): ScoreMarks {
   return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), rehearsals: r.rehearsals };
 }
 
-/** The page's width less its margins, in tenths, when the score's layout gives them (ft_Y_04.AC59). */
+/** The page's width less its margins, in tenths, when the score's layout gives them (ft_Y_04.AC60). */
 function pageSpanOf(root: XmlElement): number | undefined {
   const layout = childAt(root, 'defaults', 'page-layout');
   const pageWidth = num(child(layout, 'page-width'));
