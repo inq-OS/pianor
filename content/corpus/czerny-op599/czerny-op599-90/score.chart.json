@@ -240,7 +240,12 @@
   {"tick":14880,"dur":240,"midi":48,"spelling":{"step":"C","alter":0,"octave":3},"track":"lh","voice":1,"bar":15,"articulations":["staccato"]},
   {"tick":14880,"dur":240,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":15,"articulations":["staccato"]}
 ],
-"rests": [],
+"rests": [
+  {"tick":7440,"dur":240,"track":"lh","voice":1,"bar":7},
+  {"tick":7440,"dur":240,"track":"rh","voice":1,"bar":7},
+  {"tick":15120,"dur":240,"track":"lh","voice":1,"bar":15},
+  {"tick":15120,"dur":240,"track":"rh","voice":1,"bar":15}
+],
 "bars": [
   {"index":0,"startTick":0,"endTick":960},
   {"index":1,"startTick":960,"endTick":1920},

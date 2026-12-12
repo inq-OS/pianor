@@ -42,9 +42,10 @@
   ],
   "tags": [
     "czerny-op599",
-    "machine-read"
+    "machine-read",
+    "hand-corrected"
   ],
-  "source": "Carl Czerny, Op. 599, No. 53; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 34-37, and not checked against a print",
+  "source": "Carl Czerny, Op. 599, No. 53; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 34-37, wrong bars corrected by hand against the print",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
