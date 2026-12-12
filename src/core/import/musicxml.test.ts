@@ -216,6 +216,16 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(tempoFromWords('Presto.')).toBe(176);
   });
 
+  it('ft_Y_04.AC58 a key signature first written in a later measure is a change there: no key before it is C', () => {
+    // synthetic: no key in measure 1, one flat in measure 2 (Beyer Op. 101 No. 56's reading, the real case in tools/import/realCases.ts)
+    const later = `<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>`;
+    const { chart } = read(score([`${later}${n('C', 4, 4)}`, `<attributes><key><fifths>-1</fifths></key></attributes>${n('B', 4, 4, '<alter>-1</alter>')}`]));
+    expect(chart.keyMap).toEqual([
+      { tick: 0, fifths: 0, mode: 'major' },
+      { tick: 1920, fifths: -1, mode: 'major' },
+    ]);
+  });
+
   it('meter and key changes fall on bar lines; no time signature is 4/4, said', () => {
     const { chart } = read(score([`${attrs()}${n('C', 4, 4)}`, `<attributes><key><fifths>-2</fifths></key><time><beats>3+2</beats><beat-type>8</beat-type></time></attributes>${n('C', 4, 2)}${n('D', 4, 1)}`]));
     expect(chart.meterMap).toEqual([

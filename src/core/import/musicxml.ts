@@ -1262,7 +1262,9 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     ),
     keyMap: changeMap(
       r.keys.map((mk) => ({ tick: at(mk), value: mk.value })),
-      r.keys[0]?.value ?? { fifths: 0, mode: 'major' },
+      // no key signature before the first one written is C: a key first written later is a change there (Beyer Op. 101
+      // No. 56, where the reader put a flat on the second system only, ft_Y_04.AC58), not the key from the start
+      r.keys.find((k) => at(k) === 0)?.value ?? { fifths: 0, mode: 'major' },
       (a, b) => a.fifths === b.fifths && a.mode === b.mode,
     ),
     tracks,
