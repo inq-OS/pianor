@@ -175,6 +175,17 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 2, 3, 4, 5, 6, 7],
   },
   {
+    id: 'beyer-101-84-lost-clef',
+    source: 'Beyer Op. 101 No. 84, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 59 (the reading is of this crop, made on the maintainer\'s computer)',
+    license: 'Public domain',
+    fault: 'the left hand goes to the treble clef for bar 12 and back to the bass at its end; the return is lost, so bars 13 to 17 came out 21 semitones high over the right hand, yet only 17 above the treble bar before, under the old twelfth-jump check',
+    held: 'a clef change the reader lost',
+    bars: {
+      12: { rh: 'r/4 r/8 E5+G5/8 D5+F5/8 C5+E5/8', lh: 'E4+G4/8 D4+F4/8 C4+E4/8 r/4 r/8' },
+    },
+    excerptBars: [1, 12, 13, 14],
+  },
+  {
     id: 'beyer-101-67-repeat-pickup',
     source: 'Beyer Op. 101 No. 67, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 49 (the reading is of the whole page)',
     license: 'Public domain',
