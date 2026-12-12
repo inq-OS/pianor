@@ -176,9 +176,9 @@ for (const { number, movements, notes: readerNotes, disagree } of chosen) {
   const keyed = fate === 'keep-typed' || fate === 'keep-open';
   // a key typed in parts (`<id>-part2`, ...) is the parts laid end to end
   const keyParts = keyed && key?.chart ? keyFolders([...(inCorpus.has(id) ? inCorpus : inOut).keys()], id).map((f) => (f === id ? key : readCorpusPiece((inCorpus.get(f) ?? inOut.get(f))!, levels))) : [];
-  const keyBars = chart.ok && keyParts.length > 0 && keyParts.every((p) => p?.chart) ? keyParts.flatMap((p) => barsOf(p!.chart!)) : undefined;
-  const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart)])[0] : undefined;
-  const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart)) : undefined;
+  const keyBars = chart.ok && keyParts.length > 0 && keyParts.every((p) => p?.chart) ? keyParts.flatMap((p) => barsOf(p!.chart!, { lengths: true })) : undefined;
+  const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart, { lengths: true })])[0] : undefined;
+  const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart, { lengths: true })) : undefined;
   const held = disagree ?? (chart.ok ? heldFor(chart.chart, notation, lostMeasures(number, movements[number.movement]!.marks), octaveSigns(number, movements[number.movement]!.marks)) : `notation ${notation}`);
   let outcome: string;
   if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;

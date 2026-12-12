@@ -6,7 +6,7 @@ import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
-import { barsOf } from '../import/omrScore';
+import { barsOf, scoreReadings } from '../import/omrScore';
 import { loadLevelsFile } from '../piece/levels';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
 
@@ -246,5 +246,20 @@ describe('a typed key split into parts (core_08.AC27)', () => {
     const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
     const bars = keyFolders(folders, 'beyer-op101-51').flatMap((f) => barsOf(readCorpusPiece(listCorpus('content/corpus').find((p) => p.folder === f)!, levels).chart!));
     expect(bars).toHaveLength(12);
+  });
+});
+
+describe('the book report counts note lengths (core_08.AC27)', () => {
+  it('core_08.AC27 a lost dot makes a bar wrong against the key: Beyer No. 50 bar 8, every key and onset right, the dotted half read as a half', () => {
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-50-lost-dot.xml'), 'utf8'), 'No. 50');
+    if (!read.ok) throw new Error(read.reason);
+    const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
+    const key = readCorpusPiece(listCorpus('content/corpus').find((p) => p.folder === 'beyer-op101-50')!, levels).chart!;
+    // the trimmed reading holds printed bars 1, 7, 8, 9
+    const keyBars = (lengths: boolean) => [0, 6, 7, 8].map((i) => barsOf(key, { lengths })[i]!);
+    const plain = scoreReadings(new Map([['50', keyBars(false)]]), [barsOf(read.chart)])[0]!;
+    const timed = scoreReadings(new Map([['50', keyBars(true)]]), [barsOf(read.chart, { lengths: true })])[0]!;
+    expect([plain.barsRight, timed.barsRight]).toEqual([4, 3]);
+    expect(wrongBars(keyBars(true), barsOf(read.chart, { lengths: true }))).toEqual(['bar 3: missing RH:72@0/1440; extra RH:72@0/960']);
   });
 });

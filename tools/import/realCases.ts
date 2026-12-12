@@ -122,6 +122,18 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 2],
   },
   {
+    id: 'beyer-101-50-lost-dot',
+    source: 'Beyer Op. 101 No. 50, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 40 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'bar 8\'s dotted half lost its dot, so every key and onset is right and the scorer called all 20 bars right, yet the note is a quarter short (a lost quarter rest would look the same): the hold is right, and the book report now counts note lengths',
+    held: 'where a hand has no note or rest',
+    bars: {
+      7: { rh: 'D5/8 E5/8 G5/8 F5/8 E5/8 D5/8', lh: 'B3/4 D4/4 G4/4' },
+      9: { rh: 'D5/8 E5/8 G5/8 F5/8 E5/8 D5/8', lh: 'B3/4 D4/4 G4/4' },
+    },
+    excerptBars: [1, 7, 8, 9],
+  },
+  {
     id: 'czerny-599-59-lost-rest',
     source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38',
     license: 'CC0-1.0',

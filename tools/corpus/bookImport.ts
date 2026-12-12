@@ -224,7 +224,7 @@ export interface NumberRow {
 
 /**
  * The bars of a reading that differ from its key, bar for bar (a number's reading and its key start at the same bar),
- * each as `bar N: missing ...; extra ...` in the scorer's marks (hand:key@onset), printed bars counted from 1.
+ * each as `bar N: missing ...; extra ...` in the scorer's marks (hand:key@onset/length), printed bars counted from 1.
  */
 export function wrongBars(key: readonly (readonly string[])[], read: readonly (readonly string[])[]): string[] {
   const out: string[] = [];
@@ -255,7 +255,7 @@ export function chunkReport(title: string, how: string, rows: readonly NumberRow
     '',
   ];
   const wrong = rows.filter((r) => r.wrong && r.wrong.length > 0);
-  if (wrong.length > 0) lines.push('Bars read wrong (marks are hand:key@ticks into the bar, 480 a quarter):', '', ...wrong.flatMap((r) => r.wrong!.map((w) => `- No. ${r.number} ${w}`)), '');
+  if (wrong.length > 0) lines.push('Bars read wrong (marks are hand:key@ticks into the bar/whole length, 480 a quarter):', '', ...wrong.flatMap((r) => r.wrong!.map((w) => `- No. ${r.number} ${w}`)), '');
   if (keyed.length > 0) lines.push(`Against the key: ${keyed.length} numbers, bars ${sum((s) => s.barsRight)}/${sum((s) => s.bars)} (${pct(sum((s) => s.barsRight), sum((s) => s.bars))}), notes ${pct(sum((s) => s.notesRight), sum((s) => s.notes))}.`, '');
   // how well the holds sort the keyed numbers: a reading they would write with a bar wrong is one they let through
   const judged = keyed.filter((r) => r.wouldHold !== undefined);
