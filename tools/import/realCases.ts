@@ -6,7 +6,7 @@
  */
 import type { Chart } from '../../src/core/chart/index.ts';
 import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
-import { heldFor, unprintedKeys } from '../corpus/bookImport.ts';
+import { heldFor, lostMeasures, unprintedKeys } from '../corpus/bookImport.ts';
 
 export const REAL_CASE_DIR = 'tests/fixtures/musicxml/real';
 
@@ -159,6 +159,17 @@ export const REAL_CASES: readonly RealCase[] = [
     pictureFirstBar: 0,
   },
   {
+    id: 'beyer-101-70-lost-measure',
+    source: 'Beyer Op. 101 No. 70, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 50 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'the print has 8 bars on one system; Audiveris dropped most whole notes and left a measure out, numbering on, so neither the measure numbers nor the two readings showed it; the measures\' widths fall 76 tenths short of the system\'s width',
+    held: 'the reader lost a measure',
+    bars: {
+      1: { rh: 'G4+B4/4 A4+C5/4 B4+D5/4 A4+C5/4' },
+    },
+    excerptBars: [1, 2, 3, 4, 5, 6, 7],
+  },
+  {
     id: 'beyer-101-67-repeat-pickup',
     source: 'Beyer Op. 101 No. 67, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 49 (the reading is of the whole page)',
     license: 'Public domain',
@@ -276,7 +287,8 @@ export function readOnsets(chart: Chart, barIndex: number, hand: string): string
 export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndexOf: (printed: number) => number): string[] {
   const problems: string[] = [];
   if (c.held !== undefined) {
-    const why = heldFor(chart, '', 0, (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds);
+    // a trimmed excerpt skips measure numbers by design, so only a system short of its width counts as a lost measure
+    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems ?? [], systemStarts: marks.systemStarts }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds);
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {

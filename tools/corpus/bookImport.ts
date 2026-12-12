@@ -284,9 +284,19 @@ export function fateOf(existing: Existing | undefined, machineTag: string): 'kee
   return existing.tags.includes(machineTag) ? 'replace' : 'keep-open';
 }
 
-/** The places in a number's bars where the reader's measure numbers skip (ft_Y_04.AC46). */
-export function lostMeasures(number: ReadNumber, marks: { readonly numberGaps?: readonly number[] }): number {
-  return (marks.numberGaps ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).length;
+/**
+ * The places in a number's bars where the reader lost a measure: its measure numbers skip (ft_Y_04.AC46), or a system
+ * the number has bars in falls short of its width, a measure left out and numbered on (ft_Y_04.AC60).
+ */
+export function lostMeasures(number: Pick<ReadNumber, 'bars'>, marks: { readonly numberGaps?: readonly number[]; readonly shortSystems?: readonly number[]; readonly systemStarts?: readonly number[] }): number {
+  const inside = (b: number) => b >= number.bars[0] && b <= number.bars[1];
+  const starts = [...(marks.systemStarts ?? [])].sort((a, b) => a - b);
+  // a short system's bars run to the next system's start; the number may begin or end inside it
+  const short = (marks.shortSystems ?? []).filter((first) => {
+    const next = starts.find((b) => b > first) ?? Infinity;
+    return first <= number.bars[1] && next - 1 >= number.bars[0];
+  });
+  return (marks.numberGaps ?? []).filter(inside).length + short.length;
 }
 
 /** The number's bars (from 1) where an 8va or 8vb sign starts (ft_Y_04.AC50). */
@@ -416,7 +426,7 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  * the places in the number where the printed measure numbers skip: the reader lost a measure, and both readings may agree.
  */
 export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = [], sectionEnds: readonly number[] = []): string | undefined {
-  if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip)`;
+  if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip, or a system's measures fall short of its width)`;
   // the reader writes an 8va sign but not how far its line reaches, so the notes after it are an octave off in part
   if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
   // a key signature the print does not have changes every note of its letter from there on (Beyer Op. 101 No. 56)
