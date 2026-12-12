@@ -279,6 +279,17 @@ export const REAL_CASES: readonly RealCase[] = [
     },
     excerptBars: [1, 7, 9, 10, 12, 13],
   },
+  {
+    id: 'gurlitt-82-26-finger-as-note',
+    source: 'Gurlitt Op. 82 No. 26, Kalmus reprint, IMSLP 520318 scan, page 7 (read with pages 7-11 in the cloud job)',
+    license: 'Public domain',
+    fault: 'fingering digits under the left hand\'s notes (the 4 under D3 in bar 1, the 3 under E3 in bar 4) were read as note heads on the end of the stem, an F2 sounding with each',
+    bars: {
+      1: { rh: 'C5/2 D5/2', lh: 'C3/2 D3/2' },
+      4: { rh: 'E5/2 F5/2', lh: 'E3/2 F3/2' },
+    },
+    excerptBars: [1, 2, 3, 4],
+  },
 ];
 
 const PPQ = 480;
