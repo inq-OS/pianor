@@ -34,6 +34,11 @@ export interface ScoreMarks {
    * integers (an implicit `X8`) are passed over (ft_Y_04.AC46).
    */
   readonly numberGaps?: number[];
+  /**
+   * Bars where an 8va or 8vb sign starts, on any staff. Audiveris writes the sign but not how far its line reaches:
+   * the notes up to its early stop are at the height they sound and the rest an octave off (ft_Y_04.AC50).
+   */
+  readonly octaveShifts?: number[];
   readonly rehearsals: { bar: number; text: string }[];
 }
 
@@ -196,6 +201,7 @@ class ScoreReader {
   readonly sectionEnds = new Set<number>();
   readonly meterShown = new Set<number>();
   readonly numberGaps = new Set<number>();
+  readonly octaveShifts = new Set<number>();
   private lastNumber: number | undefined;
   readonly rehearsals: { bar: number; text: string }[] = [];
   readonly clefs = new Map<string, 'treble' | 'bass'>();
@@ -334,6 +340,8 @@ class ScoreReader {
     const track = `${this.part}:${textOf(child(el, 'staff')) || '1'}`;
     for (const type of childrenOf(el, 'direction-type')) {
       for (const marks of childrenOf(type, 'dynamics')) this.addDynamics(marks, track, at);
+      const shift = child(type, 'octave-shift')?.attrs.type;
+      if (shift === 'up' || shift === 'down') this.octaveShifts.add(this.measure);
       const rehearsal = textOf(child(type, 'rehearsal')).trim();
       if (rehearsal && this.part === 0 && !this.rehearsals.some((r) => r.bar === this.measure)) this.rehearsals.push({ bar: this.measure, text: rehearsal });
       const metronome = child(type, 'metronome');
@@ -808,7 +816,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.sectionEnds, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -1009,7 +1017,7 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
 /** The reading's marks, each set of bars in order. */
 function scoreMarks(r: ScoreReader): ScoreMarks {
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), rehearsals: r.rehearsals };
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), rehearsals: r.rehearsals };
 }
 
 /** Read a MusicXML document's text as a chart named `id`. */

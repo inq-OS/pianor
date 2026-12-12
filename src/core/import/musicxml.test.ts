@@ -545,6 +545,17 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(beside.chart.tracks.length).toBe(4);
   });
 
+  it('ft_Y_04.AC50 the bars where an 8va or 8vb sign starts are named, on any staff, so a book import can hold the number', () => {
+    const sign = (type: string, staff: number) => `<direction placement="above"><direction-type><octave-shift type="${type}" size="8"/></direction-type><staff>${staff}</staff></direction>`;
+    const bars = ['', sign('down', 1), '', sign('up', 2), `<direction><direction-type><octave-shift type="stop" size="8"/></direction-type></direction>`];
+    const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${bars.map((extra, i) => `<measure number="${i + 1}">${i === 0 ? attrs() : ''}${extra}${n('C', 5, 4)}</measure>`).join('')}</part></score-partwise>`, 'ottava');
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.marks.octaveShifts).toEqual([1, 3]);
+    const plain = musicXmlToChart(score([`${attrs()}${n('C', 5, 4)}`]), 'plain');
+    if (!plain.ok) throw new Error(plain.reason);
+    expect(plain.marks.octaveShifts).toBeUndefined();
+  });
+
   it('ft_Y_04.AC46 a measure number that skips marks a measure the reader lost', () => {
     const numbered = (numbers: string[]) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${numbers.map((no, i) => `<measure number="${no}">${i === 0 ? attrs() : ''}${n('C', 5, 4)}</measure>`).join('')}</part></score-partwise>`;
     const lost = musicXmlToChart(numbered(['1', '3', '4', '5', '7']), 'lost');
