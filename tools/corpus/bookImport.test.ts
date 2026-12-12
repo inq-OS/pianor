@@ -1,7 +1,7 @@
 // Covers core_08.AC27.
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bookChunks, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
@@ -94,6 +94,26 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(wrongBars([['RH:60@0'], ['RH:62@0', 'LH:48@0']], [['RH:60@0'], ['RH:64@0', 'LH:48@0'], ['RH:65@0']])).toEqual(['bar 2: missing RH:62@0; extra RH:64@0', 'bar 3: missing -; extra RH:65@0']);
     const report = chunkReport('Chunk 1', 'a movement per number', [{ number: 3, bars: 2, notes: 3, outcome: 'kept (typed)', notation: 'same', warnings: 0, wrong: ['bar 2: missing RH:62@0; extra RH:64@0'] }]);
     expect(report).toContain('- No. 3 bar 2: missing RH:62@0; extra RH:64@0');
+  });
+
+  it('core_08.AC27 a hand with no note and no rest for a while in a bar is a note the reader lost, and the number is held', () => {
+    // two hands in 2/4, as Audiveris writes them: the left hand's bar 2 has only a quarter (a half lost its dot, or a rest went)
+    const xml = (lh2: string) => {
+      const n = (step: string, octave: number, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
+      const attrs = '<attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+      const bar = (i: number, lh: string) => `<measure number="${i}">${i === 1 ? attrs : ''}${n('E', 5, 1, 1)}${n('D', 5, 1, 1)}<backup><duration>2</duration></backup>${lh}</measure>`;
+      const read = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${bar(1, n('C', 3, 2, 2))}${bar(2, lh2)}${bar(3, n('C', 3, 2, 2))}</part></score-partwise>`, 'bare');
+      if (!read.ok) throw new Error(read.reason);
+      return read.chart;
+    };
+    const whole = xml('<note><pitch><step>G</step><octave>2</octave></pitch><duration>2</duration><staff>2</staff></note>');
+    const rest = xml('<note><rest/><duration>2</duration><staff>2</staff></note>');
+    const short = xml('<note><pitch><step>G</step><octave>2</octave></pitch><duration>1</duration><staff>2</staff></note>');
+    expect(bareBars(whole)).toEqual([]);
+    expect(bareBars(rest)).toEqual([]);
+    expect(bareBars(short)).toEqual([{ bar: 2, hand: 'LH', ticks: 480 }]);
+    expect(heldFor(whole, 'same')).toBeUndefined();
+    expect(heldFor(short, 'same')).toBe('1 bar where a hand has no note or rest for a while (the reader lost one)');
   });
 
   it('core_08.AC27 of two readings of a number the triplet one is kept unless more of its bars are longer than the meter', () => {

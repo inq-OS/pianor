@@ -195,6 +195,41 @@ export function overlongBars(chart: Chart): number {
 }
 
 /**
+ * The bars where a hand that plays in the number has a stretch with no note and no rest of its own: a note or rest the
+ * reader lost (Audiveris drops a whole note under another voice's rest, a dot, a closing rest: Beyer Op. 101 Nos 21, 26).
+ * A lost rest and a lost dot look alike here, so both hold the number. A last bar both hands leave short by the opening
+ * pick-up's length is the pick-up's other half, as printed.
+ */
+export function bareBars(chart: Chart): { bar: number; hand: string; ticks: number }[] {
+  const tracks = chart.tracks.filter((t) => chart.notes.some((n) => n.track === t.id));
+  const found: { bar: number; hand: string; ticks: number }[] = [];
+  for (const bar of chart.bars) {
+    for (const track of tracks) {
+      const spans = [...chart.notes, ...(chart.rests ?? [])]
+        .filter((x) => x.track === track.id)
+        .map((x) => [Math.max(x.tick, bar.startTick), Math.min(x.tick + x.dur, bar.endTick)] as const)
+        .filter(([from, to]) => to > from)
+        .sort((a, b) => a[0] - b[0]);
+      let reached = bar.startTick;
+      let ticks = 0;
+      for (const [from, to] of spans) {
+        if (from > reached) ticks += from - reached;
+        reached = Math.max(reached, to);
+      }
+      ticks += Math.max(0, bar.endTick - reached);
+      if (ticks > 0) found.push({ bar: bar.index + 1, hand: track.hand ?? track.id, ticks });
+    }
+  }
+  const first = chart.bars[0];
+  const last = chart.bars.at(-1);
+  if (!first || !last || chart.bars.length < 2) return found;
+  const pickUp = last.endTick - last.startTick - (first.endTick - first.startTick);
+  const closing = found.filter((f) => f.bar === last.index + 1);
+  const pickUpHalf = pickUp > 0 && closing.length === tracks.length && closing.every((f) => f.ticks === pickUp);
+  return pickUpHalf ? found.filter((f) => f.bar !== last.index + 1) : found;
+}
+
+/**
  * Of two readings of one number, the one with triplets read throughout (`withTuplets`) is kept unless it has more bars
  * longer than their meter than the plain one: Audiveris's implicit triplets mend a run marked only in its first bar
  * (Czerny Op. 599 No. 31) but now and then make a plain run in 6/8 a triplet (No. 23). Readings with different bar
@@ -219,6 +254,8 @@ export function heldFor(chart: Chart, notation: string, lost = 0): string | unde
   if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip)`;
   const long = overlongBars(chart);
   if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
+  const bare = new Set(bareBars(chart).map((b) => b.bar)).size;
+  if (bare > 0) return `${bare} bar${bare === 1 ? '' : 's'} where a hand has no note or rest for a while (the reader lost one)`;
   if (notation.startsWith('refused') || notation === 'not compiled' || notation === 'not parsed') return `notation ${notation}`;
   return undefined;
 }
