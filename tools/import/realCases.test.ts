@@ -19,7 +19,7 @@ describe('importer faults kept as real cases (ft_Y_04.AC55)', () => {
     const wrong = { ...c, held: 'an 8va sign', bars: { 8: { rh: 'A#4/4 r/2' }, 30: { lh: 'C4/4' } } };
     expect(checkCase(wrong, read.chart, read.marks, (printed) => c.excerptBars.indexOf(printed))).toEqual([
       expect.stringMatching(/^not held for "an 8va sign" \(/),
-      'bar 8 rh: print [0 A#4 480], read [0 A4 480]',
+      'bar 8 rh: print [0 A#4 480, 480 r 960], read [0 A4 480, 480 r 960]',
       'bar 30 lh: print [0 C4 480], read [(no such bar)]',
     ]);
     expect(() => expectedOnsets('C5')).toThrow('"C5" is not note/length');
