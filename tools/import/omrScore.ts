@@ -15,21 +15,34 @@ export const GAP: Mark = 'gap';
 
 /**
  * A chart's bars as sets of notes, held notes of a tie not counted again; a short first bar (a pick-up) is counted from
- * where a full bar would start, so it lines up with the key's.
+ * where a full bar would start, so it lines up with the key's. With `lengths` each note carries its whole length too, so
+ * a lost dot makes the bar wrong (a book's report, core_08 rule 22).
  */
-export function barsOf(chart: Chart): Bar[] {
+export function barsOf(chart: Chart, opts: { lengths?: boolean } = {}): Bar[] {
   const hand = new Map(chart.tracks.map((t) => [t.id, t.hand] as const));
   const lengths = chart.bars.map((b) => b.endTick - b.startTick).sort((a, b) => a - b);
   const full = lengths[Math.floor(lengths.length / 2)] ?? 0;
   const tiedOn = new Set(chart.notes.filter((n) => n.tieNext).map((n) => `${n.track}|${n.midi}|${n.tick + n.dur}`));
   const out: string[][] = chart.bars.map(() => []);
+  // a note's whole length, the notes tied on to it counted in (a lost dot reads as the same key at the same place, shorter)
+  const starts = new Map(chart.notes.map((n) => [`${n.track}|${n.midi}|${n.tick}`, n] as const));
+  const heldFor = (n: Chart['notes'][number]): number => {
+    let length = n.dur;
+    for (let at = n; at.tieNext; ) {
+      const next = starts.get(`${at.track}|${at.midi}|${at.tick + at.dur}`);
+      if (!next) break;
+      length += next.dur;
+      at = next;
+    }
+    return length;
+  };
   for (const n of chart.notes) {
     const h = hand.get(n.track);
     if ((h !== 'RH' && h !== 'LH') || tiedOn.has(`${n.track}|${n.midi}|${n.tick}`)) continue;
     const bar = chart.bars[n.bar];
     if (!bar) continue;
     const short = n.bar === 0 && bar.endTick - bar.startTick < full;
-    out[n.bar]?.push(`${h}:${n.midi}@${n.tick - (short ? bar.endTick - full : bar.startTick)}`);
+    out[n.bar]?.push(`${h}:${n.midi}@${n.tick - (short ? bar.endTick - full : bar.startTick)}${opts.lengths ? `/${heldFor(n)}` : ''}`);
   }
   return out.map((b) => [...new Set(b)].sort());
 }
