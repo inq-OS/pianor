@@ -57,12 +57,17 @@ export function pngBytes(picture: IndexedPicture, zoom = 1, backdrop = 0x000000)
 
 /** A PNG file (24-bit colour, no transparency) of `raw`: `height` rows, each a filter byte 0 and `width` RGB triples. */
 export function rgbPng(width: number, height: number, raw: Uint8Array): Uint8Array {
+  return pngFile(width, height, 2, raw); // colour type 2: RGB
+}
+
+/** The bytes of a PNG file of `raw` (filtered rows), 8 bits for each channel, of colour type 2 (RGB) or 6 (RGBA). */
+function pngFile(width: number, height: number, colourType: 2 | 6, raw: Uint8Array): Uint8Array {
   const head = new Uint8Array(13);
   const view = new DataView(head.buffer);
   view.setUint32(0, width);
   view.setUint32(4, height);
-  head[8] = 8; // bits for each of red, green and blue
-  head[9] = 2; // colour type: RGB
+  head[8] = 8; // bits for each channel
+  head[9] = colourType;
   const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array())];
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;
@@ -84,18 +89,5 @@ export function rgbaPng(width: number, height: number, rgba: Uint8Array | Uint8C
       raw.set(rgba.subarray(from, from + 4), row + 1 + x * 4);
     }
   }
-  const head = new Uint8Array(13);
-  const view = new DataView(head.buffer);
-  view.setUint32(0, w);
-  view.setUint32(4, h);
-  head[8] = 8;
-  head[9] = 6; // colour type: RGBA
-  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array())];
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
+  return pngFile(w, h, 6, raw); // colour type 6: RGBA
 }
