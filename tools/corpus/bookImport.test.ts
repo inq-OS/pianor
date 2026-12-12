@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
+import { barsOf } from '../import/omrScore';
+import { loadLevelsFile } from '../piece/levels';
+import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
 const index: NumberIndex = {
@@ -230,5 +233,18 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     const mended = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-54-lost-clef.xml'), 'utf8').replace(/<octave>5<\/octave>(<\/pitch><duration>1<\/duration><voice>5)/g, '<octave>3</octave>$1').replace(/<step>C<\/step><octave>6<\/octave>/, '<step>C</step><octave>4</octave>'), 'beyer-54-mended');
     if (!mended.ok) throw new Error(mended.reason);
     expect(clefJumps(mended.chart)).toEqual([]);
+  });
+});
+
+describe('a typed key split into parts (core_08.AC27)', () => {
+  it('core_08.AC27 a reading is scored against every part of its typed key, laid end to end: Beyer No. 51 typed as bars 1-4 and the rest', () => {
+    const folders = listCorpus('content/corpus').filter((p) => p.book === 'beyer-op101').map((p) => p.folder);
+    expect(keyFolders(folders, 'beyer-op101-51')).toEqual(['beyer-op101-51', 'beyer-op101-51-part2']);
+    // part 10 follows part 9, a number with no folder of its own has no key, and No. 5 is not No. 51's part
+    expect(keyFolders(['x-5', 'x-5-part10', 'x-5-part2', 'x-5-part9', 'x-51', 'x-5-partial'], 'x-5')).toEqual(['x-5', 'x-5-part2', 'x-5-part9', 'x-5-part10']);
+    expect(keyFolders(['x-5-part2'], 'x-5')).toEqual([]);
+    const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
+    const bars = keyFolders(folders, 'beyer-op101-51').flatMap((f) => barsOf(readCorpusPiece(listCorpus('content/corpus').find((p) => p.folder === f)!, levels).chart!));
+    expect(bars).toHaveLength(12);
   });
 });

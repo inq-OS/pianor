@@ -190,6 +190,20 @@ function cutMovements(movements: readonly ReadMovement[], numbers: readonly (num
   return { ok: true, how: 'movements cut where a system prints the time signature again', numbers: out };
 }
 
+/**
+ * The corpus folders that together are a number's typed key, in print order: the number's own folder, then the parts
+ * typed apart as `<id>-part2`, `<id>-part3` and so on (Beyer Op. 101 No. 51, bars 1-4 and the rest; Gurlitt Op. 82
+ * No. 25), counted as numbers so part 10 follows part 9. A reading is scored against the parts laid end to end.
+ */
+export function keyFolders(folders: readonly string[], id: string): string[] {
+  const parts = folders
+    .map((f) => ({ f, part: f.startsWith(`${id}-part`) ? Number(f.slice(`${id}-part`.length)) : NaN }))
+    .filter((x) => Number.isInteger(x.part) && x.part >= 2)
+    .sort((a, b) => a.part - b.part)
+    .map((x) => x.f);
+  return folders.includes(id) ? [id, ...parts] : [];
+}
+
 /** One number's line in the chunk's report. */
 export interface NumberRow {
   readonly number: number;

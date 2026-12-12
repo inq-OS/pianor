@@ -22,7 +22,7 @@ import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkPages, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
+import { bookChunks, chunkPages, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -174,7 +174,9 @@ for (const { number, movements, notes: readerNotes, disagree } of chosen) {
   const key = had ? readCorpusPiece(had, levels) : undefined;
   const fate = fateOf(had ? { file: had.file, tags: key?.meta?.tags ?? [] } : undefined, MACHINE_TAG);
   const keyed = fate === 'keep-typed' || fate === 'keep-open';
-  const keyBars = keyed && key?.chart && chart.ok ? barsOf(key.chart) : undefined;
+  // a key typed in parts (`<id>-part2`, ...) is the parts laid end to end
+  const keyParts = keyed && key?.chart ? keyFolders([...(inCorpus.has(id) ? inCorpus : inOut).keys()], id).map((f) => (f === id ? key : readCorpusPiece((inCorpus.get(f) ?? inOut.get(f))!, levels))) : [];
+  const keyBars = chart.ok && keyParts.length > 0 && keyParts.every((p) => p?.chart) ? keyParts.flatMap((p) => barsOf(p!.chart!)) : undefined;
   const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart)])[0] : undefined;
   const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart)) : undefined;
   const held = disagree ?? (chart.ok ? heldFor(chart.chart, notation, lostMeasures(number, movements[number.movement]!.marks), octaveSigns(number, movements[number.movement]!.marks)) : `notation ${notation}`);
