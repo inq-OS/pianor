@@ -91,6 +91,28 @@ export const REAL_CASES: readonly RealCase[] = [
     pictureFirstBar: 0,
   },
   {
+    id: 'beyer-101-51-page-turn-meter',
+    source: 'Beyer Op. 101 No. 51, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, pages 40 and 41 (the picture is the two crops one above the other)',
+    license: 'Public domain',
+    fault: 'the reader writes the 4/4 restated at the top of page 41 (bar 5), which looked like a new number beginning; the index has nothing at that page\'s top (the book cut is checked in tools/corpus/bookImport.test.ts)',
+    bars: {
+      1: { rh: 'E5/8 F5/8 G5/8 E5/8 C5/8 D5/8 E5/8 C5/8', lh: 'C4/2 E4/2' },
+      4: { rh: 'B4/8 C5/8 D5/8 B4/8 C5/2', lh: 'G4/2 E4/8 D4/8 C4/8 G4/8' },
+      5: { rh: 'F5/4 D5/4 E5/2', lh: 'B3/8 G4/8 B3/8 G4/8 C4/8 G4/8 C4/8 G4/8' },
+    },
+    excerptBars: [1, 4, 5, 6],
+  },
+  {
+    id: 'beyer-101-57-false-meter',
+    source: 'Beyer Op. 101 No. 57, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 42',
+    license: 'Public domain',
+    fault: 'the reader wrote a 4/4 at bar 9 (a new system) that the print does not have, in a number in 3/4, which looked like a new number beginning (the book cut is checked in tools/corpus/bookImport.test.ts)',
+    bars: {
+      8: { rh: 'G4/2.', lh: 'G3/8 B3/8 D4/8 B3/8 G3/4' },
+    },
+    excerptBars: [1, 8, 9, 10],
+  },
+  {
     id: 'beyer-101-60-split-staves',
     source: 'Beyer Op. 101 No. 60, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 44',
     license: 'Public domain',

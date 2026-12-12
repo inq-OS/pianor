@@ -316,6 +316,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.marks).toEqual({
       pageStarts: [0, 3],
+      newPages: [3],
       systemStarts: [0, 1, 3],
       sectionEnds: [1, 3, 4],
       meterShown: [0],

@@ -44,6 +44,8 @@ export interface ScoreMarks {
    * item of the print glued on (Beyer Op. 101 No. 64 and the right-hand exercise line on the next page; ft_Y_04.AC54).
    */
   readonly lateParts?: number[];
+  /** Bars the reader starts a new printed page at (`pageStarts` also counts the movement's first bar, wherever it is). */
+  readonly newPages?: number[];
   readonly rehearsals: { bar: number; text: string }[];
 }
 
@@ -209,6 +211,7 @@ class ScoreReader {
   readonly meterShown = new Set<number>();
   readonly numberGaps = new Set<number>();
   readonly lateParts = new Set<number>();
+  readonly newPages = new Set<number>();
   readonly octaveShifts = new Set<number>();
   private lastNumber: number | undefined;
   readonly rehearsals: { bar: number; text: string }[] = [];
@@ -367,6 +370,7 @@ class ScoreReader {
   private readPrint(el: XmlElement): void {
     if (this.part !== 0) return;
     if (el.attrs['new-page'] === 'yes') this.pageStarts.add(this.measure);
+    if (el.attrs['new-page'] === 'yes') this.newPages.add(this.measure);
     if (el.attrs['new-page'] === 'yes' || el.attrs['new-system'] === 'yes') this.systemStarts.add(this.measure);
   }
 
@@ -860,7 +864,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.sectionEnds, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -1104,7 +1108,7 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
 /** The reading's marks, each set of bars in order. */
 function scoreMarks(r: ScoreReader): ScoreMarks {
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), rehearsals: r.rehearsals };
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), rehearsals: r.rehearsals };
 }
 
 /** Read a MusicXML document's text as a chart named `id`. */
