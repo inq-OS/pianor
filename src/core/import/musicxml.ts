@@ -137,6 +137,9 @@ interface RawNote extends Pitch {
   timed?: boolean;
   /** Dotted, with a 3:2 (or 6:4) time modification and no tuplet sign: the reader's way of losing the dot (`dotTuplets`). */
   dotShrunk?: boolean;
+  /** Where the head sits and the stem ends, in tenths up from the staff's top line, and which way the stem goes (`fingerHeads`). */
+  headY?: number;
+  stem?: { y: number; up: boolean };
 }
 interface RawGrace extends Pitch {
   slash: boolean;
@@ -270,6 +273,8 @@ class ScoreReader {
   readonly clefs = new Map<string, 'treble' | 'bass'>();
   readonly trackOrder: string[] = [];
   readonly staves = new Map<number, number>();
+  /** Each staff's clef where the reading has got to (`clefs` keeps the first). */
+  readonly clefNow = new Map<string, 'treble' | 'bass'>();
   /** Content length per measure, in ticks, over every part. */
   readonly contentLength: number[];
   readonly implicit: boolean[];
@@ -425,6 +430,7 @@ class ScoreReader {
     if (sign === 'C') this.warn.add('C clefs read as treble');
     const track = `${this.part}:${clef.attrs.number ?? '1'}`;
     const first = this.clefs.get(track);
+    this.clefNow.set(track, kind);
     if (first === undefined) this.clefs.set(track, kind);
     else if (first !== kind) this.warn.add('clef changes inside a staff not kept (the staff keeps its first clef)');
   }
@@ -505,6 +511,15 @@ class ScoreReader {
     if (child(el, 'ending')) this.endings = true;
   }
 
+  /** Where a note's head sits and its stem ends, in tenths up from its staff's top line (`fingerHeads`). */
+  private headAndStem(el: XmlElement, pitch: Pitch, track: string): Pick<RawNote, 'headY' | 'stem'> {
+    const headY = (pitch.octave * 7 + STEPS.indexOf(pitch.step) - ((this.clefNow.get(track) ?? 'treble') === 'bass' ? 26 : 38)) * 5;
+    const stem = child(el, 'stem');
+    const y = Number(stem?.attrs['default-y'] ?? NaN);
+    const way = textOf(stem);
+    return Number.isFinite(y) && (way === 'up' || way === 'down') ? { headY, stem: { y, up: way === 'up' } } : { headY };
+  }
+
   private readNote(el: XmlElement): void {
     const track = `${this.part}:${textOf(child(el, 'staff')) || '1'}`;
     if (!this.trackOrder.includes(track)) this.trackOrder.push(track);
@@ -542,7 +557,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...this.headAndStem(el, pitch, track), ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -701,6 +716,54 @@ function dotAsNote(r: ScoreReader, meterAt: (m: number) => Meter): void {
   }
   r.warn.add(`a dot read as a second note head put back as the dot (${drop.length})`);
   for (const m of new Set(drop.map((d) => d.dot.measure))) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
+ * `AX-3 provisional:` how near (tenths of a staff space) a chord's outermost head on the stem's side may come to the
+ * stem's end before it is taken for a mark the reader read as a note head. Measured on Audiveris's readings of Gurlitt
+ * Op. 82 pages 2-11: 300 printed chords reach 25 or more (most 30 to 39); the fingering digits read as heads, 14 or less.
+ */
+const FINGER_GAP = 20;
+
+/**
+ * A fingering digit read as a note head (Audiveris on the Gurlitt Op. 82 scan: the 4 under a left-hand D3 read as an F2,
+ * sounding with it): a chord whose head nearest the stem's end lies less than `FINGER_GAP` from it, where a printed
+ * stem reaches some three spaces past its last head, loses that head when the stem then reaches far enough past the
+ * rest (ft_Y_04.AC67). A digit beside the head away from the stem (over a right hand's stem-down note) cannot be told so.
+ */
+function fingerHeads(r: ScoreReader): void {
+  const chords = new Map<string, RawNote[]>();
+  for (const n of r.notes) {
+    if (n.stem === undefined || n.headY === undefined) continue;
+    const key = `${n.measure}|${n.track}|${n.xmlVoice}|${n.start}|${n.end}|${n.stem.y}|${n.stem.up}`;
+    chords.set(key, [...(chords.get(key) ?? []), n]);
+  }
+  const reach = (heads: readonly RawNote[], stem: { y: number; up: boolean }) => (stem.up ? stem.y - Math.max(...heads.map((h) => h.headY!)) : Math.min(...heads.map((h) => h.headY!)) - stem.y);
+  const drop: { ghost: RawNote; kept: RawNote }[] = [];
+  for (const heads of chords.values()) {
+    if (heads.length < 2) continue;
+    const stem = heads[0]!.stem!;
+    if (reach(heads, stem) >= FINGER_GAP) continue;
+    const sorted = [...heads].sort((a, b) => a.headY! - b.headY!);
+    const outer = stem.up ? sorted.at(-1)! : sorted[0]!;
+    const rest = heads.filter((h) => h !== outer);
+    if (sorted.filter((h) => h.headY === outer.headY).length > 1 || reach(rest, stem) < FINGER_GAP + 5) continue;
+    drop.push({ ghost: outer, kept: rest[0]! });
+  }
+  if (drop.length === 0) return;
+  for (const { ghost, kept } of drop) {
+    const i = r.notes.indexOf(ghost);
+    const keep = r.notes.indexOf(kept);
+    // slurs and grace notes point at notes by place: one on the dropped head goes to a head the chord keeps
+    const moved = (k: number) => (k === i ? keep : k) - ((k === i ? keep : k) > i ? 1 : 0);
+    for (const sl of r.slurs) {
+      sl.start = moved(sl.start);
+      sl.end = moved(sl.end);
+    }
+    for (const g of r.graces) g.main = moved(g.main);
+    r.notes.splice(i, 1);
+  }
+  r.warn.add(`fingering digits read as note heads at a stem's end left out (${drop.length})`);
 }
 
 /**
@@ -1373,6 +1436,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
   dotTuplets(r, meterOfMeasure);
+  fingerHeads(r);
   dotAsNote(r, meterOfMeasure);
   lostDots(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);

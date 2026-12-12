@@ -610,6 +610,28 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(lhOf(nt('C', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 4, 2, 2) + nt('D', 4, 2, 2, true), 2)).toEqual([[0, 960, 60], [0, 960, 62]]);
   });
 
+  it('ft_Y_04.AC67 a chord head closer than two spaces to its stem\'s end is a fingering digit and is left out (real case gurlitt-82-26-finger-as-note)', () => {
+    const nt = (step: string, octave: number, stem: string, chord = false) => `<note>${chord ? '<chord/>' : ''}<pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration><type>whole</type>${stem}<staff>2</staff></note>`;
+    const head = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const lhOf = (lh: string) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><staff>1</staff></note><backup><duration>4</duration></backup>${lh}</measure></part></score-partwise>`, 'finger');
+      if (!result.ok) throw new Error(result.reason);
+      return result.chart.notes.filter((n) => n.track === 'lh').map((n) => n.midi).sort((a, b) => a - b);
+    };
+    // D3 (20 tenths under the bass staff's top line) with an F2 (45 under) and the stem down to 54: the F2 is the digit
+    const down = '<stem default-y="-54">down</stem>';
+    expect(lhOf(nt('F', 2, down) + nt('D', 3, down, true))).toEqual([50]);
+    // a printed sixth: the stem reaches 3.5 spaces past the F2, and both stay
+    const long = '<stem default-y="-80">down</stem>';
+    expect(lhOf(nt('F', 2, long) + nt('D', 3, long, true))).toEqual([41, 50]);
+    // the stem short of the head left too: not a digit's mark, left as read
+    const short = '<stem default-y="-40">down</stem>';
+    expect(lhOf(nt('F', 2, short) + nt('D', 3, short, true))).toEqual([41, 50]);
+    // a stem going up: the head above it, near its end, is the digit
+    const up = '<stem default-y="5">up</stem>';
+    expect(lhOf(nt('C', 3, up) + nt('B', 3, up, true))).toEqual([48]);
+  });
+
   it('ft_Y_04.AC49 a lost dot is put back where it fills the bar and the note after it then meets the other staff (synthetic: no real case yet)', () => {
     // Audiveris on Beyer Op. 101 No. 61: the left hand's dotted half read as a half, its quarter a beat early
     const nt = (step: string, octave: number, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
