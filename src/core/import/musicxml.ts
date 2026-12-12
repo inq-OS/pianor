@@ -483,6 +483,54 @@ class ScoreReader {
 }
 
 /**
+ * A dot the reader lost (Audiveris on the Beyer Op. 101 scan: a dotted half read as a half, the quarter after it too
+ * early, the bar a quarter short): in a voice that ends short of a full bar by `gap`, a note (or chord) as long as twice
+ * the gap is dotted and what follows it in the voice moves on by the gap, when that note is the only one that fits and
+ * every start it moves then meets a start in another staff that fills the bar. A voice whose last note alone could take the dot is left
+ * as it is: a lost dot and a lost rest look alike there (ft_Y_04.AC49).
+ */
+function lostDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) {
+    if (r.implicit[x.measure]) continue;
+    const key = `${x.measure}|${x.track}|${x.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), x]);
+  }
+  const touched = new Set<number>();
+  for (const items of voices.values()) {
+    const { measure, track, xmlVoice } = items[0]!;
+    const meter = meterAt(measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const gap = full - Math.max(...items.map((x) => x.end));
+    // a bar every staff leaves short is printed short (a pick-up's other half): only a voice short beside a full staff
+    const otherStaff = [...r.notes, ...r.rests].filter((x) => x.measure === measure && x.track !== track);
+    if (gap <= 0 || Math.max(0, ...otherStaff.map((x) => x.end)) !== full) continue;
+    const others = new Set(r.notes.filter((n) => n.measure === measure && n.track !== track).map((n) => n.start));
+    const fits = [...new Set(items.filter((x): x is RawNote => 'step' in x && !x.timed && x.end - x.start === 2 * gap).map((n) => n.start))].filter((at) => {
+      const later = items.filter((x) => x.start > at);
+      return later.length > 0 && later.every((x) => others.has(x.start + gap));
+    });
+    if (fits.length !== 1) continue;
+    const at = fits[0]!;
+    for (const x of items) {
+      if (x.start === at && 'step' in x) x.end += gap;
+      else if (x.start > at) {
+        x.start += gap;
+        x.end += gap;
+      }
+    }
+    for (const t of r.tuplets) if (t.track === track && t.xmlVoice === xmlVoice && t.measure === measure && t.start > at) {
+      t.start += gap;
+      t.last += gap;
+    }
+    touched.add(measure);
+  }
+  if (touched.size === 0) return;
+  r.warn.add(`a dot the reader lost put back where it fills the bar and meets the other staff (${touched.size})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
  * Triplets a reader wrote as plain notes one after another in one voice (Audiveris with implicit triplets still writes
  * the last bar of a run so: two figures of three, then a quarter, in 3/4 (Czerny Op. 599 No. 31 bars 8 and 16)): where a
  * voice runs past its bar's end and opens, on a beat, with figures of three plain notes of half a beat each, back to back
@@ -930,6 +978,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   lateHand(r, meterOfMeasure);
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
+  lostDots(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
   const { tracks, ids } = makeTracks(r, parts.length === 1 && (r.staves.get(0) ?? 1) === 2 && r.trackOrder.every((t) => t === '0:1' || t === '0:2'));
