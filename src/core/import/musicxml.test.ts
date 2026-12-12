@@ -523,6 +523,26 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(lhOf(read(nt('C', 5, 1, 1) + nt('D', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 3))).toEqual([[0, 960, 48], [960, 480, 43]]);
   });
 
+  it('ft_Y_04.AC53 a dot on a closing rest is taken off only where the bar is too long by exactly that dot', () => {
+    // the real cases are Beyer Op. 101 Nos 66 and 67 (tools/import/realCases.ts); these are the edges around them (synthetic)
+    const nt = (step: string, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
+    const rest = (staff: number, d: number, dot = false) => `<note><rest/><duration>${d}</duration>${dot ? '<dot/>' : ''}<staff>${staff}</staff></note>`;
+    const head = '<attributes><divisions>4</divisions><time><beats>2</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const length = (rh: string, lh: string, back: number) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}${rh}<backup><duration>${back}</duration></backup>${lh}</measure></part></score-partwise>`, 'rest-dot');
+      if (!result.ok) throw new Error(result.reason);
+      return { bar: result.chart.bars[0]!.endTick, warned: result.warnings.some((w) => w.includes('a dot on a closing rest')) };
+    };
+    // a full 2/4 bar with a dotted closing quarter rest is printed so (a dotted rest after an eighth): kept
+    expect(length(nt('C', 1, 2) + rest(1, 6, true), nt('C', 2, 8), 8)).toEqual({ bar: 960, warned: false });
+    // too long by more than the dot: a rhythm misread elsewhere, left for the holds
+    expect(length(nt('C', 1, 8) + rest(1, 6, true), nt('C', 2, 8), 14)).toEqual({ bar: 1680, warned: false });
+    // too long by the dot of a rest that is not last: left as read
+    expect(length(rest(1, 6, true) + nt('C', 1, 4), nt('C', 2, 8), 10).bar).toBe(1200);
+    // too long by exactly the closing rest's dot: taken off
+    expect(length(nt('C', 1, 6) + rest(1, 3, true), nt('C', 2, 8), 9)).toEqual({ bar: 960, warned: true });
+  });
+
   it('ft_Y_04.AC48 a system read as two one-staff parts goes back into the piano part, the first part its upper staff', () => {
     // Audiveris on Beyer Op. 101 No. 60: the middle system came out as two "Voice" parts; the piano part sits it out
     // with a whole-measure rest on each staff, and the two parts sit out the other systems the same way

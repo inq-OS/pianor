@@ -270,6 +270,34 @@ export function bareBars(chart: Chart): { bar: number; hand: string; ticks: numb
   return pickUpHalf ? found.filter((f) => f.bar !== last.index + 1) : found;
 }
 
+/** How far a hand's bar must move from its bar before to be suspected of a lost clef: a lost treble or bass clef moves every note by 19 to 21 semitones. */
+export const CLEF_JUMP = 19;
+
+/**
+ * The bars (from 1) where a hand's middle note moves by `CLEF_JUMP` semitones or more from its bar before and lands past
+ * the other hand's middle note: a clef change the reader lost (Beyer Op. 101 No. 54, where the left hand's bass clef is
+ * lost and it comes out 21 semitones high, over the right hand). Measured on the 339 corpus pieces: only two real hand
+ * crossings (Czerny Op. 599 No. 86, Lemoine Op. 37 No. 44) look the same, and a number held for one is checked by a person.
+ */
+export function clefJumps(chart: Chart): number[] {
+  const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
+  const middle = (bar: Chart['bars'][number], hand: string): number | undefined => {
+    const keys = chart.notes.filter((n) => handOf.get(n.track) === hand && n.tick >= bar.startTick && n.tick < bar.endTick).map((n) => n.midi).sort((a, b) => a - b);
+    return keys[Math.floor(keys.length / 2)];
+  };
+  const found = new Set<number>();
+  const before: Record<string, number | undefined> = {};
+  for (const bar of chart.bars) {
+    const rh = middle(bar, 'RH');
+    const lh = middle(bar, 'LH');
+    if (lh !== undefined && before.LH !== undefined && lh - before.LH >= CLEF_JUMP && rh !== undefined && lh > rh) found.add(bar.index + 1);
+    if (rh !== undefined && before.RH !== undefined && before.RH - rh >= CLEF_JUMP && lh !== undefined && rh < lh) found.add(bar.index + 1);
+    if (lh !== undefined) before.LH = lh;
+    if (rh !== undefined) before.RH = rh;
+  }
+  return [...found].sort((a, b) => a - b);
+}
+
 /**
  * Of two readings of one number, the one with triplets read throughout (`withTuplets`) is kept unless it has more bars
  * longer than their meter than the plain one: Audiveris's implicit triplets mend a run marked only in its first bar
@@ -295,6 +323,9 @@ export function heldFor(chart: Chart, notation: string, lost = 0, octaves: reado
   if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip)`;
   // the reader writes an 8va sign but not how far its line reaches, so the notes after it are an octave off in part
   if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
+  // a lost clef moves a hand past the other by a twelfth or more, and every other check passes it (Beyer Op. 101 No. 54)
+  const clefs = clefJumps(chart);
+  if (clefs.length > 0) return `a hand jumps past the other at bar ${clefs.join(', ')}: a clef change the reader lost`;
   const long = overlongBars(chart);
   if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
   const bare = new Set(bareBars(chart).map((b) => b.bar)).size;

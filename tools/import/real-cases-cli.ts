@@ -22,10 +22,10 @@ for (const c of REAL_CASES.filter((x) => !values.only || x.id === values.only)) 
     console.log(`${c.id}: not read (${run.reason})`);
     continue;
   }
-  // each picture holds one number: the first movement is it, its bars numbered from 1 as printed
+  // each picture holds one number: the first movement is it, its bars numbered as printed from the picture's first
   // a bar the reader splits in two or drops shifts every later bar, so the case then fails on the bars after it
   const read = readMusicXmlFile((run.scores ?? [run.score])[0]!);
-  const problems = read.ok ? checkCase(c, read.chart, read.marks, (printed) => printed - 1) : [`refused: ${read.reason}`];
+  const problems = read.ok ? checkCase(c, read.chart, read.marks, (printed) => printed - (c.pictureFirstBar ?? 1)) : [`refused: ${read.reason}`];
   if (problems.length > 0) failed++;
   console.log(`${c.id}: ${problems.length === 0 ? 'as printed' : problems.join('; ')}`);
 }
