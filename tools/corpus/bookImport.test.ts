@@ -128,6 +128,21 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(read.numbers.find((n) => n.number === 37)!.bars[0]).toBe(real.marks.finalBars!.find((b) => b > 200)! + 1);
   });
 
+  it('ft_Y_04.AC66 layout, meters and barlines are read from the piano part when the reader puts one-staff parts before it', () => {
+    // real: Audiveris on Gurlitt Op. 82 pages 12-16 wrote two "Voice" parts before the piano part, hidden but for one
+    // system; read from the first part, the final barlines that end Nos 42 to 49 were lost, and with No. 46's common
+    // time unread (after No. 45 in 2/4) the chunk was refused with 8 seams for 10 numbers
+    const real = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'gurlitt-82-chunk-3-lead-part.xml'), 'utf8'), 'gurlitt');
+    if (!real.ok) throw new Error(real.reason);
+    expect(real.marks.finalBars).toEqual(expect.arrayContaining([40, 72, 91, 108, 124, 136, 158]));
+    const index = JSON.parse(readFileSync(join(__dirname, 'books', 'gurlitt-op82.index.json'), 'utf-8')) as NumberIndex;
+    const chunk = bookChunks(index, 41)[2]!;
+    const read = numbersOf([{ chart: real.chart, marks: real.marks }], chunk.items, chunkPages(index, chunk));
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.numbers.map((n) => n.number)).toEqual(chunk.numbers);
+    expect(read.numbers.find((n) => n.number === 46)!.bars[0]).toBe(92);
+  });
+
   it('core_08.AC27 when the seams found are not exactly the missing cuts, the chunk is refused with what was found', () => {
     const tooMany = numbersOf([movement(8, [1, 3], [2, 4], [2, 4])], [20, 21]);
     expect(tooMany).toEqual({ ok: false, reason: expect.stringContaining('2 seams inside them for 2 numbers') });
@@ -307,6 +322,21 @@ describe('an 8va line the reader lost (ft_Y_04.AC63)', () => {
     const oneBar = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-86-lost-8va.xml'), 'utf8').replace(/<octave>5<\/octave>(<\/pitch><duration>24<\/duration><voice>1<)/g, '<octave>6</octave>$1').replace(/(<measure number="2"[^>]*>.*?)<octave>5<\/octave>(.*?<voice>1<)/s, '$1<octave>6</octave>$2'), 'beyer-86-one');
     if (!oneBar.ok) throw new Error(oneBar.reason);
     expect(sameKeys(oneBar.chart)).toEqual([]);
+  });
+});
+
+describe('staves read as separate parts (ft_Y_04.AC65)', () => {
+  it('ft_Y_04.AC65 a reading with no piano part, its staves read as one-staff parts, is held', () => {
+    // the real reading: the crop of Beyer Op. 101 No. 86 read again in the cloud job came out as two one-staff parts,
+    // both in the treble clef, so no check that looks at the hands saw anything, and it would have been written
+    const real = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-86-split-parts.xml'), 'utf8'), 'beyer-86-split');
+    if (!real.ok) throw new Error(real.reason);
+    expect(real.chart.tracks.map((t) => t.id)).toEqual(['p1s1', 'p2s1']);
+    expect(heldFor(real.chart, 'same')).toBe('the staves were read as separate parts, not as one piano part: the hands cannot be told');
+    // the stored reading of the same picture has its piano part, and is held for its own fault
+    const stored = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-86-lost-8va.xml'), 'utf8'), 'beyer-86');
+    if (!stored.ok) throw new Error(stored.reason);
+    expect(heldFor(stored.chart, 'same')).toContain('an 8va line the reader lost');
   });
 });
 
