@@ -567,6 +567,25 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(dotted.chart.notes.filter((x) => x.track === dotted.chart.tracks[0]!.id && x.tick >= 1920).map((x) => [x.midi, x.tick - 1920, x.dur])).toEqual([[74, 0, 1440], [76, 1440, 480]]);
   });
 
+  it('ft_Y_04.AC64 a dot read as a second note head a step up is put back as the dot only where the bar is short by it (real case gurlitt-82-19-dot-as-note)', () => {
+    const nt = (step: string, octave: number, staff: number, d: number, chord = false) => `<note>${chord ? '<chord/>' : ''}<pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
+    const head = '<attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>G</sign><line>2</line></clef></attributes>';
+    const lhOf = (rh: string, lh: string, back: number) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}${rh}<backup><duration>${back}</duration></backup>${lh}</measure></part></score-partwise>`, 'dot');
+      if (!result.ok) throw new Error(result.reason);
+      return result.chart.notes.filter((n) => n.track === 'lh').map((n) => [n.tick, n.dur, n.midi]);
+    };
+    const rh = nt('C', 5, 1, 1) + nt('E', 5, 1, 1) + nt('G', 5, 1, 1);
+    // C4 and D4 halves in 3/4 beside a full right hand: the D4 is the dot
+    expect(lhOf(rh, nt('C', 4, 2, 2) + nt('D', 4, 2, 2, true), 3)).toEqual([[0, 1440, 60]]);
+    // a third is no dot's mark: left as read
+    expect(lhOf(rh, nt('C', 4, 2, 2) + nt('E', 4, 2, 2, true), 3)).toEqual([[0, 960, 60], [0, 960, 64]]);
+    // a printed second that fills its bar is left as it is
+    expect(lhOf(rh, nt('C', 4, 2, 3) + nt('D', 4, 2, 3, true), 3)).toEqual([[0, 1440, 60], [0, 1440, 62]]);
+    // both staves short (a bar printed short): left as read
+    expect(lhOf(nt('C', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 4, 2, 2) + nt('D', 4, 2, 2, true), 2)).toEqual([[0, 960, 60], [0, 960, 62]]);
+  });
+
   it('ft_Y_04.AC49 a lost dot is put back where it fills the bar and the note after it then meets the other staff (synthetic: no real case yet)', () => {
     // Audiveris on Beyer Op. 101 No. 61: the left hand's dotted half read as a half, its quarter a beat early
     const nt = (step: string, octave: number, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
