@@ -1,5 +1,5 @@
 /**
- * `npx tsx tools/import/real-cases-cli.ts [--only <case id>] [--out private/real-cases]` (ft_Y_04.AC51): the real
+ * `npx tsx tools/import/real-cases-cli.ts [--only <case id>] [--out private/real-cases]` (ft_Y_04.AC55): the real
  * cases of `realCases.ts` read again from their pictures by Audiveris and held against the print. For the maintainer's
  * computer only (it needs Audiveris); CI checks the stored readings. A case passes when the importer gets every printed
  * bar it names right, or holds the number where it must, whatever this Audiveris writes now.
