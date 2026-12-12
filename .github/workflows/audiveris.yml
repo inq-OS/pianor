@@ -52,6 +52,9 @@ jobs:
       - name: Read the importer's real cases again and check them against the print
         if: always()
         run: npx tsx tools/import/real-cases-cli.ts --out "$RUNNER_TEMP/readings/real-cases"
+      - name: Read the page crops of Czerny Op. 599 (the readings real cases are cut from, ft_Y_04.AC59)
+        continue-on-error: true
+        run: npx tsx tools/import/read-pictures-cli.ts --pictures tests/fixtures/import/scans --prefix czerny-599 --out "$RUNNER_TEMP/readings/czerny-599"
       - name: Keep the readings
         if: always()
         uses: actions/upload-artifact@v4
