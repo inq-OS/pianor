@@ -491,7 +491,7 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(dotted.chart.notes.filter((x) => x.track === dotted.chart.tracks[0]!.id && x.tick >= 1920).map((x) => [x.midi, x.tick - 1920, x.dur])).toEqual([[74, 0, 1440], [76, 1440, 480]]);
   });
 
-  it('ft_Y_04.AC49 a lost dot is put back where it fills the bar and the note after it then meets the other staff', () => {
+  it('ft_Y_04.AC49 a lost dot is put back where it fills the bar and the note after it then meets the other staff (synthetic: no real case yet)', () => {
     // Audiveris on Beyer Op. 101 No. 61: the left hand's dotted half read as a half, its quarter a beat early
     const nt = (step: string, octave: number, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
     const head = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';

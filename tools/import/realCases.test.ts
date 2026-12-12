@@ -1,0 +1,21 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { musicXmlToChart } from '../../src/core/import/musicxml.ts';
+import { REAL_CASES, REAL_CASE_DIR, checkCase, expectedOnsets } from './realCases.ts';
+
+describe('importer faults kept as real cases (ft_Y_04.AC51)', () => {
+  it('reads a printed hand bar as onsets', () => {
+    expect(expectedOnsets('A4/4 r/4 C5+A4/8 E5/2.')).toEqual(['0 A4 480', '960 A4+C5 240', '1200 E5 1440']);
+  });
+
+  for (const c of REAL_CASES) {
+    it(`${c.id}: the stored Audiveris reading of the real print comes out as printed (${c.fault})`, () => {
+      for (const ext of ['png', 'xml']) expect(existsSync(join(REAL_CASE_DIR, `${c.id}.${ext}`)), `${c.id}.${ext}`).toBe(true);
+      const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, `${c.id}.xml`), 'utf8'), c.id);
+      if (!read.ok) throw new Error(read.reason);
+      expect(read.chart.bars.length).toBe(c.excerptBars.length);
+      expect(checkCase(c, read.chart, read.marks, (printed) => c.excerptBars.indexOf(printed))).toEqual([]);
+    });
+  }
+});
