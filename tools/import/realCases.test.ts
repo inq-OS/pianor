@@ -32,6 +32,14 @@ describe('importer faults kept as real cases (ft_Y_04.AC55)', () => {
     expect(() => expectedOnsets('C5')).toThrow('"C5" is not note/length');
   });
 
+  it('ft_Y_04.AC60 a later page drawn to a smaller scale is no lost measure in each of its systems (real: Gurlitt Op. 82 pages 2-3)', () => {
+    // page 3 is drawn smaller than page 2, whose width the score's defaults give; no measure was lost there
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'gurlitt-82-page-scale.xml'), 'utf8'), 'gurlitt-82-page-scale');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.marks.newPages).toEqual([52]);
+    expect(read.marks.shortSystems).toBeUndefined();
+  });
+
   it('ft_Y_04.AC61 ft_Y_04.AC62 the courtesy key and the one-staff key are found where Audiveris put them', () => {
     const marks = (id: string) => {
       const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, `${id}.xml`), 'utf8'), id);

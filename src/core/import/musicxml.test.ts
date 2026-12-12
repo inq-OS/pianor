@@ -250,6 +250,28 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(bare.ok && bare.marks.shortSystems).toBeUndefined();
   });
 
+  it('ft_Y_04.AC60 a page drawn to its own scale is measured by its fullest system (real case gurlitt-82-page-scale)', () => {
+    // synthetic: page 2's systems all fall 40 short, and one of them lost a measure of about 70 besides
+    const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
+    const sys = (how: string) => `<print${how}><system-layout><system-margins><left-margin>40</left-margin><right-margin>10</right-margin></system-margins></system-layout></print>`;
+    const text = (pages: number[][][]) => {
+      let k = 0;
+      const measures = pages.flatMap((systems, p) => systems.flatMap((line, s) => line.map((w, i) => `<measure number="${++k}" width="${w}">${i === 0 ? sys(p > 0 && s === 0 ? ' new-page="yes"' : p + s > 0 ? ' new-system="yes"' : '') : ''}${k === 1 ? attrs() : ''}${n('C', 4, 4)}</measure>`)));
+      return `<?xml version="1.0"?><score-partwise version="4.0">${layout}<part-list/><part id="P1">${measures.join('')}</part></score-partwise>`;
+    };
+    const marks = (pages: number[][][]) => {
+      const r = musicXmlToChart(text(pages), 'w');
+      if (!r.ok) throw new Error(r.reason);
+      return r.marks.shortSystems;
+    };
+    expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255], [270, 270, 270]]])).toBeUndefined();
+    expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255], [270, 270, 270], [270, 470]]])).toEqual([12]);
+    // the first page gives the width: there a system short by 40 beside a full one is still a lost measure
+    expect(marks([[[300, 275, 272], [280, 280, 250]]])).toEqual([3]);
+    // a page of one system has nothing to be measured against but the page
+    expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255]]])).toEqual([6]);
+  });
+
   it('ft_Y_04.AC62 a courtesy key at a system\'s end excuses its shortfall, and a sliver of a bar there is that key read as a bar', () => {
     // synthetic: as above, each system 850 wide; the third system opens in one sharp
     const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
