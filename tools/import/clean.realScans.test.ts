@@ -43,6 +43,6 @@ describe('the scan cleaner on real scans (ft_Y_04.AC36, AC38)', () => {
       const bends = again.flatMap((t) => [t.top, t.bottom]).filter((l) => l.length >= 5).map(worstBend);
       expect(bends.filter((b) => b < TARGET_INTERLINE / 4).length / bends.length).toBeGreaterThanOrEqual(0.5);
       expect(bends.sort((a, b) => a - b)[Math.floor(bends.length / 2)]).toBeLessThan(TARGET_INTERLINE / 4);
-    });
+    }, 240_000); // a full page is about 5 s alone and ten times that on a busy CI machine
   }
 });
