@@ -39,13 +39,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/audiveris"
-          gh release list --repo Audiveris/audiveris --limit 5
-          gh release download --repo Audiveris/audiveris --dir "$RUNNER_TEMP/audiveris" --pattern '*.deb' --pattern '*ubuntu*' --clobber || true
+          gh release download --repo Audiveris/audiveris --dir "$RUNNER_TEMP/audiveris" --pattern '*ubuntu24.04*.deb' --clobber
           ls -l "$RUNNER_TEMP/audiveris"
-          deb=$(ls "$RUNNER_TEMP"/audiveris/*.deb | grep -i -m1 'ubuntu\|linux\|amd64\|x86_64' || ls "$RUNNER_TEMP"/audiveris/*.deb | head -1)
-          sudo apt-get install -y tesseract-ocr-eng "$deb" || sudo dpkg -i "$deb"
+          # the package's own install step wants a desktop menu, which a runner has not: its files are unpacked as they are
+          sudo apt-get install -y tesseract-ocr-eng libtesseract5 libleptonica6 libgif7
+          sudo dpkg-deb -x "$RUNNER_TEMP"/audiveris/*.deb /
           ls /opt/audiveris/bin
-          /opt/audiveris/bin/Audiveris -help | head -5
       - name: Read the scans and count the bars right
         run: npx tsx tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor "${FLOOR:-0}" --out "$RUNNER_TEMP/readings"
       - name: Keep the readings
