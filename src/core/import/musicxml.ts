@@ -44,6 +44,12 @@ export interface ScoreMarks {
    * item of the print glued on (Beyer Op. 101 No. 64 and the right-hand exercise line on the next page; ft_Y_04.AC54).
    */
   readonly lateParts?: number[];
+  /**
+   * Bars that start a system whose measures' widths fall short of the system's width by more than `SHORT_SYSTEM`: the
+   * reader left a measure out and numbered on (Audiveris drops a measure it found only whole notes in, or none: Beyer
+   * Op. 101 Nos 70 and 71). Read from the widths and margins the reader writes; a score without them has none (ft_Y_04.AC59).
+   */
+  readonly shortSystems?: number[];
   /** Bars the reader starts a new printed page at (`pageStarts` also counts the movement's first bar, wherever it is). */
   readonly newPages?: number[];
   readonly rehearsals: { bar: number; text: string }[];
@@ -73,6 +79,12 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   largo: 50,
   grave: 40,
 };
+/**
+ * `AX-3 provisional:` how far (tenths of a staff space, 10 to a space) a system's measures may fall short of its width.
+ * Measured on Audiveris's readings of Beyer Op. 101 pages 40-43, 50 and 51: whole systems agree within 4; the two
+ * that lost a measure fall short by 76 and 84, the narrowest printed measure being about 60.
+ */
+export const SHORT_SYSTEM = 20;
 /** MusicXML's own default when a score names no tempo. */
 export const DEFAULT_BPM = 120;
 
@@ -222,6 +234,11 @@ class ScoreReader {
   readonly lateParts = new Set<number>();
   readonly newPages = new Set<number>();
   readonly octaveShifts = new Set<number>();
+  readonly shortSystems = new Set<number>();
+  /** The page's width less its margins, in tenths, when the score gives it; then each system's start, width and measures. */
+  pageSpan: number | undefined;
+  private system: { first: number; margins: number | undefined; widths: (number | undefined)[] } | undefined;
+  private margins: number | undefined;
   private lastNumber: number | undefined;
   readonly rehearsals: { bar: number; text: string }[] = [];
   readonly clefs = new Map<string, 'treble' | 'bass'>();
@@ -273,6 +290,18 @@ class ScoreReader {
     childrenOf(part, 'measure').forEach((measure, m) => this.readMeasure(measure, m + offset));
   }
 
+  /**
+   * The system read so far is checked: its measures' widths should fill the page's width less the page's and the
+   * system's margins; a shortfall is a measure the reader left out (ft_Y_04.AC59).
+   */
+  closeSystem(): void {
+    const sys = this.system;
+    this.system = undefined;
+    if (!sys || this.pageSpan === undefined || sys.margins === undefined || sys.widths.length === 0 || sys.widths.some((w) => w === undefined)) return;
+    const sum = sys.widths.reduce<number>((a, w) => a + w!, 0);
+    if (this.pageSpan - sys.margins - sum > SHORT_SYSTEM) this.shortSystems.add(sys.first);
+  }
+
   private readMeasure(measure: XmlElement, m: number): void {
     this.measure = m;
     if (this.part === 0) {
@@ -293,6 +322,11 @@ class ScoreReader {
       else if (el.name === 'note') this.readNote(el);
     }
     this.contentLength[m] = Math.max(this.contentLength[m]!, this.reach);
+    if (this.part === 0) {
+      this.system ??= { first: m, margins: this.margins, widths: [] };
+      const width = Number(measure.attrs.width);
+      this.system.widths.push(measure.attrs.width !== undefined && Number.isFinite(width) ? width : undefined);
+    }
     for (const left of this.pending.values()) if (left.length > 0) this.warn.add('grace notes before a rest or at the end of a measure left out');
     this.pending.clear();
   }
@@ -378,6 +412,14 @@ class ScoreReader {
   /** A page or system break (Audiveris writes one where each printed page and system starts). */
   private readPrint(el: XmlElement): void {
     if (this.part !== 0) return;
+    const margins = childAt(el, 'system-layout', 'system-margins');
+    const left = num(child(margins, 'left-margin'));
+    const right = num(child(margins, 'right-margin'));
+    if (left !== undefined && right !== undefined) this.margins = left + right;
+    if (el.attrs['new-page'] === 'yes' || el.attrs['new-system'] === 'yes') {
+      this.closeSystem();
+      this.system = { first: this.measure, margins: this.margins, widths: [] };
+    } else if (this.system?.first === this.measure) this.system.margins = this.margins;
     if (el.attrs['new-page'] === 'yes') this.pageStarts.add(this.measure);
     if (el.attrs['new-page'] === 'yes') this.newPages.add(this.measure);
     if (el.attrs['new-page'] === 'yes' || el.attrs['new-system'] === 'yes') this.systemStarts.add(this.measure);
@@ -906,7 +948,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.shortSystems, to], [r.sectionEnds, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -1150,7 +1192,7 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
 /** The reading's marks, each set of bars in order. */
 function scoreMarks(r: ScoreReader): ScoreMarks {
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), rehearsals: r.rehearsals };
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), rehearsals: r.rehearsals };
 }
 
 /** Read a MusicXML document's text as a chart named `id`. */
@@ -1169,7 +1211,17 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   if (measureCount === 0) return { ok: false, reason: 'the score has no measures' };
 
   const r = new ScoreReader(measureCount);
-  parts.forEach((part, p) => r.readPart(part, p, offsets[p]));
+  const layout = childAt(root, 'defaults', 'page-layout');
+  const pageWidth = num(child(layout, 'page-width'));
+  const allMargins = layout ? childrenOf(layout, 'page-margins') : [];
+  const pageMargins = allMargins.find((m) => (m.attrs.type ?? 'both') === 'both') ?? allMargins[0];
+  const pageLeft = num(child(pageMargins, 'left-margin'));
+  const pageRight = num(child(pageMargins, 'right-margin'));
+  if (pageWidth !== undefined && pageLeft !== undefined && pageRight !== undefined) r.pageSpan = pageWidth - pageLeft - pageRight;
+  parts.forEach((part, p) => {
+    r.readPart(part, p, offsets[p]);
+    if (p === 0) r.closeSystem();
+  });
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
   latePart(r, offsets);

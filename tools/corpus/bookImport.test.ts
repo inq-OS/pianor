@@ -1,4 +1,4 @@
-// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56, ft_Y_04.AC58.
+// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56, ft_Y_04.AC58, ft_Y_04.AC59.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -213,8 +213,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(heldFor(fits.chart, 'changed: bar 3')).toBeUndefined();
     expect(heldFor(fits.chart, 'same')).toBeUndefined();
     // a number whose measure numbers skip lost a measure, though its bars fit (Czerny Op. 599 No. 97)
-    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip)');
-    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip)');
+    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
+    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip, or a system\'s measures fall short of its width)');
     const number = { number: 97, movement: 0, bars: [4, 9] as const, chart: fits.chart };
     expect(lostMeasures(number, { numberGaps: [1, 6, 12] })).toBe(1);
     // an 8va sign inside the number holds it, its bar counted in the number (ft_Y_04.AC50)
@@ -291,5 +291,19 @@ describe('the closing half of an opening pick-up (core_08.AC27)', () => {
     expect(read.chart.bars.map((b) => b.endTick - b.startTick)).toEqual([480, 1920, 1920]);
     expect(bareBars(read.chart)).toEqual([]);
     expect(heldFor(read.chart, 'same')).toBeUndefined();
+  });
+});
+
+describe('a measure the reader left out (ft_Y_04.AC59)', () => {
+  it('ft_Y_04.AC59 a number with bars in a system that falls short of its width is held: Beyer No. 70', () => {
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-70-lost-measure.xml'), 'utf8'), 'No. 70');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.marks.shortSystems).toEqual([0]);
+    expect(lostMeasures({ bars: [0, 6] }, read.marks)).toBe(1);
+    expect(heldFor(read.chart, 'same', lostMeasures({ bars: [0, 6] }, read.marks))).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
+    // a number that begins or ends inside the short system has bars in it; one wholly after it does not
+    expect(lostMeasures({ bars: [4, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
+    expect(lostMeasures({ bars: [0, 2] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
+    expect(lostMeasures({ bars: [6, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(0);
   });
 });
