@@ -94,6 +94,15 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(wrongBars([['RH:60@0'], ['RH:62@0', 'LH:48@0']], [['RH:60@0'], ['RH:64@0', 'LH:48@0'], ['RH:65@0']])).toEqual(['bar 2: missing RH:62@0; extra RH:64@0', 'bar 3: missing -; extra RH:65@0']);
     const report = chunkReport('Chunk 1', 'a movement per number', [{ number: 3, bars: 2, notes: 3, outcome: 'kept (typed)', notation: 'same', warnings: 0, wrong: ['bar 2: missing RH:62@0; extra RH:64@0'] }]);
     expect(report).toContain('- No. 3 bar 2: missing RH:62@0; extra RH:64@0');
+    // the holds judged on keyed numbers: which they would keep back, and which wrong ones they would let through
+    const judged = chunkReport('Chunk 5', 'a movement per number', [
+      { number: 19, bars: 16, notes: 84, outcome: 'kept (typed)', notation: 'same', warnings: 0, score: { bars: 16, barsRight: 15, notes: 84, notesRight: 84 }, wouldHold: null },
+      { number: 21, bars: 16, notes: 93, outcome: 'kept (typed)', notation: 'same', warnings: 0, score: { bars: 16, barsRight: 13, notes: 93, notesRight: 90 }, wouldHold: '2 bars where a hand has no note or rest for a while (the reader lost one)' },
+      { number: 23, bars: 16, notes: 84, outcome: 'kept (typed)', notation: 'same', warnings: 0, score: { bars: 16, barsRight: 16, notes: 84, notesRight: 84 }, wouldHold: null },
+    ]);
+    expect(judged).toContain('| kept (typed); would be held: 2 bars where a hand');
+    expect(judged).toContain('| kept (typed); would be written |');
+    expect(judged).toContain('The holds on the keyed numbers: 1 held, 2 would be written, 1 of them with a bar wrong (No. 19).');
   });
 
   it('core_08.AC27 a hand with no note and no rest for a while in a bar is a note the reader lost, and the number is held', () => {
