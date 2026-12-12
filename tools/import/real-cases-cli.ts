@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readMusicXmlFile } from '../analysis/scoreFile.ts';
 import { recognise } from './audiveris.ts';
-import { REAL_CASES, REAL_CASE_DIR, checkCase } from './realCases.ts';
+import { heldFor } from '../corpus/bookImport.ts';
+import { REAL_CASES, REAL_CASE_DIR, checkCase, readOnsets } from './realCases.ts';
 
 const { values } = parseArgs({ options: { only: { type: 'string' }, out: { type: 'string' } } });
 const outRoot = values.out ?? join('private', 'real-cases');
@@ -28,6 +29,11 @@ for (const c of REAL_CASES.filter((x) => !values.only || x.id === values.only)) 
   const problems = read.ok ? checkCase(c, read.chart, read.marks, (printed) => printed - (c.pictureFirstBar ?? 1)) : [`refused: ${read.reason}`];
   if (problems.length > 0) failed++;
   console.log(`${c.id}: ${problems.length === 0 ? 'as printed' : problems.join('; ')}`);
+  // a case that fails shows its whole reading, bar by bar, so the log alone tells what the reader made of the picture
+  if (problems.length > 0 && read.ok) {
+    read.chart.bars.forEach((_, i) => console.log(`  bar ${i + (c.pictureFirstBar ?? 1)}: rh [${readOnsets(read.chart, i, 'rh').join(', ')}] lh [${readOnsets(read.chart, i, 'lh').join(', ')}]`));
+    console.log(`  clefs: ${read.chart.tracks.map((t) => `${t.id} ${t.clef}`).join(', ')}; held: ${heldFor(read.chart, '', 0) ?? 'no'}`);
+  }
 }
 if (failed > 0) {
   console.log(`${failed} case(s) not as printed`);

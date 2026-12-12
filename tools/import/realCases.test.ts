@@ -22,6 +22,13 @@ describe('importer faults kept as real cases (ft_Y_04.AC55)', () => {
       'bar 8 rh: print [0 A#4 480, 480 r 960], read [0 A4 480, 480 r 960]',
       'bar 30 lh: print [0 C4 480], read [(no such bar)]',
     ]);
+    // a closing bar printed short is held against the print up to the print's length when the chart lays it whole
+    const before = '<note><pitch><step>C</step><octave>5</octave></pitch><duration>8</duration><staff>1</staff></note><backup><duration>8</duration></backup><note><pitch><step>C</step><octave>3</octave></pitch><duration>8</duration><staff>2</staff></note>';
+    const whole = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-67-false-rest-dot.xml'), 'utf8').replace(/(<measure number="17"[^>]*>)\n?(<attributes>.*?<\/attributes>)/s, `<measure number="16">$2${before}</measure>$1`), 'closing');
+    expect(whole.ok && whole.chart.bars.map((b) => b.endTick - b.startTick)).toEqual([960, 960]);
+    if (!whole.ok) throw new Error(whole.reason);
+    const c67 = REAL_CASES.find((x) => x.id === 'beyer-101-67-false-rest-dot')!;
+    expect(checkCase(c67, whole.chart, whole.marks, (printed) => printed - 16)).toEqual([]);
     expect(() => expectedOnsets('C5')).toThrow('"C5" is not note/length');
   });
 

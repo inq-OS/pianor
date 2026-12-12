@@ -177,14 +177,23 @@ export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndex
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {
     // the bar's length first: a false or lost dot or rest makes it longer or shorter than printed
-    const read = chart.bars[barIndexOf(Number(printed))];
+    const index = barIndexOf(Number(printed));
+    const read = chart.bars[index];
     const length = Math.max(0, ...[hands.rh, hands.lh].map((h) => (h ? printedLength(h) : 0)));
-    if (read && length > 0 && read.endTick - read.startTick !== length) problems.push(`bar ${printed}: print ${length} ticks long, read ${read.endTick - read.startTick}`);
+    // a closing bar printed short (the pick-up's other half) is laid as a whole bar in a whole number's chart, with
+    // silence after what is printed: it is held against the print up to the print's length
+    const closing = read !== undefined && index === chart.bars.length - 1 && length > 0 && read.endTick - read.startTick > length && !chart.notes.some((n) => n.tick >= read.startTick && n.tick < read.endTick && n.tick + n.dur > read.startTick + length);
+    if (read && length > 0 && !closing && read.endTick - read.startTick !== length) problems.push(`bar ${printed}: print ${length} ticks long, read ${read.endTick - read.startTick}`);
     for (const hand of ['rh', 'lh'] as const) {
       const truth = hands[hand];
       if (truth === undefined) continue;
       const want = expectedOnsets(truth, truth.trim() === '' && read ? read.endTick - read.startTick : undefined);
-      const got = readOnsets(chart, barIndexOf(Number(printed)), hand);
+      const got = readOnsets(chart, index, hand).flatMap((x) => {
+        const [at, what, dur] = x.split(' ');
+        if (!closing || what !== 'r') return [x];
+        const cut = Math.min(Number(at) + Number(dur), length) - Number(at);
+        return cut > 0 ? [`${at} r ${cut}`] : [];
+      });
       if (want.join(', ') !== got.join(', ')) problems.push(`bar ${printed} ${hand}: print [${want.join(', ')}], read [${got.join(', ')}]`);
     }
   }
