@@ -71,6 +71,7 @@ const ABOUT_SOMEONE = /\b(?:maintainer|asked|said|sent|picked|chose|approved|ver
 export const BINARY_ALLOWED: readonly RegExp[] = [
   /^public\/audio\/[\w-]+\/[\w#-]+\.mp3$/,
   /^tests\/e2e\/[\w.-]+-snapshots\/[\w-]+\.png$/,
+  /^tests\/fixtures\/import\/scans\/[\w-]+\.png$/,
   /^(?:public|src|content)\/(?:[\w-]+\/)*[\w.-]+\.(?:png|webp)$/,
   /^public\/assets\/[\w-]+\/[\w.-]+\.woff2$/,
   /^src\/io\/audio\/[\w-]+\/[\w.-]+\.onnx$/,
