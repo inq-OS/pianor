@@ -1,7 +1,7 @@
 // Covers core_08.AC27.
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bareBars, bookChunks, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
@@ -182,6 +182,9 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip)');
     const number = { number: 97, movement: 0, bars: [4, 9] as const, chart: fits.chart };
     expect(lostMeasures(number, { numberGaps: [1, 6, 12] })).toBe(1);
+    // an 8va sign inside the number holds it, its bar counted in the number (ft_Y_04.AC50)
+    expect(octaveSigns(number, { octaveShifts: [2, 6, 9, 12] })).toEqual([3, 6]);
+    expect(heldFor(fits.chart, 'same', 0, [3, 6])).toBe('an 8va sign at bar 3, 6: how far it reaches is not read');
     expect(lostMeasures(number, { numberGaps: [4, 9] })).toBe(2);
     expect(lostMeasures(number, {})).toBe(0);
   });

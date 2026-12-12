@@ -222,6 +222,11 @@ export function lostMeasures(number: ReadNumber, marks: { readonly numberGaps?: 
   return (marks.numberGaps ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).length;
 }
 
+/** The number's bars (from 1) where an 8va or 8vb sign starts (ft_Y_04.AC50). */
+export function octaveSigns(number: ReadNumber, marks: { readonly octaveShifts?: readonly number[] }): number[] {
+  return (marks.octaveShifts ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).map((b) => b - number.bars[0] + 1);
+}
+
 /** The bars longer than their meter allows: a sign the reader misread a rhythm (a run made triplets by mistake). */
 export function overlongBars(chart: Chart): number {
   return chart.bars.filter((bar) => {
@@ -286,8 +291,10 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  * pass found wrong. Notation only changed by the round trip is written (the chart is what is kept). `lost` counts
  * the places in the number where the printed measure numbers skip: the reader lost a measure, and both readings may agree.
  */
-export function heldFor(chart: Chart, notation: string, lost = 0): string | undefined {
+export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = []): string | undefined {
   if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip)`;
+  // the reader writes an 8va sign but not how far its line reaches, so the notes after it are an octave off in part
+  if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
   const long = overlongBars(chart);
   if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
   const bare = new Set(bareBars(chart).map((b) => b.bar)).size;
