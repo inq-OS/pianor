@@ -111,7 +111,9 @@ function contentOf(chart: Chart, bar: number): number {
 
 /**
  * A time signature the reader made up (Beyer Op. 101 No. 57 bar 9: a 4/4 the print does not have, in a number in 3/4):
- * a change of meter whose bars after it, up to two, each hold exactly a bar of the meter before (ft_Y_04.AC56).
+ * a change of meter whose bars after it, up to two, each hold about a bar of the meter before, within a quarter of
+ * it and nearer it than a bar of the new one (No. 100 bar 9: a made-up 4/4 in 3/8, a dot misread on the left hand's
+ * first eighth, so the bars hold 1.75 quarters for 1.5) (ft_Y_04.AC56).
  */
 function falseMeter(chart: Chart, bar: number): boolean {
   const b = chart.bars[bar];
@@ -120,7 +122,12 @@ function falseMeter(chart: Chart, bar: number): boolean {
   const before = [...chart.meterMap].reverse().find((m) => m.tick < b.startTick);
   if (!now || !before || now.tick !== b.startTick || ticksPerBar(now) === ticksPerBar(before)) return false;
   const after = [bar, bar + 1].filter((i) => i < chart.bars.length);
-  return after.every((i) => contentOf(chart, i) === ticksPerBar(before));
+  const old = ticksPerBar(before);
+  const fresh = ticksPerBar(now);
+  return after.every((i) => {
+    const held = contentOf(chart, i);
+    return Math.abs(held - old) * 4 <= old && Math.abs(held - old) < Math.abs(held - fresh);
+  });
 }
 
 /**
@@ -449,10 +456,10 @@ export function heldFor(chart: Chart, notation: string, lost = 0, octaves: reado
   if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
   // a key signature the print does not have changes every note of its letter from there on (Beyer Op. 101 No. 56)
   if (keys.length > 0) return `a key signature at bar ${keys.join(', ')} with no double bar before it, or on one staff only: a key the print does not show`;
-  // a lost clef moves a hand past the other, and every other check passes it (Beyer Op. 101 Nos 54 and 84)
   // both hands on the same keys at once: an 8va line the reader wrote nothing for (Beyer Op. 101 Nos 86 and 87)
   const same = sameKeys(chart);
   if (same.length > 0) return `the hands play the same keys at once from bar ${same.join(', ')}: an 8va line the reader lost`;
+  // a lost clef moves a hand past the other, and every other check passes it (Beyer Op. 101 Nos 54 and 84)
   const clefs = crossedHands(chart);
   if (clefs.length > 0) return `the left hand lies over the right at bar ${clefs.join(', ')}: a clef change the reader lost`;
   const long = overlongBars(chart);
