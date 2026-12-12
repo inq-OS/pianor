@@ -275,7 +275,7 @@ export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndex
   const problems: string[] = [];
   if (c.held !== undefined) {
     // a trimmed excerpt skips measure numbers by design, so only a system short of its width counts as a lost measure
-    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems, systemStarts: marks.systemStarts }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks));
+    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems ?? [], systemStarts: marks.systemStarts }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks));
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {
