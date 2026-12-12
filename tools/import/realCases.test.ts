@@ -6,7 +6,10 @@ import { REAL_CASES, REAL_CASE_DIR, checkCase, expectedOnsets } from './realCase
 
 describe('importer faults kept as real cases (ft_Y_04.AC55)', () => {
   it('reads a printed hand bar as onsets', () => {
-    expect(expectedOnsets('A4/4 r/4 C5+A4/8 E5/2.')).toEqual(['0 A4 480', '960 A4+C5 240', '1200 E5 1440']);
+    expect(expectedOnsets('A4/4 r/4 C5+A4/8 E5/2.')).toEqual(['0 A4 480', '480 r 480', '960 A4+C5 240', '1200 E5 1440']);
+    // rests side by side are one silence, and an empty bar is silent throughout
+    expect(expectedOnsets('A4/4 r/4 r/8 r/8')).toEqual(['0 A4 480', '480 r 960']);
+    expect(expectedOnsets('', 1440)).toEqual(['0 r 1440']);
   });
 
   it('names what differs: a wrong bar, a bar the reading lacks, a hold that is missing, a sharp', () => {
@@ -16,7 +19,7 @@ describe('importer faults kept as real cases (ft_Y_04.AC55)', () => {
     const wrong = { ...c, held: 'an 8va sign', bars: { 8: { rh: 'A#4/4 r/2' }, 30: { lh: 'C4/4' } } };
     expect(checkCase(wrong, read.chart, read.marks, (printed) => c.excerptBars.indexOf(printed))).toEqual([
       expect.stringMatching(/^not held for "an 8va sign" \(/),
-      'bar 8 rh: print [0 A#4 480], read [0 A4 480]',
+      'bar 8 rh: print [0 A#4 480, 480 r 960], read [0 A4 480, 480 r 960]',
       'bar 30 lh: print [0 C4 480], read [(no such bar)]',
     ]);
     expect(() => expectedOnsets('C5')).toThrow('"C5" is not note/length');

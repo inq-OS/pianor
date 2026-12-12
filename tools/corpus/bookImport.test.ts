@@ -1,8 +1,11 @@
-// Covers core_08.AC27.
+// Covers core_08.AC27, ft_Y_04.AC52.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bareBars, bookChunks, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, clefJumps, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
+import { REAL_CASE_DIR } from '../import/realCases';
 
 /** synthetic: the first numbers of a book, where each heading stands (page, points from the top). */
 const index: NumberIndex = {
@@ -187,5 +190,17 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(heldFor(fits.chart, 'same', 0, [3, 6])).toBe('an 8va sign at bar 3, 6: how far it reaches is not read');
     expect(lostMeasures(number, { numberGaps: [4, 9] })).toBe(2);
     expect(lostMeasures(number, {})).toBe(0);
+  });
+
+  it('ft_Y_04.AC52 a hand that jumps past the other by a twelfth or more holds the number: a clef change the reader lost', () => {
+    // the real reading of Beyer Op. 101 No. 54 bars 1, 4, 5, 6: the left hand's bass clef at bar 5 is lost, so it reads 21 semitones high
+    const real = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-54-lost-clef.xml'), 'utf8'), 'beyer-54');
+    if (!real.ok) throw new Error(real.reason);
+    expect(clefJumps(real.chart)).toEqual([3]);
+    expect(heldFor(real.chart, 'same')).toBe('a hand jumps past the other at bar 3: a clef change the reader lost');
+    // the same bars with the left hand where the print has it pass
+    const mended = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-54-lost-clef.xml'), 'utf8').replace(/<octave>5<\/octave>(<\/pitch><duration>1<\/duration><voice>5)/g, '<octave>3</octave>$1').replace(/<step>C<\/step><octave>6<\/octave>/, '<step>C</step><octave>4</octave>'), 'beyer-54-mended');
+    if (!mended.ok) throw new Error(mended.reason);
+    expect(clefJumps(mended.chart)).toEqual([]);
   });
 });

@@ -109,6 +109,8 @@ interface RawRest {
   end: number;
   /** A whole-measure rest (`<rest measure="yes"/>`): printed, or Audiveris's filler where a part is not in a system. */
   whole?: boolean;
+  /** Written with one dot (`falseRestDots` may take it off). */
+  dotted?: boolean;
 }
 interface Mark<T> {
   measure: number;
@@ -396,7 +398,7 @@ class ScoreReader {
     if (child(el, 'cue') || to <= from) return this.dropGraces(voiceKey);
     if (!isChord) this.readTupletMember(el, track, xmlVoice, from, to);
     if (child(el, 'rest')) {
-      if (!isChord) this.rests.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...(child(el, 'rest')!.attrs.measure === 'yes' ? { whole: true } : {}) });
+      if (!isChord) this.rests.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...(child(el, 'rest')!.attrs.measure === 'yes' ? { whole: true } : {}), ...(childrenOf(el, 'dot').length === 1 ? { dotted: true } : {}) });
       return this.dropGraces(voiceKey);
     }
     const pitch = readPitch(child(el, 'pitch'), this.warn);
@@ -544,6 +546,42 @@ function lostDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
   }
   if (touched.size === 0) return;
   r.warn.add(`a dot the reader lost put back where it fills the bar and meets the other staff (${touched.size})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
+ * A dot the reader put on a voice's closing rest (Audiveris on the Beyer Op. 101 scan reads the dots of a repeat sign, or
+ * a speck, as the last rest's dot: Nos 66 and 67): the dot is taken off when the voice then ends exactly where it must,
+ * at the bar's end where the dot made it run past, or, in a bar printed short, where every voice of the other staves
+ * ends, which as read it passed by exactly the dot (ft_Y_04.AC53).
+ */
+function falseRestDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) {
+    const key = `${x.measure}|${x.track}|${x.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), x]);
+  }
+  const touched = new Set<number>();
+  for (const items of voices.values()) {
+    const { measure, track } = items[0]!;
+    const end = Math.max(...items.map((x) => x.end));
+    const last = r.rests.find((x) => items.includes(x) && x.end === end && x.dotted);
+    if (!last || items.some((x) => x !== last && x.end > last.start)) continue;
+    const dot = (last.end - last.start) / 3;
+    if (!Number.isInteger(dot) || dot <= 0) continue;
+    const meter = meterAt(measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const otherEnds = new Set([...r.notes, ...r.rests].filter((x) => x.measure === measure && x.track !== track).map((x) => x.end));
+    const otherEnd = Math.max(0, ...otherEnds);
+    const pastBar = end > full && end - dot === full;
+    const pastShortBar = end <= full && otherEnd > 0 && otherEnd < full && end - dot === otherEnd;
+    if (!pastBar && !pastShortBar) continue;
+    last.end -= dot;
+    delete last.dotted;
+    touched.add(measure);
+  }
+  if (touched.size === 0) return;
+  r.warn.add(`a dot on a closing rest taken off where the bar is too long by exactly that dot (${touched.size})`);
   for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
 
@@ -1043,6 +1081,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   portatoTies(r);
   emptyRepeatSeams(r);
   const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
+  falseRestDots(r, meterOfMeasure);
   lateHand(r, meterOfMeasure);
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
