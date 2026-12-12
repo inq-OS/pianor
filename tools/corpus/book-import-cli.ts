@@ -193,7 +193,7 @@ for (const { number, movements, notes: readerNotes, disagree } of chosen) {
     writeFileSync(join(folder, 'piece.meta.json'), piece.meta);
     outcome = fate === 'replace' ? 'written (replaces the earlier reading)' : 'written';
   }
-  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}), ...(wrong ? { wrong } : {}) });
+  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}), ...(wrong ? { wrong } : {}), ...(keyed ? { wouldHold: held ?? null } : {}) });
 }
 const report = chunkReport(`Chunk ${n}: ${pagesText}`, cut.how, rows);
 writeFileSync(join(work, 'report.md'), report);
