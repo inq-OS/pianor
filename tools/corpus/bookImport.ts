@@ -14,6 +14,12 @@ export interface NumberIndex {
   /** The print's page count, so the last number is read to its end. */
   readonly pages?: number;
   readonly numbers: Readonly<Record<string, { readonly page: number; readonly y: number }>>;
+  /**
+   * What the print has between numbers that is no number of its own, where it begins: an exercise or scale with no
+   * number, the other player's part of a duet (Beyer Op. 101 Nos 63, 64: the teacher's part on the left page). The
+   * reader reads it as a movement, which is passed over.
+   */
+  readonly others?: readonly { readonly page: number; readonly y: number; readonly what: string }[];
 }
 
 /**
@@ -29,6 +35,8 @@ export interface Chunk {
   readonly first: number;
   readonly last: number;
   readonly numbers: readonly number[];
+  /** Everything that starts on its pages in print order: the numbers, and the others by what they are. */
+  readonly items: readonly (number | string)[];
 }
 
 /**
@@ -42,7 +50,8 @@ export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_P
     .sort((a, b) => a.number - b.number);
   const firstHead = heads[0];
   if (!firstHead) return [];
-  const clean = new Set([firstHead.page, ...heads.filter((h) => h.y <= TOP_Y).map((h) => h.page)]);
+  const others = (index.others ?? []).filter((o) => o.page >= 1 && o.page <= pageCount);
+  const clean = new Set([firstHead.page, ...[...heads, ...others].filter((h) => h.y <= TOP_Y).map((h) => h.page)]);
   const starts = [...clean].sort((a, b) => a - b);
   const chunks: Chunk[] = [];
   for (let i = 0; i < starts.length; ) {
@@ -51,7 +60,11 @@ export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_P
     let j = i + 1;
     while (j + 1 < starts.length && starts[j + 1]! <= first + size) j++;
     const last = j < starts.length ? starts[j]! - 1 : pageCount;
-    chunks.push({ first, last, numbers: heads.filter((h) => h.page >= first && h.page <= last).map((h) => h.number) });
+    const inside = <T extends { page: number }>(h: T) => h.page >= first && h.page <= last;
+    const items = [...heads.filter(inside).map((h) => ({ ...h, item: h.number as number | string })), ...others.filter(inside).map((o) => ({ ...o, item: o.what }))]
+      .sort((a, b) => a.page - b.page || a.y - b.y)
+      .map((h) => h.item);
+    chunks.push({ first, last, numbers: heads.filter(inside).map((h) => h.number), items });
     i = j;
   }
   return chunks;
@@ -90,17 +103,26 @@ function seamsOf(movement: ReadMovement): number[] {
  * exactly the cuts missing; anything else is refused with what was found, so the reader is mended rather than the
  * numbers guessed.
  */
-export function numbersOf(movements: readonly ReadMovement[], numbers: readonly number[]): NumbersRead {
+export function numbersOf(movements: readonly ReadMovement[], items: readonly (number | string)[]): NumbersRead {
+  const cut = cutMovements(movements, items);
+  if (!cut.ok) return cut;
+  // the others (an unnumbered exercise, a duet's other part) are cut like a number and passed over
+  const passed = cut.numbers.length - cut.numbers.filter((n) => typeof n.number === 'number').length;
+  const numbers = cut.numbers.filter((n): n is ReadNumber => typeof n.number === 'number');
+  return { ok: true, numbers, how: passed > 0 ? `${cut.how}; ${passed} without a number passed over` : cut.how };
+}
+
+function cutMovements(movements: readonly ReadMovement[], numbers: readonly (number | string)[]): { ok: true; numbers: (Omit<ReadNumber, 'number'> & { number: number | string })[]; how: string } | { ok: false; reason: string } {
   const shape = movements.map((m, i) => `movement ${i + 1}: ${m.chart.bars.length} bars${seamsOf(m).length > 0 ? `, seams before bars ${seamsOf(m).map((b) => b + 1).join(', ')}` : ''}`).join('; ');
   if (movements.length === numbers.length) {
     return { ok: true, how: 'a movement per number', numbers: movements.map((m, i) => ({ number: numbers[i]!, movement: i, bars: [0, m.chart.bars.length - 1], chart: m.chart })) };
   }
-  if (movements.length > numbers.length) return { ok: false, reason: `${movements.length} movements for ${numbers.length} numbers (${shape})` };
+  if (movements.length > numbers.length) return { ok: false, reason: `${movements.length} movements for ${numbers.length} ${numbers.every((n) => typeof n === 'number') ? 'numbers' : 'numbers and others'} (${shape})` };
   const seams = movements.reduce((n, m) => n + seamsOf(m).length, 0);
   if (seams !== numbers.length - movements.length) {
     return { ok: false, reason: `${movements.length} movements and ${seams} seams inside them for ${numbers.length} numbers (${shape})` };
   }
-  const out: ReadNumber[] = [];
+  const out: (Omit<ReadNumber, 'number'> & { number: number | string })[] = [];
   movements.forEach((m, i) => {
     const cuts = [0, ...seamsOf(m), m.chart.bars.length];
     for (let k = 0; k + 1 < cuts.length; k++) {
