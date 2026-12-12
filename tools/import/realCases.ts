@@ -146,6 +146,19 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 2, 8, 9],
   },
   {
+    id: 'beyer-101-58-closing-pickup',
+    source: 'Beyer Op. 101 No. 58, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 43 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'none in the reading: the last bar has three beats, the one-beat pick-up being the fourth, and the hold took the missing beat for a lost note in both hands because it compared it with a whole bar less the pick-up (tools/corpus/bookImport.test.ts checks it is no longer held)',
+    bars: {
+      0: { rh: 'G4/4', lh: 'B3/4' },
+      1: { rh: 'A4/4 G4/4 C5/4 B4/4', lh: 'C4/4 B3/4 E4/4 D4/4' },
+      12: { rh: 'A4/4 A4/4 G4/4', lh: 'D4/4. C4/8 B3/4' },
+    },
+    excerptBars: [0, 1, 12],
+    pictureFirstBar: 0,
+  },
+  {
     id: 'czerny-599-59-lost-rest',
     source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38',
     license: 'CC0-1.0',
