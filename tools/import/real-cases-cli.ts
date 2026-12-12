@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readMusicXmlFile } from '../analysis/scoreFile.ts';
 import { recognise } from './audiveris.ts';
-import { heldFor } from '../corpus/bookImport.ts';
+import { heldFor, unprintedKeys } from '../corpus/bookImport.ts';
 import { REAL_CASES, REAL_CASE_DIR, checkCase, readOnsets } from './realCases.ts';
 
 const { values } = parseArgs({ options: { only: { type: 'string' }, out: { type: 'string' } } });
@@ -31,7 +31,7 @@ for (const c of REAL_CASES.filter((x) => !values.only || x.id === values.only)) 
   // a fresh reading can go wrong elsewhere than the stored one (Audiveris reads a cut-out picture a little differently
   // from the whole page): it is safe when the importer holds it, whatever the reason, since a held number never
   // reaches the corpus
-  const held = read.ok && problems.length > 0 ? heldFor(read.chart, '', 0, (read.marks.octaveShifts ?? []).map((b) => b + 1)) : undefined;
+  const held = read.ok && problems.length > 0 ? heldFor(read.chart, '', 0, (read.marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, read.chart.bars.length - 1], chart: read.chart }, read.marks)) : undefined;
   if (problems.length > 0 && held === undefined) failed++;
   console.log(`${c.id}: ${problems.length === 0 ? 'as printed' : `${held !== undefined ? `held (${held}), so safe; ` : ''}${problems.join('; ')}`}`);
   // a case that fails shows its whole reading, bar by bar, so the log alone tells what the reader made of the picture

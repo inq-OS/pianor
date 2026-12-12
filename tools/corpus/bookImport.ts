@@ -280,6 +280,22 @@ export function octaveSigns(number: ReadNumber, marks: { readonly octaveShifts?:
   return (marks.octaveShifts ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).map((b) => b - number.bars[0] + 1);
 }
 
+/**
+ * The number's bars (from 1) where the key signature changes with no double bar or repeat sign before it: a key the
+ * reader made up (Beyer Op. 101 No. 56, where the second system got a flat the print does not have, so every B in
+ * eight bars came out B flat, ft_Y_04.AC58). A print changes key after a double bar; a key the reader restates
+ * unchanged at a system start is no change.
+ */
+export function unprintedKeys(number: Pick<ReadNumber, 'bars' | 'chart'>, marks: { readonly sectionEnds: readonly number[] }): number[] {
+  const { chart } = number;
+  const barAt = (tick: number) => chart.bars.findIndex((b) => tick >= b.startTick && tick < b.endTick);
+  return chart.keyMap
+    .slice(1)
+    .map((k) => barAt(k.tick))
+    .filter((bar) => bar > 0 && !marks.sectionEnds.includes(number.bars[0] + bar - 1))
+    .map((bar) => bar + 1);
+}
+
 /** The bars longer than their meter allows: a sign the reader misread a rhythm (a run made triplets by mistake). */
 export function overlongBars(chart: Chart): number {
   return chart.bars.filter((bar) => {
@@ -372,10 +388,12 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  * pass found wrong. Notation only changed by the round trip is written (the chart is what is kept). `lost` counts
  * the places in the number where the printed measure numbers skip: the reader lost a measure, and both readings may agree.
  */
-export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = []): string | undefined {
+export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = []): string | undefined {
   if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip)`;
   // the reader writes an 8va sign but not how far its line reaches, so the notes after it are an octave off in part
   if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
+  // a key signature the print does not have changes every note of its letter from there on (Beyer Op. 101 No. 56)
+  if (keys.length > 0) return `a key signature at bar ${keys.join(', ')} with no double bar before it: a key the print does not show`;
   // a lost clef moves a hand past the other by a twelfth or more, and every other check passes it (Beyer Op. 101 No. 54)
   const clefs = clefJumps(chart);
   if (clefs.length > 0) return `a hand jumps past the other at bar ${clefs.join(', ')}: a clef change the reader lost`;
