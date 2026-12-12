@@ -213,8 +213,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(heldFor(fits.chart, 'changed: bar 3')).toBeUndefined();
     expect(heldFor(fits.chart, 'same')).toBeUndefined();
     // a number whose measure numbers skip lost a measure, though its bars fit (Czerny Op. 599 No. 97)
-    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
-    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip, or a system\'s measures fall short of its width)');
+    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip, a system\'s measures fall short of its width, or a courtesy key became a bar)');
+    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip, a system\'s measures fall short of its width, or a courtesy key became a bar)');
     const number = { number: 97, movement: 0, bars: [4, 9] as const, chart: fits.chart };
     expect(lostMeasures(number, { numberGaps: [1, 6, 12] })).toBe(1);
     // an 8va sign inside the number holds it, its bar counted in the number (ft_Y_04.AC50)
@@ -274,7 +274,7 @@ describe('a key the print does not show (ft_Y_04.AC58)', () => {
     };
     const plain = keyed([]);
     expect(unprintedKeys({ bars: [0, 3], chart: plain.chart }, plain.marks)).toEqual([3]);
-    expect(heldFor(plain.chart, 'same', 0, [], [3])).toBe('a key signature at bar 3 with no double bar before it: a key the print does not show');
+    expect(heldFor(plain.chart, 'same', 0, [], [3])).toBe('a key signature at bar 3 with no double bar before it, or on one staff only: a key the print does not show');
     const after = keyed([1]);
     expect(unprintedKeys({ bars: [0, 3], chart: after.chart }, after.marks)).toEqual([]);
     // a number cut from the movement's middle counts its sections in the movement's bars: bar 3 is its bar 2
@@ -300,7 +300,7 @@ describe('a measure the reader left out (ft_Y_04.AC60)', () => {
     if (!read.ok) throw new Error(read.reason);
     expect(read.marks.shortSystems).toEqual([0]);
     expect(lostMeasures({ bars: [0, 6] }, read.marks)).toBe(1);
-    expect(heldFor(read.chart, 'same', lostMeasures({ bars: [0, 6] }, read.marks))).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
+    expect(heldFor(read.chart, 'same', lostMeasures({ bars: [0, 6] }, read.marks))).toBe('the reader lost a measure (its measure numbers skip, a system\'s measures fall short of its width, or a courtesy key became a bar)');
     // a number that begins or ends inside the short system has bars in it; one wholly after it does not
     expect(lostMeasures({ bars: [4, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
     expect(lostMeasures({ bars: [0, 2] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);

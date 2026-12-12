@@ -50,6 +50,16 @@ export interface ScoreMarks {
    * Op. 101 Nos 70 and 71). Read from the widths and margins the reader writes; a score without them has none (ft_Y_04.AC60).
    */
   readonly shortSystems?: number[];
+  /**
+   * Bars no wider than `COURTESY_KEY` that end a system before one opening with a new key: the courtesy key printed at
+   * a system's end, read as a bar of its own (Beyer Op. 101 Nos 80 and 81, ft_Y_04.AC62).
+   */
+  readonly courtesyBars?: number[];
+  /**
+   * Bars where the reader gives the piano's staves different keys, or a key to one staff only: the print has one key for
+   * both (Beyer Op. 101 Nos 81, 82 and 83, where a hand's notes took the wrong sharps or flats, ft_Y_04.AC61).
+   */
+  readonly staffKeys?: number[];
   /** Bars the reader starts a new printed page at (`pageStarts` also counts the movement's first bar, wherever it is). */
   readonly newPages?: number[];
   readonly rehearsals: { bar: number; text: string }[];
@@ -85,6 +95,12 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
  * that lost a measure fall short by 76 and 84, the narrowest printed measure being about 60.
  */
 export const SHORT_SYSTEM = 20;
+/**
+ * `AX-3 provisional:` the room a courtesy key takes at a system's end, in tenths, which the reader leaves out of the
+ * measures' widths or reads as a bar of its own. Measured on Audiveris's reading of Beyer Op. 101 page 56: a change to
+ * one sharp left its system 40 short, another became a bar 39 wide.
+ */
+export const COURTESY_KEY = 50;
 /** MusicXML's own default when a score names no tempo. */
 export const DEFAULT_BPM = 120;
 
@@ -235,6 +251,10 @@ class ScoreReader {
   readonly newPages = new Set<number>();
   readonly octaveShifts = new Set<number>();
   readonly shortSystems = new Set<number>();
+  readonly courtesyBars = new Set<number>();
+  readonly staffKeys = new Set<number>();
+  /** Each system of the first part read whole: its first measure, its measures' widths, and how far they fall short. */
+  private readonly systems: { first: number; widths: number[]; shortfall: number }[] = [];
   /** The page's width less its margins, in tenths, when the score gives it; then each system's start, width and measures. */
   pageSpan: number | undefined;
   private system: { first: number; margins: number | undefined; widths: (number | undefined)[] } | undefined;
@@ -298,8 +318,26 @@ class ScoreReader {
     const sys = this.system;
     this.system = undefined;
     if (!sys || this.pageSpan === undefined || sys.margins === undefined || sys.widths.length === 0 || sys.widths.some((w) => w === undefined)) return;
-    const sum = sys.widths.reduce<number>((a, w) => a + w!, 0);
-    if (this.pageSpan - sys.margins - sum > SHORT_SYSTEM) this.shortSystems.add(sys.first);
+    const widths = sys.widths as number[];
+    this.systems.push({ first: sys.first, widths, shortfall: this.pageSpan - sys.margins - widths.reduce((a, w) => a + w, 0) });
+  }
+
+  /**
+   * Once the first part is read: a system before one that opens with a new key may fall short by a courtesy key more,
+   * and a sliver of a bar ending it is that courtesy key read as a bar (ft_Y_04.AC60, ft_Y_04.AC62).
+   */
+  judgeSystems(): void {
+    this.systems.forEach((sys, i) => {
+      const next = this.systems[i + 1];
+      const keyAt = next ? this.keys.find((k) => k.measure === next.first) : undefined;
+      const before = [...this.keys].reverse().find((k) => next !== undefined && k.measure < next.first);
+      const courtesy = keyAt !== undefined && (before === undefined || before.value.fifths !== keyAt.value.fifths || before.value.mode !== keyAt.value.mode);
+      const last = sys.first + sys.widths.length - 1;
+      if (courtesy && sys.widths.length > 1 && sys.widths.at(-1)! <= COURTESY_KEY) this.courtesyBars.add(last);
+      // a system that ends a page before a new key cannot know it, and stays short: a lost measure can be as narrow
+      // as a courtesy key (Beyer Op. 101 page 49 lost one 56 wide before a double bar), so only a key seen excuses it
+      if (sys.shortfall > SHORT_SYSTEM + (courtesy ? COURTESY_KEY : 0)) this.shortSystems.add(sys.first);
+    });
   }
 
   private readMeasure(measure: XmlElement, m: number): void {
@@ -343,7 +381,14 @@ class ScoreReader {
     if (staves !== undefined) this.staves.set(this.part, Math.max(this.staves.get(this.part) ?? 1, staves));
     for (const clef of childrenOf(el, 'clef')) this.readClef(clef);
     if (this.part !== 0) return; // keys and meters come from the first part
-    const key = childrenOf(el, 'key').find((k) => (k.attrs.number ?? '1') === '1');
+    const keys = childrenOf(el, 'key');
+    // a key for one staff (`number`) while the print gives both the same: a hand's notes took the wrong accidentals
+    if (keys.some((k) => k.attrs.number !== undefined)) {
+      const by = new Set(keys.map((k) => `${k.attrs.number ?? 'all'}:${textOf(child(k, 'fifths'))}`));
+      const values = new Set(keys.map((k) => textOf(child(k, 'fifths'))));
+      if (values.size > 1 || (!keys.some((k) => k.attrs.number === undefined) && by.size < (this.staves.get(0) ?? 1))) this.staffKeys.add(this.measure);
+    }
+    const key = keys.find((k) => (k.attrs.number ?? '1') === '1');
     const fifths = num(child(key, 'fifths'));
     if (fifths !== undefined) this.keys.push({ measure: this.measure, at: this.place(this.cursor), value: { fifths: Math.max(-7, Math.min(7, Math.round(fifths))), mode: textOf(child(key, 'mode')) === 'minor' ? 'minor' : 'major' } });
     else if (key) this.warn.add('keys without fifths (non-traditional keys) read as C');
@@ -948,7 +993,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.shortSystems, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.shortSystems, to], [r.courtesyBars, to], [r.staffKeys, to], [r.sectionEnds, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -1192,7 +1237,7 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
 /** The reading's marks, each set of bars in order. */
 function scoreMarks(r: ScoreReader): ScoreMarks {
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), rehearsals: r.rehearsals };
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), ...(r.courtesyBars.size > 0 ? { courtesyBars: sorted(r.courtesyBars) } : {}), ...(r.staffKeys.size > 0 ? { staffKeys: sorted(r.staffKeys) } : {}), rehearsals: r.rehearsals };
 }
 
 /** The page's width less its margins, in tenths, when the score's layout gives them (ft_Y_04.AC60). */
@@ -1225,7 +1270,10 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   r.pageSpan = pageSpanOf(root);
   parts.forEach((part, p) => {
     r.readPart(part, p, offsets[p]);
-    if (p === 0) r.closeSystem();
+    if (p === 0) {
+      r.closeSystem();
+      r.judgeSystems();
+    }
   });
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 

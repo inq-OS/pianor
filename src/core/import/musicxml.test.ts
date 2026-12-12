@@ -250,6 +250,47 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(bare.ok && bare.marks.shortSystems).toBeUndefined();
   });
 
+  it('ft_Y_04.AC62 a courtesy key at a system\'s end excuses its shortfall, and a sliver of a bar there is that key read as a bar', () => {
+    // synthetic: as above, each system 850 wide; the third system opens in one sharp
+    const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
+    const sys = (fresh: boolean) => `<print${fresh ? ' new-system="yes"' : ''}><system-layout><system-margins><left-margin>40</left-margin><right-margin>10</right-margin></system-margins></system-layout></print>`;
+    const marks = (widths: number[][], keyAt: number) => {
+      let k = 0;
+      const measures = widths.flatMap((line, s) =>
+        line.map((w, i) => {
+          k++;
+          const head = `${i === 0 ? sys(s > 0) : ''}${k === 1 ? attrs() : ''}${i === 0 && s === keyAt ? '<attributes><key><fifths>1</fifths></key></attributes>' : ''}`;
+          return `<measure number="${k}" width="${w}">${head}${n('C', 4, 4)}</measure>`;
+        }),
+      );
+      const r = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0">${layout}<part-list/><part id="P1">${measures.join('')}</part></score-partwise>`, 'w');
+      if (!r.ok) throw new Error(r.reason);
+      return { short: r.marks.shortSystems, courtesy: r.marks.courtesyBars };
+    };
+    // the second system is 40 short before the new key: a courtesy key, not a lost measure
+    expect(marks([[300, 275, 272], [280, 280, 250], [425, 425]], 2)).toEqual({ short: undefined, courtesy: undefined });
+    // with no new key after it, the same shortfall is a lost measure
+    expect(marks([[300, 275, 272], [280, 280, 250], [425, 425]], -1)).toEqual({ short: [3], courtesy: undefined });
+    // a lost measure of about 76 is still one, courtesy key or not
+    expect(marks([[300, 275, 272], [280, 494], [425, 425]], 2)).toEqual({ short: [3], courtesy: undefined });
+    // the first system ends in a bar 39 wide before the new key: the courtesy key read as a bar
+    expect(marks([[300, 275, 233, 39], [425, 425]], 1)).toEqual({ short: undefined, courtesy: [3] });
+  });
+
+  it('ft_Y_04.AC61 a key for one staff only, or a different key per staff, is marked', () => {
+    const two = (keys: string) => {
+      const r = musicXmlToChart(score([`${attrs('<staves>2</staves>')}${n('C', 4, 4, '<staff>1</staff>')}`, `<attributes>${keys}</attributes>${n('C', 4, 4, '<staff>1</staff>')}`]), 'k');
+      if (!r.ok) throw new Error(r.reason);
+      return r.marks.staffKeys;
+    };
+    // synthetic: Audiveris wrote key number 2 alone (Beyer Op. 101 No. 83), or two keys that differ (the E major scale)
+    expect(two('<key number="2"><fifths>-1</fifths></key>')).toEqual([1]);
+    expect(two('<key number="1"><fifths>4</fifths></key><key number="2"><fifths>2</fifths></key>')).toEqual([1]);
+    // the same key named for each staff, or one key for both, is the print's own
+    expect(two('<key number="1"><fifths>4</fifths></key><key number="2"><fifths>4</fifths></key>')).toBeUndefined();
+    expect(two('<key><fifths>4</fifths></key>')).toBeUndefined();
+  });
+
   it('meter and key changes fall on bar lines; no time signature is 4/4, said', () => {
     const { chart } = read(score([`${attrs()}${n('C', 4, 4)}`, `<attributes><key><fifths>-2</fifths></key><time><beats>3+2</beats><beat-type>8</beat-type></time></attributes>${n('C', 4, 2)}${n('D', 4, 1)}`]));
     expect(chart.meterMap).toEqual([
