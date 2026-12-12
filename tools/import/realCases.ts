@@ -6,7 +6,7 @@
  */
 import type { Chart } from '../../src/core/chart/index.ts';
 import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
-import { heldFor, unprintedKeys } from '../corpus/bookImport.ts';
+import { heldFor, lostMeasures, unprintedKeys } from '../corpus/bookImport.ts';
 
 export const REAL_CASE_DIR = 'tests/fixtures/musicxml/real';
 
@@ -146,6 +146,43 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 2, 8, 9],
   },
   {
+    id: 'beyer-101-58-closing-pickup',
+    source: 'Beyer Op. 101 No. 58, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 43 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'none in the reading: the last bar has three beats, the one-beat pick-up being the fourth, and the hold took the missing beat for a lost note in both hands because it compared it with a whole bar less the pick-up (tools/corpus/bookImport.test.ts checks it is no longer held)',
+    bars: {
+      0: { rh: 'G4/4', lh: 'B3/4' },
+      1: { rh: 'A4/4 G4/4 C5/4 B4/4', lh: 'C4/4 B3/4 E4/4 D4/4' },
+      12: { rh: 'A4/4 A4/4 G4/4', lh: 'D4/4. C4/8 B3/4' },
+    },
+    excerptBars: [0, 1, 12],
+    pictureFirstBar: 0,
+  },
+  {
+    id: 'beyer-101-70-lost-measure',
+    source: 'Beyer Op. 101 No. 70, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 50 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'the print has 8 bars on one system; Audiveris dropped most whole notes and left a measure out, numbering on, so neither the measure numbers nor the two readings showed it; the measures\' widths fall 76 tenths short of the system\'s width',
+    held: 'the reader lost a measure',
+    bars: {
+      1: { rh: 'G4+B4/4 A4+C5/4 B4+D5/4 A4+C5/4' },
+    },
+    excerptBars: [1, 2, 3, 4, 5, 6, 7],
+  },
+  {
+    id: 'beyer-101-67-repeat-pickup',
+    source: 'Beyer Op. 101 No. 67, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 49 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'bar 8 closes the first section with a repeat sign and holds three eighths, the pick-up after the sign being the fourth; the hold took its missing eighth in both hands for lost notes (tools/corpus/bookImport.test.ts checks it); this reading also misreads bar 8\'s last left-hand note and makes up a 3/4 at bar 9, so it stays held',
+    held: 'where a hand has no note or rest',
+    bars: {
+      0: { rh: 'G4/8', lh: 'r/8' },
+      1: { rh: 'E4+C5/8 G4/8 E4+C5/8 F4+D5/8', lh: 'C4/2' },
+    },
+    excerptBars: [0, 1, 8, 9],
+    pictureFirstBar: 0,
+  },
+  {
     id: 'czerny-599-59-lost-rest',
     source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38',
     license: 'CC0-1.0',
@@ -250,7 +287,8 @@ export function readOnsets(chart: Chart, barIndex: number, hand: string): string
 export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndexOf: (printed: number) => number): string[] {
   const problems: string[] = [];
   if (c.held !== undefined) {
-    const why = heldFor(chart, '', 0, (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks));
+    // a trimmed excerpt skips measure numbers by design, so only a system short of its width counts as a lost measure
+    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems ?? [], systemStarts: marks.systemStarts }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds);
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {

@@ -1,10 +1,10 @@
-// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56, ft_Y_04.AC58.
+// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56, ft_Y_04.AC58, ft_Y_04.AC60.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { sliceChart } from '../../src/core/chart/section';
-import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 import { barsOf, scoreReadings } from '../import/omrScore';
@@ -213,8 +213,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(heldFor(fits.chart, 'changed: bar 3')).toBeUndefined();
     expect(heldFor(fits.chart, 'same')).toBeUndefined();
     // a number whose measure numbers skip lost a measure, though its bars fit (Czerny Op. 599 No. 97)
-    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip)');
-    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip)');
+    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
+    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip, or a system\'s measures fall short of its width)');
     const number = { number: 97, movement: 0, bars: [4, 9] as const, chart: fits.chart };
     expect(lostMeasures(number, { numberGaps: [1, 6, 12] })).toBe(1);
     // an 8va sign inside the number holds it, its bar counted in the number (ft_Y_04.AC50)
@@ -281,5 +281,43 @@ describe('a key the print does not show (ft_Y_04.AC58)', () => {
     const number = { bars: [1, 3] as const, chart: sliceChart(plain.chart, 1, 3) };
     expect(unprintedKeys(number, { sectionEnds: [0] })).toEqual([2]);
     expect(unprintedKeys(number, { sectionEnds: [1] })).toEqual([]);
+  });
+});
+
+describe('the closing half of an opening pick-up (core_08.AC27)', () => {
+  it('core_08.AC27 a last bar both hands leave short by exactly the pick-up is as printed: Beyer No. 58, a one-beat pick-up in 4/4', () => {
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-58-closing-pickup.xml'), 'utf8'), 'No. 58');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.chart.bars.map((b) => b.endTick - b.startTick)).toEqual([480, 1920, 1920]);
+    expect(bareBars(read.chart)).toEqual([]);
+    expect(heldFor(read.chart, 'same')).toBeUndefined();
+  });
+});
+
+describe('a measure the reader left out (ft_Y_04.AC60)', () => {
+  it('ft_Y_04.AC60 a number with bars in a system that falls short of its width is held: Beyer No. 70', () => {
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-70-lost-measure.xml'), 'utf8'), 'No. 70');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.marks.shortSystems).toEqual([0]);
+    expect(lostMeasures({ bars: [0, 6] }, read.marks)).toBe(1);
+    expect(heldFor(read.chart, 'same', lostMeasures({ bars: [0, 6] }, read.marks))).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
+    // a number that begins or ends inside the short system has bars in it; one wholly after it does not
+    expect(lostMeasures({ bars: [4, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
+    expect(lostMeasures({ bars: [0, 2] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
+    expect(lostMeasures({ bars: [6, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(0);
+  });
+});
+
+describe('the pick-up\'s other half before a repeat sign (core_08.AC27)', () => {
+  it('core_08.AC27 a bar that closes a section short in both hands by exactly the pick-up is as printed: Beyer No. 67 bar 8', () => {
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-67-repeat-pickup.xml'), 'utf8'), 'No. 67');
+    if (!read.ok) throw new Error(read.reason);
+    // printed bars 0 (the pick-up), 1, 8 (before the repeat sign) and 9; bar 9 has losses of its own
+    expect(read.marks.sectionEnds).toEqual([2]);
+    expect(bareBars(read.chart).map((b) => b.bar)).toEqual([3, 3, 4, 4]);
+    expect(bareBars(read.chart, read.marks.sectionEnds).map((b) => b.bar)).toEqual([4, 4]);
+    // only a section end counts, and only the number's own bars
+    expect(bareBars(read.chart, [1]).map((b) => b.bar)).toEqual([3, 3, 4, 4]);
+    expect(sectionEndsIn({ bars: [2, 5] }, { sectionEnds: [1, 3, 6] })).toEqual([1]);
   });
 });

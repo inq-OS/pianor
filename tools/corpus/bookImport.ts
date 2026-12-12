@@ -284,9 +284,19 @@ export function fateOf(existing: Existing | undefined, machineTag: string): 'kee
   return existing.tags.includes(machineTag) ? 'replace' : 'keep-open';
 }
 
-/** The places in a number's bars where the reader's measure numbers skip (ft_Y_04.AC46). */
-export function lostMeasures(number: ReadNumber, marks: { readonly numberGaps?: readonly number[] }): number {
-  return (marks.numberGaps ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).length;
+/**
+ * The places in a number's bars where the reader lost a measure: its measure numbers skip (ft_Y_04.AC46), or a system
+ * the number has bars in falls short of its width, a measure left out and numbered on (ft_Y_04.AC60).
+ */
+export function lostMeasures(number: Pick<ReadNumber, 'bars'>, marks: { readonly numberGaps?: readonly number[]; readonly shortSystems?: readonly number[]; readonly systemStarts?: readonly number[] }): number {
+  const inside = (b: number) => b >= number.bars[0] && b <= number.bars[1];
+  const starts = [...(marks.systemStarts ?? [])].sort((a, b) => a - b);
+  // a short system's bars run to the next system's start; the number may begin or end inside it
+  const short = (marks.shortSystems ?? []).filter((first) => {
+    const next = starts.find((b) => b > first) ?? Infinity;
+    return first <= number.bars[1] && next - 1 >= number.bars[0];
+  });
+  return (marks.numberGaps ?? []).filter(inside).length + short.length;
 }
 
 /** The number's bars (from 1) where an 8va or 8vb sign starts (ft_Y_04.AC50). */
@@ -310,6 +320,11 @@ export function unprintedKeys(number: Pick<ReadNumber, 'bars' | 'chart'>, marks:
     .map((bar) => bar + 1);
 }
 
+/** The number's own bars (from 0) whose end line closes a section: a repeat sign or a double bar. */
+export function sectionEndsIn(number: Pick<ReadNumber, 'bars'>, marks: { readonly sectionEnds: readonly number[] }): number[] {
+  return marks.sectionEnds.filter((b) => b >= number.bars[0] && b <= number.bars[1]).map((b) => b - number.bars[0]);
+}
+
 /** The bars longer than their meter allows: a sign the reader misread a rhythm (a run made triplets by mistake). */
 export function overlongBars(chart: Chart): number {
   return chart.bars.filter((bar) => {
@@ -322,9 +337,9 @@ export function overlongBars(chart: Chart): number {
  * The bars where a hand that plays in the number has a stretch with no note and no rest of its own: a note or rest the
  * reader lost (Audiveris drops a whole note under another voice's rest, a dot, a closing rest: Beyer Op. 101 Nos 21, 26).
  * A lost rest and a lost dot look alike here, so both hold the number. A last bar both hands leave short by the opening
- * pick-up's length is the pick-up's other half, as printed.
+ * pick-up's length is the pick-up's other half, as printed, and so is such a bar that ends a section (`sectionEnds`).
  */
-export function bareBars(chart: Chart): { bar: number; hand: string; ticks: number }[] {
+export function bareBars(chart: Chart, sectionEnds: readonly number[] = []): { bar: number; hand: string; ticks: number }[] {
   const tracks = chart.tracks.filter((t) => chart.notes.some((n) => n.track === t.id));
   const found: { bar: number; hand: string; ticks: number }[] = [];
   for (const bar of chart.bars) {
@@ -347,10 +362,18 @@ export function bareBars(chart: Chart): { bar: number; hand: string; ticks: numb
   const first = chart.bars[0];
   const last = chart.bars.at(-1);
   if (!first || !last || chart.bars.length < 2) return found;
-  const pickUp = last.endTick - last.startTick - (first.endTick - first.startTick);
-  const closing = found.filter((f) => f.bar === last.index + 1);
-  const pickUpHalf = pickUp > 0 && closing.length === tracks.length && closing.every((f) => f.ticks === pickUp);
-  return pickUpHalf ? found.filter((f) => f.bar !== last.index + 1) : found;
+  // the closing bar lacks exactly what the opening pick-up holds (Beyer Op. 101 No. 58: a one-beat pick-up in 4/4, the
+  // last bar three beats); the pick-up is a first bar shorter than its own meter's bar, the last bar a whole one
+  const barOf = (tick: number) => ticksPerBar([...chart.meterMap].reverse().find((m) => m.tick <= tick) ?? chart.meterMap[0]!);
+  const firstLength = first.endTick - first.startTick;
+  const pickUp = firstLength < barOf(first.startTick) && last.endTick - last.startTick === barOf(last.startTick) ? firstLength : 0;
+  // the same half closes a section ended by a repeat sign or double bar, the next starting with the pick-up again (Beyer
+  // Op. 101 No. 67 bar 9) (sectionEnds: bar indexes, from 0, whose end line closes a section)
+  const halves = [last.index, ...sectionEnds.filter((b) => b > 0 && b < last.index)].filter((b) => {
+    const short = found.filter((f) => f.bar === b + 1);
+    return pickUp > 0 && short.length === tracks.length && short.every((f) => f.ticks === pickUp);
+  });
+  return found.filter((f) => !halves.includes(f.bar - 1));
 }
 
 /** How far a hand's bar must move from its bar before to be suspected of a lost clef: a lost treble or bass clef moves every note by 19 to 21 semitones. */
@@ -402,8 +425,8 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  * pass found wrong. Notation only changed by the round trip is written (the chart is what is kept). `lost` counts
  * the places in the number where the printed measure numbers skip: the reader lost a measure, and both readings may agree.
  */
-export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = []): string | undefined {
-  if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip)`;
+export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = [], sectionEnds: readonly number[] = []): string | undefined {
+  if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip, or a system's measures fall short of its width)`;
   // the reader writes an 8va sign but not how far its line reaches, so the notes after it are an octave off in part
   if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
   // a key signature the print does not have changes every note of its letter from there on (Beyer Op. 101 No. 56)
@@ -413,7 +436,7 @@ export function heldFor(chart: Chart, notation: string, lost = 0, octaves: reado
   if (clefs.length > 0) return `a hand jumps past the other at bar ${clefs.join(', ')}: a clef change the reader lost`;
   const long = overlongBars(chart);
   if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
-  const bare = new Set(bareBars(chart).map((b) => b.bar)).size;
+  const bare = new Set(bareBars(chart, sectionEnds).map((b) => b.bar)).size;
   if (bare > 0) return `${bare} bar${bare === 1 ? '' : 's'} where a hand has no note or rest for a while (the reader lost one)`;
   if (notation.startsWith('refused') || notation === 'not compiled' || notation === 'not parsed') return `notation ${notation}`;
   return undefined;

@@ -226,6 +226,30 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     ]);
   });
 
+  it('ft_Y_04.AC60 a system whose measures fall short of its width marks a measure the reader left out', () => {
+    // synthetic: a page 1000 wide with margins 50 and 50, systems with margins 40 and 10: each system is 850 wide
+    const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
+    const sys = (fresh: boolean) => `<print${fresh ? ' new-system="yes"' : ''}><system-layout><system-margins><left-margin>40</left-margin><right-margin>10</right-margin></system-margins></system-layout></print>`;
+    const m = (number: number, width: number, inner: string) => `<measure number="${number}" width="${width}">${inner}${n('C', 4, 4)}</measure>`;
+    const text = (widths: number[][]) => {
+      let k = 0;
+      const measures = widths.flatMap((line, s) => line.map((w, i) => m(++k, w, `${i === 0 ? sys(s > 0) : ''}${k === 1 ? attrs() : ''}`)));
+      return `<?xml version="1.0"?><score-partwise version="4.0">${layout}<part-list/><part id="P1">${measures.join('')}</part></score-partwise>`;
+    };
+    const marks = (widths: number[][]) => {
+      const r = musicXmlToChart(text(widths), 'w');
+      if (!r.ok) throw new Error(r.reason);
+      return r.marks.shortSystems;
+    };
+    // whole systems agree within a few tenths; the second lost a measure of about 70
+    expect(marks([[300, 275, 272], [280, 280, 290]])).toBeUndefined();
+    expect(marks([[300, 275, 272], [280, 497]])).toEqual([3]);
+    // a score with no widths says nothing
+    const bare = musicXmlToChart(text([[300, 275, 272], [280, 497]]).replace(/ width="\d+"/g, ''), 'w');
+    expect(bare.ok && bare.marks).toMatchObject({ systemStarts: [0, 3] });
+    expect(bare.ok && bare.marks.shortSystems).toBeUndefined();
+  });
+
   it('meter and key changes fall on bar lines; no time signature is 4/4, said', () => {
     const { chart } = read(score([`${attrs()}${n('C', 4, 4)}`, `<attributes><key><fifths>-2</fifths></key><time><beats>3+2</beats><beat-type>8</beat-type></time></attributes>${n('C', 4, 2)}${n('D', 4, 1)}`]));
     expect(chart.meterMap).toEqual([
