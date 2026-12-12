@@ -32,6 +32,11 @@ export interface RealCase {
   readonly excerptBars: readonly number[];
   /** The printed number of the picture's first bar, when it is not 1 (0: the picture opens with a pick-up). */
   readonly pictureFirstBar?: number;
+  /**
+   * Which movement of the picture's reading is the number, from 1 (default 1): a whole page read as it is in a book
+   * import holds the numbers before it too, and a small crop reads worse than the whole page.
+   */
+  readonly movement?: number;
 }
 
 export const REAL_CASES: readonly RealCase[] = [
@@ -184,13 +189,14 @@ export const REAL_CASES: readonly RealCase[] = [
   },
   {
     id: 'czerny-599-59-lost-rest',
-    source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38',
+    source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38 (the picture is the whole page, No. 58 above it)',
     license: 'CC0-1.0',
     fault: 'the right hand\'s closing eighth rest in bar 2 is lost; nothing may take a dot there, as the chord before it stands over the left hand\'s ninth note, where it was read',
     bars: {
       2: { rh: 'B4+D5/4 B4+G5/8 r/8', lh: 'G3/32 A3/32 B3/32 C4/32 D4/32 C4/32 B3/32 A3/32 G3/32 D4/32 B3/32 D4/32 G3/32 D4/32 B3/32 D4/32' },
     },
     excerptBars: [1, 2, 3],
+    movement: 2,
   },
   {
     id: 'beyer-101-60-split-staves',

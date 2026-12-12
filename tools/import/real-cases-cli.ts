@@ -24,9 +24,15 @@ for (const c of REAL_CASES.filter((x) => !values.only || x.id === values.only)) 
     console.log(`${c.id}: not read (${run.reason})`);
     continue;
   }
-  // each picture holds one number: the first movement is it, its bars numbered as printed from the picture's first
+  // the number is the picture's first movement unless the case names another, its bars numbered as printed from its first
   // a bar the reader splits in two or drops shifts every later bar, so the case then fails on the bars after it
-  const read = readMusicXmlFile((run.scores ?? [run.score])[0]!);
+  const score = (run.scores ?? [run.score])[(c.movement ?? 1) - 1];
+  if (score === undefined) {
+    failed++;
+    console.log(`${c.id}: read without movement ${c.movement ?? 1}`);
+    continue;
+  }
+  const read = readMusicXmlFile(score);
   const problems = read.ok ? checkCase(c, read.chart, read.marks, (printed) => printed - (c.pictureFirstBar ?? 1)) : [`refused: ${read.reason}`];
   // a fresh reading can go wrong elsewhere than the stored one (Audiveris reads a cut-out picture a little differently
   // from the whole page): it is safe when the importer holds it, whatever the reason, since a held number never
