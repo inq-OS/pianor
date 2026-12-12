@@ -44,6 +44,8 @@ export interface ScoreMarks {
    * item of the print glued on (Beyer Op. 101 No. 64 and the right-hand exercise line on the next page; ft_Y_04.AC54).
    */
   readonly lateParts?: number[];
+  /** Bars the reader starts a new printed page at (`pageStarts` also counts the movement's first bar, wherever it is). */
+  readonly newPages?: number[];
   readonly rehearsals: { bar: number; text: string }[];
 }
 
@@ -100,6 +102,8 @@ interface RawNote extends Pitch {
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
+  /** Dotted, with a 3:2 (or 6:4) time modification and no tuplet sign: the reader's way of losing the dot (`dotTuplets`). */
+  dotShrunk?: boolean;
 }
 interface RawGrace extends Pitch {
   slash: boolean;
@@ -172,6 +176,13 @@ function articulationsOf(el: XmlElement): Articulation[] {
   return [...marks];
 }
 
+/** A dotted note with a 3:2 (or 6:4) time modification and no tuplet sign: the modification takes the dot away (`dotTuplets`). */
+function dotShrunkOf(el: XmlElement): { dotShrunk?: true } {
+  const ratio = (num(childAt(el, 'time-modification', 'actual-notes')) ?? 0) / (num(childAt(el, 'time-modification', 'normal-notes')) ?? 1);
+  const shrunk = ratio === 1.5 && childrenOf(el, 'dot').length === 1 && !childrenOf(el, 'notations').some((n) => childrenOf(n, 'tuplet').length > 0);
+  return shrunk ? { dotShrunk: true } : {};
+}
+
 /** A chord's marks are every note's (core_09.AC79): MusicXML prints them on one note of the chord, mostly the first. */
 function chordMarks(r: ScoreReader): void {
   const chords = new Map<string, RawNote[]>();
@@ -209,6 +220,7 @@ class ScoreReader {
   readonly meterShown = new Set<number>();
   readonly numberGaps = new Set<number>();
   readonly lateParts = new Set<number>();
+  readonly newPages = new Set<number>();
   readonly octaveShifts = new Set<number>();
   private lastNumber: number | undefined;
   readonly rehearsals: { bar: number; text: string }[] = [];
@@ -367,6 +379,7 @@ class ScoreReader {
   private readPrint(el: XmlElement): void {
     if (this.part !== 0) return;
     if (el.attrs['new-page'] === 'yes') this.pageStarts.add(this.measure);
+    if (el.attrs['new-page'] === 'yes') this.newPages.add(this.measure);
     if (el.attrs['new-page'] === 'yes' || el.attrs['new-system'] === 'yes') this.systemStarts.add(this.measure);
   }
 
@@ -421,7 +434,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -498,6 +511,39 @@ class ScoreReader {
     if (before.length > 1) this.warn.add('runs of several grace notes kept as their last one');
     this.graces.push({ ...before[before.length - 1]!, main: this.notes.length - 1 });
   }
+}
+
+/**
+ * A dotted note the reader gave a 3:2 time modification with no tuplet sign (Audiveris on Beyer Op. 101 No. 64 bar 2:
+ * a dotted quarter written as a dotted quarter "6 in the time of 4", so it lasts a plain quarter and the bar is an
+ * eighth short): the note gets its dot's length back and what follows it in its voice moves on, when the voice then
+ * fills its bar exactly and it is the only such note (or chord) there (ft_Y_04.AC57).
+ */
+function dotTuplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const touched = new Set<number>();
+  const marked = r.notes.filter((x) => x.dotShrunk);
+  for (const x of marked) delete x.dotShrunk;
+  for (const n of marked) {
+    const voice = [...r.notes, ...r.rests].filter((x) => x.measure === n.measure && x.track === n.track && x.xmlVoice === n.xmlVoice);
+    const shrunk = marked.filter((x) => x.measure === n.measure && x.track === n.track && x.xmlVoice === n.xmlVoice);
+    const meter = meterAt(n.measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const extra = (n.end - n.start) / 2;
+    const end = Math.max(...voice.map((x) => x.end));
+    if (new Set(shrunk.map((x) => x.start)).size !== 1 || end + extra !== full || !Number.isInteger(extra)) continue;
+    const { start, end: was } = n;
+    for (const x of voice) {
+      if (x.start > start) {
+        x.start += extra;
+        x.end += extra;
+      } else if (x.start === start && 'step' in x && x.end === was) x.end += extra;
+    }
+    delete n.timed;
+    touched.add(n.measure);
+  }
+  if (touched.size === 0) return;
+  r.warn.add(`a dotted note read as a tuplet of one got its dot back (${touched.size})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
 
 /**
@@ -860,7 +906,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.sectionEnds, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
@@ -1104,7 +1150,7 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
 /** The reading's marks, each set of bars in order. */
 function scoreMarks(r: ScoreReader): ScoreMarks {
   const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), rehearsals: r.rehearsals };
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), rehearsals: r.rehearsals };
 }
 
 /** Read a MusicXML document's text as a chart named `id`. */
@@ -1136,6 +1182,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   lateHand(r, meterOfMeasure);
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
+  dotTuplets(r, meterOfMeasure);
   lostDots(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;

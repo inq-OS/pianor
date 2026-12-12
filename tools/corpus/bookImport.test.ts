@@ -1,9 +1,9 @@
-// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54.
+// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bareBars, bookChunks, clefJumps, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 
@@ -90,6 +90,26 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     if (!read.ok) throw new Error(read.reason);
     const cut = numbersOf([{ chart: read.chart, marks: read.marks }], [64, 'an exercise on turning under']);
     expect(cut.ok && cut.numbers.map((n) => [n.number, n.bars])).toEqual([[64, [0, 2]]]);
+  });
+
+  it('ft_Y_04.AC56 no seam where a page turn restates the meter with nothing in the index at its top, nor where the bars after do not hold the new meter', () => {
+    const real = (id: string) => {
+      const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, `${id}.xml`), 'utf8'), id);
+      if (!read.ok) throw new Error(read.reason);
+      return { chart: read.chart, marks: read.marks };
+    };
+    // Beyer No. 51: the 4/4 restated at the top of page 41 (bar 5); the index has No. 52 on page 41 only at y 400
+    const no51 = real('beyer-101-51-page-turn-meter');
+    const index51: NumberIndex = { numbers: { '51': { page: 40, y: 400 }, '52': { page: 41, y: 400 } } };
+    expect(numbersOf([no51], [51], chunkPages(index51, { first: 40, last: 41 }))).toMatchObject({ ok: true, how: 'a movement per number' });
+    // with an item at the top of page 41 it is a seam; without the pages, as before
+    const atTop: NumberIndex = { numbers: { ...index51.numbers, '52': { page: 41, y: 50 } } };
+    expect(numbersOf([no51], [51, 52], chunkPages(atTop, { first: 40, last: 41 }))).toMatchObject({ ok: true, numbers: [{ number: 51, bars: [0, 1] }, { number: 52, bars: [2, 3] }] });
+    expect(numbersOf([no51], [51])).toEqual({ ok: false, reason: expect.stringContaining('has a seam inside') });
+    // more new pages than the chunk holds: the page count is not trusted and the seam stays
+    expect(numbersOf([no51], [51], chunkPages(index51, { first: 40, last: 40 }))).toEqual({ ok: false, reason: expect.stringContaining('has a seam inside') });
+    // Beyer No. 57: a 4/4 the print does not have at bar 9, the bars after it holding three quarters
+    expect(numbersOf([real('beyer-101-57-false-meter')], [57])).toMatchObject({ ok: true, how: 'a movement per number' });
   });
 
   it('core_08.AC27 a number read by machine says so in its source and its tag', () => {

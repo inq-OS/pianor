@@ -87,14 +87,58 @@ export interface ReadNumber {
 export type NumbersRead = { ok: true; numbers: ReadNumber[]; how: string } | { ok: false; reason: string };
 
 /**
+ * Where the chunk's pages are, for telling a true seam from a time signature restated at a page turn: the chunk's first
+ * page and the pages an item of the index begins at the top of.
+ */
+export interface ChunkPages {
+  readonly first: number;
+  readonly last: number;
+  readonly tops: ReadonlySet<number>;
+}
+
+/** The chunk's pages as the index gives them. */
+export function chunkPages(index: NumberIndex, chunk: Pick<Chunk, 'first' | 'last'>): ChunkPages {
+  const all = [...Object.values(index.numbers), ...(index.others ?? [])];
+  return { first: chunk.first, last: chunk.last, tops: new Set(all.filter((h) => h.page >= chunk.first && h.page <= chunk.last && h.y <= TOP_Y).map((h) => h.page)) };
+}
+
+/** A bar's notes and rests reach this far past its start: what the reader put in it, whatever its meter says. */
+function contentOf(chart: Chart, bar: number): number {
+  const b = chart.bars[bar];
+  if (!b) return 0;
+  return Math.max(0, ...[...chart.notes, ...(chart.rests ?? [])].filter((x) => x.tick >= b.startTick && x.tick < b.endTick).map((x) => x.tick + x.dur - b.startTick));
+}
+
+/**
+ * A time signature the reader made up (Beyer Op. 101 No. 57 bar 9: a 4/4 the print does not have, in a number in 3/4):
+ * a change of meter whose bars after it, up to two, each hold exactly a bar of the meter before (ft_Y_04.AC56).
+ */
+function falseMeter(chart: Chart, bar: number): boolean {
+  const b = chart.bars[bar];
+  if (!b || bar === 0) return false;
+  const now = [...chart.meterMap].reverse().find((m) => m.tick <= b.startTick);
+  const before = [...chart.meterMap].reverse().find((m) => m.tick < b.startTick);
+  if (!now || !before || now.tick !== b.startTick || ticksPerBar(now) === ticksPerBar(before)) return false;
+  const after = [bar, bar + 1].filter((i) => i < chart.bars.length);
+  return after.every((i) => contentOf(chart, i) === ticksPerBar(before));
+}
+
+/**
  * A bar inside a movement where a number begins: a system that starts by printing the time signature again, or where a
  * part that starts late comes in while the piano part rests (ft_Y_04.AC54). A repeat
  * sign or double bar inside a number is no seam (measured on the Czerny typeset: every number is ||: 8 :||: 8 :||, and
- * Audiveris writes a time signature only where a number starts).
+ * Audiveris writes a time signature only where a number starts), nor is a time signature restated at a page turn the
+ * index has nothing at the top of, or one the bars after it do not hold (ft_Y_04.AC56).
  */
-function seamsOf(movement: ReadMovement): number[] {
+function seamsIn(movement: ReadMovement, pageAt?: (bar: number) => number | undefined, tops?: ReadonlySet<number>): number[] {
   const { marks, chart } = movement;
-  const shown = marks.meterShown ?? [];
+  const shown = (marks.meterShown ?? []).filter((b) => {
+    // a meter restated at a page turn, where the index has nothing at that page's top, is the print's courtesy (Beyer
+    // Op. 101 No. 51 bar 5); a meter the bars after it do not hold is the reader's (No. 57 bar 9) (ft_Y_04.AC56)
+    const page = (marks.newPages ?? []).includes(b) ? pageAt?.(b) : undefined;
+    if (page !== undefined && tops && !tops.has(page)) return false;
+    return !falseMeter(chart, b);
+  });
   // a part that comes in late while the piano part rests is a further item glued on (ft_Y_04.AC54)
   const late = (marks.lateParts ?? []).filter((b) => b > 0 && b < chart.bars.length);
   return [...new Set([...marks.systemStarts.filter((b) => b > 0 && b < chart.bars.length && shown.includes(b)), ...late])].sort((a, b) => a - b);
@@ -106,8 +150,8 @@ function seamsOf(movement: ReadMovement): number[] {
  * exactly the cuts missing; anything else is refused with what was found, so the reader is mended rather than the
  * numbers guessed.
  */
-export function numbersOf(movements: readonly ReadMovement[], items: readonly (number | string)[]): NumbersRead {
-  const cut = cutMovements(movements, items);
+export function numbersOf(movements: readonly ReadMovement[], items: readonly (number | string)[], pages?: ChunkPages): NumbersRead {
+  const cut = cutMovements(movements, items, pages);
   if (!cut.ok) return cut;
   // the others (an unnumbered exercise, a duet's other part) are cut like a number and passed over
   const passed = cut.numbers.length - cut.numbers.filter((n) => typeof n.number === 'number').length;
@@ -115,7 +159,13 @@ export function numbersOf(movements: readonly ReadMovement[], items: readonly (n
   return { ok: true, numbers, how: passed > 0 ? `${cut.how}; ${passed} without a number passed over` : cut.how };
 }
 
-function cutMovements(movements: readonly ReadMovement[], numbers: readonly (number | string)[]): { ok: true; numbers: (Omit<ReadNumber, 'number'> & { number: number | string })[]; how: string } | { ok: false; reason: string } {
+function cutMovements(movements: readonly ReadMovement[], numbers: readonly (number | string)[], pages?: ChunkPages): { ok: true; numbers: (Omit<ReadNumber, 'number'> & { number: number | string })[]; how: string } | { ok: false; reason: string } {
+  // the page a bar is on: the chunk's first page, and one on at each new page the reader marks (but the chunk's very first bar)
+  const newPages = movements.map((m, i) => (m.marks.newPages ?? []).filter((b) => i > 0 || b > 0));
+  // more new pages than the chunk has: the count is not to be trusted, so no seam is dropped for a page
+  if (pages && pages.first + newPages.reduce((n, ps) => n + ps.length, 0) > pages.last) pages = undefined;
+  const pageAt = (i: number) => (bar: number) => (pages ? pages.first + newPages.slice(0, i).reduce((n, ps) => n + ps.length, 0) + newPages[i]!.filter((b) => b <= bar).length : undefined);
+  const seamsOf = (m: ReadMovement): number[] => seamsIn(m, pageAt(movements.indexOf(m)), pages?.tops);
   const shape = movements.map((m, i) => `movement ${i + 1}: ${m.chart.bars.length} bars${seamsOf(m).length > 0 ? `, seams before bars ${seamsOf(m).map((b) => b + 1).join(', ')}` : ''}`).join('; ');
   if (movements.length === numbers.length) {
     // the count can match by luck: a movement with a seam inside holds two items glued (Beyer Op. 101 No. 64 and the

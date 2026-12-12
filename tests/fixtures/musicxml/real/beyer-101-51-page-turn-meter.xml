@@ -1,0 +1,67 @@
+<score-partwise version="4.0">
+<!-- Beyer Op. 101 No. 51, PDF pages 40-41, measures 1, 4, 5, 6 (same numbers as printed). Page 41 starts at measure 5; nothing starts in the index at the top of page 41. Next number: No. 52, page 41, index y 400.
+Printed truth. Bar 1: RH E5/8 F5/8 G5/8 E5/8 C5/8 D5/8 E5/8 C5/8; LH C4/2 E4/2. Bar 4: RH B4/8 C5/8 D5/8 B4/8 C5/2; LH G4/2 E4/8 D4/8 C4/8 G4/8. Bars 5 and 6: RH F5/4 D5/4 E5/2; LH B3/8 G4/8 B3/8 G4/8 C4/8 G4/8 C4/8 G4/8.
+The print has no time signature at bar 5. It has a double bar after bar 4 and a forward repeat at bar 5. -->
+<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+<part id="P1">
+<measure number="1" width="296">
+<print><system-layout><system-margins><left-margin>162</left-margin><right-margin>81</right-margin></system-margins><top-system-distance>1462</top-system-distance></system-layout><staff-layout number="2"><staff-distance>58</staff-distance></staff-layout><measure-numbering>system</measure-numbering></print>
+<attributes><divisions>2</divisions><time symbol="common"><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>G</sign><line>2</line></clef><staff-details print-object="yes"/></attributes>
+<note default-x="78"><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="106"><pitch><step>F</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="132"><pitch><step>G</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="159"><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="185"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="211"><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="238"><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="264"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<backup><duration>8</duration></backup>
+<note default-x="78"><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><voice>5</voice><type>half</type><staff>2</staff></note>
+<note default-x="185"><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><voice>5</voice><type>half</type><staff>2</staff></note>
+</measure>
+<measure number="4" width="237">
+<note default-x="20"><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="45"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="73"><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="100"><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="125"><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+<backup><duration>8</duration></backup>
+<note default-x="18"><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><voice>5</voice><type>half</type><staff>2</staff></note>
+<note default-x="126"><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="152"><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="180"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="204"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<barline location="right"><bar-style>light-light</bar-style></barline>
+</measure>
+<measure number="5" width="304">
+<print new-page="yes"><system-layout><system-margins><left-margin>91</left-margin><right-margin>76</right-margin></system-margins><top-system-distance>115</top-system-distance></system-layout><staff-layout number="2"><staff-distance>50</staff-distance></staff-layout><measure-numbering>system</measure-numbering></print>
+<attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staff-details print-object="yes"/></attributes>
+<note default-x="55"><pitch><step>F</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="114"><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="176"><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+<backup><duration>8</duration></backup>
+<note default-x="56"><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="84"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="113"><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="146"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="172"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="202"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="233"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="264"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+</measure>
+<measure number="6" width="258">
+<note default-x="18"><pitch><step>F</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="79"><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="137"><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+<backup><duration>8</duration></backup>
+<note default-x="17"><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="48"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="78"><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="108"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="137"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="166"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="196"><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="226"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+</measure>
+</part>
+</score-partwise>

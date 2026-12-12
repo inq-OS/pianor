@@ -22,7 +22,7 @@ import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
+import { bookChunks, chunkPages, chunkReport, fateOf, heldFor, lostMeasures, numbersOf, octaveSigns, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -120,7 +120,7 @@ async function readChunk(dir: string, options: readonly string[], fallback?: Chu
     }
     return { ok: false, reason: `${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again` };
   }
-  const cut = numbersOf(movements, chunk!.items);
+  const cut = numbersOf(movements, chunk!.items, chunkPages(index, chunk!));
   return cut.ok ? { ...cut, movements, notes, borrowed } : cut;
 }
 
