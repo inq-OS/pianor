@@ -416,6 +416,8 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       newPages: [3],
       systemStarts: [0, 1, 3],
       sectionEnds: [1, 3, 4],
+      // the closing light-heavy line with no repeat sign is a final barline (core_08 rule 22)
+      finalBars: [4],
       meterShown: [0],
       rehearsals: [{ bar: 2, text: 'Trio' }],
     });
