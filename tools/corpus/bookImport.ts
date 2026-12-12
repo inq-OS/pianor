@@ -125,6 +125,8 @@ export interface NumberRow {
   readonly warnings: number;
   /** The bars read wrong against the key, each with the notes missing and the notes extra. */
   readonly wrong?: readonly string[];
+  /** For a number kept as its key: why the holds would have kept its reading back, or null when they would have written it. */
+  readonly wouldHold?: string | null;
 }
 
 /**
@@ -156,12 +158,20 @@ export function chunkReport(title: string, how: string, rows: readonly NumberRow
     '',
     '| No. | bars | notes | against the key (bars, notes) | notation | reader notes | outcome |',
     '| --- | --- | --- | --- | --- | --- | --- |',
-    ...rows.map((r) => `| ${r.number} | ${r.bars} | ${r.notes} | ${r.score ? `${r.score.barsRight}/${r.score.bars} (${pct(r.score.barsRight, r.score.bars)}), ${pct(r.score.notesRight, r.score.notes)}` : '-'} | ${r.notation} | ${r.warnings} | ${r.outcome} |`),
+    ...rows.map((r) => `| ${r.number} | ${r.bars} | ${r.notes} | ${r.score ? `${r.score.barsRight}/${r.score.bars} (${pct(r.score.barsRight, r.score.bars)}), ${pct(r.score.notesRight, r.score.notes)}` : '-'} | ${r.notation} | ${r.warnings} | ${r.outcome}${r.wouldHold ? `; would be held: ${r.wouldHold}` : r.wouldHold === null ? '; would be written' : ''} |`),
     '',
   ];
   const wrong = rows.filter((r) => r.wrong && r.wrong.length > 0);
   if (wrong.length > 0) lines.push('Bars read wrong (marks are hand:key@ticks into the bar, 480 a quarter):', '', ...wrong.flatMap((r) => r.wrong!.map((w) => `- No. ${r.number} ${w}`)), '');
   if (keyed.length > 0) lines.push(`Against the key: ${keyed.length} numbers, bars ${sum((s) => s.barsRight)}/${sum((s) => s.bars)} (${pct(sum((s) => s.barsRight), sum((s) => s.bars))}), notes ${pct(sum((s) => s.notesRight), sum((s) => s.notes))}.`, '');
+  // how well the holds sort the keyed numbers: a reading they would write with a bar wrong is one they let through
+  const judged = keyed.filter((r) => r.wouldHold !== undefined);
+  if (judged.length > 0) {
+    const held = judged.filter((r) => r.wouldHold !== null);
+    const passed = judged.filter((r) => r.wouldHold === null);
+    const through = passed.filter((r) => r.score!.barsRight < r.score!.bars);
+    lines.push(`The holds on the keyed numbers: ${held.length} held, ${passed.length} would be written, ${through.length} of them with a bar wrong${through.length > 0 ? ` (No. ${through.map((r) => r.number).join(', ')})` : ''}.`, '');
+  }
   return lines.join('\n');
 }
 
