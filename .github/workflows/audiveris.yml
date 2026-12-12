@@ -1,0 +1,57 @@
+name: Audiveris
+
+# The machine reader on real scans, in the cloud (ft_Y_04.AC51). Audiveris is installed on the runner from its own
+# release (AGPL, never bundled or committed), the committed public-domain scans are read, and the bars read right are
+# counted against their typed keys. Not part of the required checks: it runs on a pull request that touches the importer,
+# every Monday, and by hand, and its readings are kept as a download for the people tuning the importer.
+on:
+  pull_request:
+    paths:
+      - 'tools/import/**'
+      - 'src/core/import/**'
+      - 'tests/fixtures/import/**'
+      - '.github/workflows/audiveris.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
+
+concurrency:
+  group: audiveris-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: read the scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Audiveris (the newest release's Ubuntu package)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/audiveris"
+          gh release list --repo Audiveris/audiveris --limit 5
+          gh release download --repo Audiveris/audiveris --dir "$RUNNER_TEMP/audiveris" --pattern '*.deb' --pattern '*ubuntu*' --clobber || true
+          ls -l "$RUNNER_TEMP/audiveris"
+          deb=$(ls "$RUNNER_TEMP"/audiveris/*.deb | grep -i -m1 'ubuntu\|linux\|amd64\|x86_64' || ls "$RUNNER_TEMP"/audiveris/*.deb | head -1)
+          sudo apt-get install -y tesseract-ocr-eng "$deb" || sudo dpkg -i "$deb"
+          ls /opt/audiveris/bin
+          /opt/audiveris/bin/Audiveris -help | head -5
+      - name: Read the scans and count the bars right
+        run: npx tsx tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor "${FLOOR:-0}" --out "$RUNNER_TEMP/readings"
+      - name: Keep the readings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audiveris-readings
+          path: ${{ runner.temp }}/readings
+          retention-days: 14

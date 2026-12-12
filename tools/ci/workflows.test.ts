@@ -136,3 +136,12 @@ describe('the privacy hooks (d165)', () => {
     expect(readFileSync('.githooks/commit-msg', 'utf8')).toContain('privacy-cli.ts --message "$1" || exit 1');
   });
 });
+
+describe('the machine reader on real scans in the cloud (ft_Y_04.AC51)', () => {
+  it('installs Audiveris on the runner and reads the committed scans with the scan floor tool', () => {
+    const text = file('audiveris.yml');
+    expect(text).toContain('Audiveris/audiveris');
+    expect(text).toContain('tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans');
+    expect(triggers('audiveris.yml')).toContain('schedule');
+  });
+});
