@@ -1195,7 +1195,6 @@ function scoreMarks(r: ScoreReader): ScoreMarks {
   return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), rehearsals: r.rehearsals };
 }
 
-/** Read a MusicXML document's text as a chart named `id`. */
 /** The page's width less its margins, in tenths, when the score's layout gives them (ft_Y_04.AC59). */
 function pageSpanOf(root: XmlElement): number | undefined {
   const layout = childAt(root, 'defaults', 'page-layout');
@@ -1207,6 +1206,7 @@ function pageSpanOf(root: XmlElement): number | undefined {
   return pageWidth !== undefined && left !== undefined && right !== undefined ? pageWidth - left - right : undefined;
 }
 
+/** Read a MusicXML document's text as a chart named `id`. */
 export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   let root: XmlElement;
   try {

@@ -245,7 +245,9 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(marks([[300, 275, 272], [280, 280, 290]])).toBeUndefined();
     expect(marks([[300, 275, 272], [280, 497]])).toEqual([3]);
     // a score with no widths says nothing
-    expect(musicXmlToChart(text([[300, 275, 272], [280, 497]]).replace(/ width="\d+"/g, ''), 'w').ok && musicXmlToChart(text([[300, 275, 272], [280, 497]]).replace(/ width="\d+"/g, ''), 'w')).toMatchObject({ marks: { systemStarts: [0, 3] } });
+    const bare = musicXmlToChart(text([[300, 275, 272], [280, 497]]).replace(/ width="\d+"/g, ''), 'w');
+    expect(bare.ok && bare.marks).toMatchObject({ systemStarts: [0, 3] });
+    expect(bare.ok && bare.marks.shortSystems).toBeUndefined();
   });
 
   it('meter and key changes fall on bar lines; no time signature is 4/4, said', () => {
