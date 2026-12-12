@@ -77,6 +77,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     const tooMany = numbersOf([movement(8, [1, 3], [2, 4], [2, 4])], [20, 21]);
     expect(tooMany).toEqual({ ok: false, reason: expect.stringContaining('2 seams inside them for 2 numbers') });
     expect(numbersOf([movement(4), movement(4), movement(4)], [1, 2])).toEqual({ ok: false, reason: expect.stringContaining('3 movements for 2 numbers') });
+    // as many movements as items only by luck: one holds two glued at a seam, another item was read apart (Beyer No. 64)
+    expect(numbersOf([movement(8, [], [4], [4]), movement(4)], [64, 'an exercise'])).toEqual({ ok: false, reason: expect.stringContaining('movement 1 has a seam inside') });
   });
 
   it('core_08.AC27 a number read by machine says so in its source and its tag', () => {

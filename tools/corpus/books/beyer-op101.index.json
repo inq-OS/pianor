@@ -1,51 +1,51 @@
 {
  "pdf": "IMSLP #81208 (Beyer Op. 101, C. F. Peters, rev. Ad. Ruthardt; scan, public domain, 88 pages)",
- "note": "number starts per page from the page-by-page index made for the typed batches; y is 50 where a number opens its page (the page before does not run on), else 400 (a mark, not a measurement)",
+ "note": "number starts per page from the page-by-page index made for the typed batches; y is 50 where a number opens its page (the page before does not run on), else 400 (a mark, not a measurement), except where a page also holds an item with no number: there y is measured (points from the top of an 842-point page). A duet's number stands at the pupil's page; the teacher's part is one of the others. Nos 1 and 2 are themes with variations for teacher and pupil, each variation an other (left to typing).",
  "pages": 88,
  "numbers": {
   "1": {
-   "page": 10,
+   "page": 11,
    "y": 50
   },
   "2": {
-   "page": 14,
+   "page": 15,
    "y": 50
   },
   "3": {
-   "page": 18,
+   "page": 19,
    "y": 50
   },
   "4": {
-   "page": 18,
-   "y": 400
+   "page": 19,
+   "y": 306
   },
   "5": {
-   "page": 18,
-   "y": 400
+   "page": 19,
+   "y": 432
   },
   "6": {
-   "page": 18,
-   "y": 400
+   "page": 19,
+   "y": 561
   },
   "7": {
-   "page": 18,
-   "y": 400
+   "page": 19,
+   "y": 694
   },
   "8": {
-   "page": 20,
+   "page": 21,
    "y": 50
   },
   "9": {
-   "page": 20,
-   "y": 400
+   "page": 21,
+   "y": 334
   },
   "10": {
-   "page": 22,
+   "page": 23,
    "y": 50
   },
   "11": {
-   "page": 22,
-   "y": 400
+   "page": 23,
+   "y": 473
   },
   "12": {
    "page": 24,
@@ -128,16 +128,16 @@
    "y": 400
   },
   "32": {
-   "page": 30,
+   "page": 31,
    "y": 50
   },
   "33": {
-   "page": 30,
-   "y": 400
+   "page": 31,
+   "y": 343
   },
   "34": {
-   "page": 30,
-   "y": 400
+   "page": 31,
+   "y": 585
   },
   "35": {
    "page": 32,
@@ -164,28 +164,28 @@
    "y": 400
   },
   "41": {
-   "page": 34,
+   "page": 35,
    "y": 50
   },
   "42": {
-   "page": 34,
-   "y": 400
+   "page": 35,
+   "y": 349
   },
   "43": {
-   "page": 34,
-   "y": 400
+   "page": 35,
+   "y": 589
   },
   "44": {
-   "page": 36,
+   "page": 37,
    "y": 50
   },
   "45": {
    "page": 38,
-   "y": 50
+   "y": 198
   },
   "46": {
    "page": 38,
-   "y": 400
+   "y": 486
   },
   "47": {
    "page": 39,
@@ -205,7 +205,7 @@
   },
   "51": {
    "page": 40,
-   "y": 400
+   "y": 702
   },
   "52": {
    "page": 41,
@@ -252,24 +252,24 @@
    "y": 50
   },
   "63": {
-   "page": 46,
+   "page": 47,
    "y": 50
   },
   "64": {
-   "page": 46,
-   "y": 400
+   "page": 47,
+   "y": 477
   },
   "65": {
    "page": 48,
-   "y": 50
+   "y": 604
   },
   "66": {
    "page": 49,
-   "y": 50
+   "y": 231
   },
   "67": {
    "page": 49,
-   "y": 400
+   "y": 542
   },
   "68": {
    "page": 50,
@@ -277,11 +277,11 @@
   },
   "69": {
    "page": 50,
-   "y": 400
+   "y": 236
   },
   "70": {
    "page": 50,
-   "y": 400
+   "y": 711
   },
   "71": {
    "page": 51,
@@ -301,11 +301,11 @@
   },
   "75": {
    "page": 53,
-   "y": 50
+   "y": 377
   },
   "76": {
    "page": 53,
-   "y": 400
+   "y": 587
   },
   "77": {
    "page": 54,
@@ -317,7 +317,7 @@
   },
   "79": {
    "page": 55,
-   "y": 50
+   "y": 503
   },
   "80": {
    "page": 56,
@@ -344,12 +344,12 @@
    "y": 400
   },
   "86": {
-   "page": 60,
+   "page": 61,
    "y": 50
   },
   "87": {
-   "page": 60,
-   "y": 400
+   "page": 61,
+   "y": 445
   },
   "88": {
    "page": 62,
@@ -365,7 +365,7 @@
   },
   "91": {
    "page": 64,
-   "y": 50
+   "y": 401
   },
   "92": {
    "page": 65,
@@ -377,11 +377,11 @@
   },
   "94": {
    "page": 66,
-   "y": 50
+   "y": 334
   },
   "95": {
    "page": 66,
-   "y": 400
+   "y": 695
   },
   "96": {
    "page": 67,
@@ -433,11 +433,693 @@
   },
   "108": {
    "page": 75,
-   "y": 50
+   "y": 327
   },
   "109": {
    "page": 76,
    "y": 50
   }
- }
+ },
+ "others": [
+  {
+   "page": 10,
+   "y": 50,
+   "what": "No. 1, the teacher's part, theme"
+  },
+  {
+   "page": 10,
+   "y": 276,
+   "what": "No. 1, the teacher's part, variation 1"
+  },
+  {
+   "page": 10,
+   "y": 360,
+   "what": "No. 1, the teacher's part, variation 2"
+  },
+  {
+   "page": 10,
+   "y": 456,
+   "what": "No. 1, the teacher's part, variation 3"
+  },
+  {
+   "page": 10,
+   "y": 546,
+   "what": "No. 1, the teacher's part, variation 4"
+  },
+  {
+   "page": 10,
+   "y": 634,
+   "what": "No. 1, the teacher's part, variation 5"
+  },
+  {
+   "page": 10,
+   "y": 719,
+   "what": "No. 1, the teacher's part, variation 6"
+  },
+  {
+   "page": 11,
+   "y": 450,
+   "what": "No. 1, the pupil's part, variation 1"
+  },
+  {
+   "page": 11,
+   "y": 510,
+   "what": "No. 1, the pupil's part, variation 2"
+  },
+  {
+   "page": 11,
+   "y": 570,
+   "what": "No. 1, the pupil's part, variation 3"
+  },
+  {
+   "page": 11,
+   "y": 634,
+   "what": "No. 1, the pupil's part, variation 4"
+  },
+  {
+   "page": 11,
+   "y": 695,
+   "what": "No. 1, the pupil's part, variation 5"
+  },
+  {
+   "page": 11,
+   "y": 755,
+   "what": "No. 1, the pupil's part, variation 6"
+  },
+  {
+   "page": 12,
+   "y": 50,
+   "what": "No. 1, the teacher's part, variation 7"
+  },
+  {
+   "page": 12,
+   "y": 241,
+   "what": "No. 1, the teacher's part, variation 8"
+  },
+  {
+   "page": 12,
+   "y": 334,
+   "what": "No. 1, the teacher's part, variation 9"
+  },
+  {
+   "page": 12,
+   "y": 432,
+   "what": "No. 1, the teacher's part, variation 10"
+  },
+  {
+   "page": 12,
+   "y": 525,
+   "what": "No. 1, the teacher's part, variation 11"
+  },
+  {
+   "page": 12,
+   "y": 627,
+   "what": "No. 1, the teacher's part, variation 12"
+  },
+  {
+   "page": 13,
+   "y": 50,
+   "what": "No. 1, the pupil's part, variation 7"
+  },
+  {
+   "page": 13,
+   "y": 316,
+   "what": "No. 1, the pupil's part, variation 8"
+  },
+  {
+   "page": 13,
+   "y": 416,
+   "what": "No. 1, the pupil's part, variation 9"
+  },
+  {
+   "page": 13,
+   "y": 517,
+   "what": "No. 1, the pupil's part, variation 10"
+  },
+  {
+   "page": 13,
+   "y": 616,
+   "what": "No. 1, the pupil's part, variation 11"
+  },
+  {
+   "page": 13,
+   "y": 718,
+   "what": "No. 1, the pupil's part, variation 12"
+  },
+  {
+   "page": 14,
+   "y": 50,
+   "what": "No. 2, the teacher's part, theme"
+  },
+  {
+   "page": 14,
+   "y": 247,
+   "what": "No. 2, the teacher's part, variation 1"
+  },
+  {
+   "page": 14,
+   "y": 369,
+   "what": "No. 2, the teacher's part, variation 2"
+  },
+  {
+   "page": 14,
+   "y": 498,
+   "what": "No. 2, the teacher's part, variation 3"
+  },
+  {
+   "page": 14,
+   "y": 659,
+   "what": "No. 2, the teacher's part, variation 4"
+  },
+  {
+   "page": 15,
+   "y": 314,
+   "what": "No. 2, the pupil's part, variation 1"
+  },
+  {
+   "page": 15,
+   "y": 437,
+   "what": "No. 2, the pupil's part, variation 2"
+  },
+  {
+   "page": 15,
+   "y": 560,
+   "what": "No. 2, the pupil's part, variation 3"
+  },
+  {
+   "page": 15,
+   "y": 684,
+   "what": "No. 2, the pupil's part, variation 4"
+  },
+  {
+   "page": 16,
+   "y": 50,
+   "what": "No. 2, the teacher's part, variation 5"
+  },
+  {
+   "page": 16,
+   "y": 227,
+   "what": "No. 2, the teacher's part, variation 6"
+  },
+  {
+   "page": 16,
+   "y": 376,
+   "what": "No. 2, the teacher's part, variation 7"
+  },
+  {
+   "page": 16,
+   "y": 604,
+   "what": "No. 2, the teacher's part, variation 8"
+  },
+  {
+   "page": 17,
+   "y": 50,
+   "what": "No. 2, the pupil's part, variation 5"
+  },
+  {
+   "page": 17,
+   "y": 345,
+   "what": "No. 2, the pupil's part, variation 6"
+  },
+  {
+   "page": 17,
+   "y": 497,
+   "what": "No. 2, the pupil's part, variation 7"
+  },
+  {
+   "page": 17,
+   "y": 651,
+   "what": "No. 2, the pupil's part, variation 8"
+  },
+  {
+   "page": 18,
+   "y": 50,
+   "what": "No. 3, the teacher's part"
+  },
+  {
+   "page": 18,
+   "y": 240,
+   "what": "No. 4, the teacher's part"
+  },
+  {
+   "page": 18,
+   "y": 356,
+   "what": "No. 5, the teacher's part"
+  },
+  {
+   "page": 18,
+   "y": 589,
+   "what": "No. 6, the teacher's part"
+  },
+  {
+   "page": 18,
+   "y": 706,
+   "what": "No. 7, the teacher's part"
+  },
+  {
+   "page": 20,
+   "y": 50,
+   "what": "No. 8, the teacher's part"
+  },
+  {
+   "page": 20,
+   "y": 324,
+   "what": "No. 9, the teacher's part"
+  },
+  {
+   "page": 22,
+   "y": 50,
+   "what": "No. 10, the teacher's part"
+  },
+  {
+   "page": 22,
+   "y": 466,
+   "what": "No. 11, the teacher's part"
+  },
+  {
+   "page": 30,
+   "y": 50,
+   "what": "No. 32, the teacher's part"
+  },
+  {
+   "page": 30,
+   "y": 389,
+   "what": "No. 33, the teacher's part"
+  },
+  {
+   "page": 30,
+   "y": 493,
+   "what": "No. 34, the teacher's part"
+  },
+  {
+   "page": 34,
+   "y": 50,
+   "what": "No. 41, the teacher's part"
+  },
+  {
+   "page": 34,
+   "y": 337,
+   "what": "No. 42, the teacher's part"
+  },
+  {
+   "page": 34,
+   "y": 587,
+   "what": "No. 43, the teacher's part"
+  },
+  {
+   "page": 36,
+   "y": 50,
+   "what": "No. 44, the teacher's part"
+  },
+  {
+   "page": 38,
+   "y": 50,
+   "what": "an exercise in eighth notes"
+  },
+  {
+   "page": 40,
+   "y": 469,
+   "what": "finger exercises in both hands"
+  },
+  {
+   "page": 46,
+   "y": 50,
+   "what": "No. 63, the teacher's part"
+  },
+  {
+   "page": 46,
+   "y": 465,
+   "what": "No. 64, the teacher's part"
+  },
+  {
+   "page": 48,
+   "y": 50,
+   "what": "an exercise on turning under, each hand alone"
+  },
+  {
+   "page": 48,
+   "y": 301,
+   "what": "the scale of C major"
+  },
+  {
+   "page": 48,
+   "y": 404,
+   "what": "the scale of C major, a second time"
+  },
+  {
+   "page": 49,
+   "y": 50,
+   "what": "exercises on double notes, each hand alone"
+  },
+  {
+   "page": 50,
+   "y": 353,
+   "what": "the scale of G major"
+  },
+  {
+   "page": 50,
+   "y": 468,
+   "what": "the scale of G major, a second time"
+  },
+  {
+   "page": 53,
+   "y": 50,
+   "what": "the scale of D major"
+  },
+  {
+   "page": 53,
+   "y": 179,
+   "what": "the scale of D major, a second time"
+  },
+  {
+   "page": 55,
+   "y": 50,
+   "what": "the scale of A major"
+  },
+  {
+   "page": 55,
+   "y": 191,
+   "what": "the scale of A major, a second time"
+  },
+  {
+   "page": 55,
+   "y": 389,
+   "what": "the scale of A major, a third time"
+  },
+  {
+   "page": 57,
+   "y": 216,
+   "what": "the scale of E major"
+  },
+  {
+   "page": 57,
+   "y": 449,
+   "what": "an Allegretto in E major with no number"
+  },
+  {
+   "page": 60,
+   "y": 50,
+   "what": "No. 86, the teacher's part"
+  },
+  {
+   "page": 60,
+   "y": 392,
+   "what": "No. 87, the teacher's part"
+  },
+  {
+   "page": 64,
+   "y": 50,
+   "what": "the scale of A minor"
+  },
+  {
+   "page": 66,
+   "y": 50,
+   "what": "the scale of F major"
+  },
+  {
+   "page": 66,
+   "y": 210,
+   "what": "an Allegro moderato in F major with no number"
+  },
+  {
+   "page": 74,
+   "y": 50,
+   "what": "chromatic scale I"
+  },
+  {
+   "page": 74,
+   "y": 181,
+   "what": "chromatic scale II"
+  },
+  {
+   "page": 74,
+   "y": 268,
+   "what": "chromatic scale III"
+  },
+  {
+   "page": 74,
+   "y": 360,
+   "what": "chromatic scale IV"
+  },
+  {
+   "page": 74,
+   "y": 438,
+   "what": "chromatic scale V"
+  },
+  {
+   "page": 74,
+   "y": 564,
+   "what": "chromatic scale VI"
+  },
+  {
+   "page": 74,
+   "y": 696,
+   "what": "chromatic scale VII"
+  },
+  {
+   "page": 75,
+   "y": 50,
+   "what": "chromatic scale VIII"
+  },
+  {
+   "page": 77,
+   "y": 50,
+   "what": "appendix, finger exercise 1"
+  },
+  {
+   "page": 77,
+   "y": 304,
+   "what": "appendix, finger exercise 2"
+  },
+  {
+   "page": 77,
+   "y": 377,
+   "what": "appendix, finger exercise 3"
+  },
+  {
+   "page": 77,
+   "y": 517,
+   "what": "appendix, finger exercise 4"
+  },
+  {
+   "page": 77,
+   "y": 596,
+   "what": "appendix, finger exercise 5"
+  },
+  {
+   "page": 77,
+   "y": 671,
+   "what": "appendix, finger exercise 6"
+  },
+  {
+   "page": 78,
+   "y": 50,
+   "what": "appendix, finger exercise 7"
+  },
+  {
+   "page": 78,
+   "y": 255,
+   "what": "appendix, finger exercise 8"
+  },
+  {
+   "page": 78,
+   "y": 382,
+   "what": "appendix, finger exercise 9"
+  },
+  {
+   "page": 78,
+   "y": 556,
+   "what": "appendix, finger exercise 10"
+  },
+  {
+   "page": 78,
+   "y": 641,
+   "what": "appendix, finger exercise 11"
+  },
+  {
+   "page": 78,
+   "y": 696,
+   "what": "appendix, finger exercise 12"
+  },
+  {
+   "page": 79,
+   "y": 50,
+   "what": "appendix, finger exercise 13"
+  },
+  {
+   "page": 79,
+   "y": 137,
+   "what": "appendix, finger exercise 14"
+  },
+  {
+   "page": 79,
+   "y": 194,
+   "what": "appendix, finger exercise 15"
+  },
+  {
+   "page": 79,
+   "y": 304,
+   "what": "appendix, finger exercise 16"
+  },
+  {
+   "page": 79,
+   "y": 415,
+   "what": "appendix, finger exercise 17"
+  },
+  {
+   "page": 79,
+   "y": 528,
+   "what": "appendix, finger exercise 18"
+  },
+  {
+   "page": 79,
+   "y": 644,
+   "what": "appendix, finger exercise 19"
+  },
+  {
+   "page": 79,
+   "y": 705,
+   "what": "appendix, finger exercise 20"
+  },
+  {
+   "page": 80,
+   "y": 50,
+   "what": "appendix, finger exercise 21"
+  },
+  {
+   "page": 80,
+   "y": 206,
+   "what": "appendix, finger exercise 22"
+  },
+  {
+   "page": 80,
+   "y": 408,
+   "what": "appendix, finger exercise 23"
+  },
+  {
+   "page": 80,
+   "y": 510,
+   "what": "appendix, finger exercise 24"
+  },
+  {
+   "page": 80,
+   "y": 611,
+   "what": "appendix, finger exercise 25"
+  },
+  {
+   "page": 81,
+   "y": 50,
+   "what": "appendix, finger exercise 26"
+  },
+  {
+   "page": 81,
+   "y": 289,
+   "what": "appendix, finger exercise 27"
+  },
+  {
+   "page": 81,
+   "y": 701,
+   "what": "appendix, finger exercise 28"
+  },
+  {
+   "page": 82,
+   "y": 50,
+   "what": "appendix, finger exercise 29"
+  },
+  {
+   "page": 82,
+   "y": 283,
+   "what": "appendix, finger exercise 30"
+  },
+  {
+   "page": 82,
+   "y": 497,
+   "what": "appendix, finger exercise 31"
+  },
+  {
+   "page": 83,
+   "y": 50,
+   "what": "appendix, finger exercise 32"
+  },
+  {
+   "page": 83,
+   "y": 284,
+   "what": "appendix, finger exercise 33"
+  },
+  {
+   "page": 83,
+   "y": 596,
+   "what": "appendix, finger exercise 34"
+  },
+  {
+   "page": 84,
+   "y": 50,
+   "what": "appendix, scales 1 and 6 side by side"
+  },
+  {
+   "page": 84,
+   "y": 311,
+   "what": "appendix, scales 2 and 7 side by side"
+  },
+  {
+   "page": 84,
+   "y": 448,
+   "what": "appendix, scales 3 and 8 side by side"
+  },
+  {
+   "page": 84,
+   "y": 580,
+   "what": "appendix, scales 4 and 9 side by side"
+  },
+  {
+   "page": 84,
+   "y": 708,
+   "what": "appendix, scales 5 and 10 side by side"
+  },
+  {
+   "page": 85,
+   "y": 50,
+   "what": "appendix, scales 11 and 18 side by side"
+  },
+  {
+   "page": 85,
+   "y": 177,
+   "what": "appendix, scales 12 and 19 side by side"
+  },
+  {
+   "page": 85,
+   "y": 281,
+   "what": "appendix, scales 13 and 20 side by side"
+  },
+  {
+   "page": 85,
+   "y": 388,
+   "what": "appendix, scales 14 and 21 side by side"
+  },
+  {
+   "page": 85,
+   "y": 500,
+   "what": "appendix, scales 15 and 22 side by side"
+  },
+  {
+   "page": 85,
+   "y": 604,
+   "what": "appendix, scales 16 and 23 side by side"
+  },
+  {
+   "page": 85,
+   "y": 715,
+   "what": "appendix, scales 17 and 24 side by side"
+  },
+  {
+   "page": 86,
+   "y": 50,
+   "what": "appendix, the two other A minor scales side by side"
+  },
+  {
+   "page": 86,
+   "y": 348,
+   "what": "appendix, the chords of all keys"
+  }
+ ]
 }
