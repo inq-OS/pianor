@@ -102,6 +102,8 @@ interface RawRest {
   measure: number;
   start: number;
   end: number;
+  /** A whole-measure rest (`<rest measure="yes"/>`): printed, or Audiveris's filler where a part is not in a system. */
+  whole?: boolean;
 }
 interface Mark<T> {
   measure: number;
@@ -386,7 +388,7 @@ class ScoreReader {
     if (child(el, 'cue') || to <= from) return this.dropGraces(voiceKey);
     if (!isChord) this.readTupletMember(el, track, xmlVoice, from, to);
     if (child(el, 'rest')) {
-      if (!isChord) this.rests.push({ track, xmlVoice, measure: this.measure, start: from, end: to });
+      if (!isChord) this.rests.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...(child(el, 'rest')!.attrs.measure === 'yes' ? { whole: true } : {}) });
       return this.dropGraces(voiceKey);
     }
     const pitch = readPitch(child(el, 'pitch'), this.warn);
@@ -803,7 +805,57 @@ export function divisionsByTypes(part: XmlElement): number | undefined {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+/**
+ * A system whose two staves the reader took for two one-staff parts, while the piano part around it sat out with
+ * whole-measure fillers (Audiveris on Beyer Op. 101 No. 60: "2 parts along 3 systems"), is put back into the piano
+ * part: the first one-staff part is its upper staff, the second its lower. Only where the piano part is absent from
+ * the whole system and exactly two one-staff parts play there; a part left with nothing but fillers is dropped.
+ */
+function joinSplitSystems(r: ScoreReader): void {
+  const partOf = (track: string) => Number(track.split(':')[0]);
+  const parts = [...new Set(r.trackOrder.map(partOf))];
+  const piano = parts.filter((p) => (r.staves.get(p) ?? 1) === 2);
+  const single = parts.filter((p) => (r.staves.get(p) ?? 1) === 1);
+  if (piano.length !== 1 || single.length < 2) return;
+  const pianoPart = piano[0]!;
+  const starts = [...r.systemStarts].sort((a, b) => a - b);
+  const systems = starts.map((s, i) => [s, (starts[i + 1] ?? r.measureCount) - 1] as const);
+  const inside = (m: number, [from, to]: readonly [number, number]) => m >= from && m <= to;
+  // a part plays in a system when it has a note there, or a rest that is not a whole-measure one
+  const plays = (p: number, sys: readonly [number, number]) =>
+    r.notes.some((n) => partOf(n.track) === p && inside(n.measure, sys)) || r.rests.some((x) => partOf(x.track) === p && !x.whole && inside(x.measure, sys));
+  let joined = 0;
+  for (const sys of systems) {
+    if (plays(pianoPart, sys)) continue;
+    const there = single.filter((p) => plays(p, sys));
+    if (there.length !== 2) continue;
+    const staffOf = new Map([[there[0]!, 1], [there[1]!, 2]]);
+    const move = (x: { track: string; measure: number }) => {
+      const staff = staffOf.get(partOf(x.track));
+      if (staff !== undefined && inside(x.measure, sys)) x.track = `${pianoPart}:${staff}`;
+    };
+    // the piano part's fillers go; the two parts' notes and rests take its staves
+    r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(partOf(x.track) === pianoPart && inside(x.measure, sys))));
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics]) list.forEach(move);
+    joined++;
+  }
+  if (joined === 0) return;
+  // a one-staff part left with only fillers is no part
+  for (const p of single) {
+    if (r.notes.some((n) => partOf(n.track) === p) || r.rests.some((x) => partOf(x.track) === p && !x.whole)) continue;
+    r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => partOf(x.track) !== p));
+    r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
+  }
+  r.warn.add(`a system read as two one-staff parts joined into the piano part (${joined})`);
+}
+
 /** One track per staff that has notes or rests, hands from staves and clefs. */
+/** Whether every staff read belongs to one two-staff part (after `joinSplitSystems`): its tracks are then the hands. */
+function onePianoPart(r: ScoreReader): boolean {
+  const part = r.trackOrder[0]?.split(':')[0];
+  return part !== undefined && (r.staves.get(Number(part)) ?? 1) === 2 && r.trackOrder.every((t) => t === `${part}:1` || t === `${part}:2`);
+}
+
 function makeTracks(r: ScoreReader, onePiano: boolean): { tracks: Chart['tracks']; ids: Map<string, string> } {
   const tracks: Chart['tracks'] = [];
   const ids = new Map<string, string>();
@@ -923,6 +975,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   parts.forEach((part, p) => r.readPart(part, p));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
+  joinSplitSystems(r);
   chordMarks(r);
   portatoTies(r);
   emptyRepeatSeams(r);
@@ -932,7 +985,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   unmarkedTriplets(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
-  const { tracks, ids } = makeTracks(r, parts.length === 1 && (r.staves.get(0) ?? 1) === 2 && r.trackOrder.every((t) => t === '0:1' || t === '0:2'));
+  const { tracks, ids } = makeTracks(r, onePianoPart(r));
   const voiceIds = new Map<string, number>();
   const voiceOf = (track: string, xmlVoice: string): number => {
     const key = `${track}/${xmlVoice}`;
