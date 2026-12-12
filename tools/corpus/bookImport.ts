@@ -188,18 +188,28 @@ function cutMovements(movements: readonly ReadMovement[], numbers: readonly (num
   }
   if (movements.length > numbers.length) return { ok: false, reason: `${movements.length} movements for ${numbers.length} ${numbers.every((n) => typeof n === 'number') ? 'numbers' : 'numbers and others'} (${shape})` };
   const seams = movements.reduce((n, m) => n + seamsOf(m).length, 0);
-  if (seams !== numbers.length - movements.length) {
+  const missing = numbers.length - movements.length;
+  // too few: a number whose time signature the reader missed still starts the system after a final barline (Gurlitt
+  // Op. 82 Nos 37 and 40, after a 3/4 number in common time); taken only when that gives exactly the cuts missing
+  const finalSeams = (m: ReadMovement): number[] => {
+    const found = seamsOf(m);
+    const after = (m.marks.finalBars ?? []).map((b) => b + 1).filter((b) => b > 0 && b < m.chart.bars.length && m.marks.systemStarts.includes(b));
+    return [...new Set([...found, ...after])].sort((a, b) => a - b);
+  };
+  const withFinals = seams < missing ? movements.reduce((n, m) => n + finalSeams(m).length, 0) : seams;
+  if (seams !== missing && withFinals !== missing) {
     return { ok: false, reason: `${movements.length} movements and ${seams} seams inside them for ${numbers.length} numbers (${shape})` };
   }
+  const cutsOf = seams === missing ? seamsOf : finalSeams;
   const out: (Omit<ReadNumber, 'number'> & { number: number | string })[] = [];
   movements.forEach((m, i) => {
-    const cuts = [0, ...seamsOf(m), m.chart.bars.length];
+    const cuts = [0, ...cutsOf(m), m.chart.bars.length];
     for (let k = 0; k + 1 < cuts.length; k++) {
       const bars: [number, number] = [cuts[k]!, cuts[k + 1]! - 1];
       out.push({ number: numbers[out.length]!, movement: i, bars, chart: sliceChart(m.chart, bars[0], bars[1]) });
     }
   });
-  return { ok: true, how: 'movements cut where a system prints the time signature again', numbers: out };
+  return { ok: true, how: seams === missing ? 'movements cut where a system prints the time signature again' : 'movements cut where a system prints the time signature again or opens after a final barline', numbers: out };
 }
 
 /**

@@ -48,6 +48,14 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
     expect(short.ok).toBe(false);
   });
 
+  it('core_08.AC27 the committed book indexes plan every number once, in order', () => {
+    for (const [book, count] of [['beyer-op101', 109], ['czerny-op599', 100], ['gurlitt-op82', 100]] as const) {
+      const index = JSON.parse(readFileSync(join(__dirname, 'books', `${book}.index.json`), 'utf-8')) as NumberIndex & { pages?: number };
+      const numbers = bookChunks(index, index.pages ?? 76).flatMap((c) => c.numbers);
+      expect(numbers, book).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+    }
+  });
+
   it('core_08.AC27 pages at a chunk\'s end that hold only items without a number, from their top, are not read', () => {
     // synthetic: No. 3 ends on page 2; page 3 opens with a scale and holds nothing numbered
     const tail: NumberIndex = { numbers: { '1': { page: 1, y: 82 }, '2': { page: 1, y: 400 }, '3': { page: 2, y: 82 }, '4': { page: 4, y: 82 } }, others: [{ page: 3, y: 82, what: 'a scale' }, { page: 3, y: 400, what: 'another scale' }] };
@@ -94,6 +102,30 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(cut.ok).toBe(true);
     if (!cut.ok) return;
     expect(cut.numbers.map((n) => [n.number, n.bars, n.chart.bars.length])).toEqual([[20, [0, 3], 4], [21, [4, 7], 4]]);
+  });
+
+  it('core_08.AC27 a number whose time signature the reader missed starts the system after a final barline, when that gives exactly the cuts missing', () => {
+    // synthetic: 12 bars, systems at 4 and 8; a restated meter at 4 only; a final barline closes bar 7
+    const base = movement(12, [], [4, 8], [4]);
+    const withFinal = (finalBars: number[]): ReadMovement => ({ ...base, marks: { ...base.marks, finalBars } });
+    const cut = numbersOf([withFinal([3, 7])], [1, 2, 3]);
+    if (!cut.ok) throw new Error(cut.reason);
+    expect(cut.numbers.map((n) => [n.number, n.bars])).toEqual([[1, [0, 3]], [2, [4, 7]], [3, [8, 11]]]);
+    expect(cut.how).toContain('after a final barline');
+    // the meters alone enough: the final barlines are not looked at; one not before a new system is passed over
+    expect(numbersOf([withFinal([3, 7])], [1, 2]).ok).toBe(true);
+    expect(numbersOf([withFinal([3, 5, 7])], [1, 2, 3]).ok).toBe(true);
+    // a final barline that would give one cut too many is not taken: refused
+    expect(numbersOf([{ ...base, marks: { ...base.marks, systemStarts: [0, 4, 6, 8], finalBars: [5, 7] } }], [1, 2, 3]).ok).toBe(false);
+    // real: Audiveris on Gurlitt Op. 82 pages 7-11 wrote no time signature where Nos 37 and 40 begin (common time after 3/4)
+    const real = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'gurlitt-82-chunk-2-layout.xml'), 'utf8'), 'gurlitt');
+    if (!real.ok) throw new Error(real.reason);
+    const index = JSON.parse(readFileSync(join(__dirname, 'books', 'gurlitt-op82.index.json'), 'utf-8')) as NumberIndex;
+    const chunk = bookChunks(index, 41)[1]!;
+    const read = numbersOf([{ chart: real.chart, marks: real.marks }], chunk.items, chunkPages(index, chunk));
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.numbers.map((n) => n.number)).toEqual(chunk.numbers);
+    expect(read.numbers.find((n) => n.number === 37)!.bars[0]).toBe(real.marks.finalBars!.find((b) => b > 200)! + 1);
   });
 
   it('core_08.AC27 when the seams found are not exactly the missing cuts, the chunk is refused with what was found', () => {
