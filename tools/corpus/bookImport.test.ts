@@ -114,6 +114,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(numbersOf([no51], [51], chunkPages(index51, { first: 40, last: 40 }))).toEqual({ ok: false, reason: expect.stringContaining('has a seam inside') });
     // Beyer No. 57: a 4/4 the print does not have at bar 9, the bars after it holding three quarters
     expect(numbersOf([real('beyer-101-57-false-meter')], [57])).toMatchObject({ ok: true, how: 'a movement per number' });
+    // Beyer No. 100: a made-up 4/4 at bar 9 in 3/8, the bars after it holding 1.75 quarters for 1.5 (a dot misread)
+    expect(numbersOf([real('beyer-101-100-false-meter')], [100])).toMatchObject({ ok: true, how: 'a movement per number' });
   });
 
   it('core_08.AC27 a number read by machine says so in its source and its tag', () => {
