@@ -16,12 +16,28 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
   it('core_08.AC27 every chunk starts on a page a number begins at its top, so no number is split between chunks', () => {
     // page 3 starts with the end of No. 5, so the chunk of pages 2-3 holds No. 6 too; pages 5-8 have no clean page between
     expect(bookChunks(index, 10, 2)).toEqual([
-      { first: 1, last: 1, numbers: [1, 2] },
-      { first: 2, last: 3, numbers: [3, 4, 5, 6] },
-      { first: 4, last: 4, numbers: [7] },
-      { first: 5, last: 8, numbers: [8, 9] },
-      { first: 9, last: 10, numbers: [10] },
+      { first: 1, last: 1, numbers: [1, 2], items: [1, 2] },
+      { first: 2, last: 3, numbers: [3, 4, 5, 6], items: [3, 4, 5, 6] },
+      { first: 4, last: 4, numbers: [7], items: [7] },
+      { first: 5, last: 8, numbers: [8, 9], items: [8, 9] },
+      { first: 9, last: 10, numbers: [10], items: [10] },
     ]);
+  });
+
+  it('core_08.AC27 what the print has without a number (a duet\'s other part, an unnumbered exercise) is cut like a number and passed over', () => {
+    // synthetic: No. 8's teacher part on page 5 before its pupil part on page 6, a scale with no number after it
+    const withOthers: NumberIndex = { ...index, numbers: { ...index.numbers, '8': { page: 6, y: 82 }, '9': { page: 7, y: 300 } }, others: [{ page: 5, y: 82, what: 'No. 8, the other part' }, { page: 7, y: 82, what: 'a scale' }] };
+    // a page an other begins at its top is a clean start too
+    const chunks = bookChunks(withOthers, 10, 2);
+    expect(chunks.flatMap((c) => c.items).slice(7, 11)).toEqual(['No. 8, the other part', 8, 'a scale', 9]);
+    expect(bookChunks(withOthers, 10, 1).map((c) => c.first)).toContain(5);
+    const read = numbersOf([movement(2), movement(3), movement(1), movement(4)], ['No. 8, the other part', 8, 'a scale', 9]);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.numbers.map((n) => [n.number, n.movement, n.chart.bars.length])).toEqual([[8, 1, 3], [9, 3, 4]]);
+    expect(read.how).toBe('a movement per number; 2 without a number passed over');
+    // one movement short: refused, as for numbers
+    const short = numbersOf([movement(2), movement(3), movement(1)], ['No. 8, the other part', 8, 'a scale', 9]);
+    expect(short.ok).toBe(false);
   });
 
   it('core_08.AC27 a larger chunk takes the furthest clean page in reach', () => {

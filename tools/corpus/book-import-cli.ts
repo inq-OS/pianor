@@ -120,7 +120,7 @@ async function readChunk(dir: string, options: readonly string[], fallback?: Chu
     }
     return { ok: false, reason: `${basename(file)} is not read by the game's reader: ${read.reason}. Mend the reader, then run the chunk again` };
   }
-  const cut = numbersOf(movements, chunk!.numbers);
+  const cut = numbersOf(movements, chunk!.items);
   return cut.ok ? { ...cut, movements, notes, borrowed } : cut;
 }
 
