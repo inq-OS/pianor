@@ -144,4 +144,10 @@ describe('the machine reader on real scans in the cloud (ft_Y_04.AC51)', () => {
     expect(text).toContain('tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor 90');
     expect(triggers('audiveris.yml')).toContain('schedule');
   });
+
+  it("ft_Y_04.AC55 reads the importer's real cases again from their pictures, on a change to them too", () => {
+    const text = file('audiveris.yml');
+    expect(text).toContain('tools/import/real-cases-cli.ts --out');
+    expect(text).toContain("'tests/fixtures/musicxml/real/**'");
+  });
 });
