@@ -13,8 +13,8 @@ describe('awaitedStep tells the auto-player the step awaited (ft_1_57 rules 5-6)
   it('ft_1_57.AC5 gives the keys, a run-marked id, the written gap and the written length of its note, and null once done', () => {
     expect(chart).toBeTruthy();
     const mode = new WaitMode(chart!);
-    expect(awaitedStep(chart!, mode.getState(), 'x')).toEqual({ keys: [60], keyHands: ['RH'], id: 'x:0', holdMs: 500 });
-    expect(awaitedStep(chart!, { ...mode.getState(), stepIndex: 1, awaiting: [1] }, 'x')).toEqual({ keys: [62], keyHands: ['RH'], id: 'x:1', holdMs: 500, gapMs: 500, paceMs: 500 });
+    expect(awaitedStep(chart!, mode.getState(), 'x')).toEqual({ keys: [60], keyHands: ['RH'], id: 'x:0', holdMs: 500, nextGapMs: 500 });
+    expect(awaitedStep(chart!, { ...mode.getState(), stepIndex: 1, awaiting: [1] }, 'x')).toEqual({ keys: [62], keyHands: ['RH'], id: 'x:1', holdMs: 500, gapMs: 500, nextGapMs: 500, paceMs: 500 });
     expect(awaitedStep(chart!, { ...mode.getState(), done: true }, 'x')).toBeNull();
   });
 
@@ -22,7 +22,7 @@ describe('awaitedStep tells the auto-player the step awaited (ft_1_57 rules 5-6)
     const transport = new Transport(chart!, { countInBars: 0 });
     transport.start(1000);
     const state = { done: false, stepIndex: 2, awaiting: [2] };
-    expect(awaitedStep(chart!, state, 'y', (t) => transport.timeOfTick(t))).toEqual({ keys: [64], keyHands: ['RH'], id: 'y:clock:2', dueAtMs: 2000, holdMs: 500, gapMs: 500, paceMs: 500 });
+    expect(awaitedStep(chart!, state, 'y', (t) => transport.timeOfTick(t))).toEqual({ keys: [64], keyHands: ['RH'], id: 'y:clock:2', dueAtMs: 2000, holdMs: 500, gapMs: 500, nextGapMs: 500, paceMs: 500 });
   });
 
   it('ft_1_57.AC1 paces each hand from its own last step, not from the other hand\'s note just before', () => {
