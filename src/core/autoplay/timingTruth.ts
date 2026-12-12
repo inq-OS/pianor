@@ -23,7 +23,7 @@ export const EXACT_PLAYS: readonly ExactPlay[] = [0, -30, 30, -100, 100, -170, 1
  * - a note pressed inside its window (half the gap to the neighbouring step on that side, at most the window) is judged
  *   right, with the error that was played, its verdict and score as the bands say for that window (`timingOf`);
  * - a note pressed beyond its window is missed;
- * - a note held its full length is held in full; one let go before its full hold (`fullHoldMs` from its written start) is
+ * - a note held its full length is held in full (a staccato note's length is half its written one, core_09.AC79); one let go before its full hold (`fullHoldMs` from its written start) is
  *   short, and one held past it is full.
  * - in a swing piece (core_09.AC80) a press is off by its distance to the nearer of the note's swung and even places (none
  *   between them), scored against its window's side from that place, and its value is the shorter of its swung and even lengths.
@@ -74,7 +74,8 @@ function contextOf(chart: Chart) {
   const endTick = (i: number) => {
     const note = chart.notes[i]!;
     const last = chart.notes[tieChain(links, i).at(-1) ?? i]!;
-    const end = last.tick + last.dur;
+    // a staccato note sounds half its written length, and is held in full once held that long (core_09.AC79)
+    const end = last.tick + (note.articulations?.includes('staccato') ? Math.max(1, Math.round(last.dur / 2)) : last.dur);
     return Math.min(end, ...(pressedAt.get(note.midi) ?? []).filter((t) => t > note.tick && t < end));
   };
   const windows = DEFAULT_TEMPO_WINDOWS;
