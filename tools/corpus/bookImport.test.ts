@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { sliceChart } from '../../src/core/chart/section';
-import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 import { barsOf, scoreReadings } from '../import/omrScore';
@@ -305,5 +305,19 @@ describe('a measure the reader left out (ft_Y_04.AC59)', () => {
     expect(lostMeasures({ bars: [4, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
     expect(lostMeasures({ bars: [0, 2] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
     expect(lostMeasures({ bars: [6, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(0);
+  });
+});
+
+describe('the pick-up\'s other half before a repeat sign (core_08.AC27)', () => {
+  it('core_08.AC27 a bar that closes a section short in both hands by exactly the pick-up is as printed: Beyer No. 67 bar 8', () => {
+    const read = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-67-repeat-pickup.xml'), 'utf8'), 'No. 67');
+    if (!read.ok) throw new Error(read.reason);
+    // printed bars 0 (the pick-up), 1, 8 (before the repeat sign) and 9; bar 9 has losses of its own
+    expect(read.marks.sectionEnds).toEqual([2]);
+    expect(bareBars(read.chart).map((b) => b.bar)).toEqual([3, 3, 4, 4]);
+    expect(bareBars(read.chart, read.marks.sectionEnds).map((b) => b.bar)).toEqual([4, 4]);
+    // only a section end counts, and only the number's own bars
+    expect(bareBars(read.chart, [1]).map((b) => b.bar)).toEqual([3, 3, 4, 4]);
+    expect(sectionEndsIn({ bars: [2, 5] }, { sectionEnds: [1, 3, 6] })).toEqual([1]);
   });
 });
