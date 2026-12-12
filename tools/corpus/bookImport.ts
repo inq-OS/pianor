@@ -111,7 +111,9 @@ function contentOf(chart: Chart, bar: number): number {
 
 /**
  * A time signature the reader made up (Beyer Op. 101 No. 57 bar 9: a 4/4 the print does not have, in a number in 3/4):
- * a change of meter whose bars after it, up to two, each hold exactly a bar of the meter before (ft_Y_04.AC56).
+ * a change of meter whose bars after it, up to two, each hold about a bar of the meter before, within a quarter of
+ * it and nearer it than a bar of the new one (No. 100 bar 9: a made-up 4/4 in 3/8, a dot misread on the left hand's
+ * first eighth, so the bars hold 1.75 quarters for 1.5) (ft_Y_04.AC56).
  */
 function falseMeter(chart: Chart, bar: number): boolean {
   const b = chart.bars[bar];
@@ -120,7 +122,12 @@ function falseMeter(chart: Chart, bar: number): boolean {
   const before = [...chart.meterMap].reverse().find((m) => m.tick < b.startTick);
   if (!now || !before || now.tick !== b.startTick || ticksPerBar(now) === ticksPerBar(before)) return false;
   const after = [bar, bar + 1].filter((i) => i < chart.bars.length);
-  return after.every((i) => contentOf(chart, i) === ticksPerBar(before));
+  const old = ticksPerBar(before);
+  const fresh = ticksPerBar(now);
+  return after.every((i) => {
+    const held = contentOf(chart, i);
+    return Math.abs(held - old) * 4 <= old && Math.abs(held - old) < Math.abs(held - fresh);
+  });
 }
 
 /**

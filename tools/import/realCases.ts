@@ -178,6 +178,14 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 2, 3, 4, 5, 6, 7],
   },
   {
+    id: 'beyer-101-100-false-meter',
+    source: 'Beyer Op. 101 No. 100, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 69 (the reading is of the chunk\'s pages, made on the maintainer\'s computer)',
+    license: 'Public domain',
+    fault: 'a 4/4 the print does not have at bar 9 of a number in 3/8, with the left hand\'s first eighth read dotted, so the bars after it hold 1.75 quarters: the book import took it for another number starting there and cut nothing (tools/corpus/bookImport.test.ts checks the cut); its first bar is misread too',
+    held: 'longer than the meter',
+    excerptBars: [1, 9, 10],
+  },
+  {
     id: 'beyer-101-86-lost-8va',
     source: 'Beyer Op. 101 No. 86 (Prima, the pupil\'s part of the duet), C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 61 (the reading is of this crop, made on the maintainer\'s computer)',
     license: 'Public domain',
