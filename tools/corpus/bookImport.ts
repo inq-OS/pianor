@@ -61,7 +61,7 @@ export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_P
     while (j + 1 < starts.length && starts[j + 1]! <= first + size) j++;
     const last = j < starts.length ? starts[j]! - 1 : pageCount;
     const inside = <T extends { page: number }>(h: T) => h.page >= first && h.page <= last;
-    const items = [...heads.filter(inside).map((h) => ({ ...h, item: h.number as number | string })), ...others.filter(inside).map((o) => ({ ...o, item: o.what }))]
+    const items = [...heads.filter(inside).map((h) => ({ ...h, item: h.number })), ...others.filter(inside).map((o) => ({ ...o, item: o.what }))]
       .sort((a, b) => a.page - b.page || a.y - b.y)
       .map((h) => h.item);
     chunks.push({ first, last, numbers: heads.filter(inside).map((h) => h.number), items });
