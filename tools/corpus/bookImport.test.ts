@@ -54,6 +54,8 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
       const numbers = bookChunks(index, index.pages ?? 76).flatMap((c) => c.numbers);
       expect(numbers, book).toEqual(Array.from({ length: count }, (_, i) => i + 1));
     }
+  });
+
   it('core_08.AC27 pages at a chunk\'s end that hold only items without a number, from their top, are not read', () => {
     // synthetic: No. 3 ends on page 2; page 3 opens with a scale and holds nothing numbered
     const tail: NumberIndex = { numbers: { '1': { page: 1, y: 82 }, '2': { page: 1, y: 400 }, '3': { page: 2, y: 82 }, '4': { page: 4, y: 82 } }, others: [{ page: 3, y: 82, what: 'a scale' }, { page: 3, y: 400, what: 'another scale' }] };
