@@ -348,8 +348,10 @@ export function bareBars(chart: Chart): { bar: number; hand: string; ticks: numb
   const last = chart.bars.at(-1);
   if (!first || !last || chart.bars.length < 2) return found;
   // the closing bar lacks exactly what the opening pick-up holds (Beyer Op. 101 No. 58: a one-beat pick-up in 4/4, the
-  // last bar three beats); the pick-up is a first bar shorter than the last
-  const pickUp = first.endTick - first.startTick < last.endTick - last.startTick ? first.endTick - first.startTick : 0;
+  // last bar three beats); the pick-up is a first bar shorter than its own meter's bar, the last bar a whole one
+  const barOf = (tick: number) => ticksPerBar([...chart.meterMap].reverse().find((m) => m.tick <= tick) ?? chart.meterMap[0]!);
+  const firstLength = first.endTick - first.startTick;
+  const pickUp = firstLength < barOf(first.startTick) && last.endTick - last.startTick === barOf(last.startTick) ? firstLength : 0;
   const closing = found.filter((f) => f.bar === last.index + 1);
   const pickUpHalf = pickUp > 0 && closing.length === tracks.length && closing.every((f) => f.ticks === pickUp);
   return pickUpHalf ? found.filter((f) => f.bar !== last.index + 1) : found;
