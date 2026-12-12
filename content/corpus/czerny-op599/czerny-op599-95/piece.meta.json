@@ -1,0 +1,61 @@
+{
+  "id": "czerny-op599-95",
+  "title": "Czerny, Op. 599 No. 95",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-15",
+      "bars": [
+        13,
+        15
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op599",
+    "machine-read"
+  ],
+  "source": "Carl Czerny, Op. 599, No. 95; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 72-75, and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "czerny-op599",
+      "number": 95,
+      "part": 1,
+      "format": "musicxml",
+      "file": "czerny-op599-chunk-16.pdf",
+      "reader": "Audiveris",
+      "repeats": "1-7,8-15"
+    }
+  }
+}
