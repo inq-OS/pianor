@@ -29,15 +29,18 @@ function call(server: ManagerServer, method: string, path: string, opts: { addre
   });
 }
 
+/** Paths written with forward slashes on every system, so the test reads the same on Windows. */
+const slash = (path: string) => path.replaceAll('\\', '/');
+
 function laptop() {
   const files = new Map<string, Uint8Array>();
   let pumped = 0;
   const queue = new SheetQueue({
-    load: () => null, save: () => undefined, setAside: () => undefined, exists: () => false, writeFile: (p, b) => void files.set(p, b),
+    load: () => null, save: () => undefined, setAside: () => undefined, exists: () => false, writeFile: (p, b) => void files.set(slash(p), b),
     read: () => Promise.resolve({ ok: false, reason: 'not here' }), free: () => false, inDir: 'in', outDir: 'out',
   });
   const server: ManagerServer = {
-    queue, available: () => ({ ok: true }), readFile: (p) => (files.has(p) ? Buffer.from(files.get(p)!) : null), pump: () => {
+    queue, available: () => ({ ok: true }), readFile: (p) => (files.has(slash(p)) ? Buffer.from(files.get(slash(p))!) : null), pump: () => {
       pumped++;
     },
   };
@@ -77,7 +80,7 @@ describe('the manager\'s calls (ft_Y_19)', () => {
   it('ft_Y_19.AC4 ft_Y_19.AC5 gives a read row\'s piece and records the own piece it became', async () => {
     const files = new Map<string, Uint8Array>();
     const queue = new SheetQueue({
-      load: () => null, save: () => undefined, setAside: () => undefined, exists: () => false, writeFile: (p, b) => void files.set(p, b),
+      load: () => null, save: () => undefined, setAside: () => undefined, exists: () => false, writeFile: (p, b) => void files.set(slash(p), b),
       read: async (_p, title) => {
         files.set('out/q-1/own-polka.pianor-piece.json', new TextEncoder().encode('{"piece":"polka"}'));
         const piece = { title, bars: 4, beats: 4, fifths: 0, mode: 'major', hands: 'both' };
@@ -85,7 +88,7 @@ describe('the manager\'s calls (ft_Y_19)', () => {
       },
       free: () => true, inDir: 'in', outDir: 'out',
     });
-    const server: ManagerServer = { queue, available: () => ({ ok: true }), readFile: (p) => (files.has(p) ? Buffer.from(files.get(p)!) : null), pump: () => undefined };
+    const server: ManagerServer = { queue, available: () => ({ ok: true }), readFile: (p) => (files.has(slash(p)) ? Buffer.from(files.get(slash(p))!) : null), pump: () => undefined };
     expect(await call(server, 'GET', `${rows}/q-1/piece`)).toMatchObject({ status: 404 });
     queue.add('polka.mxl', 'Polka', new Uint8Array([1]));
     await queue.pump();
