@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { sliceChart } from '../../src/core/chart/section';
-import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, crossedHands, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 import { barsOf, scoreReadings } from '../import/omrScore';
@@ -224,16 +224,21 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(lostMeasures(number, {})).toBe(0);
   });
 
-  it('ft_Y_04.AC52 a hand that jumps past the other by a twelfth or more holds the number: a clef change the reader lost', () => {
+  it('ft_Y_04.AC52 a left hand that lies over the right holds the number: a clef change the reader lost', () => {
     // the real reading of Beyer Op. 101 No. 54 bars 1, 4, 5, 6: the left hand's bass clef at bar 5 is lost, so it reads 21 semitones high
     const real = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-54-lost-clef.xml'), 'utf8'), 'beyer-54');
     if (!real.ok) throw new Error(real.reason);
-    expect(clefJumps(real.chart)).toEqual([3]);
-    expect(heldFor(real.chart, 'same')).toBe('a hand jumps past the other at bar 3: a clef change the reader lost');
+    expect(crossedHands(real.chart)).toEqual([3]);
+    expect(heldFor(real.chart, 'same')).toBe('the left hand lies over the right at bar 3: a clef change the reader lost');
     // the same bars with the left hand where the print has it pass
     const mended = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-54-lost-clef.xml'), 'utf8').replace(/<octave>5<\/octave>(<\/pitch><duration>1<\/duration><voice>5)/g, '<octave>3</octave>$1').replace(/<step>C<\/step><octave>6<\/octave>/, '<step>C</step><octave>4</octave>'), 'beyer-54-mended');
     if (!mended.ok) throw new Error(mended.reason);
-    expect(clefJumps(mended.chart)).toEqual([]);
+    expect(crossedHands(mended.chart)).toEqual([]);
+    // the real reading of No. 84 bars 1, 12, 13, 14: the return to the bass clef after bar 12 is lost, so bar 13 lies over
+    // the right hand though it rises only 17 semitones from bar 12, which the treble clef already lifted
+    const crossed = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-84-lost-clef.xml'), 'utf8'), 'beyer-84');
+    if (!crossed.ok) throw new Error(crossed.reason);
+    expect(crossedHands(crossed.chart)).toEqual([3]);
   });
 });
 
