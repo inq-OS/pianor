@@ -6,7 +6,7 @@
  */
 import type { Chart } from '../../src/core/chart/index.ts';
 import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
-import { heldFor } from '../corpus/bookImport.ts';
+import { heldFor, unprintedKeys } from '../corpus/bookImport.ts';
 
 export const REAL_CASE_DIR = 'tests/fixtures/musicxml/real';
 
@@ -134,6 +134,18 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 7, 8, 9],
   },
   {
+    id: 'beyer-101-56-unprinted-key',
+    source: 'Beyer Op. 101 No. 56, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 42 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'the print has no key signature, and the reading puts one flat on the second system (bar 8), so every B from there came out B flat; held only by luck for other faults before',
+    held: 'a key the print does not show',
+    bars: {
+      1: { rh: 'G4/8 D5/8 A4/8 D5/8 B4/8 D5/8', lh: 'G3/2.' },
+      2: { rh: 'C5/8 D5/8 B4/8 D5/8 A4/8 D5/8', lh: 'D4/2.' },
+    },
+    excerptBars: [1, 2, 8, 9],
+  },
+  {
     id: 'czerny-599-59-lost-rest',
     source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38',
     license: 'CC0-1.0',
@@ -238,7 +250,7 @@ export function readOnsets(chart: Chart, barIndex: number, hand: string): string
 export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndexOf: (printed: number) => number): string[] {
   const problems: string[] = [];
   if (c.held !== undefined) {
-    const why = heldFor(chart, '', 0, (marks.octaveShifts ?? []).map((b) => b + 1));
+    const why = heldFor(chart, '', 0, (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks));
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {

@@ -22,7 +22,7 @@ import { barsOf, scoreReadings } from '../import/omrScore.ts';
 import { pagesPdf } from '../import/pagesPdf.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { roundTrip } from './abcRoundTrip.ts';
-import { bookChunks, chunkPages, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, pickReading, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
+import { bookChunks, chunkPages, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, pickReading, unprintedKeys, wrongBars, type NumberIndex, type NumberRow, type ReadMovement, type ReadNumber } from './bookImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus.ts';
 import { MACHINE_TAG, OPEN_LICENSES, OPEN_SCORE_FILE, openPiece, openPieceId, type OpenLicense } from './openImport.ts';
 
@@ -180,7 +180,7 @@ for (const { number, movements, notes: readerNotes, disagree } of chosen) {
   const keyBars = chart.ok && keyParts.length > 0 && keyCharts.length === keyParts.length ? keyCharts.flatMap((c) => barsOf(c, { lengths: true })) : undefined;
   const score = keyBars && chart.ok ? scoreReadings(new Map([[id, keyBars]]), [barsOf(chart.chart, { lengths: true })])[0] : undefined;
   const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart, { lengths: true })) : undefined;
-  const held = disagree ?? (chart.ok ? heldFor(chart.chart, notation, lostMeasures(number, movements[number.movement]!.marks), octaveSigns(number, movements[number.movement]!.marks)) : `notation ${notation}`);
+  const held = disagree ?? (chart.ok ? heldFor(chart.chart, notation, lostMeasures(number, movements[number.movement]!.marks), octaveSigns(number, movements[number.movement]!.marks), unprintedKeys(number, movements[number.movement]!.marks)) : `notation ${notation}`);
   let outcome: string;
   if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
   else if (held) {

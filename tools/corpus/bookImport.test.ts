@@ -1,9 +1,10 @@
-// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56.
+// Covers core_08.AC27, ft_Y_04.AC52, ft_Y_04.AC54, ft_Y_04.AC56, ft_Y_04.AC58.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
-import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { sliceChart } from '../../src/core/chart/section';
+import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 import { barsOf, scoreReadings } from '../import/omrScore';
@@ -261,5 +262,24 @@ describe('the book report counts note lengths (core_08.AC27)', () => {
     const timed = scoreReadings(new Map([['50', keyBars(true)]]), [barsOf(read.chart, { lengths: true })])[0]!;
     expect([plain.barsRight, timed.barsRight]).toEqual([4, 3]);
     expect(wrongBars(keyBars(true), barsOf(read.chart, { lengths: true }))).toEqual(['bar 3: missing RH:72@0/1440; extra RH:72@0/960']);
+  });
+});
+
+describe('a key the print does not show (ft_Y_04.AC58)', () => {
+  it('ft_Y_04.AC58 a key signature that changes with no double bar or repeat sign before it holds the number; one after a double bar does not', () => {
+    // synthetic: C major, then one flat at bar 3; a double bar before it in the second movement
+    const keyed = (ends: number[]): ReadMovement => {
+      const m = movement(4, ends);
+      return { ...m, chart: { ...m.chart, keyMap: [{ tick: 0, fifths: 0, mode: 'major' }, { tick: m.chart.bars[2]!.startTick, fifths: -1, mode: 'major' }] } };
+    };
+    const plain = keyed([]);
+    expect(unprintedKeys({ bars: [0, 3], chart: plain.chart }, plain.marks)).toEqual([3]);
+    expect(heldFor(plain.chart, 'same', 0, [], [3])).toBe('a key signature at bar 3 with no double bar before it: a key the print does not show');
+    const after = keyed([1]);
+    expect(unprintedKeys({ bars: [0, 3], chart: after.chart }, after.marks)).toEqual([]);
+    // a number cut from the movement's middle counts its sections in the movement's bars: bar 3 is its bar 2
+    const number = { bars: [1, 3] as const, chart: sliceChart(plain.chart, 1, 3) };
+    expect(unprintedKeys(number, { sectionEnds: [0] })).toEqual([2]);
+    expect(unprintedKeys(number, { sectionEnds: [1] })).toEqual([]);
   });
 });
