@@ -285,10 +285,11 @@ export function fateOf(existing: Existing | undefined, machineTag: string): 'kee
 }
 
 /**
- * The places in a number's bars where the reader lost a measure: its measure numbers skip (ft_Y_04.AC46), or a system
- * the number has bars in falls short of its width, a measure left out and numbered on (ft_Y_04.AC60).
+ * The places in a number's bars where the reader lost a measure or made one up: its measure numbers skip
+ * (ft_Y_04.AC46), a system the number has bars in falls short of its width, a measure left out and numbered on
+ * (ft_Y_04.AC60), or a courtesy key at a system's end became a bar (ft_Y_04.AC62).
  */
-export function lostMeasures(number: Pick<ReadNumber, 'bars'>, marks: { readonly numberGaps?: readonly number[]; readonly shortSystems?: readonly number[]; readonly systemStarts?: readonly number[] }): number {
+export function lostMeasures(number: Pick<ReadNumber, 'bars'>, marks: { readonly numberGaps?: readonly number[]; readonly shortSystems?: readonly number[]; readonly systemStarts?: readonly number[]; readonly courtesyBars?: readonly number[] }): number {
   const inside = (b: number) => b >= number.bars[0] && b <= number.bars[1];
   const starts = [...(marks.systemStarts ?? [])].sort((a, b) => a - b);
   // a short system's bars run to the next system's start; the number may begin or end inside it
@@ -296,7 +297,7 @@ export function lostMeasures(number: Pick<ReadNumber, 'bars'>, marks: { readonly
     const next = starts.find((b) => b > first) ?? Infinity;
     return first <= number.bars[1] && next - 1 >= number.bars[0];
   });
-  return (marks.numberGaps ?? []).filter(inside).length + short.length;
+  return (marks.numberGaps ?? []).filter(inside).length + short.length + (marks.courtesyBars ?? []).filter(inside).length;
 }
 
 /** The number's bars (from 1) where an 8va or 8vb sign starts (ft_Y_04.AC50). */
@@ -308,16 +309,18 @@ export function octaveSigns(number: ReadNumber, marks: { readonly octaveShifts?:
  * The number's bars (from 1) where the key signature changes with no double bar or repeat sign before it: a key the
  * reader made up (Beyer Op. 101 No. 56, where the second system got a flat the print does not have, so every B in
  * eight bars came out B flat, ft_Y_04.AC58). A print changes key after a double bar; a key the reader restates
- * unchanged at a system start is no change.
+ * unchanged at a system start is no change. Also the bars where the reader gives one staff a key of its own: the print
+ * has one key for both hands (Beyer Op. 101 Nos 81-83, ft_Y_04.AC61).
  */
-export function unprintedKeys(number: Pick<ReadNumber, 'bars' | 'chart'>, marks: { readonly sectionEnds: readonly number[] }): number[] {
+export function unprintedKeys(number: Pick<ReadNumber, 'bars' | 'chart'>, marks: { readonly sectionEnds: readonly number[]; readonly staffKeys?: readonly number[] }): number[] {
   const { chart } = number;
   const barAt = (tick: number) => chart.bars.findIndex((b) => tick >= b.startTick && tick < b.endTick);
-  return chart.keyMap
+  const changes = chart.keyMap
     .slice(1)
     .map((k) => barAt(k.tick))
-    .filter((bar) => bar > 0 && !marks.sectionEnds.includes(number.bars[0] + bar - 1))
-    .map((bar) => bar + 1);
+    .filter((bar) => bar > 0 && !marks.sectionEnds.includes(number.bars[0] + bar - 1));
+  const oneStaff = (marks.staffKeys ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).map((b) => b - number.bars[0]);
+  return [...new Set([...changes, ...oneStaff])].sort((a, b) => a - b).map((bar) => bar + 1);
 }
 
 /** The number's own bars (from 0) whose end line closes a section: a repeat sign or a double bar. */
@@ -376,32 +379,30 @@ export function bareBars(chart: Chart, sectionEnds: readonly number[] = []): { b
   return found.filter((f) => !halves.includes(f.bar - 1));
 }
 
-/** How far a hand's bar must move from its bar before to be suspected of a lost clef: a lost treble or bass clef moves every note by 19 to 21 semitones. */
-export const CLEF_JUMP = 19;
-
 /**
- * The bars (from 1) where a hand's middle note moves by `CLEF_JUMP` semitones or more from its bar before and lands past
- * the other hand's middle note: a clef change the reader lost (Beyer Op. 101 No. 54, where the left hand's bass clef is
- * lost and it comes out 21 semitones high, over the right hand). Measured on the 339 corpus pieces: only two real hand
- * crossings (Czerny Op. 599 No. 86, Lemoine Op. 37 No. 44) look the same, and a number held for one is checked by a person.
+ * The bars (from 1) where the left hand's middle note comes to lie above the right hand's: a clef change the reader lost
+ * (Beyer Op. 101 No. 54, where the left hand's bass clef is lost and it comes out 21 semitones high, over the right hand;
+ * No. 84, where the return to the bass clef is lost after bars in the treble, so the hand rises less than a twelfth
+ * from the bar before but still lands over the right hand). Measured on the 339 corpus pieces: only two real hand
+ * crossings (Czerny Op. 599 No. 86, Lemoine Op. 37 No. 44) look the same, and a number held for one is checked by a
+ * person. A bar is named where a crossing starts.
  */
-export function clefJumps(chart: Chart): number[] {
+export function crossedHands(chart: Chart): number[] {
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
   const middle = (bar: Chart['bars'][number], hand: string): number | undefined => {
     const keys = chart.notes.filter((n) => handOf.get(n.track) === hand && n.tick >= bar.startTick && n.tick < bar.endTick).map((n) => n.midi).sort((a, b) => a - b);
     return keys[Math.floor(keys.length / 2)];
   };
-  const found = new Set<number>();
-  const before: Record<string, number | undefined> = {};
+  const found: number[] = [];
+  let crossed = false;
   for (const bar of chart.bars) {
     const rh = middle(bar, 'RH');
     const lh = middle(bar, 'LH');
-    if (lh !== undefined && before.LH !== undefined && lh - before.LH >= CLEF_JUMP && rh !== undefined && lh > rh) found.add(bar.index + 1);
-    if (rh !== undefined && before.RH !== undefined && before.RH - rh >= CLEF_JUMP && lh !== undefined && rh < lh) found.add(bar.index + 1);
-    if (lh !== undefined) before.LH = lh;
-    if (rh !== undefined) before.RH = rh;
+    if (rh === undefined || lh === undefined) continue;
+    if (lh > rh && !crossed) found.push(bar.index + 1);
+    crossed = lh > rh;
   }
-  return [...found].sort((a, b) => a - b);
+  return found;
 }
 
 /**
@@ -426,14 +427,14 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  * the places in the number where the printed measure numbers skip: the reader lost a measure, and both readings may agree.
  */
 export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = [], sectionEnds: readonly number[] = []): string | undefined {
-  if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip, or a system's measures fall short of its width)`;
+  if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip, a system's measures fall short of its width, or a courtesy key became a bar)`;
   // the reader writes an 8va sign but not how far its line reaches, so the notes after it are an octave off in part
   if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
   // a key signature the print does not have changes every note of its letter from there on (Beyer Op. 101 No. 56)
-  if (keys.length > 0) return `a key signature at bar ${keys.join(', ')} with no double bar before it: a key the print does not show`;
-  // a lost clef moves a hand past the other by a twelfth or more, and every other check passes it (Beyer Op. 101 No. 54)
-  const clefs = clefJumps(chart);
-  if (clefs.length > 0) return `a hand jumps past the other at bar ${clefs.join(', ')}: a clef change the reader lost`;
+  if (keys.length > 0) return `a key signature at bar ${keys.join(', ')} with no double bar before it, or on one staff only: a key the print does not show`;
+  // a lost clef moves a hand past the other, and every other check passes it (Beyer Op. 101 Nos 54 and 84)
+  const clefs = crossedHands(chart);
+  if (clefs.length > 0) return `the left hand lies over the right at bar ${clefs.join(', ')}: a clef change the reader lost`;
   const long = overlongBars(chart);
   if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
   const bare = new Set(bareBars(chart, sectionEnds).map((b) => b.bar)).size;

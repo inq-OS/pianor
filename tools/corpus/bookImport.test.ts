@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { sliceChart } from '../../src/core/chart/section';
-import { bareBars, bookChunks, chunkPages, clefJumps, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, crossedHands, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 import { barsOf, scoreReadings } from '../import/omrScore';
@@ -213,8 +213,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(heldFor(fits.chart, 'changed: bar 3')).toBeUndefined();
     expect(heldFor(fits.chart, 'same')).toBeUndefined();
     // a number whose measure numbers skip lost a measure, though its bars fit (Czerny Op. 599 No. 97)
-    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
-    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip, or a system\'s measures fall short of its width)');
+    expect(heldFor(fits.chart, 'same', 1)).toBe('the reader lost a measure (its measure numbers skip, a system\'s measures fall short of its width, or a courtesy key became a bar)');
+    expect(heldFor(fits.chart, 'same', 2)).toBe('the reader lost measures at 2 places (its measure numbers skip, a system\'s measures fall short of its width, or a courtesy key became a bar)');
     const number = { number: 97, movement: 0, bars: [4, 9] as const, chart: fits.chart };
     expect(lostMeasures(number, { numberGaps: [1, 6, 12] })).toBe(1);
     // an 8va sign inside the number holds it, its bar counted in the number (ft_Y_04.AC50)
@@ -224,16 +224,21 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(lostMeasures(number, {})).toBe(0);
   });
 
-  it('ft_Y_04.AC52 a hand that jumps past the other by a twelfth or more holds the number: a clef change the reader lost', () => {
+  it('ft_Y_04.AC52 a left hand that lies over the right holds the number: a clef change the reader lost', () => {
     // the real reading of Beyer Op. 101 No. 54 bars 1, 4, 5, 6: the left hand's bass clef at bar 5 is lost, so it reads 21 semitones high
     const real = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-54-lost-clef.xml'), 'utf8'), 'beyer-54');
     if (!real.ok) throw new Error(real.reason);
-    expect(clefJumps(real.chart)).toEqual([3]);
-    expect(heldFor(real.chart, 'same')).toBe('a hand jumps past the other at bar 3: a clef change the reader lost');
+    expect(crossedHands(real.chart)).toEqual([3]);
+    expect(heldFor(real.chart, 'same')).toBe('the left hand lies over the right at bar 3: a clef change the reader lost');
     // the same bars with the left hand where the print has it pass
     const mended = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-54-lost-clef.xml'), 'utf8').replace(/<octave>5<\/octave>(<\/pitch><duration>1<\/duration><voice>5)/g, '<octave>3</octave>$1').replace(/<step>C<\/step><octave>6<\/octave>/, '<step>C</step><octave>4</octave>'), 'beyer-54-mended');
     if (!mended.ok) throw new Error(mended.reason);
-    expect(clefJumps(mended.chart)).toEqual([]);
+    expect(crossedHands(mended.chart)).toEqual([]);
+    // the real reading of No. 84 bars 1, 12, 13, 14: the return to the bass clef after bar 12 is lost, so bar 13 lies over
+    // the right hand though it rises only 17 semitones from bar 12, which the treble clef already lifted
+    const crossed = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-84-lost-clef.xml'), 'utf8'), 'beyer-84');
+    if (!crossed.ok) throw new Error(crossed.reason);
+    expect(crossedHands(crossed.chart)).toEqual([3]);
   });
 });
 
@@ -274,7 +279,7 @@ describe('a key the print does not show (ft_Y_04.AC58)', () => {
     };
     const plain = keyed([]);
     expect(unprintedKeys({ bars: [0, 3], chart: plain.chart }, plain.marks)).toEqual([3]);
-    expect(heldFor(plain.chart, 'same', 0, [], [3])).toBe('a key signature at bar 3 with no double bar before it: a key the print does not show');
+    expect(heldFor(plain.chart, 'same', 0, [], [3])).toBe('a key signature at bar 3 with no double bar before it, or on one staff only: a key the print does not show');
     const after = keyed([1]);
     expect(unprintedKeys({ bars: [0, 3], chart: after.chart }, after.marks)).toEqual([]);
     // a number cut from the movement's middle counts its sections in the movement's bars: bar 3 is its bar 2
@@ -300,7 +305,7 @@ describe('a measure the reader left out (ft_Y_04.AC60)', () => {
     if (!read.ok) throw new Error(read.reason);
     expect(read.marks.shortSystems).toEqual([0]);
     expect(lostMeasures({ bars: [0, 6] }, read.marks)).toBe(1);
-    expect(heldFor(read.chart, 'same', lostMeasures({ bars: [0, 6] }, read.marks))).toBe('the reader lost a measure (its measure numbers skip, or a system\'s measures fall short of its width)');
+    expect(heldFor(read.chart, 'same', lostMeasures({ bars: [0, 6] }, read.marks))).toBe('the reader lost a measure (its measure numbers skip, a system\'s measures fall short of its width, or a courtesy key became a bar)');
     // a number that begins or ends inside the short system has bars in it; one wholly after it does not
     expect(lostMeasures({ bars: [4, 9] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);
     expect(lostMeasures({ bars: [0, 2] }, { shortSystems: [2], systemStarts: [0, 2, 6] })).toBe(1);

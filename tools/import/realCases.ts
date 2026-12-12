@@ -28,10 +28,18 @@ export interface RealCase {
    */
   readonly held?: string;
   readonly bars?: Readonly<Record<number, { readonly rh?: HandBar; readonly lh?: HandBar }>>;
-  /** The printed bar numbers of the trimmed reading's measures, in order (the stored reading leaves bars out). */
+  /**
+   * The printed bar numbers of the trimmed reading's measures, in order (the stored reading leaves bars out); -1 for a
+   * measure the print does not have (one the reader made up).
+   */
   readonly excerptBars: readonly number[];
   /** The printed number of the picture's first bar, when it is not 1 (0: the picture opens with a pick-up). */
   readonly pictureFirstBar?: number;
+  /**
+   * Which movement of the picture's reading is the number, from 1 (default 1): a whole page read as it is in a book
+   * import holds the numbers before it too, and a small crop reads worse than the whole page.
+   */
+  readonly movement?: number;
 }
 
 export const REAL_CASES: readonly RealCase[] = [
@@ -170,6 +178,36 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 2, 3, 4, 5, 6, 7],
   },
   {
+    id: 'beyer-101-84-lost-clef',
+    source: 'Beyer Op. 101 No. 84, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 59 (the reading is of this crop, made on the maintainer\'s computer)',
+    license: 'Public domain',
+    fault: 'the left hand goes to the treble clef for bar 12 and back to the bass at its end; the return is lost, so bars 13 to 17 came out 21 semitones high over the right hand, yet only 17 above the treble bar before, under the old twelfth-jump check',
+    held: 'a clef change the reader lost',
+    bars: {
+      12: { rh: 'r/4 r/8 E5+G5/8 D5+F5/8 C5+E5/8', lh: 'E4+G4/8 D4+F4/8 C4+E4/8 r/4 r/8' },
+    },
+    excerptBars: [1, 12, 13, 14],
+  },
+  {
+    id: 'beyer-101-80-courtesy-key',
+    source: 'Beyer Op. 101 No. 80, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 56 (the picture and the reading are of the whole page)',
+    license: 'Public domain',
+    fault: 'the courtesy key printed at the end of the first system (to one sharp, after the repeat sign) became a measure of its own with a quarter rest, so the number had 25 bars for 24; the second courtesy key was left out of the widths, its system 40 tenths short, which alone is no lost measure',
+    held: 'a courtesy key became a bar',
+    bars: {
+      8: { rh: 'D5/2 r/4', lh: 'D3/4 F#3+A3/4 F#3+A3/4' },
+    },
+    excerptBars: [1, 2, 3, 4, 5, 6, 7, 8, -1, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+  },
+  {
+    id: 'beyer-101-scale-staff-key',
+    source: 'Beyer Op. 101, the E major scale between Nos 81 and 82, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 57 (the picture and the reading are of the whole page)',
+    license: 'Public domain',
+    fault: 'the scale has four sharps on both staves; Audiveris gave the left hand two (a key for staff 2 only), so its D sharps and G sharps came out D and G; Nos 82 and 83 showed the same on the maintainer\'s computer',
+    held: 'a key the print does not show',
+    excerptBars: [1, 8, 9, 10],
+  },
+  {
     id: 'beyer-101-67-repeat-pickup',
     source: 'Beyer Op. 101 No. 67, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 49 (the reading is of the whole page)',
     license: 'Public domain',
@@ -184,13 +222,14 @@ export const REAL_CASES: readonly RealCase[] = [
   },
   {
     id: 'czerny-599-59-lost-rest',
-    source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38',
+    source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38 (the picture is the whole page, No. 58 above it)',
     license: 'CC0-1.0',
     fault: 'the right hand\'s closing eighth rest in bar 2 is lost; nothing may take a dot there, as the chord before it stands over the left hand\'s ninth note, where it was read',
     bars: {
       2: { rh: 'B4+D5/4 B4+G5/8 r/8', lh: 'G3/32 A3/32 B3/32 C4/32 D4/32 C4/32 B3/32 A3/32 G3/32 D4/32 B3/32 D4/32 G3/32 D4/32 B3/32 D4/32' },
     },
     excerptBars: [1, 2, 3],
+    movement: 2,
   },
   {
     id: 'beyer-101-60-split-staves',
@@ -288,7 +327,7 @@ export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndex
   const problems: string[] = [];
   if (c.held !== undefined) {
     // a trimmed excerpt skips measure numbers by design, so only a system short of its width counts as a lost measure
-    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems ?? [], systemStarts: marks.systemStarts }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds);
+    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems ?? [], systemStarts: marks.systemStarts, courtesyBars: marks.courtesyBars ?? [] }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds);
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {

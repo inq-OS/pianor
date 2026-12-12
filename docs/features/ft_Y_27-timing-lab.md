@@ -24,7 +24,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    as rows. A session is a pass of a piece (saved when it is completed or its screen closes) or, outside a piece, a screen's
    own keys (`screen:<key>`, saved when the screen closes or a piece starts); a session with no key is not saved. Each session
    keeps its context: the screen, the game's version (the commit it was built from), the keyboard's name, and for a piece its
-   id, mode, tempo, start, loop, hints and bars; a judge row keeps its bar. The newest 30 are kept. The page exports them as one CSV file, with `#` lines
+   id, mode, tempo, start, loop, hints and bars; a judge row keeps its bar. A played session also carries the notes its piece awaits, bar by bar (`score` in its context, `scoreLines`), which the CSV prints as `# session N bar B: <tick> <key(midi)> | ...` lines, so a wrong note is read against them with no piece at hand. The newest 30 are kept. The page exports them as one CSV file, with `#` lines
    of numbers and context for each session.
 2. **Where it is.** The page `timing.html` opens from the admin menu (Device) and from a power user's errand manager (ft_Y_20),
    never from a player's screens. Plain and compact, sharp text (d338). `AX-3 provisional:` English only, like the hardware

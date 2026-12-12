@@ -1,4 +1,5 @@
 import levelsJson from '../../../content/curriculum/levels.json';
+import { SCORE_SEPARATOR, scoreLines } from '../../core/timing/scoreText';
 import { buildSteps } from '../../core/judge/steps';
 import { awaitedStep } from '../../core/autoplay';
 import { PieceChordTally, pieceChords } from '../../core/trainer/chordRecord';
@@ -265,6 +266,7 @@ export class PlaySession {
     this.timingLog?.begin(`${mode}:${options.chart.id}`, {
       screen: scene.scene.key, piece: options.chart.id, mode, ...(tempo ? { tempo: `${tempo.percent}%`, loop: String(tempo.loop === true), start: tempo.start ?? 'anyKey' } : {}),
       hints: `names ${this.hints.noteNames ? 'on' : 'off'}, fingers ${this.hints.fingers ? 'on' : 'off'}`, bars: `${options.chart.bars.length}`,
+      score: scoreLines(options.chart).join(SCORE_SEPARATOR),
     });
     this.startJudge(options.resume);
   }
