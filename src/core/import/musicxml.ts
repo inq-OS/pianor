@@ -327,7 +327,18 @@ class ScoreReader {
    * and a sliver of a bar ending it is that courtesy key read as a bar (ft_Y_04.AC60, ft_Y_04.AC62).
    */
   judgeSystems(): void {
+    // each page is drawn to its own scale, and the score's page width is the first page's: on a later page printed
+    // smaller or larger every system falls short (or over) alike, so the page's fullest system is the measure there,
+    // when the page has two systems or more (Gurlitt Op. 82 page 3, Kalmus reprint, each system short by about 40)
+    const pages = [...this.pageStarts].sort((a, b) => a - b);
+    const pageOf = (first: number) => pages.filter((p) => p <= first).length;
+    const base = new Map<number, number>();
+    for (const page of new Set(this.systems.map((sys) => pageOf(sys.first)))) {
+      const onPage = this.systems.filter((sys) => pageOf(sys.first) === page);
+      if (onPage.length >= 2) base.set(page, Math.min(...onPage.map((sys) => sys.shortfall)));
+    }
     this.systems.forEach((sys, i) => {
+      const shortfall = sys.shortfall - Math.max(0, base.get(pageOf(sys.first)) ?? 0);
       const next = this.systems[i + 1];
       const keyAt = next ? this.keys.find((k) => k.measure === next.first) : undefined;
       const before = [...this.keys].reverse().find((k) => next !== undefined && k.measure < next.first);
@@ -336,7 +347,7 @@ class ScoreReader {
       if (courtesy && sys.widths.length > 1 && sys.widths.at(-1)! <= COURTESY_KEY) this.courtesyBars.add(last);
       // a system that ends a page before a new key cannot know it, and stays short: a lost measure can be as narrow
       // as a courtesy key (Beyer Op. 101 page 49 lost one 56 wide before a double bar), so only a key seen excuses it
-      if (sys.shortfall > SHORT_SYSTEM + (courtesy ? COURTESY_KEY : 0)) this.shortSystems.add(sys.first);
+      if (shortfall > SHORT_SYSTEM + (courtesy ? COURTESY_KEY : 0)) this.shortSystems.add(sys.first);
     });
   }
 
