@@ -102,6 +102,8 @@ interface RawNote extends Pitch {
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
+  /** Dotted, with a 3:2 (or 6:4) time modification and no tuplet sign: the reader's way of losing the dot (`dotTuplets`). */
+  dotShrunk?: boolean;
 }
 interface RawGrace extends Pitch {
   slash: boolean;
@@ -172,6 +174,13 @@ function articulationsOf(el: XmlElement): Articulation[] {
     }
   }
   return [...marks];
+}
+
+/** A dotted note with a 3:2 (or 6:4) time modification and no tuplet sign: the modification takes the dot away (`dotTuplets`). */
+function dotShrunkOf(el: XmlElement): { dotShrunk?: true } {
+  const ratio = (num(childAt(el, 'time-modification', 'actual-notes')) ?? 0) / (num(childAt(el, 'time-modification', 'normal-notes')) ?? 1);
+  const shrunk = ratio === 1.5 && childrenOf(el, 'dot').length === 1 && !childrenOf(el, 'notations').some((n) => childrenOf(n, 'tuplet').length > 0);
+  return shrunk ? { dotShrunk: true } : {};
 }
 
 /** A chord's marks are every note's (core_09.AC79): MusicXML prints them on one note of the chord, mostly the first. */
@@ -425,7 +434,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -502,6 +511,39 @@ class ScoreReader {
     if (before.length > 1) this.warn.add('runs of several grace notes kept as their last one');
     this.graces.push({ ...before[before.length - 1]!, main: this.notes.length - 1 });
   }
+}
+
+/**
+ * A dotted note the reader gave a 3:2 time modification with no tuplet sign (Audiveris on Beyer Op. 101 No. 64 bar 2:
+ * a dotted quarter written as a dotted quarter "6 in the time of 4", so it lasts a plain quarter and the bar is an
+ * eighth short): the note gets its dot's length back and what follows it in its voice moves on, when the voice then
+ * fills its bar exactly and it is the only such note (or chord) there (ft_Y_04.AC57).
+ */
+function dotTuplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const touched = new Set<number>();
+  const marked = r.notes.filter((x) => x.dotShrunk);
+  for (const x of marked) delete x.dotShrunk;
+  for (const n of marked) {
+    const voice = [...r.notes, ...r.rests].filter((x) => x.measure === n.measure && x.track === n.track && x.xmlVoice === n.xmlVoice);
+    const shrunk = marked.filter((x) => x.measure === n.measure && x.track === n.track && x.xmlVoice === n.xmlVoice);
+    const meter = meterAt(n.measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const extra = (n.end - n.start) / 2;
+    const end = Math.max(...voice.map((x) => x.end));
+    if (new Set(shrunk.map((x) => x.start)).size !== 1 || end + extra !== full || !Number.isInteger(extra)) continue;
+    const { start, end: was } = n;
+    for (const x of voice) {
+      if (x.start > start) {
+        x.start += extra;
+        x.end += extra;
+      } else if (x.start === start && 'step' in x && x.end === was) x.end += extra;
+    }
+    delete n.timed;
+    touched.add(n.measure);
+  }
+  if (touched.size === 0) return;
+  r.warn.add(`a dotted note read as a tuplet of one got its dot back (${touched.size})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
 
 /**
@@ -1140,6 +1182,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   lateHand(r, meterOfMeasure);
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
+  dotTuplets(r, meterOfMeasure);
   lostDots(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;

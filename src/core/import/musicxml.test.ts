@@ -570,6 +570,23 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(read(late(7, ['A']) + piano([plays('D'), plays('E')])).chart.notes.filter((n) => n.track === 'p1s1').map((n) => n.bar)).toEqual([0]);
   });
 
+  it('ft_Y_04.AC57 a dotted note read with a 3:2 time modification and no tuplet sign gets its dot back where the voice then fills the bar', () => {
+    // the real case is Beyer Op. 101 No. 64 bar 2 (tools/import/realCases.ts); here the edges (synthetic)
+    const head = '<attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+    const shrunk = (step: string) => `<note><pitch><step>${step}</step><octave>5</octave></pitch><duration>2</duration><type>quarter</type><dot/><time-modification><actual-notes>6</actual-notes><normal-notes>4</normal-notes></time-modification></note>`;
+    const q = (step: string, d = 2) => `<note><pitch><step>${step}</step><octave>5</octave></pitch><duration>${d}</duration></note>`;
+    const lengths = (bar: string) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}${bar}</measure></part></score-partwise>`, 'dot-tuplet');
+      if (!result.ok) throw new Error(result.reason);
+      return result.chart.notes.map((n) => [n.tick, n.dur]);
+    };
+    expect(lengths(q('D') + q('B') + shrunk('G') + q('A', 1))).toEqual([[0, 480], [480, 480], [960, 720], [1680, 240]]);
+    // the bar would run past its end: left as read
+    expect(lengths(q('D') + q('B') + shrunk('G') + q('A', 2))).toEqual([[0, 480], [480, 480], [960, 480], [1440, 480]]);
+    // two such notes in the voice: which one is meant cannot be told, left as read
+    expect(lengths(shrunk('D') + q('B') + shrunk('G') + q('A', 1))).toEqual([[0, 480], [480, 480], [960, 480], [1440, 240]]);
+  });
+
   it('ft_Y_04.AC48 a system read as two one-staff parts goes back into the piano part, the first part its upper staff', () => {
     // Audiveris on Beyer Op. 101 No. 60: the middle system came out as two "Voice" parts; the piano part sits it out
     // with a whole-measure rest on each staff, and the two parts sit out the other systems the same way
