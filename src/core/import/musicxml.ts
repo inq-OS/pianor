@@ -233,6 +233,15 @@ class ScoreReader {
   readPart(part: XmlElement, index: number): void {
     this.part = index;
     this.divisions = 1;
+    // Audiveris writes <divisions>0</divisions> when a quarter is half a division (whole and half notes only: Czerny
+    // Op. 599 Nos 1 to 4); the note types still say the lengths, so the unit is taken from them (ft_Y_04.AC47)
+    if (num(childAt(childrenOf(part, 'measure')[0], 'attributes', 'divisions')) === 0) {
+      const unit = divisionsByTypes(part);
+      if (unit !== undefined) {
+        this.divisions = unit;
+        this.warn.add('divisions of 0 read from the note types');
+      }
+    }
     childrenOf(part, 'measure').forEach((measure, m) => this.readMeasure(measure, m));
   }
 
@@ -770,6 +779,28 @@ function layBars(r: ScoreReader): { bars: Chart['bars']; meterAt: (m: number) =>
     tick += length;
   }
   return { bars, meterAt };
+}
+
+/** A whole note's length in quarters, and the others'. */
+const TYPE_QUARTERS: Readonly<Record<string, number>> = { breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125, '64th': 0.0625 };
+
+/**
+ * The divisions per quarter a part's notes imply: for each note with a type and no tuplet, its duration over its
+ * written length in quarters, the most common such value. Undefined when no note says.
+ */
+export function divisionsByTypes(part: XmlElement): number | undefined {
+  const counts = new Map<number, number>();
+  for (const measure of childrenOf(part, 'measure')) {
+    for (const note of childrenOf(measure, 'note')) {
+      const quarters = TYPE_QUARTERS[textOf(child(note, 'type'))];
+      const duration = num(child(note, 'duration'));
+      if (quarters === undefined || !duration || child(note, 'grace') || child(note, 'time-modification')) continue;
+      const dots = childrenOf(note, 'dot').length;
+      const unit = duration / (quarters * (2 - 0.5 ** dots));
+      counts.set(unit, (counts.get(unit) ?? 0) + 1);
+    }
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
 /** One track per staff that has notes or rests, hands from staves and clefs. */

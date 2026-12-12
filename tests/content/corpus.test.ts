@@ -1,8 +1,9 @@
-// Covers core_08.AC23, core_08.AC24.
+// Covers core_08.AC23, core_08.AC24, core_08.AC28.
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusLevels, listCorpus, readCorpusPiece } from '../../tools/corpus/corpus';
-import { OPEN_LICENSES } from '../../tools/corpus/openImport';
+import { bareBars } from '../../tools/corpus/bookImport';
+import { MACHINE_TAG, OPEN_LICENSES } from '../../tools/corpus/openImport';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
 /**
@@ -52,5 +53,21 @@ describe('content/corpus (core_08.AC23)', () => {
     expect(open.length).toBeGreaterThanOrEqual(80);
     expect(open.filter((c) => c.read.chart?.repeats !== undefined).map((c) => c.folder)).toEqual([]);
     expect(reads.filter((c) => c.file === 'piece.abc').length).toBeGreaterThanOrEqual(155);
+  });
+});
+
+/**
+ * Machine-read pieces read before the bare-bar hold (core_08 rule 22) that still have a hand with no note or rest for a
+ * while in a bar: each is being checked against its print. The list only shrinks: a piece mended leaves it.
+ */
+const BARE_BEFORE_THE_HOLD: readonly string[] = ['czerny-op599-01', 'czerny-op599-02', 'czerny-op599-03', 'czerny-op599-04', 'czerny-op599-05', 'czerny-op599-08', 'czerny-op599-44', 'czerny-op599-45', 'czerny-op599-46', 'czerny-op599-48', 'czerny-op599-49', 'czerny-op599-50', 'czerny-op599-52', 'czerny-op599-53', 'czerny-op599-54', 'czerny-op599-56', 'czerny-op599-57', 'czerny-op599-58', 'czerny-op599-59', 'czerny-op599-60', 'czerny-op599-61', 'czerny-op599-64', 'czerny-op599-65', 'czerny-op599-66', 'czerny-op599-67', 'czerny-op599-68', 'czerny-op599-71', 'czerny-op599-72', 'czerny-op599-73', 'czerny-op599-77', 'czerny-op599-78', 'czerny-op599-79', 'czerny-op599-82', 'czerny-op599-83', 'czerny-op599-85', 'czerny-op599-86', 'czerny-op599-87', 'czerny-op599-88', 'czerny-op599-89', 'czerny-op599-90', 'czerny-op599-93', 'czerny-op599-94', 'czerny-op599-95', 'czerny-op599-96', 'czerny-op599-98'];
+
+describe('pieces read by machine (core_08.AC28)', () => {
+  it('core_08.AC28 leave no hand without a note or rest for a while in any bar', () => {
+    const machine = reads.filter((c) => c.read.chart && (c.read.meta?.tags ?? []).includes(MACHINE_TAG));
+    const bare = machine.filter((c) => bareBars(c.read.chart!).length > 0).map((c) => c.folder);
+    expect(bare.filter((f) => !BARE_BEFORE_THE_HOLD.includes(f))).toEqual([]);
+    // a listed piece that is whole now leaves the list
+    expect(BARE_BEFORE_THE_HOLD.filter((f) => !bare.includes(f))).toEqual([]);
   });
 });
