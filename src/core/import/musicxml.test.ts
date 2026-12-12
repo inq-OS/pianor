@@ -501,17 +501,26 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
       return result;
     };
     const quarters = nt('C', 5, 1, 1) + nt('D', 5, 1, 1) + nt('E', 5, 1, 1) + nt('F', 5, 1, 1);
-    const lhOf = (result: ReturnType<typeof read>) => result.chart.notes.filter((n) => n.track === 'lh').map((n) => [n.tick, n.dur]);
-    const lost = read(quarters, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4);
-    expect(lhOf(lost)).toEqual([[0, 1440], [1440, 480]]);
+    const dotted = nt('E', 5, 1, 3) + nt('F', 5, 1, 1);
+    const lhOf = (result: ReturnType<typeof read>) => result.chart.notes.filter((n) => n.track === 'lh').map((n) => [n.tick, n.dur, n.midi]);
+    const lost = read(dotted, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4);
+    expect(lhOf(lost)).toEqual([[0, 1440, 48], [1440, 480, 43]]);
     expect(lost.warnings.some((w) => w.includes('a dot the reader lost'))).toBe(true);
+    // a chord takes the dot whole
+    const chord = nt('C', 3, 2, 2) + '<note><chord/><pitch><step>E</step><octave>3</octave></pitch><duration>2</duration><staff>2</staff></note>' + nt('G', 2, 2, 1);
+    expect(lhOf(read(dotted, chord, 4))).toEqual([[0, 1440, 48], [0, 1440, 52], [1440, 480, 43]]);
+    // against a staff that starts a note on every beat a lost closing rest looks the same: left as read
+    expect(lhOf(read(quarters, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4))).toEqual([[0, 960, 48], [960, 480, 43]]);
     // the last note alone could take the dot: a lost dot or a lost rest, left as read
-    expect(lhOf(read(quarters, nt('G', 2, 2, 1) + nt('C', 3, 2, 2), 4))).toEqual([[0, 480], [480, 960]]);
+    expect(lhOf(read(dotted, nt('G', 2, 2, 1) + nt('C', 3, 2, 2), 4))).toEqual([[0, 480, 43], [480, 960, 48]]);
+    // a second voice that ends early beside a full first voice of its staff is written so
+    const twoVoices = `${nt('C', 3, 2, 4)}<backup><duration>4</duration></backup><note><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>2</voice><staff>2</staff></note><note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><voice>2</voice><staff>2</staff></note>`;
+    expect(lhOf(read(dotted, twoVoices, 4))).toEqual([[0, 1920, 48], [0, 960, 55], [960, 480, 57]]);
     // the moved note would meet nothing in the other staff: left as read
     const halves = nt('C', 5, 1, 2) + nt('E', 5, 1, 2);
-    expect(lhOf(read(halves, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4))).toEqual([[0, 960], [960, 480]]);
+    expect(lhOf(read(halves, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4))).toEqual([[0, 960, 48], [960, 480, 43]]);
     // both staves short (a bar printed short): left as read
-    expect(lhOf(read(nt('C', 5, 1, 1) + nt('D', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 3))).toEqual([[0, 960], [960, 480]]);
+    expect(lhOf(read(nt('C', 5, 1, 1) + nt('D', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 3))).toEqual([[0, 960, 48], [960, 480, 43]]);
   });
 
   it('ft_Y_04.AC46 a measure number that skips marks a measure the reader lost', () => {

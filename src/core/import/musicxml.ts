@@ -486,7 +486,7 @@ class ScoreReader {
  * A dot the reader lost (Audiveris on the Beyer Op. 101 scan: a dotted half read as a half, the quarter after it too
  * early, the bar a quarter short): in a voice that ends short of a full bar by `gap`, a note (or chord) as long as twice
  * the gap is dotted and what follows it in the voice moves on by the gap, when that note is the only one that fits and
- * every start it moves then meets a start in another staff that fills the bar. A voice whose last note alone could take the dot is left
+ * every start it moves then meets a start in another staff that fills the bar, where as read one did not. A voice whose last note alone could take the dot is left
  * as it is: a lost dot and a lost rest look alike there (ft_Y_04.AC49).
  */
 function lostDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
@@ -502,13 +502,17 @@ function lostDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
     const meter = meterAt(measure);
     const full = (meter.num * 4 * PPQ) / meter.den;
     const gap = full - Math.max(...items.map((x) => x.end));
-    // a bar every staff leaves short is printed short (a pick-up's other half): only a voice short beside a full staff
-    const otherStaff = [...r.notes, ...r.rests].filter((x) => x.measure === measure && x.track !== track);
-    if (gap <= 0 || Math.max(0, ...otherStaff.map((x) => x.end)) !== full) continue;
+    const inBar = [...r.notes, ...r.rests].filter((x) => x.measure === measure);
+    // only a staff left short beside a staff that fills the bar: a bar every staff leaves short is printed short (a
+    // pick-up's other half), and a voice that ends early beside a full voice of its own staff is written so
+    const staffEnd = Math.max(...inBar.filter((x) => x.track === track).map((x) => x.end));
+    if (gap <= 0 || staffEnd === full || Math.max(0, ...inBar.filter((x) => x.track !== track).map((x) => x.end)) !== full) continue;
     const others = new Set(r.notes.filter((n) => n.measure === measure && n.track !== track).map((n) => n.start));
+    // the moved starts must all meet the other staff, and as read at least one must not: against a staff that starts a
+    // note on every beat, a lost dot and a lost closing rest look alike
     const fits = [...new Set(items.filter((x): x is RawNote => 'step' in x && !x.timed && x.end - x.start === 2 * gap).map((n) => n.start))].filter((at) => {
       const later = items.filter((x) => x.start > at);
-      return later.length > 0 && later.every((x) => others.has(x.start + gap));
+      return later.length > 0 && later.every((x) => others.has(x.start + gap)) && later.some((x) => !others.has(x.start));
     });
     if (fits.length !== 1) continue;
     const at = fits[0]!;
@@ -523,6 +527,9 @@ function lostDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
       t.start += gap;
       t.last += gap;
     }
+    // a dynamic at a moved note's place moves with it
+    const movedFrom = new Set(items.filter((x) => x.start > at).map((x) => x.start - gap));
+    for (const d of r.dynamics) if (d.track === track && d.measure === measure && movedFrom.has(d.at)) d.at += gap;
     touched.add(measure);
   }
   if (touched.size === 0) return;
