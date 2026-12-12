@@ -47,7 +47,11 @@ export const REAL_CASES: readonly RealCase[] = [
     license: 'Public domain',
     fault: 'the left hand changes to the bass clef at bar 5 and the reading has no clef there, so it comes out 21 semitones high, over the right hand, and passed every other check',
     held: 'a clef change the reader lost',
-    excerptBars: [4, 5, 6],
+    bars: {
+      1: { rh: 'C5/2', lh: 'r/8 C4/8 E4/8 G4/8' },
+      4: { rh: 'D5/2', lh: 'r/8 G3/8 B3/8 D4/8' },
+    },
+    excerptBars: [1, 4, 5, 6],
   },
   {
     id: 'beyer-101-60-split-staves',
