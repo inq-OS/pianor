@@ -141,7 +141,7 @@ describe('the machine reader on real scans in the cloud (ft_Y_04.AC51)', () => {
   it('installs Audiveris on the runner and reads the committed scans with the scan floor tool', () => {
     const text = file('audiveris.yml');
     expect(text).toContain('Audiveris/audiveris');
-    expect(text).toContain('tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans');
+    expect(text).toContain('tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor 90');
     expect(triggers('audiveris.yml')).toContain('schedule');
   });
 });

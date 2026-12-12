@@ -46,7 +46,7 @@ jobs:
           sudo dpkg-deb -x "$RUNNER_TEMP"/audiveris/*.deb /
           ls /opt/audiveris/bin
       - name: Read the scans and count the bars right
-        run: npx tsx tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor "${FLOOR:-0}" --out "$RUNNER_TEMP/readings"
+        run: npx tsx tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor 90 --out "$RUNNER_TEMP/readings"
       - name: Keep the readings
         if: always()
         uses: actions/upload-artifact@v4
