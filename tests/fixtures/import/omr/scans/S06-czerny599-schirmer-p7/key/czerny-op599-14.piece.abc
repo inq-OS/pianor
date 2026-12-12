@@ -1,0 +1,18 @@
+X:1
+T:Czerny, Op. 599 No. 14
+M:4/4
+L:1/8
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+[!1!c!3!e]2 [ce]2 [ce]2 [ce]2 | [!2!e!4!g]4 [!1!c!3!e]4 | [!2!d!4!f]2 [df]2 [df]2 [df]2 | [ce]8 |
+[ce]2 [ce]2 [ce]2 [ce]2 | [!2!e!4!g]4 [!1!c!3!e]4 | !2!d2 !1!d2 !3!d2 !2!d2 | !1!c8 |
+[!2!d!4!f]2 [df]2 [df]2 [df]2 | [!1!c!3!e]4 [!2!e!4!g]4 | [!2!d!4!f]2 [df]2 [df]2 [df]2 | [!1!c!3!e]8 |
+[!1!c!3!e]2 [!2!e!4!g]2 [eg]2 [eg]2 | [!2!e!4!g]2 [!1!c!3!e]2 [!2!e!4!g]2 [!1!c!3!e]2 | !2!d2 !1!d2 !3!d2 !2!d2 | !1!c8|]
+V:LH
+!4!C !1!G !2!E !1!G C G E G | C G E G C G E G | !5!B, !1!G !3!D !1!G B, G D G | !4!C G E G C G E G |
+C G E G C G E G | C G E G C G E G | B, G F G B, G F G | C G E G C G E G |
+!5!B, !1!G !3!D !1!G B, G D G | !4!C G E G C G E G | B, G D G B, G D G | C G E G C G E G |
+C G E G C G E G | C G E G C G E G | B, G F G B, G F G | C G E G C G E G|]
