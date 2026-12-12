@@ -265,6 +265,20 @@ export const REAL_CASES: readonly RealCase[] = [
     },
     excerptBars: [8, 9, 11, 12, 17],
   },
+  {
+    id: 'gurlitt-82-19-dot-as-note',
+    source: 'Gurlitt Op. 82 No. 19, Kalmus reprint, IMSLP 520318 scan, page 5 (read with pages 2-6 in the cloud job)',
+    license: 'Public domain',
+    fault: 'the left hand\'s dotted halves on C4 and G4 were read as two halves a step apart: the dot, in the space beside the note head, taken for a second note head, so the bar came out a quarter short with a D4 (or A4) that is not printed',
+    bars: {
+      7: { rh: 'r/4 C5+E5/4 D5+F5/4', lh: 'C4/2.' },
+      9: { rh: 'r/4 C5+E5/4 C5+E5/4', lh: 'C4/2.' },
+      10: { rh: 'r/4 C5+E5/4 C5+E5/4', lh: 'C4/2.' },
+      12: { rh: 'r/4 D5+F5/4 C5+E5/4', lh: 'C4/2.' },
+      13: { rh: 'r/4 B4+D5/4 B4+D5/4', lh: 'G4/2.' },
+    },
+    excerptBars: [1, 7, 9, 10, 12, 13],
+  },
 ];
 
 const PPQ = 480;

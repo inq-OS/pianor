@@ -653,6 +653,55 @@ function dotTuplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
 }
 
 /**
+ * A dot read as a note head (Audiveris on the Gurlitt Op. 82 scan: a dotted half on a line, its dot in the space above,
+ * read as a chord of two halves a step apart, the bar a quarter short): in a voice that ends short of a full bar by
+ * `gap`, a closing chord of just two notes a step apart, each as long as twice the gap, loses its upper note and its
+ * lower note takes the dot, when its staff ends short beside a staff that fills the bar. Two notes a step apart that
+ * leave the bar short by exactly the dot are the dot's own mark; a printed second fills its bar (ft_Y_04.AC64).
+ */
+function dotAsNote(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) {
+    if (r.implicit[x.measure]) continue;
+    const key = `${x.measure}|${x.track}|${x.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), x]);
+  }
+  const height = (n: RawNote) => n.octave * 7 + STEPS.indexOf(n.step);
+  const drop: { kept: RawNote; dot: RawNote }[] = [];
+  for (const items of voices.values()) {
+    const { measure, track } = items[0]!;
+    const meter = meterAt(measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const end = Math.max(...items.map((x) => x.end));
+    const gap = full - end;
+    const inBar = [...r.notes, ...r.rests].filter((x) => x.measure === measure);
+    const staffEnd = Math.max(...inBar.filter((x) => x.track === track).map((x) => x.end));
+    if (gap <= 0 || staffEnd === full || Math.max(0, ...inBar.filter((x) => x.track !== track).map((x) => x.end)) !== full) continue;
+    const closing = items.filter((x) => x.end === end);
+    if (closing.length !== 2 || !closing.every((x): x is RawNote => 'step' in x && !x.timed && x.end - x.start === 2 * gap && x.start === closing[0]!.start)) continue;
+    const [a, b] = closing.sort((x, y) => height(x) - height(y));
+    if (height(b!) - height(a!) !== 1) continue;
+    a!.end += gap;
+    drop.push({ kept: a!, dot: b! });
+  }
+  if (drop.length === 0) return;
+  for (const { kept, dot } of drop) {
+    const i = r.notes.indexOf(dot);
+    const keep = r.notes.indexOf(kept);
+    // slurs and grace notes point at notes by place: one on the dropped note goes to the note that keeps the dot
+    const moved = (k: number) => (k === i ? keep : k) - ((k === i ? keep : k) > i ? 1 : 0);
+    for (const s of r.slurs) {
+      s.start = moved(s.start);
+      s.end = moved(s.end);
+    }
+    for (const g of r.graces) g.main = moved(g.main);
+    r.notes.splice(i, 1);
+  }
+  r.warn.add(`a dot read as a second note head put back as the dot (${drop.length})`);
+  for (const m of new Set(drop.map((d) => d.dot.measure))) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
  * A dot the reader lost (Audiveris on the Beyer Op. 101 scan: a dotted half read as a half, the quarter after it too
  * early, the bar a quarter short): in a voice that ends short of a full bar by `gap`, a note (or chord) as long as twice
  * the gap is dotted and what follows it in the voice moves on by the gap, when that note is the only one that fits and
@@ -1307,6 +1356,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
   dotTuplets(r, meterOfMeasure);
+  dotAsNote(r, meterOfMeasure);
   lostDots(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
