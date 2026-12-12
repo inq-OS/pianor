@@ -159,6 +159,19 @@ export const REAL_CASES: readonly RealCase[] = [
     pictureFirstBar: 0,
   },
   {
+    id: 'beyer-101-67-repeat-pickup',
+    source: 'Beyer Op. 101 No. 67, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 49 (the reading is of the whole page)',
+    license: 'Public domain',
+    fault: 'bar 8 closes the first section with a repeat sign and holds three eighths, the pick-up after the sign being the fourth; the hold took its missing eighth in both hands for lost notes (tools/corpus/bookImport.test.ts checks it); this reading also misreads bar 8\'s last left-hand note and makes up a 3/4 at bar 9, so it stays held',
+    held: 'where a hand has no note or rest',
+    bars: {
+      0: { rh: 'G4/8', lh: 'r/8' },
+      1: { rh: 'E4+C5/8 G4/8 E4+C5/8 F4+D5/8', lh: 'C4/2' },
+    },
+    excerptBars: [0, 1, 8, 9],
+    pictureFirstBar: 0,
+  },
+  {
     id: 'czerny-599-59-lost-rest',
     source: 'Czerny Op. 599 No. 59, typeset edition, IMSLP 856415, page 38',
     license: 'CC0-1.0',
@@ -263,7 +276,7 @@ export function readOnsets(chart: Chart, barIndex: number, hand: string): string
 export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndexOf: (printed: number) => number): string[] {
   const problems: string[] = [];
   if (c.held !== undefined) {
-    const why = heldFor(chart, '', 0, (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks));
+    const why = heldFor(chart, '', 0, (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds);
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {
