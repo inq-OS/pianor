@@ -276,6 +276,8 @@ class ScoreReader {
 
   // the place being read
   private part = 0;
+  /** The part whose layout, measure numbers, keys, meters and barlines are read: the piano part (see `leadPart`). */
+  lead = 0;
   private measure = 0;
   private divisions = 1;
   private cursor = 0;
@@ -360,7 +362,7 @@ class ScoreReader {
 
   private readMeasure(measure: XmlElement, m: number): void {
     this.measure = m;
-    if (this.part === 0) {
+    if (this.part === this.lead) {
       const number = /^\d+$/.test(measure.attrs.number ?? '') ? Number(measure.attrs.number) : undefined;
       if (number !== undefined && this.lastNumber !== undefined && number > this.lastNumber + 1) this.numberGaps.add(m);
       if (number !== undefined) this.lastNumber = number;
@@ -378,7 +380,7 @@ class ScoreReader {
       else if (el.name === 'note') this.readNote(el);
     }
     this.contentLength[m] = Math.max(this.contentLength[m]!, this.reach);
-    if (this.part === 0) {
+    if (this.part === this.lead) {
       this.system ??= { first: m, margins: this.margins, widths: [] };
       const width = Number(measure.attrs.width);
       this.system.widths.push(measure.attrs.width !== undefined && Number.isFinite(width) ? width : undefined);
@@ -398,13 +400,13 @@ class ScoreReader {
     const staves = num(child(el, 'staves'));
     if (staves !== undefined) this.staves.set(this.part, Math.max(this.staves.get(this.part) ?? 1, staves));
     for (const clef of childrenOf(el, 'clef')) this.readClef(clef);
-    if (this.part !== 0) return; // keys and meters come from the first part
+    if (this.part !== this.lead) return; // keys and meters come from the lead part
     const keys = childrenOf(el, 'key');
     // a key for one staff (`number`) while the print gives both the same: a hand's notes took the wrong accidentals
     if (keys.some((k) => k.attrs.number !== undefined)) {
       const by = new Set(keys.map((k) => `${k.attrs.number ?? 'all'}:${textOf(child(k, 'fifths'))}`));
       const values = new Set(keys.map((k) => textOf(child(k, 'fifths'))));
-      if (values.size > 1 || (!keys.some((k) => k.attrs.number === undefined) && by.size < (this.staves.get(0) ?? 1))) this.staffKeys.add(this.measure);
+      if (values.size > 1 || (!keys.some((k) => k.attrs.number === undefined) && by.size < (this.staves.get(this.lead) ?? 1))) this.staffKeys.add(this.measure);
     }
     const key = keys.find((k) => (k.attrs.number ?? '1') === '1');
     const fifths = num(child(key, 'fifths'));
@@ -460,7 +462,7 @@ class ScoreReader {
       const shift = child(type, 'octave-shift')?.attrs.type;
       if (shift === 'up' || shift === 'down') this.octaveShifts.add(this.measure);
       const rehearsal = textOf(child(type, 'rehearsal')).trim();
-      if (rehearsal && this.part === 0 && !this.rehearsals.some((r) => r.bar === this.measure)) this.rehearsals.push({ bar: this.measure, text: rehearsal });
+      if (rehearsal && this.part === this.lead && !this.rehearsals.some((r) => r.bar === this.measure)) this.rehearsals.push({ bar: this.measure, text: rehearsal });
       const metronome = child(type, 'metronome');
       const perMinute = num(child(metronome, 'per-minute'));
       const unit = BEAT_UNITS[textOf(child(metronome, 'beat-unit'))];
@@ -474,7 +476,7 @@ class ScoreReader {
 
   /** A page or system break (Audiveris writes one where each printed page and system starts). */
   private readPrint(el: XmlElement): void {
-    if (this.part !== 0) return;
+    if (this.part !== this.lead) return;
     const margins = childAt(el, 'system-layout', 'system-margins');
     const left = num(child(margins, 'left-margin'));
     const right = num(child(margins, 'right-margin'));
@@ -490,7 +492,7 @@ class ScoreReader {
 
   private readBarline(el: XmlElement): void {
     const direction = child(el, 'repeat')?.attrs.direction;
-    if (this.part === 0) {
+    if (this.part === this.lead) {
       const style = textOf(child(el, 'bar-style'));
       const sectionLine = direction !== undefined || style === 'light-light' || style === 'light-heavy' || style === 'heavy-light' || style === 'heavy-heavy';
       // a line at a measure's left end closes the section before it
@@ -1320,6 +1322,17 @@ function pageSpanOf(root: XmlElement): number | undefined {
 }
 
 /** Read a MusicXML document's text as a chart named `id`. */
+/**
+ * The part the score's layout is read from: the first with two staves (the piano), else the first. Audiveris can put
+ * one-staff parts before the piano part, kept hidden where they are empty (Gurlitt Op. 82 pages 12-16: two "Voice"
+ * parts that hold only one system); their barlines are plain where the piano part has its final barlines, so reading
+ * the layout from the first part lost where numbers end.
+ */
+function leadPart(parts: readonly XmlElement[]): number {
+  const piano = parts.findIndex((part) => childrenOf(part, 'measure').some((m) => childrenOf(m, 'attributes').some((a) => (num(child(a, 'staves')) ?? 1) >= 2)));
+  return piano >= 0 ? piano : 0;
+}
+
 export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   let root: XmlElement;
   try {
@@ -1336,13 +1349,17 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
 
   const r = new ScoreReader(measureCount);
   r.pageSpan = pageSpanOf(root);
-  parts.forEach((part, p) => {
-    r.readPart(part, p, offsets[p]);
-    if (p === 0) {
+  r.lead = leadPart(parts);
+  // the lead part first, so its layout is known when the others are read; each keeps its own index
+  for (const p of [r.lead, ...[...parts.keys()].filter((i) => i !== r.lead)]) {
+    r.readPart(parts[p]!, p, offsets[p]);
+    if (p === r.lead) {
       r.closeSystem();
       r.judgeSystems();
     }
-  });
+  }
+  // tracks in part order, as the parts stand in the score
+  r.trackOrder.sort((a, b) => Number(a.split(':')[0]) - Number(b.split(':')[0]));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
   latePart(r, offsets);

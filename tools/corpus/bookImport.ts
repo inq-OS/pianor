@@ -467,6 +467,11 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  */
 export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = [], sectionEnds: readonly number[] = []): string | undefined {
   if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip, a system's measures fall short of its width, or a courtesy key became a bar)`;
+  // a piano part's two staves read as one-staff parts: which notes are which hand is unknown, and the checks below that
+  // look at the hands see nothing (Beyer Op. 101 No. 86 read again in the cloud: two treble parts); a lone one-staff
+  // part is one hand's piece (ft_Y_04.AC65)
+  const played = chart.tracks.filter((t) => chart.notes.some((n) => n.track === t.id));
+  if (played.length > 1 && played.some((t) => t.id !== 'rh' && t.id !== 'lh')) return 'the staves were read as separate parts, not as one piano part: the hands cannot be told';
   // the reader writes an 8va sign but not how far its line reaches, so the notes after it are an octave off in part
   if (octaves.length > 0) return `an 8va sign at bar ${octaves.join(', ')}: how far it reaches is not read`;
   // a key signature the print does not have changes every note of its letter from there on (Beyer Op. 101 No. 56)
