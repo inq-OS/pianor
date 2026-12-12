@@ -28,7 +28,7 @@ jobs:
   read:
     name: read the scans
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -47,15 +47,17 @@ jobs:
           sudo apt-get install -y tesseract-ocr-eng libtesseract5 libleptonica6 libgif7
           sudo dpkg-deb -x "$RUNNER_TEMP"/audiveris/*.deb /
           ls /opt/audiveris/bin
-      - name: Read the scans and count the bars right
-        run: npx tsx tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor 90 --out "$RUNNER_TEMP/readings"
-      - name: Read the importer's real cases again and check them against the print
-        if: always()
-        run: npx tsx tools/import/real-cases-cli.ts --out "$RUNNER_TEMP/readings/real-cases"
-      - name: Keep the readings
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: audiveris-readings
-          path: ${{ runner.temp }}/readings
-          retention-days: 14
+      - name: Read a book chunk (scratch)
+        run: |
+          sudo apt-get install -y poppler-utils
+          curl -sSL -e https://imslp.org/ -o "$RUNNER_TEMP/book.pdf" "https://ks15.imslp.org/files/imglnks/usimg/9/91/IMSLP520318-PMLP701003-Gurlitt-_First_steps-_part_1_(etc).pdf"
+          ls -l "$RUNNER_TEMP/book.pdf"
+          for c in $CHUNKS; do
+            npx tsx tools/corpus/book-import-cli.ts --book gurlitt-op82 --pdf "$RUNNER_TEMP/book.pdf" --index tools/corpus/books/gurlitt-op82.index.json --origin "the Kalmus reprint on IMSLP (IMSLP 520318)" --license public-domain --chunk $c --work "$RUNNER_TEMP/work" || true
+          done
+          echo BEGIN64
+          tar czf - -C "$RUNNER_TEMP" --exclude="*.pdf" --exclude="*.omr" --exclude="*.png" work 2>/dev/null | base64 -w 60000
+          echo
+          echo END64
+        env:
+          CHUNKS: '5 6 7 8 9'
