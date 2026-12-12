@@ -380,6 +380,23 @@ export function bareBars(chart: Chart, sectionEnds: readonly number[] = []): { b
 }
 
 /**
+ * The bars (from 1) where at least half the right hand's notes sound on the same key at the same time in the left hand,
+ * in a stretch of two bars or more: one keyboard cannot be played so, and it is the trace of an 8va line the reader
+ * wrote nothing for (Beyer Op. 101 Nos 86 and 87, the pupil's part of a duet, both hands an octave apart, read on the
+ * same keys, ft_Y_04.AC63). Measured on the 339 corpus pieces: not one bar does it. A bar is named where a stretch starts.
+ */
+export function sameKeys(chart: Chart): number[] {
+  const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
+  const at = (n: Chart['notes'][number]) => `${n.tick}:${n.midi}`;
+  const left = new Set(chart.notes.filter((n) => handOf.get(n.track) === 'LH').map(at));
+  const doubled = chart.bars.map((bar) => {
+    const right = chart.notes.filter((n) => handOf.get(n.track) === 'RH' && n.tick >= bar.startTick && n.tick < bar.endTick);
+    return right.length > 0 && right.filter((n) => left.has(at(n))).length * 2 >= right.length;
+  });
+  return doubled.flatMap((d, i) => (d && !doubled[i - 1] && doubled[i + 1] ? [i + 1] : []));
+}
+
+/**
  * The bars (from 1) where the left hand's middle note comes to lie above the right hand's: a clef change the reader lost
  * (Beyer Op. 101 No. 54, where the left hand's bass clef is lost and it comes out 21 semitones high, over the right hand;
  * No. 84, where the return to the bass clef is lost after bars in the treble, so the hand rises less than a twelfth
@@ -433,6 +450,9 @@ export function heldFor(chart: Chart, notation: string, lost = 0, octaves: reado
   // a key signature the print does not have changes every note of its letter from there on (Beyer Op. 101 No. 56)
   if (keys.length > 0) return `a key signature at bar ${keys.join(', ')} with no double bar before it, or on one staff only: a key the print does not show`;
   // a lost clef moves a hand past the other, and every other check passes it (Beyer Op. 101 Nos 54 and 84)
+  // both hands on the same keys at once: an 8va line the reader wrote nothing for (Beyer Op. 101 Nos 86 and 87)
+  const same = sameKeys(chart);
+  if (same.length > 0) return `the hands play the same keys at once from bar ${same.join(', ')}: an 8va line the reader lost`;
   const clefs = crossedHands(chart);
   if (clefs.length > 0) return `the left hand lies over the right at bar ${clefs.join(', ')}: a clef change the reader lost`;
   const long = overlongBars(chart);

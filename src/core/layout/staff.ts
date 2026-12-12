@@ -401,19 +401,21 @@ interface Rooms {
 /** Staff spaces an ending's bracket and its number take above the staff (core_09.AC47). */
 const ENDING_ROOM = 1.6;
 
-type RoomGroup = { low: number; high: number; size: number; up?: boolean; tuplet?: TupletSide; lines?: number; sign?: true };
+type RoomGroup = { low: number; high: number; size: number; up?: boolean; beamed?: true; tuplet?: TupletSide; lines?: number; sign?: true };
 
-function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean): Rooms {
+function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean, tipLimits?: { low: number; high: number }): Rooms {
   let above = clef === 'treble' ? 1.5 : 1.2; // treble clef curls 1.5 above the top line; the cursor box reaches 1.2
   let below = clef === 'treble' ? 1.5 : 1.2;
-  for (const { low, high, size, up, tuplet, lines, sign } of groups) {
+  for (const { low, high, size, up, beamed, tuplet, lines, sign } of groups) {
     // a chord's tempo scores stack above its finger spot, one step per further note
     const stack = scoreRoom ? (size - 1) * SCORE_STEP : 0;
     // A beamed run shares one stem direction (`up`, from the beam plan, core_09.AC40); a reserved note that may be beamed
     // later (the editor's reserve) near the middle line may need its stem either way.
     const directions = up !== undefined ? [up] : eighths && low === high && low >= 2 && low <= 6 ? [true, false] : [chordStemUp(low, high)];
     for (const up of directions) {
-      const tip = stemTip(low, high, up) / 2; // height above the bottom line
+      // a beam the reserve cannot hold stops at the reserve's furthest stem tip (see `reserveTipLimits`)
+      const reach = stemTip(low, high, up);
+      const tip = (beamed && tipLimits ? (up ? Math.min(reach, tipLimits.high) : Math.max(reach, tipLimits.low)) : reach) / 2; // height above the bottom line
       // a triplet's number (or bracket) stands beyond the notes on its side (core_09.AC50), and the hints beyond it
       // an ornament sign (core_09.AC60) stands over the top line or the note, whichever is higher
       const noteTop = Math.max(high / 2 + 0.5, up ? tip : -Infinity) + (tuplet === 'above' ? TUPLET_ROOM : 0);
@@ -699,6 +701,25 @@ function reserveGroups(reserve: StaffReserve): { low: number; high: number; size
   return groups;
 }
 
+/**
+ * The furthest stem tips, in staff positions, that the reserve keeps room for: down to `low` and up to `high`. A flat beam
+ * can pull a stem past them (a low note beamed down, a high one beamed up); its tip stops there so the staff never moves
+ * (core_09, ft_1_02a.AC11, d078).
+ */
+function reserveTipLimits(reserve: StaffReserve): { low: number; high: number } {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const g of reserveGroups(reserve)) {
+    const directions = reserve.shortestTicks < PPQ && g.low === g.high && g.low >= 2 && g.low <= 6 ? [true, false] : [chordStemUp(g.low, g.high)];
+    for (const up of directions) {
+      const tip = stemTip(g.low, g.high, up);
+      low = Math.min(low, tip);
+      high = Math.max(high, tip);
+    }
+  }
+  return { low, high };
+}
+
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
@@ -734,10 +755,10 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       groups.map((g): RoomGroup => {
         const side = sides.get(tupletIndexOf(chart, g[0]!.note));
         const sign = g.some((e) => signed.has(`${e.note.voice}/${e.note.tick}`));
-        return { low: staffPosition(g[0]!.note.spelling, s.track.clef), high: staffPosition(g[g.length - 1]!.note.spelling, s.track.clef), size: g.length, up: upOfGroup(g), ...(side ? { tuplet: side } : {}), ...(twoLines.has(g[0]!.note.tick) ? { lines: 2 } : {}), ...(sign ? { sign: true as const } : {}) };
+        return { low: staffPosition(g[0]!.note.spelling, s.track.clef), high: staffPosition(g[g.length - 1]!.note.spelling, s.track.clef), size: g.length, up: upOfGroup(g), ...(upOf.has(g[0]!.index) ? { beamed: true as const } : {}), ...(side ? { tuplet: side } : {}), ...(twoLines.has(g[0]!.note.tick) ? { lines: 2 } : {}), ...(sign ? { sign: true as const } : {}) };
       }).concat(reserved, graceGroups),
       // the treble clef curls further out than the bass clef, so a staff of either clef plans for it
-      reserve?.anyClef === true ? 'treble' : s.track.clef, reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true);
+      reserve?.anyClef === true ? 'treble' : s.track.clef, reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined);
     // every signature and key change of the piece, on the clefs this staff may have
     const clefs: Clef[] = reserve?.anyClef === true ? ['treble', 'bass'] : [s.track.clef];
     const signRoom = clefs.flatMap((clef) => [
@@ -941,11 +962,13 @@ interface Placer {
   xAt(bar: BarLayout, tick: number, centred: boolean): number;
   /** Bars where something is shorter than the bar, on any staff: nothing in them is centred. */
   open: ReadonlySet<number>;
+  /** With a reserve (the piece editor): the furthest stem tips, in staff positions, a beam may reach without moving the staff. */
+  tipLimits: { low: number; high: number } | undefined;
 }
 
 const yOf = (staff: StaffInfo, position: number, S: number) => staff.bottomLineY - (position * S) / 2;
 
-function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, placed: Systems, naming: NoteNaming, chordNames: StaffLayoutOptions['chordNames']): Placer {
+function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, placed: Systems, naming: NoteNaming, chordNames: StaffLayoutOptions['chordNames'], reserve: StaffReserve | undefined): Placer {
   const S = frame.plan.staffSpace;
   const { fullOf } = frame;
   // A bar is "open" when something in it is shorter than the bar, on any staff. Only in a bar where every event on every
@@ -977,7 +1000,7 @@ function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, pl
       bar.columns = (spacing[bar.index]?.columns ?? []).map((c) => ({ tick: c.tick, x: xAt(bar, startTick + c.tick, false) }));
     }
   }
-  return { S, naming, chordNames, chart, fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open };
+  return { S, naming, chordNames, chart, fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open, tipLimits: reserve ? reserveTipLimits(reserve) : undefined };
 }
 
 /** The stem direction a chord gets on its own: from its lowest and highest heads. */
@@ -1245,9 +1268,14 @@ function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, r
     const levels = Math.max(1, ...run.secondary.map((b) => b.level ?? 2));
     const depth = thickness + (levels - 1) * (thickness + gap);
     const between = graces.filter((g) => g.system === first.system && g.left < last.stem!.x && g.right > first.stem!.x);
-    const tip = up
+    const reached = up
       ? Math.min(...stems.map((g) => g.stem!.y2), ...between.map((g) => graceInk(g, S).top - GRACE_BEAM_GAP * S - depth))
       : Math.max(...stems.map((g) => g.stem!.y2), ...between.map((g) => graceInk(g, S).bottom + GRACE_BEAM_GAP * S + depth));
+    // a reserve keeps room for the stems it plans for: a beam pulling one further stops there
+    const staff = p.systems[first.system]?.staves.find((st) => st.index === staffIndex);
+    const tip = p.tipLimits && staff
+      ? (up ? Math.max(reached, yOf(staff, p.tipLimits.high, S)) : Math.min(reached, yOf(staff, p.tipLimits.low, S)))
+      : reached;
     for (const g of stems) g.stem!.y2 = tip;
     const secondary = run.secondary.map((b) => {
       const step = ((b.level ?? 2) - 1) * (thickness + gap);
@@ -1627,7 +1655,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...placed.timeSignatures,
   ];
 
-  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames);
+  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve);
   const perStaff = staves.map((staffSpec, staffIndex) => {
     const rests = layoutStaffRests(placer, staffSpec, staffIndex);
     const notesAndBeams = layoutStaffNotes(placer, staffSpec, staffIndex, rests);

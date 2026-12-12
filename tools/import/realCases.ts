@@ -178,6 +178,18 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [1, 2, 3, 4, 5, 6, 7],
   },
   {
+    id: 'beyer-101-86-lost-8va',
+    source: 'Beyer Op. 101 No. 86 (Prima, the pupil\'s part of the duet), C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 61 (the reading is of this crop, made on the maintainer\'s computer)',
+    license: 'Public domain',
+    fault: 'an 8va line runs over the right hand on every system and Audiveris writes no octave-shift for it at all, so the right hand came out an octave low, on the left hand\'s keys, and the 8va hold had no sign to see',
+    held: 'an 8va line the reader lost',
+    bars: {
+      1: { lh: 'C5/1' },
+      3: { lh: 'G5/2 F5/2' },
+    },
+    excerptBars: [1, 2, 3, 4],
+  },
+  {
     id: 'beyer-101-84-lost-clef',
     source: 'Beyer Op. 101 No. 84, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 59 (the reading is of this crop, made on the maintainer\'s computer)',
     license: 'Public domain',
