@@ -511,6 +511,15 @@ class ScoreReader {
     if (child(el, 'ending')) this.endings = true;
   }
 
+  /** Where a note's head sits and its stem ends, in tenths up from its staff's top line (`fingerHeads`). */
+  private headAndStem(el: XmlElement, pitch: Pitch, track: string): Pick<RawNote, 'headY' | 'stem'> {
+    const headY = (pitch.octave * 7 + STEPS.indexOf(pitch.step) - ((this.clefNow.get(track) ?? 'treble') === 'bass' ? 26 : 38)) * 5;
+    const stem = child(el, 'stem');
+    const y = Number(stem?.attrs['default-y'] ?? NaN);
+    const way = textOf(stem);
+    return Number.isFinite(y) && (way === 'up' || way === 'down') ? { headY, stem: { y, up: way === 'up' } } : { headY };
+  }
+
   private readNote(el: XmlElement): void {
     const track = `${this.part}:${textOf(child(el, 'staff')) || '1'}`;
     if (!this.trackOrder.includes(track)) this.trackOrder.push(track);
@@ -548,11 +557,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    const stemEl = child(el, 'stem');
-    const stemY = Number(stemEl?.attrs['default-y'] ?? NaN);
-    const stem = stemEl && Number.isFinite(stemY) && (textOf(stemEl) === 'up' || textOf(stemEl) === 'down') ? { stem: { y: stemY, up: textOf(stemEl) === 'up' } } : {};
-    const headY = (pitch.octave * 7 + STEPS.indexOf(pitch.step) - ((this.clefNow.get(track) ?? 'treble') === 'bass' ? 26 : 38)) * 5;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, headY, ...stem, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...this.headAndStem(el, pitch, track), ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
