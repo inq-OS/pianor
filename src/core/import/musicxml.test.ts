@@ -266,6 +266,8 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     };
     expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255], [270, 270, 270]]])).toBeUndefined();
     expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255], [270, 270, 270], [270, 470]]])).toEqual([12]);
+    // the first page gives the width: there a system short by 40 beside a full one is still a lost measure
+    expect(marks([[[300, 275, 272], [280, 280, 250]]])).toEqual([3]);
     // a page of one system has nothing to be measured against but the page
     expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255]]])).toEqual([6]);
   });

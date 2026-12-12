@@ -335,7 +335,8 @@ class ScoreReader {
     const base = new Map<number, number>();
     for (const page of new Set(this.systems.map((sys) => pageOf(sys.first)))) {
       const onPage = this.systems.filter((sys) => pageOf(sys.first) === page);
-      if (onPage.length >= 2) base.set(page, Math.min(...onPage.map((sys) => sys.shortfall)));
+      // the first page is the one the width was taken from: it is measured against it
+      if (page > 1 && onPage.length >= 2) base.set(page, Math.min(...onPage.map((sys) => sys.shortfall)));
     }
     this.systems.forEach((sys, i) => {
       const shortfall = sys.shortfall - Math.max(0, base.get(pageOf(sys.first)) ?? 0);
