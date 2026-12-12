@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Beyer Op. 101 No. 54, PDF page 41, bars 4-6 = file measures 12-14 (No. 53 is in the same movement). 2/4. The LH changes to bass clef between bars 4 and 5; the file has no <clef> for it.
+Truth: bar 4 RH D5/2; LH r/8 G3/8 B3/8 D4/8. Bar 5 RH F5/2; LH r/8 G3/8 B3/8 D4/8 (read E5 G5 B5). Bar 6 RH E5/2; LH r/8 G3/8 C4/8 E4/8 (read E5 A5 C6). -->
+<score-partwise version="4.0">
+<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+<part id="P1">
+<measure number="12">
+<attributes><divisions>2</divisions><time><beats>2</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>G</sign><line>2</line></clef></attributes>
+<note><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<note><rest/><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>G</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+</measure>
+<measure number="13">
+<note><pitch><step>F</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<note><rest/><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>G</step><octave>5</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>B</step><octave>5</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+</measure>
+<measure number="14">
+<note><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<note><rest/><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>A</step><octave>5</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note><pitch><step>C</step><octave>6</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+</measure>
+</part>
+</score-partwise>

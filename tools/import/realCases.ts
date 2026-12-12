@@ -42,6 +42,14 @@ export const REAL_CASES: readonly RealCase[] = [
     excerptBars: [9, 14, 15, 16],
   },
   {
+    id: 'beyer-101-54-lost-clef',
+    source: 'Beyer Op. 101 No. 54, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 41',
+    license: 'Public domain',
+    fault: 'the left hand changes to the bass clef at bar 5 and the reading has no clef there, so it comes out 21 semitones high, over the right hand, and passed every other check',
+    held: 'a clef change the reader lost',
+    excerptBars: [4, 5, 6],
+  },
+  {
     id: 'beyer-101-60-split-staves',
     source: 'Beyer Op. 101 No. 60, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 44',
     license: 'Public domain',
