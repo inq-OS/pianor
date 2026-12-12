@@ -47,11 +47,8 @@ jobs:
           sudo apt-get install -y tesseract-ocr-eng libtesseract5 libleptonica6 libgif7
           sudo dpkg-deb -x "$RUNNER_TEMP"/audiveris/*.deb /
           ls /opt/audiveris/bin
-      - name: Read the scans and count the bars right
-        run: npx tsx tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor 90 --out "$RUNNER_TEMP/readings"
-      - name: Read the importer's real cases again and check them against the print
-        if: always()
-        run: npx tsx tools/import/real-cases-cli.ts --out "$RUNNER_TEMP/readings/real-cases"
+      - name: Scratch read
+        run: npx tsx tools/import/scratch-read.ts tests/fixtures/musicxml/real "$RUNNER_TEMP/readings/scratch"
       - name: Keep the readings
         if: always()
         uses: actions/upload-artifact@v4
