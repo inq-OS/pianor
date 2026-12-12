@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { sliceChart } from '../../src/core/chart/section';
-import { bareBars, bookChunks, chunkPages, crossedHands, chunkReport, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, crossedHands, chunkReport, sameKeys, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 import { barsOf, scoreReadings } from '../import/omrScore';
@@ -239,6 +239,24 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     const crossed = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-84-lost-clef.xml'), 'utf8'), 'beyer-84');
     if (!crossed.ok) throw new Error(crossed.reason);
     expect(crossedHands(crossed.chart)).toEqual([3]);
+  });
+});
+
+describe('an 8va line the reader lost (ft_Y_04.AC63)', () => {
+  it('ft_Y_04.AC63 both hands on the same keys at once for two bars or more hold the number', () => {
+    // the real reading of Beyer Op. 101 No. 86 bars 1-4: no octave-shift written, the right hand an octave low on the left's keys
+    const real = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-86-lost-8va.xml'), 'utf8'), 'beyer-86');
+    if (!real.ok) throw new Error(real.reason);
+    expect(sameKeys(real.chart)).toEqual([1]);
+    expect(heldFor(real.chart, 'same')).toBe('the hands play the same keys at once from bar 1: an 8va line the reader lost');
+    // the same bars with the right hand an octave up, as it sounds, pass
+    const mended = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-86-lost-8va.xml'), 'utf8').replace(/<octave>5<\/octave>(<\/pitch><duration>\d+<\/duration><voice>1<)/g, '<octave>6</octave>$1'), 'beyer-86-mended');
+    if (!mended.ok) throw new Error(mended.reason);
+    expect(sameKeys(mended.chart)).toEqual([]);
+    // one bar on the same keys alone is not enough
+    const oneBar = musicXmlToChart(readFileSync(join(REAL_CASE_DIR, 'beyer-101-86-lost-8va.xml'), 'utf8').replace(/<octave>5<\/octave>(<\/pitch><duration>24<\/duration><voice>1<)/g, '<octave>6</octave>$1').replace(/(<measure number="2"[^>]*>.*?)<octave>5<\/octave>(.*?<voice>1<)/s, '$1<octave>6</octave>$2'), 'beyer-86-one');
+    if (!oneBar.ok) throw new Error(oneBar.reason);
+    expect(sameKeys(oneBar.chart)).toEqual([]);
   });
 });
 
