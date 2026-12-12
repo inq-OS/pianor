@@ -92,13 +92,14 @@ export type NumbersRead = { ok: true; numbers: ReadNumber[]; how: string } | { o
  */
 export interface ChunkPages {
   readonly first: number;
+  readonly last: number;
   readonly tops: ReadonlySet<number>;
 }
 
 /** The chunk's pages as the index gives them. */
 export function chunkPages(index: NumberIndex, chunk: Pick<Chunk, 'first' | 'last'>): ChunkPages {
   const all = [...Object.values(index.numbers), ...(index.others ?? [])];
-  return { first: chunk.first, tops: new Set(all.filter((h) => h.page >= chunk.first && h.page <= chunk.last && h.y <= TOP_Y).map((h) => h.page)) };
+  return { first: chunk.first, last: chunk.last, tops: new Set(all.filter((h) => h.page >= chunk.first && h.page <= chunk.last && h.y <= TOP_Y).map((h) => h.page)) };
 }
 
 /** A bar's notes and rests reach this far past its start: what the reader put in it, whatever its meter says. */
@@ -161,6 +162,8 @@ export function numbersOf(movements: readonly ReadMovement[], items: readonly (n
 function cutMovements(movements: readonly ReadMovement[], numbers: readonly (number | string)[], pages?: ChunkPages): { ok: true; numbers: (Omit<ReadNumber, 'number'> & { number: number | string })[]; how: string } | { ok: false; reason: string } {
   // the page a bar is on: the chunk's first page, and one on at each new page the reader marks (but the chunk's very first bar)
   const newPages = movements.map((m, i) => (m.marks.newPages ?? []).filter((b) => i > 0 || b > 0));
+  // more new pages than the chunk has: the count is not to be trusted, so no seam is dropped for a page
+  if (pages && pages.first + newPages.reduce((n, ps) => n + ps.length, 0) > pages.last) pages = undefined;
   const pageAt = (i: number) => (bar: number) => (pages ? pages.first + newPages.slice(0, i).reduce((n, ps) => n + ps.length, 0) + newPages[i]!.filter((b) => b <= bar).length : undefined);
   const seamsOf = (m: ReadMovement): number[] => seamsIn(m, pageAt(movements.indexOf(m)), pages?.tops);
   const shape = movements.map((m, i) => `movement ${i + 1}: ${m.chart.bars.length} bars${seamsOf(m).length > 0 ? `, seams before bars ${seamsOf(m).map((b) => b + 1).join(', ')}` : ''}`).join('; ');

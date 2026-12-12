@@ -106,6 +106,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     const atTop: NumberIndex = { numbers: { ...index51.numbers, '52': { page: 41, y: 50 } } };
     expect(numbersOf([no51], [51, 52], chunkPages(atTop, { first: 40, last: 41 }))).toMatchObject({ ok: true, numbers: [{ number: 51, bars: [0, 1] }, { number: 52, bars: [2, 3] }] });
     expect(numbersOf([no51], [51])).toEqual({ ok: false, reason: expect.stringContaining('has a seam inside') });
+    // more new pages than the chunk holds: the page count is not trusted and the seam stays
+    expect(numbersOf([no51], [51], chunkPages(index51, { first: 40, last: 40 }))).toEqual({ ok: false, reason: expect.stringContaining('has a seam inside') });
     // Beyer No. 57: a 4/4 the print does not have at bar 9, the bars after it holding three quarters
     expect(numbersOf([real('beyer-101-57-false-meter')], [57])).toMatchObject({ ok: true, how: 'a movement per number' });
   });
