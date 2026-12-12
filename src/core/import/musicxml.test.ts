@@ -484,6 +484,11 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(result.chart.bars.map((b) => b.endTick - b.startTick)).toEqual([1920, 1920]);
     expect(result.chart.notes.map((x) => [x.midi, x.tick, x.dur]).sort((a, b) => a[1]! - b[1]! || a[0]! - b[0]!)).toEqual([[60, 0, 960], [72, 0, 1920], [64, 960, 960], [60, 1920, 960], [72, 1920, 1920], [64, 2880, 960]]);
     expect(result.warnings.some((w) => w.includes('divisions of 0'))).toBe(true);
+    // a dotted half (3 halves of a division) and a triplet mark do not sway the unit; the most common value wins
+    const more = `<measure number="3"><note><pitch><step>D</step><octave>5</octave></pitch><duration>1.5</duration><type>half</type><dot/><staff>1</staff></note><note><pitch><step>E</step><octave>5</octave></pitch><duration>0.5</duration><type>quarter</type><staff>1</staff></note><backup><duration>2</duration></backup><note><pitch><step>C</step><octave>3</octave></pitch><duration>1</duration><type>quarter</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><staff>2</staff></note>${typed('C', 3, 2, 1, 'half')}</measure>`;
+    const dotted = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${bar(1)}${more}</part></score-partwise>`, 'dotted');
+    if (!dotted.ok) throw new Error(dotted.reason);
+    expect(dotted.chart.notes.filter((x) => x.track === dotted.chart.tracks[0]!.id && x.tick >= 1920).map((x) => [x.midi, x.tick - 1920, x.dur])).toEqual([[74, 0, 1440], [76, 1440, 480]]);
   });
 
   it('ft_Y_04.AC46 a measure number that skips marks a measure the reader lost', () => {

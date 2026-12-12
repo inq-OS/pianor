@@ -114,6 +114,18 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(bareBars(short)).toEqual([{ bar: 2, hand: 'LH', ticks: 480 }]);
     expect(heldFor(whole, 'same')).toBeUndefined();
     expect(heldFor(short, 'same')).toBe('1 bar where a hand has no note or rest for a while (the reader lost one)');
+    // an opening pick-up of one beat: a last bar both hands leave a beat short is its other half, as printed; one hand short is a loss
+    const pickUp = (rhLast: number) => {
+      const n = (step: string, octave: number, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
+      const attrs = '<attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+      const read = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="0" implicit="yes">${attrs}${n('G', 4, 1, 1)}<backup><duration>1</duration></backup>${n('G', 2, 2, 1)}</measure><measure number="1">${n('C', 5, 1, 2)}<backup><duration>2</duration></backup>${n('C', 3, 2, 2)}</measure><measure number="2">${n('E', 5, 1, rhLast)}<backup><duration>${rhLast}</duration></backup>${n('C', 3, 2, 1)}</measure></part></score-partwise>`, 'pickup');
+      if (!read.ok) throw new Error(read.reason);
+      return read.chart;
+    };
+    const closing = pickUp(1);
+    expect(closing.bars.map((b) => b.endTick - b.startTick)).toEqual([480, 960, 960]);
+    expect(bareBars(closing)).toEqual([]);
+    expect(bareBars(pickUp(2))).toEqual([{ bar: 3, hand: 'LH', ticks: 480 }]);
   });
 
   it('core_08.AC27 of two readings of a number the triplet one is kept unless more of its bars are longer than the meter', () => {
