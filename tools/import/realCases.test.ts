@@ -6,7 +6,10 @@ import { REAL_CASES, REAL_CASE_DIR, checkCase, expectedOnsets } from './realCase
 
 describe('importer faults kept as real cases (ft_Y_04.AC51)', () => {
   it('reads a printed hand bar as onsets', () => {
-    expect(expectedOnsets('A4/4 r/4 C5+A4/8 E5/2.')).toEqual(['0 A4 480', '960 A4+C5 240', '1200 E5 1440']);
+    expect(expectedOnsets('A4/4 r/4 C5+A4/8 E5/2.')).toEqual(['0 A4 480', '480 r 480', '960 A4+C5 240', '1200 E5 1440']);
+    // rests side by side are one silence, and an empty bar is silent throughout
+    expect(expectedOnsets('A4/4 r/4 r/8 r/8')).toEqual(['0 A4 480', '480 r 960']);
+    expect(expectedOnsets('', 1440)).toEqual(['0 r 1440']);
   });
 
   for (const c of REAL_CASES) {

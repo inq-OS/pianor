@@ -12,7 +12,7 @@ export const REAL_CASE_DIR = 'tests/fixtures/musicxml/real';
 
 /**
  * One hand's bar as printed: `C5/8 E5/8 G5/4` (eighths and quarters; `/16`, `/2`, `/2.` and so on), a chord `A4+C5/4`,
- * a rest `r/4` (it only moves the next note on). Spelled with `b` and `#`.
+ * a rest `r/4` (where the hand is silent; compared as silence). Spelled with `b` and `#`. An empty bar is silent.
  */
 export type HandBar = string;
 
@@ -30,6 +30,8 @@ export interface RealCase {
   readonly bars?: Readonly<Record<number, { readonly rh?: HandBar; readonly lh?: HandBar }>>;
   /** The printed bar numbers of the trimmed reading's measures, in order (the stored reading leaves bars out). */
   readonly excerptBars: readonly number[];
+  /** The printed number of the picture's first bar, when it is not 1 (0: the picture opens with a pick-up). */
+  readonly pictureFirstBar?: number;
 }
 
 export const REAL_CASES: readonly RealCase[] = [
@@ -52,6 +54,28 @@ export const REAL_CASES: readonly RealCase[] = [
       4: { rh: 'D5/2', lh: 'r/8 G3/8 B3/8 D4/8' },
     },
     excerptBars: [1, 4, 5, 6],
+  },
+  {
+    id: 'beyer-101-66-false-rest-dot',
+    source: 'Beyer Op. 101 No. 66, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 49',
+    license: 'Public domain',
+    fault: 'the closing eighth rests of bar 20, before the repeat sign, read dotted in both hands, so the bar ran a sixteenth past its 6/8',
+    bars: {
+      19: { rh: 'A4/8 D5/8 C5/8 B4/8 A4/8 B4/8', lh: 'C3/8 F3/8 A3/8 C3/8 F3/8 G3/8' },
+      20: { rh: 'C5/4. C5/8 r/8 r/8', lh: 'C3/8 E3/8 G3/8 C3/8 r/8 r/8' },
+    },
+    excerptBars: [19, 20],
+  },
+  {
+    id: 'beyer-101-67-false-rest-dot',
+    source: 'Beyer Op. 101 No. 67, C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 49',
+    license: 'Public domain',
+    fault: 'the last bar, printed short (three eighths, the opening pick-up being the fourth), has its closing right-hand rest read dotted, so the right hand ran past the left',
+    bars: {
+      17: { rh: 'E4+C5/4 r/8', lh: 'C4/8 C3/8 C4/8' },
+    },
+    excerptBars: [17],
+    pictureFirstBar: 0,
   },
   {
     id: 'beyer-101-60-split-staves',
@@ -77,18 +101,45 @@ function ticksOf(len: string): number {
   return dotted ? base * 1.5 : base;
 }
 
-/** A hand's printed bar as onset ticks from the bar start with the sorted names sounding there and their length. */
-export function expectedOnsets(bar: HandBar): string[] {
+/** The stretches of a bar of `length` ticks that `spans` (start, end) leave silent, as `at r ticks`. */
+function silences(spans: readonly (readonly [number, number])[], length: number): string[] {
   const out: string[] = [];
+  let reached = 0;
+  for (const [from, to] of [...spans].sort((a, b) => a[0] - b[0])) {
+    if (from > reached) out.push(`${reached} r ${from - reached}`);
+    reached = Math.max(reached, to);
+  }
+  if (length > reached) out.push(`${reached} r ${length - reached}`);
+  return out;
+}
+
+const byStart = (a: string, b: string): number => Number(a.split(' ')[0]) - Number(b.split(' ')[0]);
+
+/** A hand's printed bar's length in ticks. */
+export function printedLength(bar: HandBar): number {
+  return bar.split(/\s+/).filter(Boolean).reduce((sum, token) => sum + ticksOf(token.split('/')[1] ?? '4'), 0);
+}
+
+/**
+ * A hand's printed bar as onset ticks from the bar start with the sorted names sounding there and their length, and
+ * where the hand is silent (`r`, rests side by side as one stretch: a rest the reader lost and left as a gap is still
+ * silence) up to `length` (the bar's own length when it is left out; an empty bar is silent throughout).
+ */
+export function expectedOnsets(bar: HandBar, length = printedLength(bar)): string[] {
+  const out: string[] = [];
+  const spans: [number, number][] = [];
   let at = 0;
   for (const token of bar.split(/\s+/).filter(Boolean)) {
     const [what, len] = token.split('/');
     if (!what || !len) throw new Error(`"${token}" is not note/length`);
     const ticks = ticksOf(len);
-    if (what !== 'r') out.push(`${at} ${what.split('+').sort().join('+')} ${ticks}`);
+    if (what !== 'r') {
+      out.push(`${at} ${what.split('+').sort().join('+')} ${ticks}`);
+      spans.push([at, at + ticks]);
+    }
     at += ticks;
   }
-  return out;
+  return [...out, ...silences(spans, length)].sort(byStart);
 }
 
 const nameOf = (s: { step: string; alter: number; octave: number }): string => `${s.step}${s.alter < 0 ? 'b'.repeat(-s.alter) : '#'.repeat(s.alter)}${s.octave}`;
@@ -97,19 +148,21 @@ const nameOf = (s: { step: string; alter: number; octave: number }): string => `
 export function readOnsets(chart: Chart, barIndex: number, hand: string): string[] {
   const bar = chart.bars[barIndex];
   if (!bar) return ['(no such bar)'];
-  const tracks = new Set(chart.tracks.filter((t) => t.id === hand).map((t) => t.id));
   const groups = new Map<string, string[]>();
+  const spans: [number, number][] = [];
   for (const n of chart.notes) {
-    if (!tracks.has(n.track) || n.tick < bar.startTick || n.tick >= bar.endTick) continue;
+    if (n.track !== hand || n.tick < bar.startTick || n.tick >= bar.endTick) continue;
     const key = `${n.tick - bar.startTick} ${n.dur}`;
     groups.set(key, [...(groups.get(key) ?? []), nameOf(n.spelling)]);
+    spans.push([n.tick - bar.startTick, n.tick - bar.startTick + n.dur]);
   }
-  return [...groups.entries()]
-    .map(([key, names]) => {
-      const [at, dur] = key.split(' ');
-      return `${at} ${names.sort().join('+')} ${dur}`;
-    })
-    .sort((a, b) => Number(a.split(' ')[0]) - Number(b.split(' ')[0]));
+  // a note tied in from the bar before sounds here too
+  for (const n of chart.notes) if (n.track === hand && n.tick < bar.startTick && n.tick + n.dur > bar.startTick) spans.push([0, n.tick + n.dur - bar.startTick]);
+  const notes = [...groups.entries()].map(([key, names]) => {
+    const [at, dur] = key.split(' ');
+    return `${at} ${names.sort().join('+')} ${dur}`;
+  });
+  return [...notes, ...silences(spans, bar.endTick - bar.startTick)].sort(byStart);
 }
 
 /**
@@ -123,10 +176,14 @@ export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndex
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {
+    // the bar's length first: a false or lost dot or rest makes it longer or shorter than printed
+    const read = chart.bars[barIndexOf(Number(printed))];
+    const length = Math.max(0, ...[hands.rh, hands.lh].map((h) => (h ? printedLength(h) : 0)));
+    if (read && length > 0 && read.endTick - read.startTick !== length) problems.push(`bar ${printed}: print ${length} ticks long, read ${read.endTick - read.startTick}`);
     for (const hand of ['rh', 'lh'] as const) {
       const truth = hands[hand];
       if (truth === undefined) continue;
-      const want = expectedOnsets(truth);
+      const want = expectedOnsets(truth, truth.trim() === '' && read ? read.endTick - read.startTick : undefined);
       const got = readOnsets(chart, barIndexOf(Number(printed)), hand);
       if (want.join(', ') !== got.join(', ')) problems.push(`bar ${printed} ${hand}: print [${want.join(', ')}], read [${got.join(', ')}]`);
     }
