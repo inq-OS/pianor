@@ -491,6 +491,28 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(dotted.chart.notes.filter((x) => x.track === dotted.chart.tracks[0]!.id && x.tick >= 1920).map((x) => [x.midi, x.tick - 1920, x.dur])).toEqual([[74, 0, 1440], [76, 1440, 480]]);
   });
 
+  it('ft_Y_04.AC48 a system read as two one-staff parts goes back into the piano part, the first part its upper staff', () => {
+    // Audiveris on Beyer Op. 101 No. 60: the middle system came out as two "Voice" parts; the piano part sits it out
+    // with a whole-measure rest on each staff, and the two parts sit out the other systems the same way
+    const pitch = (step: string, octave: number, staff = '') => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration>${staff}</note>`;
+    const filler = (staff = '') => `<note><rest measure="yes"/><duration>4</duration>${staff}</note>`;
+    const sys = (m: number) => `<measure number="${m}">${m > 1 ? '<print new-system="yes"/>' : ''}`;
+    const one = (first: string, rest: (m: number) => string) => `${sys(1)}<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>${first}</measure>${[2, 3].map((m) => `${sys(m)}${rest(m)}</measure>`).join('')}`;
+    const pianoAttrs = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const both = (m: number, rh: string, lh: string) => `${sys(m)}${m === 1 ? pianoAttrs : ''}${rh}<backup><duration>4</duration></backup>${lh}</measure>`;
+    const piano = (middle: boolean) => [1, 2, 3].map((m) => (m === 2 && !middle ? both(m, filler('<staff>1</staff>'), filler('<staff>2</staff>')) : both(m, pitch('E', 5, '<staff>1</staff>'), pitch('C', 3, '<staff>2</staff>')))).join('');
+    const score = (middle: boolean, upper: (m: number) => string) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${one(filler(), upper)}</part><part id="P2">${one(filler(), (m) => (m === 2 ? pitch('G', 3) : filler()))}</part><part id="P3">${piano(middle)}</part></score-partwise>`;
+    const split = musicXmlToChart(score(false, (m) => (m === 2 ? pitch('D', 5) : filler())), 'split');
+    if (!split.ok) throw new Error(split.reason);
+    expect(split.chart.tracks.map((t) => [t.id, t.hand])).toEqual([['rh', 'RH'], ['lh', 'LH']]);
+    expect(split.chart.notes.map((n) => [n.track, n.bar, n.midi]).sort()).toEqual([['lh', 0, 48], ['lh', 1, 55], ['lh', 2, 48], ['rh', 0, 76], ['rh', 1, 74], ['rh', 2, 76]].sort());
+    expect(split.warnings.some((w) => w.includes('joined into the piano part'))).toBe(true);
+    // a one-staff part that plays beside the piano part is a part of its own: nothing is joined
+    const beside = musicXmlToChart(score(true, (m) => (m === 2 ? pitch('D', 5) : filler())), 'beside');
+    if (!beside.ok) throw new Error(beside.reason);
+    expect(beside.chart.tracks.length).toBe(4);
+  });
+
   it('ft_Y_04.AC46 a measure number that skips marks a measure the reader lost', () => {
     const numbered = (numbers: string[]) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${numbers.map((no, i) => `<measure number="${no}">${i === 0 ? attrs() : ''}${n('C', 5, 4)}</measure>`).join('')}</part></score-partwise>`;
     const lost = musicXmlToChart(numbered(['1', '3', '4', '5', '7']), 'lost');
