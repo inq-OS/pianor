@@ -115,6 +115,10 @@ export function numbersOf(movements: readonly ReadMovement[], items: readonly (n
 function cutMovements(movements: readonly ReadMovement[], numbers: readonly (number | string)[]): { ok: true; numbers: (Omit<ReadNumber, 'number'> & { number: number | string })[]; how: string } | { ok: false; reason: string } {
   const shape = movements.map((m, i) => `movement ${i + 1}: ${m.chart.bars.length} bars${seamsOf(m).length > 0 ? `, seams before bars ${seamsOf(m).map((b) => b + 1).join(', ')}` : ''}`).join('; ');
   if (movements.length === numbers.length) {
+    // the count can match by luck: a movement with a seam inside holds two items glued (Beyer Op. 101 No. 64 and the
+    // exercise after it, where another item was read apart), so the cut is refused rather than trusted
+    const glued = movements.map((m, i) => (seamsOf(m).length > 0 ? i + 1 : 0)).filter((i) => i > 0);
+    if (glued.length > 0) return { ok: false, reason: `as many movements as items, but movement ${glued.join(', ')} has a seam inside (${shape})` };
     return { ok: true, how: 'a movement per number', numbers: movements.map((m, i) => ({ number: numbers[i]!, movement: i, bars: [0, m.chart.bars.length - 1], chart: m.chart })) };
   }
   if (movements.length > numbers.length) return { ok: false, reason: `${movements.length} movements for ${numbers.length} ${numbers.every((n) => typeof n === 'number') ? 'numbers' : 'numbers and others'} (${shape})` };
