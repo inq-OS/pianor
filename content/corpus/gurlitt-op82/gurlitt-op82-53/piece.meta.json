@@ -1,0 +1,47 @@
+{
+  "id": "gurlitt-op82-53",
+  "title": "Gurlitt, Op. 82 No. 53",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-9",
+      "bars": [
+        5,
+        9
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "gurlitt-op82",
+    "machine-read",
+    "hand-corrected"
+  ],
+  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 53; read by machine (Audiveris) from the Kalmus reprint on IMSLP (IMSLP 520318), pages 17-21, wrong bars corrected by hand against the print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "gurlitt-op82",
+      "number": 53,
+      "part": 1,
+      "format": "musicxml",
+      "file": "gurlitt-op82-chunk-04.pdf",
+      "reader": "Audiveris"
+    }
+  }
+}
