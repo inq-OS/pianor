@@ -17,7 +17,7 @@ describe('play logs posted as files', () => {
 
   it('ft_Y_27 posts the CSV, and a failing post is forgotten', async () => {
     const sent: { url: string; body: string }[] = [];
-    postLogFile(session(), 'TUVI', ((url: string, init: RequestInit) => { sent.push({ url, body: String(init.body) }); return Promise.reject(new Error('no server')); }) as never);
+    postLogFile(session(), 'TUVI', ((url: string, init: RequestInit) => { sent.push({ url, body: init.body as string }); return Promise.reject(new Error('no server')); }) as never);
     await Promise.resolve();
     expect(sent[0]!.url).toContain('/__pianor/log?day=1999-12-13');
     expect(sent[0]!.body).toContain('session,kind,status');
