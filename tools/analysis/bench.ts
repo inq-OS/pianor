@@ -191,7 +191,7 @@ export function outliers(items: readonly BenchItem[], options: { acrossBooks: bo
  * Score every item of a manifest; a work in movements is its hardest movement by score. Items whose book is not given are
  * one book named after the set; a file that cannot be read is listed with why.
  */
-export function benchItems(manifest: Manifest, baseDir: string, read: (path: string) => ReadResult = readScore): { items: BenchItem[]; skipped: { id: string; reason: string }[] } {
+export function benchItems(manifest: Manifest, baseDir: string, read: (path: string) => ReadResult = readScore, options: { peak?: number } = {}): { items: BenchItem[]; skipped: { id: string; reason: string }[] } {
   const items: BenchItem[] = [];
   const skipped: { id: string; reason: string }[] = [];
   for (const it of manifest.items) {
@@ -205,7 +205,7 @@ export function benchItems(manifest: Manifest, baseDir: string, read: (path: str
     const bpm = (results[0] as Extract<ReadResult, { ok: true }>).chart.tempoMap[0]?.bpm ?? 0;
     const hardest = scored.reduce((a, b) => (b.d.score > a.d.score ? b : a));
     const measures = { ...measuresOf(hardest.d), 'piece.pitchEntropy': pitchEntropy(hardest.chart) };
-    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures, fit: fitFeaturesOf(hardest.d), parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm });
+    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures, fit: fitFeaturesOf(hardest.d, options.peak), parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm });
   }
   return { items, skipped };
 }
