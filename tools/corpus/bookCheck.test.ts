@@ -1,0 +1,87 @@
+// Covers ft_1_59.AC2, ft_1_59.AC3: the books checked as the game plays them.
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { parseStyleList } from '../../src/core/properties/styles';
+import { loadLadders } from '../piece/ladders';
+import { loadLevelsFile } from '../piece/levels';
+import { BOOK_INDEX_FILE, bookIndex, bookReport, checkBookNumber, noLimitsLevel, readBookIndex, type BookCheckContext } from './bookCheck';
+import { listCorpus } from './corpus';
+
+const root = join(import.meta.dirname, '../..');
+const ctx: BookCheckContext = {
+  levels: loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels,
+  ladders: loadLadders(join(root, 'content/ladders')),
+  styles: parseStyleList(JSON.parse(readFileSync(join(root, 'content/pieces/styles.json'), 'utf-8'))),
+  runs: 1,
+  seed: 1,
+};
+const tmp = mkdtempSync(join(tmpdir(), 'pianor-books-'));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+const SOURCE = join(root, 'content/corpus/gurlitt-op82/gurlitt-op82-07');
+/** Gurlitt's No. 7 copied as `id` into a test book, its ABC changed by `edit`. */
+function number(id: string, edit: (abc: string) => string = (abc) => abc) {
+  const dir = join(tmp, 't-book', id);
+  mkdirSync(dir, { recursive: true });
+  cpSync(SOURCE, dir, { recursive: true });
+  writeFileSync(join(dir, 'piece.abc'), edit(readFileSync(join(SOURCE, 'piece.abc'), 'utf-8')));
+  const meta = JSON.parse(readFileSync(join(SOURCE, 'piece.meta.json'), 'utf-8')) as Record<string, unknown>;
+  writeFileSync(join(dir, 'piece.meta.json'), JSON.stringify({ ...meta, id }));
+  return listCorpus(tmp).find((p) => p.folder === id)!;
+}
+const rhLine = (abc: string, edit: (line: string) => string) => abc.split('\n').map((l, i, all) => (all[i - 1] === 'V:RH' ? edit(l) : l)).join('\n');
+
+describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
+  it('ft_1_59.AC2 plays a number right whole and hand by hand, and keeps its profile and place in the book', () => {
+    const checked = checkBookNumber(number('t-01'), ctx);
+    expect(checked).toMatchObject({ id: 't-01', book: 't-book', number: 7, verdict: 'plays', reasons: [], fit: { octaves: 0, folded: 0 } });
+    expect(checked.profile!.demand['reading']).toBeGreaterThan(0);
+    expect(checked.profile!.halfStars).toBeGreaterThanOrEqual(1);
+  });
+
+  it('ft_1_59.AC2 fits a number printed above the keys, and plays it', () => {
+    // the right hand two octaves up reaches G7, above the 61 keys
+    const checked = checkBookNumber(number('t-02', (abc) => rhLine(abc, (l) => l.replace(/([cdefg])(\d?)(?=[ |])/g, "$1''$2"))), ctx);
+    expect(checked.fit.octaves).toBe(-1);
+    expect(checked.verdict).toBe('plays');
+  });
+
+  it('ft_1_59.AC3 refuses a number whose printed fingers no hand can play, with the reason, never mending it', () => {
+    const checked = checkBookNumber(number('t-03', (abc) => rhLine(abc, (l) => l.replace('!1!c2 !2!d', '[!2!c!2!e]2 !2!d'))), ctx);
+    expect(checked).toMatchObject({ verdict: 'refused', refusal: 'lint' });
+    expect(checked.reasons[0]).toMatch(/^fingering \(1\): bar 1, beat 1: fingers 2 and 2 cannot play/);
+  });
+
+  it('ft_1_59.AC3 refuses a number it cannot read, with the reason', () => {
+    const piece = number('t-04', () => 'X:1\nnot music\n');
+    expect(checkBookNumber(piece, ctx)).toMatchObject({ verdict: 'refused', refusal: 'read', profile: null });
+  });
+
+  it('ft_1_59.AC2 lints a book with no level limits but the 61 keys, and with the book\'s own fingers', () => {
+    const level = noLimitsLevel(ctx.levels);
+    expect(level.range).toEqual({ low: 36, high: 96 });
+    expect(level.fingerings).toEqual({});
+    expect(level.bars.max).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('ft_1_59.AC2 reports per book how many numbers play, and why the others do not', () => {
+    const index = bookIndex(['t-01', 't-03', 't-04'].map((id) => checkBookNumber(listCorpus(tmp).find((p) => p.folder === id)!, ctx)));
+    const report = bookReport(index);
+    expect(report).toContain('1 of 3 numbers play and judge right');
+    expect(report).toContain('| t-book | 3 | 1 | 1 / 0 / 1 / 0 |');
+    expect(report).toContain('- 1 x lint: fingering');
+    expect(report).toContain('- t-03: fingering (1)');
+  });
+});
+
+describe('the book index (ft_1_59 slice 1)', () => {
+  it('ft_1_59.AC2 holds a verdict for every number of the corpus (npx tsx tools/corpus/book-check-cli.ts writes it)', () => {
+    const path = join(root, 'content/corpus', BOOK_INDEX_FILE);
+    expect(existsSync(path)).toBe(true);
+    const index = readBookIndex(path);
+    expect(index.numbers.map((n) => n.id).sort()).toEqual(listCorpus(join(root, 'content/corpus')).map((p) => p.folder).sort());
+    expect(index.numbers.every((n) => n.verdict === 'plays' ? n.reasons.length === 0 && n.profile !== null : n.reasons.length > 0)).toBe(true);
+  });
+});
