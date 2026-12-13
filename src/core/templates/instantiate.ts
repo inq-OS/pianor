@@ -21,6 +21,7 @@ import { Random } from '../random.ts';
 import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts';
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell, StyleFigure, StyleName } from './schema.ts';
+import { bandFor, type FoundLoads } from './bands.ts';
 
 /** A rhythm cell read from music, or entered by hand for a ladder level (rule 14). */
 type Cell = RhythmCell | HandCell;
@@ -82,8 +83,10 @@ export interface PoolContext {
   /** A made pair never repeats eight notes of these (`referenceWindows` of the hand-written pieces). */
   readonly avoid?: ReadonlySet<string>;
   readonly scorer?: LoadScorer;
-  /** Keep only pairs whose load is inside this band (program-difficulty 4.5); none until found phrases give one. */
+  /** Keep only pairs whose load is inside this band (program-difficulty 4.5). */
   readonly band?: { readonly low: number; readonly high: number };
+  /** The phrases found in the books (core_21 rule 25): when `band` is not given, the band of their loads at the asked level and the levels the pair is made to (`raisedLevels`, `bandFor`), read with this scorer. */
+  readonly found?: FoundLoads;
   /** Draws tried per pair before giving up. Default 400. */
   readonly maxAttempts?: number;
 }
@@ -1012,7 +1015,7 @@ function reachable(request: PoolRequest, allowed: Allowed, ladders: readonly Lad
  * The company raised where the asked thing needs it (AX-3 provisional): an interval wider than the readable notes take
  * reading up the treble staff until it fits. Never above what the student is given explicitly.
  */
-function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<string, number> {
+export function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<string, number> {
   const levels = levelsFor(request);
   const explicit = request.levels?.reading !== undefined || request.ladder === 'reading';
   const reading = levelOf(ladders, 'reading');
@@ -1111,6 +1114,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const hand = handFor(context.ladders, request);
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
+  const band = context.band ?? (context.found ? bandFor(context.found, request.ladder, request.level, levels, scorer.id) : undefined);
   const fresh = newThingOf(context.ladders, request);
   const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh, (k) => allowedAt(context.ladders, levels, hand, k.fifths, true, true));
   const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;
@@ -1167,7 +1171,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       continue;
     }
     const load = scorer.load(chart);
-    if (context.band && (load < context.band.low || load > context.band.high)) {
+    if (band && (load < band.low || load > band.high)) {
       refuse('load outside the band');
       continue;
     }

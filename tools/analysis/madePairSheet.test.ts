@@ -1,11 +1,13 @@
 // Covers core_21.AC13 and AC14.
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { levelsFileSchema } from '../../src/core/chart';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { ABCJS_SRI, ABCJS_URL } from '../board/board';
 import { loadLadders } from '../piece/ladders';
-import { BOARD_MAX_REFUSED, loadRepository, madePairBoardData, madePairSheetData, renderMadePairBoard, renderMadePairSheet } from './madePairSheet';
+import { BOARD_MAX_REFUSED, FOUND_LOADS_FILE, loadFoundLoads, loadRepository, madePairBoardData, madePairSheetData, renderMadePairBoard, renderMadePairSheet } from './madePairSheet';
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const { levels } = levelsFileSchema.parse(json('content/curriculum/levels.json'));
@@ -46,4 +48,16 @@ describe('the made-pair sheet (core_21.AC13)', () => {
     expect(page).toContain('Sounds fine');
     expect(page.match(/<\/script>/g)).toHaveLength(3);
   }, 60_000);
+});
+
+describe('the found loads the tools hold made pairs to (core_21.AC28)', () => {
+  it('core_21.AC28 reads the committed file, read with the estimator, and says which file is broken', () => {
+    const found = loadFoundLoads(FOUND_LOADS_FILE)!;
+    expect(found.scorer).toBe('estimator');
+    expect(found.phrases.length).toBeGreaterThan(1000);
+    const dir = mkdtempSync(join(tmpdir(), 'pianor-found-'));
+    expect(loadFoundLoads(join(dir, 'none.json'))).toBeUndefined();
+    writeFileSync(join(dir, 'old.json'), JSON.stringify({ schemaVersion: 0, scorer: 'estimator', phrases: [] }));
+    expect(() => loadFoundLoads(join(dir, 'old.json'))).toThrow(/old\.json/);
+  });
 });

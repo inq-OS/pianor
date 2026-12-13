@@ -3,8 +3,8 @@ id: "ft_1_59"
 title: "The books in the game: the old teaching books as pieces, grades and phrases"
 scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
 effort: "large"
-status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's acceptance built and the fit not accepted yet (Beyer's first half); slices 3 to 7 planned"
-completeness: 15
+status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's acceptance built and the fit not accepted yet (Beyer's first half); slice 6's band of load built; slices 3 to 5 and 7 planned"
+completeness: 18
 depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
 ---
 # ft_1_59: The books in the game
@@ -18,6 +18,7 @@ AX-0: the books are a few hundred numbers of real music written by people who ta
 - The corpus is closed for now: Czerny Op. 599 and Gurlitt Op. 82 complete, Beyer Op. 101 74 of 109 (the rest held by the importer), the Handstücke as typed (15 of each book), seven later books as far as open files have them. More is imported only if a slice below runs short of easy numbers at some level (core_08 rule 22).
 - The game reads only `content/pieces/` and a production build holds approved pieces only ([d262](../decisions/workflow.md#d262)); every corpus number is a draft.
 - Slice 1 is built: `npm run books:check` writes the book index `content/corpus/books.index.json` (each number's verdict, the reasons, how it was fitted to the keys, its profile) and prints the per-book report (`npm run books:check -- --report` reads it from the index). Nearly every number plays; most refusals are fingers no hand can play, read from outside files that stacked a chord's fingers the other way.
+- Slice 6's band is built ([core_21](core_21-templates.md) rule 25): the 2,908 phrases found in the numbers that play hold each made pair to the load of the books' phrases at its level and company where the tools make pairs (the made-pair sheet, the by-ear board, the auto-player's check; the game serves no made pair yet); the bank of found phrases for the characters waits on the maintainer's word.
 - The evaluator gives every number a profile (demand on each ladder, load, points). Slice 2's acceptance is built (`npx tsx tools/analysis/fit-books-cli.ts --accept`): on the numbers the check plays, joining bars by their plain mean orders held-out books best (pooled 0.84, today's half way to the hardest bar 0.83, the hardest bar 0.82), and the fit passes 4.4 on the first halves of Czerny Op. 599 (0.83 against today's 0.76) and Gurlitt Op. 82 (0.90 against 0.83) but fails on Beyer Op. 101 (0.61, today's 0.63, counting notes 0.73), so today's weights stay and the cut-offs wait.
 
 ## Slices
@@ -31,7 +32,7 @@ Each slice is one pull request and leaves the game working. Order is the order b
 | 3 | **Books reach the build.** The build reads the corpus' approved numbers beside `content/pieces/`; the dev server and a power user see every number; each number that passes slice 1 approved by a reviewer agent reading its notes ([d262](../decisions/workflow.md#d262)) | the books on the dev server, the approved numbers in the build | medium |
 | 4 | **The shelf.** The student meets the approved books (where: open); each number with its grade and the next number at the student's levels marked (rule 1); an unseen number opens in learning ([ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md)), its first play counts as a first sight ([ft_1_49](ft_1_49-first-sight.md) slice 3), and it pays by its points | the student picks a book number and learns it bar by bar | large |
 | 5 | **Learning sized by the books:** ft_1_32 slice 5 (step size from a difficulty budget) tuned on the books' hundreds of numbers, and slice 6 (Kiur's review) bringing learned book numbers back | steps that fit the student's level; old numbers coming back | medium |
-| 6 | **Found phrases** (program-difficulty slice 3.1, the bank): phrases cut from the books with their profiles; the band of load per level taken from them holds the made pairs ([core_21](core_21-templates.md)); characters ask found phrases where the student's own pieces hold too few (open) | the made-pair sheet with the band; characters' phrases from the books | large |
+| 6 (the band built) | **Found phrases** (program-difficulty slice 3.1, the bank): phrases cut from the books with their profiles; the band of load per level taken from them holds the made pairs ([core_21](core_21-templates.md)); characters ask found phrases where the student's own pieces hold too few (open) | the made-pair sheet with the band; characters' phrases from the books | large |
 | 7 | **The teacher:** each book as a shipped plan in print order ([core_16](core_16-curriculum-plans.md)) a teacher can give; piece sets per player ([ft_Y_26](ft_Y_26-piece-sets-per-player.md)) draw from the books by points | a book given as a plan on the student's road | medium |
 
 ## Rules (planned)
