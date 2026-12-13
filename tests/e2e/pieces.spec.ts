@@ -1,6 +1,7 @@
-// Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC8, ft_1_02c.AC9, core_06.AC4, ft_1_36.AC13.
+// Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC8, ft_1_02c.AC9, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { emptyPiece, placeNote, type EditorPiece } from '../../src/core/editor/model';
 import { allMenuTitles, addPlayer, bookTool, clickButton, expectNoErrors, goToMainMenu, letteredTexts, menuButton, openGame, pickProfile, sceneButton, sceneTexts, showMenuPageWith, waitForScene, playerName } from './helpers';
 
 const PIECE = 'Cave Rumble';
@@ -264,6 +265,55 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
     await clickButton(page, 'song', await sceneButton(page, 'song', `Play ${parts[0]!.name}`));
     await waitForScene(page, 'practice');
     expect(await practising(page)).toBe(`au-clair-de-la-lune#bars-${parts[0]!.startBar + 1}-${parts[0]!.endBar + 1}`);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
+  const TITLE = 'Zebra Walk';
+  function ownPiece(): EditorPiece {
+    let piece = emptyPiece({ title: TITLE, hands: 'RH', beats: 4, bars: 2 });
+    for (const [bar, start, step] of [[0, 0, 'C'], [0, 480, 'D'], [1, 0, 'E']] as const) {
+      const edit = placeNote(piece, { hand: 'RH', bar, start, length: 'quarter', step, octave: 4 });
+      if (!edit.ok) throw new Error(edit.reason);
+      piece = edit.piece;
+    }
+    return piece;
+  }
+  const saveOwn = (page: Page) => page.evaluate((piece) => window.__game.registry.get('context').ownPieces.save(piece, { author: 'TEST' }), ownPiece());
+  const isOwn = (page: Page) => page.evaluate(() => window.__game.registry.get('context').ownPieces.list().some((r: { piece: { title: string } }) => r.piece.title === 'Zebra Walk'));
+
+  test('only a superuser sees the bin; bin, tick deletes, Undo brings the piece back', async ({ page }) => {
+    const errors = await openGame(page);
+    await saveOwn(page);
+    await openPieces(page);
+    await openDrawerWith(page, TITLE);
+    // an ordinary player has no bin: the card's tap only turns the piece on or off
+    expect(await buttonIndex(page, 'pieces', 'Delete')).toBe(-1);
+    await page.evaluate(async () => {
+      const ctx = window.__game.registry.get('context');
+      const id = ctx.profiles.profile.id;
+      await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+      await ctx.powerUsers.setMarked(id, true);
+      await ctx.powerUsers.refresh(id);
+    });
+    await page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { scene: { restart(): void } }).scene.restart());
+    await waitForScene(page, 'pieces');
+    await openDrawerWith(page, TITLE);
+    await expect.poll(() => buttonIndex(page, 'pieces', 'Delete')).toBeGreaterThanOrEqual(0);
+    // the bin only asks; No leaves the piece
+    await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Delete'));
+    await expect.poll(() => buttonIndex(page, 'pieces', 'Yes')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'No'));
+    expect(await isOwn(page)).toBe(true);
+    // Yes deletes it, and the notice offers Undo
+    await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Delete'));
+    await expect.poll(() => buttonIndex(page, 'pieces', 'Yes')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Yes'));
+    await expect.poll(() => isOwn(page)).toBe(false);
+    await expect.poll(() => buttonIndex(page, 'pieces', 'Undo')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Undo'));
+    await expect.poll(() => isOwn(page)).toBe(true);
     expectNoErrors(errors);
   });
 });
