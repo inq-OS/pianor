@@ -227,7 +227,7 @@ export class PiecesScene extends PixelScene {
       const asking = own && this.asking === filed.id;
       const nameX = card.x + STATE_INSET + (mark ? markIcon.width + 3 : 0);
       // an own piece's card also holds a bin (or, asked, Yes and No) at its right end
-      const binRoom = own ? (asking ? 2 * BIN_WIDTH + 4 : BIN_WIDTH + 2) : 0;
+      const binRoom = own ? (asking ? 2 * BIN_WIDTH + 12 : BIN_WIDTH + 2) : 0;
       const nameRoom = card.x + card.w - 2 * STATE_INSET - state.width - nameX - binRoom;
       // the piece's title written on its card in the sharp text (d338)
       const name = this.label(nameX, state.y, filed.title, C.white, { maxWidth: nameRoom });
@@ -260,12 +260,12 @@ export class PiecesScene extends PixelScene {
   private deleteControls(filed: Filed, card: Box, stateX: number, asking: boolean): void {
     const y = card.y + card.h / 2;
     if (!asking) {
-      this.button({ x: stateX - BIN_WIDTH / 2 - 3, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('pieces.delete'), icon: TOOL_ICONS.trash, onClick: () => { this.asking = filed.id; this.redraw(); } });
+      this.button({ x: stateX - BIN_WIDTH / 2 - 3, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('pieces.delete'), icon: TOOL_ICONS.trash, iconOnly: true, onClick: () => { this.asking = filed.id; this.redraw(); } });
       return;
     }
-    const left = stateX - 2 * BIN_WIDTH - 5;
-    this.button({ x: left + BIN_WIDTH / 2, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('admin.yes'), icon: TOOL_ICONS.tick, onClick: () => void this.remove(filed.id) });
-    this.button({ x: left + BIN_WIDTH * 1.5 + 2, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('admin.no'), icon: TOOL_ICONS.close, onClick: () => { this.asking = null; this.redraw(); } });
+    // the cross keeps the bin's place (a second tap there is safe) and the tick stands apart from it
+    this.button({ x: stateX - BIN_WIDTH / 2 - 3, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('admin.no'), icon: TOOL_ICONS.close, iconOnly: true, onClick: () => { this.asking = null; this.redraw(); } });
+    this.button({ x: stateX - BIN_WIDTH * 1.5 - 12, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('admin.yes'), icon: TOOL_ICONS.tick, iconOnly: true, onClick: () => void this.remove(filed.id) });
   }
 
   private async remove(id: string): Promise<void> {
@@ -277,6 +277,8 @@ export class PiecesScene extends PixelScene {
       await ownPieces.remove(id);
       this.deletedPiece = record;
       this.notice = 'deleted';
+      // the drawer may be gone with its last card, and the next drawer would slide under the open one: show the cabinet
+      this.open = null;
     } catch (error) {
       console.warn('delete own piece failed', error);
       this.notice = 'saveFailed';
@@ -289,6 +291,7 @@ export class PiecesScene extends PixelScene {
     if (!record) return;
     const result = await contextOf(this).ownPieces.save(record.piece, { newId: record.id, author: record.author });
     this.deletedPiece = null;
+    this.open = null;
     this.notice = result.ok ? 'hint' : 'saveFailed';
     if (this.sys.isActive()) this.redraw();
   }
