@@ -53,6 +53,7 @@ import { SettingsScene } from './game/SettingsScene';
 import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
 import { createTimingStore } from './io/debug/timingStore';
+import { postLogFile } from './io/debug/logFiles';
 import { ROW_KIND, type PlayTimingLog } from './core/timing/midiLog';
 import { startDebug } from './debugSetup';
 import { chooseStore, createMemoryProfileService, createProfileService } from './profileSetup';
@@ -136,7 +137,10 @@ async function startGame(): Promise<void> {
   const saveSession = () => {
     const session = midiLog.end();
     // a session where no key was played leaves nothing to read
-    if (session && session.rows.some((r) => r.kind !== ROW_KIND.midi || (r.b0 & 0xf0) === 0x90)) void timing.saveSession(session).catch(() => undefined);
+    if (session && session.rows.some((r) => r.kind !== ROW_KIND.midi || (r.b0 & 0xf0) === 0x90)) {
+      void timing.saveSession(session).catch(() => undefined);
+      postLogFile(session, (() => { try { return profiles.profile.name; } catch { return ''; } })());
+    }
   };
   const timingLog: PlayTimingLog = {
     begin: (name, playContext = {}) => {

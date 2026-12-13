@@ -2,6 +2,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import { piecesPlugin } from './tools/vite-pieces.ts';
 import { keriPlugin } from './tools/vite-keri.ts';
 import { photoPlugin, type PhoneInbox } from './tools/vite-photo.ts';
+import { logsPlugin } from './tools/vite-logs.ts';
 import { homePlugin } from './tools/home/vitePlugin.ts';
 import { execSync } from 'node:child_process';
 
@@ -21,7 +22,7 @@ export default defineConfig(({ command, mode }) => ({
   // `virtual:pieces` gives the game every compiled and linted piece from content/pieces/; `virtual:keri-pictures` the painted
   // warden's room (with the private portrait where this machine has one, d107) and the painted map of Keri (d111).
   // PIANOR_NO_PRIVATE_PIECES: the end-to-end tests' server leaves out the machine's private pieces (playwright.config.ts)
-  plugins: [piecesPlugin(undefined, undefined, process.env['PIANOR_NO_PRIVATE_PIECES'] ? null : 'private/pieces'), keriPlugin(), photoPlugin(undefined, phoneInbox), homePlugin(phoneInbox)],
+  plugins: [piecesPlugin(undefined, undefined, process.env['PIANOR_NO_PRIVATE_PIECES'] ? null : 'private/pieces'), keriPlugin(), photoPlugin(undefined, phoneInbox), homePlugin(phoneInbox), logsPlugin()],
   // The dev server never serves the gitignored private folder (the private list, private pieces, photos); the plugins read it
   // in Node. Vite's own defaults are kept beside it.
   // the MIDI timing log heads each session with the game's version (ft_Y_27 rule 1)

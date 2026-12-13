@@ -1,0 +1,67 @@
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { LOG_KEEP, dayName, localHost, logHandler, logPath, namePart, type LogIo } from './vite-logs';
+
+function fakeIo() {
+  const files = new Map<string, string>();
+  const folderOf = (f: string) => f.slice(0, f.lastIndexOf(f.includes('/') ? '/' : '\\'));
+  const io: LogIo = {
+    write: (f, t) => void files.set(f, t),
+    list: (folder) => [...files.keys()].filter((f) => folderOf(f) === folder).map((f) => f.slice(folder.length + 1)).sort(),
+    days: () => [...new Set([...files.keys()].map((f) => folderOf(f).slice('playlogs'.length + 1)))].sort(),
+    remove: (f) => void files.delete(f),
+  };
+  return { files, io };
+}
+
+function call(io: LogIo, method: string, url: string, host: string, body: string) {
+  const handler = logHandler(io);
+  const listeners: Record<string, (c?: Buffer) => void> = {};
+  const req = { method, url, headers: { host }, on: (e: string, f: (c?: Buffer) => void) => void (listeners[e] = f), destroy: () => undefined };
+  const out = { code: 0, ended: false };
+  const res = { get writableEnded() { return out.ended; }, set statusCode(c: number) { out.code = c; }, end: () => void (out.ended = true) };
+  let nexted = false;
+  handler(req as never, res as never, () => (nexted = true));
+  listeners['data']?.(Buffer.from(body));
+  listeners['end']?.();
+  return { ...out, nexted };
+}
+
+describe('the play logs written to a folder', () => {
+  it('ft_Y_27 name parts stay inside the folder, and a day is a date', () => {
+    expect(namePart('../../etc/passwd')).toBe('etc-passwd');
+    expect(namePart('Tere Õhtust 2')).toBe('Tere-Õhtust-2');
+    expect(dayName('1999-12-13')).toBe('1999-12-13');
+    expect(dayName('../x', new Date('1999-01-02T00:00:00Z'))).toBe('1999-01-02');
+  });
+
+  it('ft_Y_27 a file is playlogs/<day>/<index of that day\'s play>-<piece>-<profile>-<mode>-<time>.csv', () => {
+    const p = new URLSearchParams({ day: '1999-12-13', time: '104015', piece: 'own-tere', mode: 'wait', profile: 'TUVI' });
+    expect(logPath(p, 0)).toBe(join('playlogs', '1999-12-13', '001-own-tere-TUVI-wait-104015.csv'));
+    expect(logPath(p, 11)).toBe(join('playlogs', '1999-12-13', '012-own-tere-TUVI-wait-104015.csv'));
+  });
+
+  it('ft_Y_27 only a page on this computer may write', () => {
+    expect(localHost('127.0.0.1:4173')).toBe(true);
+    expect(localHost('evil.example:4173')).toBe(false);
+    expect(localHost(undefined)).toBe(false);
+  });
+
+  it('ft_Y_27 a posted session is written and numbered; a foreign host or a GET is refused; other paths pass on', () => {
+    const { files, io } = fakeIo();
+    const q = '?day=1999-12-13&piece=a&profile=P&mode=wait&time=1';
+    expect(call(io, 'POST', `/__pianor/log${q}`, '127.0.0.1:4173', 'x,y').code).toBe(204);
+    expect(call(io, 'POST', `/__pianor/log${q}`, '127.0.0.1:4173', 'z').code).toBe(204);
+    expect([...files.keys()].map((f) => f.slice(f.lastIndexOf('0')))).toHaveLength(2);
+    expect(call(io, 'POST', `/__pianor/log${q}`, 'evil.example', 'x').code).toBe(403);
+    expect(call(io, 'GET', '/__pianor/log', '127.0.0.1:4173', '').code).toBe(405);
+    expect(call(io, 'GET', '/other', '127.0.0.1:4173', '').nexted).toBe(true);
+    expect(files.size).toBe(2);
+  });
+
+  it('ft_Y_27 keeps the newest days only', () => {
+    const { files, io } = fakeIo();
+    for (let i = 0; i < LOG_KEEP + 5; i++) call(io, 'POST', `/__pianor/log?day=1999-12-${String(1 + Math.floor(i / 50)).padStart(2, '0')}&piece=p`, '127.0.0.1:1', 'x');
+    expect(files.size).toBeLessThanOrEqual(LOG_KEEP);
+  });
+});
