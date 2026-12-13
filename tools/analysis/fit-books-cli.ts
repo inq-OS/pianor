@@ -61,7 +61,7 @@ function acceptReport(): void {
     const rows = heldOutReport(items, prior, { minGap: MIN_GAP, pull });
     return { peak, items, pooled: pooledAccuracy(rows, (r) => r.fitted), today: pooledAccuracy(rows, (r) => r.prior), notes: pooledAccuracy(rows, (r) => r.count) };
   });
-  console.log(`${set.manifest.name}: ${joinings[0]!.items.length} numbers${plays ? ' the book check plays' : ''}; pull ${pull}, pairs ${MIN_GAP} or more apart fitted`);
+  console.log(`${set.manifest.name}: ${joinings[0]!.items.length} numbers${plays ? ' the book check plays' : ` (no ${BOOK_INDEX_FILE} beside them: every number, checked or not)`}; pull ${pull}, pairs ${MIN_GAP} or more apart fitted`);
   for (const j of joinings) console.log(`joining bars ${j.peak === 0 ? 'by their mean' : j.peak === 1 ? 'by the hardest bar' : 'half way to the hardest bar (today)'}: held out, pooled by pairs, fitted ${pct(j.pooled)}`);
   const best = joinings.reduce((a, b) => (b.pooled > a.pooled ? b : a));
   const result = acceptance(best.items, prior, { pull, minGap: MIN_GAP });
@@ -71,5 +71,5 @@ function acceptReport(): void {
     const verdict = !r.decides ? `too short to tell (< ${ACCEPT_MIN_PAIRS} pairs)` : r.passes ? 'passes' : 'fails';
     console.log(`${r.book.padEnd(20)} ${String(r.whole.pairs).padStart(11)} ${pct(r.whole.fitted)} ${pct(r.whole.today)} ${pct(r.whole.notes)} | ${String(r.half.pairs).padStart(10)} ${pct(r.half.fitted)} ${pct(r.half.today)} ${pct(r.half.notes)} | ${verdict}`);
   }
-  console.log(result.accepted ? `\nACCEPTED: weights ${FIT_FEATURES.map((f, i) => `${f} ${result.weights[i]!.toFixed(2)}`).join(', ')}` : `\nNOT ACCEPTED: today's weights stay; failed on ${result.failed.join(', ')}`);
+  console.log(result.accepted ? `\nPASSES the books (the private collection and the property tests of 4.4 still to check): weights ${FIT_FEATURES.map((f, i) => `${f} ${result.weights[i]!.toFixed(2)}`).join(', ')}` : `\nNOT ACCEPTED: today's weights stay; failed on ${result.failed.join(', ')}`);
 }
