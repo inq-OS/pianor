@@ -664,6 +664,38 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(lhOf(read(nt('C', 5, 1, 1) + nt('D', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 3))).toEqual([[0, 960, 48], [960, 480, 43]]);
   });
 
+  it('ft_Y_04.AC68 a bar that does not fit is timed again from where its signs stand; a guessed dot is named; a bar printed short stays', () => {
+    const nt = (step: string, octave: number, staff: number, d: number, type: string, x: number, voice = staff === 1 ? 1 : 5) =>
+      `<note default-x="${x}"><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><voice>${voice}</voice><type>${type}</type><staff>${staff}</staff></note>`;
+    const back = (d: number) => `<backup><duration>${d}</duration></backup>`;
+    const head = '<attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const whole = nt('C', 5, 1, 8, 'whole', 20) + back(8) + nt('C', 3, 2, 8, 'whole', 20);
+    const read = (bar: string) => {
+      const measures = [head + whole, whole, bar, whole, whole].map((b, i) => `<measure number="${i + 1}" width="130">${b}</measure>`).join('');
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${measures}</part></score-partwise>`, 'placed');
+      if (!result.ok) throw new Error(result.reason);
+      const { startTick, endTick } = result.chart.bars[2]!;
+      return { marks: result.marks, length: endTick - startTick, rh: result.chart.notes.filter((n) => n.track === 'rh' && n.bar === 2).map((n) => [n.tick - startTick, n.dur, n.midi, n.voice]) };
+    };
+    // Gurlitt Op. 82 No. 27 bar 3 as Audiveris read it: the run's second half laid over its first as another voice
+    const split = nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 2, 'quarter', 40) + back(2) + nt('E', 5, 1, 2, 'quarter', 68, 2) + nt('F', 5, 1, 2, 'quarter', 92, 2) + back(6) + nt('C', 3, 2, 8, 'whole', 16);
+    expect(read(split).rh).toEqual([[0, 480, 72, 1], [480, 480, 74, 1], [960, 480, 76, 1], [1440, 480, 77, 1]]);
+    expect(read(split).marks.guessedDots).toBeUndefined();
+    // a filler rest the reader laid past the overlong bar's end goes, and the bar is whole again (Gurlitt Op. 82 chunk 4)
+    const filler = read(nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 2, 'quarter', 40) + nt('E', 5, 1, 2, 'quarter', 68) + nt('F', 5, 1, 2, 'quarter', 92) + '<note><rest measure="yes"/><duration>2</duration><voice>2</voice><staff>1</staff></note>' + back(10) + nt('C', 3, 2, 4, 'half', 16) + nt('D', 3, 2, 2, 'quarter', 68));
+    expect(filler.length).toBe(1920);
+    expect(filler.rh.map((x) => x[0])).toEqual([0, 480, 960, 1440]);
+    // a quarter that lost its dot, the eighth after it over the other hand's fourth eighth
+    const lhRun = [18, 35, 52, 69].map((x) => nt('C', 3, 2, 1, 'eighth', x)).join('') + nt('G', 2, 2, 4, 'half', 86);
+    const dot = read(nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 1, 'eighth', 69) + nt('E', 5, 1, 4, 'half', 86) + back(7) + lhRun);
+    expect(dot.rh).toEqual([[0, 720, 72, 1], [720, 240, 74, 1], [960, 960, 76, 1]]);
+    expect(dot.length).toBe(1920);
+    // the same bar with no places given stays as read by this mend
+    const noPlace = read((nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 4, 'half', 40) + back(6) + nt('C', 3, 2, 8, 'whole', 16)).replace(/ default-x="\d+"/g, ''));
+    expect(noPlace.marks.guessedDots).toBeUndefined();
+    expect(noPlace.rh).toEqual([[0, 480, 72, 1], [480, 960, 74, 1]]);
+  });
+
   it('ft_Y_04.AC53 a dot on a closing rest is taken off only where the bar is too long by exactly that dot', () => {
     // the real cases are Beyer Op. 101 Nos 66 and 67 (tools/import/realCases.ts); these are the edges around them (synthetic)
     const nt = (step: string, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;

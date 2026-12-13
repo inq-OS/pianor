@@ -355,6 +355,11 @@ export function sectionEndsIn(number: Pick<ReadNumber, 'bars'>, marks: { readonl
   return marks.sectionEnds.filter((b) => b >= number.bars[0] && b <= number.bars[1]).map((b) => b - number.bars[0]);
 }
 
+/** The number's bars (from 1) where a dot was put back by guess. */
+export function guessedDots(number: Pick<ReadNumber, 'bars'>, marks: { readonly guessedDots?: readonly number[] }): number[] {
+  return (marks.guessedDots ?? []).filter((b) => b >= number.bars[0] && b <= number.bars[1]).map((b) => b - number.bars[0] + 1);
+}
+
 /** The bars longer than their meter allows: a sign the reader misread a rhythm (a run made triplets by mistake). */
 export function overlongBars(chart: Chart): number {
   return chart.bars.filter((bar) => {
@@ -470,7 +475,7 @@ export function pickReading(withTuplets: ReadNumber, plain: ReadNumber | undefin
  * pass found wrong. Notation only changed by the round trip is written (the chart is what is kept). `lost` counts
  * the places in the number where the printed measure numbers skip: the reader lost a measure, and both readings may agree.
  */
-export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = [], sectionEnds: readonly number[] = []): string | undefined {
+export function heldFor(chart: Chart, notation: string, lost = 0, octaves: readonly number[] = [], keys: readonly number[] = [], sectionEnds: readonly number[] = [], dots: readonly number[] = []): string | undefined {
   if (lost > 0) return `the reader lost ${lost === 1 ? 'a measure' : `measures at ${lost} places`} (its measure numbers skip, a system's measures fall short of its width, or a courtesy key became a bar)`;
   // a piano part's two staves read as one-staff parts: which notes are which hand is unknown, and the checks below that
   // look at the hands see nothing (Beyer Op. 101 No. 86 read again in the cloud: two treble parts); a lone one-staff
@@ -491,6 +496,8 @@ export function heldFor(chart: Chart, notation: string, lost = 0, octaves: reado
   if (long > 0) return `${long} bar${long === 1 ? '' : 's'} longer than the meter`;
   const bare = new Set(bareBars(chart, sectionEnds).map((b) => b.bar)).size;
   if (bare > 0) return `${bare} bar${bare === 1 ? '' : 's'} where a hand has no note or rest for a while (the reader lost one)`;
+  // a dot the reader lost and a rest it lost look the same from the notes' places (ft_Y_04.AC68)
+  if (dots.length > 0) return `a dot put back by guess at bar ${dots.join(', ')}: a rest may have been lost there instead`;
   if (notation.startsWith('refused') || notation === 'not compiled' || notation === 'not parsed') return `notation ${notation}`;
   return undefined;
 }

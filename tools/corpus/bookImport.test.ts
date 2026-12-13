@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { sliceChart } from '../../src/core/chart/section';
-import { bareBars, bookChunks, chunkPages, crossedHands, chunkReport, sameKeys, fateOf, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
+import { bareBars, bookChunks, chunkPages, crossedHands, chunkReport, sameKeys, fateOf, guessedDots, heldFor, keyFolders, lostMeasures, numbersOf, octaveSigns, overlongBars, pickReading, sectionEndsIn, unprintedKeys, wrongBars, type NumberIndex, type ReadMovement } from './bookImport';
 import { MACHINE_TAG, openPiece } from './openImport';
 import { REAL_CASE_DIR } from '../import/realCases';
 import { barsOf, scoreReadings } from '../import/omrScore';
@@ -286,6 +286,9 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(lostMeasures(number, { numberGaps: [1, 6, 12] })).toBe(1);
     // an 8va sign inside the number holds it, its bar counted in the number (ft_Y_04.AC50)
     expect(octaveSigns(number, { octaveShifts: [2, 6, 9, 12] })).toEqual([3, 6]);
+    // a dot put back by guess (ft_Y_04.AC68), by printed bar of the number
+    expect(guessedDots({ bars: [8, 15] }, { guessedDots: [3, 9, 16] })).toEqual([2]);
+    expect(heldFor(fits.chart, 'same', 0, [], [], [], [2])).toBe('a dot put back by guess at bar 2: a rest may have been lost there instead');
     expect(heldFor(fits.chart, 'same', 0, [3, 6])).toBe('an 8va sign at bar 3, 6: how far it reaches is not read');
     expect(lostMeasures(number, { numberGaps: [4, 9] })).toBe(2);
     expect(lostMeasures(number, {})).toBe(0);
