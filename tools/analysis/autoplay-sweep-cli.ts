@@ -29,7 +29,7 @@ import { parseStyleList } from '../../src/core/properties/styles';
 import { MADE_LADDERS, poolFor } from '../../src/core/templates';
 import { loadLevelsFile } from '../piece/levels';
 import { loadLadders } from '../piece/ladders';
-import { loadRepository } from './madePairSheet';
+import { loadFoundLoads, loadRepository } from './madePairSheet';
 import { compileMade, madePieces } from './madePieces';
 
 const args = process.argv.slice(2);
@@ -170,9 +170,10 @@ function madePairs(count: number, shard: Shard): { id: string; chart: Chart }[] 
   const styles = parseStyleList(JSON.parse(readFileSync('content/pieces/styles.json', 'utf8')));
   const ladders = loadLadders('content/ladders');
   const repo = loadRepository('content/templates');
+  const found = loadFoundLoads();
   const asks = ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind)).flatMap((l) => l.levels.map((at) => ({ ladder: l.id, level: at.level })));
   return asks.filter((_, i) => i % shard.count === shard.index).flatMap((ask) =>
-    poolFor({ ...ask, count, seed: `check-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200 }).pairs.map((p, k) => ({ id: `made ${ask.ladder} ${ask.level} #${k + 1}`, chart: p.chart })));
+    poolFor({ ...ask, count, seed: `check-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200, ...(found ? { found } : {}) }).pairs.map((p, k) => ({ id: `made ${ask.ladder} ${ask.level} #${k + 1}`, chart: p.chart })));
 }
 
 /** One worker's share of the check (ft_1_57.AC15): its pieces' charts swept, played the likely ways and held to timing truth. */

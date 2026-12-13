@@ -4,11 +4,11 @@
  * table of how many of the asked pairs each level could make, against the bank's twenty (4.5). For a listener who does not
  * read music: the checks say what is true of the notes, the ear says whether it is worth playing. Plain HTML; abcjs draws.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { LevelDefinition } from '../../src/core/chart';
 import type { Ladder } from '../../src/core/concepts';
 import type { StyleList } from '../../src/core/properties/styles';
-import { parseTemplates, poolFor, type MadePair, type MakingRepository } from '../../src/core/templates';
+import { parseFoundLoads, parseTemplates, poolFor, type FoundLoads, type MadePair, type MakingRepository } from '../../src/core/templates';
 import { ABCJS_SRI, ABCJS_URL, scriptJson } from '../board/board';
 
 /** The repository as the files of content/templates hold it. */
@@ -22,6 +22,15 @@ export function loadRepository(dir: string): MakingRepository {
     cadences: read('cadences') as MakingRepository['cadences'],
     handCells: read('rhythm-cells-by-hand') as MakingRepository['handCells'] & object,
   };
+}
+
+/** The loads of the phrases found in the books (core_21 rule 22, `found-loads-cli.ts`), or none when the file is not there yet. */
+export const FOUND_LOADS_FILE = 'content/bank/found-loads.json';
+export function loadFoundLoads(path: string = FOUND_LOADS_FILE): FoundLoads | undefined {
+  if (!existsSync(path)) return undefined;
+  const read = parseFoundLoads(JSON.parse(readFileSync(path, 'utf8')));
+  if (!read.ok) throw new Error(`${path}: ${read.error}`);
+  return read.found;
 }
 
 export interface SheetPair {
@@ -83,10 +92,10 @@ export function sheetPair(made: MadePair, ladder: Ladder, level: number): SheetP
 }
 
 /** Every level of the ladders given: `asked` pairs made, `shown` of them drawn on the sheet. */
-export function madePairSheetData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { asked: number; shown: number; seed: string; avoid?: ReadonlySet<string> }, ladders: readonly Ladder[] = asking): SheetLevel[] {
+export function madePairSheetData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { asked: number; shown: number; seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads }, ladders: readonly Ladder[] = asking): SheetLevel[] {
   return asking.flatMap((ladder) =>
     ladder.levels.map((at) => {
-      const result = poolFor({ ladder: ladder.id, level: at.level, count: options.asked, seed: options.seed }, { ladders, repo, levels, styles, ...(options.avoid ? { avoid: options.avoid } : {}) });
+      const result = poolFor({ ladder: ladder.id, level: at.level, count: options.asked, seed: options.seed }, { ladders, repo, levels, styles, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}) });
       return {
         ladder: ladder.id,
         level: at.level,
@@ -115,10 +124,10 @@ export const BOARD_MAX_REFUSED = 4;
  * The by-ear board (core_21 rule 13): `size` pairs spread evenly over every level the ladders serve, one pair a level, so
  * the listener hears the whole range. The same seed gives the same board.
  */
-export function madePairBoardData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { size: number; seed: string; avoid?: ReadonlySet<string> }, ladders: readonly Ladder[] = asking): BoardPair[] {
+export function madePairBoardData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { size: number; seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads }, ladders: readonly Ladder[] = asking): BoardPair[] {
   const made = asking.flatMap((ladder) =>
     ladder.levels.flatMap((at) => {
-      const result = poolFor({ ladder: ladder.id, level: at.level, count: 1, seed: options.seed }, { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}) });
+      const result = poolFor({ ladder: ladder.id, level: at.level, count: 1, seed: options.seed }, { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}) });
       return result.pairs.map((p) => ({ ...sheetPair(p, ladder, at.level), ladder: ladder.id, level: at.level, adds: at.adds }));
     }),
   );

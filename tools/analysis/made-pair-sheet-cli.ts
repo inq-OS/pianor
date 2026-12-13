@@ -13,7 +13,7 @@ import { MADE_LADDERS } from '../../src/core/templates';
 import { loadLevelsFile } from '../piece/levels';
 import { checkPieceFolder, listPieceFolders } from '../piece/folder';
 import { loadLadders } from '../piece/ladders';
-import { BOARD_SIZE, loadRepository, madePairBoardData, madePairSheetData, renderMadePairBoard, renderMadePairSheet } from './madePairSheet';
+import { BOARD_SIZE, loadFoundLoads, loadRepository, madePairBoardData, madePairSheetData, renderMadePairBoard, renderMadePairSheet } from './madePairSheet';
 import { readFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
@@ -29,6 +29,8 @@ const abcjs = option('--abcjs');
 const asked = Number(option('--asked') ?? 20);
 const shown = Number(option('--shown') ?? 2);
 const seed = option('--seed') ?? 'sheet';
+// the phrases found in the books (core_21 rule 22): a made pair outside their band at its level and company is dropped
+const found = loadFoundLoads();
 const boardAt = args.indexOf('--board');
 const board = boardAt >= 0;
 if (board) args.splice(boardAt, 1);
@@ -38,14 +40,14 @@ const all = loadLadders('content/ladders');
 const asking = all.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind) && (args.length === 0 || args.includes(l.id)));
 const charts = listPieceFolders('content/pieces').flatMap((f) => checkPieceFolder('content/pieces', f, levels).compiled?.chart ?? []);
 if (board) {
-  const pairs = madePairBoardData(asking, loadRepository('content/templates'), levels, styles, { size: BOARD_SIZE, seed, avoid: referenceWindows(charts) }, all);
+  const pairs = madePairBoardData(asking, loadRepository('content/templates'), levels, styles, { size: BOARD_SIZE, seed, avoid: referenceWindows(charts), ...(found ? { found } : {}) }, all);
   const file = out === 'test-logs/made-pairs.html' ? 'test-logs/made-pair-board.html' : out;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, renderMadePairBoard(pairs, seed, abcjs));
   console.log(`${file}: ${pairs.length} pairs from ${new Set(pairs.map((p) => p.ladder)).size} ladders`);
   process.exit(0);
 }
-const data = madePairSheetData(asking, loadRepository('content/templates'), levels, styles, { asked, shown, seed, avoid: referenceWindows(charts) }, all);
+const data = madePairSheetData(asking, loadRepository('content/templates'), levels, styles, { asked, shown, seed, avoid: referenceWindows(charts), ...(found ? { found } : {}) }, all);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, renderMadePairSheet(data, abcjs));
 const full = data.filter((l) => l.made === asked).length;

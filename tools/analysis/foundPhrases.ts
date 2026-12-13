@@ -1,0 +1,40 @@
+/**
+ * Phrases found in the old books (core_21 rule 22, program-difficulty 4.5, ft_1_59 slice 6): every sure pair of core_18
+ * in a corpus number, as the game plays it (fitted to the 61 keys), with both hands and with each hand alone, and the
+ * demand and load of each. Their loads give the band that holds a made pair (`bandFor`).
+ */
+import { sliceChart, type LevelDefinition } from '../../src/core/chart/index.ts';
+import type { Ladder } from '../../src/core/concepts/index.ts';
+import { difficultyOf, profileOf } from '../../src/core/difficulty/index.ts';
+import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
+import { handChart, handsOf } from '../../src/core/learn/plan.ts';
+import { pairsForPlay } from '../../src/core/phrases/index.ts';
+import { corpusLevels, readCorpusPiece, type CorpusPiece } from '../corpus/corpus.ts';
+
+export interface FoundPhrase {
+  piece: string;
+  /** The pair's first and last bar (0-based) in the number. */
+  bars: [number, number];
+  hands: 'both' | 'RH' | 'LH';
+  demand: Record<string, number>;
+  /** The estimator's points (`ESTIMATOR_SCORER`), as a made pair's load is read. */
+  load: number;
+}
+
+export function foundPhrases(pieces: readonly CorpusPiece[], ctx: { ladders: readonly Ladder[]; levels: readonly LevelDefinition[] }): FoundPhrase[] {
+  const levels = corpusLevels(ctx.levels);
+  return pieces.flatMap((piece) => {
+    const read = readCorpusPiece(piece, levels);
+    if (!read.chart) return [];
+    const chart = fitToKeyboard(read.chart).chart;
+    return pairsForPlay(chart, piece.folder).flatMap((pair) => {
+      const bars: [number, number] = [pair.question.bars.from, pair.answer.bars.to];
+      const passage = sliceChart(chart, bars[0], bars[1]);
+      const hands = handsOf(passage);
+      return [undefined, ...(hands.length === 2 ? hands : [])].map((hand): FoundPhrase => {
+        const played = handChart(passage, hand);
+        return { piece: piece.folder, bars, hands: hand ?? 'both', demand: { ...profileOf(played, ctx.ladders).demand }, load: difficultyOf(played).points };
+      });
+    });
+  });
+}
