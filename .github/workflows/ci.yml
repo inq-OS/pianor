@@ -66,6 +66,11 @@ jobs:
       - name: Unit and property tests, with the coverage gate on src/core and tools (the art rules run in their own job)
         if: env.CODE == 'true'
         run: npm run test:coverage
+      # The scan cleaner's pixel loops on real and drawn pages: about 20 seconds as they are, near five minutes under coverage,
+      # which they barely add to (tools/import/clean.ts is covered by its own tests), so they run here without it.
+      - name: Scan cleaner on real and drawn pages (without coverage)
+        if: env.CODE == 'true'
+        run: npm run test:scans
       - name: Docs check (the private list is checked in privacy.yml)
         run: npm run docs:check
       - name: Docs touched with the change (a pull request that changes src/core, tools or the curriculum)
