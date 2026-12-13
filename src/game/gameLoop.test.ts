@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameLoopConfig, keepStepping } from './gameLoop';
+import { gameLoopConfig, keepStepping, REPEAT_REPORT_MS } from './gameLoop';
 
 describe('the game loop', () => {
   it('gives every step its real time, so the game timers keep real time on a slow or unfocused machine', () => {
@@ -36,5 +36,21 @@ describe('a step that fails never stops the game', () => {
     keepStepping(game, (error) => reported.push(error));
     game.step(1, 16);
     expect(reported).toEqual([]);
+  });
+
+  it('a step that throws every frame is reported once, again after a pause, and at once when the error changes', () => {
+    const reported: string[] = [];
+    let clock = 0;
+    let message = 'same';
+    const game: { step(time: number, delta: number): void } = { step: () => { throw new Error(message); } };
+    keepStepping(game, (error) => reported.push((error as Error).message), () => clock);
+    for (let frame = 0; frame < 60; frame++) { game.step(0, 16); clock += 16; }
+    expect(reported).toEqual(['same']);
+    clock += REPEAT_REPORT_MS;
+    game.step(0, 16);
+    expect(reported).toEqual(['same', 'same']);
+    message = 'other';
+    game.step(0, 16);
+    expect(reported).toEqual(['same', 'same', 'other']);
   });
 });

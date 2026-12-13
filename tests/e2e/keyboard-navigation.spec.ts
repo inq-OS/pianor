@@ -1,4 +1,4 @@
-// Covers ft_Y_13.AC2, ft_Y_13.AC3, ft_Y_13.AC5.
+// Covers ft_Y_13.AC2, ft_Y_13.AC3, ft_Y_13.AC5, ft_Y_13.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, clickButton, expectNoErrors, openAdminPage, openAdminPlayer, openGame, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -196,7 +196,7 @@ test.describe('keyboard navigation', () => {
     await expect.poll(async () => (await where()).page).toBe(0);
     expectNoErrors(errors);
   });
-  test('ft_Y_13.AC2 the book\'s page corners turn the page with Enter and back, and the screen keeps drawing', async ({ page }) => {
+  test('ft_Y_13.AC6 the book\'s page corners turn the page with Enter and back, and the screen keeps drawing', async ({ page }) => {
     const errors = await openGame(page);
     const menu = () => page.evaluate(() => ({ page: (window.__game.scene.getScene('menu') as unknown as { page: number }).page, frame: window.__game.loop.frame }));
     // the first key shows the ring; then it walks to the next page's corner
