@@ -124,7 +124,7 @@ function errorLines(errors: readonly { rule?: string; message: string }[]): stri
   return [...byRule].sort((a, b) => b[1].length - a[1].length).map(([rule, messages]) => `${rule} (${messages.length}): ${messages[0]}`);
 }
 
-function findingLines(findings: readonly SweepFinding[]): string[] {
+export function findingLines(findings: readonly SweepFinding[]): string[] {
   return findings.slice(0, 5).map((f) => `${f.kind} in ${f.piece} (${f.mode})${f.bar === null ? '' : `, bar ${f.bar}`}: ${f.detail}`);
 }
 

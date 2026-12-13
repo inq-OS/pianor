@@ -13,6 +13,11 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(fit).toEqual({ chart, octaves: 0, folded: 0 });
   });
 
+  it('ft_1_59.AC1 leaves a number with no notes as it is', () => {
+    const chart = { ...chartFromAbc('C4 |', { length: '1/4' }), notes: [] };
+    expect(fitToKeyboard(chart)).toEqual({ chart, octaves: 0, folded: 0 });
+  });
+
   it('ft_1_59.AC1 moves a whole number that is too high down by octaves, so every interval stays', () => {
     const chart = chartFromAbc("c' e' g' d'' | c''4 |", { length: '1/4' });
     const fit = fitToKeyboard(chart);

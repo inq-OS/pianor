@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
-import { BOOK_INDEX_FILE, bookIndex, bookReport, checkBookNumber, noLimitsLevel, readBookIndex, type BookCheckContext } from './bookCheck';
+import { BOOK_INDEX_FILE, bookIndex, bookReport, checkBookNumber, findingLines, noLimitsLevel, readBookIndex, type BookCheckContext } from './bookCheck';
 import { listCorpus } from './corpus';
 
 const root = join(import.meta.dirname, '../..');
@@ -59,6 +59,18 @@ describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
     expect(checkBookNumber(piece, ctx)).toMatchObject({ verdict: 'refused', refusal: 'read', profile: null });
   });
 
+  it('ft_1_59.AC3 refuses a number the game cannot write as its ABC yet, with the reason', () => {
+    const piece = listCorpus(join(root, 'content/corpus')).find((p) => p.folder === 'lemoine-op37-18')!;
+    const checked = checkBookNumber(piece, ctx);
+    expect(checked).toMatchObject({ verdict: 'refused', refusal: 'write', profile: null });
+    expect(checked.reasons[0]).toMatch(/^not written as the game's ABC: /);
+  });
+
+  it('ft_1_59.AC3 names what the auto-player found, the bar where it has one', () => {
+    const finding = { piece: 'n RH alone', mode: 'wait' as const, kind: 'stall' as const, step: 3, bar: 4, grades: [5], detail: 'nothing left to press' };
+    expect(findingLines([finding, { ...finding, bar: null }])).toEqual(['stall in n RH alone (wait), bar 4: nothing left to press', 'stall in n RH alone (wait): nothing left to press']);
+  });
+
   it('ft_1_59.AC2 lints a book with no level limits but the 61 keys, and with the book\'s own fingers', () => {
     const level = noLimitsLevel(ctx.levels);
     expect(level.range).toEqual({ low: 36, high: 96 });
@@ -77,6 +89,16 @@ describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
 });
 
 describe('the book index (ft_1_59 slice 1)', () => {
+  it('ft_1_59.AC2 orders the index by book and number, and refuses a file of another schema version', () => {
+    const one = { id: 'x-2', book: 'x', number: 2, verdict: 'plays' as const, reasons: [], fit: { octaves: 0, folded: 0 }, warnings: {}, profile: null };
+    const index = bookIndex([one, { ...one, id: 'x-1', number: 1 }, { ...one, id: 'a-9', book: 'a', number: null }]);
+    expect(index.numbers.map((n) => n.id)).toEqual(['a-9', 'x-1', 'x-2']);
+    expect(bookReport(index)).not.toContain('do not play');
+    const path = join(tmp, 'old.index.json');
+    writeFileSync(path, JSON.stringify({ schemaVersion: 0, numbers: [] }));
+    expect(() => readBookIndex(path)).toThrow(/schema version 1/);
+  });
+
   it('ft_1_59.AC2 holds a verdict for every number of the corpus (npx tsx tools/corpus/book-check-cli.ts writes it)', () => {
     const path = join(root, 'content/corpus', BOOK_INDEX_FILE);
     expect(existsSync(path)).toBe(true);
