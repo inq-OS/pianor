@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { musicXmlToChart } from '../../src/core/import/musicxml.ts';
+import { bareBars, lostMeasures, overlongBars } from '../corpus/bookImport.ts';
 import { REAL_CASE_DIR } from './realCases.ts';
 
 /**
@@ -51,5 +52,31 @@ describe('Czerny Op. 599 as Audiveris read it (ft_Y_04.AC35, AC40, AC43, AC45, A
   it('ft_Y_04.AC45 ft_Y_04.AC48 No. 76: ties onto marked notes are slurs, and a system read as two one-staff parts is one piano part', () => {
     expect(warned('czerny-599-76-tie-or-slur', 'ties onto a note with a staccato, accent or fermata read as slurs')).toBe(true);
     expect(warned('czerny-599-76-tie-or-slur', 'a system read as two one-staff parts joined into the piano part')).toBe(true);
+  });
+});
+
+describe('what a book import holds back in the same readings (core_08.AC27, rule 22)', () => {
+  const chartOf = (name: string) => read(name);
+
+  it('a reading with a bar longer than the meter is counted, so the number is held (the reader folded two bars or a triplet wrong)', () => {
+    for (const name of ['czerny-599-15-triplets-past-bar', 'czerny-599-31-overlapping-triplets', 'czerny-599-52-lost-measure', 'czerny-599-63-lost-measure', 'czerny-599-76-tie-or-slur', 'czerny-599-77-lost-measure']) {
+      expect(overlongBars(chartOf(name).chart), name).toBeGreaterThan(0);
+    }
+    // the print of No. 1 has none: a whole number read right is never held for a long bar
+    expect(overlongBars(chartOf('czerny-599-01-divisions-zero').chart)).toBe(0);
+  });
+
+  it('a hand with no note or rest for a while in a bar is a note the reader lost', () => {
+    for (const name of ['czerny-599-15-triplets-past-bar', 'czerny-599-52-lost-measure', 'czerny-599-63-lost-measure']) {
+      const { chart, marks } = chartOf(name);
+      expect(bareBars(chart, marks.sectionEnds).length, name).toBeGreaterThan(0);
+    }
+  });
+
+  it('measure numbers that skip count as measures the reader lost', () => {
+    for (const name of ['czerny-599-52-lost-measure', 'czerny-599-63-lost-measure', 'czerny-599-77-lost-measure']) {
+      const { chart, marks } = chartOf(name);
+      expect(lostMeasures({ bars: [0, chart.bars.length - 1] }, { numberGaps: marks.numberGaps ?? [] }), name).toBeGreaterThan(0);
+    }
   });
 });
