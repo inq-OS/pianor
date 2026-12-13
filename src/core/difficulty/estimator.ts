@@ -120,49 +120,53 @@ export interface Difficulty {
 }
 
 /**
- * AX-3 provisional: the weights are a first guess, set so the curriculum pieces land on the anchors of d138
- * (`docs/architect/cast-and-phrases.md` section 2). They move to a content file once a calibration script fits them to
- * the practice log (core_08 step 4); until then nobody tunes them by hand, so they stay here.
+ * The weights are fitted on the page order of the old books (program-difficulty 4.4, ft_1_59 slice 2: first halves,
+ * `npx tsx tools/analysis/fit-books-cli.ts --accept`), then all multiplied by one factor (1.23) so a score keeps the size
+ * it had (the median piece of content scores as before; XP paid by the score keeps its meaning). Bars are joined by their
+ * plain mean, which ordered the held-out books best. Nobody tunes them by hand: a new fit replaces them.
  */
 export const DIFFICULTY_WEIGHTS = {
   bar: {
-    onsetsPerSecond: 1,
-    rhythm: 1,
-    leapPoints: 0.5,
-    shifts: 1.5,
-    accidentals: 0.75,
-    chordNotes: 0.5,
-    /** AX-3 provisional, in the order of core_08 rule 2 until the books are fitted (phase 2): parallel, over a held note, contrary, two rhythms. */
-    handsParallel: 0.5,
-    handsOverHeld: 1.5,
-    handsContrary: 2,
-    handsTwoRhythms: 3,
-    extraVoices: 2,
-    graces: 1,
+    onsetsPerSecond: 1.08,
+    rhythm: 1.11,
+    leapPoints: 0.11,
+    shifts: 1.59,
+    accidentals: 0.97,
+    chordNotes: 0.43,
+    /** Fitted; the fit kept the order of core_08 rule 2: parallel, over a held note, contrary, two rhythms. */
+    handsParallel: 0.66,
+    handsOverHeld: 1.78,
+    handsContrary: 2.45,
+    handsTwoRhythms: 3.69,
+    extraVoices: 2.47,
+    graces: 1.23,
   },
   piece: {
-    /** How much the hardest bar counts above the mean of the bars. */
-    peak: 0.5,
-    meterChanges: 1,
-    keyChanges: 1.5,
-    tempoChanges: 0.5,
-    keySignature: 0.4,
+    /** How much the hardest bar counts above the mean of the bars: none, the plain mean ordered the held-out books best (4.4). */
+    peak: 0,
+    meterChanges: 1.24,
+    keyChanges: 1.86,
+    tempoChanges: 0.62,
+    keySignature: 0.73,
     /** Per semitone beyond a five-finger span (7 semitones). */
-    range: 0.17,
-    bothClefs: 1,
+    range: 0.33,
+    bothClefs: 1.34,
     /** Per doubling of the length beyond 4 bars. */
-    length: 1,
+    length: 1.25,
   },
-  /** Score at which each step of the scale from 2 to 10 starts: the Beginner grade (d138, d157). */
-  scaleStarts: [1.7, 2.8, 4.5, 6, 8, 10, 12.5, 15, 18],
+  /**
+   * Score at which each step of the scale from 2 to 10 starts: the Beginner grade (d138, d157). Refitted with the weights:
+   * each cut-off keeps the share of content's pieces (own, anchors, corpus) below it, and every Beginner anchor stays in its band.
+   */
+  scaleStarts: [1.8, 2.75, 3.9, 6.6, 8.3, 9.7, 12.4, 13.9, 16.8],
   /** Score at which the Beginner grade ends (20 points) and Intermediate starts. */
-  beginnerEnd: 21,
+  beginnerEnd: 20.3,
   /**
    * How fast the points above Beginner climb towards 100: 20 + 80 (1 - e^(-(score - beginnerEnd) / tail)). AX-3 provisional:
-   * a first guess from music21's corpus (Mozart's K545 first movement about 50, a Joplin rag about 55), to be fitted to
+   * refitted with the weights so content's pieces above Beginner keep their points as near as they can; to be fitted to
    * the Henle levels of CIPI's pieces (core_08 rule 13) before anything above Beginner is shown to a student as a fact.
    */
-  tail: 55,
+  tail: 50,
 } as const;
 
 type LengthKind = 'plain' | 'dotted' | 'tuplet';

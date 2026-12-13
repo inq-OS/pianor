@@ -48,7 +48,7 @@ describe('the ways of joining bars the acceptance compares (ft_1_59 slice 2)', (
     const bars = FIT_FEATURES.length - 5;
     const mean = fitFeaturesOf(d, 0).slice(0, bars);
     const hardest = fitFeaturesOf(d, 1).slice(0, bars);
-    const half = fitFeaturesOf(d).slice(0, bars);
+    const half = fitFeaturesOf(d, 0.5).slice(0, bars);
     half.forEach((v, i) => expect(v).toBeCloseTo((mean[i]! + hardest[i]!) / 2, 9));
     expect(hardest.some((v, i) => v > mean[i]!)).toBe(true);
     expect(fitFeaturesOf(d, 0).slice(bars)).toEqual(fitFeaturesOf(d, 1).slice(bars));
