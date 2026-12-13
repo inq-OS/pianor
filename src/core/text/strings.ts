@@ -1171,6 +1171,9 @@ export const strings = {
   'pieces.off': 'Off',
   'pieces.lastOne': 'One piece must stay on.',
   'pieces.saveFailed': 'Could not save this on this device.',
+  'pieces.deleted': 'Piece deleted.',
+  'pieces.delete': 'Delete',
+  'pieces.undo': 'Undo',
   'credits.title': 'Credits',
   'credits.art': 'The pictures, the letters and Kiur were drawn for this game.',
   /** The source the Maa- ja Ruumiamet open data licence asks for (docs/keri.md section 1); keep its wording. */
