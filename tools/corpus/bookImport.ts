@@ -300,9 +300,14 @@ export interface Existing {
  * What becomes of a number read by machine: a typed piece or an open file of it is never replaced (it is the answer
  * key); an earlier machine reading is replaced; a new number is written.
  */
-export function fateOf(existing: Existing | undefined, machineTag: string): 'keep-typed' | 'keep-open' | 'replace' | 'write' {
+/** The tag of a machine reading corrected by hand against the print (core_08 rule 22). */
+export const HAND_CORRECTED = 'hand-corrected';
+
+export function fateOf(existing: Existing | undefined, machineTag: string): 'keep-typed' | 'keep-open' | 'keep-corrected' | 'replace' | 'write' {
   if (!existing) return 'write';
   if (existing.file === 'piece.abc') return 'keep-typed';
+  // corrected by hand against the print (core_08 rule 22): a key like a typed piece, never replaced or taken out
+  if (existing.tags.includes(HAND_CORRECTED)) return 'keep-corrected';
   return existing.tags.includes(machineTag) ? 'replace' : 'keep-open';
 }
 

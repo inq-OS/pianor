@@ -206,6 +206,8 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', 'open-file'] }, MACHINE_TAG)).toBe('keep-open');
     expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', MACHINE_TAG] }, MACHINE_TAG)).toBe('replace');
     expect(fateOf(undefined, MACHINE_TAG)).toBe('write');
+    // a machine reading corrected by hand against the print is a key too: a later pass never replaces or removes it
+    expect(fateOf({ file: 'score.chart.json', tags: ['gurlitt-op82', MACHINE_TAG, 'hand-corrected'] }, MACHINE_TAG)).toBe('keep-corrected');
   });
 
   it('core_08.AC27 the report names each bar read wrong with the notes missing and extra', () => {
