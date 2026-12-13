@@ -24,7 +24,7 @@ export function loadRepository(dir: string): MakingRepository {
   };
 }
 
-/** The loads of the phrases found in the books (core_21 rule 22, `found-loads-cli.ts`), or none when the file is not there yet. */
+/** The loads of the phrases found in the books (core_21 rule 25, `found-loads-cli.ts`), or none when the file is not there yet. */
 export const FOUND_LOADS_FILE = 'content/bank/found-loads.json';
 export function loadFoundLoads(path: string = FOUND_LOADS_FILE): FoundLoads | undefined {
   if (!existsSync(path)) return undefined;

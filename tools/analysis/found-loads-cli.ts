@@ -1,4 +1,4 @@
-// The loads of the phrases found in the books, which hold the made pairs (core_21 rule 22, ft_1_59 slice 6). Usage:
+// The loads of the phrases found in the books, which hold the made pairs (core_21 rule 25, ft_1_59 slice 6). Usage:
 //   npx tsx tools/analysis/found-loads-cli.ts [--made 10] [--seed bands] [--company reading=31,values=8,intervals=5]
 // Cuts every sure pair of the corpus numbers the book check plays (content/corpus/books.index.json), with both hands and
 // each hand alone, writes their demand and load to content/bank/found-loads.json, and prints for every level of the made
@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseStyleList } from '../../src/core/properties/styles.ts';
-import { bandFor, DEFAULT_COMPANY, FOUND_LOADS_SCHEMA_VERSION, MADE_LADDERS, poolFor, type FoundLoads } from '../../src/core/templates/index.ts';
+import { bandFor, raisedLevels, DEFAULT_COMPANY, FOUND_LOADS_SCHEMA_VERSION, MADE_LADDERS, poolFor, type FoundLoads } from '../../src/core/templates/index.ts';
 import { BOOK_INDEX_FILE, readBookIndex } from '../corpus/bookCheck.ts';
 import { listCorpus } from '../corpus/corpus.ts';
 import { loadLadders } from '../piece/ladders.ts';
@@ -47,13 +47,17 @@ const lines = [
 let outside = 0;
 let total = 0;
 let banded = 0;
+const short: string[] = [];
 for (const ladder of ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.id))) {
   for (const at of ladder.levels) {
-    const levelsAsked = { ...company, [ladder.id]: at.level };
-    const band = bandFor(found, ladder.id, at.level, levelsAsked);
+    const request = { ladder: ladder.id, level: at.level, count: made, seed, levels: { ...company, [ladder.id]: at.level } };
+    const band = bandFor(found, ladder.id, at.level, raisedLevels(request, ladders));
     if (!band) continue;
     banded++;
-    const loads = made > 0 ? poolFor({ ladder: ladder.id, level: at.level, count: made, seed, levels: levelsAsked }, { ladders, repo, levels, styles, maxAttempts: 200 }).pairs.map((p) => p.load.value) : [];
+    const loads = made > 0 ? poolFor(request, { ladders, repo, levels, styles, maxAttempts: 200 }).pairs.map((p) => p.load.value) : [];
+    // the same request held to the band: a level the band leaves short is one the books cannot fill yet
+    const held = made > 0 ? poolFor(request, { ladders, repo, levels, styles, maxAttempts: 200, found }).pairs.length : 0;
+    if (held < loads.length) short.push(`${ladder.id} ${at.level} (${held} of ${loads.length})`);
     const below = loads.filter((l) => l < band.low).length;
     const above = loads.filter((l) => l > band.high).length;
     outside += below + above;
@@ -61,5 +65,5 @@ for (const ladder of ladders.filter((l) => (MADE_LADDERS as readonly string[]).i
     lines.push(`| ${ladder.id} | ${at.level} | ${band.low} to ${band.high} (${band.found}) | ${below} / ${loads.length - below - above} / ${above} |`);
   }
 }
-lines.push('', `${banded} levels have a band at this company; ${outside} of ${total} made pairs there fall outside it and are now dropped. A level with no band makes its pairs as before.`, '');
+lines.push('', `${banded} levels have a band at this company; ${outside} of ${total} made pairs there fall outside it and are now dropped. A level with no band makes its pairs as before.`, short.length === 0 ? 'Every level with a band is still served in full.' : `Levels the band leaves short: ${short.join(', ')}.`, '');
 process.stdout.write(lines.join('\n'));

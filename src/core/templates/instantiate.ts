@@ -85,7 +85,7 @@ export interface PoolContext {
   readonly scorer?: LoadScorer;
   /** Keep only pairs whose load is inside this band (program-difficulty 4.5). */
   readonly band?: { readonly low: number; readonly high: number };
-  /** The phrases found in the books (core_21 rule 22): when `band` is not given, the band of their loads at the asked level and the pair's company (`bandFor`), read with this scorer. */
+  /** The phrases found in the books (core_21 rule 25): when `band` is not given, the band of their loads at the asked level and the levels the pair is made to (`raisedLevels`, `bandFor`), read with this scorer. */
   readonly found?: FoundLoads;
   /** Draws tried per pair before giving up. Default 400. */
   readonly maxAttempts?: number;
@@ -1015,7 +1015,7 @@ function reachable(request: PoolRequest, allowed: Allowed, ladders: readonly Lad
  * The company raised where the asked thing needs it (AX-3 provisional): an interval wider than the readable notes take
  * reading up the treble staff until it fits. Never above what the student is given explicitly.
  */
-function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<string, number> {
+export function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<string, number> {
   const levels = levelsFor(request);
   const explicit = request.levels?.reading !== undefined || request.ladder === 'reading';
   const reading = levelOf(ladders, 'reading');
@@ -1114,7 +1114,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const hand = handFor(context.ladders, request);
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
-  const band = context.band ?? (context.found ? bandFor(context.found, request.ladder, request.level, levelsFor(request), scorer.id) : undefined);
+  const band = context.band ?? (context.found ? bandFor(context.found, request.ladder, request.level, levels, scorer.id) : undefined);
   const fresh = newThingOf(context.ladders, request);
   const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh, (k) => allowedAt(context.ladders, levels, hand, k.fifths, true, true));
   const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;

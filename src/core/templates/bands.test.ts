@@ -6,7 +6,7 @@ const phrases = (demand: Record<string, number>, loads: number[]) => loads.map((
 const table = (p: FoundLoads['phrases'], scorer = 'estimator'): FoundLoads => ({ schemaVersion: FOUND_LOADS_SCHEMA_VERSION, scorer, phrases: p });
 const oneToTwentyOne = Array.from({ length: 21 }, (_, i) => i + 1);
 
-describe('the band of load from found phrases (core_21 rule 22, program-difficulty 4.5)', () => {
+describe('the band of load from found phrases (core_21 rule 25, program-difficulty 4.5)', () => {
   it("core_21.AC28 takes the band between the tenth and ninetieth percentile of the found phrases at the asked level", () => {
     const found = table([...phrases({ reading: 4, values: 2 }, oneToTwentyOne), ...phrases({ reading: 5, values: 2 }, [100])]);
     expect(bandFor(found, 'reading', 4, { reading: 4, values: 3 })).toEqual({ low: 3, high: 19, found: 21 });

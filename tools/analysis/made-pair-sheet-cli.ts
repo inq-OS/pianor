@@ -29,7 +29,7 @@ const abcjs = option('--abcjs');
 const asked = Number(option('--asked') ?? 20);
 const shown = Number(option('--shown') ?? 2);
 const seed = option('--seed') ?? 'sheet';
-// the phrases found in the books (core_21 rule 22): a made pair outside their band at its level and company is dropped
+// the phrases found in the books (core_21 rule 25): a made pair outside their band at its level and company is dropped
 const found = loadFoundLoads();
 const boardAt = args.indexOf('--board');
 const board = boardAt >= 0;

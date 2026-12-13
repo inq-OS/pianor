@@ -1,5 +1,5 @@
 /**
- * The band of load of a made pair (core_21 rule 22, program-difficulty 4.5): the loads of the phrases found in the old
+ * The band of load of a made pair (core_21 rule 25, program-difficulty 4.5): the loads of the phrases found in the old
  * books that hold the asked level on its ladder and nothing above the pair's company on the others, cut at their tenth
  * and ninetieth percentile. A made pair outside it is dropped (`poolFor`), so it is as hard to play as the real music of
  * the same demand. Pure.

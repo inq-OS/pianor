@@ -11,7 +11,7 @@ const ladders = loadLadders(join(root, 'content/ladders'));
 const levels = loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels;
 const gurlitt7 = listCorpus(join(root, 'content/corpus')).filter((p) => p.folder === 'gurlitt-op82-07');
 
-describe('phrases found in the books (core_21 rule 22)', () => {
+describe('phrases found in the books (core_21 rule 25)', () => {
   it('core_21.AC28 cuts every sure pair of a number, played with both hands and with each hand alone, each with its demand and load', () => {
     const found = foundPhrases(gurlitt7, { ladders, levels });
     expect(found.length).toBeGreaterThan(0);

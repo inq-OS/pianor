@@ -1,5 +1,5 @@
 /**
- * Phrases found in the old books (core_21 rule 22, program-difficulty 4.5, ft_1_59 slice 6): every sure pair of core_18
+ * Phrases found in the old books (core_21 rule 25, program-difficulty 4.5, ft_1_59 slice 6): every sure pair of core_18
  * in a corpus number, as the game plays it (fitted to the 61 keys), with both hands and with each hand alone, and the
  * demand and load of each. Their loads give the band that holds a made pair (`bandFor`).
  */
