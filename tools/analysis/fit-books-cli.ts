@@ -4,7 +4,8 @@
  * tested on weights fitted without it, beside today's weights and the note count, and the acceptance of 4.4 is printed.
  * Writes nothing: the fitted weights enter the game only by a pull request that carries this report.
  * `--accept` (ft_1_59 slice 2, on `--books content/corpus` by default): only the numbers the book check plays
- * (`books.index.json`), the three ways of joining bars compared, and the acceptance of 4.4 on each book's first half.
+ * (`books.index.json`), the three ways of joining bars compared, and the acceptance of 4.4 on each book's first half,
+ * fitted on first halves (`fitAcceptance.ts`, with the books whose floor is waived).
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -65,10 +66,10 @@ function acceptReport(): void {
   for (const j of joinings) console.log(`joining bars ${j.peak === 0 ? 'by their mean' : j.peak === 1 ? 'by the hardest bar' : 'half way to the hardest bar (today)'}: held out, pooled by pairs, fitted ${pct(j.pooled)}`);
   const best = joinings.reduce((a, b) => (b.pooled > a.pooled ? b : a));
   const result = acceptance(best.items, prior, { pull, minGap: MIN_GAP });
-  console.log(`\nthe best joining (peak ${best.peak}); each book held out, its whole and its first half ordered by fitted, today's and the note count`);
+  console.log(`\nthe best joining (peak ${best.peak}); each book held out (weights fitted on the others' first halves), its whole and its first half ordered by fitted, today's and the note count`);
   console.log(`${'book'.padEnd(20)} whole pairs fitted today notes | half pairs fitted today notes | 4.4 on the half`);
   for (const r of result.rows) {
-    const verdict = !r.decides ? `too short to tell (< ${ACCEPT_MIN_PAIRS} pairs)` : r.passes ? 'passes' : 'fails';
+    const verdict = !r.decides ? `too short to tell (< ${ACCEPT_MIN_PAIRS} pairs)` : r.passes ? (r.waived ? 'passes against today (floor and note margin waived)' : 'passes') : 'fails';
     console.log(`${r.book.padEnd(20)} ${String(r.whole.pairs).padStart(11)} ${pct(r.whole.fitted)} ${pct(r.whole.today)} ${pct(r.whole.notes)} | ${String(r.half.pairs).padStart(10)} ${pct(r.half.fitted)} ${pct(r.half.today)} ${pct(r.half.notes)} | ${verdict}`);
   }
   console.log(result.accepted ? `\nPASSES the books (the private collection and the property tests of 4.4 still to check): weights ${FIT_FEATURES.map((f, i) => `${f} ${result.weights[i]!.toFixed(2)}`).join(', ')}` : `\nNOT ACCEPTED: today's weights stay; failed on ${result.failed.join(', ')}`);
