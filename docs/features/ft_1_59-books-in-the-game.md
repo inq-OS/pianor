@@ -1,0 +1,50 @@
+---
+id: "ft_1_59"
+title: "The books in the game: the old teaching books as pieces, grades and phrases"
+scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
+effort: "large"
+status: "planned: the slices below; nothing built"
+completeness: 0
+depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
+---
+# ft_1_59: The books in the game
+
+Index: [FEATURES.md](FEATURES.md). The corpus and its rules: [core_08](core_08-difficulty-estimator.md) rules 19 to 22. The evaluator's plan: [program-difficulty.md](../architect/program-difficulty.md).
+
+AX-0: the books are a few hundred numbers of real music written by people who taught beginners, the largest store of reading the game has; today the student reads 35 pieces, only 7 of them at levels 1 to 4. Their grades order what the student meets next, so every number read is one the student can just play. AX-1: the number marked next is the hardest the student's levels allow, never an easier one.
+
+## Where it stands
+
+- The corpus is closed for now: Czerny Op. 599 and Gurlitt Op. 82 complete, Beyer Op. 101 74 of 109 (the rest held by the importer), the Handstücke as typed (15 of each book), seven later books as far as open files have them. More is imported only if a slice below runs short of easy numbers at some level (core_08 rule 22).
+- The game reads only `content/pieces/` and a production build holds approved pieces only ([d262](../decisions/workflow.md#d262)); every corpus number is a draft.
+- The evaluator gives every number a profile (demand on each ladder, load, points); the fit on page order is built but not accepted as weights.
+
+## Slices
+
+Each slice is one pull request and leaves the game working. Order is the order below; 3 waits on the maintainer's choice of how books are approved, 4 on where the student meets them.
+
+| Slice | What | The maintainer sees after it | Effort |
+|---|---|---|---|
+| 1 | **Checked as the game plays them.** Every corpus number through the game's compiler and linter (no level limits), fitted to the keyboard's range where it enters the game (the corpus keeps the print's range), played through by the auto-player's check ([ft_1_57](ft_1_57-power-user-autoplay.md)) whole and hand by hand in Wait and Tempo mode, and profiled; a generated book index holds each number's profile and verdict | a one-page report: how many numbers of each book play and judge right, and why the others do not | medium |
+| 2 | **The fit accepted** (program-difficulty slices 2.3 and 2.4): run on the closed corpus, the acceptance report, the weights as a content file, the cut-offs set on the anchors | every piece's stars as the fitted grade, and which books the fit learned | medium |
+| 3 | **Books reach the build.** The build reads the corpus' approved numbers beside `content/pieces/`; the dev server and a power user see every number; the way the maintainer approves books (open) | the books on the dev server; what the maintainer approves with | medium |
+| 4 | **The shelf.** The student meets the approved books (where: open); each number with its grade and the next number at the student's levels marked (rule 1); an unseen number opens in learning ([ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md)), its first play counts as a first sight ([ft_1_49](ft_1_49-first-sight.md) slice 3), and it pays by its points | the student picks a book number and learns it bar by bar | large |
+| 5 | **Learning sized by the books:** ft_1_32 slice 5 (step size from a difficulty budget) tuned on the books' hundreds of numbers, and slice 6 (Kiur's review) bringing learned book numbers back | steps that fit the student's level; old numbers coming back | medium |
+| 6 | **Found phrases** (program-difficulty slice 3.1, the bank): phrases cut from the books with their profiles; the band of load per level taken from them holds the made pairs ([core_21](core_21-templates.md)); characters ask found phrases where the student's own pieces hold too few (open) | the made-pair sheet with the band; characters' phrases from the books | large |
+| 7 | **The teacher:** each book as a shipped plan in print order ([core_16](core_16-curriculum-plans.md)) a teacher can give; piece sets per player ([ft_Y_26](ft_Y_26-piece-sets-per-player.md)) draw from the books by points | a book given as a plan on the student's road | medium |
+
+## Rules (planned)
+
+1. **The next number** in a book is the first one in print order the student has not learned whose demand is at most one level above the student on one ladder and at or below elsewhere (`stretch`, core_22) and whose load is inside the band of their level. `AX-3 provisional:` one level on one ladder; TODO(R2) set it from the share right at first try (program-difficulty 4.8) once students play the books. Nothing locks: any number opens (d113).
+2. **The corpus keeps the print.** What the game needs (the keyboard's range, a repeat played out) is made where a number enters the build, never written back into `content/corpus/`.
+3. **A number the check of slice 1 refuses** stays out of the game and in the report, with its reason; it is mended in the importer or by hand against the print (core_08 rule 22), never by editing the chart to pass.
+
+## Acceptance (planned)
+
+Criteria are tagged per slice as each is built: every number in the build plays right whole and hand by hand under the auto-player; the next number is never above the student by more than rule 1 allows; a production build holds only approved numbers.
+
+## TODO
+
+- TODO(R2): the maintainer chooses how book numbers are approved (slice 3) and where the student meets them (slice 4).
+- TODO(R2): the maintainer's word on found phrases in the characters' exchanges (program-difficulty section 7 item 3) before slice 6.
+- TODO(R2): with the corpus closed, the printed signs not shown yet (tenuto, hairpins, 8va lines, breath marks, cross-hand slurs; [ft_Y_04](ft_Y_04-piece-import.md)) are put to the maintainer with their tally.

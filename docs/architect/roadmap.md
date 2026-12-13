@@ -7,7 +7,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Area | Features | Level | What holds it back |
 |---|---|---|---|
 | Getting it to a player | ft_0_14, [release.md](../release.md) | low | the Windows zip never run on a real PC, so 0.1b is not released |
-| Pieces to play | content, core_08, core_09, ft_Y_04 | low | 35 pieces, all approved, but only 7 at levels 1 to 4; the other 28 are parts of two level 5 and 6 songs; the character songs (R3) not written |
+| Pieces to play | content, core_08, core_09, ft_Y_04, ft_1_59 | low | 35 pieces, all approved, but only 7 at levels 1 to 4; the other 28 are parts of two level 5 and 6 songs; the character songs (R3) not written; about 400 numbers of the old teaching books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)) |
 | Home and family | ft_1_07, ft_Y_17, ft_Y_18, ft_Y_19, ft_Y_20 | 58 | the teacher's phone not started (waits on the maintainer's test photo); errands from home not tried on a real phone or behind the Windows firewall; the bare piano |
 | Characters and challenges | ft_1_21, ft_1_22, ft_1_37 | 63 | one character tugs end to end; the exchange that replaces the tug ([program-concepts.md](program-concepts.md)) planned, nothing built; the phrase book, the other characters |
 | The teacher and the curriculum | core_12, ft_1_26, ft_1_27, ft_1_34, core_14 to core_17, ft_1_43 to ft_1_47 | 64 | statistics, calendar and requests held; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) designed, nothing built |
@@ -65,6 +65,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | Open | What | Size |
 |---|---|---|
 | ft_1_32 | Slices 5 and 6: the review schedule, a song taught in levels | large |
+| ft_1_59 | The old teaching books in the game: checked as the game plays them, the fit accepted, a shelf with the next number at the student's levels, learned bar by bar, found phrases, books as plans | large |
 | ft_1_36 | The rest of slices 2 and 3 (changes inside a song), slice 4 | medium |
 | ft_1_39 | Slice 2: the picture layout's preview tool and the medals | medium |
 | ft_Y_19 | The manager's piece maker after step 2a | medium |
