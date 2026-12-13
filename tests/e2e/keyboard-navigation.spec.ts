@@ -196,4 +196,22 @@ test.describe('keyboard navigation', () => {
     await expect.poll(async () => (await where()).page).toBe(0);
     expectNoErrors(errors);
   });
+  test('ft_Y_13.AC2 the book\'s page corners turn the page with Enter and back, and the screen keeps drawing', async ({ page }) => {
+    const errors = await openGame(page);
+    const menu = () => page.evaluate(() => ({ page: (window.__game.scene.getScene('menu') as unknown as { page: number }).page, frame: window.__game.loop.frame }));
+    // the first key shows the ring; then it walks to the next page's corner
+    await page.keyboard.press('ArrowDown');
+    expect(await walkFocusTo(page, 'menu', 'Next')).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await menu()).page).toBe(1);
+    // back the same way: the previous page's corner, with the ring on it while the book turns
+    await page.keyboard.press('ArrowDown');
+    expect(await walkFocusTo(page, 'menu', 'Previous')).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await menu()).page).toBe(0);
+    // a turn that threw once stopped the loop: a black, frozen window
+    const before = (await menu()).frame;
+    await expect.poll(async () => (await menu()).frame).toBeGreaterThan(before + 5);
+    expectNoErrors(errors);
+  });
 });

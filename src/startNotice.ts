@@ -4,7 +4,8 @@ import { STAFF_FONT } from './game/ui/staff/staffFont';
  * What the page shows when something fails outside a screen (docs/architecture/maintenance.md): a start that failed (no
  * store, a piece or the staff's font not loaded) covers the page with ! and one line to reload it, as the too-small window
  * does, since there may be no game to draw in; a promise nobody handled once the game runs puts a small ! at the bottom left of the
- * page that takes no press, so a working game is never covered. Both are logged. Plain DOM, outside the opt-in debug capture
+ * page that takes no press, so a working game is never covered; so does an error nobody caught, and a step of the
+ * game's loop that throws is reported and the loop goes on (`keepStepping`), so a screen is never left black and frozen. Both are logged. Plain DOM, outside the opt-in debug capture
  * (`src/io/debug/debugCapture.ts`), which keeps its own listener.
  */
 
@@ -38,6 +39,14 @@ export function watchRejections(target: Pick<EventTarget, 'addEventListener'>, n
     console.error('a promise failed and nothing handled it', event.reason);
     notices.mark();
   });
+}
+
+/**
+ * An error nobody caught once the game runs (a key's handler, or a step of the game's loop handed on by `keepStepping`)
+ * puts the mark up. The browser's own log of it stays: nothing else logs it.
+ */
+export function watchErrors(target: Pick<EventTarget, 'addEventListener'>, notices: Pick<Notices, 'mark'>): void {
+  target.addEventListener('error', () => notices.mark());
 }
 
 /** The cover and the mark on `doc`, with their colours; their words are asked for when shown, so they are in the language set by then. */

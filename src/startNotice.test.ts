@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { pageNotices, startOrCover, watchRejections, type NoticeDocument } from './startNotice';
+import { pageNotices, startOrCover, watchErrors, watchRejections, type NoticeDocument } from './startNotice';
 
 /** A page with just what the notices use: elements with a style, text and attributes, and a body that holds them. */
 function fakePage() {
@@ -54,6 +54,17 @@ describe('a failure at start or later is never a blank or silent page', () => {
     expect(console.error).toHaveBeenCalledTimes(2);
     // logged once, by us: the browser's own report is not added to it
     expect(preventDefault).toHaveBeenCalledTimes(2);
+  });
+
+  it('an error nobody caught after the start puts the small mark up, never the cover, and leaves the browser\'s own log of it', () => {
+    const win = fakeWindow();
+    const shown = { cover: vi.fn(), mark: vi.fn() };
+    watchErrors(win, shown);
+    const preventDefault = vi.fn();
+    win.send('error', { error: new Error('a picture already gone'), message: 'a picture already gone', preventDefault });
+    expect(shown.mark).toHaveBeenCalledTimes(1);
+    expect(shown.cover).not.toHaveBeenCalled();
+    expect(preventDefault).not.toHaveBeenCalled();
   });
 
   it('the cover is one element over the whole page, with the symbol and the line to reload', () => {
