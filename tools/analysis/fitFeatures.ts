@@ -17,16 +17,16 @@ export function fitPrior(): number[] {
   return [...BAR.map((f) => DIFFICULTY_WEIGHTS.bar[f]), DIFFICULTY_WEIGHTS.piece.range, DIFFICULTY_WEIGHTS.piece.keySignature, DIFFICULTY_WEIGHTS.piece.length, DIFFICULTY_WEIGHTS.piece.bothClefs, 1];
 }
 
-/** A scored piece as the fit sees it. */
-export function fitFeaturesOf(d: Difficulty): number[] {
+/** A scored piece as the fit sees it; `peak` is how far the bar features go from their mean to the hardest bar's (today's by default). */
+export function fitFeaturesOf(d: Difficulty, peak: number = DIFFICULTY_WEIGHTS.piece.peak): number[] {
   const w = DIFFICULTY_WEIGHTS;
   const presses = d.bars.reduce((sum, b) => sum + b.features.presses, 0);
   // the bar the score counts as the hardest: the first at the largest raw score under today's weights (a bar with nothing to play scores 0)
   const raw = (b: Difficulty['bars'][number]) => (b.features.presses > 0 ? BAR.reduce((s, f) => s + w.bar[f] * b.features[f], 0) : 0);
-  const peak = d.bars.reduce<Difficulty['bars'][number] | null>((best, b) => (best === null || raw(b) > raw(best) ? b : best), null);
+  const hardest = d.bars.reduce<Difficulty['bars'][number] | null>((best, b) => (best === null || raw(b) > raw(best) ? b : best), null);
   const bar = BAR.map((f) => {
     const mean = presses > 0 ? d.bars.reduce((s, b) => s + b.features[f] * b.features.presses, 0) / presses : 0;
-    return (1 - w.piece.peak) * mean + w.piece.peak * (peak && peak.features.presses > 0 ? peak.features[f] : 0);
+    return (1 - peak) * mean + peak * (hardest && hardest.features.presses > 0 ? hardest.features[f] : 0);
   });
   const p = d.piece;
   const changes = w.piece.meterChanges * p.meterChanges + w.piece.keyChanges * p.keyChanges + w.piece.tempoChanges * p.tempoChanges;

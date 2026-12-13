@@ -1,4 +1,4 @@
-// Covers core_08.AC26.
+// Covers core_08.AC26, ft_1_59.AC4.
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc, chartWith } from '../../tests/helpers/charts';
 import { PPQ } from '../../src/core/chart/time';
@@ -39,5 +39,18 @@ describe('the fit sees the whole score (core_08.AC26)', () => {
     const at = (name: keyof typeof charts, f: string) => fitFeaturesOf(difficultyOf(charts[name]))[FIT_FEATURES.indexOf(f as never)]!;
     expect(at('a long wide tune with a leap in one bar', 'range')).toBeGreaterThan(at('a plain tune', 'range'));
     expect(at('a long wide tune with a leap in one bar', 'length')).toBeGreaterThan(at('a plain tune', 'length'));
+  });
+});
+
+describe('the ways of joining bars the acceptance compares (ft_1_59 slice 2)', () => {
+  it('ft_1_59.AC4 joins the bar features by their mean, half way to the hardest bar, or by the hardest bar alone', () => {
+    const d = difficultyOf(charts['a hard bar among easy ones']);
+    const bars = FIT_FEATURES.length - 5;
+    const mean = fitFeaturesOf(d, 0).slice(0, bars);
+    const hardest = fitFeaturesOf(d, 1).slice(0, bars);
+    const half = fitFeaturesOf(d).slice(0, bars);
+    half.forEach((v, i) => expect(v).toBeCloseTo((mean[i]! + hardest[i]!) / 2, 9));
+    expect(hardest.some((v, i) => v > mean[i]!)).toBe(true);
+    expect(fitFeaturesOf(d, 0).slice(bars)).toEqual(fitFeaturesOf(d, 1).slice(bars));
   });
 });
