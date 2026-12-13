@@ -161,7 +161,7 @@ Check: untestable: an ownership and work-style rule, checked by the reviewer on 
 
 **Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the maintainer's approval of that draft.** Features: none.
 
-The pick is recorded (for a piece, its `status` becomes `approved` and the pull request names the board); the preview tool (d025) stays the other way to approve, and an agent never approves on its own. For a tune the pick judges only how it sounds, so a draft that sounds ugly or broken is refused there; its difficulty is the estimator's (d138), and the pick says nothing about it. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
+The pick is recorded (for a piece, its `status` becomes `approved` and the pull request names the board); the preview tool (d025) stays the other way to approve, and an agent never approves on its own. Approving a piece means only that it sounds OK: whether its notes play and judge right is the auto-player's and the linter's, so the person approving need not read music. For a tune the pick judges only how it sounds, so a draft that sounds ugly or broken is refused there; its difficulty is the estimator's (d138), and the pick says nothing about it. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
 
 Check: untestable: how drafts are offered; the build side is held by d025
 
