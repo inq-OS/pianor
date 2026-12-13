@@ -1,0 +1,61 @@
+{
+  "id": "gurlitt-op82-47",
+  "title": "Gurlitt, Op. 82 No. 47",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "gurlitt-op82",
+    "machine-read",
+    "hand-corrected"
+  ],
+  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 47; read by machine (Audiveris) from the Kalmus reprint on IMSLP (IMSLP 520318), pages 12-16, wrong bars corrected by hand against the print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "gurlitt-op82",
+      "number": 47,
+      "part": 1,
+      "format": "musicxml",
+      "file": "gurlitt-op82-chunk-03.pdf",
+      "reader": "Audiveris"
+    }
+  }
+}

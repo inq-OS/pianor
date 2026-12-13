@@ -2,6 +2,7 @@
  * The MIDI timing log as it is saved (one record per session, ft_Y_27 rule 1) and as it is exported (one CSV file for every
  * saved session). Pure: the storage is in `io/debug/timingStore.ts`.
  */
+import { SCORE_SEPARATOR } from './scoreText';
 import { z } from 'zod';
 import { median } from '../median';
 import { describeFinding, describeSpot, repeatedSpots, reviewSession } from './review';
@@ -111,8 +112,10 @@ export function logCsv(sessions: readonly LogSession[]): string {
   sessions.forEach((s, i) => {
     const sum = summarizeSession(s);
     lines.push(`# session ${i + 1} "${s.label.replace(/["\n]/g, ' ')}": ${s.rows.length} rows, ${sum.keys} key presses, ${s.lost} rows lost, delivery median ${sum.deliveryMedianMs?.toFixed(2) ?? '-'} ms, Tempo offset median ${sum.offsetMedianMs?.toFixed(2) ?? '-'} ms spread ${sum.offsetSpreadMs?.toFixed(2) ?? '-'} ms`);
-    const context = Object.entries(s.context).map(([k, v]) => `${k}=${v.replace(/[;\n]/g, ' ')}`).join('; ');
+    const context = Object.entries(s.context).filter(([k]) => k !== 'score').map(([k, v]) => `${k}=${v.replace(/[;\n]/g, ' ')}`).join('; ');
     if (context) lines.push(`# session ${i + 1} context: ${context}`);
+    // the notes the judge awaited, bar by bar, so a wrong note is read against them without the piece
+    for (const bar of (s.context['score'] ?? '').split(SCORE_SEPARATOR)) if (bar) lines.push(`# session ${i + 1} ${bar}`);
     lines.push(statLine(`session ${i + 1} MIDI clock`, s.clock), statLine(`session ${i + 1} active sensing`, s.activeSensing));
     const review = reviewSession(s);
     lines.push(`# session ${i + 1} review: ${review.counts.correct} right, ${review.counts.wrong} wrong, ${review.counts.missed} missed; ${review.misjudged} pressed but not counted right`);

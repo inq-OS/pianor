@@ -659,7 +659,8 @@ def note_xml(e, vn, chord, D, accs, ms, me, tsig):
         x.append(f'<voice>{vn}</voice><type>{TYPES.get(log, "quarter")}</type>' + '<dot/>' * dots)
         if p is not None and (e['id'], e['t'], pi) in accs:
             an, caut = accs[(e['id'], e['t'], pi)]
-            x.append(f'<accidental{" parentheses=\"yes\"" if caut else ""}>{an}</accidental>')
+            paren = ' parentheses="yes"' if caut else ''
+            x.append(f'<accidental{paren}>{an}</accidental>')
         if tm and not e['grace']: x.append(tm)
         x.append(f'<staff>{e["staff"]}</staff>')
         nots = []

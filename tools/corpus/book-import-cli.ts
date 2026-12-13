@@ -169,11 +169,12 @@ for (const { number, movements, notes: readerNotes, disagree } of chosen) {
   mkdirSync(reading, { recursive: true });
   writeFileSync(join(reading, OPEN_SCORE_FILE), piece.chart);
   writeFileSync(join(reading, 'piece.meta.json'), piece.meta);
-  // a number already in the corpus, typed or from an open file, is the key and is kept; an earlier machine reading is replaced
+  // a number already in the corpus, typed, from an open file or corrected by hand, is the key and is kept; an earlier
+  // machine reading is replaced
   const had = inCorpus.get(id) ?? inOut.get(id);
   const key = had ? readCorpusPiece(had, levels) : undefined;
   const fate = fateOf(had ? { file: had.file, tags: key?.meta?.tags ?? [] } : undefined, MACHINE_TAG);
-  const keyed = fate === 'keep-typed' || fate === 'keep-open';
+  const keyed = fate === 'keep-typed' || fate === 'keep-open' || fate === 'keep-corrected';
   // a key typed in parts (`<id>-part2`, ...) is the parts laid end to end
   const keyParts = keyed && key?.chart ? keyFolders([...(inCorpus.has(id) ? inCorpus : inOut).keys()], id).map((f) => (f === id ? key : readCorpusPiece((inCorpus.get(f) ?? inOut.get(f))!, levels))) : [];
   const keyCharts = keyParts.flatMap((p) => (p?.chart ? [p.chart] : []));
@@ -182,7 +183,7 @@ for (const { number, movements, notes: readerNotes, disagree } of chosen) {
   const wrong = keyBars && chart.ok ? wrongBars(keyBars, barsOf(chart.chart, { lengths: true })) : undefined;
   const held = disagree ?? (chart.ok ? heldFor(chart.chart, notation, lostMeasures(number, movements[number.movement]!.marks), octaveSigns(number, movements[number.movement]!.marks), unprintedKeys(number, movements[number.movement]!.marks), sectionEndsIn(number, movements[number.movement]!.marks)) : `notation ${notation}`);
   let outcome: string;
-  if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
+  if (keyed) outcome = `kept (${fate === 'keep-typed' ? 'typed' : fate === 'keep-corrected' ? 'corrected by hand' : 'open file'})${key?.chart ? '' : `; the key could not be read: ${key?.errors[0] ?? 'no chart'}`}`;
   else if (held) {
     // the corpus never keeps a reading the latest pass found wrong: an earlier machine reading goes too
     if (fate === 'replace' && !values.dry) rmSync(join(out, book, id), { recursive: true, force: true });

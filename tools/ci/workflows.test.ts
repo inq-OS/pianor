@@ -34,6 +34,16 @@ describe('the CI workflows (d042, d090)', () => {
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
 
+  it('ft_Y_04.AC36 the scan cleaner tests run in the check job without coverage, which made them sixteen times slower', () => {
+    expect(job('ci.yml', 'check')).toContain('npm run test:scans');
+    const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
+    for (const file of ['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']) {
+      expect(scripts['test:coverage']).toContain(`--exclude ${file}`);
+      expect(scripts['test:scans']).toContain(file);
+    }
+    expect(scripts['check:ci']).toContain('npm run test:scans');
+  });
+
   it('ft_1_57.AC19 the auto-player job plays the check and writes the grades beside the base to the job summary', () => {
     const music = job('ci.yml', 'music');
     expect(music).toContain('npm run autoplay:check');
