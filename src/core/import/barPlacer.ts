@@ -44,6 +44,11 @@ const MAX_MENDS = 2;
 /** `AX-3 provisional:` what a place wider than a longer one costs, against one mend, and how far the best answer must be ahead. */
 const SPACING = 0.3;
 const CLEAR = 0.25;
+/**
+ * `AX-3 provisional:` the most ways a staff may fill the bar before the bar is left as read: a dense bar with a few mends
+ * has thousands, none of them clearly best, and weighing them all against the other staff's would take minutes.
+ */
+const MAX_ANSWERS = 400;
 /** The single rests and dotted rests a lost rest may be, in parts of a quarter. */
 const LOST_RESTS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3];
 
@@ -52,12 +57,14 @@ interface Answer {
   readonly cost: number;
 }
 
-/** Every way the staff's signs fill the bar end to end with at most `MAX_MENDS` mends. */
+/** Every way the staff's signs fill the bar end to end with at most `MAX_MENDS` mends; none when there are more than `MAX_ANSWERS`. */
 function answersOf(staff: BarStaff, full: number, quarter: number): Answer[] {
   if (staff.fixed) return [{ spans: [...staff.fixed], cost: 0 }];
   const { signs } = staff;
   const out: Answer[] = [];
   const spans: Span[] = [];
+  // states no answer was found from, so that the same dead end is walked once
+  const dead = new Set<string>();
   const isFigure = (i: number): boolean => {
     const three = signs.slice(i, i + 3);
     if (three.length < 3 || three.some((s) => s.dotted || s.base !== three[0]!.base)) return false;
@@ -65,12 +72,15 @@ function answersOf(staff: BarStaff, full: number, quarter: number): Answer[] {
     return three.filter((s) => !s.rest).every((s, _, notes) => s.beam !== undefined && s.beam === notes[0]!.beam);
   };
   const walk = (i: number, at: number, cost: number, triplets: boolean): void => {
-    if (cost > MAX_MENDS || at > full) return;
+    if (cost > MAX_MENDS || at > full || out.length > MAX_ANSWERS) return;
     if (i === signs.length) {
       if (at === full) out.push({ spans: [...spans], cost });
       else if (LOST_RESTS.includes((full - at) / quarter) && cost + 1 <= MAX_MENDS) out.push({ spans: [...spans], cost: cost + 1 });
       return;
     }
+    const state = `${i}|${at}|${cost}|${triplets}`;
+    if (dead.has(state)) return;
+    const before = out.length;
     const lay = (count: number, length: number, more: number, trip: boolean, gap = 0): void => {
       for (let k = 0; k < count; k++) spans.push({ start: Math.round(at + gap + k * length), end: Math.round(at + gap + (k + 1) * length) });
       walk(i + count, Math.round(at + gap + count * length), cost + more, trip);
@@ -90,9 +100,10 @@ function answersOf(staff: BarStaff, full: number, quarter: number): Answer[] {
     };
     step(0, 0);
     if (cost + 1 <= MAX_MENDS) for (const r of LOST_RESTS) step(r * quarter, 1);
+    if (out.length === before) dead.add(state);
   };
   walk(0, 0, 0, false);
-  return out;
+  return out.length > MAX_ANSWERS ? [] : out;
 }
 
 /** Whether two staves' answers agree: signs above each other start together, and what stands left of another starts first. */

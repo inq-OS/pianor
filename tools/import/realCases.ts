@@ -6,7 +6,7 @@
  */
 import type { Chart } from '../../src/core/chart/index.ts';
 import type { ScoreMarks } from '../../src/core/import/musicxml.ts';
-import { heldFor, lostMeasures, unprintedKeys } from '../corpus/bookImport.ts';
+import { guessedDots, heldFor, lostMeasures, unprintedKeys } from '../corpus/bookImport.ts';
 
 export const REAL_CASE_DIR = 'tests/fixtures/musicxml/real';
 
@@ -290,6 +290,34 @@ export const REAL_CASES: readonly RealCase[] = [
     },
     excerptBars: [1, 2, 3, 4],
   },
+  {
+    id: 'gurlitt-82-27-split-run',
+    source: 'Gurlitt Op. 82 No. 27, Kalmus reprint, IMSLP 520318 scan, page 7 (read with pages 7-11; No. 26 stands before it on the page)',
+    license: 'Public domain',
+    fault: 'the four quarters of bars 3 and 5 were read as two voices, the second starting with the second quarter, so two notes sounded together and the bar ended a quarter early; the bar is timed again from where the notes stand (ft_Y_04.AC68)',
+    bars: {
+      1: { rh: '', lh: 'C3/4 D3/4 E3/4 F3/4' },
+      2: { rh: '', lh: 'G3/4 F3/4 E3/4 D3/4' },
+      3: { rh: 'C5/4 D5/4 E5/4 F5/4', lh: 'C3/4 r/4 r/2' },
+      4: { rh: 'G5/4 E5/4 D5/4 C5/4', lh: '' },
+      5: { rh: 'D5/4 r/4 r/2', lh: 'G3/4 A3/4 B3/4 C4/4' },
+      6: { rh: '', lh: 'D4/4 C4/4 B3/4 A3/4' },
+    },
+    excerptBars: [1, 2, 3, 4, 5, 6],
+    pictureFirstBar: -15,
+  },
+  {
+    id: 'gurlitt-82-65-dot-or-rest',
+    source: 'Gurlitt Op. 82 No. 65, Kalmus reprint, IMSLP 520318 scan, page 22 (read with pages 22-26; No. 64 stands before it on the page)',
+    license: 'Public domain',
+    fault: 'bar 5 lost the quarter rest between the left hand\'s half and quarter; a lost dot on the half would leave the same gap, and the importer puts the dot back (ft_Y_04.AC68), which is wrong here, so the number must be held; bar 4, read right, stays as read',
+    held: 'a dot put back by guess at bar 2',
+    bars: {
+      4: { rh: 'D4+E4/8 D4+E4/8 D4+E4/8 D4+E4/8 C#4+E4/8 C#4+E4/8 C#4+E4/8 C#4+E4/8', lh: 'A2/2 A1/2' },
+    },
+    excerptBars: [4, 5],
+    pictureFirstBar: -11,
+  },
 ];
 
 const PPQ = 480;
@@ -372,7 +400,7 @@ export function checkCase(c: RealCase, chart: Chart, marks: ScoreMarks, barIndex
   const problems: string[] = [];
   if (c.held !== undefined) {
     // a trimmed excerpt skips measure numbers by design, so only a system short of its width counts as a lost measure
-    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems ?? [], systemStarts: marks.systemStarts, courtesyBars: marks.courtesyBars ?? [] }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds);
+    const why = heldFor(chart, '', lostMeasures({ bars: [0, chart.bars.length - 1] }, { shortSystems: marks.shortSystems ?? [], systemStarts: marks.systemStarts, courtesyBars: marks.courtesyBars ?? [] }), (marks.octaveShifts ?? []).map((b) => b + 1), unprintedKeys({ bars: [0, chart.bars.length - 1], chart }, marks), marks.sectionEnds, guessedDots({ bars: [0, chart.bars.length - 1] }, marks));
     if (!why?.includes(c.held)) problems.push(`not held for "${c.held}" (${why ?? 'it would be written'})`);
   }
   for (const [printed, hands] of Object.entries(c.bars ?? {})) {
