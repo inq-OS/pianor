@@ -3,8 +3,8 @@ id: "ft_1_59"
 title: "The books in the game: the old teaching books as pieces, grades and phrases"
 scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
 effort: "large"
-status: "planned: the slices below; nothing built"
-completeness: 0
+status: "in progress: slice 1 built (the books checked as the game plays them); slices 2 to 7 planned"
+completeness: 10
 depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
 ---
 # ft_1_59: The books in the game
@@ -17,6 +17,7 @@ AX-0: the books are a few hundred numbers of real music written by people who ta
 
 - The corpus is closed for now: Czerny Op. 599 and Gurlitt Op. 82 complete, Beyer Op. 101 74 of 109 (the rest held by the importer), the Handstücke as typed (15 of each book), seven later books as far as open files have them. More is imported only if a slice below runs short of easy numbers at some level (core_08 rule 22).
 - The game reads only `content/pieces/` and a production build holds approved pieces only ([d262](../decisions/workflow.md#d262)); every corpus number is a draft.
+- Slice 1 is built: `npm run books:check` writes the book index `content/corpus/books.index.json` (each number's verdict, the reasons, how it was fitted to the keys, its profile) and prints the per-book report (`npm run books:check -- --report` reads it from the index). Nearly every number plays; most refusals are fingers no hand can play, read from outside files that stacked a chord's fingers the other way.
 - The evaluator gives every number a profile (demand on each ladder, load, points); the fit on page order is built but not accepted as weights.
 
 ## Slices
@@ -25,7 +26,7 @@ Each slice is one pull request and leaves the game working. Order is the order b
 
 | Slice | What | The maintainer sees after it | Effort |
 |---|---|---|---|
-| 1 | **Checked as the game plays them.** Every corpus number through the game's compiler and linter (no level limits), fitted to the keyboard's range where it enters the game (the corpus keeps the print's range), played through by the auto-player's check ([ft_1_57](ft_1_57-power-user-autoplay.md)) whole and hand by hand in Wait and Tempo mode, and profiled; a generated book index holds each number's profile and verdict | a one-page report: how many numbers of each book play and judge right, and why the others do not | medium |
+| 1 (built) | **Checked as the game plays them.** Every corpus number through the game's compiler and linter (no level limits), fitted to the keyboard's range where it enters the game (the corpus keeps the print's range), played through by the auto-player's check ([ft_1_57](ft_1_57-power-user-autoplay.md)) whole and hand by hand in Wait and Tempo mode, and profiled; a generated book index holds each number's profile and verdict | a one-page report: how many numbers of each book play and judge right, and why the others do not | medium |
 | 2 | **The fit accepted** (program-difficulty slices 2.3 and 2.4): run on the closed corpus, the acceptance report, the weights as a content file, the cut-offs set on the anchors | every piece's stars as the fitted grade, and which books the fit learned | medium |
 | 3 | **Books reach the build.** The build reads the corpus' approved numbers beside `content/pieces/`; the dev server and a power user see every number; each number that passes slice 1 approved by a reviewer agent reading its notes ([d262](../decisions/workflow.md#d262)) | the books on the dev server, the approved numbers in the build | medium |
 | 4 | **The shelf.** The student meets the approved books (where: open); each number with its grade and the next number at the student's levels marked (rule 1); an unseen number opens in learning ([ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md)), its first play counts as a first sight ([ft_1_49](ft_1_49-first-sight.md) slice 3), and it pays by its points | the student picks a book number and learns it bar by bar | large |
@@ -36,14 +37,20 @@ Each slice is one pull request and leaves the game working. Order is the order b
 ## Rules (planned)
 
 1. **The next number** in a book is the first one in print order the student has not learned whose demand is at most one level above the student on one ladder and at or below elsewhere (`stretch`, core_22) and whose load is inside the band of their level. `AX-3 provisional:` one level on one ladder; TODO(R2) set it from the share right at first try (program-difficulty 4.8) once students play the books. Nothing locks: any number opens (d113).
-2. **The corpus keeps the print.** What the game needs (the keyboard's range, a repeat played out) is made where a number enters the build, never written back into `content/corpus/`.
+2. **The corpus keeps the print.** What the game needs (the keyboard's range, a repeat played out) is made where a number enters the build, never written back into `content/corpus/`. A number outside the 61 keys moves whole by the fewest octaves that fit it; one no whole octave fits keeps its height and only its notes outside the keys move by octaves (`fitToKeyboard`, a grace or ornament note with its main note). `AX-3 provisional:` octaves before folding; TODO(R2) an 8va sign instead once the game draws one ([ft_Y_04](ft_Y_04-piece-import.md)).
 3. **A number the check of slice 1 refuses** stays out of the game and in the report, with its reason; it is mended in the importer or by hand against the print (core_08 rule 22), never by editing the chart to pass.
 
-## Acceptance (planned)
+## Acceptance
 
-Criteria are tagged per slice as each is built: every number in the build plays right whole and hand by hand under the auto-player; the next number is never above the student by more than rule 1 allows; a production build holds only approved numbers.
+- **ft_1_59.AC1** (slice 1): a number that fits the 61 keys is left as it is; one that fits once moved moves whole by the fewest octaves; one no whole octave fits has only its notes outside the keys folded in by octaves.
+- **ft_1_59.AC2** (slice 1): every corpus number is checked as the game plays it (fitted, written as ABC and compiled back, linted at the last level with the book's own fingers and no length or leap limit, played by the auto-player whole and each hand alone in Wait and Tempo mode with the likely ways of playing right and timing truth) and profiled; the book index holds a verdict for every number of the corpus, and the report gives per book how many play and why the others do not.
+- **ft_1_59.AC3** (slice 1): a number a check refuses is refused with its reason (rule 3), never mended to pass.
+
+Planned, tagged per slice as each is built: every number in the build plays right whole and hand by hand under the auto-player; the next number is never above the student by more than rule 1 allows; a production build holds only approved numbers.
 
 ## TODO
+
+- TODO(R2): the 14 numbers refused for fingers (slice 1 report): look whether the importer can read a chord's fingers stacked the other way (core_08 rule 22), with a regression test from the real file.
 
 - TODO(R2): the maintainer chooses where the student meets the books (slice 4).
 - TODO(R2): a piece reviewer agent for d262 (like `board-reviewer`, reading one piece's notes: fine, weak or refuse) before slice 3.
