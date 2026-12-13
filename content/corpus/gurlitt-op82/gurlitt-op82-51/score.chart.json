@@ -221,10 +221,12 @@
 "phrases": [],
 "slurs": [
   {"track":"lh","voice":1,"startTick":720,"endTick":960},
+  {"track":"lh","voice":1,"startTick":1680,"endTick":1920},
   {"track":"lh","voice":1,"startTick":8400,"endTick":8640},
   {"track":"lh","voice":1,"startTick":9360,"endTick":9600},
   {"track":"lh","voice":1,"startTick":12240,"endTick":12480},
-  {"track":"lh","voice":1,"startTick":13200,"endTick":13440}
+  {"track":"lh","voice":1,"startTick":13200,"endTick":13440},
+  {"track":"lh","voice":1,"startTick":14160,"endTick":14400}
 ],
 "range": {"low":38,"high":77}
 }
