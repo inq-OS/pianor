@@ -17,7 +17,7 @@ AX-0: the books are a few hundred numbers of real music written by people who ta
 
 - The corpus is closed for now: Czerny Op. 599 and Gurlitt Op. 82 complete, Beyer Op. 101 74 of 109 (the rest held by the importer), the Handstücke as typed (15 of each book), seven later books as far as open files have them. More is imported only if a slice below runs short of easy numbers at some level (core_08 rule 22).
 - The game reads only `content/pieces/` and a production build holds approved pieces only ([d262](../decisions/workflow.md#d262)); every corpus number is a draft.
-- Slice 1 is built: `npm run books:check` writes the book index `content/corpus/books.index.json` (each number's verdict, the reasons, how it was fitted to the keys, its profile) and prints the per-book report. 409 of 425 numbers play and judge right; 14 are refused for fingers no hand can play (11 in Lemoine, 2 in Schumann, 1 in Czerny Op. 821; the one looked at, Lemoine No. 12, is a chord whose fingers the outside file stacked the other way), 2 because the game cannot write them as ABC yet.
+- Slice 1 is built: `npm run books:check` writes the book index `content/corpus/books.index.json` (each number's verdict, the reasons, how it was fitted to the keys, its profile) and prints the per-book report (`npm run books:check -- --report` reads it from the index). Nearly every number plays; most refusals are fingers no hand can play, read from outside files that stacked a chord's fingers the other way.
 - The evaluator gives every number a profile (demand on each ladder, load, points); the fit on page order is built but not accepted as weights.
 
 ## Slices

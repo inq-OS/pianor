@@ -9,7 +9,7 @@ export interface KeyboardFit {
   chart: Chart;
   /** Octaves the whole number moved (up is positive); 0 when it fitted or had to be folded. */
   octaves: number;
-  /** Notes, graces and ornament notes moved by octaves into the keys when no whole octave fits the number. */
+  /** Notes, graces and ornament notes moved by octaves into the keys when no whole octave fits the number (a note folded onto a key its chord already holds is dropped, and counted). */
   folded: number;
 }
 
@@ -52,7 +52,16 @@ function moved(chart: Chart, note: (midi: number) => number, near: (midi: number
     const spelling = { ...p.spelling, octave: p.spelling.octave + octaves };
     return { ...p, spelling, midi: spellingToMidi(spelling) };
   };
-  const notes = chart.notes.map((n) => shift(n, note(n.midi)));
+  // folding can lay two notes sounding together in one hand on one key: it is pressed once, so the moved one goes
+  const shifted = chart.notes.map((n) => shift(n, note(n.midi)));
+  const keyOf = (n: Chart['notes'][number]) => `${placeOf(n)}|${n.midi}`;
+  const sounding = new Set(shifted.filter((n, i) => n === chart.notes[i]).map(keyOf));
+  const notes = shifted.filter((n, i) => {
+    if (n === chart.notes[i]) return true;
+    if (sounding.has(keyOf(n))) return false;
+    sounding.add(keyOf(n));
+    return true;
+  });
   const midis = notes.map((n) => n.midi);
   return {
     ...chart,

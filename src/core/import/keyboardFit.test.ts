@@ -48,4 +48,39 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(fit.chart.range).toEqual({ low: 36, high: 86 });
     expect(parseChart(fit.chart).ok).toBe(true);
   });
+
+  it('ft_1_59.AC1 counts a grace below the keys when it moves a whole number, and moves it with the notes', () => {
+    const chart = chartFromAbc('{B,,,}C,, E,, G,, C, | C4 |', { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.octaves).toBe(1);
+    expect(fit.chart.graces![0]!.pitch.midi).toBe(chart.graces![0]!.pitch.midi + 12);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
+  it('ft_1_59.AC1 moves a grace and an ornament note with their folded main note, so they stay beside it', () => {
+    const chart = chartFromAbc("{D,,,}C,,, !trill!E,, G,, C, | d''4 |", { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.octaves).toBe(0);
+    const c = fit.chart.notes[0]!.midi;
+    expect(c).toBe(36);
+    expect(fit.chart.graces![0]!.pitch.midi).toBe(38);
+    expect(fit.chart.ornaments![0]!.upper!.midi - fit.chart.notes[1]!.midi).toBe(chart.ornaments![0]!.upper!.midi - chart.notes[1]!.midi);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
+  it('ft_1_59.AC1 folds a grace alone when only it is outside the keys', () => {
+    const chart = chartFromAbc("{B,,,}C,, E,, G,, C, | d''4 |", { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.chart.notes[0]!.midi).toBe(36);
+    expect(fit.chart.graces![0]!.pitch.midi).toBe(47);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
+  it('ft_1_59.AC1 keeps one key where folding lays two notes of a chord on it', () => {
+    // C1 and C2 sounding together: C1 folds onto C2, which is one key pressed once
+    const chart = chartFromAbc("[C,,,C,,] E,, G,, C, | d''4 |", { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.chart.notes.filter((n) => n.tick === 0).map((n) => n.midi)).toEqual([36]);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
 });
