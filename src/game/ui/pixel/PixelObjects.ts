@@ -57,8 +57,13 @@ export class PixelImage extends Phaser.GameObjects.Image {
     scene.add.existing(this);
   }
 
-  /** Show another bitmap (of any size) in place of this one, coloured by `palette` (the base palette when not given). */
+  /**
+   * Show another bitmap (of any size) in place of this one, coloured by `palette` (the base palette when not given). An
+   * image already destroyed with its screen keeps nothing: a hover that ends as the screen closes (the focus ring leaving
+   * a page corner while the book turns its page) changes nothing.
+   */
   setBitmap(bitmap: Bitmap, palette?: readonly number[]): this {
+    if (!this.scene) return this;
     const old = this.textureKey;
     const key = makeTexture(this.scene, bitmap, palette);
     this.setTexture(key);
