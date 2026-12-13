@@ -38,11 +38,11 @@ describe('a bar timed again from where its signs stand (ft_Y_04.AC68)', () => {
 
   it('a dense bar that does not fit is given up at once, not searched for minutes', () => {
     const run = (n: number, step: number, from: number): BarSign[] => Array.from({ length: n }, (_, i) => sign(from + i * step, 0.125, { beam: Math.floor(i / 8) }));
-    const begun = performance.now();
+    const begun = Date.now();
     // 31 thirty-seconds in each hand, one lost; and 32 that overfill the bar beside them
     expect(starts([{ signs: run(31, 10, 16) }, { signs: run(31, 10, 20) }], 4, 340)).toBeUndefined();
     expect(starts([{ signs: run(32, 10, 16) }, { signs: run(31, 10, 16) }], 3, 340)).toBeUndefined();
-    expect(performance.now() - begun).toBeLessThan(2000);
+    expect(Date.now() - begun).toBeLessThan(2000);
   });
 
   it('no answer, or two as good with other starts, leaves the bar as read', () => {
