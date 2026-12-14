@@ -8,3 +8,13 @@ export function codeChanged(files: readonly string[] | null): boolean {
   if (files === null) return true;
   return files.some((file) => !/^docs[\\/]|\.md$/.test(file));
 }
+
+/**
+ * Whether a change can alter how the game plays or judges music, so the auto-player check (`autoplay:check`) has
+ * something to find: the core rules, the keyboard layer, the practice and learn sessions, pieces and the sweep itself.
+ * `null` (no pull request) always plays. Workflows, docs, pictures and screens do not.
+ */
+export function musicChanged(files: readonly string[] | null): boolean {
+  if (files === null) return true;
+  return files.some((file) => /^(src[\\/](core|io)[\\/]|src[\\/]game[\\/](practice|learn)[\\/]|content[\\/]|tools[\\/]analysis[\\/]|package(-lock)?\.json$)/.test(file));
+}
