@@ -78,6 +78,8 @@ import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
 import { lightWaitOf, lightWaitSeconds, runLightSummary, youngWaitNote, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
 import { giveLightKeepsake } from './young/lightKeepsake';
+import { colourLookOf } from '../core/young/colours';
+import { showKeyStickers } from './young/keyStickers';
 
 import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 
@@ -819,6 +821,10 @@ export class PracticeScene extends PixelScene {
       this.young = curriculum?.young;
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
       this.playSession?.relightKeys();
+      // a young player reads the colour staff (ft_1_61 rule 10), and the on-screen keys wear its colours
+      const look = colourLookOf(this.young);
+      this.playSession?.setColourLook(look);
+      showKeyStickers(contextOf(this), look?.set ?? null);
     }).catch(() => undefined);
   }
 
@@ -1013,6 +1019,11 @@ export class PracticeScene extends PixelScene {
     }));
     this.nowPlaying = nowWriter;
     this.events.once('shutdown', () => void nowWriter?.end());
+    this.events.once('shutdown', () => {
+      // a curriculum read still on its way is dropped, so it puts no stickers back after they came off
+      this.keyLightRead++;
+      showKeyStickers(contextOf(this), null);
+    });
     this.events.once('shutdown', () => {
       this.game.events.off(MIDI_CHANGED, midiChanged);
       offBubbleKey();

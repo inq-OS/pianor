@@ -1,4 +1,5 @@
 import levelsJson from '../../../content/curriculum/levels.json';
+import type { ColourLook } from '../../core/young/colours';
 import { SCORE_SEPARATOR, scoreLines } from '../../core/timing/scoreText';
 import { buildSteps } from '../../core/judge/steps';
 import { awaitedStep } from '../../core/autoplay';
@@ -193,6 +194,7 @@ export class PlaySession {
   /** Tempo mode: the clock of the piece; null in Wait mode. */
   readonly transport: Transport | null;
   private controllerNow!: PracticeController;
+  private colourLook: ColourLook | null = null;
   /**
    * This run's own mark on the steps it tells (ft_1_57): a looped section's next lap is a new run, so its first step is new to
    * the auto-player even when the section has one step.
@@ -635,7 +637,14 @@ export class PlaySession {
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
+    if (this.colourLook) this.view.setColourLook(this.colourLook);
     return this.view;
+  }
+
+  /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
+  setColourLook(look: ColourLook | null): void {
+    this.colourLook = look;
+    this.view?.setColourLook(look);
   }
 
   /**

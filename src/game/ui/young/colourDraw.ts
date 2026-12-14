@@ -1,0 +1,74 @@
+import type Phaser from 'phaser';
+import { shapePoints, type Point } from '../../../core/layout/colourRow';
+import type { TintBand } from '../../../core/layout/colourStaff';
+import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
+import { STAFF_FONT } from '../staff/staffFont';
+
+/**
+ * The drawing the young player's colour row and colour staff share (ft_1_61): shapes traced from points, the marks under a
+ * played note (d312: a tick, a ring, a cross, the awaited arrow) and a colour laid over the ground. Of the application
+ * layer (d338): plain shapes. TODO(painter, R2) in ft_1_61.
+ */
+export const YOUNG_INK = { ink: 0x1e1b2e, await: 0x2f6fde } as const;
+
+/** A closed outline traced on `g`, to fill or stroke. */
+function trace(g: Phaser.GameObjects.Graphics, points: readonly Point[]): Phaser.GameObjects.Graphics {
+  g.beginPath();
+  points.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+  return g.closePath();
+}
+export const fillShape = (g: Phaser.GameObjects.Graphics, points: readonly Point[], colour: number, alpha = 1) => trace(g.fillStyle(colour, alpha), points).fillPath();
+export const strokeShape = (g: Phaser.GameObjects.Graphics, points: readonly Point[], width: number, colour: number, alpha = 1) => trace(g.lineStyle(width, colour, alpha), points).strokePath();
+
+/** `colour` laid `share` thick over `ground`, as one opaque colour (a line under it does not show through). */
+export function overGround(colour: number, share: number, ground: number): number {
+  const mix = (shift: number) => Math.round(((ground >> shift) & 255) * (1 - share) + ((colour >> shift) & 255) * share);
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+}
+
+export const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+
+/** What a note shows under it: a tick (right at first try), a ring (right after a wrong key), a cross (a wrong key), the awaited arrow. */
+export type ColourMark = 'tick' | 'ring' | 'cross' | 'await' | null;
+
+/** One mark centred at (`x`, `y`), `s` its half width. */
+export function drawColourMark(g: Phaser.GameObjects.Graphics, mark: ColourMark, x: number, y: number, s: number): void {
+  if (mark === 'tick') g.lineStyle(Math.max(2, s * 0.29), YOUNG_INK.ink, 1).beginPath().moveTo(x - s, y).lineTo(x - s * 0.3, y + s * 0.7).lineTo(x + s, y - s * 0.8).strokePath();
+  if (mark === 'ring') g.lineStyle(Math.max(2.5, s * 0.3), YOUNG_INK.ink, 1).strokeCircle(x, y, s * 0.72);
+  if (mark === 'cross') crossOut(g, x, y, s * 0.8, Math.max(2, s * 0.29));
+  if (mark === 'await') g.fillStyle(YOUNG_INK.await, 1).fillTriangle(x, y - s * 0.7, x - s * 0.8, y + s * 0.6, x + s * 0.8, y + s * 0.6);
+}
+
+/** Two strokes across (`x`, `y`), `half` from the centre each way: what is crossed out. */
+export function crossOut(g: Phaser.GameObjects.Graphics, x: number, y: number, half: number, width: number): void {
+  g.lineStyle(width, YOUNG_INK.ink, 1).lineBetween(x - half, y - half, x + half, y + half).lineBetween(x - half, y + half, x + half, y - half);
+}
+
+/** `AX-3 provisional:` a tint is its colour this strong over the sheet, so the lines and notes still read. TODO(R2) in ft_1_61. */
+export const TINT_ALPHA = 0.32;
+
+/** The tinted lines and spaces of the staff shown (ft_1_61 rule 10). */
+export function drawTints(g: Phaser.GameObjects.Graphics, bands: readonly TintBand[], set: ColourSet, shown: (system: number) => boolean): void {
+  for (const band of bands) {
+    if (!shown(band.system)) continue;
+    g.fillStyle(noteColour(band.letter, set).fill, TINT_ALPHA).fillRect(band.x1, band.top, band.x2 - band.x1, band.height);
+  }
+}
+
+/**
+ * A note as a full bubble of its letter's colour (its shape in the colour-blind set), outlined in ink, thicker while awaited;
+ * `alpha` below 1 for a key played wrong, drawn faint before it is crossed out.
+ */
+export function drawBubble(g: Phaser.GameObjects.Graphics, letter: Letter, set: ColourSet, x: number, y: number, r: number, awaited: boolean, alpha = 1): void {
+  const colour = noteColour(letter, set);
+  const outline = shapePoints(colour.shape, x, y, r);
+  fillShape(g, outline, colour.fill, alpha);
+  strokeShape(g, outline, awaited ? Math.max(3, r * 0.16) : Math.max(1.5, r * 0.08), YOUNG_INK.ink, alpha);
+}
+
+/** A letter's text in its bubble: the ink of its colour, a light one outlined dark so it reads on any ground. */
+export function letterStyle(letter: Letter, set: ColourSet, r: number): Phaser.Types.GameObjects.Text.TextStyle {
+  const { ink } = noteColour(letter, set);
+  const light = ink === 0xffffff;
+  return { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(r * 1.1)}px`, color: hex(ink), ...(light ? { stroke: hex(YOUNG_INK.ink), strokeThickness: Math.max(2, r * 0.14) } : {}) };
+}

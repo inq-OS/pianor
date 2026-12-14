@@ -71,6 +71,8 @@ export interface KeyboardSwitch {
   enabled(): boolean;
   /** Called after every change of `shown`; returns the unsubscribe. */
   onChange(listener: () => void): () => void;
+  /** Coloured stickers on the on-screen keys (a young player's note colours, ft_1_61), CSS colours by MIDI number; null takes them off. */
+  setKeyColours(colours: ReadonlyMap<number, string> | null): void;
 }
 
 /** What scenes get from the composition root (`src/main.ts`): interfaces only, never implementations. */
