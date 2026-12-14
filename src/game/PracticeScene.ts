@@ -1639,7 +1639,13 @@ export class PracticeScene extends PixelScene {
     const clefBefore = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
     this.redraw(); // the new note shows at once
     // learned: the clef lifts off the column and grows, on its way to the book (ft_1_32.AC22)
-    if (learn.learned && !this.intro) {
+    // won Pulse: the piece's time signature lifts, grows and flies into the book the same way (ft_1_64 rule 9)
+    if (learn.learned && !this.intro && learn instanceof PulseSession) {
+      const from = this.playSession.liftSignature();
+      const glyph = this.playSession.pulsePrizesShown.find((p) => p.kind === 'signature');
+      this.clefFlight = from && glyph?.medal ? { chartId: this.fullChart.id, before: null, after: glyph.medal, from, signature: { num: glyph.num ?? 4, den: glyph.den ?? 4 } } : null;
+    }
+    else if (learn.learned && !this.intro) {
       const from = this.playSession.liftClef();
       const after = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
       this.clefFlight = from && after ? { chartId: this.fullChart.id, before: clefBefore, after, from } : null;
@@ -2586,8 +2592,13 @@ export class PracticeScene extends PixelScene {
 
   /** The prizes earned in learning the piece, in a column at the top right of the staff's sheet (ft_1_32.AC4, AC19, d287). */
   private drawPrizes(): void {
-    // Pulse draws its rests from slice 3 on (ft_1_64)
-    if (!this.learn || this.learn instanceof PulseSession) return;
+    if (!this.learn) return;
+    // Pulse's rests and time signature (ft_1_64 rule 9)
+    if (this.learn instanceof PulseSession) {
+      const pulse = this.learn.pulseRewards();
+      this.playSession.showPulsePrizes(pulse, this.learn.pulseFocus(pulse));
+      return;
+    }
     const rewards = this.learn.rewards();
     this.rewardsData = rewards;
     this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));

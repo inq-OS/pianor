@@ -16,7 +16,7 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { clefPrize } from './practice/rewardNotes';
+import { clefPrize, signaturePrize } from './practice/rewardNotes';
 import { CHARACTER_INK } from './ui/pixel/talkArt';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -40,7 +40,7 @@ import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
 import { learnBook } from './ui/pixel/standArt';
 import { CLEF_FLIGHT, clefDrop, type Box } from '../core/layout/clefFlight';
-import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
+import { clefSpaceFor, drawMedalClef, drawMedalSignature, signatureSpaceFor } from './practice/prizeGlyphs';
 import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
@@ -71,6 +71,8 @@ export interface ClefFlight {
   after: LearnMedal;
   from: Box;
   then?: KeriScreen | 'profile' | 'pieceMap';
+  /** Pulse won (ft_1_64 rule 9): the piece's own time signature comes instead of the clef, onto its own sign; the medals are its. */
+  signature?: { num: number; den: number };
 }
 
 const CARD_HEIGHT = 32;
@@ -717,16 +719,24 @@ export class MenuScene extends PixelScene {
     }
     // drawn as the practice screen drew it, over the book, then on landing the book's own small clef
     const k = this.root.scaleX;
-    const bitmap = clefPrize(flight.after);
+    const bitmap = this.flightPrize(flight);
     const to = { x: this.root.x + sign.x * k, y: this.root.y + sign.y * k, w: bitmap.width * k, h: bitmap.height * k };
     const { start, end } = clefDrop(flight.from, to);
-    const flyer = drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h)).setName('clefFlight').setDepth(10);
+    const sig = flight.signature;
+    const flyer = (sig
+      ? drawMedalSignature(this, sig.num, sig.den, flight.after, { x: start.x, y: start.y }, signatureSpaceFor(flight.from.h))
+      : drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h))).setName('clefFlight').setDepth(10);
     this.flyer = flyer;
     if (!motionAllowed()) {
       this.landFlight();
       return;
     }
     this.tweens.add({ targets: flyer, x: end.x, y: end.y, scale: end.scale, delay: CLEF_FLIGHT.waitMs, duration: CLEF_FLIGHT.dropMs, ease: 'Quad.easeIn', onComplete: () => this.landFlight() });
+  }
+
+  /** The small sign a flight lands as: the book's clef, or the piece's time signature for Pulse. */
+  private flightPrize(flight: ClefFlight): Bitmap {
+    return flight.signature ? signaturePrize(flight.signature.num, flight.signature.den, flight.after) : clefPrize(flight.after);
   }
 
   /** The clef is on its card: the sign shows its new medal, and the screen goes on to the character or the room. */
@@ -739,7 +749,7 @@ export class MenuScene extends PixelScene {
       this.flyer = null;
     }
     this.flight = null;
-    this.flightSign?.setBitmap(clefPrize(flight.after)).setName(`clefPrize:${flight.after}`);
+    this.flightSign?.setBitmap(this.flightPrize(flight)).setName(`${flight.signature ? 'signaturePrize' : 'clefPrize'}:${flight.after}`);
     if (this.goOnTo) this.time.delayedCall(CLEF_FLIGHT.afterMs, () => this.goOn());
   }
 
@@ -838,14 +848,20 @@ export class MenuScene extends PixelScene {
    * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
    * placeholder before; none in the piece maker or with learning off.
    */
-  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string }[] {
+  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'signature' | 'clef' }[] {
     const context = contextOf(this);
     if (this.maker || !context.flags.learn) return [];
     const profiles = context.profiles;
-    // the piece whose clef is coming shows the clef it had until the new one lands
+    // the piece whose prize is coming shows the one it had until the new one lands
     const coming = this.flight?.chartId === piece.chart.id ? this.flight : null;
-    const medal = coming ? coming.before : pieceClef(piece.chart, profiles.learnProgressOf(piece.chart.id), profiles.learnSettings, profiles.practiceFor(piece.chart.id));
-    return [{ bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}` }];
+    const kept = profiles.learnProgressOf(piece.chart.id);
+    const medal = coming && !coming.signature ? coming.before : pieceClef(piece.chart, kept, profiles.learnSettings, profiles.practiceFor(piece.chart.id));
+    const clef = { bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}`, kind: 'clef' as const };
+    // Pulse's time signature before the clef once Pulse was played on the piece (ft_1_64 rule 9): its outline, then its medal
+    const meter = piece.chart.meterMap[0];
+    if (!kept.pulse || !meter) return [clef];
+    const sig = coming?.signature ? coming.before : kept.pulse.signature ?? null;
+    return [{ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' as const }, clef];
   }
 
   private showInfo(id: string | null): void {
@@ -982,7 +998,7 @@ export class MenuScene extends PixelScene {
     if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
     prizes.forEach((p) => {
       const image = sign(p.bitmap, p.name);
-      if (this.flight?.chartId === piece.chart.id) this.flightSign = image;
+      if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
     });
     const { info, stats } = this.cardButtons(piece, button, at, mirrored);
     // past the small buttons, else at the title line's outer end, well apart from the title so it never reads as part of it

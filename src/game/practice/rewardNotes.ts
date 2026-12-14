@@ -1,6 +1,7 @@
 import type { Medal } from '../../core/learn/progress';
 import { fromAscii, type Bitmap } from '../ui/pixel/bitmap';
 import { C } from '../ui/pixel/palette';
+import { DIGITS } from '../ui/staff/glyphs';
 
 /**
  * The clef prize of a piece in the piece book (ft_1_32.AC21, d287): a small pixel treble clef in its medal's colours once the
@@ -26,4 +27,31 @@ export const CLEF_PRIZE_ROWS = CLEF.length;
 /** The clef of a piece learned with `medal`, or the placeholder of one not learned yet (null). */
 export function clefPrize(medal: Medal | null): Bitmap {
   return fromAscii(CLEF, { '.': C.clear, ...COLOURS[medal ?? 'todo'] });
+}
+
+/**
+ * The time signature prize of a piece (ft_1_64 rule 9): its own two numbers stacked in the staff's 3 by 5 pixel digits, each
+ * cell in its medal's fill with the dark outline round the digits, or only the outline before it is won (null). 13 rows high.
+ */
+export function signaturePrize(num: number, den: number, medal: Medal | null): Bitmap {
+  const line = (value: number): string[] => {
+    const text = String(value);
+    return [0, 1, 2, 3, 4].map((r) => [...text].map((ch) => DIGITS[ch]?.[r] ?? '...').join('.'));
+  };
+  const top = line(num);
+  const bottom = line(den);
+  const width = Math.max(top[0]!.length, bottom[0]!.length);
+  const pad = (row: string) => {
+    const left = Math.floor((width - row.length) / 2);
+    return '.'.repeat(left) + row + '.'.repeat(width - row.length - left);
+  };
+  const inner = [...top.map(pad), '.'.repeat(width), ...bottom.map(pad)].map((row) => `.${row}.`);
+  const grid = ['.'.repeat(width + 2), ...inner, '.'.repeat(width + 2)];
+  const filled = (x: number, y: number) => grid[y]?.[x] === '#';
+  const rows = grid.map((row, y) => [...row].map((ch, x) => {
+    if (ch === '#') return 'f';
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (filled(x + dx, y + dy)) return 'd';
+    return '.';
+  }).join(''));
+  return fromAscii(rows, { '.': C.clear, ...COLOURS[medal ?? 'todo'] });
 }
