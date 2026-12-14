@@ -1,4 +1,4 @@
-import { firstPrintedBar, isSection, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
@@ -2485,10 +2485,30 @@ export class PracticeScene extends PixelScene {
    */
   private followPaceClick(): void {
     const learn = this.learn;
+    if (learn instanceof PulseSession) {
+      this.pulseHelpClick(learn);
+      return;
+    }
     if (!learn || !learnPaceClick(contextOf(this).profiles.learnSettings)) return;
     const pace = learn.pace;
     if (!pace?.press || pace.press.atMs === this.paceClickFrom) return;
     const plan = paceClick(pace);
+    if (!plan) return;
+    this.paceClickFrom = pace.press.atMs;
+    contextOf(this).audio.metronome.start(plan);
+    this.metronomeOn = true;
+  }
+
+  /**
+   * Pulse's help click (ft_1_64 rule 10): a run after uneven ones clicks from the beat after its first key at the pace those
+   * runs were played, steady to the run's end; Pulse's other runs never click.
+   */
+  private pulseHelpClick(learn: PulseSession): void {
+    if (!learn.helped || this.metronomeOn) return;
+    const pace = learn.pace;
+    const bpm = learn.helpBpm;
+    if (!pace?.press || bpm === null || bpm <= 0) return;
+    const plan = paceClick({ ...pace, beatMs: MS_PER_MINUTE / bpm });
     if (!plan) return;
     this.paceClickFrom = pace.press.atMs;
     contextOf(this).audio.metronome.start(plan);

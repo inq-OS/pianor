@@ -1,0 +1,32 @@
+import { learnPulseHelp, type LearnSettings } from '../../core/learn/progress';
+
+/**
+ * The teacher's Learn help page for one player (ft_1_64 rule 10): the aids of Learn's layers, each on or off for the player.
+ * Every press changes the draft the page shows; Save keeps it (d286). Pure; `TeacherLearnHelpScene` draws it. An aid on is
+ * left out of the save (absent reads as on, d069.3). Later layers add their lines here.
+ */
+
+export const LEARN_HELP_LINES = ['pulseClick'] as const;
+export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
+
+/** Whether the aid of `line` is on in `settings`. */
+export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
+  switch (line) {
+    case 'pulseClick':
+      return learnPulseHelp(settings);
+  }
+}
+
+/** The aid of `line` on or off; on leaves it out of the save. */
+export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: boolean): LearnSettings {
+  switch (line) {
+    case 'pulseClick': {
+      const next: LearnSettings = { ...settings };
+      delete next.pulseHelp;
+      return on ? next : { ...next, pulseHelp: false };
+    }
+  }
+}
+
+/** Whether the draft's aids differ from the saved ones. */
+export const learnHelpChanged = (saved: LearnSettings, draft: LearnSettings): boolean => LEARN_HELP_LINES.some((line) => helpOn(saved, line) !== helpOn(draft, line));
