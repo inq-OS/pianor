@@ -79,7 +79,7 @@ export class TouchWatch {
 
   /** The live fill of the notes whose keys are down now (`pieceLive`). */
   live(nowMs: number, beatMs: number | null = null): Map<number, number> {
-    return this.over ? new Map() : pieceLive(this.chart, this.played, nowMs, beatMs);
+    return this.over ? new Map<number, number>() : pieceLive(this.chart, this.played, nowMs, beatMs);
   }
 }
 
