@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC3, ft_1_60.AC4.
+// Covers ft_1_60.AC3, ft_1_60.AC4, ft_1_60.AC14.
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
@@ -126,5 +126,20 @@ describe('TouchRound (ft_1_60.AC4)', () => {
     const none = new TouchRound({ touch: 'portato', hand: 'RH' });
     playLine(none, 1.0);
     expect(none.settle()).toBe(0);
+  });
+});
+
+describe('the round\'s live fill (ft_1_60.AC14)', () => {
+  it('the key down fills its note at the pace so far; none for the first note, nor once let go', () => {
+    const round = new TouchRound({ touch: 'portato', hand: 'RH' });
+    const [c, d] = round.chart.notes;
+    round.press(on(c!.midi, 1000));
+    expect(round.live(1300).size).toBe(0);
+    round.press(off(c!.midi, 1400));
+    round.press(on(d!.midi, 1600));
+    expect(round.live(1900).get(1)).toBeCloseTo(0.5);
+    expect(round.live(1900).has(0)).toBe(false);
+    round.press(off(d!.midi, 2000));
+    expect(round.live(2100).size).toBe(0);
   });
 });

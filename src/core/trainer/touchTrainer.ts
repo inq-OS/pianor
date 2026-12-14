@@ -14,7 +14,7 @@ import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { difficultyOf } from '../difficulty/index.ts';
 import { flatRunPay, shapeRunBase, type RunPay } from '../progression/trainerReward.ts';
 import { beatSpread, evenPercent, type Onset } from './evenness.ts';
-import { lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
+import { beatMs, lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
 
 /** The touches the trainer asks so far: the ones the staff can mark (tenuto and staccatissimo need their marks, slice 3). */
 export const TRAINER_TOUCHES = ['portato', 'staccato', 'legato'] as const satisfies readonly Touch[];
@@ -162,6 +162,22 @@ export class TouchRound {
     const known = lineTouches(played, this.choice.touch, this.isDone);
     let k = 0;
     return this.played.map((n) => (n === null ? null : known[k++] ?? null));
+  }
+
+  /**
+   * The live fill (ft_1_60 rule 7): while the last note played is still down, how far it is through its slot, its beats at
+   * the round's usual time per beat so far (none for the first note: no pace yet). By chart note; empty once the key is up.
+   */
+  live(nowMs: number): Map<number, number> {
+    const out = new Map<number, number>();
+    const played = this.played.filter((n): n is TouchNote => n !== null);
+    let last = this.played.length - 1;
+    while (last >= 0 && this.played[last] === null) last -= 1;
+    const note = last >= 0 ? this.played[last]! : null;
+    const beat = beatMs(played);
+    if (note === null || note.releaseMs !== null || beat === null || beat <= 0) return out;
+    out.set(last, Math.max(0, (nowMs - note.pressMs) / (beat * note.beats)));
+    return out;
   }
 
   /** Whether every note is played and every hold is known (the last key let go). */

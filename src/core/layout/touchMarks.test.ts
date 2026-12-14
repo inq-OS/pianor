@@ -1,8 +1,9 @@
-// Covers ft_1_60.AC5, ft_1_60.AC9, ft_1_60.AC12.
+// Covers ft_1_60.AC5, ft_1_60.AC9, ft_1_60.AC12, ft_1_60.AC14.
 import { describe, expect, it } from 'vitest';
 import { layoutStaff } from './staff';
 import { chartWith } from '../../../tests/helpers/charts';
-import { touchBand, touchMarks } from './touchMarks';
+import { touchBand, touchMarks, touchTarget } from './touchMarks';
+import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { touchChart } from '../trainer/touchTrainer';
 import type { NoteTouch } from '../trainer/touch';
 
@@ -93,5 +94,27 @@ describe('touchMarks (ft_1_60.AC5)', () => {
     const marks = touchMarks(layout, chart, touches, 'portato');
     expect(marks[0]).toMatchObject({ unjudged: true, held: null });
     expect(marks[1]).toMatchObject({ unjudged: false, held: null });
+  });
+});
+
+describe('the target point and the live fill (ft_1_60.AC14)', () => {
+  it('the target is where the game itself lets go, inside the band', () => {
+    expect(touchTarget('portato')).toBe(ARTICULATION_PLAYBACK.portatoShare);
+    expect(touchTarget('staccato')).toBe(ARTICULATION_PLAYBACK.staccatoShare);
+    expect(touchTarget('legato')).toBe(1);
+    for (const t of ['staccatissimo', 'staccato', 'portato', 'tenuto', 'legato'] as const) {
+      expect(touchTarget(t)).toBeGreaterThanOrEqual(touchBand(t).from);
+      expect(touchTarget(t)).toBeLessThanOrEqual(touchBand(t).to);
+    }
+  });
+
+  it('with the helper a bar carries the target and a held key\'s live share; without it neither', () => {
+    const none = chart.notes.map(() => null);
+    const plain = touchMarks(layout, chart, none, 'portato');
+    expect(plain.every((m) => m.target === null && m.live === null)).toBe(true);
+    const helped = touchMarks(layout, chart, none, 'portato', new Set(), { live: new Map([[1, 0.4]]) });
+    expect(helped.every((m) => m.target === touchTarget('portato'))).toBe(true);
+    expect(helped[1]!.live).toBe(0.4);
+    expect(helped[0]!.live).toBeNull();
   });
 });

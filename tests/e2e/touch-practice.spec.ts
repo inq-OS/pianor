@@ -5,7 +5,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, pickChoice, sceneButton } from './helpers';
 
-type View = { playSession: { touch: string | null; staffView: { touchMarksShown: { held: number | null; verdict: string | null }[] } | null; message: string } };
+type View = { playSession: { touch: string | null; staffView: { touchMarksShown: { held: number | null; verdict: string | null; target: number | null; live: number | null }[] } | null; touchHelp: boolean; message: string } };
 const view = <T>(page: Page, read: (v: View) => T) => page.evaluate(([fn]) => (0, eval)(fn)(window.__game.scene.getScene('practice')), [read.toString()] as const) as Promise<T>;
 
 test.describe('touch over a piece (ft_1_60)', () => {
@@ -74,4 +74,29 @@ test.describe('touch over a piece (ft_1_60)', () => {
     expect(await share()).toBeCloseTo(0.75, 2);
     expectNoErrors(errors);
   });
+
+  test('ft_1_60.AC14 with a touch asked a held key fills its bar live, with a tick where to let go; the drop-down switches the helper off', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    await pickChoice(page, 'practice', 'Wait', 'Portato');
+    await expect.poll(() => view(page, (v) => v.playSession.staffView!.touchMarksShown.every((m) => m.target !== null))).toBe(true);
+    await page.evaluate(async (keys) => {
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      for (const midi of keys.slice(0, 2)) {
+        window.__virtualDevice!.press(midi, 64);
+        await wait(350);
+        window.__virtualDevice!.release(midi);
+        await wait(150);
+      }
+      window.__virtualDevice!.press(keys[2]!, 64);
+    }, LITTLE_STEPS);
+    await expect.poll(() => view(page, (v) => v.playSession.staffView!.touchMarksShown.some((m) => (m.live ?? 0) > 0.2))).toBe(true);
+    await page.evaluate((keys) => window.__virtualDevice!.release(keys[2]!), LITTLE_STEPS);
+    await expect.poll(() => view(page, (v) => v.playSession.staffView!.touchMarksShown.every((m) => m.live === null))).toBe(true);
+    await pickChoice(page, 'practice', 'Wait', 'Fill the bar while the key is held, with a tick where to let go');
+    await expect.poll(() => view(page, (v) => v.playSession.touchHelp)).toBe(false);
+    expect(await view(page, (v) => v.playSession.staffView!.touchMarksShown.every((m) => m.target === null))).toBe(true);
+    expectNoErrors(errors);
+  });
 });
+

@@ -117,6 +117,7 @@ export const stringsEt: Record<StringKey, string> = {
   'touch.staccato': 'Staccato',
   'touch.legato': 'Legato',
   'touch.touchTip': 'Mänguviis: portato, staccato või legato',
+  'touch.helpTip': 'Riba täitub klahvi all hoides, kriips näitab, kus lahti lasta',
   'chords.step.c1': 'Valged kolmkõlad',
   'chords.step.c2': 'Kõik kolmkõlad',
   'chords.step.c4': 'Kolmkõlad noodiga',

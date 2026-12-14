@@ -37,8 +37,8 @@ export interface PlaybackOptions {
   touch?: 'staccatissimo' | 'staccato' | 'portato' | 'tenuto' | 'legato';
 }
 
-/** The share of its length a note sounds under a touch asked of every note. */
-function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number {
+/** The share of its length a note sounds under a touch asked of every note (also the touch trainer's target point, `touchTarget`). */
+export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number {
   // AX-3 provisional: a staccatissimo half a staccato (no piece or switch asks it yet)
   if (touch === 'staccatissimo') return ARTICULATION_PLAYBACK.staccatoShare / 2;
   if (touch === 'staccato') return ARTICULATION_PLAYBACK.staccatoShare;
