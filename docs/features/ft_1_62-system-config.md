@@ -44,7 +44,7 @@ the game runs on.
    call time, never copied into another constant at load.
 6. **The keyboard's delay** (`MIDI_LATENCY.lateMs`, core_01 slice d): taken off every key of a real MIDI keyboard before any rule
    sees it, never off the virtual keyboard's; 0 until set. The timing log's context records it.
-7. **Where it is:** the admin menu's top row, beside the timing lab, opened in a tab of its own so the game keeps running beside
+7. **Where it is:** a gear on the admin menu's strip, beside the lock (its rows are full), opened in a tab of its own so the game keeps running beside
    it; a player's screens have no way there. Plain and sharp (d338),
    English only like the timing lab. `AX-3 provisional:` English only; TODO(R2): Estonian if a teacher uses it.
 8. **Export, import and backup:** the record goes out as a file (`pianor-system-config.json`, its `format` and schema version)

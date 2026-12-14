@@ -103,10 +103,6 @@ export class AdminScene extends AdminAskScene {
       // how late the keyboard and the computer are, and the MIDI timing log's switch (ft_Y_27): grown-ups only; beside Characters,
       // as on the power user's errand manager, so the device list keeps its rows and the dev pages stay on the screen
       { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },
-      // every number the rules are tuned by, and the ones that may change without a new build (ft_1_62): beside the timing lab,
-      // whose proposed delay is set there
-      // in a tab of its own, so the game keeps running beside it and takes a tried value at once (rule 9)
-      { label: t('adminPages.system'), icon: ICONS.settings, onClick: () => this.open('system.html', '_blank') },
     ], area(FIRST_Y), ROW_HEIGHT, GAP);
 
     const sound = contextOf(this).adminSettings.pianoSound;
@@ -193,6 +189,9 @@ export class AdminScene extends AdminAskScene {
     const { admin } = contextOf(this);
     return [
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { admin.lock(); startScene(this, 'profiles'); } },
+      // every number the rules are tuned by, and the ones that may change without a new build (ft_1_62): a gear on the strip, as the
+      // page's rows are full; in a tab of its own, so the game keeps running beside it and takes a tried value at once (rule 9)
+      { label: t('adminPages.system'), icon: ICONS.settings, iconOnly: true, tooltip: t('adminPages.system'), onClick: () => this.open('system.html', '_blank') },
     ];
   }
 }
