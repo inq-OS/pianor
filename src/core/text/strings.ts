@@ -567,7 +567,7 @@ export const strings = {
   'young.row.again': 'Same tune again',
   'teacher.young': 'Young player',
   'teacher.learnHelp': 'Learn help',
-  'teacher.learnHelp.line.pulseClick': 'Pulse: click after 3 uneven runs',
+  'teacher.learnHelp.line.pulseClick': 'Pulse: help click',
   'teacher.learnHelp.note.pulseClick': 'A run after three uneven ones of a step clicks at the pace they were played, and counts at bronze at most.',
   'teacher.young.line.young': 'Young player',
   'teacher.young.line.lightAfter': 'Key light after',

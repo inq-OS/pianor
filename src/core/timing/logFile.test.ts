@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MidiTimingLog, ROW_KIND, type LogSession } from './midiLog';
-import { logCsv, parseLogSession, serializeLogSession, spread, summarizeSession } from './logFile';
+import { logCsv, parseLogSession, serializeLogSession, sessionWorthKeeping, spread, summarizeSession } from './logFile';
 
 function session(): LogSession {
   const log = new MidiTimingLog(16, () => 1);
@@ -44,6 +44,21 @@ describe('the saved MIDI log', () => {
 
   it('ft_Y_27.AC2 the summary reads the presses, the browser delivery delay and the Tempo-mode offset', () => {
     expect(summarizeSession(session())).toEqual({ keys: 1, deliveryMedianMs: 28, offsetMedianMs: 10, offsetSpreadMs: null });
+  });
+
+  it('ft_Y_27.AC2 a session that holds only the last key\'s release (it comes after the piece ended) is not kept as a pass of no presses', () => {
+    const log = new MidiTimingLog(16, () => 1);
+    log.enable();
+    log.begin('wait:little-steps');
+    // the release as a note-on of velocity 0, as the EZ-220 sends it, and a pedal
+    log.midi(0x90, 60, 0, 400, 430, 1310);
+    log.midi(0xb0, 64, 127, 500, 520, 1410);
+    expect(sessionWorthKeeping(log.end()!)).toBe(false);
+    expect(sessionWorthKeeping(session())).toBe(true);
+    // a judged note alone (a missed one) is worth keeping
+    log.begin('wait:little-steps');
+    log.judged({ v: 2, type: 'NoteJudged', verdict: 'missed', midi: 60, noteIndex: 0, stepIndex: 0, bar: 0, firstTry: false, intervalErrorMs: null, timing: null, hints: { noteNames: false, fingers: false }, timeMs: 1010 } as never);
+    expect(sessionWorthKeeping(log.end()!)).toBe(true);
   });
 
   it('ft_Y_27.AC2 the CSV has a summary line per session and a line per row', () => {

@@ -122,8 +122,19 @@ describe('the frame of every screen (d088)', () => {
     expectInsideAndApart(l, 320);
   });
 
-  it('says so when even icons do not fit, so a screen with too many items fails its test', () => {
-    const l = toolbarLayout({ ...base, width: 320, items: Array.from({ length: 8 }, () => ({ width: 40, iconWidth: 22 })) });
+  it('narrows the icons, closer together, when a full bar of icons does not fit (the teacher\'s thirteen tools on the smallest screen)', () => {
+    const thirteen = Array.from({ length: 13 }, () => ({ width: 40, iconWidth: 22 }));
+    const l = toolbarLayout({ ...base, width: 320, player: null, items: thirteen });
+    expect(l.fits).toBe(true);
+    // only as narrow as the bar needs: Back's group ends at 30, settings starts at 294, so (294 - 3 - 30 - 6 - 12 gaps of 2) / 13 is 17
+    expect(l.items.map((i) => [i.iconOnly, i.rect.w, i.rect.h])).toEqual(thirteen.map(() => [true, 17, 16]));
+    expectInsideAndApart(l, 320);
+    // a bar that fits with full icons keeps them
+    expect(toolbarLayout({ ...base, width: 320, player: null, items: thirteen.slice(0, 8) }).items[0]!.rect.w).toBe(22);
+  });
+
+  it('says so when even narrow icons do not fit, so a screen with too many items fails its test', () => {
+    const l = toolbarLayout({ ...base, width: 320, items: Array.from({ length: 16 }, () => ({ width: 40, iconWidth: 22 })) });
     expect(l.fits).toBe(false);
   });
 });
