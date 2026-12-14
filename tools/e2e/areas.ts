@@ -53,8 +53,8 @@ export const E2E_AREAS: E2eArea[] = [
   },
   {
     name: 'dev',
-    specs: ['autoplay', 'spike', 'debug-log', 'timing'],
-    sources: ['src/dev/', 'content/dev/', 'src/spike/', 'spike.html', 'src/debugSetup.ts', 'src/core/debug/', 'src/timing/', 'timing.html', 'src/core/timing/'],
+    specs: ['autoplay', 'spike', 'debug-log', 'timing', 'system'],
+    sources: ['src/dev/', 'content/dev/', 'src/spike/', 'spike.html', 'src/debugSetup.ts', 'src/core/debug/', 'src/timing/', 'timing.html', 'src/core/timing/', 'src/sysconfig/', 'system.html', 'src/core/system/'],
   },
   {
     // Screenshot tests against the one baseline per screen (d289); a screen without a baseline skips.

@@ -7,6 +7,7 @@ import { KNOWN_KEYBOARD_NAME, UNKNOWN_PROFILE, type KeyboardProfile } from './mi
 import { MidiUnavailableError, WebMidiKeyboard } from './midi/WebMidiKeyboard';
 import { AutoPlay } from './autoplay/AutoPlay';
 import type { AwaitedStep } from '../core/autoplay';
+import type { KeyboardModel } from '../core/velocity/velocity';
 import { CompositeKeyboard } from './mock/CompositeKeyboard';
 import { OnScreenKeyboard } from './mock/OnScreenKeyboard';
 import { QwertyKeyboard, type KeyTarget } from './mock/QwertyKeyboard';
@@ -59,6 +60,8 @@ export interface CreateInputsOptions {
   toSongTimeMs?: (domTimeStampMs: number) => number;
   /** Every raw MIDI message with the browser's stamp (DOM clock), for the MIDI timing log (ft_Y_27). */
   onRawMidi?: (data: Uint8Array, stampMs: number) => void;
+  /** How hard a MIDI press was, 0 to 1 (core_23): the game's map onto the player's or the keyboard's range. */
+  loudness?: (velocity: number, model: KeyboardModel) => number;
   /** How to open a microphone, and its sample rate, for an acoustic piano (ft_Y_25); none without it. */
   microphone?: { open: OpenCapture; sampleRate: number };
 }
@@ -110,6 +113,7 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     ...(options.toSongTimeMs ? { toSongTimeMs: options.toSongTimeMs } : {}),
     preferName: KNOWN_KEYBOARD_NAME,
     ...(options.onRawMidi ? { onRaw: options.onRawMidi } : {}),
+    ...(options.loudness ? { loudness: options.loudness } : {}),
   }).then((midi) => {
     inputs.midi = midi;
     inputs.keyboardOutput = () => midi.output();

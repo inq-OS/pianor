@@ -5,7 +5,7 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
 
 export const LOG_API = '/__pianor/log';
@@ -13,6 +13,13 @@ export const LOG_API = '/__pianor/log';
 export const LOG_MAX_BYTES = 20 * 1024 * 1024;
 /** Files kept: the oldest days go first. */
 export const LOG_KEEP = 300;
+
+/** Where the System config page posts each saved record (ft_1_63 rule 8), kept as `system-config/<time>.json`. */
+export const CONFIG_API = '/__pianor/config-backup';
+/** Copies of the System config record kept on disk: the oldest go first. */
+export const CONFIG_KEEP = 50;
+/** One record is a few KB. */
+const CONFIG_MAX_BYTES = 1024 * 1024;
 
 /** One part of a file or folder name: letters, digits, dot, dash and underscore only, never a leading dot or dash, at most 60 long. */
 export function namePart(part: string): string {
@@ -40,7 +47,7 @@ export function localHost(host: string | undefined): boolean {
 
 export interface LogIo {
   write(file: string, text: string): void;
-  /** The .csv files in a folder under the logs folder (`playlogs/<day>`), by name. */
+  /** The .csv and .json files in a folder under the logs folder (`playlogs/<day>`, `system-config`), by name. */
   list(folder: string): string[];
   /** Every day folder under `playlogs`. */
   days(): string[];
@@ -50,11 +57,12 @@ export interface LogIo {
 export function nodeLogIo(dir: string): LogIo {
   return {
     write: (file, text) => {
-      mkdirSync(dir, { recursive: true });
+      // the day's folder (or `system-config`) is made with the first file written into it
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
       writeFileSync(join(dir, file), text);
     },
     list: (folder) => {
-      try { return readdirSync(join(dir, folder)).filter((f) => f.endsWith('.csv')).sort(); } catch { return []; }
+      try { return readdirSync(join(dir, folder)).filter((f) => /\.(csv|json)$/.test(f)).sort(); } catch { return []; }
     },
     days: () => {
       try { return readdirSync(join(dir, 'playlogs')).sort(); } catch { return []; }
@@ -63,10 +71,19 @@ export function nodeLogIo(dir: string): LogIo {
   };
 }
 
-export function logHandler(io: LogIo) {
+/** A System config record posted by the page: kept as `system-config/<time>.json`, the newest `CONFIG_KEEP` only. */
+function keepConfig(io: LogIo, text: string, now: Date): void {
+  JSON.parse(text);
+  io.write(join('system-config', `${now.toISOString().replace(/[:.]/g, '-')}.json`), text);
+  const files = io.list('system-config');
+  for (const f of files.slice(0, Math.max(0, files.length - CONFIG_KEEP))) io.remove(join('system-config', f));
+}
+
+export function logHandler(io: LogIo, now: () => Date = () => new Date()) {
   return (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
     const url = new URL(req.url ?? '/', 'http://localhost');
-    if (url.pathname !== LOG_API) return next();
+    if (url.pathname !== LOG_API && url.pathname !== CONFIG_API) return next();
+    const config = url.pathname === CONFIG_API;
     const refuse = (code: number) => { res.statusCode = code; res.end(); };
     if (req.method !== 'POST') return refuse(405);
     if (!localHost(req.headers.host)) return refuse(403);
@@ -74,10 +91,19 @@ export function logHandler(io: LogIo) {
     let size = 0;
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > LOG_MAX_BYTES) { refuse(413); req.destroy(); } else chunks.push(c);
+      if (size > (config ? CONFIG_MAX_BYTES : LOG_MAX_BYTES)) { refuse(413); req.destroy(); } else chunks.push(c);
     });
     req.on('end', () => {
       if (res.writableEnded) return;
+      if (config) {
+        try {
+          keepConfig(io, Buffer.concat(chunks).toString('utf8'), now());
+          refuse(204);
+        } catch {
+          refuse(400);
+        }
+        return;
+      }
       try {
         const day = join('playlogs', dayName(url.searchParams.get('day') ?? ''));
         io.write(logPath(url.searchParams, io.list(day).length), Buffer.concat(chunks).toString('utf8'));

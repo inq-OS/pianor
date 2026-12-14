@@ -20,7 +20,13 @@ export interface PaceMark {
  * off beyond `far`, the share that makes a gap uneven for the run's verdict (`TEMPO_RULES.tolerance`, d281); between the
  * two it shows early or late but still counts as even.
  */
-export const PACE_MARKS = { near: 0.2, far: TEMPO_RULES.tolerance } as const;
+export const PACE_MARKS = {
+  near: 0.2,
+  /** Read when asked, so a System config value for the tolerance (d368) counts here too. */
+  get far(): number {
+    return TEMPO_RULES.tolerance;
+  },
+};
 
 /** How far a played gap is off the gap the pace asks, as a share: -0.3 is 30% short (early), 0.3 30% long (late). */
 export function paceOff(writtenMs: number, playedMs: number, pace: number): number {
