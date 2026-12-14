@@ -55,7 +55,10 @@ import { PiecesScene } from './game/PiecesScene';
 import { SettingsScene } from './game/SettingsScene';
 import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
-import { createSystemConfigStore, loadSystemConfig } from './io/admin/systemConfigStore';
+import { createSystemConfigStore, postConfigBackup } from './io/admin/systemConfigStore';
+import { browserConfigChannel, TrialKeeper } from './io/admin/trialKeeper';
+import { exportSystemConfig } from './core/system/systemConfig';
+import { showTrialPrompt } from './trialPrompt';
 import { playerRange } from './core/system/systemConfig';
 import { MIDI_LATENCY } from './core/transport/latency';
 import { createTimingStore } from './io/debug/timingStore';
@@ -130,7 +133,16 @@ async function startGame(): Promise<void> {
   const admin = createAdminAccess(store);
   const adminSettings = await admin.settings();
   // the System config page's values (ft_1_62, d368) go into the rules before any of them runs
-  const systemConfig = await loadSystemConfig(createSystemConfigStore(store));
+  // a value being tried (rule 9) is live from the moment the System config page tries it, in this tab too, and the game asks
+  // when its time is up; an unanswered question reverts it
+  const systemConfig = new TrialKeeper({
+    store: createSystemConfigStore(store), channel: autoplay ? { announce: () => undefined, listen: () => undefined, close: () => undefined } : browserConfigChannel(),
+    onSaved: (config) => postConfigBackup(exportSystemConfig(config)),
+    onAsk: (revertAt) => showTrialPrompt(revertAt, {
+      title: t('systemTrial.title'), revert: t('systemTrial.revert', { seconds: '{seconds}' }), more: t('systemTrial.more'), save: t('systemTrial.save'),
+    }, { font: STAFF_FONT, back: css(C.night), ink: css(C.cream), accent: css(C.orangeLight) }, (answer) => void systemConfig.answer(answer)),
+  });
+  await systemConfig.start();
   // the MIDI timing log (ft_Y_27 rule 1): on unless the timing page switched it off; every screen's keys and each piece played
   // are saved as sessions, the newest few kept, each with what it was played in
   const timing = createTimingStore(store);
@@ -194,7 +206,7 @@ async function startGame(): Promise<void> {
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   profiles.setLateLightShare(adminSettings.lateLightShare);
   // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
-  touch.rangeOf = (model) => playerRange(systemConfig, profiles.profile.id, model);
+  touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);

@@ -2,12 +2,12 @@
  * The System config record on this computer (ft_1_62, d368): read once when a page starts and written by the System config
  * page. Outside every profile (`pianor-admin/`). A read that fails means nothing changed.
  *
- * Every write first keeps the record it replaces as a backup (rule 9): the newest `KEPT_BACKUPS` are kept, so a value set
+ * Every write first keeps the record it replaces as a backup (rule 8): the newest `KEPT_BACKUPS` are kept, so a value set
  * wrong, or an import, can be undone from the page.
  */
 import type { KeyValueStore } from '../../core/progression';
 import { parseSystemConfig, serializeSystemConfig, SYSTEM_CONFIG_KEY, type SystemConfig } from '../../core/system/systemConfig';
-import { applyTunables } from '../../core/system/tunables';
+import { parseTrial, serializeTrial, SYSTEM_TRIAL_KEY, type Trial } from '../../core/system/trial';
 
 /** Where the earlier records lie, under the time they were replaced, so the keys sort oldest first. */
 export const SYSTEM_CONFIG_BACKUP_PREFIX = 'pianor-admin/system-config-backup/';
@@ -28,6 +28,10 @@ export interface SystemConfigStore {
   write(config: SystemConfig): Promise<void>;
   /** The backups, newest first. */
   backups(): Promise<ConfigBackup[]>;
+  /** The values being tried (rule 10), or null. */
+  readTrial(): Promise<Trial | null>;
+  /** Starts, changes or (null) ends the trial. */
+  writeTrial(trial: Trial | null): Promise<void>;
 }
 
 export function createSystemConfigStore(store: KeyValueStore, now: () => number = Date.now): SystemConfigStore {
@@ -52,20 +56,12 @@ export function createSystemConfigStore(store: KeyValueStore, now: () => number 
       }
       return out;
     },
+    readTrial: () => store.get(SYSTEM_TRIAL_KEY).catch(() => null).then(parseTrial),
+    writeTrial: (trial) => (trial ? store.set(SYSTEM_TRIAL_KEY, serializeTrial(trial)) : store.remove(SYSTEM_TRIAL_KEY)),
   };
 }
 
-/**
- * Reads the record and writes its values into the game's rules (`applyTunables`): call once when a page starts, before any
- * rule runs. Returns the record, for the players' touch.
- */
-export async function loadSystemConfig(store: SystemConfigStore): Promise<SystemConfig> {
-  const config = await store.read();
-  applyTunables(config.values);
-  return config;
-}
-
-/** Where the game's own server (dev server, `start:local`) keeps a copy of each saved record on disk (rule 9). */
+/** Where the game's own server (dev server, `start:local`) keeps a copy of each saved record on disk (rule 8). */
 export const CONFIG_BACKUP_API = '/__pianor/config-backup';
 
 /**

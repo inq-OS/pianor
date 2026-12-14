@@ -5,7 +5,7 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
 
 export const LOG_API = '/__pianor/log';
@@ -14,7 +14,7 @@ export const LOG_MAX_BYTES = 20 * 1024 * 1024;
 /** Files kept: the oldest days go first. */
 export const LOG_KEEP = 300;
 
-/** Where the System config page posts each saved record (ft_1_62 rule 9), kept as `system-config/<time>.json`. */
+/** Where the System config page posts each saved record (ft_1_62 rule 8), kept as `system-config/<time>.json`. */
 export const CONFIG_API = '/__pianor/config-backup';
 /** Copies of the System config record kept on disk: the oldest go first. */
 export const CONFIG_KEEP = 50;
@@ -57,7 +57,8 @@ export interface LogIo {
 export function nodeLogIo(dir: string): LogIo {
   return {
     write: (file, text) => {
-      mkdirSync(dir, { recursive: true });
+      // the day's folder (or `system-config`) is made with the first file written into it
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
       writeFileSync(join(dir, file), text);
     },
     list: (folder) => {

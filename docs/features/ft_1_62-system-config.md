@@ -1,9 +1,9 @@
 ---
 id: "ft_1_62"
 title: "System config page"
-scope: "A plain page from the admin menu that lists every number the game's rules are tuned by, found in the code itself, and lets a grown-up change the ones that need tuning on the real keyboard (the keyboard's delay, the keyboards' velocity ranges, Tempo mode's windows, holds and following clock, Learn's rules) without a new build, each shown with related read-only parameters and what was measured; the values are kept on the computer and taken by the game when it starts; a player's touch is measured there"
+scope: "A plain page from the admin menu that lists every number the game's rules are tuned by, found in the code itself, and lets a grown-up change the ones that need tuning on the real keyboard (the keyboard's delay, the keyboards' velocity ranges, Tempo mode's windows, holds and following clock, the touch bands, Learn's rules) without a new build, tried live in the running game before they are saved, each shown with related read-only parameters and what was measured; the values are kept on the computer and taken by the game when it starts; a player's touch is measured there"
 effort: "medium"
-status: "slice 1 built: the sweep (about 320 parameters), 50 tunables in three groups with context, the record with its schema version, the values written into the rules when the game starts, the keyboard's delay taken off MIDI keys, the players' touch measured, export and import, backups in the browser and on disk; the touch trainer's bands and the other trainers' rules not tunable yet; not tried on the real keyboard"
+status: "slice 1 built: the sweep (about 320 parameters), 58 tunables in four groups (input, Tempo, touch bands, Learn) with context, every change tried live for 15 minutes before it is saved, the record with its schema version, the values written into the rules when the game starts, the keyboard's delay taken off MIDI keys, the players' touch measured, export and import, backups in the browser and on disk; the touch trainer's bands and the other trainers' rules not tunable yet; not tried on the real keyboard"
 completeness: 50
 depends_on: ["ft_1_07", "ft_Y_27", "core_01", "core_23"]
 ---
@@ -21,23 +21,30 @@ the game runs on.
    the first sentences of its doc comment, its file and its area (`core/judge`, `io/midi`), read-only. Screen geometry
    (`core/layout`), text, the mock keyboards, format versions, storage keys and units are left out. A new rule's numbers show up
    with no list to keep. A filter finds a name, file or word.
-2. **Changed values** (`src/core/system/tunables.ts`): the tunables, in groups (input, tempo, learn), each with its value, unit,
+2. **Changed values** (`src/core/system/tunables.ts`): the tunables, in groups (input, tempo, touch, learn), each with its value, unit,
    the code's value, bounds, what it does and its feature. Beside each rules object stand read-only parameters it works with
    (the context, for example Tempo mode's windows beside the keyboard's delay) and what was measured on this computer (the
    timing lab's proposed delay, the velocities the attached keyboard sent on the page). A typed value outside its bounds is not
    taken. The changes are listed old to new before Save writes them (d286); a value back at the code's is removed from the
-   record. Yellow marks a value that differs from the code.
-3. **Players' touch** (core_23 rule 4): each player's range on the attached keyboard's model, measured, saved or forgotten here,
+   record. Yellow marks a value that differs from the code. Typed values are tried, never saved at once (rule 9). The touch
+   group carries a picture (`src/core/system/touchPicture.ts`) drawn from the values shown, typed ones included: the judge's band
+   of each touch on the held share of the time to the next press, three notes of each held the middle of its band with the gap
+   it asks, what is not judged, and the game's own plain, staccato and accented note, length across and loudness (velocity) up;
+   the attack is the sampled piano's own and no value changes it.
+3. **Players' touch** (core_23 rule 4): each player's range on the attached keyboard's model, measured, tried or forgotten here,
    with the last press and the softest and hardest seen on the page. Players are read without loading or writing their saves.
 4. **Kept per computer:** the record `pianor-admin/system-config` (schema version 1: `values` by tunable id, `touch` by player
    and keyboard model), outside every player's save. A broken record or another version reads as empty; a bad entry alone is
    dropped.
-5. **Taken when the game starts:** the values are written into the rules objects once, before any rule runs; a value the game no
-   longer knows, not a number or out of bounds is skipped and the page names it. A tunable's field is read at call time, never
-   copied into another constant at load. Back to the game reloads it.
+5. **Taken at once:** the values in force (a trial's, else the saved ones) are written into the rules objects when the game
+   starts, before any rule runs, and again whenever the page tries, saves or reverts (the tabs of the game hear it on a
+   `BroadcastChannel`), so the running game plays with them from its next note; a value the game no longer knows, not a number,
+   out of bounds or breaking an order (the touch bands must rise) is skipped and the page names it. A tunable's field is read at
+   call time, never copied into another constant at load.
 6. **The keyboard's delay** (`MIDI_LATENCY.lateMs`, core_01 slice d): taken off every key of a real MIDI keyboard before any rule
    sees it, never off the virtual keyboard's; 0 until set. The timing log's context records it.
-7. **Where it is:** the admin menu's top row, beside the timing lab; a player's screens have no way there. Plain and sharp (d338),
+7. **Where it is:** the admin menu's top row, beside the timing lab, opened in a tab of its own so the game keeps running beside
+   it; a player's screens have no way there. Plain and sharp (d338),
    English only like the timing lab. `AX-3 provisional:` English only; TODO(R2): Estonian if a teacher uses it.
 8. **Export, import and backup:** the record goes out as a file (`pianor-system-config.json`, its `format` and schema version)
    and comes back from one; an imported file, like an earlier version, is shown as its changes against the saved record and
@@ -45,9 +52,16 @@ the game runs on.
    browser (the newest 20, `pianor-admin/system-config-backup/`), and posts the new one to the game's own server, which keeps it
    as `logs/system-config/<time>.json` in the folder it runs from (newest 50; dev server and `start:local`, loopback only; the
    release zip has none), so it outlives the browser's storage.
-9. **Not built:** the touch trainer's bands (ft_1_60) and the other trainers' and the tug's rules as tunables (each a
-   `fieldsOf` block in `tunables.ts` once its constants are a rules object), a value changed while the game runs, content tables
-   (`content/curriculum/*.json`) on the page, the timing lab's proposal applied by one press.
+9. **Try before save** (`src/core/system/trial.ts`, `src/io/admin/trialKeeper.ts`): Try (typed values, a measured touch, an
+   import, an earlier version) starts a trial: the whole record tried, kept beside the saved one (`pianor-admin/system-config-trial`),
+   live at once, listed against the saved record with Save them, Revert and 15 more minutes. After `TRIAL_RULES.minutes` (15)
+   the game and the page ask the same three in a box over the screen (sharp text, d338); Revert is chosen by itself after
+   `TRIAL_RULES.answerSeconds` (60), and a trial left running when the game closed reverts when it starts after its time. Only
+   Save writes the record (and its backups, rule 8). `AX-3 provisional:` the 15 minutes and 60 seconds, as asked.
+10. **Not built:** the other trainers' and the tug's rules as tunables (each a
+   `fieldsOf` block in `tunables.ts` once its constants are a rules object), content tables
+   (`content/curriculum/*.json`) on the page, the timing lab's proposal applied by one press, the articulation playback values
+   (staccato length, accent; ft_1_60 slice 2 makes them one rules object, then a `playback` group).
 
 ## Acceptance criteria
 
@@ -60,11 +74,14 @@ the game runs on.
 - **ft_1_62.AC4** A changed value counts where the rule reads it (the windows, the following clock, the keyboard ranges, Learn's tolerance).
 - **ft_1_62.AC5** The keyboard's delay comes off a real MIDI key's time and never off the virtual keyboard's.
 - **ft_1_62.AC6** Each tunable stands with read-only parameters for context, all of them found by the sweep, or a measurement.
-- **ft_1_62.AC7** The admin opens the page from the admin menu, changes a value, saves it after seeing it old to new, and the game
-  takes it when it starts again.
+- **ft_1_62.AC7** The admin opens the page from the admin menu in a tab beside the game, tries a value after seeing it old to new,
+  saves it, and finds it saved after a reload.
 - **ft_1_62.AC8** The record exports as a file and imports back; another file or version is refused; what an import or an earlier
   version changes is listed before it is taken.
 - **ft_1_62.AC9** Every save keeps the record it replaces (the newest 20) and sends a copy to the game's own server, which keeps it
   on disk (the newest 50) and refuses a post from another host or one that is not JSON.
+- **ft_1_62.AC11** A tried value is live at once, in another tab of the game too, and not saved; after 15 minutes the game asks,
+  reverts by itself 60 seconds later, and 15 more minutes or save keep it; a trial left past its time reverts when the game starts.
+- **ft_1_62.AC12** The touch group's picture draws each band and the game's played marks from the values shown, and a typed change moves them.
 - **ft_1_62.AC10** [human] The maintainer sets the keyboard's delay and the EZ-220's range from the timing lab and the page's own
   presses on the real keyboard, and Tempo mode feels fair.

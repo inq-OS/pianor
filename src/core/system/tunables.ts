@@ -12,6 +12,7 @@ import { FOCUS_RULES } from '../learn/stats';
 import { LEARN_RULES } from '../learn/plan';
 import { MEDAL_RULES } from '../learn/progress';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
+import { TOUCH_RULES } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
 
@@ -47,7 +48,7 @@ export interface Tunable {
 /** What a page can measure for a tunable: the timing lab's delay results, or the velocities the attached keyboard sent. */
 export type TunableMeasure = 'delay' | 'velocity';
 
-export const TUNABLE_GROUPS = ['input', 'tempo', 'learn'] as const;
+export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'learn'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 
 type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
@@ -94,6 +95,16 @@ export const TUNABLES: readonly Tunable[] = [
     band: { feature: 'core_01', note: 'The following clock may leave the set tempo by this share either way', unit: 'share', min: 0, max: 0.5, step: 0.01 },
     gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at each note', unit: 'share', min: 0, max: 1, step: 0.05 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
+  ...fieldsOf('touch', 'TOUCH_RULES', 'bands', TOUCH_RULES, {
+    staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo', unit: 'share', min: 0, max: 1, step: 0.01 },
+    portatoFrom: { feature: 'ft_1_60', note: 'Under this (from staccatoFrom) a staccato', unit: 'share', min: 0, max: 1, step: 0.01 },
+    tenutoFrom: { feature: 'ft_1_60', note: 'Under this (from portatoFrom) a portato, unless its gap is under portatoGapMs', unit: 'share', min: 0, max: 1, step: 0.01 },
+    legatoFrom: { feature: 'ft_1_60', note: 'From this on (or a gap under legatoGapMs) a legato', unit: 'share', min: 0, max: 1, step: 0.01 },
+    portatoGapMs: { feature: 'ft_1_60', note: 'A portato\'s gap is at least this long, so a fast one is still heard apart', unit: 'ms', min: 0, max: 300, step: 5 },
+    legatoGapMs: { feature: 'ft_1_60', note: 'A gap under this is no gap', unit: 'ms', min: 0, max: 300, step: 5 },
+    pauseFactor: { feature: 'ft_1_60', note: 'A slot this many times the usual time per beat is a pause to read: not judged', unit: 'factor', min: 1.5, max: 5, step: 0.1 },
+    slipMs: { feature: 'ft_1_60', note: 'A slot this short or shorter is a slip: not judged', unit: 'ms', min: 0, max: 400, step: 10 },
+  }, { context: ['MIDI_LATENCY', 'DOUBLE_PRESS_MS', 'BOUNCE_MS'] }),
   ...fieldsOf('learn', 'LEARN_RULES', 'plan', LEARN_RULES, {
     chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
     wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },
@@ -124,7 +135,23 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['MARKER_RULES', 'LEARN_RULES'] }),
 ];
 
+/**
+ * Tunables whose values must rise strictly in this order (the touch bands): a set of values that breaks an order is refused as
+ * a whole, so the rule never sees bands that overlap.
+ */
+export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
+  ['touch.bands.staccatoFrom', 'touch.bands.portatoFrom', 'touch.bands.tenutoFrom', 'touch.bands.legatoFrom'],
+];
+
 const BY_ID = new Map(TUNABLES.map((t) => [t.id, t]));
+
+/** The orders that `values` (over the code's values) breaks, each as its ids. */
+export function brokenOrders(values: Readonly<Record<string, number>>): (readonly string[])[] {
+  return TUNABLE_ORDERS.filter((order) => {
+    const seq = order.map((id) => values[id] ?? defaultValue(BY_ID.get(id)!));
+    return seq.some((v, i) => i > 0 && !(v > seq[i - 1]!));
+  });
+}
 
 /** The code's value of each tunable, taken before any override is written in. */
 const DEFAULTS = new Map(TUNABLES.map((t) => [t.id, read(t)]));
@@ -149,7 +176,7 @@ export function defaultValue(tunable: Tunable): number {
 }
 
 /** Why a stored value was not taken. */
-export type TunableRefusal = 'unknown' | 'not-a-number' | 'out-of-range';
+export type TunableRefusal = 'unknown' | 'not-a-number' | 'out-of-range' | 'out-of-order';
 
 /** Whether `value` may be set on `tunable`: a finite number inside its bounds. */
 export function checkValue(tunable: Tunable, value: number): TunableRefusal | null {
@@ -166,9 +193,10 @@ export function applyTunables(values: Readonly<Record<string, number>>): { appli
   for (const tunable of TUNABLES) (tunable.holder as Record<string, number>)[tunable.key] = defaultValue(tunable);
   const applied: string[] = [];
   const refused: { id: string; reason: TunableRefusal }[] = [];
+  const outOfOrder = new Set(brokenOrders(values).flat());
   for (const [id, value] of Object.entries(values)) {
     const tunable = BY_ID.get(id);
-    const reason = tunable ? checkValue(tunable, value) : 'unknown';
+    const reason = !tunable ? 'unknown' : outOfOrder.has(id) ? 'out-of-order' : checkValue(tunable, value);
     if (reason || !tunable) {
       refused.push({ id, reason: reason ?? 'unknown' });
       continue;

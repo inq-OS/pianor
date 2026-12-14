@@ -3,7 +3,7 @@ import { DEFAULT_HOLD_RULES } from '../../core/judge/timing';
 import { applyTunables } from '../../core/system/tunables';
 import { SYSTEM_CONFIG_KEY } from '../../core/system/systemConfig';
 import { MemoryStore } from '../storage/MemoryStore';
-import { CONFIG_BACKUP_API, createSystemConfigStore, KEPT_BACKUPS, loadSystemConfig, postConfigBackup } from './systemConfigStore';
+import { CONFIG_BACKUP_API, createSystemConfigStore, KEPT_BACKUPS, postConfigBackup } from './systemConfigStore';
 
 afterEach(() => {
   applyTunables({});
@@ -16,7 +16,8 @@ describe('the System config store (ft_1_62)', () => {
     expect(await store.read()).toEqual({ values: {}, touch: {} });
     await store.write({ values: { 'tempo.hold.slackMs': 120 }, touch: { p1: { 'ez-220': { soft: 20, loud: 72 } } } });
     expect(await memory.get(SYSTEM_CONFIG_KEY)).toContain('"schemaVersion":1');
-    const config = await loadSystemConfig(store);
+    const config = await store.read();
+    applyTunables(config.values);
     expect(DEFAULT_HOLD_RULES.slackMs).toBe(120);
     expect(config.touch['p1']).toEqual({ 'ez-220': { soft: 20, loud: 72 } });
   });

@@ -1,6 +1,8 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_API, CONFIG_KEEP, LOG_KEEP, dayName, localHost, logHandler, logPath, namePart, type LogIo } from './vite-logs';
+import { CONFIG_API, CONFIG_KEEP, LOG_KEEP, dayName, localHost, logHandler, logPath, namePart, nodeLogIo, type LogIo } from './vite-logs';
 
 function fakeIo() {
   const files = new Map<string, string>();
@@ -84,5 +86,19 @@ describe('the play logs written to a folder', () => {
     for (let i = 0; i < CONFIG_KEEP + 3; i++) post(`{"n":${i}}`);
     expect(io.list('system-config')).toHaveLength(CONFIG_KEEP);
     expect(call(io, 'POST', CONFIG_API, 'evil.example', '{}').code).toBe(403);
+  });
+});
+
+describe('the logs folder on disk', () => {
+  it('writes a log into a day folder that does not exist yet, making it first', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pianor-logs-'));
+    try {
+      const io = nodeLogIo(join(dir, 'logs'));
+      io.write(join('playlogs', '2000-01-02', 'a.csv'), 'x');
+      expect(readFileSync(join(dir, 'logs', 'playlogs', '2000-01-02', 'a.csv'), 'utf8')).toBe('x');
+      expect(io.list(join('playlogs', '2000-01-02'))).toEqual(['a.csv']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

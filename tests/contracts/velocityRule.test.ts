@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '..', '..');
 
-/** Folders whose code makes sounds or presses keys itself: they write a velocity, they never judge one. */
-const MAKERS = ['src/core/sound', 'src/core/autoplay', 'src/core/velocity', 'src/game/preview'];
+/**
+ * Folders and files whose code makes sounds or presses keys itself, or draws the velocity the game plays at (the touch picture of
+ * the System config page): they write or show a velocity, they never judge one.
+ */
+const MAKERS = ['src/core/sound', 'src/core/autoplay', 'src/core/velocity', 'src/game/preview', 'src/core/system/touchPicture.ts'];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -20,7 +23,7 @@ describe('rules read loudness, never the raw velocity (core_23, d367)', () => {
     const misuse: string[] = [];
     for (const path of [...files(join(ROOT, 'src/core')), ...files(join(ROOT, 'src/game'))]) {
       const file = relative(ROOT, path).replaceAll('\\', '/');
-      if (MAKERS.some((dir) => file.startsWith(`${dir}/`))) continue;
+      if (MAKERS.some((maker) => file === maker || file.startsWith(`${maker}/`))) continue;
       readFileSync(path, 'utf8').split('\n').forEach((line, i) => {
         for (const match of line.matchAll(/\.velocity\b(?!\s*(===|!==|>|<=)\s*0\b)/g)) misuse.push(`${file}:${i + 1}: ${match.input.trim()}`);
       });

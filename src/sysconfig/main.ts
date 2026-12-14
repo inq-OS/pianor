@@ -13,9 +13,16 @@ import type { KeyValueStore } from '../core/progression';
 import { peekPlayers } from '../core/progression/repository';
 import { type ParameterRow } from '../core/system/parameters';
 import { configChanges, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, playerRange, withPlayerRange, withValue, type SystemConfig } from '../core/system/systemConfig';
-import { applyTunables, checkValue, currentValue, defaultValue, TUNABLE_GROUPS, TUNABLES, type Tunable } from '../core/system/tunables';
+import { checkValue, currentValue, defaultValue, TUNABLE_GROUPS, TUNABLES, type Tunable } from '../core/system/tunables';
 import { KEYBOARD_MODELS, loudnessOf, measureTouch, NOTHING_SEEN, seeVelocity, TOUCH_MEASURE_RULES, type KeyboardModel, type VelocitySeen } from '../core/velocity/velocity';
-import { createSystemConfigStore, loadSystemConfig, postConfigBackup, type ConfigBackup, type SystemConfigStore } from '../io/admin/systemConfigStore';
+import { createSystemConfigStore, postConfigBackup, type ConfigBackup, type SystemConfigStore } from '../io/admin/systemConfigStore';
+import { browserConfigChannel, TrialKeeper } from '../io/admin/trialKeeper';
+import { TRIAL_RULES, type Trial } from '../core/system/trial';
+import { showTrialPrompt } from '../trialPrompt';
+import { touchPicture, type Picture, type PictureRect } from '../core/system/touchPicture';
+import type { TouchRules } from '../core/trainer/touch';
+import { ACCENT_VELOCITY, STACCATO_SHARE } from '../core/chart/articulations';
+import { PLAYBACK_VELOCITY } from '../core/chart/playback';
 import { KNOWN_KEYBOARD_NAME } from '../io/midi/keyboardProfiles';
 import { WebMidiKeyboard } from '../io/midi/WebMidiKeyboard';
 import { VirtualEz220 } from '../io/mock/VirtualEz220';
@@ -44,9 +51,14 @@ const num = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(
 // ---------------------------------------------------------------------------------------------------------------- state
 
 let store: SystemConfigStore | null = null;
+let keeper: TrialKeeper | null = null;
 /** The record as saved. */
 let saved: SystemConfig = EMPTY_SYSTEM_CONFIG;
-/** Values typed but not saved yet, by tunable id: a number, or null for back to the code's value. */
+/** The values being tried (rule 9), or null. */
+let trial: Trial | null = null;
+/** The record in force: the trial's, else the saved one. */
+const inForce = (): SystemConfig => trial?.config ?? saved;
+/** Values typed but not tried yet, by tunable id: a number, or null for back to the code's value. */
 const pending = new Map<string, number | null>();
 let players: { id: string; name: string }[] = [];
 let keyboard: WebMidiKeyboard | null = null;
@@ -59,10 +71,12 @@ const valuesSection = el('section');
 const touchSection = el('section');
 const allSection = el('section');
 const backupSection = el('section');
+/** The running trial, on top at every scroll position. */
+const trialBar = el('div', { style: 'position:sticky;top:0;z-index:5;background:#fff7d6;border:1px solid #e0c96a;border-radius:6px;padding:4px 12px;margin:6px 0' });
 root.append(
-  el('header', {}, el('h1', {}, 'System config'), el('a', { href: './' }, 'Back to the game')),
-  el('p', { className: 'hint' }, 'Every number the game\'s rules are tuned by. The game reads the changed ones when it starts; they are kept on this computer only.'),
-  statusLine, valuesSection, touchSection, backupSection, allSection,
+  el('header', {}, el('h1', {}, 'System config'), el('a', { href: './' }, 'Open the game here')),
+  el('p', { className: 'hint' }, `Every number the game's rules are tuned by. A change is tried live in the running game (in another tab too) for ${TRIAL_RULES.minutes} minutes; then the game asks to save it, try longer or revert, and reverts by itself after ${TRIAL_RULES.answerSeconds} seconds with no answer. Saved values are kept on this computer.`),
+  statusLine, trialBar, valuesSection, touchSection, backupSection, allSection,
 );
 
 function setStatus(text: string): void {
@@ -84,36 +98,90 @@ function renderStatus(): void {
 /** The value a tunable shows: typed, else saved, else the code's. */
 function shownValue(tunable: Tunable): number {
   if (pending.has(tunable.id)) return pending.get(tunable.id) ?? defaultValue(tunable);
-  return saved.values[tunable.id] ?? defaultValue(tunable);
+  return inForce().values[tunable.id] ?? defaultValue(tunable);
 }
 
 function renderValues(): void {
-  const changes = [...pending].filter(([id, value]) => (value ?? undefined) !== saved.values[id]);
-  const refused = Object.keys(saved.values).filter((id) => !TUNABLES.some((t) => t.id === id));
+  const base = inForce();
+  const changes = [...pending].filter(([id, value]) => (value ?? undefined) !== base.values[id]);
+  const refused = Object.keys(base.values).filter((id) => !TUNABLES.some((t) => t.id === id));
   valuesSection.replaceChildren(
     el('h2', {}, 'Changed values'),
-    el('p', { className: 'hint' }, 'Yellow: differs from the code. Type a value, check the list under the table, then Save. The game takes saved values when it next starts.'),
-    ...TUNABLE_GROUPS.map((group) => el('details', { open: true }, el('summary', {}, group), tunableTable(TUNABLES.filter((t) => t.group === group)))),
-    el('h2', {}, 'To save'),
+    el('p', { className: 'hint' }, 'Yellow: differs from the code. Type values, check the list under the tables, then Try: they go live at once and are saved only when you say so.'),
+    ...TUNABLE_GROUPS.map((group) => el('details', { open: true }, el('summary', {}, group), tunableTable(TUNABLES.filter((t) => t.group === group)), group === 'touch' ? touchSvg() : '')),
+    el('h2', {}, 'To try'),
     changes.length === 0
       ? el('p', { className: 'hint' }, 'Nothing typed.')
-      : el('table', {}, ...changes.map(([id, value]) => {
+      : el('table', { id: 'to-try' }, ...changes.map(([id, value]) => {
         const tunable = TUNABLES.find((t) => t.id === id)!;
-        const from = saved.values[id] ?? defaultValue(tunable);
+        const from = base.values[id] ?? defaultValue(tunable);
         return el('tr', {}, el('td', {}, id), el('td', { className: 'num' }, num(from)), el('td', {}, '→'), el('td', { className: 'num' }, value === null ? `${num(defaultValue(tunable))} (code)` : num(value)));
       })),
     el('div', { className: 'row' },
-      button('Save', () => void save(), false),
+      button('Try', () => void tryTyped()),
       button('Forget typed', () => {
         pending.clear();
         renderValues();
       }, true),
       button('All back to the code', () => {
-        for (const tunable of TUNABLES) if (saved.values[tunable.id] !== undefined) pending.set(tunable.id, null);
+        for (const tunable of TUNABLES) if (base.values[tunable.id] !== undefined) pending.set(tunable.id, null);
         renderValues();
       }, true)),
-    refused.length > 0 ? el('p', { className: 'bad' }, `Saved values the game no longer knows (ignored): ${refused.join(', ')}`) : '',
+    refused.length > 0 ? el('p', { className: 'bad' }, `Values the game no longer knows (ignored): ${refused.join(', ')}`) : '',
   );
+}
+
+const FILLS: Record<PictureRect['fill'], string> = {
+  staccatissimo: '#7b3fa0', staccato: '#c0392b', portato: '#e08a1e', tenuto: '#1f9d55', legato: '#2b6cff', note: '#5b5b70', accent: '#1b1b2f', gap: '#ecece6', axis: '#5b5b70',
+};
+
+/** The articulations as the values shown in the touch group would make them (typed ones too), redrawn with every change. */
+function touchSvg(): SVGSVGElement {
+  const rules = Object.fromEntries(TUNABLES.filter((t) => t.group === 'touch').map((t) => [t.key, shownValue(t)])) as unknown as TouchRules;
+  return drawPicture(touchPicture(rules, { velocity: PLAYBACK_VELOCITY, staccatoShare: STACCATO_SHARE, accentVelocity: ACCENT_VELOCITY }));
+}
+
+function drawPicture(picture: Picture): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', String(picture.width));
+  svg.setAttribute('height', String(picture.height));
+  svg.setAttribute('viewBox', `0 0 ${picture.width} ${picture.height}`);
+  svg.id = 'touch-picture';
+  for (const r of picture.rects) {
+    const rect = document.createElementNS(NS, 'rect');
+    for (const [k, v] of Object.entries({ x: r.x, y: r.y, width: r.w, height: r.h })) rect.setAttribute(k, String(v));
+    rect.setAttribute('fill', FILLS[r.fill]);
+    svg.appendChild(rect);
+  }
+  for (const t of picture.texts) {
+    const text = document.createElementNS(NS, 'text');
+    text.setAttribute('x', String(t.x));
+    text.setAttribute('y', String(t.y));
+    text.setAttribute('font-size', '12');
+    text.setAttribute('font-family', 'system-ui, sans-serif');
+    if (t.end) text.setAttribute('text-anchor', 'end');
+    text.textContent = t.text;
+    svg.appendChild(text);
+  }
+  return svg;
+}
+
+/** The running trial: what it changes against the saved record, when the game asks, and the three answers. */
+function renderTrial(): void {
+  trialBar.style.display = trial ? '' : 'none';
+  trialBar.replaceChildren(trialBlock());
+}
+
+function trialBlock(): HTMLElement | string {
+  if (!trial) return '';
+  const changes = configChanges(saved, trial.config);
+  return el('div', { id: 'trial', className: 'row' },
+    el('p', { className: 'value' }, `Trying ${changes.length} change${changes.length === 1 ? '' : 's'} live; the game asks at ${new Date(trial.until).toLocaleTimeString()}.`),
+    changes.length > 0 ? el('table', {}, ...changes.map((c) => el('tr', {}, el('td', {}, c.what), el('td', { className: 'num' }, c.from), el('td', {}, '→'), el('td', { className: 'num' }, c.to)))) : '',
+    button('Save them', () => void keeper?.answer('save').then(() => setStatus('Saved; kept on this computer'))),
+    button('Revert', () => void keeper?.answer('revert').then(() => setStatus('Reverted to the saved values')), true),
+    button(`${TRIAL_RULES.minutes} more minutes`, () => void keeper?.answer('more'), true));
 }
 
 function tunableTable(tunables: Tunable[]): HTMLTableElement {
@@ -173,34 +241,32 @@ function contextOf(tunable: Tunable): string[] {
   return lines;
 }
 
-/**
- * Writes `next` as the record (the store keeps the one it replaces as a backup, and the game's own server a copy on disk) and
- * takes its values in on this page. False when the browser's storage refused it.
- */
-async function commit(next: SystemConfig): Promise<boolean> {
-  if (!store) return false;
+/** Tries `next` live (rule 9); nothing is saved until the answer. */
+async function tryConfig(next: SystemConfig, done: string): Promise<void> {
+  if (!keeper) return;
   try {
-    await store.write(next);
+    await keeper.tryConfig(next);
   } catch {
-    setStatus('Not saved: this browser\'s storage refused it');
-    return false;
+    setStatus('Not tried: this browser\'s storage refused it');
+    return;
   }
-  saved = next;
-  applyTunables(saved.values);
-  postConfigBackup(exportSystemConfig(saved));
-  backups = await store.backups();
+  setStatus(done);
+}
+
+async function tryTyped(): Promise<void> {
+  let next = inForce();
+  for (const [id, value] of pending) next = withValue(next, id, value);
+  pending.clear();
+  await tryConfig(next, `Trying ${Object.keys(next.values).length} changed values live; nothing saved yet`);
+}
+
+/** Everything drawn again from the keeper's record and trial. */
+function renderEverything(): void {
+  renderTrial();
   renderValues();
   renderTouch();
   renderBackup();
   renderAll(true);
-  return true;
-}
-
-async function save(): Promise<void> {
-  let next = saved;
-  for (const [id, value] of pending) next = withValue(next, id, value);
-  pending.clear();
-  if (await commit(next)) setStatus(`Saved ${Object.keys(saved.values).length} changed values; the game takes them when it next starts`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------- players' touch
@@ -217,7 +283,7 @@ function renderTouch(): void {
   const meter = (share: number) => el('span', { className: 'meter', style: `width:${Math.round(share * 200)}px` });
   touchSection.replaceChildren(
     el('h2', {}, 'Players\' touch'),
-    el('p', { className: 'hint' }, `How hard each player presses on this keyboard model (${model}). Until measured, loudness runs over the keyboard's own range.`),
+    el('p', { className: 'hint' }, `How hard each player presses on this keyboard model (${model}). Until measured, loudness runs over the keyboard's own range. Play any key to see its velocity; Measure asks for soft presses, then hard ones.`),
     el('p', {},
       `Last press: velocity ${lastVelocity || '–'} `, meter(lastVelocity ? loudnessOf(lastVelocity, model, null) : 0),
       ` · seen ${seen.presses} presses, ${seen.soft ?? '–'} to ${seen.loud ?? '–'} `,
@@ -228,7 +294,7 @@ function renderTouch(): void {
     players.length === 0 ? el('p', { className: 'hint' }, 'No players on this computer yet.') : el('table', {},
       el('tr', {}, ...['Player', `Range on ${model}`, ''].map((h) => el('th', {}, h))),
       ...players.map((player) => {
-        const range = playerRange(saved, player.id, model);
+        const range = playerRange(inForce(), player.id, model);
         return el('tr', {},
           el('td', {}, player.name),
           el('td', { className: 'num' }, range ? `${range.soft} to ${range.loud}` : 'not measured'),
@@ -259,8 +325,8 @@ function measureBlock(model: KeyboardModel): HTMLElement | string {
   if (measured) {
     const result = measured;
     return el('div', { className: 'row' },
-      el('p', {}, `${name(result.player)} on ${model}: ${result.soft} to ${result.loud} (now ${playerRange(saved, result.player, model) ? `${playerRange(saved, result.player, model)!.soft} to ${playerRange(saved, result.player, model)!.loud}` : 'not measured'})`),
-      button('Save', () => void storeTouch(result.player, result.model, { soft: result.soft, loud: result.loud })),
+      el('p', {}, `${name(result.player)} on ${model}: ${result.soft} to ${result.loud} (now ${playerRange(inForce(), result.player, model) ? `${playerRange(inForce(), result.player, model)!.soft} to ${playerRange(inForce(), result.player, model)!.loud}` : 'not measured'})`),
+      button('Try it', () => void storeTouch(result.player, result.model, { soft: result.soft, loud: result.loud })),
       button('Discard', () => {
         measured = null;
         renderTouch();
@@ -292,7 +358,7 @@ function onPress(velocity: number): void {
 
 async function storeTouch(player: string, model: KeyboardModel, range: { soft: number; loud: number } | null): Promise<void> {
   measured = null;
-  if (await commit(withPlayerRange(saved, player, model, range))) setStatus(range ? 'Touch saved' : 'Touch forgotten');
+  await tryConfig(withPlayerRange(inForce(), player, model, range), range ? 'Touch tried live; save it with the other values' : 'Touch forgotten (tried live)');
 }
 
 // ---------------------------------------------------------------------------------------------------------------- backup
@@ -316,10 +382,10 @@ function renderBackup(): void {
       renderBackup();
     });
   };
-  const changes = offered ? configChanges(saved, offered.config) : [];
+  const changes = offered ? configChanges(inForce(), offered.config) : [];
   backupSection.replaceChildren(
     el('h2', {}, 'Backup'),
-    el('p', { className: 'hint' }, 'Every save keeps the record it replaces (the newest 20 here), and the game\'s own server, where it runs, keeps a copy on disk in logs/system-config/. A file keeps it anywhere.'),
+    el('p', { className: 'hint' }, 'Export writes the saved values (not a trial). Every save keeps the record it replaces (the newest 20 here), and the game\'s own server, where it runs, keeps a copy on disk in logs/system-config/. An import or an earlier version is tried first, like a typed value.'),
     el('div', { className: 'row' },
       button('Export to a file', () => {
         const link = el('a', { href: URL.createObjectURL(new Blob([exportSystemConfig(saved)], { type: 'application/json' })), download: 'pianor-system-config.json' });
@@ -330,12 +396,12 @@ function renderBackup(): void {
     offered ? el('div', { className: 'row' },
       el('p', { className: 'value' }, `From ${offered.from}: ${changes.length === 0 ? 'the same as saved' : `${changes.length} changes`}`),
       changes.length > 0 ? el('table', {}, ...changes.map((c) => el('tr', {}, el('td', {}, c.what), el('td', { className: 'num' }, c.from), el('td', {}, '→'), el('td', { className: 'num' }, c.to)))) : '',
-      changes.length > 0 ? button('Take it', () => {
+      changes.length > 0 ? button('Try it', () => {
         const take = offered!.config;
         const from = offered!.from;
         offered = null;
         pending.clear();
-        void commit(take).then((ok) => ok && setStatus(`Took ${from}`));
+        void tryConfig(take, `Trying ${from} live; nothing saved yet`);
       }) : '',
       button('Discard', () => {
         offered = null;
@@ -427,16 +493,42 @@ renderAll();
 void openMidi();
 void openStore().then(async (kv) => {
   store = createSystemConfigStore(kv);
-  saved = await loadSystemConfig(store);
+  const kept = store;
+  keeper = new TrialKeeper({
+    store: kept, channel: browserConfigChannel(),
+    onChange: (_config, running) => {
+      const before = trial;
+      saved = keeper?.saved() ?? saved;
+      trial = running;
+      // a trial that ended without being saved (reverted, by a press or by the clock): its values come back as typed, to try again
+      if (before && !running && JSON.stringify(before.config.values) !== JSON.stringify(saved.values)) {
+        for (const tunable of TUNABLES) {
+          const value = before.config.values[tunable.id];
+          if (value !== saved.values[tunable.id]) pending.set(tunable.id, value ?? null);
+        }
+        setStatus('Reverted to the saved values; the tried ones are back under To try');
+      }
+      renderEverything();
+    },
+    onSaved: (config) => {
+      postConfigBackup(exportSystemConfig(config));
+      void kept.backups().then((b) => {
+        backups = b;
+        renderBackup();
+      });
+    },
+    onAsk: (revertAt) => showTrialPrompt(revertAt, { title: 'Keep the new system config values?', revert: 'Revert ({seconds})', more: `${TRIAL_RULES.minutes} more minutes`, save: 'Save them' },
+      { font: 'system-ui, sans-serif', back: '#ffffff', ink: '#1b1b2f', accent: '#2b6cff' }, (answer) => void keeper?.answer(answer)),
+  });
   players = await peekPlayers(kv);
   delayRuns = await createTimingStore(kv).runs().catch(() => []);
-  backups = await store.backups();
-  renderBackup();
-  renderValues();
-  renderTouch();
-  renderAll(true);
-  setStatus(`${Object.keys(saved.values).length} changed values saved`);
+  backups = await kept.backups();
+  await keeper.start();
+  saved = keeper.saved();
+  trial = keeper.trial();
+  renderEverything();
+  setStatus(`${Object.keys(saved.values).length} changed values saved${trial ? ', a trial running' : ''}`);
 }).catch(() => setStatus('This browser\'s storage could not be opened'));
 
 /** For the end-to-end tests: the simulated keyboard and the page's state. */
-(window as unknown as { __system: unknown }).__system = { device, saved: () => saved, models: KEYBOARD_MODELS };
+(window as unknown as { __system: unknown }).__system = { device, saved: () => saved, trial: () => trial, models: KEYBOARD_MODELS };

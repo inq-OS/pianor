@@ -4,6 +4,7 @@ import { nextPianoSound, type PianoSoundKind } from '../core/sound/pianoSound';
 import { t, type StringKey } from '../core/text/strings';
 import { DEVICE_SUPPORT_URL, nextKeyboardChoice, type KeyboardChoice } from '../core/lighting/keyLightPolicy';
 import type { MicrophoneState } from '../io/keyboard';
+import { leaveFor } from './adminGuard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { C } from './ui/pixel/palette';
@@ -84,7 +85,7 @@ export class AdminScene extends AdminAskScene {
   }
 
   protected leave(): void {
-    startScene(this, 'profiles');
+    leaveFor(this, 'admin');
   }
 
   protected drawPage(): void {
@@ -104,7 +105,8 @@ export class AdminScene extends AdminAskScene {
       { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },
       // every number the rules are tuned by, and the ones that may change without a new build (ft_1_62): beside the timing lab,
       // whose proposed delay is set there
-      { label: t('adminPages.system'), icon: ICONS.settings, onClick: () => this.open('system.html') },
+      // in a tab of its own, so the game keeps running beside it and takes a tried value at once (rule 9)
+      { label: t('adminPages.system'), icon: ICONS.settings, onClick: () => this.open('system.html', '_blank') },
     ], area(FIRST_Y), ROW_HEIGHT, GAP);
 
     const sound = contextOf(this).adminSettings.pianoSound;
@@ -181,9 +183,9 @@ export class AdminScene extends AdminAskScene {
     this.flow(dev, area(heading(top, 'admin.devPages')), ROW_HEIGHT, GAP);
   }
 
-  /** Opens a page of the game in this tab (same origin, so the same saves). */
-  private open(target: string): void {
-    window.open(new URL(target, contextOf(this).flags.pageBase).href, '_self');
+  /** Opens a page of the game in this tab, or another (same origin, so the same saves). */
+  private open(target: string, tab: '_self' | '_blank' = '_self'): void {
+    window.open(new URL(target, contextOf(this).flags.pageBase).href, tab);
   }
 
   /** The lock (ft_1_07.AC8) closes the admin features before their 30 minutes are up and returns to the main menu (d088). */

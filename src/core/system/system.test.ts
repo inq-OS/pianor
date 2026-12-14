@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_TEMPO_WINDOWS, followRate, timingOf } from '../judge/timing';
 import { PACE_MARKS } from '../layout/beat';
+import { TOUCH_RULES, touchOf } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
 import { keyboardLoudness, KEYBOARD_VELOCITY } from '../velocity/velocity';
 import { areaOf, formatValue, noteOf, parametersOf } from './parameters';
 import { configChanges, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, parseSystemConfig, playerRange, serializeSystemConfig, SYSTEM_CONFIG_SCHEMA_VERSION, withPlayerRange, withValue } from './systemConfig';
-import { applyTunables, currentValue, defaultValue, TUNABLES, tunableById } from './tunables';
+import { applyTunables, brokenOrders, currentValue, defaultValue, TUNABLES, tunableById } from './tunables';
 
 afterEach(() => {
   applyTunables({});
@@ -29,6 +30,16 @@ describe('tunables (ft_1_62)', () => {
     expect(MIDI_LATENCY.lateMs).toBe(0);
   });
 
+  it('ft_1_62.AC1 refuses touch bands that would overlap, as a whole', () => {
+    expect(brokenOrders({ 'touch.bands.portatoFrom': 0.6 })).toEqual([]);
+    expect(brokenOrders({ 'touch.bands.portatoFrom': 0.9 })).toHaveLength(1);
+    const result = applyTunables({ 'touch.bands.portatoFrom': 0.9, 'touch.bands.slipMs': 100 });
+    expect(result.applied).toEqual(['touch.bands.slipMs']);
+    expect(result.refused).toEqual([{ id: 'touch.bands.portatoFrom', reason: 'out-of-order' }]);
+    expect(TOUCH_RULES.portatoFrom).toBe(0.55);
+    expect(TOUCH_RULES.slipMs).toBe(100);
+  });
+
   it('ft_1_62.AC4 a changed value counts where the rule reads it', () => {
     expect(timingOf(70).score).toBeLessThan(100);
     expect(followRate(1, 2)).toBeCloseTo(1.15);
@@ -38,6 +49,9 @@ describe('tunables (ft_1_62)', () => {
     expect(followRate(1, 2)).toBeCloseTo(1.25);
     expect(keyboardLoudness(46, 'ez-220')).toBe(0.5);
     expect(PACE_MARKS.far).toBe(0.3);
+    expect(touchOf(0.6, 100)).toBe('portato');
+    applyTunables({ 'touch.bands.tenutoFrom': 0.58 });
+    expect(touchOf(0.6, 100)).toBe('tenuto');
   });
 
   it('every tunable\'s default lies inside its bounds and its id is unique', () => {
