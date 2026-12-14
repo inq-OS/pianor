@@ -2,9 +2,9 @@ import { MS_PER_MINUTE, type Chart } from '../../core/chart';
 import { sliceChart } from '../../core/chart/section';
 import type { JudgeEvent } from '../../core/judge';
 import { learnPace, type LearnPace } from '../../core/learn/livePace';
-import type { LearnRewards, LearnRun, RunOutcome } from '../../core/learn/progress';
+import { learnPulseHelp, type LearnRewards, type LearnRun, type RunOutcome } from '../../core/learn/progress';
 import {
-  afterPulseRun, currentPulseRun, PULSE_RULES, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
+  afterPulseRun, currentPulseRun, PULSE_RULES, pulseHelpDue, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
   type PulseFocus, type PulseProgress, type PulseRewards, type PulseRun,
 } from '../../core/learn/pulse';
 import { PRIZE } from '../../core/layout/learnPrizes';
@@ -41,6 +41,11 @@ export class PulseSession {
   /** This run won the layer: the piece's time signature is painted. */
   private won = false;
   private namesWereShown = false;
+  /**
+   * The run has the help click (rule 10): the step was uneven `helpAfter` times and the teacher left the help on. Fixed when
+   * the run opens; the run counts at bronze at most.
+   */
+  readonly helped: boolean;
   /** The pace carried over from the runs before this one in the sitting (BPM a quarter), as `LearnSession.carriedBpm`. */
   carriedBpm: number | null = null;
 
@@ -50,7 +55,16 @@ export class PulseSession {
     private readonly plan: readonly LearnStep[],
     private progress: PulseProgress,
     private readonly today: string,
-  ) {}
+  ) {
+    this.helped = pulseHelpDue(progress, learnPulseHelp(profile.learnSettings));
+  }
+
+  /** The help click's pace (BPM a quarter): the middle of the paces of this step's runs so far, else the run's start. */
+  get helpBpm(): number | null {
+    const step = this.plan.indexOf(currentPulseRun(this.plan, this.progress).step);
+    const paces = (this.progress.tests ?? []).filter((t) => t.step === step).map((t) => t.bpm).sort((a, b) => a - b);
+    return paces.length > 0 ? paces[Math.floor(paces.length / 2)]! : this.startBpm;
+  }
 
   /** The Pulse layer of `piece` for this player on `today`; null for a piece with nothing to play. It opens on any piece (rule 1). */
   static open(profile: LearnProfile, piece: Chart, today: string): PulseSession | null {
@@ -218,7 +232,7 @@ export class PulseSession {
     this.ended = outcome === 'hinted' ? null : run;
     if (!run || outcome === 'hinted') return Promise.resolve(true);
     const wasWon = pulseWon(this.plan, this.progress);
-    this.progress = afterPulseRun(this.plan, this.progress, run, this.today);
+    this.progress = afterPulseRun(this.plan, this.progress, run, this.today, { helped: this.helped });
     this.won = !wasWon && pulseWon(this.plan, this.progress);
     const kept = this.profile.learnProgressOf(this.piece.id);
     return this.profile.saveLearnProgress(this.piece.id, { ...kept, pulse: this.progress }).catch((error: unknown) => {

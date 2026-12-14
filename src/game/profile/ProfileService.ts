@@ -478,6 +478,25 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** A player's learning settings (the teacher's Learn help page, ft_1_64 rule 10); null when the save cannot be read. */
+  async learnSettingsOf(id: string): Promise<LearnSettings | null> {
+    if (id === this.active.id) return this.learnSettings;
+    const base = await this.loadOk(id).catch(() => null);
+    return base ? base.settings.learn ?? DEFAULT_LEARN_SETTINGS : null;
+  }
+
+  /** Change a player's learning settings and save (the active one's as `updateLearnSettings`); false when it failed. */
+  async setLearnSettingsOf(id: string, learn: LearnSettings): Promise<boolean> {
+    const parsed = learnSettingsSchema.parse(learn);
+    if (id === this.active.id) {
+      this.active = { ...this.active, settings: { ...this.active.settings, learn: parsed } };
+      return this.persist();
+    }
+    const base = await this.loadOk(id).catch(() => null);
+    if (!base) return false;
+    return this.options.repository.save({ ...base, settings: { ...base.settings, learn: parsed } }).then(() => true).catch(() => false);
+  }
+
   /** The active player's learning records by piece id (ft_1_32), read only: First sight finds the piece being learned (d335). */
   get learningRecords(): Readonly<Record<string, LearnProgress>> {
     return this.active.learning ?? {};
