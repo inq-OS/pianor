@@ -1,5 +1,5 @@
 /**
- * Time to the right key (ft_1_60 rule 3): in a Wait-mode run, how long each awaited note took from being awaited to its
+ * Time to the right key (ft_1_61 rule 3): in a Wait-mode run, how long each awaited note took from being awaited to its
  * right key, kept in the practice record under its own kind `reach` (`reach:60`), apart from the note trainer's reading
  * times (`note:60`), so the note drill's ranking is untouched. A note played right at once keeps its time; a wrong key first
  * makes it a miss with no time. A chord, and a note shown with its name, are not kept (AX-3 provisional: a chord's keys come

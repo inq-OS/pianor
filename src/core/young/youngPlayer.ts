@@ -1,5 +1,5 @@
 /**
- * The young player (ft_1_60): a player the teacher marks young, for a child who plays for the joy of it before reading the
+ * The young player (ft_1_61): a player the teacher marks young, for a child who plays for the joy of it before reading the
  * staff is trained. Kept as the optional field `young` of the player's curriculum document (d069.3: absent, not young), so
  * the teacher sets each child apart. Slice 1: the key light comes after a wait (ft_Y_06 rule 12) and a young player's
  * teaching runs offer it; the colour notes come in later slices. Pure: the screens read it.
@@ -12,7 +12,7 @@ export interface YoungPlayer {
   readonly lightAfterS: number;
 }
 
-/** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. TODO(R2) in ft_1_60. */
+/** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. TODO(R2) in ft_1_61. */
 export const YOUNG_DEFAULTS: YoungPlayer = { lightAfterS: 5 };
 
 /** The waits the teacher's page steps through, in seconds. */
@@ -26,7 +26,7 @@ export function nextLightAfter(now: number): number {
 
 /**
  * The light settings a run uses: the player's own; for a young player the young wait alone, as wrong presses never bring
- * the light sooner (ft_1_60 rule 2: pressing wrong keys is no shortcut to it, AX-1).
+ * the light sooner (ft_1_61 rule 2: pressing wrong keys is no shortcut to it, AX-1).
  */
 export function lightSettingsFor(own: KeyLightSettings, young: YoungPlayer | undefined): KeyLightSettings {
   return young === undefined ? own : { enabled: own.enabled, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: young.lightAfterS };
@@ -34,7 +34,7 @@ export function lightSettingsFor(own: KeyLightSettings, young: YoungPlayer | und
 
 /**
  * The teacher's key-light policy as a young player's teaching runs read it: offered (`allow`), with every other line of hers
- * (characters, level, pieces, sanctuary) still narrowing it, so a piece she denied stays dark (ft_1_60.AC2).
+ * (characters, level, pieces, sanctuary) still narrowing it, so a piece she denied stays dark (ft_1_61.AC2).
  */
 export function youngLightPolicy(policy: TeacherKeyLights | undefined, young: YoungPlayer): TeacherKeyLights;
 export function youngLightPolicy(policy: TeacherKeyLights | undefined, young: YoungPlayer | undefined): TeacherKeyLights | undefined;

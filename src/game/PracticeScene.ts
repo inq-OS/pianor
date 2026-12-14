@@ -719,7 +719,7 @@ export class PracticeScene extends PixelScene {
     if (!keyLightsOnDevice(context)) return {};
     const data = this.startData;
     const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined || data.helper !== undefined });
-    // a young player's light comes after the teacher's wait alone (ft_1_60 rule 2, ft_Y_06 rule 12)
+    // a young player's light comes after the teacher's wait alone (ft_1_61 rule 2, ft_Y_06 rule 12)
     const output = { settings: () => lightSettingsFor(context.profiles.keyLights, this.young), output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true };
     if (kind === 'standalone') return { keyLights: output };
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
@@ -729,7 +729,7 @@ export class PracticeScene extends PixelScene {
         ...output,
         gate: {
           offered: (sanctuaryOpen) => {
-            // a young player's teaching runs offer it, the teacher's other lines still narrowing it (ft_1_60.AC2)
+            // a young player's teaching runs offer it, the teacher's other lines still narrowing it (ft_1_61.AC2)
             const policy = youngLightPolicy(this.keyLightPolicy, this.young);
             return keyLightAvailability({ choice: context.adminSettings.keyboard, run, sanctuaryOpen, ...(policy ? { policy } : {}) }) === 'offered';
           },
@@ -741,7 +741,7 @@ export class PracticeScene extends PixelScene {
 
   /** The teacher's key-light policy for this player (ft_Y_06 rule 6), read once the scene opens; absent until then and when she set none. */
   private keyLightPolicy: TeacherKeyLights | undefined = undefined;
-  /** The teacher marked this player young (ft_1_60), read with her policy; absent until then and when she did not. */
+  /** The teacher marked this player young (ft_1_61), read with her policy; absent until then and when she did not. */
   private young: YoungPlayer | undefined = undefined;
   /** The number of the latest policy read; a read that comes back after a newer one started is dropped. */
   private keyLightRead = 0;
@@ -793,7 +793,7 @@ export class PracticeScene extends PixelScene {
       ...this.resumeOption(play),
       ...this.keyLightOption(),
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
-      // when each note began to be awaited: a young player's light after a wait, and the time to the right key (ft_1_60)
+      // when each note began to be awaited: a young player's light after a wait, and the time to the right key (ft_1_61)
       now: () => contextOf(this).audio.clock.nowMs(),
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),

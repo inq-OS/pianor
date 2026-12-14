@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC3 (the time from a note awaited to its right key is kept per note, in Wait mode).
+// Covers ft_1_61.AC3 (the time from a note awaited to its right key is kept per note, in Wait mode).
 import { describe, expect, it } from 'vitest';
 import { JUDGE_EVENT_VERSION, type JudgeEvent } from '../judge/types';
 import { PieceReachTally, reachItem } from './reachRecord';
@@ -11,8 +11,8 @@ const wrong = (stepIndex: number, expectedMidi: number): JudgeEvent => ({
   v: JUDGE_EVENT_VERSION, type: 'NoteJudged', verdict: 'wrong', midi: expectedMidi + 1, expectedMidi, reason: 'neighbour-key', direction: 'higher', stepIndex, bar: 0, hints, timeMs: 0,
 });
 
-describe('time to the right key (ft_1_60 rule 3)', () => {
-  it('ft_1_60.AC3 a note played right at once keeps its time from being awaited', () => {
+describe('time to the right key (ft_1_61 rule 3)', () => {
+  it('ft_1_61.AC3 a note played right at once keeps its time from being awaited', () => {
     const tally = new PieceReachTally();
     tally.awaited(0, [60], 1000);
     tally.judged(right(0, 60), 3400);
@@ -20,7 +20,7 @@ describe('time to the right key (ft_1_60 rule 3)', () => {
     expect(tally.take()).toEqual([]);
   });
 
-  it('ft_1_60.AC3 a note after a wrong key is a miss with no time', () => {
+  it('ft_1_61.AC3 a note after a wrong key is a miss with no time', () => {
     const tally = new PieceReachTally();
     tally.awaited(0, [62], 0);
     tally.judged(wrong(0, 62), 500);

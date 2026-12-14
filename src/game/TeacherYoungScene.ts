@@ -23,7 +23,7 @@ const STEP = { w: 26, gap: 3 } as const;
 const CHOICE_GAP = 9;
 
 /**
- * The teacher marks a player young (ft_1_60 slice 1): yes or no, and the seconds before the awaited key lights (only where
+ * The teacher marks a player young (ft_1_61 slice 1): yes or no, and the seconds before the awaited key lights (only where
  * the device lights keys, ft_Y_06 rule 8). Laid out as the key-lights page (`TeacherKeyLightsScene`): a ruled line a setting,
  * its value at the left page's edge and its buttons on the right page; every press changes the draft and shows it, Save
  * keeps it in the player's curriculum and, for a player just marked young, switches their key light on once (rule 2); Back

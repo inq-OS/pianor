@@ -75,7 +75,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d097](art.md#d097) | The sky follows the sun over Keri, computed offline; looks are layers | ft_1_14, ft_Y_14 |
 | [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen only | ft_Y_12, ft_0_16 |
-| [d100](play.md#d100) | The tug is played from memory with no staff, harder at each level | ft_1_21, core_01 |
+| [d100](play.md#d100) | The tug is read from the staff, harder at each level | ft_1_21, core_01 |
 | [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
@@ -232,5 +232,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
 | [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |
 | [d365](game.md#d365) | Jazz comes in as our own building blocks and public-domain tunes; a tune public in the EU but protected in the US, and anything read from transcribed solos, stays on the player's computer | ft_1_58 |
-| [d366](game.md#d366) | A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff | ft_1_60, ft_Y_06 |
+| [d366](game.md#d366) | A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff | ft_1_61, ft_Y_06 |
 <!-- /docs:index -->

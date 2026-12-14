@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC1, ft_1_60.AC2 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
+// Covers ft_1_61.AC1, ft_1_61.AC2 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
 // then lights after the wait alone, in a piece the player picks and in a learning run.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -32,8 +32,8 @@ async function makeYoung(page: Page, seconds: number): Promise<void> {
   await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
 }
 
-test.describe('young player (ft_1_60)', () => {
-  test('ft_1_60.AC1 the teacher marks the player young and sets the wait: every press shows, Save keeps it and switches the light on', async ({ page }) => {
+test.describe('young player (ft_1_61)', () => {
+  test('ft_1_61.AC1 the teacher marks the player young and sets the wait: every press shows, Save keeps it and switches the light on', async ({ page }) => {
     const errors = await openGame(page);
     await openTeacher(page);
     await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
@@ -77,7 +77,7 @@ test.describe('young player (ft_1_60)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_60.AC2 a young player\'s learning run offers the light with no policy of the teacher', async ({ page }) => {
+  test('ft_1_61.AC2 a young player\'s learning run offers the light with no policy of the teacher', async ({ page }) => {
     test.slow();
     const errors = await openGame(page, '?learn=1');
     await makeYoung(page, 3);

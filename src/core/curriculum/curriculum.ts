@@ -36,7 +36,7 @@ export interface Curriculum {
    */
   readonly keyLights?: TeacherKeyLights;
   /**
-   * The teacher marked this player young (ft_1_60): the key light comes after a wait and teaching runs offer it. Absent in
+   * The teacher marked this player young (ft_1_61): the key light comes after a wait and teaching runs offer it. Absent in
    * older saves and by default: not a young player.
    */
   readonly young?: YoungPlayer;

@@ -238,7 +238,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     }
   });
 
-  it('ft_1_60.AC1 golden: the young player is an optional field of the curriculum version 1 (d069.3), and a wrong one is refused', () => {
+  it('ft_1_61.AC1 golden: the young player is an optional field of the curriculum version 1 (d069.3), and a wrong one is refused', () => {
     expect(curriculumDocument.parse(JSON.stringify(curriculumV1Young)).young).toEqual({ lightAfterS: 8 });
     expect(curriculumDocument.parse(JSON.stringify(curriculumV1)).young).toBeUndefined();
     for (const wrong of [{ lightAfterS: 0 }, { lightAfterS: 16 }, { lightAfterS: 2.5 }, {}]) {

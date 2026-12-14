@@ -30,7 +30,7 @@ export function shouldLightKey(counter: KeyLightCounter, afterWrong: number, ste
 
 /**
  * The player's key-light settings (ft_Y_06): on or off, after how many wrong presses (0 = at once), and, for a young player
- * (ft_1_60), after how many seconds of waiting on the note (rule 12; absent or 0: no wait), whichever comes first.
+ * (ft_1_61), after how many seconds of waiting on the note (rule 12; absent or 0: no wait), whichever comes first.
  */
 export interface KeyLightSettings {
   enabled: boolean;

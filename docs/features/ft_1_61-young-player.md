@@ -1,5 +1,5 @@
 ---
-id: "ft_1_60"
+id: "ft_1_61"
 title: "The young player: colour notes and a key light that waits"
 scope: "A teacher's switch per player for a student who plays before staff reading is trained: the awaited key lights after a wait that grows as the student gets faster, the time to the right key is kept per note, notes are coloured bubbles with their letter on a tinted staff that fade note by note into the plain staff, and rhythm comes as a pulse and then lengths shown as paint"
 effort: "large"
@@ -7,7 +7,7 @@ status: "slice 1 built (the switch on the teacher's page, the key light after a 
 completeness: 12
 depends_on: ["ft_Y_06", "ft_1_51", "ft_1_26", "core_22"]
 ---
-# ft_1_60: The young player
+# ft_1_61: The young player
 
 Index: [FEATURES.md](FEATURES.md). Decision: [d366](../decisions/game.md#d366). The game's student reads the staff from the first note; a younger student who wants to play but does not train reading needs a gentler way in. The teacher marks such a student young, and the game then helps more and takes the help away by what the student played.
 
@@ -45,9 +45,9 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 
 ## Acceptance criteria
 
-- **ft_1_60.AC1** The teacher's Young player page marks a player young (5 s to start) and steps the wait through 3, 5, 8, 10 and 15 s; every press shows, Save keeps it in the player's curriculum and switches a newly young player's key light on, Back with anything not saved says so first; a young player's light comes after the wait alone, never sooner for wrong presses.
-- **ft_1_60.AC2** A young player's teaching runs offer the key light with no policy of the teacher; a piece she denied, and her level and character limits, still keep it dark.
-- **ft_1_60.AC3** In a Wait-mode run each awaited single note keeps the time from being awaited to its right key as `reach:<midi>` in the practice record; a wrong key first makes it a miss with no time; chords and named notes keep nothing.
+- **ft_1_61.AC1** The teacher's Young player page marks a player young (5 s to start) and steps the wait through 3, 5, 8, 10 and 15 s; every press shows, Save keeps it in the player's curriculum and switches a newly young player's key light on, Back with anything not saved says so first; a young player's light comes after the wait alone, never sooner for wrong presses.
+- **ft_1_61.AC2** A young player's teaching runs offer the key light with no policy of the teacher; a piece she denied, and her level and character limits, still keep it dark.
+- **ft_1_61.AC3** In a Wait-mode run each awaited single note keeps the time from being awaited to its right key as `reach:<midi>` in the practice record; a wrong key first makes it a miss with no time; chords and named notes keep nothing.
 
 ## TODO
 

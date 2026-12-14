@@ -2,7 +2,7 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { LIGHT_AFTER_SECONDS, YOUNG_DEFAULTS, type YoungPlayer } from '../../core/young/youngPlayer';
 
 /**
- * The teacher's young-player page for one player (ft_1_60 slice 1): young or not, and the seconds before the key lights.
+ * The teacher's young-player page for one player (ft_1_61 slice 1): young or not, and the seconds before the key lights.
  * Every press changes the draft the page shows; Save keeps it (d286). Pure; `TeacherYoungScene` draws it. Not young leaves
  * `young` out of the curriculum (d069.3).
  */
@@ -46,5 +46,5 @@ const key = (curriculum: Curriculum): string => JSON.stringify(curriculum.young 
 /** Whether the draft's young player differs from the saved one. */
 export const youngChanged = (saved: Curriculum, draft: Curriculum): boolean => key(saved) !== key(draft);
 
-/** Saving this draft marks the player young who was not: their key light is switched on once (ft_1_60 rule 2). */
+/** Saving this draft marks the player young who was not: their key light is switched on once (ft_1_61 rule 2). */
 export const becomesYoung = (saved: Curriculum, draft: Curriculum): boolean => saved.young === undefined && draft.young !== undefined;

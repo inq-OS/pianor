@@ -155,7 +155,7 @@ export interface PlaySessionOptions {
   answers?: (answers: ItemAnswer[]) => void;
   /**
    * The screen's clock now (ms): when each note began to be awaited, for a key light after a wait (ft_Y_06 rule 12) and the
-   * time to the right key in Wait mode (ft_1_60 rule 3). Left out: neither is kept.
+   * time to the right key in Wait mode (ft_1_61 rule 3). Left out: neither is kept.
    */
   now?: () => number;
 }
@@ -239,7 +239,7 @@ export class PlaySession {
 
   /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
   private readonly notesRead = new PieceNoteTally();
-  /** Wait mode: the time from each note awaited to its right key (ft_1_60 rule 3). */
+  /** Wait mode: the time from each note awaited to its right key (ft_1_61 rule 3). */
   private readonly reach = new PieceReachTally();
   private readonly chordsPlayed: PieceChordTally;
   /** The note values and steps played in this run (core_22 rule 16); null when the run keeps no answers. */
@@ -409,7 +409,7 @@ export class PlaySession {
     this.options.awaitedKeys?.(awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined));
   }
 
-  /** The step awaited now, and since when, for the wait before a key lights (ft_Y_06 rule 12) and the time to the right key (ft_1_60 rule 3). */
+  /** The step awaited now, and since when, for the wait before a key lights (ft_Y_06 rule 12) and the time to the right key (ft_1_61 rule 3). */
   private noteAwaited(state: PlayState): void {
     const now = this.options.now;
     if (!now || state.done || state.awaiting.length === 0) return;

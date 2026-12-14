@@ -191,7 +191,7 @@ const curriculumSchema = z.object({
     pieces: z.record(z.string().min(1), z.enum(['allow', 'deny'])).exactOptional(),
     sanctuary: z.object({ after: z.int().min(SANCTUARY_AFTER.min).max(SANCTUARY_AFTER.max), unit: z.enum(['bar', 'piece']) }).exactOptional(),
   }).exactOptional(),
-  // ft_1_60: added without a version step (d069.3); absent, not a young player
+  // ft_1_61: added without a version step (d069.3); absent, not a young player
   young: z.object({ lightAfterS: z.int().min(1).max(15) }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),

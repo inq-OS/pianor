@@ -663,8 +663,8 @@ Check: untestable: until the first jazz piece is in content (ft_1_58 slice 6); t
 
 ## d366
 
-**A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff.** Features: ft_1_60, ft_Y_06.
+**A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff.** Features: ft_1_61, ft_Y_06.
 
 The mark is per player, in the player's curriculum, and locks nothing. A young player's teaching runs offer the light without a policy of the teacher, her other limits still narrowing it, and marking a player young switches their light on once; the student can switch it off. Wrong keys do not bring the light, so guessing is no shortcut (AX-1); the time to each right key is kept, so the wait can grow as the student gets faster.
 
-Check: `src/core/young/youngPlayer.test.ts` "ft_1_60.AC1 wrong presses never light the key of a young player before the wait is over"
+Check: `src/core/young/youngPlayer.test.ts` "ft_1_61.AC1 wrong presses never light the key of a young player before the wait is over"

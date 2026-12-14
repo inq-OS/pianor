@@ -436,7 +436,7 @@ describe('ProfileService', () => {
 
 });
 
-describe('ft_1_60.AC1: marking a player young switches their key light on', () => {
+describe('ft_1_61.AC1: marking a player young switches their key light on', () => {
   it('switches on another player\'s light and keeps the active player as they are', async () => {
     const { service } = await setup();
     const first = service.profile.id;

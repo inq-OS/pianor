@@ -434,7 +434,7 @@ export class ProfileService {
   }
 
   /**
-   * Switch any player's key light on or off and save (ft_1_60 rule 2: marking a player young switches their light on once;
+   * Switch any player's key light on or off and save (ft_1_61 rule 2: marking a player young switches their light on once;
    * the player can switch it off again). The active player is changed in memory too; false when the save failed or the
    * player cannot be read.
    */
