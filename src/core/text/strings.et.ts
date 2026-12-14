@@ -108,6 +108,8 @@ export const stringsEt: Record<StringKey, string> = {
   'shapes.rh': 'Parem',
   'shapes.lh': 'Vasak',
   'shapes.handTip': 'Kumb käsi mängib: parem või vasak',
+  'practice.touch': 'Mänguviis',
+  'practice.touchOff': 'Väljas',
   'touch.portato': 'Portato',
   'touch.staccato': 'Staccato',
   'touch.legato': 'Legato',

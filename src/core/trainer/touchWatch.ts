@@ -1,0 +1,143 @@
+/**
+ * Touch over a whole piece (ft_1_60 slice 2): the keys of a pass and the judge's events in, each chart note's touch out. A
+ * right note's press is the last press of its key before the judge matched it, its release the next release of that key (a
+ * key pressed again with no release between closes it). A note's slot runs from its step's first press to the first press of
+ * the step where it ends (a chord's keys and both hands share the step), so a half note under quarters is judged against
+ * its own length; a note that ends on a rest or at the piece's end gets its written beats at the pass's usual time per beat.
+ * A tied note is judged once, over its whole chain. The bands and guards are `touch.ts`'s. Pure: no DOM, no engine.
+ */
+import type { Chart } from '../chart/schema.ts';
+import { tieChain, tieLinks } from '../chart/ties.ts';
+import type { JudgeEvent, NoteEvent } from '../judge/types.ts';
+import { TOUCH_RULES, touchOf, touchVerdict, type NoteTouch, type Touch, type TouchRules } from './touch.ts';
+
+/** One chart note as played: its key's press and release (null while down). */
+export interface PlayedKey {
+  pressMs: number;
+  releaseMs: number | null;
+}
+
+/** The keys of one pass and the notes they were judged right for. */
+export class TouchWatch {
+  /** Per chart note, its key as played; null until the judge matched it. */
+  private readonly played: (PlayedKey | null)[];
+  /** Per key, its last press and release (null while down). */
+  private readonly keys = new Map<number, { onMs: number; offMs: number | null }>();
+  /** Per key, the chart note it was last matched to, until its release. */
+  private readonly down = new Map<number, number>();
+  private over = false;
+
+  constructor(readonly chart: Chart) {
+    this.played = chart.notes.map(() => null);
+  }
+
+  /** A key event of the pass, before the judge hears it. Returns whether a note's hold became known. */
+  key(event: NoteEvent): boolean {
+    const release = event.kind === 'off' || event.velocity === 0;
+    const open = this.down.get(event.midi);
+    if (release) {
+      const k = this.keys.get(event.midi);
+      if (k && k.offMs === null) k.offMs = event.timeMs;
+      this.down.delete(event.midi);
+      if (open !== undefined && this.played[open]!.releaseMs === null) {
+        this.played[open]!.releaseMs = event.timeMs;
+        return true;
+      }
+      return false;
+    }
+    this.keys.set(event.midi, { onMs: event.timeMs, offMs: null });
+    // a key pressed again with no release between (a lost note-off): its note was held until now
+    if (open !== undefined && this.played[open]!.releaseMs === null) {
+      this.played[open]!.releaseMs = event.timeMs;
+      this.down.delete(event.midi);
+      return true;
+    }
+    return false;
+  }
+
+  /** The judge's events: a right note takes its key's last press (and its release, when the judge came after it). */
+  judged(events: readonly JudgeEvent[]): void {
+    for (const e of events) {
+      if (e.type === 'PieceCompleted') this.over = true;
+      if (e.type !== 'NoteJudged' || e.verdict !== 'correct' || this.played[e.noteIndex]) continue;
+      const k = this.keys.get(e.midi);
+      if (!k) continue;
+      this.played[e.noteIndex] = { pressMs: k.onMs, releaseMs: k.offMs };
+      if (k.offMs === null) this.down.set(e.midi, e.noteIndex);
+    }
+  }
+
+  get done(): boolean {
+    return this.over;
+  }
+
+  /** Every chart note's touch against `asked` (one touch, or one per chart note). */
+  touches(asked: Touch | readonly Touch[], rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
+    return pieceTouches(this.chart, this.played, asked, this.over, rules);
+  }
+}
+
+/** The pass's usual time per beat (ms): the median of the slots per written beat whose end step was played; null with none. */
+function usualBeatMs(slots: readonly { ms: number; beats: number }[], rules: TouchRules): number | null {
+  const perBeat = slots.filter((s) => s.ms > rules.slipMs && s.beats > 0).map((s) => s.ms / s.beats).sort((a, b) => a - b);
+  if (perBeat.length === 0) return null;
+  const mid = Math.floor(perBeat.length / 2);
+  return perBeat.length % 2 === 1 ? perBeat[mid]! : (perBeat[mid - 1]! + perBeat[mid]!) / 2;
+}
+
+/**
+ * Each chart note's touch: null while not played or not known yet, `paused` for a pause to read or a slip. `done`: the pass
+ * is over, so a note whose end step was never played is judged on the usual time per beat.
+ */
+export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[], asked: Touch | readonly Touch[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
+  // only the played tracks make steps, as the judge's (`buildSteps`); an accompaniment's notes are never pressed
+  const playTracks = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+  const links = tieLinks(chart, playTracks);
+  // the first press of every step (onset tick), and which ticks are a step's
+  const stepPress = new Map<number, number>();
+  const onsets = new Set<number>();
+  chart.notes.forEach((n, i) => {
+    if (links.continuations.has(i) || !playTracks.has(n.track)) return;
+    onsets.add(n.tick);
+    const p = played[i];
+    if (p) stepPress.set(n.tick, Math.min(stepPress.get(n.tick) ?? Infinity, p.pressMs));
+  });
+  const ends = chart.notes.map((n, i) => {
+    const chain = tieChain(links, i);
+    const last = chain.length > 0 ? chart.notes[chain.at(-1)!]! : n;
+    return last.tick + last.dur;
+  });
+  const slots: { ms: number; beats: number }[] = [];
+  chart.notes.forEach((n, i) => {
+    const start = stepPress.get(n.tick);
+    const end = stepPress.get(ends[i]!);
+    if (start !== undefined && end !== undefined && !links.continuations.has(i)) slots.push({ ms: end - start, beats: (ends[i]! - n.tick) / chart.ppq });
+  });
+  const usual = usualBeatMs(slots, rules);
+  return chart.notes.map((n, i) => {
+    const p = played[i];
+    if (!p || links.continuations.has(i)) return null;
+    const want = typeof asked === 'string' ? asked : asked[i]!;
+    const beats = (ends[i]! - n.tick) / chart.ppq;
+    const start = stepPress.get(n.tick)!;
+    const endPress = stepPress.get(ends[i]!);
+    const endIsStep = onsets.has(ends[i]!);
+    let slot: number;
+    if (endPress !== undefined) slot = endPress - start;
+    else if ((!endIsStep || done) && usual !== null) slot = usual * beats;
+    else return null;
+    if (endPress !== undefined && slot <= rules.slipMs) return { kind: 'paused' };
+    if (endPress !== undefined && usual !== null && slot / beats > rules.pauseFactor * usual) return { kind: 'paused' };
+    if (p.releaseMs === null) {
+      // still down when the next step came: an overlap; else not known yet
+      if (endPress === undefined) return null;
+      return { kind: 'judged', share: 1, gapMs: 0, touch: 'legato', verdict: touchVerdict(want, 'legato') };
+    }
+    // the hold from this key's own press, against the slot from the step's first press
+    const held = p.releaseMs - start;
+    const share = held / slot;
+    const gapMs = slot - held;
+    const touch = touchOf(share, gapMs, rules);
+    return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(want, touch) };
+  });
+}

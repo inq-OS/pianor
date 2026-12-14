@@ -22,7 +22,7 @@ import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound,
 import { t, type StringKey } from '../core/text/strings';
 import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
-import { barsMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
+import { barsMark, countMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
 import { helperPlay, helperTicks } from '../core/plans/helper';
@@ -54,6 +54,8 @@ import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from './ui/pixel/playBars';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
+import { TRAINER_TOUCHES } from '../core/trainer/touchTrainer';
+import type { Touch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
@@ -259,6 +261,8 @@ export interface PracticeData {
   sectionChips?: string[];
   /** The pass just finished as the piece loops: its stars and numbers past the last bar, held a while (d312). */
   passScore?: { stars: number; numbers: PassNumbers };
+  /** The touch asked of every note (ft_1_60 slice 2), kept from one pass to the next; absent: none. */
+  touch?: Touch;
   /** The ramp stepped up as this lap began (the A mark's tempo gets a ▲). */
   rampedUp?: boolean;
   /**
@@ -756,7 +760,7 @@ export class PracticeScene extends PixelScene {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
-    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}) };
+    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.playSession?.touch ? { touch: this.playSession.touch } : {}) };
   }
 
   override create(): void {
@@ -797,6 +801,8 @@ export class PracticeScene extends PixelScene {
         },
       },
     });
+    // the touch asked over the piece (ft_1_60 slice 2) stays from one pass to the next; not in the intro, learning or the check-up
+    this.playSession.setTouch(this.touchOffered ? this.startData.touch ?? null : null);
     this.missedBars = play.mode === 'tempo' && play.autoReset === true ? new MissedBars(this.wrap ? (this.initialMissedBars ?? 0) : 0) : null;
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
@@ -1656,6 +1662,7 @@ export class PracticeScene extends PixelScene {
     // the grade and its numbers past the last bar: no sentence (d312)
     const passScore = { stars: passStarsFor(passGrade(result, this.percent)), numbers: passNumbers(result) };
     this.playSession.showPassScore(passScore.stars, passScore.numbers);
+    this.sayTouchCount();
     this.loopTimer = this.time.delayedCall(PASS_SCORE_MS, () => {
       this.loopTimer = null;
       void saved.then((outcome) => {
@@ -2091,6 +2098,7 @@ export class PracticeScene extends PixelScene {
         { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
       ]),
       ...(light ? [{ label: light.label, icon: TOOL_ICONS.keyLight, active: enabled, onPick: light.onClick }] : []),
+      this.touchItem(),
       ...(this.rampShown && !this.preview ? [{ label: t('lanes.title'), tooltip: t('settings.beatLanesTune'), icon: LANE_ICONS.between, disabled: this.listening, onPick: () => this.openLanes() }] : []),
     ];
     return [
@@ -2101,6 +2109,30 @@ export class PracticeScene extends PixelScene {
       tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
       staff, names, fingers,
     ];
+  }
+
+  /** With a touch asked, the notes held in its band of those judged, beside its sign, while the pass's score shows (ft_1_60 slice 2, d312). */
+  private sayTouchCount(): void {
+    const touch = this.playSession.touchCount();
+    if (touch && touch.judged > 0) this.playSession.say(countMark(touch.right, touch.judged), PASS_SCORE_MS, false, TOOL_ICONS.touch);
+  }
+
+  /** Whether this play offers the touch asked over the piece (ft_1_60 slice 2): not the intro, learning or the check-up. */
+  private get touchOffered(): boolean {
+    return !this.intro && !this.learn && !this.asWritten;
+  }
+
+  /**
+   * The touch asked of every note (ft_1_60 slice 2): off, portato, staccato or legato, a press moving it on; a bar over each
+   * note then shows how long its key was held against the asked band. `AX-3 provisional:` not saved; kept from pass to pass.
+   */
+  private touchItem(): MenuItem {
+    const icons = { off: valueIcon(TOOL_ICONS.touch, 'x'), portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
+    const values = (['off', ...TRAINER_TOUCHES] as const).map((value) => ({ value, icon: icons[value], tip: t(value === 'off' ? 'practice.touchOff' : `touch.${value}`) }));
+    return this.settingStep(t('practice.touch'), values, (this.playSession.touch ?? 'off') as 'off' | (typeof TRAINER_TOUCHES)[number], (value) => {
+      this.playSession.setTouch(value === 'off' ? null : value);
+      return Promise.resolve(true);
+    });
   }
 
   /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
