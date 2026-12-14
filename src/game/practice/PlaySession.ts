@@ -4,12 +4,13 @@ import { buildSteps } from '../../core/judge/steps';
 import { awaitedStep } from '../../core/autoplay';
 import { PieceChordTally, pieceChords } from '../../core/trainer/chordRecord';
 import { noteAnswerItem, PieceNoteTally, type ItemAnswer } from '../../core/trainer/noteDrill';
+import { PieceReachTally } from '../../core/trainer/reachRecord';
 import { PieceLadderTally } from '../../core/trainer/ladderTally';
 import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import type { PaceMark } from '../../core/layout/beat';
@@ -152,6 +153,11 @@ export interface PlaySessionOptions {
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
   answers?: (answers: ItemAnswer[]) => void;
+  /**
+   * The screen's clock now (ms): when each note began to be awaited, for a key light after a wait (ft_Y_06 rule 12) and the
+   * time to the right key in Wait mode (ft_1_61 rule 3). Left out: neither is kept.
+   */
+  now?: () => number;
 }
 
 /** Runs made so far, for each run's own mark on its steps. */
@@ -222,6 +228,8 @@ export class PlaySession {
   private lastWrong: WrongKey | null = null;
   /** This pass's key lights (ft_Y_06): the wrong presses on the awaited note, and whether a key was lit. */
   private keyLightPlay: KeyLightPlay = startKeyLightPlay();
+  /** The step whose keys are lit now; null while none is. */
+  private litStep: number | null = null;
   /** The wrong presses in the current bar (or piece) for the teacher's sanctuary (ft_Y_06 rule 6). */
   private sanctuaryCount: SanctuaryCount;
   /** The sanctuary's count so far, carried to the next run of the same visit (a wrong press ends a learning run). */
@@ -231,6 +239,8 @@ export class PlaySession {
 
   /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
   private readonly notesRead = new PieceNoteTally();
+  /** Wait mode: the time from each note awaited to its right key (ft_1_61 rule 3). */
+  private readonly reach = new PieceReachTally();
   private readonly chordsPlayed: PieceChordTally;
   /** The note values and steps played in this run (core_22 rule 16); null when the run keeps no answers. */
   private readonly ladderPlayed: PieceLadderTally | null;
@@ -326,6 +336,7 @@ export class PlaySession {
     const { callbacks } = this.options;
     this.keysOfPass = [];
     this.keyLightPlay = startKeyLightPlay();
+    this.litStep = null;
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
@@ -354,12 +365,15 @@ export class PlaySession {
     this.controllerNow = new PracticeController(this.chart, keyboard, {
       onChange: (state) => {
         this.applyState(state);
+        this.noteAwaited(state);
         this.lightAwaited(state);
         this.tellAwaited(state);
         callbacks.onChange?.(state);
       },
       onJudged: (event, state) => {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
+        const now = this.options.now;
+        if (now && !this.transport) this.reach.judged(event, now());
         if (event.type === 'NoteJudged' && event.verdict === 'wrong') this.sanctuaryCount = countSanctuaryWrong(this.sanctuaryCount, this.options.keyLights?.gate?.sanctuary(), event.bar);
         this.followKey(event);
         this.followCursor(state);
@@ -378,13 +392,14 @@ export class PlaySession {
         callbacks.onEvents?.(events, state);
       },
     }, this.hints, mode);
+    this.noteAwaited(this.controllerNow.getState());
     this.lightAwaited(this.controllerNow.getState());
     this.tellAwaited(this.controllerNow.getState());
   }
 
   /** The notes read and chords played so far to the practice record (ft_1_51 rule 1), each once. */
   private keepAnswers(): void {
-    const answers = [...this.notesRead.take().map(noteAnswerItem), ...this.chordsPlayed.take(), ...(this.ladderPlayed?.take() ?? [])];
+    const answers = [...this.notesRead.take().map(noteAnswerItem), ...this.chordsPlayed.take(), ...(this.ladderPlayed?.take() ?? []), ...this.reach.take()];
     if (answers.length > 0) this.options.answers?.(answers);
   }
 
@@ -394,16 +409,39 @@ export class PlaySession {
     this.options.awaitedKeys?.(awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined));
   }
 
+  /** The step awaited now, and since when, for the wait before a key lights (ft_Y_06 rule 12) and the time to the right key (ft_1_61 rule 3). */
+  private noteAwaited(state: PlayState): void {
+    const now = this.options.now;
+    if (!now || state.done || state.awaiting.length === 0) return;
+    const at = now();
+    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
+    if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
+  }
+
   /**
-   * Light the awaited key (every key of an awaited chord) when the key-light rule says so (ft_Y_06.AC1, AC2), else none.
+   * Light the awaited key (every key of an awaited chord) when the key-light rule says so (ft_Y_06.AC1, AC2, AC15), else none.
    * The rule is the core's (`keyLitNow`); a key lit where it can be seen makes the light a help of this pass.
    */
   private lightAwaited(state: PlayState): void {
     const lights = this.options.keyLights;
     if (!lights) return;
-    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && this.lightsOffered(lights, state) && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex);
+    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && this.lightsOffered(lights, state) && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex, this.options.now?.());
     if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
+    this.litStep = lit ? state.stepIndex : null;
     lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
+  }
+
+  /**
+   * Every frame: light the awaited key once its wait is over (ft_Y_06 rule 12). Nothing while it is lit already, before the
+   * wait ends, or with no wait.
+   */
+  tickLights(nowMs: number): void {
+    const lights = this.options.keyLights;
+    if (this.destroyed || !lights) return;
+    const state = this.controllerNow.getState();
+    if (this.litStep === state.stepIndex) return;
+    const due = keyLightDueMs(this.keyLightPlay, lights.settings(), state.stepIndex);
+    if (due !== null && nowMs >= due) this.lightAwaited(state);
   }
 
   /** Light again from the state as it is: the teacher's policy was read after the first key was awaited. */
@@ -508,6 +546,7 @@ export class PlaySession {
   stop(): void {
     this.controllerNow.dispose();
     this.keepAnswers();
+    this.litStep = null;
     this.options.keyLights?.output.setLitKeys([]);
   }
 

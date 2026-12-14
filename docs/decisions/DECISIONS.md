@@ -232,4 +232,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
 | [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |
 | [d365](game.md#d365) | Jazz comes in as our own building blocks and public-domain tunes; a tune public in the EU but protected in the US, and anything read from transcribed solos, stays on the player's computer | ft_1_58 |
+| [d366](game.md#d366) | A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff | ft_1_61, ft_Y_06 |
 <!-- /docs:index -->
