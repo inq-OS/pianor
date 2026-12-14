@@ -85,7 +85,9 @@ describe('the preview tool\'s requests on the preview server', () => {
 });
 
 describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
-  it('ft_Y_04.AC14 gives the private pieces that compile, without the level limits; a draft only to the dev server; a taken id left out', () => {
+  // Compiles every bundled piece twice (dev server and build): about 12 seconds under coverage on four cores and past the
+  // suite's 30 when a hosted runner is busy, so it gets twice the time.
+  it('ft_Y_04.AC14 gives the private pieces that compile, without the level limits; a draft only to the dev server; a taken id left out', { timeout: 60_000 }, () => {
     const root = mkdtempSync(join(tmpdir(), 'pianor-private-'));
     const piece = (id: string, abc: string, status = 'draft') => {
       mkdirSync(join(root, id));
