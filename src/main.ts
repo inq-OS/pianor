@@ -30,6 +30,7 @@ import { PracticeScene } from './game/PracticeScene';
 import { ResultsScene } from './game/ResultsScene';
 import { AnalyzeScene } from './game/AnalyzeScene';
 import { LearnStatsScene } from './game/LearnStatsScene';
+import { PieceMapScene } from './game/PieceMapScene';
 import { StaffDemoScene } from './game/StaffDemoScene';
 import { CreditsScene } from './game/CreditsScene';
 import { KeriMapScene } from './game/KeriMapScene';
@@ -256,7 +257,7 @@ async function startGame(): Promise<void> {
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes

@@ -217,6 +217,11 @@ export interface PracticeData {
    */
   learn?: boolean;
   /**
+   * Opened from the piece map (ft_1_62 rule 7): a gate on the map (`pieceMap`) or the lit gate on the room's strip
+   * (`profile`). Back while learning, and the piece learned, go back there.
+   */
+  learnFrom?: 'pieceMap' | 'profile';
+  /**
    * A character teaches this piece (ft_1_32.AC15): it opens in learning with `learn`, and Back, or the piece learned, goes
    * back to the character's scene of Keri, which keeps the learned piece as taught.
    */
@@ -667,6 +672,9 @@ export class PracticeScene extends PixelScene {
     if (this.preview || this.checkup || data.section || !context.flags.learn) return null;
     const asked = data.learn === true;
     if (!learnsOnOpen({ route: asked ? 'kiur' : 'piano', mustLearn: CHARACTER_PIECES.has(this.fullChart.id) })) return null;
+    // a piece opened in learning through Kiur or the piece map becomes the piece in hand (ft_1_62 rule 1); a character's
+    // piece taught on Keri stays with the character
+    if (asked && data.teacher === undefined) void this.watchSave(`profile:${context.profiles.profile.id}`, context.profiles.holdPiece(this.fullChart.id));
     return LearnSession.open(context.profiles, this.fullChart, dayString(new Date()), undefined, asked);
   }
 
@@ -1381,8 +1389,10 @@ export class PracticeScene extends PixelScene {
       return;
     }
     if (this.learn) {
-      // learning has no score screen: back to the pieces once the run's bars and a whole run's pass are kept
-      void allSettled([this.pendingPass, this.barsSaved]).then(() => goBackFrom(this, this.startData.fromSong));
+      // learning has no score screen: back to the pieces, or to the piece map it was opened from (ft_1_62 rule 7), once the
+      // run's bars and a whole run's pass are kept
+      const from = this.startData.learnFrom;
+      void allSettled([this.pendingPass, this.barsSaved]).then(() => (from ? startScene(this, from) : goBackFrom(this, this.startData.fromSong)));
       return;
     }
     if (this.startData.helper) {
@@ -1640,10 +1650,10 @@ export class PracticeScene extends PixelScene {
     }
     const teacher = this.startData.teacher;
     // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character or the room
-    const then = teacher ? teacher.scene : this.startData.learn === true ? 'profile' as const : null;
+    const then = teacher ? teacher.scene : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
     if (this.clefFlight) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
     else if (teacher) startScene(this, teacher.scene, {});
-    else if (this.startData.learn === true) startScene(this, 'profile', {});
+    else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
     else this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true });
   }
 
