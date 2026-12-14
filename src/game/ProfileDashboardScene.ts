@@ -727,7 +727,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (next < 0 || !at) return;
     const gate = gates[next]!;
     const name = t(LAYER_NAME[gate.layer]);
-    // a little larger than its mark, for a child's finger (d293), and the first stop of the keyboard on the strip
+    // a little larger than its mark, for a young student's finger (d293), and the first stop of the keyboard on the strip
     const hit = { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP };
     const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
     this.buttons.splice(this.buttons.indexOf(play), 1);
