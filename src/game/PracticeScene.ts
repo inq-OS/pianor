@@ -859,10 +859,7 @@ export class PracticeScene extends PixelScene {
         },
       },
     });
-    // the touch asked over the piece (ft_1_60 slice 2) stays from one pass to the next; not in the intro, learning or the
-    // check-up; a piece that marks notes portato asks it of them from the start (rule 6)
-    const touch = this.startData.touch ?? (this.playSession.touchMarked ? 'written' : 'off');
-    this.playSession.setTouch(this.touchOffered && touch !== 'off' ? touch : null);
+    this.startTouch();
     this.missedBars = play.mode === 'tempo' && play.autoReset === true ? new MissedBars(this.wrap ? (this.initialMissedBars ?? 0) : 0) : null;
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
@@ -2178,6 +2175,15 @@ export class PracticeScene extends PixelScene {
   private sayTouchCount(): void {
     const touch = this.playSession.touchCount();
     if (touch && touch.judged > 0) this.playSession.say(countMark(touch.right, touch.judged), PASS_SCORE_MS, false, TOOL_ICONS.touch);
+  }
+
+  /**
+   * The touch asked over the piece (ft_1_60 slice 2) stays from one pass to the next; not in the intro, learning or the
+   * check-up; a piece that marks notes portato asks it of them from the start (rule 6).
+   */
+  private startTouch(): void {
+    const touch = this.startData.touch ?? (this.playSession.touchMarked ? 'written' : 'off');
+    this.playSession.setTouch(this.touchOffered && touch !== 'off' ? touch : null);
   }
 
   /** Whether this play offers the touch asked over the piece (ft_1_60 slice 2): not the intro, learning or the check-up. */
