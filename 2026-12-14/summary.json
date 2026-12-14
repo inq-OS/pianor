@@ -1,6 +1,15 @@
 {
  "date": "2026-12-14",
- "commit": "a1a7e38",
- "tests": 0,
- "areas": []
+ "commit": "de75630",
+ "tests": 8820,
+ "areas": [
+  {
+   "area": "tools-rest",
+   "score": 0.591,
+   "killed": 5563,
+   "timeout": 68,
+   "survived": 2088,
+   "noCoverage": 1807
+  }
+ ]
 }
