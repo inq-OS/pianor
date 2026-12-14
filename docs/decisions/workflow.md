@@ -65,17 +65,17 @@ Check: `tools/docs/completeness.test.ts` "makes a done feature 100, and 100 only
 
 **Static analysis: `npm run analyze` runs type-aware ESLint, knip and jscpd in CI.** Features: none.
 
-It runs in the CI `check` job, not the Stop hook (jscpd fails above 1%); `lint` limits complexity to 30 and nesting depth to 5 in `src/` and `tools/`. Detail in `docs/architecture/static-analysis.md`.
+It runs in the CI `static checks` job, not the Stop hook (jscpd fails above 1%); `lint` limits complexity to 30 and nesting depth to 5 in `src/` and `tools/`. Detail in `docs/architecture/static-analysis.md`.
 
 Check: `eslint.config.js` "complexity: ['error', 30], 'max-depth': ['error', 5]"; `.jscpd.json` "threshold"
 
 ## d090
 
-**CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or nightly on main.** Features: none.
+**CI runs on GitHub's hosted runners: `static checks`, `unit tests` and `art rules` side by side on every pull request push, with `check` as the required gate over the first two; the browser jobs on a label or nightly on main.** Features: none.
 
-`check` (Ubuntu, Node 24: typecheck, lint, tests with coverage, `docs:check`, `analyze`, `piece:build`, `piece:lint`, build; the changes and docs-touched steps folded in) and `art rules` run on every pull request push, and a new push cancels the run; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` (exclusions in `docs/testing.md` section 5). A push to `main` runs only the privacy workflow (d165); everything runs on `main` every night and by hand, and a red nightly run is fixed first, ahead of other work; Dependabot runs weekly for npm (two groups), monthly for Actions.
+`static checks` (Ubuntu, Node 24: typecheck, lint, `docs:check`, `analyze`, the scan tests, `piece:build`, `piece:lint`, build; the changes and docs-touched steps folded in), `unit tests` (the same runner: tests with coverage) and `art rules` run side by side on every pull request push, and `check`, the required check, passes only when `static checks` and `unit tests` both passed; a new push cancels the run; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` (exclusions in `docs/testing.md` section 5). A push to `main` runs only the privacy workflow (d165); everything runs on `main` every night and by hand, and a red nightly run is fixed first, ahead of other work; Dependabot runs weekly for npm (two groups), monthly for Actions.
 
-Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"; `tools/ci/workflows.test.ts` "runs everything on main every night"; `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
+Check: `tools/ci/workflows.test.ts` "runs the static checks, unit tests and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "the required check job is green only when the static checks and the unit tests, run side by side, both passed"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"; `tools/ci/workflows.test.ts` "runs everything on main every night"; `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
 
 ## d116
 

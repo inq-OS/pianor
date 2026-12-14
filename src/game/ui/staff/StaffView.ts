@@ -8,12 +8,12 @@ import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
 import { SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
+import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
-import { dotLook, laneLift, paceColour, type LaneDot, type LaneLook } from '../../../core/layout/beatLane';
-import type { PaceMark } from '../../../core/layout/beat';
+import { dotLook, laneArrow, laneLift, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
@@ -217,7 +217,7 @@ export class StaffView {
   private laneWave: number | null = null;
   /** Where the wave of a lane that follows the click is (core_13.AC9); undefined: as the other lanes' wave. */
   private clickWave: number | null | undefined = undefined;
-  private laneMarks: ReadonlyMap<number, Pick<PaceMark, 'side' | 'far'>> = new Map();
+  private laneMarks: ReadonlyMap<number, LaneMark> = new Map();
   private laneDrawn = '';
   private lanePpq = 480;
   private readonly playheadGfx: Phaser.GameObjects.Graphics;
@@ -829,6 +829,19 @@ export class StaffView {
     }
   }
 
+  /** After a Pulse run, a red bar under each uneven bar of the piece (ft_1_64 rule 12); an empty list takes them away. */
+  setUnevenBars(bars: readonly number[]): void {
+    this.uneven = unevenBarMarks(this.layout, bars);
+    if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
+    this.drawMarkers();
+  }
+  private uneven: ReturnType<typeof unevenBarMarks> = [];
+
+  /** The uneven bars marked on the page shown (for tests). */
+  get unevenShown(): number {
+    return this.uneven.filter((u) => this.onPage(u.system)).length;
+  }
+
   /** The mistake markers drawn on the page shown (for tests). */
   get markersShown(): number {
     return this.markersDrawn;
@@ -846,6 +859,14 @@ export class StaffView {
       g.lineStyle(Math.max(1.5, 0.28 * S), markerColour(m.shade), 1);
       g.strokeCircle(m.x, m.y, MARKER_RING.radius * S);
       this.markersDrawn++;
+    }
+    g.fillStyle(SCORE_COLOURS.missed, 1);
+    for (const u of this.uneven) {
+      if (!this.onPage(u.system)) continue;
+      // a bracket under the bar, its ends turned up toward the staff
+      g.fillRect(u.x, u.y, u.width, u.height);
+      g.fillRect(u.x, u.y - u.rise, u.height, u.rise + u.height);
+      g.fillRect(u.x + u.width - u.height, u.y - u.rise, u.height, u.rise + u.height);
     }
   }
 
@@ -917,7 +938,7 @@ export class StaffView {
    * Where the lanes' wave is (a tick of the chart drawn; null for none) and the colour of each key played against the
    * student's pace, by its tick (core_13.AC5). Repainted only when what it shows changed.
    */
-  moveLane(wave: number | null, marks: ReadonlyMap<number, Pick<PaceMark, 'side' | 'far'>>, clickWave?: number | null): void {
+  moveLane(wave: number | null, marks: ReadonlyMap<number, LaneMark>, clickWave?: number | null): void {
     this.laneWave = wave;
     this.clickWave = clickWave;
     this.laneMarks = marks;
@@ -937,7 +958,7 @@ export class StaffView {
   }
 
   /** A played key's colour on its dot (core_13.AC5): on every dot that stands under a note, also one drawn as its beat. */
-  private markOf(dot: LaneDot): Pick<PaceMark, 'side' | 'far'> | undefined {
+  private markOf(dot: LaneDot): LaneMark | undefined {
     return dot.note ? this.laneMarks.get(dot.tick) : undefined;
   }
 
@@ -977,7 +998,11 @@ export class StaffView {
         const rise = (role === 'ghost' ? 0.55 : 1) * look.wave.height;
         const alpha = mark ? 1 : (role === 'downbeat' ? 0.55 : role === 'ghost' ? 0.22 : 0.4) * strength;
         g.fillStyle(mark ? paceColour(mark) : this.theme.ink, Math.min(1, alpha + lift * 0.4 * strength));
-        g.fillCircle(dot.x, dot.y - lift * rise * S, size * S * (1 + 0.35 * lift));
+        const r = size * S * (1 + 0.35 * lift);
+        g.fillCircle(dot.x, dot.y - lift * rise * S, r);
+        // a Pulse run's key early or late: its short arrow beside the dot (ft_1_64 rule 12)
+        const arrow = mark ? laneArrow(mark, dot.x, dot.y - lift * rise * S, Math.max(r, 0.25 * S)) : null;
+        if (arrow) g.fillTriangle(arrow[0]!.x, arrow[0]!.y, arrow[1]!.x, arrow[1]!.y, arrow[2]!.x, arrow[2]!.y);
       }
     }
     // a blinking lane lights each head the wave passes, most at the crest (`AX-3 provisional:` the colour and strength)

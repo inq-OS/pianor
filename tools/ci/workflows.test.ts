@@ -17,25 +17,43 @@ const job = (name: string, id: string): string => block(block(`\n${file(name)}`,
 const triggers = (name: string): string => block(`\n${file(name)}`, 'on', 0);
 
 describe('the CI workflows (d042, d090)', () => {
-  it('runs check and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main', () => {
+  it('runs the static checks, unit tests and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main', () => {
     expect(triggers('ci.yml')).toMatch(/pull_request:[\s\S]*workflow_dispatch:[\s\S]*schedule:/);
     expect(triggers('ci.yml')).not.toMatch(/\n {2}push:/);
-    for (const id of ['check', 'art']) {
+    for (const id of ['static', 'unit', 'art']) {
       expect(job('ci.yml', id)).toContain('runs-on: ubuntu-latest');
       expect(job('ci.yml', id)).toContain('node-version: 24');
     }
-    expect(job('ci.yml', 'check')).toContain('npm ci --ignore-scripts');
+    for (const id of ['static', 'unit']) expect(job('ci.yml', id)).toContain('npm ci --ignore-scripts');
+  });
+
+  it('the required check job is green only when the static checks and the unit tests, run side by side, both passed', () => {
+    const check = job('ci.yml', 'check');
+    expect(check).toContain('name: check');
+    expect(check).toContain('needs: [static, unit]');
+    expect(check).toContain("if: ${{ always() && !github.event.pull_request.draft }}");
+    expect(check).toContain('RESULTS: ${{ join(needs.*.result, \' \') }}');
+    expect(check).toContain('[ "$r" = success ] || exit 1');
+    for (const id of ['static', 'unit']) expect(job('ci.yml', id)).not.toContain('needs:');
+  });
+
+  it('the gate fails when either job failed, was cancelled or skipped', () => {
+    const gate = /run: \|\n([\s\S]*)$/.exec(job('ci.yml', 'check'))?.[1] ?? '';
+    const run = (results: string): number => spawnSync('bash', ['-e', '-c', gate.replace(/^ {10}/gm, '')], { env: { ...process.env, RESULTS: results }, encoding: 'utf8' }).status ?? -1;
+    expect(run('success success')).toBe(0);
+    for (const results of ['success failure', 'failure success', 'cancelled success', 'success skipped']) expect(run(results)).toBe(1);
   });
 
   it('ft_0_00.AC2 runs typecheck, lint, tests, piece build and lint, build and end-to-end in CI', () => {
-    const check = job('ci.yml', 'check');
-    for (const step of ['npm run typecheck', 'npm run lint', 'npm run test:coverage', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
+    const check = job('ci.yml', 'static');
+    for (const step of ['npm run typecheck', 'npm run lint', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
+    expect(job('ci.yml', 'unit')).toContain('npm run test:coverage');
     expect(job('ci.yml', 'art')).toContain('npm run test:art');
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
 
-  it('ft_Y_04.AC36 the scan cleaner tests run in the check job without coverage, which made them sixteen times slower', () => {
-    expect(job('ci.yml', 'check')).toContain('npm run test:scans');
+  it('ft_Y_04.AC36 the scan cleaner tests run in the static checks job without coverage, which made them sixteen times slower', () => {
+    expect(job('ci.yml', 'static')).toContain('npm run test:scans');
     const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
     for (const file of ['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']) {
       expect(scripts['test:coverage']).toContain(`--exclude ${file}`);
@@ -52,8 +70,8 @@ describe('the CI workflows (d042, d090)', () => {
   });
 
   it('checks the branch name of every pull request opened, and git checks it before every push', () => {
-    expect(job('ci.yml', 'check')).toContain('tools/ci/branch-name-cli.ts');
-    expect(job('ci.yml', 'check')).toContain('BRANCH: ${{ github.head_ref }}');
+    expect(job('ci.yml', 'static')).toContain('tools/ci/branch-name-cli.ts');
+    expect(job('ci.yml', 'static')).toContain('BRANCH: ${{ github.head_ref }}');
     expect(readFileSync('.githooks/pre-push', 'utf8')).toMatch(/branch-name-cli\.ts "\$\{remote_ref#refs\/heads\/\}" \|\| exit 1/);
   });
 
