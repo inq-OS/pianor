@@ -74,6 +74,44 @@ describe('TouchRound (ft_1_60.AC4)', () => {
     expect(round.state().touches[0]).toMatchObject({ kind: 'judged', touch: 'staccato', verdict: 'right' });
   });
 
+  it('a key pressed again with no release between counts its last note as held until then', () => {
+    const round = new TouchRound({ touch: 'portato', hand: 'RH' });
+    const [c, d] = round.chart.notes;
+    round.press(on(c!.midi, 1000));
+    round.press(off(c!.midi, 1400));
+    round.press(on(d!.midi, 1600));
+    // D's note-off is lost; the line goes on and D comes back as the eighth note
+    for (const [i, note] of round.chart.notes.slice(2, 7).entries()) {
+      round.press(on(note.midi, 2200 + i * 600));
+      round.press(off(note.midi, 2200 + i * 600 + 400));
+    }
+    round.press(on(d!.midi, 5200));
+    expect(round.state().touches[1]).toMatchObject({ kind: 'judged', touch: 'legato' });
+    round.press(off(d!.midi, 5600));
+    round.press(on(c!.midi, 5800));
+    round.press(off(c!.midi, 6600));
+    expect(round.finished).toBe(true);
+    expect(round.state().touches[7]).toMatchObject({ kind: 'judged', touch: 'portato' });
+  });
+
+  it('left before the end, the round pays for the notes judged so far; a release after the end changes nothing', () => {
+    const round = new TouchRound({ touch: 'portato', hand: 'RH' });
+    const [c, d, e] = round.chart.notes;
+    round.press(on(c!.midi, 1000));
+    round.press(off(c!.midi, 1420));
+    round.press(on(d!.midi, 1600));
+    round.press(off(d!.midi, 2020));
+    round.press(on(e!.midi, 2200));
+    expect(round.finished).toBe(false);
+    expect(round.settle()).toBeGreaterThan(0);
+    expect(round.state().right).toBe(2);
+    const done = new TouchRound({ touch: 'portato', hand: 'RH' });
+    playLine(done, 0.7);
+    const before = done.state().touches;
+    expect(done.press(off(60, 99999))).toEqual({ verdict: 'over' });
+    expect(done.state().touches).toEqual(before);
+  });
+
   it('pays once, by the share of notes played with the asked touch; nothing right pays nothing', () => {
     const paid: [string, number][] = [];
     const round = new TouchRound({ touch: 'portato', hand: 'LH' }, (key, base) => {

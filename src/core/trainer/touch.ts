@@ -88,13 +88,14 @@ export function beatMs(notes: readonly TouchNote[], rules: TouchRules = TOUCH_RU
 }
 
 /**
- * Each note's touch against `asked`, in order: null while it is not known yet (its key still down and its slot still open,
+ * Each note's touch against `asked` (one touch for every note, or one per note in the same order), in order: null while it is not known yet (its key still down and its slot still open,
  * or the last note before the line's time per beat is known). A note's slot is the time to the next note's press; the last
  * note's is its written beats at the line's usual time per beat (`beatMs`).
  */
-export function lineTouches(notes: readonly TouchNote[], asked: Touch, done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
+export function lineTouches(notes: readonly TouchNote[], asked: Touch | readonly Touch[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
   const usual = beatMs(notes, rules);
   return notes.map((note, i) => {
+    const want = typeof asked === 'string' ? asked : asked[i]!;
     const next = notes[i + 1];
     const last = next === undefined;
     if (last && (!done || usual === null)) return null;
@@ -105,13 +106,13 @@ export function lineTouches(notes: readonly TouchNote[], asked: Touch, done: boo
     if (note.releaseMs === null) {
       if (!next) return null;
       const share = 1;
-      return { kind: 'judged', share, gapMs: 0, touch: 'legato', verdict: touchVerdict(asked, 'legato') };
+      return { kind: 'judged', share, gapMs: 0, touch: 'legato', verdict: touchVerdict(want, 'legato') };
     }
     const held = note.releaseMs - note.pressMs;
     const share = held / slot;
     const gapMs = slot - held;
     const touch = touchOf(share, gapMs, rules);
-    return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(asked, touch) };
+    return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(want, touch) };
   });
 }
 

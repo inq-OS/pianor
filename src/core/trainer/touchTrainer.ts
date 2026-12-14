@@ -142,6 +142,9 @@ export class TouchRound {
       if (judged.type !== 'NoteJudged') continue;
       if (judged.verdict === 'correct') {
         const note = this.chart.notes[judged.noteIndex]!;
+        // a key pressed again with no release between (a lost note-off): its last note was held until now
+        const before = this.down.get(event.midi);
+        if (before !== undefined && this.played[before]!.releaseMs === null) this.played[before]!.releaseMs = event.timeMs;
         this.played[judged.noteIndex] = { midi: note.midi, pressMs: event.timeMs, releaseMs: null, beats: note.dur / PPQ };
         this.down.set(event.midi, judged.noteIndex);
         this.onsets.push({ ms: event.timeMs, beats: note.tick / PPQ });
@@ -168,7 +171,8 @@ export class TouchRound {
 
   /**
    * Pay the round, once: the chart's score by the share of its notes played with the asked touch (of all its notes, so an
-   * unfinished round pays less) and the tempo's evenness, then the item's newness. A round with no note right pays nothing.
+   * unfinished round pays less) and the tempo's evenness, then the item's newness. A round with no note in the touch pays
+   * nothing, as a scale round with no right note (AX-1: the reward is for the touch; nothing is ever taken away).
    */
   settle(): number {
     if (this.isSettled) return 0;

@@ -71,6 +71,11 @@ describe('lineTouches (ft_1_60.AC2)', () => {
     expect(lineTouches(slip, 'portato', false)[0]).toEqual({ kind: 'paused' });
   });
 
+  it('takes one asked touch per note as well as one for the line', () => {
+    const touches = lineTouches(line([0.7, 0.4, 1.0]), ['portato', 'staccato', 'portato'], false);
+    expect(touches.map((t) => (t?.kind === 'judged' ? t.verdict : null))).toEqual(['right', 'right', null]);
+  });
+
   it('counts the notes judged and the ones played with the asked touch', () => {
     expect(touchCount(lineTouches(line([0.7, 0.4, 0.7, 1.0, 0.7]), 'portato', false))).toEqual({ right: 2, judged: 4 });
   });
