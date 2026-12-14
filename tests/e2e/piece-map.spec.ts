@@ -1,7 +1,7 @@
-// Covers ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8.
+// Covers ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, openPiece, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 /** From the main menu into the room of the first player, with learning on, as the student comes in. */
 async function toRoom(page: Page) {
@@ -227,5 +227,50 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
   // then back to the map, its prize row showing the won time signature
   await waitForScene(page, 'pieceMap');
   expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('prize:pulse') !== null)).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('ft_1_64.AC9 after three uneven runs of a step the next run clicks from its first key', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => {
+    const profiles = window.__game.registry.get('context').profiles;
+    profiles.holdPiece('little-steps');
+    return profiles.saveLearnProgress('little-steps', {
+      ...profiles.learnProgressOf('little-steps'),
+      pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 3, lastDay: null, units: [], chunks: [], bpm: 100 },
+    });
+  });
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Pulse');
+  await waitForScene(page, 'practice');
+  const clicking = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { metronomeOn: boolean }).metronomeOn);
+  // no count-in: silent until the first key, then the click
+  expect(await clicking()).toBe(false);
+  const keys = (await pulseKeys(page)).keys;
+  await playInTime(page, keys.slice(0, 1), 600);
+  await expect.poll(clicking).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('ft_1_64.AC9 the teacher turns the help click off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
+  const errors = await openGame(page);
+  await goToMainMenu(page);
+  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+  await press(page, 'teacher', 'Learn help');
+  await waitForScene(page, 'teacherLearnHelp');
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: click after 3 uneven runs']));
+  await press(page, 'teacherLearnHelp', 'No');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { pulseHelp?: boolean } | null }).learnHelp?.pulseHelp)).toBe(false);
+  await press(page, 'teacherLearnHelp', 'Save');
+  const player = await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { player: string }).player);
+  await expect.poll(() => page.evaluate((id) => window.__game.registry.get('context').profiles.learnSettingsOf(id).then((s: { pulseHelp?: boolean } | null) => s?.pulseHelp), player)).toBe(false);
   expectNoErrors(errors);
 });

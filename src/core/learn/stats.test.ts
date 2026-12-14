@@ -1,7 +1,8 @@
 // Covers ft_1_32.AC9, ft_1_32.AC10.
 import { describe, expect, it } from 'vitest';
 import type { LearnTest } from './progress';
-import { barProfile, filterTests, focusHints, measureSeries, seriesTrend, TREND_MIN_RUNS } from './stats';
+import { barProfile, filterTests, focusHints, KIND_FILTERS, measureSeries, seriesTrend, statsTests, TREND_MIN_RUNS } from './stats';
+import type { PulseTest } from './pulse';
 
 const run = (over: Partial<LearnTest> = {}): LearnTest => ({ day: '1998-11-22', step: 4, bpm: 60, sd: 8, mad: 6, drift: 0, halts: 0, steady: true, kind: 'confirm', ...over });
 
@@ -27,6 +28,22 @@ describe('filterTests', () => {
     delete old.kind;
     expect(filterTests([old], { kind: 'all', days: 'all' }, '1998-11-22')).toHaveLength(1);
     expect(filterTests([old], { kind: 'confirm', days: 'all' }, '1998-11-22')).toHaveLength(0);
+  });
+});
+
+describe('Pulse runs in the stats (ft_1_64 rule 13)', () => {
+  const pulse: PulseTest = { day: '1998-11-22', step: 1, kind: 'confirm', firstBar: 4, bpm: 92, spread: 7, drift: -3, stops: 1, counts: false, bars: [5, 22, 0, 8] };
+
+  it('ft_1_64.AC10 shows the Pulse runs under their own filter, apart from Notes\' runs, measured the same way', () => {
+    expect(KIND_FILTERS).toContain('pulse');
+    const notes = [run({ day: '1998-11-22' })];
+    const progress = { tests: notes, pulse: { tests: [pulse] } };
+    expect(statsTests(progress, 'all')).toEqual(notes);
+    expect(statsTests(progress, 'join')).toEqual(notes);
+    const shown = statsTests(progress, 'pulse');
+    expect(shown).toEqual([{ day: '1998-11-22', step: 1, bpm: 92, sd: 7, mad: 7, drift: -3, halts: 1, steady: false, kind: 'confirm', firstBar: 4, bars: [5, 22, 0, 8] }]);
+    expect(filterTests(shown, { kind: 'pulse', days: 'today' }, '1998-11-22')).toEqual(shown);
+    expect(statsTests({}, 'pulse')).toEqual([]);
   });
 });
 

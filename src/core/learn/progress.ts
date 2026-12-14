@@ -184,6 +184,11 @@ export const learnSettingsSchema = z.object({
    * so the pace measured is the student's own (ft_1_32 rule 8). An optional field, no version bump (d069.3).
    */
   paceClick: z.boolean().optional(),
+  /**
+   * The help click of Learn's Pulse layer (ft_1_64 rule 10) after uneven runs of a step: the teacher's switch per player.
+   * Absent or true: on. An optional field, no version bump (d069.3).
+   */
+  pulseHelp: z.boolean().optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */
@@ -206,6 +211,11 @@ export function learnBeatLanes(settings: LearnSettings): LaneLook[] {
 /** Whether a learning run clicks at the student's own pace: only when the player turned it on (core_13.AC6). */
 export function learnPaceClick(settings: LearnSettings): boolean {
   return settings.paceClick === true;
+}
+
+/** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */
+export function learnPulseHelp(settings: LearnSettings): boolean {
+  return settings.pulseHelp !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;

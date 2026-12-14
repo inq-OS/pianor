@@ -273,6 +273,7 @@ export class TeacherScene extends PixelScene {
         : []),
       // a young player: the key light after a wait, colour notes later (ft_1_61)
       { label: t('teacher.young'), icon: TOOL_ICONS.young, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherYoung', { player: this.player }) },
+      { label: t('teacher.learnHelp'), icon: TOOL_ICONS.learn, onClick: () => startScene(this, 'teacherLearnHelp', { player: this.player }) },
       { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') },
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];
