@@ -216,7 +216,13 @@ export async function openBubbleFromMore(page: Page, sceneKey: string): Promise<
   );
   if (more < 0) return false;
   await clickButton(page, sceneKey, more);
-  return bubbleOpen(page, sceneKey);
+  // the bubble opens a frame or more after the press: on a slow machine it is not there yet
+  const until = Date.now() + 5_000;
+  while (!(await bubbleOpen(page, sceneKey))) {
+    if (Date.now() > until) return false;
+    await page.waitForTimeout(50);
+  }
+  return true;
 }
 
 /** Open the scene's bubble from More when it is shut (ft_1_20, d282). */
