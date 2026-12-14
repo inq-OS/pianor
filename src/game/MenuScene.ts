@@ -310,8 +310,12 @@ export class MenuScene extends PixelScene {
       this.redraw();
       return;
     }
-    // the piece map's swap: Back returns to the map with the piece in hand as it was (ft_1_62 rule 8)
-    startScene(this, this.maker ? 'profiles' : this.forKiur === 'hand' ? 'pieceMap' : 'profile');
+    // the piece map's swap: Back returns to the map with the piece in hand as it was (ft_1_62 rule 8); with none chosen, to
+    // the room, so the map never opens the book again
+    const { profiles, pieces } = contextOf(this);
+    const chosen = profiles.chosenInHand;
+    const toMap = this.forKiur === 'hand' && chosen !== undefined && pieces.find(chosen) !== undefined;
+    startScene(this, this.maker ? 'profiles' : toMap ? 'pieceMap' : 'profile');
   }
 
   /** The piece picked for the piece map's swap becomes the piece in hand, and the map comes back with it (ft_1_62 rule 8). */
