@@ -312,6 +312,9 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
     await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Yes'));
     await expect.poll(() => isOwn(page)).toBe(false);
     await expect.poll(() => buttonIndex(page, 'pieces', 'Undo')).toBeGreaterThanOrEqual(0);
+    // Undo stays until the screen is left, even after another tap changes the notice line
+    await openDrawerWith(page, PIECE);
+    await expect.poll(() => buttonIndex(page, 'pieces', 'Undo')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Undo'));
     await expect.poll(() => isOwn(page)).toBe(true);
     expectNoErrors(errors);

@@ -28,6 +28,8 @@ const LIST_GAP = 3;
 /** The header lines: title, player name, and the notice line (hint or why a tap did nothing); Back sits level with them. */
 const TITLE_Y = 8;
 const NOTICE_Y = 26;
+/** the Undo button (40 wide) and its gap at the right end of the notice line */
+const UNDO_ROOM = 44;
 /** The on/off word at a card's right end: this far in from the edge, in cells. */
 const STATE_INSET = 6;
 /** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
@@ -129,12 +131,14 @@ export class PiecesScene extends PixelScene {
     this.sky();
     const title = this.label(this.titleX(MARGIN), TITLE_Y, t('pieces.title'), C.gold, { big: true });
     const notices = { deleted: t('pieces.deleted'), hint: t(this.open === null ? 'pieces.cabinet' : 'pieces.hint'), lastOne: t('pieces.lastOne'), saveFailed: t('pieces.saveFailed') };
-    const noticeWidth = width - 2 * MARGIN;
+    // Undo holds the right end of the notice line while a deleted piece can come back, so the notice wraps short of it
+    const noticeWidth = width - 2 * MARGIN - (this.deletedPiece ? UNDO_ROOM : 0);
     this.label(MARGIN, NOTICE_Y, notices[this.notice], this.notice === 'hint' ? C.dim : C.gold, { maxWidth: noticeWidth });
     // the cabinet starts under the longest notice, so it stays in place when a tap changes the notice (a wrapped Estonian hint)
     const noticeLines = Math.max(...Object.values(notices).map((n) => this.textLines(n, noticeWidth).length));
     const top = Math.max(LIST_TOP, NOTICE_Y + noticeLines * LINE_HEIGHT - LINE_GAP + LIST_GAP);
-    if (this.notice === 'deleted' && this.deletedPiece) {
+    // Undo stays until the screen is left (ft_1_02b.AC9), whatever tap changed the notice since
+    if (this.deletedPiece) {
       this.button({ x: width - MARGIN - 20, y: NOTICE_Y + 4, width: 40, height: 12, label: t('pieces.undo'), icon: TOOL_ICONS.undo, onClick: () => void this.restore() });
     }
     const drawers = this.drawers();
