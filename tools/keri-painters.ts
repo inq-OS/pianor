@@ -1,0 +1,123 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { keriMapPlan } from '../src/core/layout/keriMap.ts';
+import { crossroadsPlan } from '../src/core/layout/crossroads.ts';
+import { docksPlan } from '../src/core/layout/docks.ts';
+import { lanternPlan } from '../src/core/layout/lantern.ts';
+import { knollPlan } from '../src/core/layout/knoll.ts';
+import { roomPlan } from '../src/core/layout/room.ts';
+import { type SkyPhase } from '../src/core/sky/skyPhase.ts';
+import { loadWorld, type World } from '../src/core/world/world.ts';
+import { privatePortrait } from '../src/game/room/privatePortrait.ts';
+import { packCrossroads } from '../src/game/ui/pixel/keri/crossroadsPack.ts';
+import { paintCrossroads } from '../src/game/ui/pixel/keri/crossroadsPicture.ts';
+import { packDocks } from '../src/game/ui/pixel/keri/docksPack.ts';
+import { paintDocks } from '../src/game/ui/pixel/keri/docksPicture.ts';
+import { packLantern } from '../src/game/ui/pixel/keri/lanternPack.ts';
+import { paintLantern } from '../src/game/ui/pixel/keri/lanternPicture.ts';
+import { packKnoll } from '../src/game/ui/pixel/keri/knollPack.ts';
+import { paintKnoll } from '../src/game/ui/pixel/keri/knollPicture.ts';
+import { packMap } from '../src/game/ui/pixel/keri/mapPack.ts';
+import { paintMap } from '../src/game/ui/pixel/keri/mapPicture.ts';
+import { roomArt } from '../src/game/ui/pixel/keri/roomLife.ts';
+import { packRoom } from '../src/game/ui/pixel/keri/roomPack.ts';
+import { paintRoom } from '../src/game/ui/pixel/keri/roomPicture.ts';
+
+/**
+ * What the build paints and how (`tools/vite-keri.ts` caches and shares out the work): the painter of each picture, the
+ * files it is painted from, and the sources it reads. Kept apart from the plugin so that an edit to the plugin's cache
+ * logic does not look like an edit to the art: the cache keys on this file, and the plugin is not in it.
+ */
+export const WORLD_FILE = 'content/world/keri.json';
+/** The private portrait's file (gitignored): the room's key holds its content. */
+export const PRIVATE_PORTRAIT_FILE = 'private/room/portrait.json';
+
+/**
+ * The files each picture is painted from, by their entry points: the build bundles them (tree-shaken), so a change counts
+ * for a picture only where its code reaches the picture's painting, however deep it lies, and for no other.
+ * `tools/vite-keri.test.ts` fails for a painted file that no picture lists.
+ */
+export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
+  room: ['src/game/ui/pixel/keri/roomPicture.ts', 'src/game/ui/pixel/keri/roomPack.ts', 'src/game/ui/pixel/keri/roomLife.ts', 'src/core/layout/room.ts', 'src/game/room/privatePortrait.ts'],
+  map: ['src/game/ui/pixel/keri/mapPicture.ts', 'src/game/ui/pixel/keri/mapPack.ts', 'src/core/layout/keriMap.ts'],
+  knoll: ['src/game/ui/pixel/keri/knollPicture.ts', 'src/game/ui/pixel/keri/knollPack.ts', 'src/core/layout/knoll.ts'],
+  docks: ['src/game/ui/pixel/keri/docksPicture.ts', 'src/game/ui/pixel/keri/docksPack.ts', 'src/core/layout/docks.ts'],
+  crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
+  lantern: ['src/game/ui/pixel/keri/lanternPicture.ts', 'src/game/ui/pixel/keri/lanternPack.ts', 'src/core/layout/lantern.ts'],
+};
+
+/** The private portrait where this machine has it (d107, ft_1_08.AC10), else null: the room then shows the drawn one. */
+export function privatePortraitFile(): unknown {
+  if (!existsSync(PRIVATE_PORTRAIT_FILE)) return null;
+  try {
+    return JSON.parse(readFileSync(PRIVATE_PORTRAIT_FILE, 'utf8')) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/** What the pictures are painted from: the private portrait (or null) and the island as shipped. */
+export interface Sources {
+  portrait: unknown;
+  world: World;
+}
+
+/**
+ * Every picture the build paints, by its name in `virtual:keri-pictures`: from the sources, a painter of it at an hour of
+ * the sky, packed. Each is also in `tools/art/pictures.ts`, where the art rules are held: `tools/art/pictureRules.test.ts`
+ * fails for a picture that is here and not there.
+ */
+const PAINTERS = {
+  room: ({ portrait }: Sources) => {
+    const art = roomArt(privatePortrait(portrait));
+    const plan = roomPlan({ w: art.portrait.width, h: art.portrait.height });
+    return (phase: SkyPhase) => packRoom(paintRoom(plan.fine, plan.camera, phase, plan, art));
+  },
+  map: ({ world }: Sources) => {
+    const plan = keriMapPlan(world);
+    return (phase: SkyPhase) => packMap(paintMap(plan, phase));
+  },
+  // the grassy knoll, ft_1_19.AC9
+  knoll: ({ world }: Sources) => {
+    const plan = knollPlan();
+    return (phase: SkyPhase) => packKnoll(paintKnoll(world, plan, phase));
+  },
+  // the docks, ft_1_19
+  docks: ({ world }: Sources) => {
+    const plan = docksPlan();
+    return (phase: SkyPhase) => packDocks(paintDocks(world, plan, phase));
+  },
+  // the crossroads, the path's fork by the green hut (d113)
+  crossroads: ({ world }: Sources) => {
+    const plan = crossroadsPlan();
+    return (phase: SkyPhase) => packCrossroads(paintCrossroads(world, plan, phase));
+  },
+  // the lantern over Keri, the main menu's picture (ft_1_07)
+  lantern: ({ world }: Sources) => {
+    const plan = lanternPlan();
+    return (phase: SkyPhase) => packLantern(paintLantern(world, plan, phase));
+  },
+} as const;
+export const KERI_PICTURES = Object.keys(PAINTERS);
+
+/** One picture at one hour, packed. */
+export function paintOne(name: string, phase: SkyPhase, sources: Sources): unknown {
+  const painter = (PAINTERS as Record<string, (sources: Sources) => (phase: SkyPhase) => unknown>)[name];
+  if (!painter) throw new Error(`no picture "${name}"`);
+  return painter(sources)(phase);
+}
+
+/** The world as shipped, as the painters read it. */
+export function shippedWorld(): World {
+  return loadWorld(JSON.parse(readFileSync(WORLD_FILE, 'utf8')) as unknown);
+}
+
+/**
+ * The pictures of the scenes still `closed` (d113: nobody can enter them), left out of a release build (`VITE_PIANOR_RELEASE`,
+ * `tools/release/pack.sh`): not painted and not shipped, which is about 4.5 MB of the game's files. Every build for development
+ * and the tests keeps them. A scene that opens loses its `closed` mark and is in the next release.
+ */
+export function closedPictures(release = process.env.VITE_PIANOR_RELEASE === '1'): string[] {
+  if (!release) return [];
+  const closed = new Set((shippedWorld().scenes ?? []).filter((scene) => scene.closed).map((scene) => scene.id));
+  return KERI_PICTURES.filter((name) => closed.has(name));
+}

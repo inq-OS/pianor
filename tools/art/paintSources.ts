@@ -3,8 +3,8 @@ import { dirname, relative, resolve, sep } from 'node:path';
 
 /**
  * What Keri's pictures are painted from: the build's cache of the painted pictures (`tools/vite-keri.ts`) and the
- * tests' (`tools/test/paintCache.ts`) are both keyed on these folders and files, so a change to any of them paints
- * again. A painter that imports code from anywhere else would leave a cache stale; `paintSources.test.ts` walks the
+ * tests' (`tools/test/paintCache.ts`) are both keyed on these folders and files, so a change to any of them (the build
+ * keeps to what a picture's painting uses) paints again. A painter that imports code from anywhere else would leave a cache stale; `paintSources.test.ts` walks the
  * painters' imports and fails for any that lies outside.
  */
 export const PAINT_SOURCES = [
