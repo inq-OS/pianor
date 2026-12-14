@@ -5,7 +5,7 @@
  * threads, where `process.chdir` is refused. Those tests check the source's text or the tools' paths, not rules, so a
  * mutant they would catch is not a missing check.
  */
-import { defineConfig, mergeConfig, type TestProjectConfiguration } from 'vitest/config';
+import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
 import project from '../../vite.config.ts';
 
 export const NOT_UNDER_MUTATION = [
@@ -22,7 +22,7 @@ export const NOT_UNDER_MUTATION = [
 // Every file in a fresh module registry again (the `unit` project shares modules to run faster): StrykerJS keeps its
 // test processes for thousands of runs, and with shared modules the first run grew one past its memory on GitHub's runners.
 export default defineConfig((env) => {
-  const config = mergeConfig(project(env), { test: { exclude: NOT_UNDER_MUTATION } });
-  const projects = (config.test?.projects as TestProjectConfiguration[] | undefined)?.map((p) => (typeof p === 'object' && 'test' in p ? { ...p, test: { ...p.test, isolate: true } } : p));
+  const config: ViteUserConfig = mergeConfig(project(env), { test: { exclude: NOT_UNDER_MUTATION } });
+  const projects = config.test?.projects?.map((p) => (typeof p === 'object' && 'test' in p ? { ...p, test: { ...p.test, isolate: true } } : p));
   return projects ? { ...config, test: { ...config.test, projects } } : config;
 });
