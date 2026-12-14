@@ -6,10 +6,10 @@ import { PieceReachTally, reachItem } from './reachRecord';
 const hints = { noteNames: false, fingers: false };
 const right = (stepIndex: number, midi: number, firstTry = true, names = false): JudgeEvent => ({
   v: JUDGE_EVENT_VERSION, type: 'NoteJudged', verdict: 'correct', midi, noteIndex: stepIndex, stepIndex, bar: 0, firstTry, intervalErrorMs: null, hints: { ...hints, noteNames: names }, timeMs: 0,
-} as JudgeEvent);
+});
 const wrong = (stepIndex: number, expectedMidi: number): JudgeEvent => ({
   v: JUDGE_EVENT_VERSION, type: 'NoteJudged', verdict: 'wrong', midi: expectedMidi + 1, expectedMidi, reason: 'neighbour-key', direction: 'higher', stepIndex, bar: 0, hints, timeMs: 0,
-} as JudgeEvent);
+});
 
 describe('time to the right key (ft_1_60 rule 3)', () => {
   it('ft_1_60.AC3 a note played right at once keeps its time from being awaited', () => {
