@@ -7,7 +7,7 @@ import { intervalLabel } from '../core/trainer/trainerItems';
 import { contextOf } from './context';
 import { panelBitmap } from './ui/pixel/frames';
 import { C, PALETTE } from './ui/pixel/palette';
-import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
+import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { CANCELLED, closeOverlay, settleOverlay, type OverlayOutcome } from './scenes';
 
@@ -184,8 +184,7 @@ export class EarSessionScene extends PixelScene {
     y += 17;
 
     const bottom = top + panelHeight - PAD - 14;
-    const startButton: PixelButton = this.button({ x: left + panelWidth - PAD - 50, y: bottom + 7, width: 100, height: 14, label: t('ear.session.start'), main: true, onClick: () => void this.start() });
-    void startButton;
+    this.button({ x: left + panelWidth - PAD - 50, y: bottom + 7, width: 100, height: 14, label: t('ear.session.start'), main: true, onClick: () => void this.start() });
     this.button({ x: left + PAD + 50, y: bottom + 7, width: 100, height: 14, label: t('ear.session.steps'), onClick: () => this.finish('steps') });
   }
 
