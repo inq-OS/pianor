@@ -33,7 +33,7 @@ const config = {
   dryRunTimeoutMinutes: 60,
   ignoreStatic: true,
   // one core for StrykerJS itself; each test process may take up to 6 GB (the related tests of a large area under
-  // per-test coverage), which a 16 GB runner holds for three
+  // per-test coverage); a ceiling, not a reservation: three on a 16 GB runner rarely reach it at once
   concurrency: Math.max(1, availableParallelism() - 1),
   testRunnerNodeArgs: ['--max-old-space-size=6144'],
   reporters: ['json', 'clear-text', 'progress-append-only'],
