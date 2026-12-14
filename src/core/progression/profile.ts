@@ -266,6 +266,12 @@ export const profileSchema = z
     xpCarry: z.number().min(0).lt(1).optional(),
     /** The student's level on each concept ladder, by ladder id (core_22.AC14): raised by what was played, never lowered. */
     ladderLevels: z.record(z.string().min(1), z.int().min(0)).optional(),
+    /**
+     * A young player's key-light wait as it grew (ft_1_61 rule 4, `LightWait`): the teacher's start, the wait now (`null` once
+     * the light is off) and the last notes, `1` for one that beat the light. Optional, no version bump (d069): absent reads as
+     * the teacher's start.
+     */
+    lightWait: z.object({ startS: z.int().min(1), waitS: z.int().min(1).nullable(), recent: z.string().regex(/^[01]{0,40}$/) }).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {

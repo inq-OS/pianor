@@ -478,6 +478,22 @@ describe('ft_1_61.AC1: marking a player young switches their key light on', () =
   });
 });
 
+describe('ft_1_61.AC4: a young player\'s grown wait is kept on the profile', () => {
+  it('reads the teacher\'s start until a wait is kept, and the kept wait after a switch away and back', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    expect(service.lightWaitOf({ lightAfterS: 5 })).toEqual({ startS: 5, waitS: 5, recent: '' });
+    expect(await service.keepLightWait({ startS: 5, waitS: 7, recent: '101' })).toBe(true);
+    await service.createPlayer('Second');
+    expect(service.lightWaitOf({ lightAfterS: 5 })).toEqual({ startS: 5, waitS: 5, recent: '' });
+    expect(await service.switchTo(first)).toBe('ok');
+    expect(service.lightWaitOf({ lightAfterS: 5 })).toEqual({ startS: 5, waitS: 7, recent: '101' });
+    // a light gone off is kept as such
+    expect(await service.keepLightWait({ startS: 5, waitS: null, recent: '' })).toBe(true);
+    expect(service.lightWaitOf({ lightAfterS: 5 }).waitS).toBeNull();
+  });
+});
+
 describe('ft_1_07.AC6: rename and delete a player (admin)', () => {
   it('renames the player, trimmed, and refuses a blank name', async () => {
     const { service } = await setup();

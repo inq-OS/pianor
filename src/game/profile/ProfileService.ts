@@ -1,4 +1,6 @@
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
+import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
+import type { YoungPlayer } from '../../core/young/youngPlayer';
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
@@ -444,6 +446,17 @@ export class ProfileService {
     if (!base) return false;
     const keyLights = keyLightSettingsSchema.parse({ ...base.settings.keyLights, enabled });
     return this.options.repository.save({ ...base, settings: { ...base.settings, keyLights } }).then(() => true).catch(() => false);
+  }
+
+  /** The active young player's key-light wait as it grew (ft_1_61 rule 4), or the teacher's start. */
+  lightWaitOf(young: YoungPlayer): LightWait {
+    return lightWaitOf(this.active.lightWait, young);
+  }
+
+  /** Keep the active young player's grown wait and save (ft_1_61 rule 4); false when the save failed. */
+  async keepLightWait(wait: LightWait): Promise<boolean> {
+    this.active = { ...this.active, lightWait: { startS: wait.startS, waitS: wait.waitS, recent: wait.recent } };
+    return this.persist();
   }
 
   /** Change the active player's letter naming (B or H, ft_0_17.AC4) and save; like `updateStaffGap`. */
