@@ -29,6 +29,7 @@ import type { TeacherSnippetData } from './TeacherSnippetScene';
 import type { TeacherCastData } from './TeacherCastScene';
 import type { TeacherKeyLightsData } from './TeacherKeyLightsScene';
 import type { TeacherYoungData } from './TeacherYoungScene';
+import type { TeacherLearnHelpData } from './TeacherLearnHelpScene';
 import type { CircleData } from './CircleOfFifthsScene';
 import type { TrainerSummaryData } from './TrainerSummaryScene';
 import type { EarSessionData } from './EarSessionScene';
@@ -90,6 +91,7 @@ export interface SceneData {
   'teacherCast': TeacherCastData;
   'teacherKeyLights': TeacherKeyLightsData;
   'teacherYoung': TeacherYoungData;
+  'teacherLearnHelp': TeacherLearnHelpData;
   'teacherPassword': undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;

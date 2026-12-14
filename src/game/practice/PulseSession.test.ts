@@ -1,19 +1,20 @@
-// Covers ft_1_64.AC6 (the lane runs on the clock that judges), ft_1_64.AC7 (a run kept with the piece's progress), ft_1_64 rule 12.
+// Covers ft_1_64.AC6 (the lane runs on the clock that judges), ft_1_64.AC7 (a run kept with the piece's progress), ft_1_64.AC9 (the help click), ft_1_64 rule 12.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { buildSteps } from '../../core/judge/steps';
 import { WaitMode } from '../../core/judge/wait';
-import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress } from '../../core/learn/progress';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
+import { PULSE_RULES } from '../../core/learn/pulse';
 import type { LearnProfile } from './LearnSession';
 import { PulseSession } from './PulseSession';
 
 /** Eight bars of quarter notes at 120 BPM as written: two chunks, then the whole piece. */
 const piece = chartWith(Array.from({ length: 32 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65][i % 4]! })));
 
-function open(saved: LearnProgress = { ...START_PROGRESS, bpm: [120] }) {
+function open(saved: LearnProgress = { ...START_PROGRESS, bpm: [120] }, settings: LearnSettings = DEFAULT_LEARN_SETTINGS) {
   const kept = { progress: saved };
   const profile: LearnProfile = {
-    learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
+    learnSettings: settings, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
     saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
   };
   return { kept, session: () => PulseSession.open(profile, piece, '2000-01-05')! };
@@ -101,4 +102,28 @@ describe('PulseSession', () => {
     await again.finish(playRun(again, 500).outcome);
     expect(again.learned).toBe(false);
   });
+
+  it('ft_1_64.AC9 brings the click after the set number of uneven runs, at the pace they were played, and counts that run at bronze at most', async () => {
+    const { kept, session } = open();
+    for (let i = 0; i < PULSE_RULES.helpAfter; i++) {
+      const s = session();
+      expect(s.helped).toBe(false);
+      await s.finish(playRun(s, 500, { 5: 200 }).outcome);
+    }
+    expect(kept.progress.pulse?.uneven).toBe(PULSE_RULES.helpAfter);
+    const helped = session();
+    expect(helped.helped).toBe(true);
+    expect(helped.helpBpm).toBeCloseTo(120, 0);
+    await helped.finish(playRun(helped, 500).outcome);
+    expect(kept.progress.pulse).toMatchObject({ step: 1, uneven: 0, chunks: ['bronze'] });
+    expect(kept.progress.pulse?.tests?.at(-1)).toMatchObject({ helped: true, medal: 'bronze' });
+    // the next step begins without the click
+    expect(session().helped).toBe(false);
+  });
+
+  it('ft_1_64.AC9 never brings the click with the teacher\'s switch off', async () => {
+    const { session } = open({ ...START_PROGRESS, bpm: [120], pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 5, lastDay: '2000-01-05', units: [], chunks: [] } }, { ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
+    expect(session().helped).toBe(false);
+  });
 });
+

@@ -4,7 +4,7 @@ import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import type { CurriculumPiece } from '../core/curriculum/curriculum';
 import type { LearnProgress, LearnTest } from '../core/learn/progress';
 import {
-  barProfile, DAY_FILTERS, DEFAULT_STATS_FILTER, filterTests, focusHints, KIND_FILTERS, MEASURES, measureSeries, seriesTrend, type Focus, type Measure, type StatsFilter,
+  barProfile, DAY_FILTERS, DEFAULT_STATS_FILTER, filterTests, focusHints, KIND_FILTERS, MEASURES, measureSeries, seriesTrend, statsTests, type Focus, type Measure, type StatsFilter,
 } from '../core/learn/stats';
 import { baselineBpm } from '../core/learn/tempo';
 import { focusLine, MEANING_PAGES, meaningLine, measureValue } from '../core/text/learnStatsText';
@@ -135,7 +135,8 @@ export class LearnStatsScene extends PixelScene {
     }
     const progress = this.teacherFor === null ? profiles.learnProgressOf(this.chartId) : this.records;
     if (progress === null) return;
-    const all = progress.tests ?? [];
+    // Notes' runs, or the Pulse layer's under its own filter (ft_1_64 rule 13)
+    const all = statsTests(progress, this.filter.kind);
     const baseline = baselineBpm(progress.bpm ?? []);
     const titleX = this.titleX(layout.title.x);
     const title = baseline === null ? t('learnStats.title', { title: pieceTitle(chart) }) : t('learnStats.titleTempo', { title: pieceTitle(chart), bpm: baseline });
