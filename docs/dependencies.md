@@ -12,6 +12,8 @@ Add an entry before adding any dependency: what it is for, licence, and why the 
 | vite | ^8.3.3 (dev) | MIT | Dev server and bundler |
 | vitest | ^5.0.3 (dev) | MIT | Unit, golden and replay tests |
 | @vitest/coverage-v8 | ^5.0.3 (dev) | MIT | Coverage report and 90% gate on src/core and tools/ |
+| @vitest/coverage-istanbul | ^5.1.2 (dev) | MIT | The per-test coverage of the weekly test audit (`docs/testing.md` section 12): Istanbul keeps its counters in the test's own process, where a setup file can zero and read them around each test; V8's cannot be read per test |
+| @stryker-mutator/core, @stryker-mutator/vitest-runner | ^10.1.1 (dev) | Apache-2.0 | Mutation testing in the weekly test audit (`docs/testing.md` section 12): which small injected bugs each test catches, so overlapping tests and missing checks are found by evidence. Vitest has none; checked against a hand-applied mutant under Vitest 5 |
 | eslint, @eslint/js, typescript-eslint, globals (dev) | see package.json | MIT / BSD-2-Clause | Lint and import-boundary rules |
 | knip | ^6.41.0 (dev) | ISC | `npm run analyze:unused`: unused files, exports and packages (d063) |
 | jscpd | ^5.4.1 (dev) | MIT | `npm run analyze:dupes`: copy-paste detection (d063) |

@@ -72,6 +72,23 @@ describe('the CI workflows (d042, d090)', () => {
   });
 });
 
+describe('the weekly test audit (docs/testing.md section 12)', () => {
+  it('runs on its schedule and by hand, never on a pull request or a push, and mutates the areas the tool names', () => {
+    const on = triggers('test-audit.yml');
+    expect(on).toMatch(/schedule:[\s\S]*workflow_dispatch:/);
+    expect(on).not.toMatch(/pull_request|\n {2}push:/);
+    expect(job('test-audit.yml', 'areas')).toContain('tools/test-audit/mutants-cli.ts --list');
+    expect(job('test-audit.yml', 'mutants')).toContain('npm run test:audit:mutants -- ${{ matrix.area }}');
+    expect(job('test-audit.yml', 'coverage')).toContain('npm run test:audit:coverage');
+  });
+
+  it('commits its report only to the reports branch, never to main', () => {
+    const report = job('test-audit.yml', 'report');
+    expect(report).toContain('git push origin HEAD:refs/heads/test-audit-reports');
+    expect(report.match(/git push[^\n]*/g)).toEqual(['git push origin HEAD:refs/heads/test-audit-reports']);
+  });
+});
+
 describe('one screenshot baseline per screen for every machine (d288, d289)', () => {
   it('names a baseline without the platform, and the baseline workflow hands back those names', () => {
     expect(readFileSync('playwright.config.ts', 'utf8')).toContain("snapshotPathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{ext}'");

@@ -19,7 +19,7 @@ const CORE_PATTERNS = [
   PRIVATE,
   { group: ['phaser', 'phaser/*'], message: 'src/core must not import Phaser.' },
   { group: ['**/io/**', '**/game/**', '**/tools/**'], message: 'src/core must not import io, game or tools.' },
-  { regex: String.raw`^(\.\./)+(dev|spike|timing)(/|$)`, message: 'src/core must not import the dev pages, the spike page or the timing lab.' },
+  { regex: String.raw`^(\.\./)+(dev|spike|timing|sysconfig)(/|$)`, message: 'src/core must not import the dev pages, the spike page, the timing lab or the System config page.' },
   { group: ['node:*', 'fs', 'path'], message: 'src/core is pure: no Node APIs. File access belongs in tools/ (the piece CLIs) or src/io.' },
   { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/core gets its settings as arguments, never from the composition root (src/*.ts).' },
   { group: ['**/concepts/*', '!**/concepts/index', '!**/concepts/index.ts'], message: 'Import src/core/concepts through its door, src/core/concepts/index.ts (program-difficulty section 4.9).' },
@@ -28,7 +28,7 @@ const CORE_PATTERNS = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'shelf/**', 'private/**', '.claude/worktrees/**'] },
+  { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'shelf/**', 'private/**', '.claude/worktrees/**', '.stryker-tmp/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -123,7 +123,7 @@ export default tseslint.config(
         patterns: [
           PRIVATE,
           { group: ['**/io/midi/**', '**/io/audio/**', '**/io/storage/**', '**/io/mock/**', '**/io/files/**'], message: 'src/game may import io interfaces only, not implementations.' },
-          { regex: String.raw`^(\.\./)+(dev|spike|timing)(/|$)`, message: 'src/game must not import the dev pages, the spike page or the timing lab: they build on the game, not the other way.' },
+          { regex: String.raw`^(\.\./)+(dev|spike|timing|sysconfig)(/|$)`, message: 'src/game must not import the dev pages, the spike page, the timing lab or the System config page: they build on the game, not the other way.' },
           { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/game gets page settings and pieces from GameContext, never from the composition root (src/*.ts).' },
         ],
       }],
@@ -137,7 +137,7 @@ export default tseslint.config(
         patterns: [
           PRIVATE,
           { group: ['phaser', 'phaser/*'], message: 'src/io must not import Phaser.' },
-          { regex: String.raw`^(\.\./)+(game|dev|spike|timing|tools)(/|$)`, message: 'src/io must not import game, dev, spike, timing or tools: put what both need in src/core or in an io interface.' },
+          { regex: String.raw`^(\.\./)+(game|dev|spike|timing|sysconfig|tools)(/|$)`, message: 'src/io must not import game, dev, spike, timing, sysconfig or tools: put what both need in src/core or in an io interface.' },
           { regex: String.raw`^(\.\./)+(appConfig|compose|profileSetup|main)$`, message: 'src/io gets its settings as arguments from the composition root, never by importing it.' },
         ],
       }],
