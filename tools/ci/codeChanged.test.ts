@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { artChanged, codeChanged, musicChanged } from './codeChanged.ts';
 
-describe('which CI steps a change needs (d090: the check job)', () => {
+describe('which CI steps a change needs (d090: the static checks and unit tests jobs)', () => {
   it('a run with no pull request (the daily check of main, a manual run) checks the code', () => {
     expect(codeChanged(null)).toBe(true);
   });
