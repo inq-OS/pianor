@@ -433,6 +433,8 @@ export function buttonPoint(page: Page, sceneKey: string, index: number): Promis
   return page.evaluate(
     ({ key, i }) => {
       const scene = window.__game.scene.getScene(key);
+      // a missing button says so (a label not found gives -1; a screen drawn again meanwhile can have fewer buttons)
+      if (!scene.buttons[i]) throw new Error(`no button ${i} on ${key}: ${scene.buttons.length} buttons`);
       const center = scene.buttons[i].screenCenter() as { x: number; y: number };
       const canvas = document.querySelector('canvas')!;
       const rect = canvas.getBoundingClientRect();
