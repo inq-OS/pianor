@@ -12,6 +12,7 @@ import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from 
 import { FOCUS_RULES } from '../learn/stats';
 import { LEARN_RULES } from '../learn/plan';
 import { MEDAL_RULES } from '../learn/progress';
+import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { TOUCH_RULES } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
@@ -49,8 +50,11 @@ export interface Tunable {
   readonly measured?: TunableMeasure;
 }
 
-/** What a page can measure for a tunable: the timing lab's delay results, or the velocities the attached keyboard sent. */
-export type TunableMeasure = 'delay' | 'velocity';
+/**
+ * What a page can measure for a tunable: the timing lab's delay results, the velocities the attached keyboard sent, or the
+ * spread of each player's own Notes runs (the Pulse bands are set against it, ft_1_64).
+ */
+export type TunableMeasure = 'delay' | 'velocity' | 'notesSpread';
 
 export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
@@ -142,6 +146,21 @@ export const TUNABLES: readonly Tunable[] = [
     silverMisses: { feature: 'ft_1_32', note: 'A bar with at most this many misses earns silver (none: gold)', unit: 'count', min: 0, max: 10, step: 1 },
     goldenPlays: { feature: 'ft_1_32', note: 'Clean plays in a row in practice that make a bar golden', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['MARKER_RULES', 'LEARN_RULES'] }),
+  ...fieldsOf('learn', 'PULSE_RULES', 'pulse', PULSE_RULES, {
+    bandGold: { feature: 'ft_1_64', note: 'Pulse: every note within this share of a beat of where its written length puts it: gold', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
+    bandSilver: { feature: 'ft_1_64', note: 'Pulse: within this share: silver', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
+    bandBronze: { feature: 'ft_1_64', note: 'Pulse: within this share: bronze, and the least for a bar to be even', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
+    floorMs: { feature: 'ft_1_64', note: 'Pulse: no band is narrower than this, for the keyboard\'s jitter', unit: 'ms', min: 0, max: 100, step: 1 },
+    driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
+    wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
+    helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
+  ...fieldsOf('learn', 'PULSE_FOLLOW', 'pulseFollow', PULSE_FOLLOW, {
+    lockGain: { feature: 'ft_1_64', note: 'Pulse clock: share of the difference to the pace just played it takes while it locks on', unit: 'share', min: 0, max: 1, step: 0.05 },
+    lockBand: { feature: 'ft_1_64', note: 'Pulse clock: how far from its start pace it may lock on, either way', unit: 'share', min: 0, max: 1, step: 0.05 },
+    lockBars: { feature: 'ft_1_64', note: 'Pulse clock: bars of locking on before it holds', unit: 'bars', min: 1, max: 4, step: 1 },
+    lockGaps: { feature: 'ft_1_64', note: 'Pulse clock: and at least this many gaps, so a first bar of one long note still locks', unit: 'count', min: 1, max: 12, step: 1 },
+  }, { context: ['DEFAULT_FOLLOW_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },
@@ -167,6 +186,8 @@ export const TUNABLES: readonly Tunable[] = [
 export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['touch.bands.staccatoFrom', 'touch.bands.portatoFrom', 'touch.bands.tenutoFrom', 'touch.bands.legatoFrom'],
   ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
+  // the Pulse bands widen from gold to bronze (ft_1_64)
+  ['learn.pulse.bandGold', 'learn.pulse.bandSilver', 'learn.pulse.bandBronze'],
   // the light's wait shrinks below and grows at a count within the notes looked at
   ['young.lightWait.backBelow', 'young.lightWait.growAt'],
   ['young.row.minNotes', 'young.row.maxNotes'],

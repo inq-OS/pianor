@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneAt, laneDots, laneLift, laneY, PACE_COLOURS, paceColour, clickWaveTick, waveTick, WAVE_REACH, type LaneDot } from './beatLane';
+import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, PACE_COLOURS, paceColour, clickWaveTick, waveTick, WAVE_REACH, type LaneDot } from './beatLane';
 import { layoutStaff } from './staff';
 
 const chart = chartSchema.parse(littleSteps); // four bars of 4/4, one hand: quarters, halves and a whole note
@@ -248,5 +248,18 @@ describe('clickWaveTick', () => {
     expect(clickWaveTick(bar, { beatInBar: 3, atMs: 10000 }, 500, 11000, 480)).toBe(3840);
     expect(clickWaveTick(bar, null, 500, 10000, 480)).toBeNull();
     expect(clickWaveTick(null, beat, 500, 10000, 480)).toBeNull();
+  });
+});
+
+describe('laneArrow (ft_1_64 rule 12)', () => {
+  it('points left past the dot for an early key, right for a late one, taller than the dot; none in time or without an arrow', () => {
+    const early = laneArrow({ side: 'early', far: false, arrow: true }, 100, 50, 10)!;
+    const late = laneArrow({ side: 'late', far: true, arrow: true }, 100, 50, 10)!;
+    expect(Math.min(...early.map((p) => p.x))).toBeLessThan(90);
+    expect(Math.max(...early.map((p) => p.x))).toBeLessThan(90);
+    expect(Math.min(...late.map((p) => p.x))).toBeGreaterThan(110);
+    expect(Math.max(...late.map((p) => p.y)) - Math.min(...late.map((p) => p.y))).toBeGreaterThan(20);
+    expect(laneArrow({ side: 'even', far: false, arrow: true }, 100, 50, 10)).toBeNull();
+    expect(laneArrow({ side: 'late', far: false }, 100, 50, 10)).toBeNull();
   });
 });
