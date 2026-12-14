@@ -409,7 +409,8 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
  * click was on, so every prize of the run is bronze at most (rule 10).
  */
 export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgress, run: PulseRun, today: DayString, options: { helped?: boolean } = {}): PulseProgress {
-  if (plan.length === 0) return progress;
+  // a run left before its end paints and counts nothing
+  if (plan.length === 0 || !run.complete) return progress;
   const at = currentPulseRun(plan, progress);
   const cap = (medal: Medal): Medal => (options.helped ? 'bronze' : medal);
   const barsOf = unitBars(plan);
@@ -421,7 +422,7 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
     while (units.length <= u) units.push(null);
     if (medal) units[u] = better(units[u], cap(medal));
   }
-  const kept = withPulseTest({ ...progress, units, lastDay: today }, run, at, today, options.helped === true);
+  const kept = withPulseTest({ ...progress, units, lastDay: today }, run, at, plan.indexOf(at.step), today, options.helped === true);
   if (!run.counts || !run.medal) return at.kind === 'recall' ? kept : { ...kept, uneven: progress.uneven + 1 };
   const medal = cap(run.medal);
   const chunks = [...progress.chunks];
@@ -441,16 +442,15 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
   return at.step.kind === 'whole' && progress.step + 1 >= plan.length ? { ...next, signature: better(progress.signature, lowest(streakMedals)) } : next;
 }
 
-/** The progress with the run kept as a record (rule 13): every Pulse run played to its end. */
-function withPulseTest(progress: PulseProgress, run: PulseRun, at: PulseAt, today: DayString, helped: boolean): PulseProgress {
-  if (!run.complete) return progress;
+/** The progress with the run kept as a record (rule 13): every Pulse run played to its end; `step` the plan's index of the step played (a recall's own). */
+function withPulseTest(progress: PulseProgress, run: PulseRun, at: PulseAt, step: number, today: DayString, helped: boolean): PulseProgress {
   const percent = (share: number) => (Number.isFinite(share) ? Math.max(-1000, Math.min(1000, Math.round(100 * share))) : 0);
   const worst = run.bars.map((_, bar) => {
     const devs = run.notes.filter((n) => n.bar === bar && n.deviation !== null).map((n) => Math.abs(n.deviation!));
     return devs.length === 0 ? 0 : percent(Math.max(...devs));
   });
   const test: PulseTest = {
-    day: today, step: progress.step, kind: at.step.kind as PulseTest['kind'], firstBar: at.firstBar, bpm: run.bpm ?? 1,
+    day: today, step, kind: at.step.kind as PulseTest['kind'], firstBar: at.firstBar, bpm: run.bpm ?? 1,
     spread: percent(run.spread), drift: percent(run.drift), stops: run.stops, counts: run.counts, ...(run.medal ? { medal: helped ? 'bronze' as const : run.medal } : {}),
     bars: worst, ...(helped ? { helped: true as const } : {}),
   };

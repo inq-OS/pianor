@@ -5,7 +5,7 @@ import { chartSchema, type Chart } from '../chart';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
 import { WaitMode } from '../judge/wait';
-import { learnProgressSchema, START_PROGRESS, type LearnTest } from './progress';
+import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, relearn, START_PROGRESS, startOver, type LearnTest } from './progress';
 import { applyTunables } from '../system/tunables';
 import {
   afterPulseRun, bandOf, currentPulseRun, notesSpread, PULSE_FOLLOW, PULSE_RULES, pulseHelpDue, pulsePlan, pulseProgressSchema, pulseRewards, pulseRun,
@@ -297,6 +297,22 @@ describe('what is kept (ft_1_64 rule 13)', () => {
     expect(learnProgressSchema.parse(START_PROGRESS).pulse).toBeUndefined();
     expect(p.tests).toHaveLength(1);
     expect(p.tests![0]).toMatchObject({ step: 0, kind: 'confirm', firstBar: 0, counts: true, medal: 'gold' });
+  });
+
+  it('keeps the Pulse progress when Notes starts over or is learned again', () => {
+    const pulse = { ...START_PULSE, step: 2, signature: 'silver' as const };
+    const notes = { ...START_PROGRESS, step: 5, lastDay: '2026-01-04', pulse };
+    expect(startOver(notes, DEFAULT_LEARN_SETTINGS, '2026-01-05').pulse).toEqual(pulse);
+    expect(relearn(notes, 'gold', DEFAULT_LEARN_SETTINGS, '2026-01-05').pulse).toEqual(pulse);
+  });
+
+  it('records a recall run under the step it played, and keeps nothing of a run left before its end', () => {
+    const piece = quarters(8);
+    const plan = pulsePlan(piece);
+    const recall = pulseSitDown(plan, play(piece, plan, START_PULSE), '2026-01-06');
+    expect(play(piece, plan, recall).tests!.at(-1)).toMatchObject({ step: 0, kind: 'confirm' });
+    const left = { ...runOf(piece, plan, recall), complete: false };
+    expect(afterPulseRun(plan, recall, left, '2026-01-06')).toEqual(recall);
   });
 });
 
