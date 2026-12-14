@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeChanged } from './codeChanged.ts';
+import { codeChanged, musicChanged } from './codeChanged.ts';
 
 describe('which CI steps a change needs (d090: the check job)', () => {
   it('a run with no pull request (the daily check of main, a manual run) checks the code', () => {
@@ -16,5 +16,17 @@ describe('which CI steps a change needs (d090: the check job)', () => {
     expect(codeChanged(['docs/testing.md', 'src/core/clock.ts'])).toBe(true);
     expect(codeChanged(['.github/workflows/ci.yml'])).toBe(true);
     expect(codeChanged(['content\\pieces\\x\\piece.meta.json'])).toBe(true);
+  });
+});
+
+describe('which pull requests run the auto-player check', () => {
+  it('only a change to the playing and judging rules, pieces or the sweep does', () => {
+    expect(musicChanged(['src/core/judge/judge.ts'])).toBe(true);
+    expect(musicChanged(['content/pieces/x/piece.meta.json'])).toBe(true);
+    expect(musicChanged(null)).toBe(true);
+  });
+
+  it('workflows, docs, screens and pictures do not', () => {
+    expect(musicChanged(['.github/workflows/update-prs.yml', 'docs/commands.md', 'src/game/ui/pixel/toolArt.ts'])).toBe(false);
   });
 });
