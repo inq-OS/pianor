@@ -70,6 +70,14 @@ describe('the CI workflows (d042, d090)', () => {
     expect(file('ci.yml')).toContain("e2e: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:e2e') }}");
     expect(file('ci.yml')).toContain("visual: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:visual') }}");
   });
+
+  it('runs everything on main every night (d090): one schedule, daily, which the browser jobs and the fresh painting follow', () => {
+    const ci = file('ci.yml');
+    const crons = [...ci.matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
+    expect(crons).toEqual(['0 2 * * *']);
+    expect(ci).toContain("github.event.schedule == '0 2 * * *'");
+    expect(ci).not.toContain("'0 3 * * 1'");
+  });
 });
 
 describe('the weekly test audit (docs/testing.md section 12)', () => {

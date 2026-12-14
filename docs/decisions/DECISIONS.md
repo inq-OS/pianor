@@ -68,7 +68,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d086](art.md#d086) | Estonian text is drawn in small capitals, with Õ Ä Ö Ü Š Ž inside the capital height | ft_0_18 |
 | [d087](game.md#d087) | Every letter name the student sees follows the player's note naming: H for B natural, B for B flat | core_09, ft_0_17, ft_0_18, ft_1_02 |
 | [d088](game.md#d088) | Every screen has one frame of main area and keyboard drawn by PixelScene; the toolbar is kept only on the teacher's screens and overlays | ft_Y_12, ft_0_16, ft_1_20 |
-| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or weekly |  |
+| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or nightly on main |  |
 | [d092](saves.md#d092) | Profile v16 adds the practice log, one list of per-bar plays | core_10 |
 | [d093](play.md#d093) | Tempo mode grades how long each note is held | core_01 |
 | [d095](game.md#d095) | The tug plays the student's piece; a character sets only the level | ft_1_21 |

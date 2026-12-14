@@ -1,24 +1,24 @@
 name: CI
 
 # Agents already run `npm run check:ci` and `npm run test:e2e:affected` before
-# they push, so CI here is the second opinion; the browser jobs run on a label, by hand, or in the weekly run (d090).
+# they push, so CI here is the second opinion; the browser jobs run on a label, by hand, or in the nightly run on main (d090).
 # Steps use only npm scripts and Node tools, so they run on any machine alike.
 #   - every pull request push: the check job and the art rules job
 #   - label `ci:e2e` on a pull request: also the Linux end-to-end tests of the affected areas (browser-tests.yml)
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
 #   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
 #   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
-#   - weekly (Monday) and a manual run: everything, every area (no push to main runs CI: the pull request was checked,
-#     and the weekly run checks main; a daily run only repeated the pull request's result and cost minutes)
+#   - nightly on main and a manual run: everything, every area (no push to main runs CI; pull requests run the browser
+#     tests only with a label, so the nightly run is what catches a merge that broke one; a red one is fixed first)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   schedule:
-    - cron: '0 3 * * 1' # the weekly full run
+    - cron: '0 2 * * *' # the nightly full run on main (d090): a red one is fixed first the next morning
 
 # A new push to the same pull request replaces the run in progress. The event and the schedule are in the group, so the
-# daily and weekly runs do not cancel each other.
+# nightly run and a manual run do not cancel each other.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ github.event.schedule }}
   cancel-in-progress: true
@@ -123,9 +123,9 @@ jobs:
       - name: Every painted picture against the art rules (d111 point 21)
         if: env.ART == 'true'
         env:
-          # The weekly and manual runs paint everything afresh, so a key that misses an input shows.
+          # The nightly and manual runs paint everything afresh, so a key that misses an input shows.
           PIANOR_PAINT_CACHE_DIR: ${{ runner.temp }}/pianor-paint
-          PIANOR_PAINT_CACHE: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 3 * * 1') && '0' || '1' }}
+          PIANOR_PAINT_CACHE: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 2 * * *') && '0' || '1' }}
         run: npm run test:art
 
   # The auto-player's check (ft_1_57 rule 9, d349): every bundled and corpus piece imported as the game would, then played
@@ -168,12 +168,12 @@ jobs:
           (cd /tmp/base && npx tsx tools/analysis/autoplay-sweep-cli.ts --runs 10 --json /tmp/grades-base.json > /dev/null) || true
           npx tsx tools/analysis/grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"
 
-  # The browser jobs (browser-tests.yml): on a push to a pull request with a ci: label, and in the weekly and manual runs.
+  # The browser jobs (browser-tests.yml): on a push to a pull request with a ci: label, and in the nightly and manual runs.
   # Adding the label to a pull request starts them from pr-events.yml.
   browser:
     name: browser
     if: >-
-      github.event_name == 'workflow_dispatch' || github.event.schedule == '0 3 * * 1' ||
+      github.event_name == 'workflow_dispatch' || github.event.schedule == '0 2 * * *' ||
       contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
       contains(github.event.pull_request.labels.*.name, 'ci:visual')
     uses: ./.github/workflows/browser-tests.yml
