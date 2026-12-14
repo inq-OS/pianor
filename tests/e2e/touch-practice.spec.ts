@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC10.
+// Covers ft_1_60.AC10, ft_1_60.AC12.
 // Touch over a whole piece (ft_1_60 slice 2): practice's bubble asks one touch of every note; a bar over each note shows its
 // band from the start and how long its key was held once judged; the pass's score comes with the count of notes in the band.
 import { type Page } from '@playwright/test';
@@ -35,6 +35,27 @@ test.describe('touch over a piece (ft_1_60)', () => {
     await expect.poll(() => view(page, (v) => v.playSession.message)).toMatch(/^\D*\d+\/\d+$/);
     const marks = await view(page, (v) => v.playSession.staffView!.touchMarksShown);
     expect(marks.filter((m) => m.verdict === 'right').length).toBeGreaterThanOrEqual(8);
+    expectNoErrors(errors);
+  });
+  test('ft_1_60.AC12 a piece that marks notes portato asks it of them from the start: bars over the marked notes only', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    expect(await view(page, (v) => v.playSession.touch)).toBeNull();
+    // the same piece with its first four notes written portato (dots under one slur), opened as practice opens a piece
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { playSession: { written: { notes: { tick: number; track: string; voice: number; articulations?: string[] }[] } }; scene: { restart(data: unknown): void } };
+      const chart = structuredClone(scene.playSession.written);
+      const first = chart.notes.slice(0, 4);
+      chart.notes = chart.notes.map((n, i) => (i < 4 ? { ...n, articulations: ['staccato'] } : n));
+      Object.assign(chart, { slurs: [{ track: first[0]!.track, voice: first[0]!.voice, startTick: first[0]!.tick, endTick: first[3]!.tick }] });
+      scene.scene.restart({ chart });
+    });
+    await expect.poll(() => view(page, (v) => v.playSession.touch)).toBe('written');
+    await expect.poll(() => view(page, (v) => v.playSession.staffView?.touchMarksShown.length)).toBe(4);
+    // the switch offers the marks first, then off
+    await pressInBubble(page, 'practice', 'Touch');
+    await expect.poll(() => view(page, (v) => v.playSession.touch)).toBeNull();
+    expect(await view(page, (v) => v.playSession.staffView?.touchMarksShown.length)).toBe(0);
     expectNoErrors(errors);
   });
 });
