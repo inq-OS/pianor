@@ -102,8 +102,9 @@ export class TeacherYoungScene extends TeacherPage {
     const first = this.registerTitle(left, book.top, t('teacher.young')) + 2;
     const young = draft.young;
     const lines = youngLines(keyLightsOnDevice(contextOf(this)));
+    // the young line's ring is its value; only the wait shows a value, beside its steps
     const valueOf: Record<YoungLine, string> = {
-      young: t(young ? 'teacher.cast.yes' : 'teacher.cast.no'),
+      young: '',
       lightAfter: young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-',
     };
     lines.forEach((line, row) => {
@@ -135,11 +136,12 @@ export class TeacherYoungScene extends TeacherPage {
     });
     const notes = first + lines.length * REGISTER.row;
     const last = this.ruleToFoot(book, first);
+    // what the switch is for stays on the page; what the wait does sits under its steps; what is not saved on the last line
+    this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
     if (lines.includes('lightAfter')) this.ruledText(right, notes, t('teacher.young.noteLight'), C.umberDark);
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
     else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: left.w + right.w });
     else if (this.unsaved()) this.label(left.x, last, t('teacher.cast.unsaved'), C.umberDark, { maxWidth: left.w });
-    else this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
   }
 
   protected override toolbarItems(): ToolbarItem[] {

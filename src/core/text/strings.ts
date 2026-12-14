@@ -545,7 +545,7 @@ export const strings = {
   'teacher.young.line.lightAfter': 'Key light after',
   'teacher.young.seconds': '{n} s',
   'teacher.young.note': 'For a child who plays before reading notes.',
-  'teacher.young.noteLight': 'Wrong keys never light it sooner. Saving a new young player switches the light on.',
+  'teacher.young.noteLight': 'The awaited key lights after this wait. Saving turns the light on.',
   'weekday.0': 'Su',
   'weekday.1': 'Mo',
   'weekday.2': 'Tu',

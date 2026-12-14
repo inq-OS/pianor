@@ -530,7 +530,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.young.line.lightAfter': 'Klahvituli pärast',
   'teacher.young.seconds': '{n} s',
   'teacher.young.note': 'Lapsele, kes mängib enne nootide lugemist.',
-  'teacher.young.noteLight': 'Valed klahvid ei too tuld varem. Uue noore mängija salvestamine lülitab tule sisse.',
+  'teacher.young.noteLight': 'Oodatud klahv süttib pärast seda ootamist. Salvestamine lülitab tule sisse.',
   'weekday.0': 'P',
   'weekday.1': 'E',
   'weekday.2': 'T',

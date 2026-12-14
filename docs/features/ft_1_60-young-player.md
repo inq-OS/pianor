@@ -17,7 +17,7 @@ AX-0: every help fades by evidence and ends on the plain staff; colour alone hel
 
 1. **The switch.** The teacher (or the superuser) marks a player young on the teacher's Young player page, a line for young or not and one for the seconds before the key lights (3, 5, 8, 10 or 15; 5 to start; only where the device lights keys, ft_Y_06 rule 8). Kept as the optional field `young` of the player's curriculum document (`{ lightAfterS }`, d069.3, no version step). It changes how notes are shown and how much help comes, and locks nothing (levels never lock): any piece opens, Wait mode is the play mode.
 2. **The light waits.** A young player's awaited key lights once it has waited `lightAfterS` seconds (ft_Y_06 rule 12), in every run of the practice screen: a piece the child picks, learning bar by bar, the check-up, the intro. Wrong presses never light it sooner (`lightSettingsFor`). A young player's teaching runs offer the light with no policy of the teacher; her characters, level limit and pieces still narrow it, so a piece she denied stays dark (`youngLightPolicy`). Saving a player newly marked young switches their light on once; the child can still switch it off, and that stays final (ft_Y_06 rule 7).
-3. **Time to the right key.** In a Wait-mode run, the time from each awaited note to its right key is kept in the practice record under its own kind `reach` (`reach:60`), apart from the note trainer's reading times, so the note drill is untouched: a right key at once keeps its time, a wrong key first makes the note a miss with no time; chords and notes shown with their names are not kept (`PieceReachTally`). `AX-3 provisional:` a chord's keys come one by one, so chords keep no time.
+3. **Time to the right key.** In a Wait-mode run, the time from each awaited note to its right key is kept in the practice record under its own kind `reach` (`reach:60`), apart from the note trainer's reading times, so the note drill is untouched: a right key at once keeps its time, a wrong key first makes the note a miss with no time; chords and notes shown with their names are not kept (`PieceReachTally`). `AX-3 provisional:` a chord's keys come one by one, so chords keep no time. A time kept after the key lit includes the light; slice 2, which grows the wait, counts a note as beating the light only when its key was not lit.
 
 ## Planned
 
@@ -52,4 +52,4 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 ## TODO
 
 - NEEDS-HUMAN: two look questions are open with the maintainer: the colour staff from the first note or a colour row first, and lengths as a stripe as long as the note or as a filled disc.
-- TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the teacher's page icon (the letter-in-note icon, TODO(painter, R2)).
+- TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the teacher's page icon (a small child, TODO(painter, R2)).
