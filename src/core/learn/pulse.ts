@@ -76,8 +76,8 @@ export interface PulseRun {
   spread: number;
   /** Stops in the run. */
   stops: number;
-  /** The clock's beat at the last note (ms), for the beat lane's wave; null before it has a pace. */
-  beatMs: number | null;
+  /** A quarter note on the clock at the last note (ms), for the beat lane's wave; null before it has a pace. */
+  quarterMs: number | null;
   /** The student's pace, quarter notes a minute at the piece's first tempo mark (as `RunTempo.bpm`); null with no gap. */
   bpm: number | null;
   /** The run counts (rule 8): complete, clean, every bar even and the drift within `driftMax`. */
@@ -137,7 +137,7 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
   }
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
-  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, paces: clock.paces, beatMs: clock.beatMs(notes.at(-1)) });
+  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
 }
 
 /**
@@ -221,14 +221,16 @@ class PulseClock {
     p.note.band = bandOf(p.note.deviation, beat);
   }
 
-  /** The clock's beat at `note` (ms), or null before it has a pace. */
-  beatMs(note: PulseNote | undefined): number | null {
-    return this.scale === null || !note ? null : (writtenBeatMs(this.chart, note.tick) * this.scale) / this.rate;
+  /** A quarter note on the clock at `note` (ms), or null before it has a pace. */
+  quarterMs(note: PulseNote | undefined): number | null {
+    if (this.scale === null || !note) return null;
+    const { tempoMap, ppq } = this.chart;
+    return ((tickToMs(tempoMap, note.tick + ppq, ppq) - tickToMs(tempoMap, note.tick, ppq)) * this.scale) / this.rate;
   }
 }
 
 /** The run's verdict from its notes and bars (rule 8). */
-function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; paces: readonly { x: number; pace: number }[]; beatMs: number | null }): PulseRun {
+function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; paces: readonly { x: number; pace: number }[]; quarterMs: number | null }): PulseRun {
   const { paces } = run;
   const judged = notes.filter((n) => isMedal(n.band) || n.band === 'out');
   const trend = theilSen(paces.map(({ x, pace }) => ({ x, y: Math.log(pace) })));
@@ -240,7 +242,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
     notes, bars, complete: run.complete, clean: run.clean, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop').length,
-    beatMs: run.beatMs,
+    quarterMs: run.quarterMs,
     bpm: paces.length === 0 ? null : Math.max(1, Math.round(chart.tempoMap[0]!.bpm / median(paces.map((p) => p.pace)))),
     counts, medal: counts ? lowest(judged.map((n) => n.band as Medal)) : null,
   };
@@ -409,7 +411,8 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
  * click was on, so every prize of the run is bronze at most (rule 10).
  */
 export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgress, run: PulseRun, today: DayString, options: { helped?: boolean } = {}): PulseProgress {
-  if (plan.length === 0) return progress;
+  // a run left before its end paints and counts nothing
+  if (plan.length === 0 || !run.complete) return progress;
   const at = currentPulseRun(plan, progress);
   const cap = (medal: Medal): Medal => (options.helped ? 'bronze' : medal);
   const barsOf = unitBars(plan);
@@ -421,7 +424,7 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
     while (units.length <= u) units.push(null);
     if (medal) units[u] = better(units[u], cap(medal));
   }
-  const kept = withPulseTest({ ...progress, units, lastDay: today }, run, at, today, options.helped === true);
+  const kept = withPulseTest({ ...progress, units, lastDay: today }, run, at, plan.indexOf(at.step), today, options.helped === true);
   if (!run.counts || !run.medal) return at.kind === 'recall' ? kept : { ...kept, uneven: progress.uneven + 1 };
   const medal = cap(run.medal);
   const chunks = [...progress.chunks];
@@ -441,16 +444,15 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
   return at.step.kind === 'whole' && progress.step + 1 >= plan.length ? { ...next, signature: better(progress.signature, lowest(streakMedals)) } : next;
 }
 
-/** The progress with the run kept as a record (rule 13): every Pulse run played to its end. */
-function withPulseTest(progress: PulseProgress, run: PulseRun, at: PulseAt, today: DayString, helped: boolean): PulseProgress {
-  if (!run.complete) return progress;
+/** The progress with the run kept as a record (rule 13): every Pulse run played to its end; `step` the plan's index of the step played (a recall's own). */
+function withPulseTest(progress: PulseProgress, run: PulseRun, at: PulseAt, step: number, today: DayString, helped: boolean): PulseProgress {
   const percent = (share: number) => (Number.isFinite(share) ? Math.max(-1000, Math.min(1000, Math.round(100 * share))) : 0);
   const worst = run.bars.map((_, bar) => {
     const devs = run.notes.filter((n) => n.bar === bar && n.deviation !== null).map((n) => Math.abs(n.deviation!));
     return devs.length === 0 ? 0 : percent(Math.max(...devs));
   });
   const test: PulseTest = {
-    day: today, step: progress.step, kind: at.step.kind as PulseTest['kind'], firstBar: at.firstBar, bpm: run.bpm ?? 1,
+    day: today, step, kind: at.step.kind as PulseTest['kind'], firstBar: at.firstBar, bpm: run.bpm ?? 1,
     spread: percent(run.spread), drift: percent(run.drift), stops: run.stops, counts: run.counts, ...(run.medal ? { medal: helped ? 'bronze' as const : run.medal } : {}),
     bars: worst, ...(helped ? { helped: true as const } : {}),
   };
