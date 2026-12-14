@@ -1,0 +1,180 @@
+/**
+ * The values a grown-up may change on the System config page (ft_1_62, d368) without a new build: each is a field of a rules
+ * object the game reads when it needs it, so a value written in at start counts everywhere. Every other parameter is listed
+ * on the page read-only (`parameters.ts`).
+ *
+ * Like a calibration table in flash: the defaults are the code's, a changed value is kept per computer (`systemConfig.ts`)
+ * and written into the rules object once when a page starts (`applyTunables`). A tunable's field must never be copied into
+ * another constant at load (`tunables.test.ts` checks the ones it can).
+ */
+import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
+import { FOCUS_RULES } from '../learn/stats';
+import { LEARN_RULES } from '../learn/plan';
+import { MEDAL_RULES } from '../learn/progress';
+import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
+import { MIDI_LATENCY } from '../transport/latency';
+import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
+
+export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars';
+
+export interface Tunable {
+  /** Stable id, kept in the saved record: `<group>.<object>.<field>`. Never renamed without a migration. */
+  readonly id: string;
+  /** The page's section. */
+  readonly group: TunableGroup;
+  /** The feature (or core id) whose rule it is. */
+  readonly feature: string;
+  /** What it does, one line (the page is English only, like the timing lab). */
+  readonly note: string;
+  readonly unit: TunableUnit;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  /** Where the value lives: the rules object and its field. */
+  readonly holder: object;
+  readonly key: string;
+  /** The code's name of the holder, shown beside the value. */
+  readonly source: string;
+  /**
+   * Read-only parameters shown beside it for context (names of constants the sweep finds, `parameters.ts`): what the value
+   * works together with, so a change is made knowing them.
+   */
+  readonly context: readonly string[];
+  /** A measurement the page shows beside it: the timing lab's proposed delay, or the velocities seen on the keyboard. */
+  readonly measured?: TunableMeasure;
+}
+
+/** What a page can measure for a tunable: the timing lab's delay results, or the velocities the attached keyboard sent. */
+export type TunableMeasure = 'delay' | 'velocity';
+
+export const TUNABLE_GROUPS = ['input', 'tempo', 'learn'] as const;
+export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
+
+type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
+
+/** What a rules object's fields are shown with: related read-only constants, and a measurement. */
+interface Aux {
+  context?: readonly string[];
+  measured?: TunableMeasure;
+}
+
+function fieldsOf<T extends object>(group: TunableGroup, source: string, prefix: string, holder: T, specs: { [K in keyof T]?: Spec }, aux: Aux = {}): Tunable[] {
+  return (Object.keys(specs) as (keyof T & string)[]).map((key) => ({
+    ...specs[key]!, id: `${group}.${prefix}.${key}`, group, holder, key, source: `${source}.${key}`, context: aux.context ?? [], ...(aux.measured ? { measured: aux.measured } : {}),
+  }));
+}
+
+const velocityRange = (model: string): { soft: Spec; loud: Spec } => ({
+  soft: { feature: 'core_23', note: `Softest press a ${model} keyboard sends (raw MIDI velocity): loudness 0`, unit: 'velocity', min: 1, max: 126, step: 1 },
+  loud: { feature: 'core_23', note: `Hardest press a ${model} keyboard sends (raw MIDI velocity): loudness 1`, unit: 'velocity', min: 2, max: 127, step: 1 },
+});
+
+/** Every tunable, in page order. */
+export const TUNABLES: readonly Tunable[] = [
+  ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
+    lateMs: { feature: 'core_01', note: 'Taken off every MIDI key\'s time: how late the keyboard is against what is heard (timing lab proposes it)', unit: 'ms', min: -200, max: 400, step: 1 },
+  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'OUTLIER_MS', 'MATCH_AGREE_MS'], measured: 'delay' }),
+  ...KEYBOARD_MODELS.flatMap((model) => fieldsOf('input', `KEYBOARD_VELOCITY['${model}']`, `velocity.${model}`, KEYBOARD_VELOCITY[model], velocityRange(model), { context: ['TOUCH_MEASURE_RULES'], measured: 'velocity' })),
+  ...fieldsOf('input', 'TOUCH_MEASURE_RULES', 'touchMeasure', TOUCH_MEASURE_RULES, {
+    presses: { feature: 'core_23', note: 'Presses asked at each end when a player\'s touch is measured', unit: 'count', min: 3, max: 30, step: 1 },
+    minPresses: { feature: 'core_23', note: 'Fewest presses at each end a measurement accepts', unit: 'count', min: 3, max: 30, step: 1 },
+    minSpread: { feature: 'core_23', note: 'Least gap between soft and loud (raw velocity) a measurement accepts', unit: 'velocity', min: 1, max: 100, step: 1 },
+  }, { context: ['KEYBOARD_VELOCITY'], measured: 'velocity' }),
+  ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
+    perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },
+    goodMs: { feature: 'core_01', note: 'A press this close counts as on time; beyond, early or late', unit: 'ms', min: 20, max: 400, step: 5 },
+    windowMs: { feature: 'core_01', note: 'Beyond this the note is missed (also cut to half the gap to its neighbours)', unit: 'ms', min: 100, max: 1000, step: 10 },
+  }, { context: ['MIDI_LATENCY', 'GRACE_EARLY_MS', 'DEFAULT_TOGETHER_WINDOW_MS', 'DOUBLE_PRESS_MS', 'BOUNCE_MS'], measured: 'delay' }),
+  ...fieldsOf('tempo', 'DEFAULT_HOLD_RULES', 'hold', DEFAULT_HOLD_RULES, {
+    fullFraction: { feature: 'core_01', note: 'A hold of this share of the note\'s value counts as full...', unit: 'share', min: 0.5, max: 1, step: 0.01 },
+    slackMs: { feature: 'core_01', note: '...or of the value less this, whichever is longer', unit: 'ms', min: 0, max: 300, step: 5 },
+    tapFactor: { feature: 'core_01', note: 'Factor on the press score of a tap; rises to 1 at a full hold', unit: 'factor', min: 0, max: 1, step: 0.05 },
+  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'MIDI_LATENCY'] }),
+  ...fieldsOf('tempo', 'DEFAULT_FOLLOW_RULES', 'follow', DEFAULT_FOLLOW_RULES, {
+    band: { feature: 'core_01', note: 'The following clock may leave the set tempo by this share either way', unit: 'share', min: 0, max: 0.5, step: 0.01 },
+    gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at each note', unit: 'share', min: 0, max: 1, step: 0.05 },
+  }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
+  ...fieldsOf('learn', 'LEARN_RULES', 'plan', LEARN_RULES, {
+    chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
+    wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['MARKER_RULES', 'MEDAL_RULES'] }),
+  ...fieldsOf('learn', 'TEMPO_RULES', 'tempo', TEMPO_RULES, {
+    tolerance: { feature: 'ft_1_32', note: 'A gap is even within this share of the run\'s own pace', unit: 'share', min: 0.05, max: 1, step: 0.05 },
+    haltFactor: { feature: 'ft_1_32', note: 'A gap this many times its written length is a halt', unit: 'factor', min: 1.5, max: 10, step: 0.5 },
+    steadyShare: { feature: 'ft_1_32', note: 'A run is steady with no halt and at least this share of even gaps', unit: 'share', min: 0, max: 1, step: 0.05 },
+    roundTo: { feature: 'ft_1_32', note: 'A learned tempo is rounded down to this many BPM', unit: 'count', min: 1, max: 20, step: 1 },
+    asks: { feature: 'ft_1_32', note: 'Times an uneven run with every note right is asked again', unit: 'count', min: 0, max: 10, step: 1 },
+  }, { context: ['RUSH_RULES', 'FOCUS_RULES'] }),
+  ...fieldsOf('learn', 'RUSH_RULES', 'rush', RUSH_RULES, {
+    over: { feature: 'ft_1_32', note: 'Rushing: the latest gaps are this share faster than the baseline tempo', unit: 'share', min: 0.05, max: 1, step: 0.05 },
+    gaps: { feature: 'ft_1_32', note: 'Gaps looked at before rushing is said', unit: 'count', min: 1, max: 20, step: 1 },
+  }, { context: ['TEMPO_RULES'] }),
+  ...fieldsOf('learn', 'FOCUS_RULES', 'focus', FOCUS_RULES, {
+    runs: { feature: 'ft_1_32', note: 'Latest runs the focus looks at', unit: 'count', min: 1, max: 20, step: 1 },
+    slowBar: { feature: 'ft_1_32', note: 'A bar is slow from this percent of the run\'s pace', unit: 'percent', min: 100, max: 300, step: 5 },
+    drift: { feature: 'ft_1_32', note: 'The tempo drifts from this percent', unit: 'percent', min: 1, max: 50, step: 1 },
+    uneven: { feature: 'ft_1_32', note: 'Playing is uneven from this robust spread (percent)', unit: 'percent', min: 1, max: 50, step: 1 },
+    handGap: { feature: 'ft_1_32', note: 'A hand is the weaker one from this many points more spread', unit: 'points', min: 1, max: 50, step: 1 },
+    tempoVaries: { feature: 'ft_1_32', note: 'The tempo is not settled while even runs differ by more than this percent', unit: 'percent', min: 1, max: 50, step: 1 },
+    most: { feature: 'ft_1_32', note: 'Most focus points shown', unit: 'count', min: 1, max: 6, step: 1 },
+  }, { context: ['TEMPO_RULES'] }),
+  ...fieldsOf('learn', 'MEDAL_RULES', 'medal', MEDAL_RULES, {
+    silverMisses: { feature: 'ft_1_32', note: 'A bar with at most this many misses earns silver (none: gold)', unit: 'count', min: 0, max: 10, step: 1 },
+    goldenPlays: { feature: 'ft_1_32', note: 'Clean plays in a row in practice that make a bar golden', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['MARKER_RULES', 'LEARN_RULES'] }),
+];
+
+const BY_ID = new Map(TUNABLES.map((t) => [t.id, t]));
+
+/** The code's value of each tunable, taken before any override is written in. */
+const DEFAULTS = new Map(TUNABLES.map((t) => [t.id, read(t)]));
+
+function read(tunable: Tunable): number {
+  return (tunable.holder as Record<string, number>)[tunable.key]!;
+}
+
+/** The tunable with this id, or undefined. */
+export function tunableById(id: string): Tunable | undefined {
+  return BY_ID.get(id);
+}
+
+/** The value in force now. */
+export function currentValue(tunable: Tunable): number {
+  return read(tunable);
+}
+
+/** The code's value. */
+export function defaultValue(tunable: Tunable): number {
+  return DEFAULTS.get(tunable.id)!;
+}
+
+/** Why a stored value was not taken. */
+export type TunableRefusal = 'unknown' | 'not-a-number' | 'out-of-range';
+
+/** Whether `value` may be set on `tunable`: a finite number inside its bounds. */
+export function checkValue(tunable: Tunable, value: number): TunableRefusal | null {
+  if (!Number.isFinite(value)) return 'not-a-number';
+  if (value < tunable.min || value > tunable.max) return 'out-of-range';
+  return null;
+}
+
+/**
+ * Writes the changed values in, every other tunable back to the code's value. A value with an unknown id, not a number or out
+ * of bounds is left out and reported, never thrown: a stale record never stops the game.
+ */
+export function applyTunables(values: Readonly<Record<string, number>>): { applied: string[]; refused: { id: string; reason: TunableRefusal }[] } {
+  for (const tunable of TUNABLES) (tunable.holder as Record<string, number>)[tunable.key] = defaultValue(tunable);
+  const applied: string[] = [];
+  const refused: { id: string; reason: TunableRefusal }[] = [];
+  for (const [id, value] of Object.entries(values)) {
+    const tunable = BY_ID.get(id);
+    const reason = tunable ? checkValue(tunable, value) : 'unknown';
+    if (reason || !tunable) {
+      refused.push({ id, reason: reason ?? 'unknown' });
+      continue;
+    }
+    (tunable.holder as Record<string, number>)[tunable.key] = value;
+    applied.push(id);
+  }
+  return { applied, refused };
+}

@@ -579,6 +579,7 @@ export const stringsEt: Record<StringKey, string> = {
   'adminPages.preview': 'Pala ülevaatus',
   'adminPages.spike': 'Riistvara test',
   'adminPages.timing': 'Ajastuse labor',
+  'adminPages.system': 'Süsteemi seaded',
   'adminPages.keys': 'Klahvid',
   'adminPages.audio': 'Heli',
   'adminPages.profile': 'Mängija andmed',

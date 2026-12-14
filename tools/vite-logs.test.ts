@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LOG_KEEP, dayName, localHost, logHandler, logPath, namePart, type LogIo } from './vite-logs';
+import { CONFIG_API, CONFIG_KEEP, LOG_KEEP, dayName, localHost, logHandler, logPath, namePart, type LogIo } from './vite-logs';
 
 function fakeIo() {
   const files = new Map<string, string>();
@@ -63,5 +63,26 @@ describe('the play logs written to a folder', () => {
     const { files, io } = fakeIo();
     for (let i = 0; i < LOG_KEEP + 5; i++) call(io, 'POST', `/__pianor/log?day=1999-12-${String(1 + Math.floor(i / 50)).padStart(2, '0')}&piece=p`, '127.0.0.1:1', 'x');
     expect(files.size).toBeLessThanOrEqual(LOG_KEEP);
+  });
+
+  it('ft_1_62.AC9 keeps each posted System config record as a file, the newest 50, and refuses one that is not JSON', () => {
+    const { files, io } = fakeIo();
+    let clock = Date.UTC(2000, 0, 1);
+    const post = (body: string) => {
+      const handler = logHandler(io, () => new Date(clock++ * 1));
+      const listeners: Record<string, (c?: Buffer) => void> = {};
+      const out = { code: 0, ended: false };
+      handler({ method: 'POST', url: CONFIG_API, headers: { host: '127.0.0.1:5173' }, on: (e: string, f: (c?: Buffer) => void) => void (listeners[e] = f), destroy: () => undefined } as never,
+        { get writableEnded() { return out.ended; }, set statusCode(c: number) { out.code = c; }, end: () => void (out.ended = true) } as never, () => undefined);
+      listeners['data']?.(Buffer.from(body));
+      listeners['end']?.();
+      return out.code;
+    };
+    expect(post('{"schemaVersion":1}')).toBe(204);
+    expect([...files.keys()][0]).toMatch(/^system-config[/\\]2000-01-01T00-00-00-000Z\.json$/);
+    expect(post('{')).toBe(400);
+    for (let i = 0; i < CONFIG_KEEP + 3; i++) post(`{"n":${i}}`);
+    expect(io.list('system-config')).toHaveLength(CONFIG_KEEP);
+    expect(call(io, 'POST', CONFIG_API, 'evil.example', '{}').code).toBe(403);
   });
 });

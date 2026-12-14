@@ -594,6 +594,7 @@ export const strings = {
   'adminPages.preview': 'Piece review',
   'adminPages.spike': 'Hardware test',
   'adminPages.timing': 'Timing lab',
+  'adminPages.system': 'System config',
   'adminPages.keys': 'Keys',
   'adminPages.audio': 'Sound',
   'adminPages.profile': 'Player data',

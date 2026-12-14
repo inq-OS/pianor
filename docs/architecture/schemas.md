@@ -14,6 +14,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Piece meta | `content/pieces/*/piece.meta.json` | 1 | `pieceMetaSchema` in `src/core/chart/schema.ts` | none yet | none yet |
 | Piece file (editor export) | `*.pianor-piece.json` files a person saves | 3 | `PIECE_FILE_VERSION` in `src/core/editor/pieceFile.ts` | `src/core/editor/migrate.ts` | `src/core/editor/pieceFile.test.ts` |
 | Home state file (errands from home) | `home.json` in Pianor's own folder | 1 | `HOME_FILE_VERSION` in `src/core/errands/homeFile.ts` | `src/core/errands/homeFile.ts` | `src/core/errands/homeFile.test.ts` |
+| System config record | browser storage (`pianor-admin/system-config`) | 1 | `SYSTEM_CONFIG_SCHEMA_VERSION` in `src/core/system/systemConfig.ts` | none yet | none yet |
 | Own piece record (editor) | browser storage | 2 | `OWN_PIECE_FORMAT` in `src/game/editor/OwnPieces.ts` | `src/core/editor/migrate.ts` | `tests/editor/ownPieceFormat.test.ts` |
 | Level table | `content/curriculum/levels.json` | 1 | `levelsFileSchema` in `src/core/chart/schema.ts` | none yet | none yet |
 | Progression | `content/curriculum/progression.json` | 1 | `progressionConfigSchema` in `src/core/progression/config.ts` | none yet | none yet |

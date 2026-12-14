@@ -54,6 +54,9 @@ import { PiecesScene } from './game/PiecesScene';
 import { SettingsScene } from './game/SettingsScene';
 import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
+import { createSystemConfigStore, loadSystemConfig } from './io/admin/systemConfigStore';
+import { playerRange } from './core/system/systemConfig';
+import { MIDI_LATENCY } from './core/transport/latency';
 import { createTimingStore } from './io/debug/timingStore';
 import { postLogFile } from './io/debug/logFiles';
 import { ROW_KIND, type PlayTimingLog } from './core/timing/midiLog';
@@ -115,7 +118,7 @@ async function startGame(): Promise<void> {
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -124,6 +127,8 @@ async function startGame(): Promise<void> {
   // Drafts: on in a dev server (not `npm run start`), and in `npm run start` only when the admin page turned them on.
   const admin = createAdminAccess(store);
   const adminSettings = await admin.settings();
+  // the System config page's values (ft_1_62, d368) go into the rules before any of them runs
+  const systemConfig = await loadSystemConfig(createSystemConfigStore(store));
   // the MIDI timing log (ft_Y_27 rule 1): on unless the timing page switched it off; every screen's keys and each piece played
   // are saved as sessions, the newest few kept, each with what it was played in
   const timing = createTimingStore(store);
@@ -131,6 +136,8 @@ async function startGame(): Promise<void> {
   const baseContext = (): Record<string, string> => ({
     version: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev',
     keyboard: inputs.midi?.getStatus().name ?? 'none',
+    // the keyboard's delay taken off its keys (System config): the judge's times are this much earlier than the MIDI rows'
+    midiLateMs: String(MIDI_LATENCY.lateMs),
   });
   let label = '';
   let logContext: Record<string, string> = {};
@@ -184,6 +191,8 @@ async function startGame(): Promise<void> {
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   profiles.setLateLightShare(adminSettings.lateLightShare);
+  // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
+  touch.rangeOf = (model) => playerRange(systemConfig, profiles.profile.id, model);
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);

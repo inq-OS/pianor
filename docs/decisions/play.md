@@ -143,7 +143,7 @@ Check: `src/core/listen/pitch.test.ts` "ft_Y_25.AC2 reports the chord played, ne
 
 ## d344
 
-**The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none until the maintainer decides.** Features: ft_Y_27, core_01.
+**The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none unless the maintainer sets it on the System config page (d368).** Features: ft_Y_27, core_01, ft_1_62.
 
 The page opens from the admin menu and a power user's errand manager, never from a player's screens. Microphone tests are preferred to tests by ear or by taps, because the press and its sound share one moment and the player's timing cancels; MIDI in alone needs a key press, so it is measured against the keyboard's own sound. The MIDI timing log is on unless switched off, so a pass that looked wrong can always be read afterwards; it costs a few memory writes a key, and while off a message costs one test.
 
@@ -156,3 +156,11 @@ Check: `src/core/timing/delays.test.ts` "ft_Y_27.AC6 proposes the judge offset f
 The game sends timing clock (`F8`, 24 per quarter) at the piece's tempo times the tempo percent, scheduled with Web MIDI send timestamps, and Start and Stop (`FA`, `FC`) with play and stop; the keyboard follows only with External Clock switched on in its Function menu. Game-led keeps the piece's tempo, tempo changes and count-in exact and moves the click to the keyboard's faster sound path; the time signature and the metronome button stay on the keyboard, because no message sets them. Game follows the keyboard: the student sets the tempo and starts the click on the keyboard, and the game takes the tempo from the incoming `F8` timestamps (smoothed) and the beat from `FA` or whatever the live check shows; since the click and the keys arrive on one input, most of the judged-late offset cancels. It is built as a second slice. The setting sits beside the keyboard choice on the admin page, because it needs a keyboard setting. Neither is built until the live hardware check in `docs/hardware-notes.md` confirms the keyboard follows; the browser click stays for every other keyboard.
 
 Check: untestable: needs the real keyboard; the live check in `docs/hardware-notes.md` stands in until the clock sender has its unit test
+
+## d367
+
+**Key touch reaches the rules as one number, `loudness` 0 to 1 on every MIDI press, mapped from the raw velocity through the keyboard model's range and then the player's own measured range; no rule reads the raw velocity.** Features: core_23, ft_1_60.
+
+The raw velocity stays on `NoteEvent.velocity` for logs, replays and sound, and is read elsewhere only as press (above 0) or release (0); a test scans `src/core` and `src/game` for it. The keyboard's range is per model (EZ-220 7 to 119 at default Touch, others 1 to 127 assumed) and a System config value, because the keyboard's Touch setting moves it; the player's range is kept per player and keyboard model on the computer, because a child's softest and hardest press differ from a grown-up's and the model changes the numbers. Keys with no touch (computer, screen, microphone) carry no loudness, so a rule that judges touch skips them instead of reading a made-up value.
+
+Check: `tests/contracts/velocityRule.test.ts` "core_23.AC5 every rule and screen reads the velocity of a key only to tell a press from a release"

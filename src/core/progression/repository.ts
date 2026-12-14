@@ -64,6 +64,27 @@ const PROFILE_PREFIX = `${PREFIX}profile/`;
 /** A player's documents: `pianor/v1/player/<id>/<document>` (d136). */
 const PLAYER_PREFIX = `${PREFIX}player/`;
 const ACTIVE_KEY = `${PREFIX}active`;
+
+/**
+ * Each player's id and name, read without loading, migrating or writing anything: for the grown-ups' pages beside the game
+ * (System config, ft_1_62), which must never change a save while the game may be open. A record it cannot read is left out.
+ */
+export async function peekPlayers(store: KeyValueStore): Promise<{ id: string; name: string }[]> {
+  const players = new Map<string, string>();
+  const read = async (key: string, id: string) => {
+    try {
+      const doc = JSON.parse((await store.get(key)) ?? 'null') as { name?: unknown } | null;
+      if (typeof doc?.name === 'string' && !players.has(id)) players.set(id, doc.name);
+    } catch {
+      // unreadable: left out
+    }
+  };
+  for (const key of await store.keys(PLAYER_PREFIX)) {
+    if (key.endsWith('/profile')) await read(key, key.slice(PLAYER_PREFIX.length, -'/profile'.length));
+  }
+  for (const key of await store.keys(PROFILE_PREFIX)) await read(key, key.slice(PROFILE_PREFIX.length));
+  return [...players].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
 const EXPORT_FORMAT = 'pianor-profile';
 /** 1: one profile; 2 (core_11): the player's documents. */
 const EXPORT_VERSION = 2;

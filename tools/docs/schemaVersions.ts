@@ -8,6 +8,7 @@ import { scenarioFileSchema } from '../../src/dev/autoplay/scenario.ts';
 import { CHART_SCHEMA_VERSION, levelsFileSchema, pieceMetaSchema } from '../../src/core/chart/index.ts';
 import { PIECE_FILE_VERSION } from '../../src/core/editor/pieceFile.ts';
 import { HOME_FILE_VERSION } from '../../src/core/errands/homeFile.ts';
+import { SYSTEM_CONFIG_SCHEMA_VERSION } from '../../src/core/system/systemConfig.ts';
 import { progressionConfigSchema } from '../../src/core/progression/config.ts';
 import { modifierTableSchema } from '../../src/core/progression/modifiers.ts';
 import { PROFILE_SCHEMA_VERSION } from '../../src/core/progression/profile.ts';
@@ -72,6 +73,10 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   {
     format: 'Home state file (errands from home)', where: '`home.json` in Pianor\'s own folder', holder: 'HOME_FILE_VERSION', version: HOME_FILE_VERSION,
     source: 'src/core/errands/homeFile.ts', migration: 'src/core/errands/homeFile.ts', migrationTest: 'src/core/errands/homeFile.test.ts',
+  },
+  {
+    format: 'System config record', where: 'browser storage (`pianor-admin/system-config`)', holder: 'SYSTEM_CONFIG_SCHEMA_VERSION', version: SYSTEM_CONFIG_SCHEMA_VERSION,
+    source: 'src/core/system/systemConfig.ts',
   },
   {
     format: 'Own piece record (editor)', where: 'browser storage', holder: 'OWN_PIECE_FORMAT', version: OWN_PIECE_FORMAT,
