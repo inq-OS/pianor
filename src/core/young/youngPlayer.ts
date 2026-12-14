@@ -16,11 +16,33 @@ export interface YoungPlayer {
   readonly ring?: false;
   /** The lamps on the score screen and the keepsake when the light goes off (rule 6); `false` shows neither. Absent: on. */
   readonly prizes?: false;
+  /** The stage the student plays at (rule 7): `row`, the colour row; absent, the staff. */
+  readonly stage?: YoungStage;
+  /** The colour set (rule 7): `blind`, the colour-blind set with a shape for each colour; absent, the classroom rainbow. */
+  readonly colours?: 'blind';
+  /** The letter in each coloured note (rule 7); `false` shows none. Absent: on. */
+  readonly letters?: false;
+  /** A note's bubble fills while its key is held (rule 8); `false` shows the bubbles full and judges no holding. Absent: on. */
+  readonly holds?: false;
+  /** How many colours a tune of the colour row may use (rule 9), one of `ROW_COLOURS`; absent, `ROW_COLOURS_DEFAULT`. */
+  readonly rowColours?: number;
 }
 
+/** The stages a young player can start at (rule 7); the colour staff, the lengths and the fading come in later slices. */
+export type YoungStage = 'row' | 'staff';
+export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
+export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
+
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds';
+/** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['letters', 'holds'];
+
+/** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. TODO(R2) in ft_1_61. */
+export const ROW_COLOURS: readonly number[] = [2, 3, 4, 5, 6, 7];
+export const ROW_COLOURS_DEFAULT = 3;
+export const rowColoursOf = (young: YoungPlayer | undefined): number => young?.rowColours ?? ROW_COLOURS_DEFAULT;
 
 /** Whether a help is on for this young player (absent reads as on). */
 export const youngHelpOn = (young: YoungPlayer, help: YoungSwitch): boolean => young[help] !== false;

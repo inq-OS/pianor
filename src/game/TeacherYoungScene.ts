@@ -1,13 +1,15 @@
 import type { Curriculum } from '../core/curriculum/curriculum';
-import { REGISTER, type RegisterLayout } from '../core/layout/register';
+import { pageOf } from '../core/layout/paging';
+import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
 import { t } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
-import { youngHelpOn, YOUNG_SWITCHES, type YoungSwitch } from '../core/young/youngPlayer';
-import { becomesYoung, canStepLightAfter, setHelp, setYoung, stepLightAfter, youngChanged, youngLines, type YoungLine } from './teacher/youngForm';
+import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch } from '../core/young/youngPlayer';
+import { COLOUR_SETS } from '../core/young/colours';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, type YoungLine } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
 import { inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
@@ -18,7 +20,11 @@ export interface TeacherYoungData {
   player: string;
 }
 
-const isSwitch = (line: YoungLine): line is YoungSwitch => (YOUNG_SWITCHES as readonly string[]).includes(line);
+const isSwitch = (line: YoungLine): line is YoungSwitch => ([...YOUNG_SWITCHES, ...COLOUR_SWITCHES] as readonly string[]).includes(line);
+/** The lines with a number beside their steps. */
+const STEPPED: readonly YoungLine[] = ['lightAfter', 'rowColours'];
+/** On a page too short for every line, the young line and the colour lines take the first page, the key light's the second. */
+const FIRST_PAGE_LINES = 6;
 
 /** A step button (an inked box, d130). */
 const STEP = { w: 26, gap: 3 } as const;
@@ -42,6 +48,8 @@ export class TeacherYoungScene extends TeacherPage {
   private status = '';
   private saving = false;
   private leaving = false;
+  /** The page of lines shown, where they do not fit on one. */
+  private page = 0;
 
   constructor() {
     super('teacherYoung');
@@ -54,6 +62,7 @@ export class TeacherYoungScene extends TeacherPage {
     this.status = '';
     this.saving = false;
     this.leaving = false;
+    this.page = 0;
   }
 
   override create(): void {
@@ -104,17 +113,22 @@ export class TeacherYoungScene extends TeacherPage {
     const { left, right } = book;
     const first = this.registerTitle(left, book.top, t('teacher.young')) + 2;
     const young = draft.young;
-    const lines = youngLines(keyLightsOnDevice(contextOf(this)));
+    const all = youngLines(keyLightsOnDevice(contextOf(this)));
+    // the last lines hold the notes and what is not saved; a page too short for every line shows the colours, then the light
+    const fit = registerRows(first, book.bottom - 3 * REGISTER.row, REGISTER.row);
+    const slice = pageOf(all.length, this.page, { singlePageMax: fit.single, perPage: FIRST_PAGE_LINES });
+    const lines = all.slice(slice.first, slice.first + slice.count);
     // the young line's ring is its value; only the wait shows a value, beside its steps
     const valueOf: Record<YoungLine, string> = {
-      young: '',
+      young: '', stage: '', colours: '',
       lightAfter: young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-',
-      grows: '', ring: '', prizes: '',
+      rowColours: young ? String(rowColoursOf(young)) : '-',
+      grows: '', ring: '', prizes: '', letters: '', holds: '',
     };
     lines.forEach((line, row) => {
       const y = first + row * REGISTER.row;
       const shown = valueOf[line];
-      this.label(left.x + left.w - this.textWidth(shown), y, shown, line === 'lightAfter' && !young ? C.dim : C.ink);
+      this.label(left.x + left.w - this.textWidth(shown), y, shown, STEPPED.includes(line) && !young ? C.dim : C.ink);
       // the lines of a player not young are dim: they do nothing until the player is marked young
       this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line !== 'young' && !young ? C.dim : C.umberDark);
       let x = right.x;
@@ -138,16 +152,24 @@ export class TeacherYoungScene extends TeacherPage {
         choice(t('teacher.keys.yes'), youngHelpOn(young, line), () => this.change(setHelp(draft, line, true)));
         choice(t('teacher.keys.no'), !youngHelpOn(young, line), () => this.change(setHelp(draft, line, false)));
       }
+      if (line === 'stage' && young) for (const stage of YOUNG_STAGES) choice(t(`teacher.young.stage.${stage}`), youngStage(young) === stage, () => this.change(setStage(draft, stage)));
+      if (line === 'colours' && young) for (const set of COLOUR_SETS) choice(t(`teacher.young.colours.${set}`), (young.colours ?? 'classroom') === set, () => this.change(setColours(draft, set)));
+      if (line === 'rowColours') {
+        box('-', () => this.change(stepRowColours(draft, -1)), !canStepRowColours(draft, -1));
+        box('+', () => this.change(stepRowColours(draft, 1)), !canStepRowColours(draft, 1));
+      }
       if (line === 'lightAfter') {
         box('-', () => this.change(stepLightAfter(draft, -1)), !canStepLightAfter(draft, -1));
         box('+', () => this.change(stepLightAfter(draft, 1)), !canStepLightAfter(draft, 1));
       }
     });
     const notes = first + lines.length * REGISTER.row;
-    const last = this.ruleToFoot(book, first);
+    // the last line keeps clear of the pager
+    const last = this.ruleToFoot(slice.paged ? { ...book, bottom: book.bottom - REGISTER.pager } : book, first);
     // what the switch is for stays on the page; what the wait does sits under its steps; what is not saved on the last line
-    this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
+    if (lines.includes('young')) this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
     if (lines.includes('lightAfter')) this.ruledText(right, notes, t('teacher.young.noteLight'), C.umberDark);
+    if (slice.paged) this.pager(slice, (next) => { this.page = next; this.redraw(); });
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
     else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: left.w + right.w });
     else if (this.unsaved()) this.label(left.x, last, t('teacher.cast.unsaved'), C.umberDark, { maxWidth: left.w });
@@ -155,8 +177,8 @@ export class TeacherYoungScene extends TeacherPage {
 
   protected override toolbarItems(): ToolbarItem[] {
     if (this.draft === null) return [];
-    const draft = this.draft;
-    return [{ label: t('teacher.save'), disabled: !this.unsaved(), onClick: () => void this.save(draft) }];
+    // Save keeps the draft as it is when pressed
+    return [{ label: t('teacher.save'), disabled: !this.unsaved(), onClick: () => { if (this.draft) void this.save(this.draft); } }];
   }
 
   /** Saves the player's curriculum; a player just marked young gets their key light switched on (rule 2). A failed save keeps the draft and says so. */

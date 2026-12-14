@@ -60,6 +60,7 @@ export interface SceneData {
   'earTrainer': undefined;
   'shapeTrainer': undefined;
   'touchTrainer': undefined;
+  'colourRow': undefined;
   'chordTrainer': undefined;
   'firstSight': undefined;
   'lessonBook': LessonBookData | undefined;

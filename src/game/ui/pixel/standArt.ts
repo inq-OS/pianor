@@ -349,3 +349,20 @@ export function touchSlur(): Bitmap {
   rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c === C.dim ? C.dim : C.ink));
   return bitmap;
 }
+
+/** The colour row (ft_1_61 slice 3): three fat coloured dots on a line on a card, red, gold and green, each with its glint. */
+export function colourDots(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 8; y < 42; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 11 ? C.white : C.cream);
+  for (let x = 6; x < 58; x++) pen(x, 26, C.dim);
+  const dots = [{ cx: 15, fill: C.red }, { cx: 32, fill: C.gold }, { cx: 49, fill: C.leaf }];
+  for (const { cx, fill } of dots) {
+    for (let y = 18; y <= 34; y++) for (let x = cx - 8; x <= cx + 8; x++) if (within(x, y, cx, 26, 7.6, 7.6)) pen(x, y, fill);
+    pen(cx - 3, 22, C.white);
+    pen(cx - 2, 22, C.white);
+    pen(cx - 3, 23, C.white);
+  }
+  const dark: Record<number, number> = { [C.red]: C.redDark, [C.gold]: C.goldDark, [C.leaf]: C.leafDark, [C.cream]: C.brownLight, [C.white]: C.brownLight };
+  rimmed(bitmap, (c) => dark[c] ?? c);
+  return bitmap;
+}

@@ -1,5 +1,6 @@
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { LIGHT_AFTER_SECONDS, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungSwitch } from '../../core/young/youngPlayer';
+import type { ColourSet } from '../../core/young/colours';
+import { COLOUR_SWITCHES, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
 
 /**
  * The teacher's young-player page for one player (ft_1_61 slice 1): young or not, and the seconds before the key lights.
@@ -7,10 +8,11 @@ import { LIGHT_AFTER_SECONDS, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, 
  * `young` out of the curriculum (d069.3).
  */
 
-export type YoungLine = 'young' | 'lightAfter' | YoungSwitch;
+export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'lightAfter' | YoungSwitch;
 
-/** The lines of the page, top to bottom; the light's lines only where the device lights keys (ft_Y_06 rule 8). */
-export const youngLines = (lights: boolean): readonly YoungLine[] => (lights ? ['young', 'lightAfter', ...YOUNG_SWITCHES] : ['young']);
+/** The lines of the page, top to bottom: the stage and the colours, then the light's lines only where the device lights keys (ft_Y_06 rule 8). */
+export const youngLines = (lights: boolean): readonly YoungLine[] =>
+  ['young', 'stage', 'colours', ...COLOUR_SWITCHES, 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : [])];
 
 export const youngOf = (curriculum: Curriculum): YoungPlayer | undefined => curriculum.young;
 
@@ -41,6 +43,36 @@ export function setHelp(curriculum: Curriculum, help: YoungSwitch, on: boolean):
   if (on) delete next[help];
   else next[help] = false;
   return withYoung(curriculum, next as unknown as YoungPlayer);
+}
+
+/** One field of the young player set, or left out (`undefined`) where its default holds (d069.3); nothing while not young. */
+function withField(curriculum: Curriculum, field: 'stage' | 'colours' | 'rowColours', value: unknown): Curriculum {
+  const young = curriculum.young;
+  if (young === undefined) return curriculum;
+  const next: Record<string, unknown> = { ...young };
+  if (value === undefined) delete next[field];
+  else next[field] = value;
+  return withYoung(curriculum, next as unknown as YoungPlayer);
+}
+
+/** The stage the student starts at (rule 7): the staff is the default, left out of the save. */
+export const setStage = (curriculum: Curriculum, stage: YoungStage): Curriculum => withField(curriculum, 'stage', stage === 'staff' ? undefined : stage);
+
+/** The colour set (rule 7): the classroom rainbow is the default, left out of the save. */
+export const setColours = (curriculum: Curriculum, set: ColourSet): Curriculum => withField(curriculum, 'colours', set === 'classroom' ? undefined : set);
+
+/** One colour fewer (`by` -1) or more (+1) in a tune of the colour row (rule 9), held at the ends; the default left out of the save. */
+export function stepRowColours(curriculum: Curriculum, by: -1 | 1): Curriculum {
+  if (curriculum.young === undefined) return curriculum;
+  const at = Math.max(0, ROW_COLOURS.indexOf(rowColoursOf(curriculum.young)));
+  const next = ROW_COLOURS[Math.min(ROW_COLOURS.length - 1, Math.max(0, at + by))]!;
+  return withField(curriculum, 'rowColours', next === ROW_COLOURS_DEFAULT ? undefined : next);
+}
+
+export function canStepRowColours(curriculum: Curriculum, by: -1 | 1): boolean {
+  if (curriculum.young === undefined) return false;
+  const at = ROW_COLOURS.indexOf(rowColoursOf(curriculum.young));
+  return by < 0 ? at > 0 : at < ROW_COLOURS.length - 1;
 }
 
 /** Whether a step that way still changes the wait. */

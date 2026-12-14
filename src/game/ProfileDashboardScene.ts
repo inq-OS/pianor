@@ -632,7 +632,7 @@ export class ProfileDashboardScene extends PixelScene {
     for (const thing of ROOM_OBJECTS) {
       const { target, label } = OBJECTS[thing];
       const r = box(plan.objects[thing]);
-      this.button({ ...rectCentre(r), label: label(), picture: createBitmap(r.w, r.h), onHover: wake(thing), onClick: () => (target === 'stand' ? this.showStand(true) : startScene(this, target)) });
+      this.button({ ...rectCentre(r), label: label(), picture: createBitmap(r.w, r.h), onHover: wake(thing), onClick: () => (target === 'stand' ? this.showStand(true) : startScene(this, this.pianoOpens(target))) });
     }
     // the shield opens the player's card; under the band alone the player's name is written into it (ft_1_20.AC13)
     const shield = { x: at.x + Math.floor(plan.shield.x / ART_DETAIL), y: at.y + Math.floor(plan.shield.y / ART_DETAIL), w: Math.ceil(plan.shield.w / ART_DETAIL), h: Math.ceil(plan.shield.h / ART_DETAIL) };
@@ -705,6 +705,11 @@ export class ProfileDashboardScene extends PixelScene {
   /** Now on the room's clock. */
   private now(): Date {
     return new Date(this.opened.at + Date.now() - this.opened.real);
+  }
+
+  /** A young player the teacher starts on the colour row plays it at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
+  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourRow' {
+    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourRow' : target;
   }
 
   /**

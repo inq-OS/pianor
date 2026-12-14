@@ -1,0 +1,120 @@
+/**
+ * One tune of the colour row played (ft_1_61 rules 8 and 9): the dots are played left to right in Wait mode, at the student's
+ * own pace. The right key is the dot's colour, a key of the same letter in any octave, as the row shows no octave; another key
+ * is wrong, is shown, and is waited past (no lives, no fail). While the teacher keeps the holds on, each dot's bubble fills
+ * while its key is held (`hold.ts`). Pure: the screen feeds it the keys and the clock.
+ */
+import { whiteKeyLetter, type Letter } from './colours';
+import { bubbleFill, holdVerdict, HOLD_RULES, type HoldRules, type HoldVerdict } from './hold';
+import type { RowTune } from './rowTunes';
+
+export type RowVerdict = 'right' | 'wrong' | 'ignored';
+
+export interface RowPress {
+  readonly verdict: RowVerdict;
+  /** The dot the press was for. */
+  readonly dot: number;
+  /** A right key at first try: the time from the dot being awaited to it (ms); null after a wrong key first, or not right. */
+  readonly reachMs: number | null;
+}
+
+interface Held {
+  readonly midi: number;
+  readonly pressMs: number;
+  releaseMs: number | null;
+  readonly beats: number;
+}
+
+export interface RowSummary {
+  /** Dots played right at first try. */
+  readonly right: number;
+  /** Bubbles held full; null with the holds off. */
+  readonly full: number | null;
+  readonly notes: number;
+}
+
+export class RowPlay {
+  private at = 0;
+  private awaitedAtMs: number;
+  private readonly firstTry: boolean[];
+  private readonly held: (Held | null)[];
+  /** The wrong key since the last right one (its letter, null for a black key), shown under the awaited dot; null when none. */
+  wrong: { letter: Letter | null } | null = null;
+
+  constructor(readonly tune: RowTune, readonly holds: boolean, startMs: number, private readonly rules: HoldRules = HOLD_RULES) {
+    this.awaitedAtMs = startMs;
+    this.firstTry = tune.dots.map(() => true);
+    this.held = tune.dots.map(() => null);
+  }
+
+  /** The dot awaited now, or null once every dot is played. */
+  get awaiting(): number | null {
+    return this.at < this.tune.dots.length ? this.at : null;
+  }
+
+  /** When the awaited dot began to be awaited (ms on the caller's clock). */
+  get awaitedSinceMs(): number {
+    return this.awaitedAtMs;
+  }
+
+  press(midi: number, atMs: number): RowPress {
+    const dot = this.at;
+    const want = this.tune.dots[dot];
+    if (want === undefined) return { verdict: 'ignored', dot, reachMs: null };
+    if (whiteKeyLetter(midi) !== want.letter) {
+      this.firstTry[dot] = false;
+      this.wrong = { letter: whiteKeyLetter(midi) };
+      return { verdict: 'wrong', dot, reachMs: null };
+    }
+    const reachMs = this.firstTry[dot] ? Math.max(0, atMs - this.awaitedAtMs) : null;
+    this.held[dot] = { midi, pressMs: atMs, releaseMs: null, beats: want.beats };
+    this.wrong = null;
+    this.at += 1;
+    this.awaitedAtMs = atMs;
+    return { verdict: 'right', dot, reachMs };
+  }
+
+  /** A key let go: it ends the hold of the latest dot played on it that is still held. */
+  release(midi: number, atMs: number): void {
+    for (let i = this.held.length - 1; i >= 0; i--) {
+      const h = this.held[i];
+      if (h && h.midi === midi && h.releaseMs === null) {
+        h.releaseMs = atMs;
+        return;
+      }
+    }
+  }
+
+  /** How full a dot's bubble looks: 0 before its key, then by the hold, full once it counts as full; with the holds off a played dot is full. */
+  fill(dot: number, nowMs: number): number {
+    const h = this.held[dot];
+    if (!h) return 0;
+    return this.holds ? bubbleFill(h, nowMs, this.rules) : 1;
+  }
+
+  /** A dot's hold once known (null before its key, while held and not full, or with the holds off). */
+  holdOf(dot: number, nowMs: number): HoldVerdict | null {
+    const h = this.held[dot];
+    return h && this.holds ? holdVerdict(h, nowMs, this.rules) : null;
+  }
+
+  /** Whether the dot was played right at first try (null before it is played). */
+  rightAtFirst(dot: number): boolean | null {
+    return this.held[dot] ? this.firstTry[dot]! : null;
+  }
+
+  /** Every dot played, and with the holds on, the last one's hold known. */
+  finished(nowMs: number): boolean {
+    if (this.awaiting !== null) return false;
+    return !this.holds || this.holdOf(this.tune.dots.length - 1, nowMs) !== null;
+  }
+
+  summary(nowMs: number): RowSummary {
+    const dots = this.tune.dots.map((_, i) => i);
+    return {
+      right: dots.filter((i) => this.rightAtFirst(i) === true).length,
+      full: this.holds ? dots.filter((i) => this.holdOf(i, nowMs) === 'full').length : null,
+      notes: dots.length,
+    };
+  }
+}

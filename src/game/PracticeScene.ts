@@ -76,7 +76,8 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
-import { LIGHT_KEEPSAKE, lightWaitOf, lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
+import { lightWaitOf, lightWaitSeconds, runLightSummary, youngWaitNote, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
+import { giveLightKeepsake } from './young/lightKeepsake';
 
 import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 
@@ -769,25 +770,16 @@ export class PracticeScene extends PixelScene {
 
   /** One awaited note of a young player's lit run (ft_1_61 rule 4): the wait grows or comes back by it, kept at the next save of answers. */
   private waitNote(reachMs: number | null): void {
-    if (!this.lightWait) return;
+    if (!this.lightWait || !this.young) return;
     this.waitRun ??= { notes: [], startS: this.lightWait.startS, fromS: this.lightWait.waitS, toS: this.lightWait.waitS, lamps: false };
-    const { wait, beat, change } = recordWaitNote(this.lightWait, reachMs);
-    this.waitRun.notes.push({ reachMs, beat });
-    // the teacher can keep the wait where she set it (rule 6); the notes still count for the score screen
-    if (!this.young || !youngHelpOn(this.young, 'grows')) return;
-    this.lightWait = wait;
-    this.waitRun.toS = wait.waitS;
-    this.waitRun.lamps = youngHelpOn(this.young, 'prizes');
-    if (change?.to === null && youngHelpOn(this.young, 'prizes')) void this.giveKeepsake();
-  }
-
-  /** The keepsake for the light gone off (ft_1_61 rule 6): a little lamp into the backpack, once. */
-  private async giveKeepsake(): Promise<void> {
-    const { profiles } = contextOf(this);
-    const player = profiles.profile.id;
-    const world = await profiles.worldOf(player);
-    if (world === null || world.items.includes(LIGHT_KEEPSAKE)) return;
-    await profiles.saveWorld(player, { ...world, items: [...world.items, LIGHT_KEEPSAKE] });
+    // the teacher's switches decide what the note does (rule 6, `youngWaitNote`); the notes always count for the score screen
+    const step = youngWaitNote(this.young, this.lightWait, reachMs);
+    this.waitRun.notes.push({ reachMs, beat: step.beat });
+    if (!youngHelpOn(this.young, 'grows')) return;
+    this.lightWait = step.wait;
+    this.waitRun.toS = step.wait.waitS;
+    this.waitRun.lamps = step.lamps;
+    if (step.keepsake) void giveLightKeepsake(contextOf(this));
   }
 
   /** A young player's numbers for the score screen (ft_1_61.AC5): the middle time to the key, the notes that needed the light, the wait's change. */
