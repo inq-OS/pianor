@@ -2,7 +2,7 @@ import type { Chart } from './schema.ts';
 import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 import { ornamentNotes } from './ornaments.ts';
-import { markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
+import { ARTICULATION_PLAYBACK, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
 import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -30,6 +30,20 @@ export interface PlaybackOptions {
   velocity?: number;
   /** 1 is the chart tempo, 0.5 half speed. Default 1. */
   tempoScale?: number;
+  /**
+   * One touch asked of every note (ft_1_60.AC13, practice's Touch): each note sounds as if marked so, whatever its own marks
+   * say: a staccato or portato share of its length, or all of it for tenuto and legato.
+   */
+  touch?: 'staccatissimo' | 'staccato' | 'portato' | 'tenuto' | 'legato';
+}
+
+/** The share of its length a note sounds under a touch asked of every note. */
+function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number {
+  // AX-3 provisional: a staccatissimo half a staccato (no piece or switch asks it yet)
+  if (touch === 'staccatissimo') return ARTICULATION_PLAYBACK.staccatoShare / 2;
+  if (touch === 'staccato') return ARTICULATION_PLAYBACK.staccatoShare;
+  if (touch === 'portato') return ARTICULATION_PLAYBACK.portatoShare;
+  return 1;
 }
 
 /**
@@ -59,7 +73,9 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
       const last = chart.notes[noteIndexes.at(-1)!]!;
       // the marks are written on the first note of a tie
       const marks = note.articulations;
-      const endTick = marks?.includes('staccato')
+      const endTick = options.touch
+        ? last.tick + Math.max(1, Math.round(last.dur * touchShare(options.touch)))
+        : marks?.includes('staccato')
         ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
       const loud = markedVelocity(velocity, marks);

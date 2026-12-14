@@ -1,4 +1,4 @@
-import { playbackLengthMs, playbackNotes, soundingAt, type Chart, type PlaybackNote } from '../../core/chart';
+import { playbackLengthMs, playbackNotes, soundingAt, type Chart, type PlaybackNote, type PlaybackOptions } from '../../core/chart';
 import type { PianoSound, SongClock } from '../../io/audio';
 import { ChartPlayer, type PlayerTimers } from '../preview/ChartPlayer';
 
@@ -22,9 +22,12 @@ export class ListenAlong {
     return this.player.isPlaying;
   }
 
-  /** Play `chart` from its first note at `percent` of its tempo; `onEnd` after its last bar (not after `stop`). */
-  start(chart: Chart, percent: number, onEnd: () => void): void {
-    const options = { tempoScale: percent / 100 };
+  /**
+   * Play `chart` from its first note at `percent` of its tempo, every note with `touch` when one is asked over the piece
+   * (ft_1_60.AC13); `onEnd` after its last bar (not after `stop`).
+   */
+  start(chart: Chart, percent: number, onEnd: () => void, touch?: PlaybackOptions['touch']): void {
+    const options: PlaybackOptions = { tempoScale: percent / 100, ...(touch ? { touch } : {}) };
     this.notes = playbackNotes(chart, options);
     this.lit = null;
     this.player.start(this.notes, playbackLengthMs(chart, options), onEnd);

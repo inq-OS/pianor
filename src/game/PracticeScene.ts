@@ -1187,7 +1187,9 @@ export class PracticeScene extends PixelScene {
     const context = contextOf(this);
     this.playSession.stop();
     this.listenAlong = new ListenAlong(context.audio.piano, context.audio.clock);
-    this.listenAlong.start(this.playSession.chart, this.percent, () => this.restartForPlay());
+    // with one touch asked over the piece, Listen plays every note with it (ft_1_60.AC13); the piece's own marks otherwise
+    const touch = this.playSession.touch;
+    this.listenAlong.start(this.playSession.chart, this.percent, () => this.restartForPlay(), touch === 'written' ? undefined : touch ?? undefined);
   }
 
   /**
@@ -2130,7 +2132,7 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The strip along the foot (ft_1_20, d282): Listen or Stop, Start again, the mode (a menu of the four ways to play, and
-   * the auto restart in Tempo mode), slower, the tempo, faster; More (drawn by the frame) opens the bubble. The tempo cell
+   * the auto restart in Tempo mode, the hands, and the touch, ft_1_60), slower, the tempo, faster; More (drawn by the frame) opens the bubble. The tempo cell
    * shows the percent (its BPM in the tooltip) and a press puts it back to 100. Each cell's word is its label (read by tests).
    */
   protected override stripActions(): ToolbarItem[] {
@@ -2171,9 +2173,13 @@ export class PracticeScene extends PixelScene {
     const now = playChoiceOf(play);
     const choices: MenuItem[] = PLAY_CHOICES.map((choice) => ({ label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), active: choice === now, onPick: () => this.setMode(choice) }));
     if (play.mode === 'tempo') choices.push({ label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, active: play.autoReset === true, onPick: () => this.toggleAutoReset() });
-    if (!this.handOffered) return choices;
+    const rows: (MenuItem | null)[] = [...choices, ...Array<null>(MODE_COLUMNS - choices.length).fill(null)];
     // the hands on a row of their own, under the middle of the modes' row (a row is MODE_COLUMNS wide)
-    return [...choices, ...Array<null>(MODE_COLUMNS - choices.length).fill(null), null, ...this.handChoices(), null];
+    if (this.handOffered) rows.push(null, ...this.handChoices(), null);
+    // the touch asked over the piece on the last row (ft_1_60): how the keys come up is part of how the piece is played
+    // an empty row apart from the ways to play, so the touches read as a setting of their own (ergonomics review)
+    if (this.touchOffered) rows.push(...Array<null>(MODE_COLUMNS).fill(null), ...this.touchChoices());
+    return rows;
   }
 
   /**
@@ -2209,7 +2215,6 @@ export class PracticeScene extends PixelScene {
         { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
       ]),
       ...(light ? [{ label: light.label, icon: TOOL_ICONS.keyLight, active: enabled, onPick: light.onClick }] : []),
-      this.touchItem(),
       ...(this.rampShown && !this.preview ? [{ label: t('lanes.title'), tooltip: t('settings.beatLanesTune'), icon: LANE_ICONS.between, disabled: this.listening, onPick: () => this.openLanes() }] : []),
     ];
     return [
@@ -2243,18 +2248,20 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * The touch asked of every note (ft_1_60 slice 2): off, portato, staccato or legato, a press moving it on; a bar over each
-   * note then shows how long its key was held against the asked band. `AX-3 provisional:` not saved; kept from pass to pass.
+   * The touch asked over the piece (ft_1_60 rules 5 and 6), a row of the mode cell's drop-down: the piece's own marks
+   * (where it marks any note portato), off, then one touch for every note. A bar over each note then shows how long its key
+   * was held against the asked band, and Listen plays every note with the touch. `AX-3 provisional:` not saved; kept from
+   * pass to pass.
    */
-  private touchItem(): MenuItem {
-    const icons = { written: valueIcon(TOOL_ICONS.touch, 'v'), off: valueIcon(TOOL_ICONS.touch, 'x'), portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
-    // the piece's own marks come first where it marks any note portato (rule 6)
+  private touchChoices(): MenuItem[] {
+    const icons = { written: valueIcon(TOOL_ICONS.touch, 'v'), off: TOOL_ICONS.touchOff, portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
+    const tip = (value: keyof typeof icons) => t(value === 'off' ? 'practice.touchOff' : value === 'written' ? 'practice.touchWritten' : `touch.${value}`);
     const choices = [...(this.playSession.touchMarked ? ['written' as const] : []), 'off' as const, ...TRAINER_TOUCHES];
-    const values = choices.map((value) => ({ value, icon: icons[value], tip: t(value === 'off' ? 'practice.touchOff' : value === 'written' ? 'practice.touchWritten' : `touch.${value}`) }));
-    return this.settingStep(t('practice.touch'), values, this.playSession.touch ?? 'off', (value) => {
+    const now = this.playSession.touch ?? 'off';
+    return choices.map((value): MenuItem => ({ label: tip(value), icon: icons[value], tooltip: `${t('practice.touch')}: ${tip(value)}`, active: value === now, onPick: () => {
       this.playSession.setTouch(value === 'off' ? null : value);
-      return Promise.resolve(true);
-    });
+      this.redraw();
+    } }));
   }
 
   /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
