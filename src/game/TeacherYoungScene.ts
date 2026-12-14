@@ -115,7 +115,7 @@ export class TeacherYoungScene extends TeacherPage {
     const young = draft.young;
     const all = youngLines(keyLightsOnDevice(contextOf(this)));
     // the last lines hold the notes and what is not saved; a page too short for every line shows the colours, then the light
-    const fit = registerRows(first, book.bottom - 3 * REGISTER.row, REGISTER.row);
+    const fit = registerRows(first, book.bottom - 2 * REGISTER.row, REGISTER.row);
     const slice = pageOf(all.length, this.page, { singlePageMax: fit.single, perPage: Math.min(FIRST_PAGE_LINES, fit.paged) });
     const lines = all.slice(slice.first, slice.first + slice.count);
     // the young line's ring is its value; only the wait shows a value, beside its steps
@@ -167,7 +167,9 @@ export class TeacherYoungScene extends TeacherPage {
     // the last line keeps clear of the pager
     const last = this.ruleToFoot(slice.paged ? { ...book, bottom: book.bottom - REGISTER.pager } : book, first);
     // what the switch is for stays on the page; what the wait does sits under its steps; what is not saved on the last line
-    if (lines.includes('young')) this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
+    // what the switch is for gives its room to what is not saved, as the key-lights page does
+    const status = this.status !== '' || this.leaving || this.unsaved();
+    if (lines.includes('young') && !status) this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
     if (lines.includes('lightAfter')) this.ruledText(right, notes, t('teacher.young.noteLight'), C.umberDark);
     if (slice.paged) this.pager(slice, (next) => { this.page = next; this.redraw(); });
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });

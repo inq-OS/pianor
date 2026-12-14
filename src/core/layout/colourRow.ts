@@ -43,7 +43,7 @@ export function colourRowLayout(dots: number, focus: number, area: { x: number; 
   const left = area.x + (area.width - cell * shown) / 2;
   const lineY = area.y + area.height * 0.42;
   return {
-    radius, first, count, lineY, markY: lineY + radius * 1.7, left: left + cell * 0.2, right: left + cell * (shown - 0.2),
+    radius, first, count, lineY, markY: lineY + radius * 1.45, left: left + cell * 0.2, right: left + cell * (shown - 0.2),
     dots: Array.from({ length: count }, (_, i) => ({ x: left + cell * (i + 0.5), y: lineY })),
   };
 }
@@ -60,14 +60,14 @@ export function shapePoints(shape: DotShape, cx: number, cy: number, r: number):
   const up = -Math.PI / 2;
   switch (shape) {
     case 'circle': return ring(48, r, 0);
-    case 'square': return ring(4, r * 1.12, Math.PI / 4);
-    case 'triangle': return ring(3, r * 1.25, up).map(([x, y]) => [x, y + r * 0.2] as const);
-    case 'diamond': return ring(4, r * 1.15, up);
-    case 'pentagon': return ring(5, r * 1.08, up);
-    case 'hexagon': return ring(6, r * 1.05, 0);
+    case 'square': return ring(4, r * Math.SQRT2 * 0.9, Math.PI / 4);
+    case 'triangle': return ring(3, r * 1.15, up).map(([x, y]) => [x, y + r * 0.2] as const);
+    case 'diamond': return ring(4, r, up);
+    case 'pentagon': return ring(5, r, up);
+    case 'hexagon': return ring(6, r, 0);
     case 'star': return ring(10, 1, up).map((_, i) => {
       const a = up + (i * Math.PI) / 5;
-      const radius = i % 2 === 0 ? r * 1.2 : r * 0.55;
+      const radius = i % 2 === 0 ? r : r * 0.5;
       return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)] as const;
     });
   }

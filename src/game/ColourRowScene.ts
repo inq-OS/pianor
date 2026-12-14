@@ -232,7 +232,7 @@ export class ColourRowScene extends PixelScene {
     if (!this.play) return [];
     return [
       { label: displayText(t('young.row.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('young.row.again'), onClick: () => this.startTune() },
-      { label: displayText(t('young.row.next')), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('young.row.next'), main: this.overAtMs !== null, onClick: () => { this.tuneAt += 1; this.startTune(); } },
+      { label: displayText(t('young.row.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.row.next'), main: this.overAtMs !== null, onClick: () => { this.tuneAt += 1; this.startTune(); } },
     ];
   }
 
