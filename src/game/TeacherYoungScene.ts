@@ -170,7 +170,9 @@ export class TeacherYoungScene extends TeacherPage {
     // what the switch is for gives its room to what is not saved, as the key-lights page does
     const status = this.status !== '' || this.leaving || this.unsaved();
     if (lines.includes('young') && !status) this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
-    if (lines.includes('lightAfter')) this.ruledText(right, notes, t('teacher.young.noteLight'), C.umberDark);
+    // what the wait does, only where it fits above the pager (a short page with every light line has no room for it)
+    const noteLight = t('teacher.young.noteLight');
+    if (lines.includes('lightAfter') && notes + (this.textLines(noteLight, right.w).length - 1) * REGISTER.row <= last) this.ruledText(right, notes, noteLight, C.umberDark);
     if (slice.paged) this.pager(slice, (next) => { this.page = next; this.redraw(); });
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
     else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: left.w + right.w });

@@ -576,7 +576,7 @@ export const strings = {
   'teacher.young.line.letters': 'Letters in notes',
   'teacher.young.line.holds': 'Hold to fill',
   'teacher.young.line.rowColours': 'Colors per tune',
-  'teacher.young.line.staffColours': 'Colored notes on the staff',
+  'teacher.young.line.staffColours': 'Colored notes',
   'teacher.young.line.tint': 'Tinted lines and spaces',
   'teacher.young.stage.row': 'Row',
   'teacher.young.stage.staff': 'Staff',
