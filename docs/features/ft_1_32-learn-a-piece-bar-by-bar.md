@@ -101,6 +101,8 @@ Weighed against the axioms; they stay as built until real runs of the student sa
 
 ## TODO
 
+- TODO(R2): **Learn masters one piece in layers** (the maintainer's frame): past the clef, Learn becomes the path to master one piece of the student's school book, one skill at a time, each layer using a game trainer aimed at that piece; the trainers on their own stay boxed minigames for a few free minutes. Proposed layers, each with its own measured numbers, end and prize: notes (the clef, as built), pulse (the following clock at the student's own pace; a rest per bar and the common time C), touch (articulation and dynamics, sharing the articulation trainer's core), home (the home note and resolving a stopped phrase under a rule, sharing the improvised form's rules), ear (the piece's intervals), read ahead (First sight passages written from the piece), hands. Recall over days is a schedule over all layers, never a layer. Prize counts per piece and tokens for the private room. Waits on the maintainer's answers to the design's questions (which layers, their order, whether a director picks the next one, which overlaps ft_1_35).
+
 - TODO(R2): rule 22's silent repeat of an uneven or rushed run: once the beat ring shows the pace in learning, check with the student that the repeat is understood; else give it a symbol.
 - TODO(R2): after two weeks of the student's learning runs, look at their records in the learning stats and set the numbers above, and the following clock's ([core_01](core_01-tempo-mode.md)), from them.
 
