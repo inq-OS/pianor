@@ -1,4 +1,4 @@
-// Covers ft_1_61.AC1, ft_1_61.AC2 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
+// Covers ft_1_61.AC1, ft_1_61.AC2, ft_1_61.AC5 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
 // then lights after the wait alone, in a piece the player picks and in a learning run.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -85,6 +85,22 @@ test.describe('young player (ft_1_61)', () => {
     await waitForScene(page, 'practice');
     // no wrong key and no policy: only the young wait can light it
     await expect.poll(() => litKeys(page), { timeout: 8000 }).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC5 a young player\'s score screen shows the time to the key, the notes that needed the light and the wait', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 8);
+    await openPiece(page, 'Little Steps');
+    // one wrong key first on the second note: it needed the light; the rest beat it
+    await playWithVirtualPiano(page, [LITTLE_STEPS[0]!, LITTLE_STEPS[1]! - 1, ...LITTLE_STEPS.slice(1)]);
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').profiles.profile as { lightWait?: { recent: string } }).lightWait?.recent ?? '')).toBe('10111111111');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'results');
+    const texts = await sceneTexts(page, 'results');
+    expect(texts).toEqual(expect.arrayContaining(['Needed the light: 1 of 11', 'Light waits: 8 s → 8 s']));
+    expect(texts.some((line) => /^Time to the key: \d+\.\d s$/.test(line))).toBe(true);
+    await page.screenshot({ path: 'test-results/young-results.png' });
     expectNoErrors(errors);
   });
 });

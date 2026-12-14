@@ -76,6 +76,8 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
+import { lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
+
 import { lightSettingsFor, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 
 const RESULTS_DELAY_MS = 1000;
@@ -181,6 +183,9 @@ function chartNotes(chart: Chart): string {
   return `${chart.id}|${chart.notes.map((n) => `${n.tick}:${n.midi}`).join(',')}`;
 }
 
+/** A young player's counted notes of a practice session and the wait it began with (ft_1_61.AC5). */
+interface YoungWaitRun { notes: { reachMs: number | null; beat: boolean }[]; fromS: number | null }
+
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */
 export interface PracticeData {
   chartId?: string;
@@ -284,6 +289,8 @@ export interface PracticeData {
   passes?: CompletionOutcome[];
   /** The last pass finished in this session, for the score screen. */
   lastResult?: PieceResult;
+  /** A young player's counted notes of this session and the wait it began with (ft_1_61.AC5), for the score screen. */
+  waitRun?: YoungWaitRun;
   /**
    * Kuula (listen): the scene starts with the judge off and the game plays the piece (or the section) from its first note
    * at the tempo percent, lighting the notes on the staff; at its end, or on Stop, the piece starts over to be played.
@@ -582,6 +589,7 @@ export class PracticeScene extends PixelScene {
     this.counting = false;
     this.session = data.session ?? emptyFreePlay();
     this.passes = data.passes ?? [];
+    this.waitRun = data.waitRun ?? null;
     this.lastResult = data.lastResult ?? null;
     this.pendingPass = null;
     this.loopTimer = null;
@@ -724,7 +732,11 @@ export class PracticeScene extends PixelScene {
     const data = this.startData;
     const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined || data.helper !== undefined });
     // a young player's light comes after the teacher's wait alone (ft_1_61 rule 2, ft_Y_06 rule 12)
-    const output = { settings: () => lightSettingsFor(context.profiles.keyLights, this.young), output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true };
+    const output = {
+      settings: () => lightSettingsFor(context.profiles.keyLights, this.young, this.lightWait ? lightWaitSeconds(this.lightWait) : undefined),
+      output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true,
+      waitNote: (reachMs: number | null) => this.waitNote(reachMs),
+    };
     if (kind === 'standalone') return { keyLights: output };
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
     const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
@@ -747,6 +759,32 @@ export class PracticeScene extends PixelScene {
   private keyLightPolicy: TeacherKeyLights | undefined = undefined;
   /** The teacher marked this player young (ft_1_61), read with her policy; absent until then and when she did not. */
   private young: YoungPlayer | undefined = undefined;
+  /** A young player's wait as it grew (ft_1_61 rule 4), read with the teacher's start; absent for any other player. */
+  private lightWait: LightWait | undefined = undefined;
+  /** This visit's notes that counted for the wait: their times to the right key, and the wait's changes, for the score screen. */
+  private waitRun: YoungWaitRun | null = null;
+
+  /** One awaited note of a young player's lit run (ft_1_61 rule 4): the wait grows or comes back by it, kept at the next save of answers. */
+  private waitNote(reachMs: number | null): void {
+    if (!this.lightWait) return;
+    this.waitRun ??= { notes: [], fromS: this.lightWait.waitS };
+    const { wait, beat } = recordWaitNote(this.lightWait, reachMs);
+    this.lightWait = wait;
+    this.waitRun.notes.push({ reachMs, beat });
+  }
+
+  /** A young player's numbers for the score screen (ft_1_61.AC5): the middle time to the key, the notes that needed the light, the wait's change. */
+  private youngResults(): { young?: YoungRunNumbers } {
+    const run = this.waitRun;
+    if (!run || run.notes.length === 0 || !this.lightWait) return {};
+    return { young: { ...runLightSummary(run.notes), fromS: run.fromS, toS: this.lightWait.waitS } };
+  }
+
+  /** Keep a young player's wait on the profile (ft_1_61 rule 4), once a note counted since the last keep. */
+  private keepLightWait(): void {
+    if (this.lightWait && this.waitRun && this.waitRun.notes.length > 0) void contextOf(this).profiles.keepLightWait(this.lightWait);
+  }
+
   /** The number of the latest policy read; a read that comes back after a newer one started is dropped. */
   private keyLightRead = 0;
 
@@ -756,21 +794,23 @@ export class PracticeScene extends PixelScene {
     // a scene instance is reused: the last visit's policy never counts, nor a read that comes back after the player changed
     this.keyLightPolicy = undefined;
     this.young = undefined;
+    this.lightWait = undefined;
     const read = ++this.keyLightRead;
     void profiles.curriculumOf(player).then((curriculum) => {
       if (profiles.profile.id !== player || read !== this.keyLightRead) return;
       this.keyLightPolicy = curriculum?.keyLights;
       this.young = curriculum?.young;
+      this.lightWait = this.young ? profiles.lightWaitOf(this.young) : undefined;
       this.playSession?.relightKeys();
     }).catch(() => undefined);
   }
 
   /** What every restart passes on: the click, and the session with its passes. */
-  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm' | 'sanctuary'> {
+  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm' | 'sanctuary' | 'waitRun'> {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
-    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.playSession?.touch ? { touch: this.playSession.touch } : {}) };
+    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession?.touch ? { touch: this.playSession.touch } : {}) };
   }
 
   override create(): void {
@@ -800,7 +840,10 @@ export class PracticeScene extends PixelScene {
       // when each note began to be awaited: a young player's light after a wait, and the time to the right key (ft_1_61)
       now: () => contextOf(this).audio.clock.nowMs(),
       // the notes read go to the player's note record (ft_1_51 rule 1)
-      answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),
+      answers: (answers) => {
+        void contextOf(this).profiles.keepAnswers(answers, false);
+        this.keepLightWait();
+      },
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),
@@ -1361,6 +1404,7 @@ export class PracticeScene extends PixelScene {
         startScene(this, 'results', {
           chartId: this.fullChart.id, summary, outcome: mergeOutcomes(passes) ?? undefined, ...(this.lastResult ? { result: this.lastResult } : {}),
           ...(this.autoPlayed ? { auto: true } : {}),
+          ...this.youngResults(),
           ...(this.startData.fromSong ? { fromSong: this.startData.fromSong } : {}),
         });
       });
