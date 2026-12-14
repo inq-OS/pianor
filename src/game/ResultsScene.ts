@@ -1,4 +1,5 @@
 import { passGrade } from '../core/scoring/grade';
+import type { YoungRunNumbers } from '../core/young/lightWait';
 import type { PieceResult } from '../core/judge';
 import type { XpAwarded } from '../core/progression';
 import { historyGraph, type GraphPoint, type HistoryGraph } from '../core/layout/historyGraph';
@@ -56,6 +57,8 @@ export interface ResultsData {
   outcome?: CompletionOutcome | undefined;
   /** The power user's auto-player played in the session (ft_1_57): its hand stands under the stars. */
   auto?: true;
+  /** A young player's lit run (ft_1_61.AC5): the time to the key, the notes that needed the light, the wait before and after. */
+  young?: YoungRunNumbers;
 }
 
 /**
@@ -69,6 +72,8 @@ export class ResultsScene extends OutcomeScene {
   /** The last pass (kept for the tests and the autoplay director). */
   private result: PieceResult | null = null;
   private outcome: CompletionOutcome | null = null;
+  /** A young player's numbers (ft_1_61.AC5), kept for the tests; null for any other run. */
+  protected young: YoungRunNumbers | null = null;
   /** The development graph as drawn (kept for the tests); null when there was no room for it. */
   protected graph: HistoryGraph | null = null;
   /** Whether the grade stars are drawn (kept for the tests): not before a pass was finished. */
@@ -85,6 +90,7 @@ export class ResultsScene extends OutcomeScene {
     this.summary = data.summary ?? null;
     this.result = data.result ?? null;
     this.outcome = data.outcome ?? null;
+    this.young = data.young ?? null;
     this.fromSong = data.fromSong;
     this.autoShown = data.auto === true;
   }
@@ -181,7 +187,18 @@ export class ResultsScene extends OutcomeScene {
     for (const row of scoreLines(this.summary).filter((r) => r.style !== 'detail')) {
       y = this.line(numbers, y, t(row.key, row.params), row.style === 'headline' ? C.gold : C.white, row.style === 'headline' ? 4 : 2);
     }
-    return y + 4;
+    return this.youngLines(numbers, y) + 4;
+  }
+
+  /** A young player's lit run (ft_1_61.AC5): the middle time to the key, the notes that needed the light, the wait now. */
+  private youngLines(numbers: Rect, top: number): number {
+    const young = this.young;
+    if (!young) return top;
+    let y = top + 2;
+    if (young.medianMs !== null) y = this.line(numbers, y, t('results.young.reach', { seconds: (young.medianMs / 1000).toFixed(1) }), C.white);
+    y = this.line(numbers, y, t('results.young.needed', { count: young.needed, notes: young.notes }), C.white);
+    const wait = (s: number | null) => (s === null ? t('results.young.off') : t('results.young.seconds', { n: s }));
+    return this.line(numbers, y, t('results.young.wait', { from: wait(young.fromS), to: wait(young.toS) }), young.toS !== young.fromS ? C.gold : C.white);
   }
 
   /** Opened from the piece's card: how often it was played, keeping it up, right the first time, the fastest (core_04). */

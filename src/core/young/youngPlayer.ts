@@ -26,10 +26,11 @@ export function nextLightAfter(now: number): number {
 
 /**
  * The light settings a run uses: the player's own; for a young player the young wait alone, as wrong presses never bring
- * the light sooner (ft_1_61 rule 2: pressing wrong keys is no shortcut to it, AX-1).
+ * the light sooner (ft_1_61 rule 2: pressing wrong keys is no shortcut to it, AX-1); `waitS` the wait as it grew (rule 4,
+ * `lightWaitSeconds`), never once the light is off.
  */
-export function lightSettingsFor(own: KeyLightSettings, young: YoungPlayer | undefined): KeyLightSettings {
-  return young === undefined ? own : { enabled: own.enabled, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: young.lightAfterS };
+export function lightSettingsFor(own: KeyLightSettings, young: YoungPlayer | undefined, waitS?: number): KeyLightSettings {
+  return young === undefined ? own : { enabled: own.enabled, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: waitS ?? young.lightAfterS };
 }
 
 /**

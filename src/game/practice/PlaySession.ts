@@ -142,6 +142,11 @@ export interface PlaySessionOptions {
      * in this bar), and the sanctuary's rule to count the wrong presses by. Left out: a standalone run, the player's switch alone.
      */
     gate?: { offered: (sanctuaryOpen: boolean) => boolean; sanctuary: () => Sanctuary | undefined };
+    /**
+     * Told each awaited single note of a step that offered the light (ft_1_61 rule 4): its time to the right key, `null` after
+     * a wrong key first. A young player's wait grows by it.
+     */
+    waitNote?: (reachMs: number | null) => void;
   };
   /**
    * Told the keys the judge awaits whenever they change, and none at the end: the microphone's ear for an acoustic piano
@@ -230,6 +235,8 @@ export class PlaySession {
   private keyLightPlay: KeyLightPlay = startKeyLightPlay();
   /** The step whose keys are lit now; null while none is. */
   private litStep: number | null = null;
+  /** The awaited step whose light is offered and seen, its note counting for a young player's wait (ft_1_61 rule 4); none else. */
+  private offeredStep: number | null = null;
   /** The wrong presses in the current bar (or piece) for the teacher's sanctuary (ft_Y_06 rule 6). */
   private sanctuaryCount: SanctuaryCount;
   /** The sanctuary's count so far, carried to the next run of the same visit (a wrong press ends a learning run). */
@@ -337,6 +344,7 @@ export class PlaySession {
     this.keysOfPass = [];
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
+    this.offeredStep = null;
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
@@ -373,7 +381,8 @@ export class PlaySession {
       onJudged: (event, state) => {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         const now = this.options.now;
-        if (now && !this.transport) this.reach.judged(event, now());
+        const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
+        if (answer && event.type === 'NoteJudged' && event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(answer.firstTry ? answer.latencyMs ?? null : null);
         if (event.type === 'NoteJudged' && event.verdict === 'wrong') this.sanctuaryCount = countSanctuaryWrong(this.sanctuaryCount, this.options.keyLights?.gate?.sanctuary(), event.bar);
         this.followKey(event);
         this.followCursor(state);
@@ -425,7 +434,9 @@ export class PlaySession {
   private lightAwaited(state: PlayState): void {
     const lights = this.options.keyLights;
     if (!lights) return;
-    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && this.lightsOffered(lights, state) && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex, this.options.now?.());
+    const offered = !state.done && state.awaiting.length > 0 && lights.seen() && lights.settings().enabled && this.lightsOffered(lights, state);
+    this.offeredStep = offered ? state.stepIndex : null;
+    const lit = offered && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex, this.options.now?.());
     if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
     this.litStep = lit ? state.stepIndex : null;
     lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
@@ -547,6 +558,7 @@ export class PlaySession {
     this.controllerNow.dispose();
     this.keepAnswers();
     this.litStep = null;
+    this.offeredStep = null;
     this.options.keyLights?.output.setLitKeys([]);
   }
 
