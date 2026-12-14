@@ -1,5 +1,5 @@
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { LIGHT_AFTER_SECONDS, YOUNG_DEFAULTS, type YoungPlayer } from '../../core/young/youngPlayer';
+import { LIGHT_AFTER_SECONDS, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungSwitch } from '../../core/young/youngPlayer';
 
 /**
  * The teacher's young-player page for one player (ft_1_61 slice 1): young or not, and the seconds before the key lights.
@@ -7,10 +7,10 @@ import { LIGHT_AFTER_SECONDS, YOUNG_DEFAULTS, type YoungPlayer } from '../../cor
  * `young` out of the curriculum (d069.3).
  */
 
-export type YoungLine = 'young' | 'lightAfter';
+export type YoungLine = 'young' | 'lightAfter' | YoungSwitch;
 
-/** The lines of the page, top to bottom; the light's line only where the device lights keys (ft_Y_06 rule 8). */
-export const youngLines = (lights: boolean): readonly YoungLine[] => (lights ? ['young', 'lightAfter'] : ['young']);
+/** The lines of the page, top to bottom; the light's lines only where the device lights keys (ft_Y_06 rule 8). */
+export const youngLines = (lights: boolean): readonly YoungLine[] => (lights ? ['young', 'lightAfter', ...YOUNG_SWITCHES] : ['young']);
 
 export const youngOf = (curriculum: Curriculum): YoungPlayer | undefined => curriculum.young;
 
@@ -31,6 +31,16 @@ export function stepLightAfter(curriculum: Curriculum, by: -1 | 1): Curriculum {
   const at = Math.max(0, LIGHT_AFTER_SECONDS.indexOf(young.lightAfterS));
   const next = LIGHT_AFTER_SECONDS[Math.min(LIGHT_AFTER_SECONDS.length - 1, Math.max(0, at + by))]!;
   return withYoung(curriculum, { ...young, lightAfterS: next });
+}
+
+/** One help on or off (slice 2b); on leaves it out of the save (absent reads as on); nothing while not young. */
+export function setHelp(curriculum: Curriculum, help: YoungSwitch, on: boolean): Curriculum {
+  const young = curriculum.young;
+  if (young === undefined) return curriculum;
+  const next: Record<string, unknown> = { ...young };
+  if (on) delete next[help];
+  else next[help] = false;
+  return withYoung(curriculum, next as unknown as YoungPlayer);
 }
 
 /** Whether a step that way still changes the wait. */

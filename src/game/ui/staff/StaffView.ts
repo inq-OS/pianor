@@ -40,6 +40,9 @@ const MARK_CAP = 0.8;
 const SECTION_MARK_SIZE = 1.25;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
+/** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional, TODO(painter, R2) in ft_1_61). */
+const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
+
 /** The cursor box's breath while it waits for the first key: down to this alpha and back, each way this long (ms). */
 const BREATH_ALPHA = 0.35;
 const BREATH_MS = 600;
@@ -191,6 +194,10 @@ export class StaffView {
   private readonly paperBg: Phaser.GameObjects.Graphics;
   private readonly paper: Phaser.GameObjects.Graphics;
   private readonly cursorGfx: Phaser.GameObjects.Graphics;
+  /** The ring by the awaited note's arrow that fills while a young player's key light waits (ft_1_61 rule 6), over everything. */
+  private readonly ringGfx: Phaser.GameObjects.Graphics;
+  /** The ring as drawn, its note and filled part in 48ths ('' none), so a frame with no change draws nothing. */
+  private ringShown = '';
   /** The note duration helper (ft_1_11), under the lines; empty unless `setDurationMarks` gave it marks. */
   private readonly durationGfx: Phaser.GameObjects.Graphics;
   private durationMarks: DurationMarks = { bands: [], ghosts: [] };
@@ -382,7 +389,8 @@ export class StaffView {
     this.paper = layers.lines;
     this.notesGfx = layers.notes;
     this.playheadGfx = layers.playhead;
-    for (const g of [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.blinkGfx, this.playheadGfx]) g.setPosition(origin.x, origin.y);
+    this.ringGfx = this.own(scene.add.graphics());
+    for (const g of [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.blinkGfx, this.playheadGfx, this.ringGfx]) g.setPosition(origin.x, origin.y);
     this.drawStaff();
     const fontSize = `${Math.round(layout.staffSpace * 1.1)}px`;
     // a word that would run into the next mark of its staff is not drawn (core_09.AC15)
@@ -1123,7 +1131,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     this.countText?.destroy();
@@ -1136,6 +1144,29 @@ export class StaffView {
     this.numbersGfx?.destroy();
     this.strip?.destroy();
     this.sheet.release();
+  }
+
+  /**
+   * The ring by the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
+   * null takes it away. Drawn on the outer side of the arrow, in the key light's gold, over a pale track.
+   */
+  setWaitRing(fraction: number | null): void {
+    const n = fraction === null ? undefined : this.layout.notes.find((g) => this.cursors.has(g.index));
+    const shown = n === undefined || !this.onPage(n.system) ? -1 : Math.round(Math.min(1, Math.max(0, fraction!)) * 48);
+    const key = shown < 0 || n === undefined ? '' : `${n.index}:${shown}`;
+    if (key === this.ringShown) return;
+    this.ringShown = key;
+    const g = this.ringGfx;
+    g.clear();
+    if (shown < 0 || n === undefined) return;
+    const S = this.layout.staffSpace;
+    const arrow = this.layout.systems[n.system]!.staves[n.staff]!.arrow;
+    const cy = arrow.tipY + (arrow.direction === 'up' ? 1.9 : -1.9) * S;
+    const radius = 0.85 * S;
+    g.lineStyle(0.35 * S, WAIT_RING.track, 1).strokeCircle(n.column, cy, radius);
+    if (shown === 0) return;
+    const start = -Math.PI / 2;
+    g.lineStyle(0.35 * S, WAIT_RING.fill, 1).beginPath().arc(n.column, cy, radius, start, start + (shown / 48) * Math.PI * 2, false).strokePath();
   }
 
   /** Marks a thing drawn on the staff as the strip's, so it scrolls with the lines (a no-op on a staff of pages). */
