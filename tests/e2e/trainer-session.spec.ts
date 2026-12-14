@@ -35,6 +35,9 @@ const openTrainer = async (page: Page, stand: string, scene: string) => {
   });
   await openFromStand(page, stand);
   await waitForScene(page, scene);
+  // the note-name trainer opens on the reading level's step, which also asks the next level's new keys (a gap bonus that
+  // depends on the keys drawn): the first step instead, so every run pays its own numbers
+  if (scene === 'noteTrainer') await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { startRound(index: number): void }).startRound(0));
   return errors;
 };
 
