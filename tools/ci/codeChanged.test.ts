@@ -39,6 +39,6 @@ describe('which pull requests run the art rules', () => {
   });
 
   it('workflows, docs and the judge do not', () => {
-    expect(artChanged(['.github/workflows/ci.yml', 'docs/commands.md', 'src/core/judge/judge.ts'])).toBe(false);
+    expect(artChanged(['.github/workflows/ci.yml', 'docs/commands.md', 'src/core/judge/judge.ts', 'src/game/PracticeScene.ts', 'src/game/ui/sharp/x.ts'])).toBe(false);
   });
 });

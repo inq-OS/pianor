@@ -26,5 +26,5 @@ export function musicChanged(files: readonly string[] | null): boolean {
  */
 export function artChanged(files: readonly string[] | null): boolean {
   if (files === null) return true;
-  return files.some((file) => /^(src[\\/](game[\\/](ui|room)|core[\\/](layout|sky|world))[\\/]|content[\\/]world[\\/]|public[\\/]|assets[\\/]|tools[\\/](art|test)[\\/]|package(-lock)?\.json$)/.test(file));
+  return files.some((file) => /^(src[\\/](game[\\/](ui[\\/]pixel|room)|core[\\/](layout|sky|world))[\\/]|content[\\/]world[\\/]|public[\\/]|assets[\\/]|tools[\\/](art|test)[\\/]|package(-lock)?\.json$)/.test(file));
 }
