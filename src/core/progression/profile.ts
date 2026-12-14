@@ -2,6 +2,7 @@ import { sightLogSchema } from '../sight/log';
 import { z } from 'zod';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
 import { DEFAULT_EAR_TRAINER_SETTINGS, earTrainerSettingsSchema } from '../trainer/earSettings';
+import { earSessionSchema } from '../trainer/earSession';
 import { DEFAULT_KEYBOARD_SETTINGS, keyboardSettingsSchema } from '../layout/keyboardSettings';
 import { DEFAULT_PLAY_SETTINGS, playSettingsSchema } from '../judge/playSettings';
 import { HELP_IDS, type HelpId } from './modifiers';
@@ -184,6 +185,11 @@ export const profileSettingsSchema = z.object({
   keyLights: keyLightSettingsSchema,
   /** The pitch trainer by ear's length and repeat (version 17 on, ft_1_10 AC6). */
   earTrainer: earTrainerSettingsSchema,
+  /**
+   * The pitch trainer by ear's custom session (ft_1_10.AC15): the notes, their intervals, growth and the quiz. Optional, no
+   * version bump (d069.3): absent reads as no custom session.
+   */
+  earSession: earSessionSchema.optional(),
   /**
    * The note duration helper (ft_1_11): which hands get it. Optional, with no version bump (d069.3): a save without it, and
    * every save before it, reads as off (`DEFAULT_DURATION_HELP`).

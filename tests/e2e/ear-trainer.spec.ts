@@ -1,7 +1,8 @@
 // Covers ft_1_10.AC1 (the screen shows the level and the stars, and no staff or name while a question is open),
 // ft_1_10.AC3 (a wrong press is a miss with a reason), ft_1_10.AC4 (points by misses), ft_1_10.AC7 (the answer after the question),
 // ft_1_10.AC10 (5 round stars, one dimmed per miss, a two-note question's slots), ft_1_10.AC11 (any key continues; that key is not an answer),
-// ft_1_10.AC13 (any step can be chosen, up or down), ft_1_10.AC5 (a new level is shown by a card, not by colour alone).
+// ft_1_10.AC13 (any step can be chosen, up or down), ft_1_10.AC5 (a new level is shown by a card, not by colour alone),
+// ft_1_10.AC15 to AC20 (the custom session, its given first note, the interval quiz from the keys, and the numbers overlay).
 // The room's loudspeaker opens it (the room entry); the other tests open the scene through the scene manager to keep to one step each.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -14,6 +15,8 @@ const ear = (page: Page) => page.evaluate(() => {
 });
 /** Every text on the screen with no question found: the ear level, and the note length and the step beside their pictures (ft_1_10.AC13). */
 const ONLY_TEXTS = ['1', '1 s', '1'];
+/** A session of one note with a third above it, the quiz on and the first note given (ft_1_10.AC15, AC17, AC20). */
+const QUIZ_SESSION = { notes: [{ midi: 60, intervals: [4] }], grow: { on: false, after: 5 }, rootGiven: true, quiz: true, showInterval: false };
 const STEP = 'Step: one note or two, and which keys';
 /** A note name on the staff (H or B naming, a sharp or flat after it). */
 const isNoteName = (text: string) => /^[A-H](#|b|♯|♭)?$/.test(text);
@@ -246,6 +249,56 @@ test.describe('pitch trainer by ear (ft_1_10)', () => {
     const withCard = await twos();
     await expect.poll(async () => (await ear(page)).levelUpCard, { timeout: 10_000 }).toBe(false);
     expect(await twos()).toBe(withCard - 1);
+    expectNoErrors(errors);
+  });
+
+  test('a session with a given first note asks only the second; the quiz takes the digit keys, which never go on; any other key skips it (AC17, AC20)', async ({ page }) => {
+    const errors = await openEarFromRoom(page);
+    await page.evaluate((session) => {
+      const scene = window.__game.scene.getScene('earTrainer') as unknown as { session: unknown; nextQuestion(): void };
+      scene.session = session;
+      scene.nextQuestion();
+    }, QUIZ_SESSION);
+    await page.waitForTimeout(700);
+    const first = await ear(page);
+    expect(first.notes).toEqual([60, 64]);
+    // the first note is given: the question is on its second note and a miss is a miss
+    expect(await page.evaluate(() => (window.__game.scene.getScene('earTrainer') as unknown as { question: { index: number } }).question.index)).toBe(1);
+    await playWithVirtualPiano(page, [64]);
+    expect((await ear(page)).done).toBe(true);
+    const quiz = () => page.evaluate(() => (window.__game.scene.getScene('earTrainer') as unknown as { quiz: string }).quiz);
+    expect(await quiz()).toBe('open');
+    await page.waitForTimeout(700);
+    // 3 names a major third; the key answers, and does not start the next round
+    await page.keyboard.press('3');
+    expect(await quiz()).toBe('answered');
+    await page.waitForTimeout(100);
+    await page.keyboard.press('3');
+    await page.keyboard.press('5');
+    expect((await ear(page)).questionNumber).toBe(first.questionNumber);
+    // a key that is no answer goes on
+    await page.keyboard.press('Space');
+    const second = await ear(page);
+    expect(second.questionNumber).toBe(first.questionNumber + 1);
+    expect(second.misses).toBe(0);
+    // skipping the quiz costs nothing: found, then a key that is no answer, and no quiz answer was kept
+    await page.waitForTimeout(700);
+    await playWithVirtualPiano(page, [64]);
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Space');
+    expect((await ear(page)).questionNumber).toBe(first.questionNumber + 2);
+    expectNoErrors(errors);
+  });
+
+  test('the numbers overlay opens from the trainer and closes with Escape (AC19)', async ({ page }) => {
+    const errors = await openEar(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('earTrainer') as unknown as { toolbarItems(): { tooltip: string; onClick(): void }[] };
+      scene.toolbarItems().find((i) => i.tooltip.startsWith('Your numbers'))!.onClick();
+    });
+    await waitForScene(page, 'earStats');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !window.__game.scene.getScenes(true).some((sc) => (sc as unknown as { sys: { settings: { key: string } } }).sys.settings.key === 'earStats'));
     expectNoErrors(errors);
   });
 });
