@@ -1,6 +1,7 @@
 import type { NoteEvent } from '../../core/judge/types';
 import { Emitter } from '../emitter';
 import { MIDI_SOURCE, type KeyboardInput, type KeyboardStatus, type Unsubscribe } from '../keyboard';
+import type { KeyboardModel } from '../../core/velocity/velocity';
 import { profileOfPort, type KeyboardProfile } from './keyboardProfiles';
 import { parseMidiMessage } from './parse';
 
@@ -35,6 +36,11 @@ export interface WebMidiOptions {
    * log (ft_Y_27) listens here; it tests its own switch first, so an unused listener costs one call.
    */
   onRaw?: (data: Uint8Array, stampMs: number) => void;
+  /**
+   * How hard a press was, 0 to 1, from its raw velocity and the keyboard's model (core_23): the game maps it onto the player's
+   * own range. Without it a press carries no `loudness`.
+   */
+  loudness?: (velocity: number, model: KeyboardModel) => number;
 }
 
 async function defaultRequestAccess(): Promise<MIDIAccess> {
@@ -68,6 +74,7 @@ export class WebMidiKeyboard implements KeyboardInput {
   private readonly source: string;
   private readonly preferName: RegExp | undefined;
   private readonly onRaw: ((data: Uint8Array, stampMs: number) => void) | undefined;
+  private readonly loudness: ((velocity: number, model: KeyboardModel) => number) | undefined;
 
   private constructor(private readonly access: MIDIAccess, options: WebMidiOptions) {
     this.now = options.now ?? (() => performance.now());
@@ -75,6 +82,7 @@ export class WebMidiKeyboard implements KeyboardInput {
     this.source = options.source ?? MIDI_SOURCE;
     this.preferName = options.preferName;
     this.onRaw = options.onRaw;
+    this.loudness = options.loudness;
   }
 
   static async create(options: WebMidiOptions = {}): Promise<WebMidiKeyboard> {
@@ -205,8 +213,11 @@ export class WebMidiKeyboard implements KeyboardInput {
     this.onRaw?.(event.data, event.timeStamp);
     const note = parseMidiMessage(event.data, this.toSongTimeMs(event.timeStamp), this.source);
     if (!note) return;
-    if (note.kind === 'on') this.held.add(note.midi);
-    else this.held.delete(note.midi);
+    if (note.kind === 'on') {
+      this.held.add(note.midi);
+      // the touch layers (core_23): raw velocity to the keyboard's range, then the player's
+      if (this.loudness) note.loudness = this.loudness(note.velocity, this.profile().id);
+    } else this.held.delete(note.midi);
     this.notes.emit(note);
   }
 

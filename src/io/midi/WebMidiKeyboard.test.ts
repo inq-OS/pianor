@@ -1,6 +1,7 @@
 // Covers ft_0_06.AC3.
 import { describe, expect, it, vi } from 'vitest';
 import type { NoteEvent } from '../../core/judge/types';
+import { keyboardLoudness } from '../../core/velocity/velocity';
 import { VirtualEz220 } from '../mock/VirtualEz220';
 import { EZ220_PROFILE, UNKNOWN_PROFILE, YDP166_PROFILE } from './keyboardProfiles';
 import { MidiUnavailableError, WebMidiKeyboard } from './WebMidiKeyboard';
@@ -43,6 +44,17 @@ describe('WebMidiKeyboard over the virtual EZ-220', () => {
     device.sendRaw([0xe0, 0, 64]);
     device.press(60, 70, 1);
     expect(events).toHaveLength(1);
+  });
+
+  it('core_23.AC4 gives every press its loudness from the keyboard\'s model, and none without the map', async () => {
+    const { device, events } = await setup(undefined, { loudness: keyboardLoudness });
+    device.press(60, 119, 1);
+    device.press(62, 63, 2);
+    device.release(60, 3);
+    expect(events.map((e) => e.loudness)).toEqual([1, 0.5, undefined]);
+    const plain = await setup();
+    plain.device.press(60, 90, 1);
+    expect(plain.events[0]).not.toHaveProperty('loudness');
   });
 
   it('maps device time onto the song clock', async () => {

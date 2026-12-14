@@ -23,6 +23,12 @@ export interface NoteEvent {
   timeMs: number;
   /** Where the event came from, e.g. "keyboard", "mock", "replay". */
   source: string;
+  /**
+   * How hard the key was pressed, 0 (the softest press) to 1 (the hardest), on the player's own measured range or else the
+   * keyboard's (core_23, d367). Present on a press from a MIDI keyboard; absent where the key has no touch (the computer's
+   * keys, the screen's, the microphone). Rules that judge touch read this, never `velocity`.
+   */
+  loudness?: number;
 }
 
 /** The `source` of key events pressed by a machine (the virtual EZ-220). */

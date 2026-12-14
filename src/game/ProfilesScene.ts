@@ -6,7 +6,7 @@ import { MAX_PLAYERS } from '../core/progression/playerNames';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { clipToWidth } from '../core/text/clip';
 import { t } from '../core/text/strings';
-import { adminEntry, powerUserEntry, teacherEntry } from './adminGuard';
+import { openAdmin, openTeacher, powerUserEntry } from './adminGuard';
 import { fullAccess } from './fullAccess';
 import { contextOf } from './context';
 import { MAKER_KEY } from './MenuScene';
@@ -162,12 +162,12 @@ export class ProfilesScene extends PixelScene {
     // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
     if (layout.piano) thing(layout.piano, scrollPiano(), t('menu.pieceMaker'), () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); });
     // the academic hat: the teacher's screen, behind her own password (ft_1_26.AC1, d140, d145)
-    thing(layout.hat, scrollHat(), t('teacher.open'), () => startScene(this, teacherEntry(this)));
+    thing(layout.hat, scrollHat(), t('teacher.open'), () => openTeacher(this));
     const gear: PixelButton = thing(layout.gear, scrollGear(), t('menu.creditsAdmin'), () =>
       this.openMenu(gear, [
         { label: t('menu.creditsButton'), onPick: () => startScene(this, 'credits') },
         // straight in while the admin features are open (30 minutes after the password, ft_1_07.AC8)
-        { label: t('admin.open'), onPick: () => startScene(this, adminEntry(this)) },
+        { label: t('admin.open'), onPick: () => openAdmin(this) },
         // the errand manager, only for the active player while a power user, behind their own password (ft_Y_20.AC6)
         ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this), { back: 'profiles' }) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
