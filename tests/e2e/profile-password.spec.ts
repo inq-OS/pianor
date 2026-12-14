@@ -1,4 +1,4 @@
-// Covers ft_1_07.AC12, ft_1_07.AC13.
+// Covers ft_1_07.AC12, ft_1_07.AC13, ft_1_07.AC17, ft_1_26.AC10.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScene, clickButton, clickToolbar, expectNoErrors, leaveRoom, openGame, openSettings, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -78,4 +78,53 @@ test.describe('a player\'s own password', () => {
     await waitForScene(page, 'profile');
     expectNoErrors(errors);
   });
+});
+
+// The admin pages from any player (ft_1_07.AC17): the wrench on the settings toolbar asks the admin password and comes back.
+test('ft_1_07.AC17 the wrench on the settings of a player asks the admin password, opens the admin screen, and Back returns to the settings', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await waitForScene(page, 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+  await waitForScene(page, 'profile');
+  await openSettings(page);
+  await expect.poll(() => sceneButton(page, 'settings', 'Admin')).toBeGreaterThanOrEqual(0);
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Admin'));
+  await waitForScene(page, 'adminGate');
+  // Back on the gate goes back to the settings, not to the main menu
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'settings');
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Admin'));
+  await waitForScene(page, 'adminGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'admin');
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'settings');
+  // open now: the wrench goes straight in
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Admin'));
+  await waitForScene(page, 'admin');
+  expectNoErrors(errors);
+});
+
+// The teacher's screen from any player (ft_1_26.AC10): the academic hat on the settings toolbar, beside the wrench.
+test('ft_1_26.AC10 the hat on the settings of a player asks the password of the teacher, opens her screen, and Back returns to the settings', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await waitForScene(page, 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+  await waitForScene(page, 'profile');
+  await openSettings(page);
+  await expect.poll(() => sceneButton(page, 'settings', 'Teacher')).toBeGreaterThanOrEqual(0);
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'settings');
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+  // Escape is her screen's Back
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'settings');
+  expectNoErrors(errors);
 });

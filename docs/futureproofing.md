@@ -19,7 +19,7 @@ Build now: the schema and the validator. Build later: renderer and judge support
 
 ### 1.2 The judge consumes abstract events and has pluggable play modes
 
-- Input is `NoteEvent { kind, midi, velocity, timeMs, source }` (`src/core/judge/types.ts`; `timeMs` is on the song/audio clock), never a Web MIDI object. The same events can come from the EZ-220, the mock keyboard, a recorded replay, a different keyboard, or later an audio pitch detector.
+- Input is `NoteEvent { kind, midi, velocity, timeMs, source, loudness? }` (`src/core/judge/types.ts`; `timeMs` is on the song/audio clock, with the keyboard's delay taken off a real MIDI key; `loudness` 0 to 1 is the press's touch on the player's or the keyboard's range, and rules read it, never the raw velocity, d367), never a Web MIDI object. The same events can come from the EZ-220, the mock keyboard, a recorded replay, a different keyboard, or later an audio pitch detector.
 - Play mode is a strategy behind one interface (`PlayMode`): **Wait** and **Tempo** (core_01) built, with looping play (ft_1_12) over either; **Echo/call-and-response** later. The tug calls a mode, it does not reimplement judging.
 - The judge outputs domain events (section 1.3), not UI instructions.
 
