@@ -1,9 +1,14 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { E2E_PIECES, piecesPlugin } from './vite-pieces.ts';
 import { listPieceFolders } from './piece/folder';
+
+// Each test compiles every bundled piece (one to three times): 6 to 14 seconds under coverage on four cores, and past the
+// suite's 30 on a slow hosted runner, where the whole unit run takes 1.7 times as long; so these get twice the time.
+vi.setConfig({ testTimeout: 60_000 });
+afterAll(() => vi.resetConfig()); // the next file in this worker keeps the suite's own limit
 
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
 
@@ -85,9 +90,7 @@ describe('the preview tool\'s requests on the preview server', () => {
 });
 
 describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
-  // Compiles every bundled piece twice (dev server and build): about 12 seconds under coverage on four cores and past the
-  // suite's 30 when a hosted runner is busy, so it gets twice the time.
-  it('ft_Y_04.AC14 gives the private pieces that compile, without the level limits; a draft only to the dev server; a taken id left out', { timeout: 60_000 }, () => {
+  it('ft_Y_04.AC14 gives the private pieces that compile, without the level limits; a draft only to the dev server; a taken id left out', () => {
     const root = mkdtempSync(join(tmpdir(), 'pianor-private-'));
     const piece = (id: string, abc: string, status = 'draft') => {
       mkdirSync(join(root, id));
