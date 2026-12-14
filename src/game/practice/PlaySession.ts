@@ -482,6 +482,21 @@ export class PlaySession {
     return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings()) : 'none';
   }
 
+  /**
+   * How far the wait before the awaited key lights has run at `nowMs`, 0 to 1 (ft_1_61 rule 6: the ring by the note fills
+   * with it); null while no wait runs: no light offered, no wait, the key already lit, or the light gone off.
+   */
+  lightWaitFraction(nowMs: number): number | null {
+    const lights = this.options.keyLights;
+    if (this.destroyed || !lights) return null;
+    const state = this.controllerNow.getState();
+    if (this.offeredStep !== state.stepIndex || this.litStep === state.stepIndex) return null;
+    const due = keyLightDueMs(this.keyLightPlay, lights.settings(), state.stepIndex);
+    const from = this.keyLightPlay.awaited?.atMs;
+    if (due === null || from === undefined || !Number.isFinite(due) || due <= from) return null;
+    return Math.min(1, Math.max(0, (nowMs - from) / (due - from)));
+  }
+
   /** Tempo mode, every frame: let the judge's clock reach `nowMs`. Wait mode does nothing. */
   advance(nowMs: number): void {
     this.controllerNow.advance(nowMs);

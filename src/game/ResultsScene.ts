@@ -1,5 +1,5 @@
 import { passGrade } from '../core/scoring/grade';
-import type { YoungRunNumbers } from '../core/young/lightWait';
+import { lampRow, type Lamp, type YoungRunNumbers } from '../core/young/lightWait';
 import type { PieceResult } from '../core/judge';
 import type { XpAwarded } from '../core/progression';
 import { historyGraph, type GraphPoint, type HistoryGraph } from '../core/layout/historyGraph';
@@ -72,6 +72,8 @@ export class ResultsScene extends OutcomeScene {
   /** The last pass (kept for the tests and the autoplay director). */
   private result: PieceResult | null = null;
   private outcome: CompletionOutcome | null = null;
+  /** The lamps lit in the row as drawn (ft_1_61.AC6), kept for the tests; 0 with no row. */
+  protected lampsShown = 0;
   /** A young player's numbers (ft_1_61.AC5), kept for the tests; null for any other run. */
   protected young: YoungRunNumbers | null = null;
   /** The development graph as drawn (kept for the tests); null when there was no room for it. */
@@ -91,6 +93,7 @@ export class ResultsScene extends OutcomeScene {
     this.result = data.result ?? null;
     this.outcome = data.outcome ?? null;
     this.young = data.young ?? null;
+    this.lampsShown = 0;
     this.fromSong = data.fromSong;
     this.autoShown = data.auto === true;
   }
@@ -198,7 +201,25 @@ export class ResultsScene extends OutcomeScene {
     if (young.medianMs !== null) y = this.line(numbers, y, t('results.young.reach', { seconds: (young.medianMs / 1000).toFixed(1) }), C.white);
     y = this.line(numbers, y, t('results.young.needed', { count: young.needed, notes: young.notes }), C.white);
     const wait = (s: number | null) => (s === null ? t('results.young.off') : t('results.young.seconds', { n: s }));
-    return this.line(numbers, y, t('results.young.wait', { from: wait(young.fromS), to: wait(young.toS) }), young.toS !== young.fromS ? C.gold : C.white);
+    y = this.line(numbers, y, t('results.young.wait', { from: wait(young.fromS), to: wait(young.toS) }), young.toS !== young.fromS ? C.gold : C.white);
+    return young.lamps ? this.lampRow(numbers, y + 2, lampRow(young.startS, young.toS)) : y;
+  }
+
+  /** The lamps from the teacher's start to "off", lit up to the wait now (ft_1_61 rule 6), each with its seconds under it. */
+  private lampRow(numbers: Rect, top: number, lamps: readonly Lamp[]): number {
+    let x = numbers.x;
+    let bottom = top;
+    this.lampsShown = lamps.filter((l) => l.lit).length;
+    for (const lamp of lamps) {
+      const text = lamp.seconds === null ? t('results.young.off') : String(lamp.seconds);
+      const column = Math.max(LAMP.size + LAMP.gap, this.textWidth(text) + LAMP.gap);
+      if (x + column > numbers.x + numbers.w) break;
+      this.iconImage(x + Math.round((column - LAMP.gap - LAMP.size) / 2), top, lampBitmap(lamp.lit));
+      const under = this.label(x + Math.round((column - LAMP.gap - this.textWidth(text)) / 2), top + LAMP.size + 1, text, lamp.lit ? C.gold : C.dim);
+      bottom = Math.max(bottom, top + LAMP.size + 1 + under.height);
+      x += column;
+    }
+    return bottom + 2;
   }
 
   /** Opened from the piece's card: how often it was played, keeping it up, right the first time, the fastest (core_04). */
@@ -281,4 +302,21 @@ export class ResultsScene extends OutcomeScene {
     });
     this.own({ destroy: () => timer.remove() });
   }
+}
+
+/** A lamp of the row (ft_1_61 rule 6): its size and the room after it. */
+const LAMP = { size: 9, gap: 4 } as const;
+
+/** A round lamp: gold with a pale spark when lit, a dim glass when not (AX-3 provisional, TODO(painter, R2) in ft_1_61). */
+function lampBitmap(lit: boolean): Bitmap {
+  const out = createBitmap(LAMP.size, LAMP.size);
+  const r = (LAMP.size - 1) / 2;
+  for (let y = 0; y < LAMP.size; y++) {
+    for (let x = 0; x < LAMP.size; x++) {
+      const d = Math.hypot(x - r, y - r);
+      if (d > r + 0.3) continue;
+      out.pixels[y * LAMP.size + x] = d > r - 1 ? C.umberDark : lit ? (x < r && y < r && d > 1.2 && d < 2.6 ? C.white : C.gold) : C.dim;
+    }
+  }
+  return out;
 }

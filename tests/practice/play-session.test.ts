@@ -251,3 +251,44 @@ describe('PlaySession', () => {
     expect(judged.length).toBe(count);
   });
 });
+
+describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
+  function young(mistakes: Parameters<typeof composePerformance>[1] = {}) {
+    const { scene } = fakeScene();
+    const keyboard = new ScriptedKeyboard(composePerformance(chart, mistakes));
+    const clock = { ms: 0 };
+    const counted: (number | null)[] = [];
+    const lit: number[][] = [];
+    const session = new PlaySession(scene, {
+      chart, keyboard, now: () => clock.ms,
+      keyLights: {
+        settings: () => ({ enabled: true, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: 5 }),
+        output: { setLitKeys: (keys: readonly number[]) => lit.push([...keys]) } as never,
+        seen: () => true,
+        waitNote: (ms) => counted.push(ms),
+      },
+      callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
+    });
+    return { session, keyboard, clock, counted, lit };
+  }
+
+  it('ft_1_61.AC6 the ring\'s fraction runs with the wait and is gone once the key lights', () => {
+    const { session, clock } = young();
+    expect(session.lightWaitFraction(0)).toBe(0);
+    clock.ms = 2500;
+    expect(session.lightWaitFraction(2500)).toBeCloseTo(0.5);
+    clock.ms = 5000;
+    session.tickLights(5000);
+    expect(session.lightWaitFraction(5000)).toBeNull();
+  });
+
+  it('ft_1_61.AC4 each awaited note of a lit run is told once, with its time, or null after a wrong key', () => {
+    const { keyboard, clock, counted } = young({ mistakes: [{ stepIndex: 1, kind: 'neighbour-key', count: 1 }] });
+    clock.ms = 1200;
+    keyboard.step(); // the first note, right at once
+    keyboard.flush();
+    expect(counted[0]).toBe(1200);
+    expect(counted[1]).toBeNull();
+    expect(counted.length).toBe(chart.notes.length);
+  });
+});

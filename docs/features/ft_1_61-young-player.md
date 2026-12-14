@@ -3,8 +3,8 @@ id: "ft_1_61"
 title: "The young player: colour notes and a key light that waits"
 scope: "A teacher's switch per player for a student who plays before staff reading is trained: the awaited key lights after a wait that grows as the student gets faster, the time to the right key is kept per note, notes are coloured bubbles with their letter on a tinted staff that fade note by note into the plain staff, and rhythm comes as a pulse and then lengths shown as paint"
 effort: "large"
-status: "slices 1 and 2 built (the switch on the teacher's page, the key light after a wait in every practice run, the time to the right key kept per note, the wait growing as the student beats it, the run's numbers on the score screen); next the ring, the lamps and the keepsake, then the colour row"
-completeness: 20
+status: "slices 1, 2 and 2b built (the switch on the teacher's page, the key light after a wait in every practice run, the time to the right key kept per note, the wait growing as the student beats it, the run's numbers and lamps on the score screen, the ring while the light waits, the keepsake, the teacher's switch for each help); next the colour row"
+completeness: 26
 depends_on: ["ft_Y_06", "ft_1_51", "ft_1_26", "core_22"]
 ---
 # ft_1_61: The young player
@@ -20,6 +20,7 @@ AX-0: every help fades by evidence and ends on the plain staff; colour alone hel
 3. **Time to the right key.** In a Wait-mode run, the time from each awaited note to its right key is kept in the practice record under its own kind `reach` (`reach:60`), apart from the note trainer's reading times, so the note drill is untouched: a right key at once keeps its time, a wrong key first makes the note a miss with no time; chords and notes shown with their names are not kept (`PieceReachTally`). `AX-3 provisional:` a chord's keys come one by one, so chords keep no time. A time kept after the key lit includes the light; the growing wait (rule 4) counts a note as beating the light only when its key came before the wait was over.
 4. **The wait grows.** Each awaited single note of a young player's run that offered the light (on, seen, and offered by the teacher's gate) counts: it beats the light when its right key came at once and before the wait was over. `AX-3 provisional:` once 32 of the last 40 counted notes beat it, the wait grows by a second; below 24 of 40 it comes back a second, never below the teacher's start; past 10 s (or past the teacher's start when she set it higher) the light goes off, and a slow spell with it off brings it back at that top wait. Counting starts afresh after each change (`recordWaitNote`). The wait as it grew is kept on the profile (`lightWait`, optional, no version step, d069) and starts again when the teacher changes her start.
 5. **The run's numbers.** After a young player's run that counted notes, the score screen shows the middle time to the key of the notes played right at once, how many of the run's notes needed the light, and the wait before and after the run (`runLightSummary`).
+6. **The ring, the lamps and the keepsake, each the teacher's to switch.** While a young player's light waits, a ring by the awaited note's arrow fills with the wait and goes once the key lights (`lightWaitFraction`, `setWaitRing`). The score screen's row of lamps runs from the teacher's start a second at a time to the top wait and "off", lit up to the wait now (`lampRow`). When the wait goes off the student gets a keepsake once, a little lamp in the backpack (`key-lamp`). The teacher's Young player page switches the wait's growing, the ring, and the lamps with the keepsake on or off per player (`grows`, `ring`, `prizes` in `young`, `false` when off, absent on; d069.3). With the growing off the wait stays at her start, the notes still count for the score screen's numbers, and no lamps show.
 
 ## Planned
 
@@ -38,7 +39,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 |---|---|---|
 | 1 | **Built.** The young switch on the teacher's page, the light after a wait (ft_Y_06 rule 12) with wrong keys never bringing it sooner, a young player's teaching runs offering it, the light switched on when the player is marked young, the time to the right key kept per note | medium |
 | 2 | **Built.** The wait grows when the student beats the light (rule 4) and the run's numbers on the score screen (rule 5) | medium |
-| 2b | A ring round the cursor filling while the light waits, the row of lamps from the start to "off", a keepsake when the light goes off; on the teacher's page, the growing wait and each of these on or off; the growing rule's numbers on the admin's system settings | medium |
+| 2b | **Built.** The ring while the light waits, the row of lamps, the keepsake, and the teacher's switch for each (rule 6); left: the growing rule's numbers on the admin's system settings once that page is built | medium |
 | 3 | The colour row for the very youngest: coloured dots (letters a switch) and filling bubbles, shapes in the colour-blind set, the teacher's choice of the starting stage and the step on to the colour staff; it brings the judging of how long a key is held, which slice 5 reuses | medium |
 | 4 | The colour staff: tinted lines and spaces, bubbles with letters, ticks and crosses, coloured on-screen keys, the colour-blind set | large |
 | 5 | Pulse, then lengths as a stripe as long as the note, the filling bar | large |
@@ -55,7 +56,9 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 - **ft_1_61.AC3** In a Wait-mode run each awaited single note keeps the time from being awaited to its right key as `reach:<midi>` in the practice record; a wrong key first makes it a miss with no time; chords and named notes keep nothing.
 - **ft_1_61.AC4** A young player's wait grows by a second once 32 of the last 40 counted notes beat the light, comes back a second below 24 (never below the teacher's start), goes off past the top wait and comes back at it after a slow spell; a wrong key first, or a key after the light, does not beat it; the wait is kept on the profile and starts again when the teacher changes her start.
 - **ft_1_61.AC5** After a young player's run that counted notes, the score screen shows the middle time to the key, the notes that needed the light out of all, and the wait before and after.
+- **ft_1_61.AC6** While a young player's light waits a ring by the awaited note fills with the wait and goes once the key lights; the score screen shows lamps from the teacher's start to "off", lit up to the wait now; the light going off gives a little lamp once; the teacher's page switches the growing, the ring and the lamps with the keepsake on or off, each kept per player.
 
 ## TODO
 
+- TODO(painter, R2): the ring's gold, the lamps of the score screen and the little lamp's picture (`key-lamp` has none: the backpack shows the bundle).
 - TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) as defaults tuned on the admin's system settings (slice 2b); the run's numbers count only the last visit to the practice screen; the teacher's page icon (a small figure, TODO(painter, R2)).

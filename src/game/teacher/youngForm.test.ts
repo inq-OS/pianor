@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { LIGHT_AFTER_SECONDS } from '../../core/young/youngPlayer';
-import { becomesYoung, canStepLightAfter, setYoung, stepLightAfter, youngChanged, youngLines, youngOf } from './youngForm';
+import { becomesYoung, canStepLightAfter, setHelp, setYoung, stepLightAfter, youngChanged, youngLines, youngOf } from './youngForm';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 
@@ -36,7 +36,19 @@ describe('the young-player page (ft_1_61 slice 1)', () => {
   });
 
   it('the light\'s line is only there where the device lights keys', () => {
-    expect(youngLines(true)).toEqual(['young', 'lightAfter']);
+    expect(youngLines(true)).toEqual(['young', 'lightAfter', 'grows', 'ring', 'prizes']);
     expect(youngLines(false)).toEqual(['young']);
+  });
+});
+
+describe('the young-player page switches each help (ft_1_61.AC6)', () => {
+  const base: Curriculum = { base: 85, pieces: [], calendar: [], young: { lightAfterS: 5 } };
+  it('ft_1_61.AC6 off is kept as false, on leaves it out; nothing changes for a player not young', () => {
+    const off = setHelp(base, 'ring', false);
+    expect(off.young).toEqual({ lightAfterS: 5, ring: false });
+    expect(youngChanged(base, off)).toBe(true);
+    expect(setHelp(off, 'ring', true).young).toEqual({ lightAfterS: 5 });
+    const notYoung: Curriculum = { base: 85, pieces: [], calendar: [] };
+    expect(setHelp(notYoung, 'grows', false)).toBe(notYoung);
   });
 });

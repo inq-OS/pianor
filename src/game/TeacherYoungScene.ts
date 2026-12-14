@@ -6,7 +6,8 @@ import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
-import { becomesYoung, canStepLightAfter, setYoung, stepLightAfter, youngChanged, youngLines, type YoungLine } from './teacher/youngForm';
+import { youngHelpOn, YOUNG_SWITCHES, type YoungSwitch } from '../core/young/youngPlayer';
+import { becomesYoung, canStepLightAfter, setHelp, setYoung, stepLightAfter, youngChanged, youngLines, type YoungLine } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
 import { inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
@@ -16,6 +17,8 @@ import { TeacherPage } from './TeacherPage';
 export interface TeacherYoungData {
   player: string;
 }
+
+const isSwitch = (line: YoungLine): line is YoungSwitch => (YOUNG_SWITCHES as readonly string[]).includes(line);
 
 /** A step button (an inked box, d130). */
 const STEP = { w: 26, gap: 3 } as const;
@@ -106,12 +109,14 @@ export class TeacherYoungScene extends TeacherPage {
     const valueOf: Record<YoungLine, string> = {
       young: '',
       lightAfter: young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-',
+      grows: '', ring: '', prizes: '',
     };
     lines.forEach((line, row) => {
       const y = first + row * REGISTER.row;
       const shown = valueOf[line];
       this.label(left.x + left.w - this.textWidth(shown), y, shown, line === 'lightAfter' && !young ? C.dim : C.ink);
-      this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), C.umberDark);
+      // the lines of a player not young are dim: they do nothing until the player is marked young
+      this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line !== 'young' && !young ? C.dim : C.umberDark);
       let x = right.x;
       const box = (label: string, onClick: () => void, disabled: boolean) => {
         this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });
@@ -128,6 +133,10 @@ export class TeacherYoungScene extends TeacherPage {
       if (line === 'young') {
         choice(t('teacher.keys.yes'), young !== undefined, () => this.change(setYoung(draft, true)));
         choice(t('teacher.keys.no'), young === undefined, () => this.change(setYoung(draft, false)));
+      }
+      if (isSwitch(line) && young) {
+        choice(t('teacher.keys.yes'), youngHelpOn(young, line), () => this.change(setHelp(draft, line, true)));
+        choice(t('teacher.keys.no'), !youngHelpOn(young, line), () => this.change(setHelp(draft, line, false)));
       }
       if (line === 'lightAfter') {
         box('-', () => this.change(stepLightAfter(draft, -1)), !canStepLightAfter(draft, -1));
