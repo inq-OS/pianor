@@ -297,6 +297,23 @@ describe('ProfileService', () => {
     expect(service.learnProgressOf('a')).toEqual(kept);
   });
 
+  it('ft_1_62.AC4 the piece in hand is kept over a restart, and an older save without it reads as none chosen', async () => {
+    const { service, repository } = await setup();
+    expect(service.chosenInHand).toBeUndefined();
+    expect(await service.holdPiece('a')).toBe(true);
+    const restarted = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+    expect(restarted.chosenInHand).toBe('a');
+    const loaded = await repository.load(restarted.profile.id);
+    if (!loaded.ok) throw new Error('the player should load');
+    expect(loaded.profile.inHand).toBe('a');
+    // a save from before ft_1_62 has no piece in hand
+    const old = { ...loaded.profile };
+    delete old.inHand;
+    await repository.save(old);
+    const reread = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+    expect(reread.chosenInHand).toBeUndefined();
+  });
+
   it('learning a piece (ft_1_32): progress per piece and the learning settings survive a restart; an older save reads as nothing started', async () => {
     const { service, repository } = await setup();
     expect(service.learnSettings).toEqual({ stepBars: 1, markers: true, markersFrom: 2, handsApart: false });
@@ -434,6 +451,47 @@ describe('ProfileService', () => {
     expect(service.isPieceOn('a')).toBe(false);
   });
 
+});
+
+describe('ft_1_61.AC1: marking a player young switches their key light on', () => {
+  it('switches on another player\'s light and keeps the active player as they are', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    await service.createPlayer('Second');
+    const second = service.profile.id;
+    expect(await service.switchTo(first)).toBe('ok');
+    expect(await service.setKeyLightsOf(second, true)).toBe(true);
+    expect(service.keyLights.enabled).toBe(false);
+    expect(await service.switchTo(second)).toBe('ok');
+    expect(service.keyLights).toMatchObject({ enabled: true, afterWrong: 2 });
+  });
+
+  it('switches on the active player\'s light in memory too', async () => {
+    const { service } = await setup();
+    expect(await service.setKeyLightsOf(service.profile.id, true)).toBe(true);
+    expect(service.keyLights.enabled).toBe(true);
+  });
+
+  it('a player who cannot be read is not changed', async () => {
+    const { service } = await setup();
+    expect(await service.setKeyLightsOf('nobody', true)).toBe(false);
+  });
+});
+
+describe('ft_1_61.AC4: a young player\'s grown wait is kept on the profile', () => {
+  it('reads the teacher\'s start until a wait is kept, and the kept wait after a switch away and back', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    expect(service.lightWaitOf({ lightAfterS: 5 })).toEqual({ startS: 5, waitS: 5, recent: '' });
+    expect(await service.keepLightWait({ startS: 5, waitS: 7, recent: '101' })).toBe(true);
+    await service.createPlayer('Second');
+    expect(service.lightWaitOf({ lightAfterS: 5 })).toEqual({ startS: 5, waitS: 5, recent: '' });
+    expect(await service.switchTo(first)).toBe('ok');
+    expect(service.lightWaitOf({ lightAfterS: 5 })).toEqual({ startS: 5, waitS: 7, recent: '101' });
+    // a light gone off is kept as such
+    expect(await service.keepLightWait({ startS: 5, waitS: null, recent: '' })).toBe(true);
+    expect(service.lightWaitOf({ lightAfterS: 5 }).waitS).toBeNull();
+  });
 });
 
 describe('ft_1_07.AC6: rename and delete a player (admin)', () => {

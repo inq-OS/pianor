@@ -18,7 +18,7 @@ export interface E2eArea {
 export const E2E_AREAS: E2eArea[] = [
   {
     name: 'practice',
-    specs: ['practice', 'practice-tools', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble', 'power-user-autoplay'],
+    specs: ['practice', 'practice-tools', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'young-player', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble', 'power-user-autoplay', 'touch-practice'],
     sources: [
       'src/game/PracticeScene.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
       'src/game/ui/staff/', 'src/core/judge/', 'src/core/scoring/', 'src/core/transport/', 'src/core/layout/',
@@ -32,10 +32,11 @@ export const E2E_AREAS: E2eArea[] = [
   },
   {
     name: 'menu',
-    specs: ['progress', 'player-screens', 'entry', 'icon-buttons', 'room', 'skill-chart', 'road', 'teacher-plans', 'teacher-marks', 'teacher-cards', 'studio', 'test-screen', 'place-sounds', 'pieces', 'pieceInfo', 'piece-stats', 'songs', 'keyboard-navigation', 'adventure-script', 'errands-home', 'errands-room', 'snippet-missions', 'intro', 'hotspots', 'talk', 'fisherman', 'tug', 'exchange', 'teach', 'wanderer', 'teachers-helpers', 'estonian', 'note-trainer', 'note-drill', 'ear-trainer', 'shape-trainer', 'chord-trainer', 'trainer-session', 'first-sight', 'lessons', 'kiur-asks', 'profile-password'],
+    specs: ['progress', 'player-screens', 'entry', 'icon-buttons', 'room', 'piece-map', 'skill-chart', 'road', 'teacher-plans', 'teacher-marks', 'teacher-cards', 'studio', 'test-screen', 'place-sounds', 'pieces', 'pieceInfo', 'piece-stats', 'songs', 'keyboard-navigation', 'adventure-script', 'errands-home', 'errands-room', 'snippet-missions', 'intro', 'hotspots', 'talk', 'fisherman', 'tug', 'exchange', 'teach', 'wanderer', 'teachers-helpers', 'estonian', 'note-trainer', 'note-drill', 'ear-trainer', 'shape-trainer', 'touch-trainer', 'chord-trainer', 'trainer-session', 'first-sight', 'lessons', 'kiur-asks', 'profile-password'],
     sources: [
       'src/game/MenuScene.ts', 'src/game/KeriMapScene.ts', 'src/game/adventure/', 'content/scenes/', 'content/actors/', 'content/scripts/', 'content/characters/', 'content/conversations/', 'content/challenge/', 'content/items/', 'src/core/item/', 'src/core/dialogue/', 'src/core/exchange/', 'src/core/scene/', 'src/game/visit/', 'src/core/visit/', 'src/game/room/', 'src/core/world/', 'content/world/', 'src/game/PiecesScene.ts', 'src/game/SongsScene.ts', 'src/game/SongScene.ts', 'src/game/songCatalogue.ts', 'src/core/song/', 'content/songs/', 'src/game/CreditsScene.ts', 'src/game/menu/', 'src/game/profile/',
-      'src/game/ProfilesScene.ts', 'src/game/ProfileDashboardScene.ts', 'src/game/IntroScene.ts', 'src/game/intro/', 'src/core/intro/', 'content/intro/', 'src/game/NoteTrainerScene.ts', 'src/game/EarTrainerScene.ts', 'src/game/ShapeTrainerScene.ts', 'src/game/FirstSightScene.ts', 'src/core/sight/', 'src/core/generate/', 'src/game/ChordTrainerScene.ts', 'src/game/TrainerSummaryScene.ts', 'src/game/trainerSessionKeeper.ts', 'src/game/LessonBookScene.ts', 'src/game/LessonScene.ts', 'src/game/KiurAsksScene.ts', 'src/game/lessonContent.ts', 'src/core/lessons/', 'src/core/recall/', 'content/lessons/', 'src/core/plans/', 'content/curricula/', 'src/core/knowledge/', 'src/core/trainer/', 'content/trainer/', 'src/game/AdminScene.ts', 'src/game/NameScene.ts', 'src/game/TeacherHomeScene.ts', 'src/home/', 'src/io/home/', 'tools/home/', 'src/core/errands/',
+      'src/game/ProfilesScene.ts', 'src/game/ProfileDashboardScene.ts', 'src/game/IntroScene.ts', 'src/game/intro/', 'src/core/intro/', 'content/intro/', 'src/game/NoteTrainerScene.ts', 'src/game/EarTrainerScene.ts', 'src/game/ShapeTrainerScene.ts', 'src/game/TouchTrainerScene.ts', 'src/game/FirstSightScene.ts', 'src/core/sight/', 'src/core/generate/', 'src/game/ChordTrainerScene.ts', 'src/game/TrainerSummaryScene.ts', 'src/game/trainerSessionKeeper.ts', 'src/game/LessonBookScene.ts', 'src/game/LessonScene.ts', 'src/game/KiurAsksScene.ts', 'src/game/lessonContent.ts', 'src/core/lessons/', 'src/core/recall/', 'content/lessons/', 'src/core/plans/', 'content/curricula/', 'src/core/knowledge/', 'src/core/trainer/', 'content/trainer/', 'src/game/AdminScene.ts', 'src/game/NameScene.ts', 'src/game/TeacherHomeScene.ts', 'src/home/', 'src/io/home/', 'tools/home/', 'src/core/errands/',
+      'src/game/PieceMapScene.ts', 'src/game/pieceMap/', 'src/core/learn/pieceMap.ts', 'src/core/layout/pieceMap.ts', 'src/game/ui/sharp/pieceMapShapes.ts',
       'src/game/ProfileGateScene.ts', 'src/game/ProfilePasswordScene.ts', 'src/core/admin/profileLocks.ts', 'src/io/admin/profileLocks.ts',
       'src/game/pieceList.ts', 'src/profileSetup.ts', 'src/core/progression/', 'src/core/properties/', 'content/curriculum/', 'src/studio/', 'src/core/studio/', 'studio.html',
     ],
@@ -52,8 +53,8 @@ export const E2E_AREAS: E2eArea[] = [
   },
   {
     name: 'dev',
-    specs: ['autoplay', 'spike', 'debug-log', 'timing'],
-    sources: ['src/dev/', 'content/dev/', 'src/spike/', 'spike.html', 'src/debugSetup.ts', 'src/core/debug/', 'src/timing/', 'timing.html', 'src/core/timing/'],
+    specs: ['autoplay', 'spike', 'debug-log', 'timing', 'system'],
+    sources: ['src/dev/', 'content/dev/', 'src/spike/', 'spike.html', 'src/debugSetup.ts', 'src/core/debug/', 'src/timing/', 'timing.html', 'src/core/timing/', 'src/sysconfig/', 'system.html', 'src/core/system/'],
   },
   {
     // Screenshot tests against the one baseline per screen (d289); a screen without a baseline skips.

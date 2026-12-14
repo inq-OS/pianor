@@ -29,13 +29,13 @@ export default defineConfig(({ command, mode }) => ({
   define: { 'import.meta.env.VITE_PIANOR_COMMIT': JSON.stringify(commit()) },
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] } },
   // The game, the hardware spike page (ft_0_01) so it can be hosted and opened on the target device too, the manager's page
-  // (ft_Y_19), the teacher's lesson studio (ft_1_43) and the timing lab (ft_Y_27).
+  // (ft_Y_19), the teacher's lesson studio (ft_1_43), the timing lab (ft_Y_27) and the System config page (ft_1_63).
   build: {
     rolldownOptions: {
       // the plugin timings block prints whenever the painting runs (a cold start): in the build a student starts from
       // (`start:local`) that is the known cost, not news; the dev server and the tests' builds keep it
       checks: { pluginTimings: command !== 'build' || mode === 'development' },
-      input: { main: 'index.html', spike: 'spike.html', manager: 'manager.html', studio: 'studio.html', timing: 'timing.html' },
+      input: { main: 'index.html', spike: 'spike.html', manager: 'manager.html', studio: 'studio.html', timing: 'timing.html', system: 'system.html' },
       // Phaser (about 1.3 MB, four fifths of the game's code) changes only with a dependency update: in its own chunk it stays
       // in the browser cache when only the game's code changes (docs/architecture/performance.md).
       output: { codeSplitting: { groups: [{ name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ }] } },
@@ -64,7 +64,8 @@ export default defineConfig(({ command, mode }) => ({
       // only read arguments and call tested functions.
       include: ['src/core/**/*.ts', 'src/io/**/*.ts', 'tools/**/*.ts'],
       exclude: ['**/*.test.ts', '**/index.ts', 'tools/piece/build.ts', 'tools/piece/lint.ts', 'tools/generate/cli.ts', 'tools/docs/cli.ts', 'tools/docs/touched-cli.ts', 'tools/docs/privacy-cli.ts', 'tools/docs/merge-driver-cli.ts', 'tools/docs/privacy-ci.ts', 'tools/ci/code-changed-cli.ts', 'tools/ci/branch-name-cli.ts', 'tools/vite-pieces.ts', 'tools/vite-keri.ts', 'tools/vite-keri-worker.ts',
-        'tools/e2e/affected-cli.ts', 'tools/e2e/runLogReporter.ts', 'tools/start-local/cli.ts', 'tools/home/vitePlugin.ts', 'tools/art/render-cli.ts', 'tools/art/check-cli.ts', 'tools/art/diff-cli.ts', 'tools/art/pictures.ts', 'tools/board/cli.ts', 'tools/board/human-cli.ts', 'tools/analysis/train-cli.ts', 'tools/analysis/fit-grades-cli.ts', 'tools/analysis/calibrate-cli.ts', 'tools/analysis/bench-cli.ts', 'tools/analysis/anchors-cli.ts', 'tools/analysis/ladder-sheet-cli.ts', 'tools/import/photo-cli.ts', 'tools/import/audiveris.ts', 'tools/import/piece-cli.ts', 'tools/corpus/book-import-cli.ts', 'tools/corpus/book-check-cli.ts', 'tools/analysis/fit-books-cli.ts', 'tools/analysis/found-loads-cli.ts', 'tools/import/real-cases-cli.ts', 'tools/import/tab-survey-cli.ts'],
+        'tools/e2e/affected-cli.ts', 'tools/e2e/runLogReporter.ts', 'tools/start-local/cli.ts', 'tools/home/vitePlugin.ts', 'tools/art/render-cli.ts', 'tools/art/check-cli.ts', 'tools/art/diff-cli.ts', 'tools/art/pictures.ts', 'tools/board/cli.ts', 'tools/board/human-cli.ts', 'tools/analysis/train-cli.ts', 'tools/analysis/fit-grades-cli.ts', 'tools/analysis/calibrate-cli.ts', 'tools/analysis/bench-cli.ts', 'tools/analysis/anchors-cli.ts', 'tools/analysis/ladder-sheet-cli.ts', 'tools/import/photo-cli.ts', 'tools/import/audiveris.ts', 'tools/import/piece-cli.ts', 'tools/corpus/book-import-cli.ts', 'tools/corpus/book-check-cli.ts', 'tools/analysis/fit-books-cli.ts', 'tools/analysis/found-loads-cli.ts', 'tools/import/real-cases-cli.ts', 'tools/import/tab-survey-cli.ts',
+        'tools/test-audit/mutants-cli.ts', 'tools/test-audit/report-cli.ts', 'tools/test-audit/perTestCoverage.ts', 'tools/test-audit/clearPerTest.ts', 'tools/test-audit/vitest.config.ts', 'tools/test-audit/vitest.mutants.config.ts', 'tools/test-audit/paths.ts'],
       reporter: ['text', 'html'],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },

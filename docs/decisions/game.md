@@ -513,7 +513,7 @@ Check: untestable: a statement of purpose, held by the feature files and the rev
 
 **Key lighting is a help the teacher governs in teaching runs and the player alone governs on standalone pieces; it is off in a teaching run until the teacher offers it, and the student can always switch it off.** Features: ft_Y_06, ft_1_32, ft_1_21, core_16.
 
-A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
+A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch, except that marking a player young switches it on once (d366), and the student can still switch it off. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
 
 Check: untestable: no policy yet; ft_Y_06.AC7 to AC9 test it when slice 1 is built.
 
@@ -660,3 +660,11 @@ Check: untestable: until the grid rule is built; then a test that no pair starts
 The repository is public on a US host, so a committed tune must be public domain in both the US (published in or before the year 95 years back) and the EU (composer and co-writers dead over 70 years); lyrics are never committed. The quintet guitarist's own tunes, credited to him alone, are EU public domain and stay in `private/pieces/`; tunes he co-wrote are protected and not used. The Weimar Jazz Database is measured under `private/`; only numbers and shapes of a few notes met across several players reach the repository.
 
 Check: untestable: until the first jazz piece is in content (ft_1_58 slice 6); then a test that every committed piece of the style is public domain or our own
+
+## d366
+
+**A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff.** Features: ft_1_61, ft_Y_06.
+
+The mark is per player, in the player's curriculum, and locks nothing. A young player's teaching runs offer the light without a policy of the teacher, her other limits still narrowing it, and marking a player young switches their light on once; the student can switch it off. Wrong keys do not bring the light, so guessing is no shortcut (AX-1); the time to each right key is kept, so the wait can grow as the student gets faster.
+
+Check: `src/core/young/youngPlayer.test.ts` "ft_1_61.AC1 wrong presses never light the key of a young player before the wait is over"

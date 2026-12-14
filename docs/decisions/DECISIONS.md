@@ -75,7 +75,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d097](art.md#d097) | The sky follows the sun over Keri, computed offline; looks are layers | ft_1_14, ft_Y_14 |
 | [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen only | ft_Y_12, ft_0_16 |
-| [d100](play.md#d100) | The tug is played from memory with no staff, harder at each level | ft_1_21, core_01 |
+| [d100](play.md#d100) | The tug is read from the staff, harder at each level | ft_1_21, core_01 |
 | [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
@@ -210,7 +210,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d341](play.md#d341) | An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys) | ft_Y_25, ft_0_06 |
 | [d342](game.md#d342) | The admin's character dashboard sets each character's defaults for every player of the device; a player's teacher's cast lies over them field by field | ft_1_50, ft_1_37, ft_Y_26 |
 | [d343](game.md#d343) | Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale, the size of a chord and the speed of a change; every session ends in a summary | ft_0_10, ft_0_17, ft_1_10, ft_1_29 |
-| [d344](play.md#d344) | The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none until the maintainer decides | ft_Y_27, core_01 |
+| [d344](play.md#d344) | The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none unless the maintainer sets it on the System config page (d368) | ft_Y_27, core_01, ft_1_63 |
 | [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
 | [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player | ft_Y_17, ft_1_42 |
 | [d347](game.md#d347) | Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack | ft_Y_17 |
@@ -232,4 +232,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
 | [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |
 | [d365](game.md#d365) | Jazz comes in as our own building blocks and public-domain tunes; a tune public in the EU but protected in the US, and anything read from transcribed solos, stays on the player's computer | ft_1_58 |
+| [d366](game.md#d366) | A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff | ft_1_61, ft_Y_06 |
+| [d367](play.md#d367) | Key touch reaches the rules as one number, `loudness` 0 to 1 on every MIDI press, mapped from the raw velocity through the keyboard model's range and then the player's own measured range; no rule reads the raw velocity | core_23, ft_1_60 |
+| [d368](stack.md#d368) | The rules' numbers are listed on the System config page by a sweep of the code, and the tunable ones are fields of rules objects that the page's saved values overwrite once when a page starts, kept per computer in `pianor-admin/system-config` | ft_1_63, core_23, core_01 |
 <!-- /docs:index -->

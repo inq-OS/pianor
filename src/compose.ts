@@ -8,6 +8,8 @@ import { RoutedPiano } from './io/audio/RoutedPiano';
 import { createKeyboardInputs } from './io/createInputs';
 import { KeyboardPiano } from './io/midi/KeyboardPiano';
 import { MidiTimingLog } from './core/timing/midiLog';
+import { midiKeyTime } from './core/transport/latency';
+import { loudnessOf, type KeyboardModel, type VelocityRange } from './core/velocity/velocity';
 
 export interface SoundAndInputOptions {
   /** Load no piano samples until `audio.piano.setSound` gives this computer's sound (the game, from its admin settings). */
@@ -25,9 +27,14 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   const { clock } = system;
   // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test
   const midiLog = new MidiTimingLog();
+  // the player's own touch (core_23 layer 3): none until the game knows the player and the System config record
+  const touch: { rangeOf: (model: KeyboardModel) => VelocityRange | null } = { rangeOf: () => null };
+  const virtual = appConfig.flags.virtualDevice;
   const inputs = createKeyboardInputs({
-    virtual: appConfig.flags.virtualDevice, parent: keyboardHost, keyTarget: window,
-    now: () => clock.fromDomTime(performance.now()), toSongTimeMs: (t) => clock.fromDomTime(t),
+    virtual, parent: keyboardHost, keyTarget: window,
+    // a real keyboard's delay (System config, core_01 slice d) comes off its keys here, before any rule sees them
+    now: () => clock.fromDomTime(performance.now()), toSongTimeMs: (t) => midiKeyTime(clock.fromDomTime(t), virtual),
+    loudness: (velocity, model) => loudnessOf(velocity, model, touch.rangeOf(model)),
     onRawMidi: (data, stampMs) => {
       if (midiLog.on) midiLog.midi(data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, stampMs, performance.now(), clock.fromDomTime(stampMs));
     },
@@ -42,5 +49,5 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs, midiLog };
+  return { audio, inputs, midiLog, touch };
 }

@@ -8,7 +8,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'hide' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'teacherHat' | 'bookOpen' | 'head' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'keyLight' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill';
+export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'hide' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'keyLight' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'wrench';
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -171,6 +171,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   bookOpen: art(['.ww.....ww.', 'w..ww.ww..w', 'w....w....w', 'w.ww.w.ww.w', 'w....w....w', 'w.ww.w.ww.w', 'w....w....w', 'wwwwwwwwwww']),
   /** The characters' pieces' bookmark (ft_1_12.AC10): a head, dark hair over a face. */
   head: fromAscii(['...kkkk...', '.kkkkkkkk.', 'kkkkkkkkkk', 'kksssssskk', 'kssksskssk', 'kssssssssk', 'kssskksssk', '.kssssssk.', '..kkkkkk..'], LEGEND),
+  /** The teacher's young-player page (ft_1_61): a small figure, white clothes. AX-3 provisional, TODO(painter, R2) in ft_1_61. */
+  young: fromAscii(['....kk....', '...kssk...', '...kssk...', '....kk....', '..wwwwww..', '.w.wwww.w.', '...wwww...', '...w..w...', '...w..w...'], LEGEND),
   /** The teacher's pieces' bookmark (ft_1_12.AC10): a small white mortarboard with its gold tassel, to fit a ribbon. */
   teacherHat: fromAscii(['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwwg', '..wwwwwww..g', '..wwwwwww..g', '..wwwwwww.gg', '...........g'], LEGEND),
   /** The order button itself: an arrow up beside an arrow down. */
@@ -180,6 +182,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** Put a piece first in the book (ft_1_12.AC13): an arrow up to a bar. */
   pin: art(['wwwwwww', '.......', '...w...', '..www..', '.wwwww.', '...w...', '...w...']),
   /** The piece list: three cards stacked (the score screens' way back to the pieces, ft_1_12). */
+  // a wrench, its open jaw at the top right: the admin pages from a player's settings (ft_1_07.AC17)
+  wrench: art(['......w...', '.....ww..w', '.....wwwww', '....wwwww.', '...www....', '..www.....', '.www......', 'www.......', 'ww........']),
   pieces: art(['wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww']),
   /** The piece book's song bookmark (ft_1_36 rule 13): a bookmark with a note on it; the painter's picture replaces it. */
   songs: art(['wwwwwwwww', 'w....ww.w', 'w....w.ww', 'w....w..w', 'w..www..w', 'w.wwww..w', 'w..ww...w', 'w.......w', 'w..w.w..w', 'ww.....ww']),
@@ -271,6 +275,11 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** The settings' Learning page: a book (after the Kenney 1-Bit Pack's book, CC0). */
   learn: art(['wwwwwwwwww', '.wwwwwwwww', 'w.w.....ww', '.ww.www.ww', '.ww.....ww', '.wwwwwwwww', '.wwwwwwwww', '..wwwwwwww', 'w.wwwwwwww', '.wwwwwwwww']),
   // four bars rising, the last one gold: the stats pane of the latest plays (ft_1_12)
+  // touch (ft_1_60): three dots under a slur, portato as written
+  touch: art(['...wwww...', '.ww....ww.', 'w........w', '..........', '.ww.ww.ww.', '.ww.ww.ww.']),
+  // the touch asked over a piece: dots alone (staccato) and a slur alone (legato)
+  touchStaccato: art(['..........', '..........', '..........', '..........', '.ww.ww.ww.', '.ww.ww.ww.']),
+  touchLegato: art(['..wwwwww..', '.ww....ww.', 'ww......ww', '..........', '..........', '..........']),
   statsPane: art(['.........gg', '.........gg', '......ww.gg', '......ww.gg', '...ww.ww.gg', '...ww.ww.gg', 'ww.ww.ww.gg', 'ww.ww.ww.gg', 'wwwwwwwwwww']),
   // a line graph over a gold dotted line held a row clear of the axis, as the learning stats draw the runs over the piece's own tempo (ft_1_32.AC9)
   learnGraph: art(['w..........', 'w.........w', 'w........w.', 'w...w...w..', 'w..w.w.w...', 'w.w...w....', 'ww.........', 'wg.g.g.g.g.', 'w..........', 'wwwwwwwwwww']),

@@ -2,6 +2,7 @@ import { sightLogSchema } from '../sight/log';
 import { z } from 'zod';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
 import { DEFAULT_EAR_TRAINER_SETTINGS, earTrainerSettingsSchema } from '../trainer/earSettings';
+import { earSessionSchema } from '../trainer/earSession';
 import { DEFAULT_KEYBOARD_SETTINGS, keyboardSettingsSchema } from '../layout/keyboardSettings';
 import { DEFAULT_PLAY_SETTINGS, playSettingsSchema } from '../judge/playSettings';
 import { HELP_IDS, type HelpId } from './modifiers';
@@ -185,6 +186,11 @@ export const profileSettingsSchema = z.object({
   /** The pitch trainer by ear's length and repeat (version 17 on, ft_1_10 AC6). */
   earTrainer: earTrainerSettingsSchema,
   /**
+   * The pitch trainer by ear's custom session (ft_1_10.AC15): the notes, their intervals, growth and the quiz. Optional, no
+   * version bump (d069.3): absent reads as no custom session.
+   */
+  earSession: earSessionSchema.optional(),
+  /**
    * The note duration helper (ft_1_11): which hands get it. Optional, with no version bump (d069.3): a save without it, and
    * every save before it, reads as off (`DEFAULT_DURATION_HELP`).
    */
@@ -234,6 +240,11 @@ export const profileSchema = z
      */
     learning: z.record(z.string().min(1), learnProgressSchema).optional(),
     /**
+     * The piece in hand (ft_1_62 rule 1): the piece last opened in learning, shown at the room's foot. Optional, no version bump
+     * (d069.3): absent reads as none chosen, and the teacher's week piece lies there.
+     */
+    inHand: z.string().min(1).optional(),
+    /**
      * First sight (ft_1_49 rule 11): the counted passages, the staircase's frame and the reading baselines. Optional, no
      * version bump (d069): absent reads as an empty log.
      */
@@ -255,6 +266,12 @@ export const profileSchema = z
     xpCarry: z.number().min(0).lt(1).optional(),
     /** The student's level on each concept ladder, by ladder id (core_22.AC14): raised by what was played, never lowered. */
     ladderLevels: z.record(z.string().min(1), z.int().min(0)).optional(),
+    /**
+     * A young player's key-light wait as it grew (ft_1_61 rule 4, `LightWait`): the teacher's start, the wait now (`null` once
+     * the light is off) and the last notes, `1` for one that beat the light. Optional, no version bump (d069): absent reads as
+     * the teacher's start.
+     */
+    lightWait: z.object({ startS: z.int().min(1), waitS: z.int().min(1).nullable(), recent: z.string().regex(/^[01]{0,40}$/) }).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {

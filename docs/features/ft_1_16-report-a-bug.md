@@ -15,7 +15,7 @@ A bug noticed while the student plays becomes an issue with little retyping and 
 
 ## Rules
 
-**A. Filled-in issue link (built).** The settings screen (reachable from every toolbar) has the item *Report a bug* (*Teata veast*). It opens GitHub's new-issue page in a browser window with:
+**A. Filled-in issue link (built).** The settings screen (reachable from every toolbar) has a beetle button, *Report a bug* (*Teata veast*) in its tooltip. It opens GitHub's new-issue page in a browser window with:
 
 1. the title `Bug: <screen> (<piece>)`, the label `bug`, and empty *What happened*, *What should have happened* and *Steps* sections;
 2. under *Where (filled in by the game)*: the screen settings were opened from, its piece and section when it had them, the page address with its URL switches (the port tells `npm run start:local` from dev servers), dev server or production build, language, window size, and the browser as its name and major version only (such as `Chrome 141`, `browserName`); no time of the press;

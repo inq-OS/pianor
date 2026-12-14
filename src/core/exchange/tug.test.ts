@@ -90,10 +90,10 @@ describe('tugPlan (ft_1_21.AC4, ft_1_21.AC6)', () => {
     expect(plan.turns[1]!.bars).toEqual({ from: 3, to: 4 });
   });
 
-  it('no staff at any level; level 1 Wait mode, levels 2 and 3 Tempo mode; both hands', () => {
+  it('ft_1_21.AC33 the staff shows at every level and never from memory, level 1 in Wait mode and levels 2 and 3 in Tempo mode, both hands', () => {
     for (const level of [1, 2, 3] as const) {
       const plan = tugPlan({ kind: 'tug', piece: 'p', level, bars: 8, pickup: false }, rules);
-      expect(plan.turns.every((t) => !t.staff && t.hands === 'both')).toBe(true);
+      expect(plan.turns.every((t) => t.staff && t.hands === 'both')).toBe(true);
       expect(plan.turns.every((t) => t.mode === (level === 1 ? 'wait' : 'tempo'))).toBe(true);
     }
   });

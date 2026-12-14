@@ -52,10 +52,11 @@ export const MAKER_KEY = 'maker';
 
 /**
  * `forKiur`: the piece picked goes to Kiur, not to the piano: `learn` opens it to be learned bar by bar (ft_1_32 rule 14),
- * `tug` takes it to the room for his tug (ft_1_21.AC14).
+ * `tug` takes it to the room for his tug (ft_1_21.AC14), `hand` makes it the piece in hand and goes back to its map (the
+ * piece map's swap, ft_1_62 rule 8).
  */
 export interface MenuData {
-  forKiur?: 'learn' | 'tug';
+  forKiur?: 'learn' | 'tug' | 'hand';
   /** A piece just learned: its clef drops onto its card (ft_1_32.AC22). */
   clefFlight?: ClefFlight;
 }
@@ -69,7 +70,7 @@ export interface ClefFlight {
   before: LearnMedal | null;
   after: LearnMedal;
   from: Box;
-  then?: KeriScreen | 'profile';
+  then?: KeriScreen | 'profile' | 'pieceMap';
 }
 
 const CARD_HEIGHT = 32;
@@ -195,7 +196,7 @@ export class MenuScene extends PixelScene {
   private flightSign: PixelImage | null = null;
   private flyer: Phaser.GameObjects.Graphics | null = null;
   /** Where the screen goes on after the clef lands (a character, or the room where Kiur waits); Back goes there at once. */
-  private goOnTo: KeriScreen | 'profile' | null = null;
+  private goOnTo: KeriScreen | 'profile' | 'pieceMap' | null = null;
   /** The piece whose info card is open, if any. */
   private infoId: string | null = null;
   /** The small "i" button of each card on this page, by piece id (not in `buttons`: they are not piece cards). */
@@ -223,12 +224,12 @@ export class MenuScene extends PixelScene {
    */
   private forKiurTitle(x: number, y: number, width: number): void {
     if (this.forKiur === null) return;
-    const title = this.label(x, y, t(this.forKiur === 'tug' ? 'menu.forKiurTug' : 'menu.forKiurLearn'), C.gold, { maxWidth: width, sharp: false }).setName('forKiur');
+    const title = this.label(x, y, t(this.forKiur === 'tug' ? 'menu.forKiurTug' : this.forKiur === 'hand' ? 'menu.forHand' : 'menu.forKiurLearn'), C.gold, { maxWidth: width, sharp: false }).setName('forKiur');
     if (this.inkWriting) title.x = Math.round(x + (width - title.width) / 2);
   }
 
   /** Picking for Kiur (`MenuData.forKiur`): a piece picked is learned with him, or taken to the room for his tug. */
-  private forKiur: 'learn' | 'tug' | null = null;
+  private forKiur: 'learn' | 'tug' | 'hand' | null = null;
   /** The title line of each piece on this page (and New piece), in reading order: what the wheel moves along. */
   private pieceButtons: PixelButton[] = [];
   /** How the list was cut into pages, as last drawn: the wheel and Page Up / Page Down turn its pages. */
@@ -309,7 +310,20 @@ export class MenuScene extends PixelScene {
       this.redraw();
       return;
     }
-    startScene(this, this.maker ? 'profiles' : 'profile');
+    // the piece map's swap: Back returns to the map with the piece in hand as it was (ft_1_62 rule 8); with none chosen, to
+    // the room, so the map never opens the book again
+    const { profiles, pieces } = contextOf(this);
+    const chosen = profiles.chosenInHand;
+    const toMap = this.forKiur === 'hand' && chosen !== undefined && pieces.find(chosen) !== undefined;
+    startScene(this, this.maker ? 'profiles' : toMap ? 'pieceMap' : 'profile');
+  }
+
+  /** The piece picked for the piece map's swap becomes the piece in hand, and the map comes back with it (ft_1_62 rule 8). */
+  private takeInHand(pieceId: string): void {
+    const { profiles } = contextOf(this);
+    void this.watchSave(`profile:${profiles.profile.id}`, profiles.holdPiece(pieceId)).then(() => {
+      if (this.scene.isActive()) startScene(this, 'pieceMap');
+    });
   }
 
   constructor() {
@@ -940,6 +954,7 @@ export class MenuScene extends PixelScene {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
         else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
         else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, learn: true });
+        else if (this.forKiur === 'hand') this.takeInHand(piece.chart.id);
         else startScene(this, 'practice', { chartId: piece.chart.id });
       }),
     });

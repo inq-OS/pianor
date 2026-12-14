@@ -3,7 +3,7 @@
  * each exchange, and what a finished tug leaves behind: the character's record and its item in the world (A.8), and the
  * tug record with its XP in the profile (AC9). Pure.
  */
-import type { Chart } from '../chart';
+import { sliceChart, type Chart } from '../chart';
 import type { PlayStats, TimingStats, WrongReason } from '../judge';
 import { pickupTicks } from '../chart/time';
 import type { CharacterId, ItemId } from '../contracts';
@@ -13,6 +13,7 @@ import type { WorldState } from '../island/worldState';
 import type { TugInput } from '../progression/profile';
 import { countMark, MARK, missMark, type Miss } from '../text/marks';
 import type { NoteNaming } from '../text/noteName';
+import { mapOnto } from './exchangePlay';
 import { exchangeResult, tugPrize, tugShare, type TugRules, type TugSetup, type TugState } from './tug';
 
 type Level = 1 | 2 | 3;
@@ -31,6 +32,40 @@ export function turnChartBars(bars: { readonly from: number; readonly to: number
   if (bars.from < (pickup ? 0 : 1) || bars.to < bars.from) throw new RangeError(`bars ${bars.from} to ${bars.to} of a piece ${pickup ? 'with' : 'without'} a pick-up`);
   const shift = pickup ? 0 : 1;
   return { first: bars.from - shift, last: bars.to - shift };
+}
+
+/**
+ * The turns the staff shows while turn `index` plays (ft_1_21.AC33): the turn with its partner in its pass, turns 1 and 2 of
+ * a pass together, 3 and 4, ...; a lone last turn alone. The student so reads their phrase while the character plays the one
+ * before it (in Tempo mode their phrase follows on the next beat), and a swapped pass pairs from its own first turn.
+ * `perPass` is the phrases of one pass (every pass of a tug has as many).
+ */
+export function tugStaffSpan(turns: readonly { readonly who: string }[], perPass: number, index: number): number[] {
+  if (!Number.isInteger(perPass) || perPass < 1 || index < 0 || index >= turns.length) throw new RangeError(`turn ${index} of ${turns.length}, ${perPass} a pass`);
+  const passStart = Math.floor(index / perPass) * perPass;
+  const first = passStart + Math.floor((index - passStart) / 2) * 2;
+  const last = Math.min(first + 1, passStart + perPass - 1, turns.length - 1);
+  return last > first ? [first, last] : [first];
+}
+
+/** The staff of a span of turns (ft_1_21.AC33): one chart over their bars, each turn's phrase and its notes on it. */
+export interface TugTurnStaff {
+  readonly staff: Chart;
+  /** Each turn's phrase, in the span's order, as it is played and judged. */
+  readonly phrases: readonly Chart[];
+  /** By the span's turn and its phrase's note index, the same note on the staff. */
+  readonly onStaff: readonly (readonly number[])[];
+}
+
+/** The staff chart of `turns` (consecutive phrases of one pass) in `chart`, with each phrase's notes mapped onto it. */
+export function tugTurnStaff(chart: Chart, pickup: boolean, turns: readonly { readonly bars: { readonly from: number; readonly to: number } }[]): TugTurnStaff {
+  if (turns.length === 0) throw new RangeError('a staff shows at least one turn');
+  const spans = turns.map((t) => turnChartBars(t.bars, pickup));
+  const first = spans[0]!.first;
+  const staff = sliceChart(chart, first, spans.at(-1)!.last);
+  const phrases = spans.map((s) => sliceChart(chart, s.first, s.last));
+  const onStaff = spans.map((s, i) => mapOnto(staff, phrases[i]!, staff.bars[s.first - first]!.startTick));
+  return { staff, phrases, onStaff };
 }
 
 /**
@@ -82,7 +117,7 @@ export function tugNeed(state: TugState, rules: TugRules, notes: number): number
 /**
  * The fact as the character says it, in marks and numbers (d312): the count ("3/5", in Tempo mode "♩3/5" for the notes on
  * time), what was needed once the bar was raised ("≥5/5"), and the reason: the first wrong key as `missMark` names it
- * ("E✓ F✗ ½▲", the tug has no staff to show it on), else in Tempo mode early ◀ or late ▶. With no `miss` (a teaching,
+ * ("E✓ F✗ ½▲", said after the phrase as well as shown on the staff), else in Tempo mode early ◀ or late ▶. With no `miss` (a teaching,
  * whose staff shows the wrong keys) a wrong key's reason is not said.
  */
 export function tugFactLine(fact: TugFact, mode: 'wait' | 'tempo', miss?: Miss, naming: NoteNaming = 'B'): string {

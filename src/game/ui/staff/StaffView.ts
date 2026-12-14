@@ -6,6 +6,7 @@ import type { PlaySettings } from '../../../core/judge/playSettings';
 import type { BarNumber } from '../../../core/layout/barNumbers';
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
+import type { TouchMark } from '../../../core/layout/touchMarks';
 import { SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
@@ -39,6 +40,9 @@ const MARK_CAP = 0.8;
 const SECTION_MARK_SIZE = 1.25;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
+/** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional, TODO(painter, R2) in ft_1_61). */
+const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
+
 /** The cursor box's breath while it waits for the first key: down to this alpha and back, each way this long (ms). */
 const BREATH_ALPHA = 0.35;
 const BREATH_MS = 600;
@@ -95,6 +99,12 @@ export interface PartMarks {
   /** Under a fold, in the pixel font (d312): the part's name, its bars and its state as a mark ("Verses 13-70 …"). */
   folds: readonly { beforeBar: number; text: string }[];
 }
+
+/**
+ * The touch marks' colours (ft_1_60): the band asked a pale green, the hold green when right, orange when let go too early and
+ * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional: TODO(painter, R2) in ft_1_60.
+ */
+export const TOUCH_COLOURS = { band: 0xcdebd8, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff } as const;
 
 /** AX-3 provisional: a marker's red from a pale pink at the threshold (shade near 0) to a full red (1). */
 const MARKER_LIGHT = [0xf2, 0xa8, 0xa8] as const;
@@ -184,6 +194,10 @@ export class StaffView {
   private readonly paperBg: Phaser.GameObjects.Graphics;
   private readonly paper: Phaser.GameObjects.Graphics;
   private readonly cursorGfx: Phaser.GameObjects.Graphics;
+  /** The ring by the awaited note's arrow that fills while a young player's key light waits (ft_1_61 rule 6), over everything. */
+  private readonly ringGfx: Phaser.GameObjects.Graphics;
+  /** The ring as drawn, its note and filled part in 48ths ('' none), so a frame with no change draws nothing. */
+  private ringShown = '';
   /** The note duration helper (ft_1_11), under the lines; empty unless `setDurationMarks` gave it marks. */
   private readonly durationGfx: Phaser.GameObjects.Graphics;
   private durationMarks: DurationMarks = { bands: [], ghosts: [] };
@@ -283,6 +297,9 @@ export class StaffView {
   private markers: { x: number; y: number; shade: number; system: number }[] = [];
   private markerGfx: Phaser.GameObjects.Graphics | null = null;
   private markersDrawn = 0;
+  /** The touch marks (ft_1_60): a hold bar over each note, and the graphics they are drawn on; none until set. */
+  private touchMarks: readonly TouchMark[] = [];
+  private touchGfx: Phaser.GameObjects.Graphics | null = null;
   /** Tempo mode: the score number of each note, drawn where the finger would be. */
   private readonly scoreTexts: Phaser.GameObjects.Text[] = [];
   /** Dynamic marks (core_09.AC15): the letters on the staff, and the word beside them while note names are on. */
@@ -372,7 +389,8 @@ export class StaffView {
     this.paper = layers.lines;
     this.notesGfx = layers.notes;
     this.playheadGfx = layers.playhead;
-    for (const g of [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.blinkGfx, this.playheadGfx]) g.setPosition(origin.x, origin.y);
+    this.ringGfx = this.own(scene.add.graphics());
+    for (const g of [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.blinkGfx, this.playheadGfx, this.ringGfx]) g.setPosition(origin.x, origin.y);
     this.drawStaff();
     const fontSize = `${Math.round(layout.staffSpace * 1.1)}px`;
     // a word that would run into the next mark of its staff is not drawn (core_09.AC15)
@@ -420,6 +438,7 @@ export class StaffView {
     });
     this.drawShifts();
     this.drawMarkers();
+    this.drawTouch();
     this.layout.graces.forEach((g, slot) => this.graceLabels[slot]!.setVisible(this.onPage(g.system) && hints.noteNames));
     for (const d of this.dynamicTexts) {
       d.mark.setVisible(this.onPage(d.system));
@@ -759,6 +778,37 @@ export class StaffView {
     this.drawMarkers();
   }
 
+  /** The touch marks (ft_1_60 rules 3 and 5, `core/layout/touchMarks`): a hold bar over each note; empty marks clear them. */
+  setTouchMarks(marks: readonly TouchMark[]): void {
+    this.touchMarks = marks;
+    if (!this.touchGfx) this.touchGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
+    this.drawTouch();
+  }
+
+  /** The touch marks on the page shown (for tests). */
+  get touchMarksShown(): readonly TouchMark[] {
+    return this.touchMarks.filter((m) => this.onPage(m.system));
+  }
+
+  /** Each bar: the asked band in pale green, the part held green when right, orange too short, blue too long; the outline in ink. */
+  private drawTouch(): void {
+    const g = this.touchGfx;
+    if (!g) return;
+    g.clear();
+    const line = Math.max(1, Math.round(this.layout.staffSpace / 8));
+    for (const m of this.touchMarks) {
+      if (!this.onPage(m.system)) continue;
+      g.fillStyle(TOUCH_COLOURS.band, 1);
+      g.fillRect(m.x + m.band.from * m.width, m.y, (m.band.to - m.band.from) * m.width, m.height);
+      if (m.held !== null) {
+        g.fillStyle(m.verdict === 'right' ? TOUCH_COLOURS.right : m.verdict === 'short' ? TOUCH_COLOURS.short : TOUCH_COLOURS.long, 1);
+        g.fillRect(m.x, m.y + m.height / 4, m.held * m.width, m.height / 2);
+      }
+      g.lineStyle(line, STAFF_INK, 1);
+      g.strokeRect(m.x, m.y, m.width, m.height);
+    }
+  }
+
   /** The mistake markers drawn on the page shown (for tests). */
   get markersShown(): number {
     return this.markersDrawn;
@@ -948,7 +998,7 @@ export class StaffView {
     this.drawNotes();
     this.drawPlayhead();
     if (!fade) return;
-    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)];
+    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)];
     this.scene.tweens.killTweensOf(targets);
     this.scene.tweens.add({ targets, alpha: { from: 0.2, to: 1 }, duration: PAGE_FADE_MS });
   }
@@ -1081,7 +1131,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     this.countText?.destroy();
@@ -1094,6 +1144,29 @@ export class StaffView {
     this.numbersGfx?.destroy();
     this.strip?.destroy();
     this.sheet.release();
+  }
+
+  /**
+   * The ring by the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
+   * null takes it away. Drawn on the outer side of the arrow, in the key light's gold, over a pale track.
+   */
+  setWaitRing(fraction: number | null): void {
+    const n = fraction === null ? undefined : this.layout.notes.find((g) => this.cursors.has(g.index));
+    const shown = n === undefined || !this.onPage(n.system) ? -1 : Math.round(Math.min(1, Math.max(0, fraction!)) * 48);
+    const key = shown < 0 || n === undefined ? '' : `${n.index}:${shown}`;
+    if (key === this.ringShown) return;
+    this.ringShown = key;
+    const g = this.ringGfx;
+    g.clear();
+    if (shown < 0 || n === undefined) return;
+    const S = this.layout.staffSpace;
+    const arrow = this.layout.systems[n.system]!.staves[n.staff]!.arrow;
+    const cy = arrow.tipY + (arrow.direction === 'up' ? 1.9 : -1.9) * S;
+    const radius = 0.85 * S;
+    g.lineStyle(0.35 * S, WAIT_RING.track, 1).strokeCircle(n.column, cy, radius);
+    if (shown === 0) return;
+    const start = -Math.PI / 2;
+    g.lineStyle(0.35 * S, WAIT_RING.fill, 1).beginPath().arc(n.column, cy, radius, start, start + (shown / 48) * Math.PI * 2, false).strokePath();
   }
 
   /** Marks a thing drawn on the staff as the strip's, so it scrolls with the lines (a no-op on a staff of pages). */

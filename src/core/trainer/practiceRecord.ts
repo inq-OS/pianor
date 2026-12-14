@@ -223,18 +223,19 @@ export function nextInDrill<T extends string | number>(drill: DrillQueue<T>, fir
  * answered (its time from the showing when no press was wrong). An item shown and never answered keeps its miss, if any. Never saved.
  */
 export class ItemTally {
-  private shown: { item: string; atMs: number; missed: boolean } | null = null;
+  private shown: { item: string; atMs: number; missed: boolean; also: readonly string[] } | null = null;
   private answers: ItemAnswer[] = [];
 
-  show(item: string, atMs: number): void {
-    this.shown = { item, atMs, missed: false };
+  /** `also` are more items the same answer counts for (the same interval from one first note, ft_1_10.AC19). */
+  show(item: string, atMs: number, also: readonly string[] = []): void {
+    this.shown = { item, atMs, missed: false, also };
   }
 
   miss(): void {
     const s = this.shown;
     if (!s || s.missed) return;
     s.missed = true;
-    this.answers.push({ item: s.item, firstTry: false });
+    for (const item of [s.item, ...s.also]) this.answers.push({ item, firstTry: false });
   }
 
   /** Nothing is shown any more (a round of something the record does not keep): later presses are no one's. */
@@ -245,7 +246,7 @@ export class ItemTally {
   right(atMs: number): void {
     const s = this.shown;
     if (!s) return;
-    if (!s.missed) this.answers.push({ item: s.item, firstTry: true, latencyMs: Math.max(0, Math.round(atMs - s.atMs)) });
+    if (!s.missed) for (const item of [s.item, ...s.also]) this.answers.push({ item, firstTry: true, latencyMs: Math.max(0, Math.round(atMs - s.atMs)) });
     this.shown = null;
   }
 

@@ -6,6 +6,8 @@ import { browserLeaving, leaveGame } from './io/leave';
 import { GoodbyeScene } from './game/GoodbyeScene';
 import { LearnResumeScene } from './game/LearnResumeScene';
 import { TrainerSummaryScene } from './game/TrainerSummaryScene';
+import { EarSessionScene } from './game/EarSessionScene';
+import { EarStatsScene } from './game/EarStatsScene';
 import { EditorLeaveScene } from './game/EditorLeaveScene';
 import { IntroScene } from './game/IntroScene';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
@@ -28,6 +30,7 @@ import { PracticeScene } from './game/PracticeScene';
 import { ResultsScene } from './game/ResultsScene';
 import { AnalyzeScene } from './game/AnalyzeScene';
 import { LearnStatsScene } from './game/LearnStatsScene';
+import { PieceMapScene } from './game/PieceMapScene';
 import { StaffDemoScene } from './game/StaffDemoScene';
 import { CreditsScene } from './game/CreditsScene';
 import { KeriMapScene } from './game/KeriMapScene';
@@ -37,6 +40,7 @@ import { ProfileDashboardScene } from './game/ProfileDashboardScene';
 import { NoteTrainerScene } from './game/NoteTrainerScene';
 import { EarTrainerScene } from './game/EarTrainerScene';
 import { ShapeTrainerScene } from './game/ShapeTrainerScene';
+import { TouchTrainerScene } from './game/TouchTrainerScene';
 import { FirstSightScene } from './game/FirstSightScene';
 import { ChordTrainerScene } from './game/ChordTrainerScene';
 import { LessonBookScene } from './game/LessonBookScene';
@@ -52,6 +56,12 @@ import { PiecesScene } from './game/PiecesScene';
 import { SettingsScene } from './game/SettingsScene';
 import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
+import { createSystemConfigStore, postConfigBackup } from './io/admin/systemConfigStore';
+import { browserConfigChannel, TrialKeeper } from './io/admin/trialKeeper';
+import { exportSystemConfig } from './core/system/systemConfig';
+import { showTrialPrompt } from './trialPrompt';
+import { playerRange } from './core/system/systemConfig';
+import { MIDI_LATENCY } from './core/transport/latency';
 import { createTimingStore } from './io/debug/timingStore';
 import { postLogFile } from './io/debug/logFiles';
 import { ROW_KIND, type PlayTimingLog } from './core/timing/midiLog';
@@ -88,6 +98,7 @@ import { TeacherHomeScene } from './game/TeacherHomeScene';
 import { TeacherCastScene } from './game/TeacherCastScene';
 import { AdminCastScene } from './game/AdminCastScene';
 import { TeacherKeyLightsScene } from './game/TeacherKeyLightsScene';
+import { TeacherYoungScene } from './game/TeacherYoungScene';
 import { createTeacherDesk } from './io/teacher/teacherDesk';
 import { createAdminAccess } from './io/admin/adminAccess';
 import { createProfileLocks } from './io/admin/profileLocks';
@@ -113,7 +124,7 @@ async function startGame(): Promise<void> {
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -122,6 +133,17 @@ async function startGame(): Promise<void> {
   // Drafts: on in a dev server (not `npm run start`), and in `npm run start` only when the admin page turned them on.
   const admin = createAdminAccess(store);
   const adminSettings = await admin.settings();
+  // the System config page's values (ft_1_63, d368) go into the rules before any of them runs
+  // a value being tried (rule 9) is live from the moment the System config page tries it, in this tab too, and the game asks
+  // when its time is up; an unanswered question reverts it
+  const systemConfig = new TrialKeeper({
+    store: createSystemConfigStore(store), channel: autoplay ? { announce: () => undefined, listen: () => undefined, close: () => undefined } : browserConfigChannel(),
+    onSaved: (config) => postConfigBackup(exportSystemConfig(config)),
+    onAsk: (revertAt) => showTrialPrompt(revertAt, {
+      title: t('systemTrial.title'), revert: t('systemTrial.revert', { seconds: '{seconds}' }), more: t('systemTrial.more'), save: t('systemTrial.save'),
+    }, { font: STAFF_FONT, back: css(C.night), ink: css(C.cream), accent: css(C.orangeLight) }, (answer) => void systemConfig.answer(answer)),
+  });
+  await systemConfig.start();
   // the MIDI timing log (ft_Y_27 rule 1): on unless the timing page switched it off; every screen's keys and each piece played
   // are saved as sessions, the newest few kept, each with what it was played in
   const timing = createTimingStore(store);
@@ -129,6 +151,8 @@ async function startGame(): Promise<void> {
   const baseContext = (): Record<string, string> => ({
     version: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev',
     keyboard: inputs.midi?.getStatus().name ?? 'none',
+    // the keyboard's delay taken off its keys (System config): the judge's times are this much earlier than the MIDI rows'
+    midiLateMs: String(MIDI_LATENCY.lateMs),
   });
   let label = '';
   let logContext: Record<string, string> = {};
@@ -182,6 +206,8 @@ async function startGame(): Promise<void> {
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   profiles.setLateLightShare(adminSettings.lateLightShare);
+  // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
+  touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);
@@ -251,7 +277,7 @@ async function startGame(): Promise<void> {
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, TrainerSummaryScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
