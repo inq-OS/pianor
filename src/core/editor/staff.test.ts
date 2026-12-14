@@ -74,6 +74,15 @@ describe('the editor staff stays put while notes are written', () => {
     expect(frameOf(staffOf(piece, viewport).layout)).toEqual(frameOf(staffOf(empty, viewport).layout));
   });
 
+  it('two beamed left-hand notes of different lengths do not move the staff (ft_1_02a.AC11)', () => {
+    // the counterexample fast-check found (seed 1828364000): an eighth on position 0 and a sixteenth on position 8, one beam
+    const viewport = VIEWPORTS[0]!;
+    const empty = emptyPiece({ title: 'T', hands: 'both', beats: 2, bars: 4 });
+    let piece = ok(placeNote(empty, { hand: 'LH', bar: 0, start: 240, length: 'eighth', ...naturalAtPosition(0, 'bass') }));
+    piece = ok(placeNote(piece, { hand: 'LH', bar: 0, start: 120, length: 'sixteenth', ...naturalAtPosition(8, 'bass') }));
+    expect(frameOf(staffOf(piece, viewport).layout)).toEqual(frameOf(staffOf(empty, viewport).layout));
+  });
+
   it('no chord up to an octave inside the reserved positions moves the staff, whichever way its stem goes (ft_1_02a.AC11)', () => {
     for (const hand of ['RH', 'LH'] as const) {
       const empty = emptyPiece({ title: 'T', hands: hand, beats: 4, bars: 4 });

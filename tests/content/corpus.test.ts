@@ -1,8 +1,9 @@
-// Covers core_08.AC23, core_08.AC24.
+// Covers core_08.AC23, core_08.AC24, core_08.AC28.
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusLevels, listCorpus, readCorpusPiece } from '../../tools/corpus/corpus';
-import { OPEN_LICENSES } from '../../tools/corpus/openImport';
+import { bareBars } from '../../tools/corpus/bookImport';
+import { MACHINE_TAG, OPEN_LICENSES } from '../../tools/corpus/openImport';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
 /**
@@ -52,5 +53,13 @@ describe('content/corpus (core_08.AC23)', () => {
     expect(open.length).toBeGreaterThanOrEqual(80);
     expect(open.filter((c) => c.read.chart?.repeats !== undefined).map((c) => c.folder)).toEqual([]);
     expect(reads.filter((c) => c.file === 'piece.abc').length).toBeGreaterThanOrEqual(155);
+  });
+});
+
+describe('pieces read by machine (core_08.AC28)', () => {
+  it('core_08.AC28 leave no hand without a note or rest for a while in any bar', () => {
+    const machine = reads.filter((c) => c.read.chart && (c.read.meta?.tags ?? []).includes(MACHINE_TAG));
+    const bare = machine.filter((c) => bareBars(c.read.chart!).length > 0).map((c) => c.folder);
+    expect(bare).toEqual([]);
   });
 });

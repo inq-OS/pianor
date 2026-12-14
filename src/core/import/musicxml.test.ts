@@ -216,6 +216,103 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(tempoFromWords('Presto.')).toBe(176);
   });
 
+  it('ft_Y_04.AC58 a key signature first written in a later measure is a change there: no key before it is C', () => {
+    // synthetic: no key in measure 1, one flat in measure 2 (Beyer Op. 101 No. 56's reading, the real case in tools/import/realCases.ts)
+    const later = `<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>`;
+    const { chart } = read(score([`${later}${n('C', 4, 4)}`, `<attributes><key><fifths>-1</fifths></key></attributes>${n('B', 4, 4, '<alter>-1</alter>')}`]));
+    expect(chart.keyMap).toEqual([
+      { tick: 0, fifths: 0, mode: 'major' },
+      { tick: 1920, fifths: -1, mode: 'major' },
+    ]);
+  });
+
+  it('ft_Y_04.AC60 a system whose measures fall short of its width marks a measure the reader left out', () => {
+    // synthetic: a page 1000 wide with margins 50 and 50, systems with margins 40 and 10: each system is 850 wide
+    const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
+    const sys = (fresh: boolean) => `<print${fresh ? ' new-system="yes"' : ''}><system-layout><system-margins><left-margin>40</left-margin><right-margin>10</right-margin></system-margins></system-layout></print>`;
+    const m = (number: number, width: number, inner: string) => `<measure number="${number}" width="${width}">${inner}${n('C', 4, 4)}</measure>`;
+    const text = (widths: number[][]) => {
+      let k = 0;
+      const measures = widths.flatMap((line, s) => line.map((w, i) => m(++k, w, `${i === 0 ? sys(s > 0) : ''}${k === 1 ? attrs() : ''}`)));
+      return `<?xml version="1.0"?><score-partwise version="4.0">${layout}<part-list/><part id="P1">${measures.join('')}</part></score-partwise>`;
+    };
+    const marks = (widths: number[][]) => {
+      const r = musicXmlToChart(text(widths), 'w');
+      if (!r.ok) throw new Error(r.reason);
+      return r.marks.shortSystems;
+    };
+    // whole systems agree within a few tenths; the second lost a measure of about 70
+    expect(marks([[300, 275, 272], [280, 280, 290]])).toBeUndefined();
+    expect(marks([[300, 275, 272], [280, 497]])).toEqual([3]);
+    // a score with no widths says nothing
+    const bare = musicXmlToChart(text([[300, 275, 272], [280, 497]]).replace(/ width="\d+"/g, ''), 'w');
+    expect(bare.ok && bare.marks).toMatchObject({ systemStarts: [0, 3] });
+    expect(bare.ok && bare.marks.shortSystems).toBeUndefined();
+  });
+
+  it('ft_Y_04.AC60 a page drawn to its own scale is measured by its fullest system (real case gurlitt-82-page-scale)', () => {
+    // synthetic: page 2's systems all fall 40 short, and one of them lost a measure of about 70 besides
+    const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
+    const sys = (how: string) => `<print${how}><system-layout><system-margins><left-margin>40</left-margin><right-margin>10</right-margin></system-margins></system-layout></print>`;
+    const text = (pages: number[][][]) => {
+      let k = 0;
+      const measures = pages.flatMap((systems, p) => systems.flatMap((line, s) => line.map((w, i) => `<measure number="${++k}" width="${w}">${i === 0 ? sys(p > 0 && s === 0 ? ' new-page="yes"' : p + s > 0 ? ' new-system="yes"' : '') : ''}${k === 1 ? attrs() : ''}${n('C', 4, 4)}</measure>`)));
+      return `<?xml version="1.0"?><score-partwise version="4.0">${layout}<part-list/><part id="P1">${measures.join('')}</part></score-partwise>`;
+    };
+    const marks = (pages: number[][][]) => {
+      const r = musicXmlToChart(text(pages), 'w');
+      if (!r.ok) throw new Error(r.reason);
+      return r.marks.shortSystems;
+    };
+    expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255], [270, 270, 270]]])).toBeUndefined();
+    expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255], [270, 270, 270], [270, 470]]])).toEqual([12]);
+    // the first page gives the width: there a system short by 40 beside a full one is still a lost measure
+    expect(marks([[[300, 275, 272], [280, 280, 250]]])).toEqual([3]);
+    // a page of one system has nothing to be measured against but the page
+    expect(marks([[[300, 275, 272], [280, 280, 290]], [[300, 255, 255]]])).toEqual([6]);
+  });
+
+  it('ft_Y_04.AC62 a courtesy key at a system\'s end excuses its shortfall, and a sliver of a bar there is that key read as a bar', () => {
+    // synthetic: as above, each system 850 wide; the third system opens in one sharp
+    const layout = '<defaults><page-layout><page-width>1000</page-width><page-margins type="both"><left-margin>50</left-margin><right-margin>50</right-margin></page-margins></page-layout></defaults>';
+    const sys = (fresh: boolean) => `<print${fresh ? ' new-system="yes"' : ''}><system-layout><system-margins><left-margin>40</left-margin><right-margin>10</right-margin></system-margins></system-layout></print>`;
+    const marks = (widths: number[][], keyAt: number) => {
+      let k = 0;
+      const measures = widths.flatMap((line, s) =>
+        line.map((w, i) => {
+          k++;
+          const head = `${i === 0 ? sys(s > 0) : ''}${k === 1 ? attrs() : ''}${i === 0 && s === keyAt ? '<attributes><key><fifths>1</fifths></key></attributes>' : ''}`;
+          return `<measure number="${k}" width="${w}">${head}${n('C', 4, 4)}</measure>`;
+        }),
+      );
+      const r = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0">${layout}<part-list/><part id="P1">${measures.join('')}</part></score-partwise>`, 'w');
+      if (!r.ok) throw new Error(r.reason);
+      return { short: r.marks.shortSystems, courtesy: r.marks.courtesyBars };
+    };
+    // the second system is 40 short before the new key: a courtesy key, not a lost measure
+    expect(marks([[300, 275, 272], [280, 280, 250], [425, 425]], 2)).toEqual({ short: undefined, courtesy: undefined });
+    // with no new key after it, the same shortfall is a lost measure
+    expect(marks([[300, 275, 272], [280, 280, 250], [425, 425]], -1)).toEqual({ short: [3], courtesy: undefined });
+    // a lost measure of about 76 is still one, courtesy key or not
+    expect(marks([[300, 275, 272], [280, 494], [425, 425]], 2)).toEqual({ short: [3], courtesy: undefined });
+    // the first system ends in a bar 39 wide before the new key: the courtesy key read as a bar
+    expect(marks([[300, 275, 233, 39], [425, 425]], 1)).toEqual({ short: undefined, courtesy: [3] });
+  });
+
+  it('ft_Y_04.AC61 a key for one staff only, or a different key per staff, is marked', () => {
+    const two = (keys: string) => {
+      const r = musicXmlToChart(score([`${attrs('<staves>2</staves>')}${n('C', 4, 4, '<staff>1</staff>')}`, `<attributes>${keys}</attributes>${n('C', 4, 4, '<staff>1</staff>')}`]), 'k');
+      if (!r.ok) throw new Error(r.reason);
+      return r.marks.staffKeys;
+    };
+    // synthetic: Audiveris wrote key number 2 alone (Beyer Op. 101 No. 83), or two keys that differ (the E major scale)
+    expect(two('<key number="2"><fifths>-1</fifths></key>')).toEqual([1]);
+    expect(two('<key number="1"><fifths>4</fifths></key><key number="2"><fifths>2</fifths></key>')).toEqual([1]);
+    // the same key named for each staff, or one key for both, is the print's own
+    expect(two('<key number="1"><fifths>4</fifths></key><key number="2"><fifths>4</fifths></key>')).toBeUndefined();
+    expect(two('<key><fifths>4</fifths></key>')).toBeUndefined();
+  });
+
   it('meter and key changes fall on bar lines; no time signature is 4/4, said', () => {
     const { chart } = read(score([`${attrs()}${n('C', 4, 4)}`, `<attributes><key><fifths>-2</fifths></key><time><beats>3+2</beats><beat-type>8</beat-type></time></attributes>${n('C', 4, 2)}${n('D', 4, 1)}`]));
     expect(chart.meterMap).toEqual([
@@ -316,8 +413,11 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.marks).toEqual({
       pageStarts: [0, 3],
+      newPages: [3],
       systemStarts: [0, 1, 3],
       sectionEnds: [1, 3, 4],
+      // the closing light-heavy line with no repeat sign is a final barline (core_08 rule 22)
+      finalBars: [4],
       meterShown: [0],
       rehearsals: [{ bar: 2, text: 'Trio' }],
     });
@@ -445,6 +545,262 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(fits.chart.notes.filter((x) => x.midi >= 72)[0]!.tick).toBe(480);
     const tooLong = read(score([`${attrs('<staves>2</staves>', 4)}${lh}${rh(`${half}${n('G', 5, 4, '<voice>5</voice><staff>1</staff>')}`)}`]));
     expect(tooLong.warnings.some((w) => w.includes('queued after the other hand'))).toBe(false);
+  });
+
+  it('ft_Y_04.AC44 a tuplet mark over one note is left unmarked, the note keeping its length', () => {
+    const lone = n('C', 5, 2, '<voice>1</voice><type>eighth</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><notations><tuplet type="start"/><tuplet type="stop"/></notations>');
+    const result = musicXmlToChart(score([`${attrs('', 6)}${lone}${n('D', 5, 22, '<voice>1</voice>')}`]), 'lone');
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.chart.tuplets ?? []).toEqual([]);
+    expect(result.chart.notes.map((x) => [x.tick, x.dur])).toEqual([[0, 160], [160, 1760]]);
+    expect(result.warnings).toContain('a tuplet mark over one note left unmarked');
+  });
+
+  it('ft_Y_04.AC45 a tie onto a note with a staccato is a slur the reader took for a tie: both notes play, under a slur', () => {
+    const tied = (marks: string) => n('D', 5, 2, `<voice>1</voice><tie type="start"/><notations><tied type="start"/>${marks}</notations>`);
+    const second = (marks: string) => n('D', 5, 2, `<voice>1</voice><tie type="stop"/><notations><tied type="stop"/>${marks}</notations>`);
+    const dot = '<articulations><staccato/></articulations>';
+    const portato = read(score([`${attrs()}${tied(dot)}${second(dot)}`]));
+    expect(portato.chart.notes.map((x) => [x.tick, x.tieNext ?? false])).toEqual([[0, false], [960, false]]);
+    expect(portato.chart.slurs).toEqual([{ track: portato.chart.notes[0]!.track, voice: 1, startTick: 0, endTick: 960 }]);
+    expect(portato.warnings.some((w) => w.includes('read as slurs'))).toBe(true);
+    // across the bar line, a chord tied: both notes of each chord play, under one slur
+    const chordTied = (step: string, chord: boolean, type: 'start' | 'stop', marks: string) => n(step, 5, 1, `${chord ? '<chord/>' : ''}<voice>1</voice><tie type="${type}"/><notations><tied type="${type}"/>${marks}</notations>`);
+    const across = read(score([`${attrs()}${n('C', 4, 3, '<voice>1</voice>')}${chordTied('D', false, 'start', '')}${chordTied('F', true, 'start', '')}`, `${chordTied('D', false, 'stop', dot)}${chordTied('F', true, 'stop', dot)}`]));
+    expect(across.chart.notes.filter((x) => x.midi > 70).map((x) => [x.tick, x.tieNext ?? false])).toEqual([[1440, false], [1440, false], [1920, false], [1920, false]]);
+    expect(across.chart.slurs?.length).toBe(1);
+    expect(across.warnings.some((w) => w.includes('overlapping slurs'))).toBe(false);
+    // a plain tie, or one whose first note only is marked, stays a tie
+    expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
+  });
+
+  it('ft_Y_04.AC47 divisions of 0 take their unit from the note types, so whole and half notes keep their lengths', () => {
+    // Audiveris on Czerny Op. 599 No. 1: a quarter is half a division, written as 0; a whole note lasts 2, a half 1
+    const typed = (step: string, octave: number, staff: number, duration: number, type: string) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${duration}</duration><type>${type}</type><staff>${staff}</staff></note>`;
+    const head = '<attributes><divisions>0</divisions><time symbol="common"><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const bar = (i: number) => `<measure number="${i}">${i === 1 ? head : ''}${typed('C', 5, 1, 2, 'whole')}<backup><duration>2</duration></backup>${typed('C', 4, 2, 1, 'half')}${typed('E', 4, 2, 1, 'half')}</measure>`;
+    const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${bar(1)}${bar(2)}</part></score-partwise>`, 'zero');
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.chart.bars.map((b) => b.endTick - b.startTick)).toEqual([1920, 1920]);
+    expect(result.chart.notes.map((x) => [x.midi, x.tick, x.dur]).sort((a, b) => a[1]! - b[1]! || a[0]! - b[0]!)).toEqual([[60, 0, 960], [72, 0, 1920], [64, 960, 960], [60, 1920, 960], [72, 1920, 1920], [64, 2880, 960]]);
+    expect(result.warnings.some((w) => w.includes('divisions of 0'))).toBe(true);
+    // a dotted half (3 halves of a division) and a triplet mark do not sway the unit; the most common value wins
+    const more = `<measure number="3"><note><pitch><step>D</step><octave>5</octave></pitch><duration>1.5</duration><type>half</type><dot/><staff>1</staff></note><note><pitch><step>E</step><octave>5</octave></pitch><duration>0.5</duration><type>quarter</type><staff>1</staff></note><backup><duration>2</duration></backup><note><pitch><step>C</step><octave>3</octave></pitch><duration>1</duration><type>quarter</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification><staff>2</staff></note>${typed('C', 3, 2, 1, 'half')}</measure>`;
+    const dotted = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${bar(1)}${more}</part></score-partwise>`, 'dotted');
+    if (!dotted.ok) throw new Error(dotted.reason);
+    expect(dotted.chart.notes.filter((x) => x.track === dotted.chart.tracks[0]!.id && x.tick >= 1920).map((x) => [x.midi, x.tick - 1920, x.dur])).toEqual([[74, 0, 1440], [76, 1440, 480]]);
+  });
+
+  it('ft_Y_04.AC64 a dot read as a second note head a step up is put back as the dot only where the bar is short by it (real case gurlitt-82-19-dot-as-note)', () => {
+    const nt = (step: string, octave: number, staff: number, d: number, chord = false) => `<note>${chord ? '<chord/>' : ''}<pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
+    const head = '<attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>G</sign><line>2</line></clef></attributes>';
+    const lhOf = (rh: string, lh: string, back: number) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}${rh}<backup><duration>${back}</duration></backup>${lh}</measure></part></score-partwise>`, 'dot');
+      if (!result.ok) throw new Error(result.reason);
+      return result.chart.notes.filter((n) => n.track === 'lh').map((n) => [n.tick, n.dur, n.midi]);
+    };
+    const rh = nt('C', 5, 1, 1) + nt('E', 5, 1, 1) + nt('G', 5, 1, 1);
+    // C4 and D4 halves in 3/4 beside a full right hand: the D4 is the dot
+    expect(lhOf(rh, nt('C', 4, 2, 2) + nt('D', 4, 2, 2, true), 3)).toEqual([[0, 1440, 60]]);
+    // a third is no dot's mark: left as read
+    expect(lhOf(rh, nt('C', 4, 2, 2) + nt('E', 4, 2, 2, true), 3)).toEqual([[0, 960, 60], [0, 960, 64]]);
+    // a printed second that fills its bar is left as it is
+    expect(lhOf(rh, nt('C', 4, 2, 3) + nt('D', 4, 2, 3, true), 3)).toEqual([[0, 1440, 60], [0, 1440, 62]]);
+    // both staves short (a bar printed short): left as read
+    expect(lhOf(nt('C', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 4, 2, 2) + nt('D', 4, 2, 2, true), 2)).toEqual([[0, 960, 60], [0, 960, 62]]);
+  });
+
+  it('ft_Y_04.AC67 a chord head closer than two spaces to its stem\'s end is a fingering digit and is left out (real case gurlitt-82-26-finger-as-note)', () => {
+    const nt = (step: string, octave: number, stem: string, chord = false) => `<note>${chord ? '<chord/>' : ''}<pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration><type>whole</type>${stem}<staff>2</staff></note>`;
+    const head = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const lhOf = (lh: string) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><staff>1</staff></note><backup><duration>4</duration></backup>${lh}</measure></part></score-partwise>`, 'finger');
+      if (!result.ok) throw new Error(result.reason);
+      return result.chart.notes.filter((n) => n.track === 'lh').map((n) => n.midi).sort((a, b) => a - b);
+    };
+    // D3 (20 tenths under the bass staff's top line) with an F2 (45 under) and the stem down to 54: the F2 is the digit
+    const down = '<stem default-y="-54">down</stem>';
+    expect(lhOf(nt('F', 2, down) + nt('D', 3, down, true))).toEqual([50]);
+    // a printed sixth: the stem reaches 3.5 spaces past the F2, and both stay
+    const long = '<stem default-y="-80">down</stem>';
+    expect(lhOf(nt('F', 2, long) + nt('D', 3, long, true))).toEqual([41, 50]);
+    // the stem short of the head left too: not a digit's mark, left as read
+    const short = '<stem default-y="-40">down</stem>';
+    expect(lhOf(nt('F', 2, short) + nt('D', 3, short, true))).toEqual([41, 50]);
+    // a stem going up: the head above it, near its end, is the digit
+    const up = '<stem default-y="5">up</stem>';
+    expect(lhOf(nt('C', 3, up) + nt('B', 3, up, true))).toEqual([48]);
+  });
+
+  it('ft_Y_04.AC49 a lost dot is put back where it fills the bar and the note after it then meets the other staff (synthetic: no real case yet)', () => {
+    // Audiveris on Beyer Op. 101 No. 61: the left hand's dotted half read as a half, its quarter a beat early
+    const nt = (step: string, octave: number, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
+    const head = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const read = (rh: string, lh: string, back: number) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}${rh}<backup><duration>${back}</duration></backup>${lh}</measure></part></score-partwise>`, 'dot');
+      if (!result.ok) throw new Error(result.reason);
+      return result;
+    };
+    const quarters = nt('C', 5, 1, 1) + nt('D', 5, 1, 1) + nt('E', 5, 1, 1) + nt('F', 5, 1, 1);
+    const dotted = nt('E', 5, 1, 3) + nt('F', 5, 1, 1);
+    const lhOf = (result: ReturnType<typeof read>) => result.chart.notes.filter((n) => n.track === 'lh').map((n) => [n.tick, n.dur, n.midi]);
+    const lost = read(dotted, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4);
+    expect(lhOf(lost)).toEqual([[0, 1440, 48], [1440, 480, 43]]);
+    expect(lost.warnings.some((w) => w.includes('a dot the reader lost'))).toBe(true);
+    // a chord takes the dot whole
+    const chord = nt('C', 3, 2, 2) + '<note><chord/><pitch><step>E</step><octave>3</octave></pitch><duration>2</duration><staff>2</staff></note>' + nt('G', 2, 2, 1);
+    expect(lhOf(read(dotted, chord, 4))).toEqual([[0, 1440, 48], [0, 1440, 52], [1440, 480, 43]]);
+    // against a staff that starts a note on every beat a lost closing rest looks the same: left as read
+    expect(lhOf(read(quarters, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4))).toEqual([[0, 960, 48], [960, 480, 43]]);
+    // the last note alone could take the dot: a lost dot or a lost rest, left as read
+    expect(lhOf(read(dotted, nt('G', 2, 2, 1) + nt('C', 3, 2, 2), 4))).toEqual([[0, 480, 43], [480, 960, 48]]);
+    // a second voice that ends early beside a full first voice of its staff is written so
+    const twoVoices = `${nt('C', 3, 2, 4)}<backup><duration>4</duration></backup><note><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>2</voice><staff>2</staff></note><note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><voice>2</voice><staff>2</staff></note>`;
+    expect(lhOf(read(dotted, twoVoices, 4))).toEqual([[0, 1920, 48], [0, 960, 55], [960, 480, 57]]);
+    // the moved note would meet nothing in the other staff: left as read
+    const halves = nt('C', 5, 1, 2) + nt('E', 5, 1, 2);
+    expect(lhOf(read(halves, nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 4))).toEqual([[0, 960, 48], [960, 480, 43]]);
+    // both staves short (a bar printed short): left as read
+    expect(lhOf(read(nt('C', 5, 1, 1) + nt('D', 5, 1, 1) + nt('E', 5, 1, 1), nt('C', 3, 2, 2) + nt('G', 2, 2, 1), 3))).toEqual([[0, 960, 48], [960, 480, 43]]);
+  });
+
+  it('ft_Y_04.AC68 a bar that does not fit is timed again from where its signs stand; a guessed dot is named; a bar printed short stays', () => {
+    const nt = (step: string, octave: number, staff: number, d: number, type: string, x: number, voice = staff === 1 ? 1 : 5) =>
+      `<note default-x="${x}"><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${d}</duration><voice>${voice}</voice><type>${type}</type><staff>${staff}</staff></note>`;
+    const back = (d: number) => `<backup><duration>${d}</duration></backup>`;
+    const head = '<attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const whole = nt('C', 5, 1, 8, 'whole', 20) + back(8) + nt('C', 3, 2, 8, 'whole', 20);
+    const read = (bar: string) => {
+      const measures = [head + whole, whole, bar, whole, whole].map((b, i) => `<measure number="${i + 1}" width="130">${b}</measure>`).join('');
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${measures}</part></score-partwise>`, 'placed');
+      if (!result.ok) throw new Error(result.reason);
+      const { startTick, endTick } = result.chart.bars[2]!;
+      return { marks: result.marks, length: endTick - startTick, rh: result.chart.notes.filter((n) => n.track === 'rh' && n.bar === 2).map((n) => [n.tick - startTick, n.dur, n.midi, n.voice]) };
+    };
+    // Gurlitt Op. 82 No. 27 bar 3 as Audiveris read it: the run's second half laid over its first as another voice
+    const split = nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 2, 'quarter', 40) + back(2) + nt('E', 5, 1, 2, 'quarter', 68, 2) + nt('F', 5, 1, 2, 'quarter', 92, 2) + back(6) + nt('C', 3, 2, 8, 'whole', 16);
+    expect(read(split).rh).toEqual([[0, 480, 72, 1], [480, 480, 74, 1], [960, 480, 76, 1], [1440, 480, 77, 1]]);
+    expect(read(split).marks.guessedDots).toBeUndefined();
+    // a filler rest the reader laid past the overlong bar's end goes, and the bar is whole again (Gurlitt Op. 82 chunk 4)
+    const filler = read(nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 2, 'quarter', 40) + nt('E', 5, 1, 2, 'quarter', 68) + nt('F', 5, 1, 2, 'quarter', 92) + '<note><rest measure="yes"/><duration>2</duration><voice>2</voice><staff>1</staff></note>' + back(10) + nt('C', 3, 2, 4, 'half', 16) + nt('D', 3, 2, 2, 'quarter', 68));
+    expect(filler.length).toBe(1920);
+    expect(filler.rh.map((x) => x[0])).toEqual([0, 480, 960, 1440]);
+    // a quarter that lost its dot, the eighth after it over the other hand's fourth eighth
+    const lhRun = [18, 35, 52, 69].map((x) => nt('C', 3, 2, 1, 'eighth', x)).join('') + nt('G', 2, 2, 4, 'half', 86);
+    const dot = read(nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 1, 'eighth', 69) + nt('E', 5, 1, 4, 'half', 86) + back(7) + lhRun);
+    expect(dot.rh).toEqual([[0, 720, 72, 1], [720, 240, 74, 1], [960, 960, 76, 1]]);
+    expect(dot.length).toBe(1920);
+    // the same bar with no places given stays as read by this mend
+    const noPlace = read((nt('C', 5, 1, 2, 'quarter', 17) + nt('D', 5, 1, 4, 'half', 40) + back(6) + nt('C', 3, 2, 8, 'whole', 16)).replace(/ default-x="\d+"/g, ''));
+    expect(noPlace.marks.guessedDots).toBeUndefined();
+    expect(noPlace.rh).toEqual([[0, 480, 72, 1], [480, 960, 74, 1]]);
+  });
+
+  it('ft_Y_04.AC53 a dot on a closing rest is taken off only where the bar is too long by exactly that dot', () => {
+    // the real cases are Beyer Op. 101 Nos 66 and 67 (tools/import/realCases.ts); these are the edges around them (synthetic)
+    const nt = (step: string, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;
+    const rest = (staff: number, d: number, dot = false) => `<note><rest/><duration>${d}</duration>${dot ? '<dot/>' : ''}<staff>${staff}</staff></note>`;
+    const head = '<attributes><divisions>4</divisions><time><beats>2</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const length = (rh: string, lh: string, back: number) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}${rh}<backup><duration>${back}</duration></backup>${lh}</measure></part></score-partwise>`, 'rest-dot');
+      if (!result.ok) throw new Error(result.reason);
+      return { bar: result.chart.bars[0]!.endTick, warned: result.warnings.some((w) => w.includes('a dot on a closing rest')) };
+    };
+    // a full 2/4 bar with a dotted closing quarter rest is printed so (a dotted rest after an eighth): kept
+    expect(length(nt('C', 1, 2) + rest(1, 6, true), nt('C', 2, 8), 8)).toEqual({ bar: 960, warned: false });
+    // too long by more than the dot: a rhythm misread elsewhere, left for the holds
+    expect(length(nt('C', 1, 8) + rest(1, 6, true), nt('C', 2, 8), 14)).toEqual({ bar: 1680, warned: false });
+    // too long by the dot of a rest that is not last: left as read
+    expect(length(rest(1, 6, true) + nt('C', 1, 4), nt('C', 2, 8), 10).bar).toBe(1200);
+    // too long by exactly the closing rest's dot: taken off
+    expect(length(nt('C', 1, 6) + rest(1, 3, true), nt('C', 2, 8), 9)).toEqual({ bar: 960, warned: true });
+  });
+
+  it('ft_Y_04.AC54 a one-staff part whose measure numbers start late stands at its own measures, and goes into the piano part where that rests', () => {
+    // the real case is Beyer Op. 101 No. 64 (tools/import/realCases.ts); here the edges (synthetic)
+    const note = (step: string, staff = '') => `<note><pitch><step>${step}</step><octave>5</octave></pitch><duration>4</duration>${staff}</note>`;
+    const whole = (staff: string) => `<note><rest measure="yes"/><duration>4</duration>${staff}</note>`;
+    const head = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>';
+    const piano = (bars: string[]) => `<part id="P2">${bars.map((b, i) => `<measure number="${i + 1}">${i === 0 ? head : ''}${b}</measure>`).join('')}</part>`;
+    const late = (from: number, steps: string[]) => `<part id="P1">${steps.map((st, i) => `<measure number="${from + i}">${i === 0 ? '<attributes><divisions>1</divisions><clef><sign>G</sign><line>2</line></clef></attributes>' : ''}${note(st)}</measure>`).join('')}</part>`;
+    const read = (parts: string) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/>${parts}</score-partwise>`, 'late');
+      if (!result.ok) throw new Error(result.reason);
+      return result;
+    };
+    const plays = (st: string) => `${note(st, '<staff>1</staff>')}<backup><duration>4</duration></backup>${note('C', '<staff>2</staff>')}`;
+    const rests = `${whole('<staff>1</staff>')}<backup><duration>4</duration></backup>${whole('<staff>2</staff>')}`;
+    const glued = read(late(3, ['A', 'B']) + piano([plays('D'), plays('E'), rests, rests]));
+    expect(glued.chart.tracks.map((t) => t.id)).toEqual(['rh', 'lh']);
+    expect(glued.chart.notes.filter((n) => n.track === 'rh').map((n) => [n.bar, n.spelling.step])).toEqual([[0, 'D'], [1, 'E'], [2, 'A'], [3, 'B']]);
+    expect(glued.marks.lateParts).toEqual([2]);
+    // a late part beside a piano part that plays there stays a part of its own, at its own measures
+    const beside = read(late(2, ['A']) + piano([plays('D'), plays('E')]));
+    expect(beside.marks.lateParts).toBeUndefined();
+    expect(beside.chart.notes.filter((n) => n.track === 'p1s1').map((n) => n.bar)).toEqual([1]);
+    // numbers that do not match the longest part's: laid by position as before
+    expect(read(late(7, ['A']) + piano([plays('D'), plays('E')])).chart.notes.filter((n) => n.track === 'p1s1').map((n) => n.bar)).toEqual([0]);
+  });
+
+  it('ft_Y_04.AC57 a dotted note read with a 3:2 time modification and no tuplet sign gets its dot back where the voice then fills the bar', () => {
+    // the real case is Beyer Op. 101 No. 64 bar 2 (tools/import/realCases.ts); here the edges (synthetic)
+    const head = '<attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+    const shrunk = (step: string) => `<note><pitch><step>${step}</step><octave>5</octave></pitch><duration>2</duration><type>quarter</type><dot/><time-modification><actual-notes>6</actual-notes><normal-notes>4</normal-notes></time-modification></note>`;
+    const q = (step: string, d = 2) => `<note><pitch><step>${step}</step><octave>5</octave></pitch><duration>${d}</duration></note>`;
+    const lengths = (bar: string) => {
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1"><measure number="1">${head}${bar}</measure></part></score-partwise>`, 'dot-tuplet');
+      if (!result.ok) throw new Error(result.reason);
+      return result.chart.notes.map((n) => [n.tick, n.dur]);
+    };
+    expect(lengths(q('D') + q('B') + shrunk('G') + q('A', 1))).toEqual([[0, 480], [480, 480], [960, 720], [1680, 240]]);
+    // the bar would run past its end: left as read
+    expect(lengths(q('D') + q('B') + shrunk('G') + q('A', 2))).toEqual([[0, 480], [480, 480], [960, 480], [1440, 480]]);
+    // two such notes in the voice: which one is meant cannot be told, left as read
+    expect(lengths(shrunk('D') + q('B') + shrunk('G') + q('A', 1))).toEqual([[0, 480], [480, 480], [960, 480], [1440, 240]]);
+  });
+
+  it('ft_Y_04.AC48 a system read as two one-staff parts goes back into the piano part, the first part its upper staff', () => {
+    // Audiveris on Beyer Op. 101 No. 60: the middle system came out as two "Voice" parts; the piano part sits it out
+    // with a whole-measure rest on each staff, and the two parts sit out the other systems the same way
+    const pitch = (step: string, octave: number, staff = '') => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration>${staff}</note>`;
+    const filler = (staff = '') => `<note><rest measure="yes"/><duration>4</duration>${staff}</note>`;
+    const sys = (m: number) => `<measure number="${m}">${m > 1 ? '<print new-system="yes"/>' : ''}`;
+    const one = (first: string, rest: (m: number) => string) => `${sys(1)}<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>${first}</measure>${[2, 3].map((m) => `${sys(m)}${rest(m)}</measure>`).join('')}`;
+    const pianoAttrs = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const both = (m: number, rh: string, lh: string) => `${sys(m)}${m === 1 ? pianoAttrs : ''}${rh}<backup><duration>4</duration></backup>${lh}</measure>`;
+    const piano = (middle: boolean) => [1, 2, 3].map((m) => (m === 2 && !middle ? both(m, filler('<staff>1</staff>'), filler('<staff>2</staff>')) : both(m, pitch('E', 5, '<staff>1</staff>'), pitch('C', 3, '<staff>2</staff>')))).join('');
+    const score = (middle: boolean, upper: (m: number) => string) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${one(filler(), upper)}</part><part id="P2">${one(filler(), (m) => (m === 2 ? pitch('G', 3) : filler()))}</part><part id="P3">${piano(middle)}</part></score-partwise>`;
+    const split = musicXmlToChart(score(false, (m) => (m === 2 ? pitch('D', 5) : filler())), 'split');
+    if (!split.ok) throw new Error(split.reason);
+    expect(split.chart.tracks.map((t) => [t.id, t.hand])).toEqual([['rh', 'RH'], ['lh', 'LH']]);
+    expect(split.chart.notes.map((n) => [n.track, n.bar, n.midi]).sort()).toEqual([['lh', 0, 48], ['lh', 1, 55], ['lh', 2, 48], ['rh', 0, 76], ['rh', 1, 74], ['rh', 2, 76]].sort());
+    expect(split.warnings.some((w) => w.includes('joined into the piano part'))).toBe(true);
+    // a one-staff part that plays beside the piano part is a part of its own: nothing is joined
+    const beside = musicXmlToChart(score(true, (m) => (m === 2 ? pitch('D', 5) : filler())), 'beside');
+    if (!beside.ok) throw new Error(beside.reason);
+    expect(beside.chart.tracks.length).toBe(4);
+  });
+
+  it('ft_Y_04.AC50 the bars where an 8va or 8vb sign starts are named, on any staff, so a book import can hold the number', () => {
+    const sign = (type: string, staff: number) => `<direction placement="above"><direction-type><octave-shift type="${type}" size="8"/></direction-type><staff>${staff}</staff></direction>`;
+    const bars = ['', sign('down', 1), '', sign('up', 2), `<direction><direction-type><octave-shift type="stop" size="8"/></direction-type></direction>`];
+    const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${bars.map((extra, i) => `<measure number="${i + 1}">${i === 0 ? attrs() : ''}${extra}${n('C', 5, 4)}</measure>`).join('')}</part></score-partwise>`, 'ottava');
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.marks.octaveShifts).toEqual([1, 3]);
+    const plain = musicXmlToChart(score([`${attrs()}${n('C', 5, 4)}`]), 'plain');
+    if (!plain.ok) throw new Error(plain.reason);
+    expect(plain.marks.octaveShifts).toBeUndefined();
+  });
+
+  it('ft_Y_04.AC46 a measure number that skips marks a measure the reader lost', () => {
+    const numbered = (numbers: string[]) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${numbers.map((no, i) => `<measure number="${no}">${i === 0 ? attrs() : ''}${n('C', 5, 4)}</measure>`).join('')}</part></score-partwise>`;
+    const lost = musicXmlToChart(numbered(['1', '3', '4', '5', '7']), 'lost');
+    if (!lost.ok) throw new Error(lost.reason);
+    expect(lost.marks.numberGaps).toEqual([1, 4]);
+    // in order, or with an implicit X3 between 3 and 4: no gap
+    const whole = musicXmlToChart(numbered(['1', '2', '3', 'X3', '4']), 'whole');
+    if (!whole.ok) throw new Error(whole.reason);
+    expect(whole.marks.numberGaps).toBeUndefined();
   });
 
   it('ft_Y_04.AC43 an empty measure between the end of a repeat and the start of the next is taken out', () => {

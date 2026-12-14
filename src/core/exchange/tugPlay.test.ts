@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { WorldState } from '../island/worldState';
 import { DEFAULT_TUG_RULES, advanceTug, startTug, type TugState } from './tug';
-import { onTimeShare, studentShare, trainerLevel, trainerRules, tugAfter, tugFact, tugFactLine, tugNeed, tugRecord, tugLevelFor, tugSetupOf, turnChartBars } from './tugPlay';
+import { onTimeShare, studentShare, trainerLevel, trainerRules, tugAfter, tugFact, tugFactLine, tugNeed, tugRecord, tugLevelFor, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars } from './tugPlay';
+import { tugPlan } from './tug';
 
 const rules = DEFAULT_TUG_RULES;
 /** Four whole bars of quarter notes (C D E F in each). */
@@ -217,5 +218,43 @@ describe('onTimeShare: the Tempo measure of a phrase (ft_1_21.AC5)', () => {
   it('ft_1_21.AC5 counts a phrase with no notes as on time, and a result with no timing (not Tempo mode) as none on time', () => {
     expect(onTimeShare({ notes: 0, timing: timing(0) })).toBe(1);
     expect(onTimeShare({ notes: 6 })).toBe(0);
+  });
+});
+
+describe('the tug\'s staff (ft_1_21.AC33)', () => {
+  const turns = (who: ('character' | 'student')[]) => who.map((w) => ({ who: w }));
+
+  it('ft_1_21.AC33 a turn shows on the staff with its partner in the pass: turns 1-2, 3-4, ... of a pass, a lone last turn alone', () => {
+    const pass = turns(['character', 'student', 'character', 'student', 'character']);
+    expect(tugStaffSpan(pass, 5, 0)).toEqual([0, 1]);
+    expect(tugStaffSpan(pass, 5, 1)).toEqual([0, 1]);
+    expect(tugStaffSpan(pass, 5, 3)).toEqual([2, 3]);
+    expect(tugStaffSpan(pass, 5, 4)).toEqual([4]);
+  });
+
+  it('ft_1_21.AC33 a swapped pass pairs from its own first turn, so the student reads ahead into the character\'s answer', () => {
+    // two passes of three phrases: the second starts with the student
+    const plan = turns(['character', 'student', 'character', 'student', 'character', 'student']);
+    expect(tugStaffSpan(plan, 3, 2)).toEqual([2]);
+    expect(tugStaffSpan(plan, 3, 3)).toEqual([3, 4]);
+    expect(tugStaffSpan(plan, 3, 5)).toEqual([5]);
+  });
+
+  it('ft_1_21.AC33 the staff chart holds both phrases, the notes of each mapped onto it in order', () => {
+    const plan = tugPlan(tugSetupOf(fourBars, 'tug', 2), rules);
+    const shown = tugTurnStaff(fourBars, false, [plan.turns[0]!, plan.turns[1]!]);
+    expect(shown.staff.bars).toHaveLength(4);
+    expect(shown.onStaff[0]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(shown.onStaff[1]).toEqual([8, 9, 10, 11, 12, 13, 14, 15]);
+    // the student's phrase starts on the staff's third bar
+    expect(shown.phrases[1]!.notes.map((n) => n.midi)).toEqual(shown.onStaff[1]!.map((i) => shown.staff.notes[i]!.midi));
+  });
+
+  it('ft_1_21.AC33 a pick-up joins the first phrase on the staff', () => {
+    const plan = tugPlan(tugSetupOf(withPickup, 'tug', 2), rules);
+    const shown = tugTurnStaff(withPickup, true, [plan.turns[0]!]);
+    // the pick-up and both bars are one phrase of two bars (d120)
+    expect(shown.staff.bars).toHaveLength(3);
+    expect(shown.onStaff[0]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   });
 });

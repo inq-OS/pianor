@@ -103,14 +103,14 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect([...marksOf(bar([{ ticks: 240, rest: false }, { ticks: 480, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }]))]).toEqual(['syncopation']);
     const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-ht-hr', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: true }], for: { ladder: 'values', level: 9 } }] };
     expect(templateProblems(parseTemplates(loose))).toEqual(['4-4-ht-hr: a tie with no note after it']);
-    for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac19' }, context).pairs) {
+    for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac28' }, context).pairs) {
       // the tie crosses the bar line: inside one bar it would only be a dotted note
       expect(made.abc, made.abc).toMatch(/([A-Ga-g][,']*)\d*- \| \1\d*/u);
       const tied = made.chart.notes.filter((n) => n.tieNext);
       expect(tied.length, made.id).toBeGreaterThan(0);
       for (const n of tied) expect(made.chart.notes.some((m) => m.midi === n.midi && m.tick === n.tick + n.dur && m.bar !== n.bar), made.abc).toBe(true);
     }
-    for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac19' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
+    for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac28' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
   }, 30_000);
 
   it('core_21.AC22 a dull tune is refused: more than one bar in four on one pitch, too few different notes, a minor question ending on the major home note', () => {
@@ -189,6 +189,20 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(made.load.value).toBeLessThanOrEqual(10);
     }
     expect(poolFor({ ladder: 'reading', level: 3, count: 1, seed: 'ac12' }, context).pairs[0]!.load.scorer).toBe('estimator');
+  }, 30_000);
+
+  it('core_21.AC28 holds a made pair to the band of the books\' phrases at its level and company, read with the same scorer', () => {
+    const scorer = { id: 'notes', fitted: false, load: (chart: { notes: readonly unknown[] }) => chart.notes.length };
+    // twenty phrases at reading 3 within the default company, and twenty that ask more of values than it allows
+    const found = (loads: number[]) => ({ schemaVersion: 1 as const, scorer: 'notes', phrases: [...loads.map((load) => ({ demand: { reading: 3, values: 3, intervals: 3 }, load })), ...loads.map(() => ({ demand: { reading: 3, values: 9, intervals: 3 }, load: 1 }))] });
+    const within = poolFor({ ladder: 'reading', level: 3, count: 3, seed: 'ac28' }, { ...context, scorer, found: found(Array.from({ length: 20 }, (_, i) => i)) });
+    expect(within.pairs.length).toBeGreaterThan(0);
+    for (const made of within.pairs) expect(made.load.value).toBeLessThanOrEqual(17);
+    const none = poolFor({ ladder: 'reading', level: 3, count: 1, seed: 'ac28' }, { ...context, scorer, found: found(Array.from({ length: 20 }, () => 1000)), maxAttempts: 20 });
+    expect(none.pairs).toEqual([]);
+    expect(none.refused.map((r) => r.reason)).toContain('load outside the band');
+    // loads read with another scorer hold nothing
+    expect(poolFor({ ladder: 'reading', level: 3, count: 1, seed: 'ac28' }, { ...context, found: found(Array.from({ length: 20 }, () => 1000)), maxAttempts: 20 }).pairs.length).toBe(1);
   }, 30_000);
 
   it('core_21.AC12 refuses a ladder it cannot make pairs for, and names what is missing where a level cannot be served', () => {

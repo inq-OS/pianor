@@ -88,8 +88,8 @@ function passTurns(setup: TugSetup, rules: TugRules, studentFirst: boolean): Tur
   const mode = rules.levels[setup.level - 1]!.mode;
   return tugPhrases(tugPart(setup.bars, setup.level), setup.pickup, rules.phraseBars).map((bars, i) => {
     const who = (i % 2 === 0) === studentFirst ? 'student' : 'character';
-    // No staff at any level: the part is played from memory (ft_1_21.AC6, d100).
-    return { who, bars, judged: who === 'student', mode, hands: 'both', staff: false };
+    // The staff shows at every level: the student reads the phrase, never plays it from memory (ft_1_21.AC33, d100).
+    return { who, bars, judged: who === 'student', mode, hands: 'both', staff: true };
   });
 }
 

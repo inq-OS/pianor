@@ -22,7 +22,7 @@ import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound,
 import { t, type StringKey } from '../core/text/strings';
 import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
-import { barsMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
+import { barsMark, countMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
 import { helperPlay, helperTicks } from '../core/plans/helper';
@@ -54,6 +54,8 @@ import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from './ui/pixel/playBars';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
+import { TRAINER_TOUCHES } from '../core/trainer/touchTrainer';
+import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
@@ -74,6 +76,9 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
+import { LIGHT_KEEPSAKE, lightWaitOf, lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
+
+import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -178,6 +183,9 @@ function chartNotes(chart: Chart): string {
   return `${chart.id}|${chart.notes.map((n) => `${n.tick}:${n.midi}`).join(',')}`;
 }
 
+/** A young player's counted notes of a practice session and the wait it began with (ft_1_61.AC5). */
+interface YoungWaitRun { notes: { reachMs: number | null; beat: boolean }[]; startS: number; fromS: number | null; toS: number | null; lamps: boolean }
+
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */
 export interface PracticeData {
   chartId?: string;
@@ -259,6 +267,11 @@ export interface PracticeData {
   sectionChips?: string[];
   /** The pass just finished as the piece loops: its stars and numbers past the last bar, held a while (d312). */
   passScore?: { stars: number; numbers: PassNumbers };
+  /**
+   * The touch asked over the piece (ft_1_60 slices 2 and 3), kept from one pass to the next: one for every note, 'written'
+   * for what the piece's marks ask, or 'off'; absent: the marks' where the piece marks a note portato, else none.
+   */
+  touch?: PieceTouch | 'off';
   /** The ramp stepped up as this lap began (the A mark's tempo gets a ▲). */
   rampedUp?: boolean;
   /**
@@ -279,6 +292,8 @@ export interface PracticeData {
   passes?: CompletionOutcome[];
   /** The last pass finished in this session, for the score screen. */
   lastResult?: PieceResult;
+  /** A young player's counted notes of this session and the wait it began with (ft_1_61.AC5), for the score screen. */
+  waitRun?: YoungWaitRun;
   /**
    * Kuula (listen): the scene starts with the judge off and the game plays the piece (or the section) from its first note
    * at the tempo percent, lighting the notes on the staff; at its end, or on Stop, the piece starts over to be played.
@@ -577,6 +592,7 @@ export class PracticeScene extends PixelScene {
     this.counting = false;
     this.session = data.session ?? emptyFreePlay();
     this.passes = data.passes ?? [];
+    this.waitRun = data.waitRun ?? null;
     this.lastResult = data.lastResult ?? null;
     this.pendingPass = null;
     this.loopTimer = null;
@@ -718,7 +734,12 @@ export class PracticeScene extends PixelScene {
     if (!keyLightsOnDevice(context)) return {};
     const data = this.startData;
     const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined || data.helper !== undefined });
-    const output = { settings: () => context.profiles.keyLights, output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true };
+    // a young player's light comes after the teacher's wait alone (ft_1_61 rule 2, ft_Y_06 rule 12)
+    const output = {
+      settings: () => lightSettingsFor(context.profiles.keyLights, this.young, this.lightWait ? lightWaitSeconds(this.lightWait) : undefined),
+      output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true,
+      waitNote: (reachMs: number | null) => this.waitNote(reachMs),
+    };
     if (kind === 'standalone') return { keyLights: output };
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
     const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
@@ -726,7 +747,11 @@ export class PracticeScene extends PixelScene {
       keyLights: {
         ...output,
         gate: {
-          offered: (sanctuaryOpen) => keyLightAvailability({ choice: context.adminSettings.keyboard, run, sanctuaryOpen, ...(this.keyLightPolicy ? { policy: this.keyLightPolicy } : {}) }) === 'offered',
+          offered: (sanctuaryOpen) => {
+            // a young player's teaching runs offer it, the teacher's other lines still narrowing it (ft_1_61.AC2)
+            const policy = youngLightPolicy(this.keyLightPolicy, this.young);
+            return keyLightAvailability({ choice: context.adminSettings.keyboard, run, sanctuaryOpen, ...(policy ? { policy } : {}) }) === 'offered';
+          },
           sanctuary: () => this.keyLightPolicy?.sanctuary,
         },
       },
@@ -735,6 +760,48 @@ export class PracticeScene extends PixelScene {
 
   /** The teacher's key-light policy for this player (ft_Y_06 rule 6), read once the scene opens; absent until then and when she set none. */
   private keyLightPolicy: TeacherKeyLights | undefined = undefined;
+  /** The teacher marked this player young (ft_1_61), read with her policy; absent until then and when she did not. */
+  private young: YoungPlayer | undefined = undefined;
+  /** A young player's wait as it grew (ft_1_61 rule 4), read with the teacher's start; absent for any other player. */
+  private lightWait: LightWait | undefined = undefined;
+  /** This visit's notes that counted for the wait: their times to the right key, and the wait's changes, for the score screen. */
+  private waitRun: YoungWaitRun | null = null;
+
+  /** One awaited note of a young player's lit run (ft_1_61 rule 4): the wait grows or comes back by it, kept at the next save of answers. */
+  private waitNote(reachMs: number | null): void {
+    if (!this.lightWait) return;
+    this.waitRun ??= { notes: [], startS: this.lightWait.startS, fromS: this.lightWait.waitS, toS: this.lightWait.waitS, lamps: false };
+    const { wait, beat, change } = recordWaitNote(this.lightWait, reachMs);
+    this.waitRun.notes.push({ reachMs, beat });
+    // the teacher can keep the wait where she set it (rule 6); the notes still count for the score screen
+    if (!this.young || !youngHelpOn(this.young, 'grows')) return;
+    this.lightWait = wait;
+    this.waitRun.toS = wait.waitS;
+    this.waitRun.lamps = youngHelpOn(this.young, 'prizes');
+    if (change?.to === null && youngHelpOn(this.young, 'prizes')) void this.giveKeepsake();
+  }
+
+  /** The keepsake for the light gone off (ft_1_61 rule 6): a little lamp into the backpack, once. */
+  private async giveKeepsake(): Promise<void> {
+    const { profiles } = contextOf(this);
+    const player = profiles.profile.id;
+    const world = await profiles.worldOf(player);
+    if (world === null || world.items.includes(LIGHT_KEEPSAKE)) return;
+    await profiles.saveWorld(player, { ...world, items: [...world.items, LIGHT_KEEPSAKE] });
+  }
+
+  /** A young player's numbers for the score screen (ft_1_61.AC5): the middle time to the key, the notes that needed the light, the wait's change. */
+  private youngResults(): { young?: YoungRunNumbers } {
+    const run = this.waitRun;
+    if (!run || run.notes.length === 0) return {};
+    return { young: { ...runLightSummary(run.notes), startS: run.startS, fromS: run.fromS, toS: run.toS, lamps: run.lamps } };
+  }
+
+  /** Keep a young player's wait on the profile (ft_1_61 rule 4), once a note counted since the last keep. */
+  private keepLightWait(): void {
+    if (this.lightWait && this.young && youngHelpOn(this.young, 'grows') && this.waitRun && this.waitRun.notes.length > 0) void contextOf(this).profiles.keepLightWait(this.lightWait);
+  }
+
   /** The number of the latest policy read; a read that comes back after a newer one started is dropped. */
   private keyLightRead = 0;
 
@@ -743,20 +810,24 @@ export class PracticeScene extends PixelScene {
     const player = profiles.profile.id;
     // a scene instance is reused: the last visit's policy never counts, nor a read that comes back after the player changed
     this.keyLightPolicy = undefined;
+    this.young = undefined;
+    this.lightWait = undefined;
     const read = ++this.keyLightRead;
     void profiles.curriculumOf(player).then((curriculum) => {
       if (profiles.profile.id !== player || read !== this.keyLightRead) return;
       this.keyLightPolicy = curriculum?.keyLights;
+      this.young = curriculum?.young;
+      this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
       this.playSession?.relightKeys();
     }).catch(() => undefined);
   }
 
   /** What every restart passes on: the click, and the session with its passes. */
-  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm' | 'sanctuary'> {
+  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm' | 'sanctuary' | 'waitRun'> {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
-    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}) };
+    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off' } : {}) };
   }
 
   override create(): void {
@@ -783,8 +854,13 @@ export class PracticeScene extends PixelScene {
       ...this.resumeOption(play),
       ...this.keyLightOption(),
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
+      // when each note began to be awaited: a young player's light after a wait, and the time to the right key (ft_1_61)
+      now: () => contextOf(this).audio.clock.nowMs(),
       // the notes read go to the player's note record (ft_1_51 rule 1)
-      answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),
+      answers: (answers) => {
+        void contextOf(this).profiles.keepAnswers(answers, false);
+        this.keepLightWait();
+      },
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),
@@ -797,6 +873,7 @@ export class PracticeScene extends PixelScene {
         },
       },
     });
+    this.startTouch();
     this.missedBars = play.mode === 'tempo' && play.autoReset === true ? new MissedBars(this.wrap ? (this.initialMissedBars ?? 0) : 0) : null;
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
@@ -1343,6 +1420,7 @@ export class PracticeScene extends PixelScene {
         startScene(this, 'results', {
           chartId: this.fullChart.id, summary, outcome: mergeOutcomes(passes) ?? undefined, ...(this.lastResult ? { result: this.lastResult } : {}),
           ...(this.autoPlayed ? { auto: true } : {}),
+          ...this.youngResults(),
           ...(this.startData.fromSong ? { fromSong: this.startData.fromSong } : {}),
         });
       });
@@ -1367,6 +1445,10 @@ export class PracticeScene extends PixelScene {
     const now = context.audio.clock.nowMs();
     // keys held back by the key-bash guard go on to the judge once their wait is over (ft_1_15)
     this.guarded.release(now);
+    // a key whose wait is over lights now, in Wait mode too (ft_Y_06 rule 12)
+    if (!this.leaving) this.playSession.tickLights(now);
+    // a ring by the awaited note fills while a young player's light waits (ft_1_61 rule 6)
+    if (!this.leaving) this.playSession.staffView?.setWaitRing(this.young && youngHelpOn(this.young, 'ring') ? this.playSession.lightWaitFraction(now) : null);
     const transport = this.transport;
     if (!transport || this.leaving) return;
     // a clock-driven judge never runs past a key that still waits, so it is judged at its own time
@@ -1656,6 +1738,7 @@ export class PracticeScene extends PixelScene {
     // the grade and its numbers past the last bar: no sentence (d312)
     const passScore = { stars: passStarsFor(passGrade(result, this.percent)), numbers: passNumbers(result) };
     this.playSession.showPassScore(passScore.stars, passScore.numbers);
+    this.sayTouchCount();
     this.loopTimer = this.time.delayedCall(PASS_SCORE_MS, () => {
       this.loopTimer = null;
       void saved.then((outcome) => {
@@ -2091,6 +2174,7 @@ export class PracticeScene extends PixelScene {
         { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
       ]),
       ...(light ? [{ label: light.label, icon: TOOL_ICONS.keyLight, active: enabled, onPick: light.onClick }] : []),
+      this.touchItem(),
       ...(this.rampShown && !this.preview ? [{ label: t('lanes.title'), tooltip: t('settings.beatLanesTune'), icon: LANE_ICONS.between, disabled: this.listening, onPick: () => this.openLanes() }] : []),
     ];
     return [
@@ -2101,6 +2185,41 @@ export class PracticeScene extends PixelScene {
       tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
       staff, names, fingers,
     ];
+  }
+
+  /** With a touch asked, the notes held in its band of those judged, beside its sign, while the pass's score shows (ft_1_60 slice 2, d312). */
+  private sayTouchCount(): void {
+    const touch = this.playSession.touchCount();
+    if (touch && touch.judged > 0) this.playSession.say(countMark(touch.right, touch.judged), PASS_SCORE_MS, false, TOOL_ICONS.touch);
+  }
+
+  /**
+   * The touch asked over the piece (ft_1_60 slice 2) stays from one pass to the next; not in the intro, learning or the
+   * check-up; a piece that marks notes portato asks it of them from the start (rule 6).
+   */
+  private startTouch(): void {
+    const touch = this.startData.touch ?? (this.playSession.touchMarked ? 'written' : 'off');
+    this.playSession.setTouch(this.touchOffered && touch !== 'off' ? touch : null);
+  }
+
+  /** Whether this play offers the touch asked over the piece (ft_1_60 slice 2): not the intro, learning or the check-up. */
+  private get touchOffered(): boolean {
+    return !this.intro && !this.learn && !this.asWritten;
+  }
+
+  /**
+   * The touch asked of every note (ft_1_60 slice 2): off, portato, staccato or legato, a press moving it on; a bar over each
+   * note then shows how long its key was held against the asked band. `AX-3 provisional:` not saved; kept from pass to pass.
+   */
+  private touchItem(): MenuItem {
+    const icons = { written: valueIcon(TOOL_ICONS.touch, 'v'), off: valueIcon(TOOL_ICONS.touch, 'x'), portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
+    // the piece's own marks come first where it marks any note portato (rule 6)
+    const choices = [...(this.playSession.touchMarked ? ['written' as const] : []), 'off' as const, ...TRAINER_TOUCHES];
+    const values = choices.map((value) => ({ value, icon: icons[value], tip: t(value === 'off' ? 'practice.touchOff' : value === 'written' ? 'practice.touchWritten' : `touch.${value}`) }));
+    return this.settingStep(t('practice.touch'), values, this.playSession.touch ?? 'off', (value) => {
+      this.playSession.setTouch(value === 'off' ? null : value);
+      return Promise.resolve(true);
+    });
   }
 
   /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */

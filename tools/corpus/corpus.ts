@@ -70,10 +70,19 @@ export function readCorpusPiece(piece: CorpusPiece, levels: readonly LevelDefini
   return { chart: chart?.ok ? chart.chart : null, meta: meta?.success ? meta.data : null, errors };
 }
 
+/** The last of the 61 keys (C7) and the last key of a piano (C8). */
+const LAST_OF_61 = 96;
+const LAST_OF_PIANO = 108;
+
 /**
  * The level table a book is checked against: the game's own, without its hand positions. A level's `fingerings` say
- * which finger the game teaches on a key; a book prints its own fingers, and they are kept as printed.
+ * which finger the game teaches on a key; a book prints its own fingers, and they are kept as printed. A level that
+ * reaches the last of the 61 keys goes on to the piano's last one: notes under an 8va sign keep their true height.
  */
 export function corpusLevels(levels: readonly LevelDefinition[]): LevelDefinition[] {
-  return levels.map((level) => ({ ...level, fingerings: {} }));
+  return levels.map((level) => ({
+    ...level,
+    fingerings: {},
+    range: level.range.high === LAST_OF_61 ? { ...level.range, high: LAST_OF_PIANO } : level.range,
+  }));
 }

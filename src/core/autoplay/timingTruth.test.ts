@@ -39,6 +39,14 @@ describe('timing truth: the Tempo judge says what was played (ft_1_57 testing to
     expect(timingTruth('tied other', tiedOther)).toEqual([]);
   });
 
+  it('ft_1_57.AC8 knows staccato: a staccato note is held in full once held for the length it sounds (core_09.AC79)', () => {
+    const plain = chartWith([0, 1, 2, 3].map((k) => ({ tick: k * 480, dur: 480, midi: 60 + 2 * k })));
+    const dotted = { ...plain, notes: plain.notes.map((n) => ({ ...n, articulations: ['staccato' as const] })) };
+    const run = timingTruthRun('staccato', dotted);
+    expect(run.findings).toEqual([]);
+    expect(run.checked).toBeGreaterThan(0);
+  });
+
   it('ft_1_57.AC8 knows swing: a press between an eighth\'s even and swung place is on time, and its hold is the shorter value (core_09.AC80)', () => {
     const eighths = [60, 62, 64, 65, 67, 65, 64, 62].map((midi, i) => ({ tick: i * 240, dur: 240, midi }));
     const swung = chartWith([...eighths, { tick: 1920, dur: 1920, midi: 60 }], { swing: true });

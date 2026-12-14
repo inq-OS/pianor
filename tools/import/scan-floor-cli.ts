@@ -1,5 +1,5 @@
 /**
- * `npx tsx tools/import/scan-floor-cli.ts --tests private/import-tests [--floor 155] [--only S04] [--homr]`
+ * `npx tsx tools/import/scan-floor-cli.ts --tests private/import-tests [--floor 155] [--only S04] [--pictures <folder of <id>.png>] [--homr]`
  * (ft_Y_04.AC39): the machine reader on the import test set's scans, scored against their typed keys, failing below a
  * floor of bars read right. For the maintainer's computer only: it needs Audiveris and the private test set, and takes
  * about ten minutes. Each scan goes through `recognise` (the cleaner, then Audiveris; homr only with `--homr`) and every
@@ -14,9 +14,11 @@ import { readMusicXmlFile } from '../analysis/scoreFile.ts';
 import { recognise } from './audiveris.ts';
 import { GAP, barsOf, scoreReadings, type Bar } from './omrScore.ts';
 
-const { values } = parseArgs({ options: { tests: { type: 'string' }, floor: { type: 'string' }, only: { type: 'string' }, homr: { type: 'boolean' }, out: { type: 'string' } } });
+const { values } = parseArgs({ options: { tests: { type: 'string' }, floor: { type: 'string' }, only: { type: 'string' }, pictures: { type: 'string' }, homr: { type: 'boolean' }, out: { type: 'string' } } });
 const tests = values.tests ?? 'private/import-tests';
 const floor = Number(values.floor ?? 155);
+/** Where the scans lie: `<id>/<id>.png` under the test set, or flat as `<id>.png` in `--pictures` (the committed public-domain scans, ft_Y_04.AC51). */
+const pictures = (id: string): string => (values.pictures ? join(values.pictures, `${id}.png`) : join(tests, 'scans', id, `${id}.png`));
 const outRoot = values.out ?? join(tests, 'omr', 'floor');
 if (!values.homr) delete process.env.HOMR;
 
@@ -51,7 +53,7 @@ function keyOf(abcPath: string): Bar[] {
 let right = 0;
 let total = 0;
 for (const scan of scans) {
-  const picture = join(tests, 'scans', scan.id, `${scan.id}.png`);
+  const picture = pictures(scan.id);
   if (!existsSync(picture)) throw new Error(`no picture ${picture}`);
   if (!Array.isArray(scan.answer_key) || !scan.answer_key.some((p) => p.endsWith('.abc'))) throw new Error(`${scan.id} names no .piece.abc answer key`);
   const keys = new Map(scan.answer_key.filter((p) => p.endsWith('.abc')).map((p) => [p.split('/').pop()!.replace('.piece.abc', ''), keyOf(join(tests, p))] as const));

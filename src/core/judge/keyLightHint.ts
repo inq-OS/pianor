@@ -28,16 +28,24 @@ export function shouldLightKey(counter: KeyLightCounter, afterWrong: number, ste
   return counter.step === step && counter.wrongPresses >= afterWrong;
 }
 
-/** The player's key-light settings (ft_Y_06): on or off, and after how many wrong presses (0 = at once). */
+/**
+ * The player's key-light settings (ft_Y_06): on or off, after how many wrong presses (0 = at once), and, for a young player
+ * (ft_1_61), after how many seconds of waiting on the note (rule 12; absent or 0: no wait), whichever comes first.
+ */
 export interface KeyLightSettings {
   enabled: boolean;
   afterWrong: number;
+  afterSeconds?: number;
 }
 
-/** One play's key lights: the wrong presses on the awaited step, and whether a key was lit at all. */
+/**
+ * One play's key lights: the wrong presses on the awaited step, whether a key was lit at all, and the step awaited with the
+ * time it began to be awaited (the caller's clock, ms; absent until told).
+ */
 export interface KeyLightPlay {
   counter: KeyLightCounter;
   lit: boolean;
+  awaited?: { step: number; atMs: number };
 }
 
 export const startKeyLightPlay = (): KeyLightPlay => ({ counter: startKeyLightCounter(), lit: false });
@@ -48,9 +56,27 @@ export function keyLightAfterEvent(play: KeyLightPlay, event: { type: string; ve
   return { ...play, counter: recordWrongPress(play.counter, event.stepIndex) };
 }
 
-/** True when the awaited key of `step` is lit now: the option on, and the wrong presses reached (`shouldLightKey`). */
-export function keyLitNow(play: KeyLightPlay, settings: KeyLightSettings, step: number): boolean {
-  return settings.enabled && shouldLightKey(play.counter, settings.afterWrong, step);
+/** `step` is awaited from `atMs` on; the same step told again keeps the time it was first awaited (rule 12). */
+export function keyLightAwaited(play: KeyLightPlay, step: number, atMs: number): KeyLightPlay {
+  return play.awaited?.step === step ? play : { ...play, awaited: { step, atMs } };
+}
+
+/** When the wait on `step` lights its key (ms on the caller's clock); null with the option off, no wait, or no time for the step. */
+export function keyLightDueMs(play: KeyLightPlay, settings: KeyLightSettings, step: number): number | null {
+  const seconds = settings.afterSeconds ?? 0;
+  if (!settings.enabled || seconds <= 0 || play.awaited?.step !== step) return null;
+  return play.awaited.atMs + seconds * 1000;
+}
+
+/**
+ * True when the awaited key of `step` is lit now: the option on, and the wrong presses reached (`shouldLightKey`) or, given
+ * `nowMs`, the wait over (`keyLightDueMs`, rule 12), whichever comes first.
+ */
+export function keyLitNow(play: KeyLightPlay, settings: KeyLightSettings, step: number, nowMs?: number): boolean {
+  if (!settings.enabled) return false;
+  if (shouldLightKey(play.counter, settings.afterWrong, step)) return true;
+  const due = keyLightDueMs(play, settings, step);
+  return due !== null && nowMs !== undefined && nowMs >= due;
 }
 
 /** The play lit a key: it is a help of this play from now on. */
@@ -58,7 +84,7 @@ export const markKeyLit = (play: KeyLightPlay): KeyLightPlay => (play.lit ? play
 
 /**
  * How the play used the key light, for its XP (ft_Y_06 rule 4): none, lit from the start (N = 0), or lit only after the
- * student tried first (N of 1 and more), which costs half.
+ * student tried first (N of 1 and more, or after a wait, rule 12), which costs half.
  */
 export type KeyLightUse = 'none' | 'atOnce' | 'late';
 

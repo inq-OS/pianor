@@ -2,6 +2,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import { piecesPlugin } from './tools/vite-pieces.ts';
 import { keriPlugin } from './tools/vite-keri.ts';
 import { photoPlugin, type PhoneInbox } from './tools/vite-photo.ts';
+import { logsPlugin } from './tools/vite-logs.ts';
 import { homePlugin } from './tools/home/vitePlugin.ts';
 import { execSync } from 'node:child_process';
 
@@ -21,7 +22,7 @@ export default defineConfig(({ command, mode }) => ({
   // `virtual:pieces` gives the game every compiled and linted piece from content/pieces/; `virtual:keri-pictures` the painted
   // warden's room (with the private portrait where this machine has one, d107) and the painted map of Keri (d111).
   // PIANOR_NO_PRIVATE_PIECES: the end-to-end tests' server leaves out the machine's private pieces (playwright.config.ts)
-  plugins: [piecesPlugin(undefined, undefined, process.env['PIANOR_NO_PRIVATE_PIECES'] ? null : 'private/pieces'), keriPlugin(), photoPlugin(undefined, phoneInbox), homePlugin(phoneInbox)],
+  plugins: [piecesPlugin(undefined, undefined, process.env['PIANOR_NO_PRIVATE_PIECES'] ? null : 'private/pieces'), keriPlugin(), photoPlugin(undefined, phoneInbox), homePlugin(phoneInbox), logsPlugin()],
   // The dev server never serves the gitignored private folder (the private list, private pieces, photos); the plugins read it
   // in Node. Vite's own defaults are kept beside it.
   // the MIDI timing log heads each session with the game's version (ft_Y_27 rule 1)
@@ -63,7 +64,7 @@ export default defineConfig(({ command, mode }) => ({
       // only read arguments and call tested functions.
       include: ['src/core/**/*.ts', 'src/io/**/*.ts', 'tools/**/*.ts'],
       exclude: ['**/*.test.ts', '**/index.ts', 'tools/piece/build.ts', 'tools/piece/lint.ts', 'tools/generate/cli.ts', 'tools/docs/cli.ts', 'tools/docs/touched-cli.ts', 'tools/docs/privacy-cli.ts', 'tools/docs/merge-driver-cli.ts', 'tools/docs/privacy-ci.ts', 'tools/ci/code-changed-cli.ts', 'tools/ci/branch-name-cli.ts', 'tools/vite-pieces.ts', 'tools/vite-keri.ts', 'tools/vite-keri-worker.ts',
-        'tools/e2e/affected-cli.ts', 'tools/e2e/runLogReporter.ts', 'tools/start-local/cli.ts', 'tools/home/vitePlugin.ts', 'tools/art/render-cli.ts', 'tools/art/check-cli.ts', 'tools/art/diff-cli.ts', 'tools/art/pictures.ts', 'tools/board/cli.ts', 'tools/board/human-cli.ts', 'tools/analysis/train-cli.ts', 'tools/analysis/fit-grades-cli.ts', 'tools/analysis/calibrate-cli.ts', 'tools/analysis/bench-cli.ts', 'tools/analysis/anchors-cli.ts', 'tools/analysis/ladder-sheet-cli.ts', 'tools/import/photo-cli.ts', 'tools/import/audiveris.ts', 'tools/import/piece-cli.ts', 'tools/corpus/book-import-cli.ts', 'tools/import/tab-survey-cli.ts'],
+        'tools/e2e/affected-cli.ts', 'tools/e2e/runLogReporter.ts', 'tools/start-local/cli.ts', 'tools/home/vitePlugin.ts', 'tools/art/render-cli.ts', 'tools/art/check-cli.ts', 'tools/art/diff-cli.ts', 'tools/art/pictures.ts', 'tools/board/cli.ts', 'tools/board/human-cli.ts', 'tools/analysis/train-cli.ts', 'tools/analysis/fit-grades-cli.ts', 'tools/analysis/calibrate-cli.ts', 'tools/analysis/bench-cli.ts', 'tools/analysis/anchors-cli.ts', 'tools/analysis/ladder-sheet-cli.ts', 'tools/import/photo-cli.ts', 'tools/import/audiveris.ts', 'tools/import/piece-cli.ts', 'tools/corpus/book-import-cli.ts', 'tools/corpus/book-check-cli.ts', 'tools/analysis/fit-books-cli.ts', 'tools/analysis/found-loads-cli.ts', 'tools/import/real-cases-cli.ts', 'tools/import/tab-survey-cli.ts'],
       reporter: ['text', 'html'],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },

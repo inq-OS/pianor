@@ -79,11 +79,11 @@ Check: `src/core/judge/tempo.hold.test.ts` "core_01.AC6: the press score is mult
 
 ## d100
 
-**The tug is played from memory with no staff, harder at each level.** Features: ft_1_21, core_01.
+**The tug is read from the staff, harder at each level.** Features: ft_1_21, core_01.
 
-The tug never draws the staff; the piece was met on the staff earlier. Level 1 is Wait mode with `moveOnWrong` (`src/core/judge/wait.ts`: a wrong key is judged wrong with its reason, unpressed notes of the step are missed, the cursor moves on; no click, no count-in); level 2 is Tempo at 100 per cent with the click through count-in and piece; level 3 is Tempo at 100 per cent with only the count-in bar heard (`Transport.metronome({ countInOnly: true })`, `beats`). Each level's mode is in `content/challenge/rules.json`; a wrong key costs the exchange (d129).
+The tug draws the staff at every level: the character's phrase and the student's next one together, the character's in violet, the student's in blue (ft_1_21.AC33); playing from memory is not a level. Level 1 is Wait mode where the cursor waits on a wrong key, as in Learn (AC34; the share is the notes right first try); each note shows right or wrong on the staff as it is played and the rag leans with it (AC35); level 2 is Tempo at 100 per cent with the click through count-in and piece; level 3 is Tempo at 100 per cent with only the count-in bar heard (`Transport.metronome({ countInOnly: true })`, `beats`). Each level's mode is in `content/challenge/rules.json`; a wrong key costs the exchange (d129).
 
-Check: `src/core/judge/wait.test.ts` "a wrong key is judged wrong with its reason, the note is missed and the cursor moves on"; `src/core/judge/wait.test.ts` "a wrong key in a chord ends the chord: keys already pressed stay right, the rest are missed"; `src/core/transport/transport.test.ts` "the plan stops after the count-in beats"
+Check: `src/core/exchange/tug.test.ts` "ft_1_21.AC33 the staff shows at every level and never from memory, level 1 in Wait mode and levels 2 and 3 in Tempo mode, both hands"; `src/core/exchange/tugPlay.test.ts` "ft_1_21.AC33 the staff chart holds both phrases, the notes of each mapped onto it in order"; `src/core/layout/tug.test.ts` "ft_1_21.AC35 the nudge never reaches the next place: the phrase still decides the step"; `src/core/transport/transport.test.ts` "the plan stops after the count-in beats"
 
 ## d236
 

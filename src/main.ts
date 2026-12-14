@@ -6,6 +6,8 @@ import { browserLeaving, leaveGame } from './io/leave';
 import { GoodbyeScene } from './game/GoodbyeScene';
 import { LearnResumeScene } from './game/LearnResumeScene';
 import { TrainerSummaryScene } from './game/TrainerSummaryScene';
+import { EarSessionScene } from './game/EarSessionScene';
+import { EarStatsScene } from './game/EarStatsScene';
 import { EditorLeaveScene } from './game/EditorLeaveScene';
 import { IntroScene } from './game/IntroScene';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
@@ -37,6 +39,7 @@ import { ProfileDashboardScene } from './game/ProfileDashboardScene';
 import { NoteTrainerScene } from './game/NoteTrainerScene';
 import { EarTrainerScene } from './game/EarTrainerScene';
 import { ShapeTrainerScene } from './game/ShapeTrainerScene';
+import { TouchTrainerScene } from './game/TouchTrainerScene';
 import { FirstSightScene } from './game/FirstSightScene';
 import { ChordTrainerScene } from './game/ChordTrainerScene';
 import { LessonBookScene } from './game/LessonBookScene';
@@ -53,6 +56,7 @@ import { SettingsScene } from './game/SettingsScene';
 import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
 import { createTimingStore } from './io/debug/timingStore';
+import { postLogFile } from './io/debug/logFiles';
 import { ROW_KIND, type PlayTimingLog } from './core/timing/midiLog';
 import { startDebug } from './debugSetup';
 import { chooseStore, createMemoryProfileService, createProfileService } from './profileSetup';
@@ -87,6 +91,7 @@ import { TeacherHomeScene } from './game/TeacherHomeScene';
 import { TeacherCastScene } from './game/TeacherCastScene';
 import { AdminCastScene } from './game/AdminCastScene';
 import { TeacherKeyLightsScene } from './game/TeacherKeyLightsScene';
+import { TeacherYoungScene } from './game/TeacherYoungScene';
 import { createTeacherDesk } from './io/teacher/teacherDesk';
 import { createAdminAccess } from './io/admin/adminAccess';
 import { createProfileLocks } from './io/admin/profileLocks';
@@ -96,8 +101,8 @@ import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
 import { loadStaffFont } from './game/ui/staff/staffFont';
-import { gameLoopConfig } from './game/gameLoop';
-import { pageNotices, startOrCover, watchRejections } from './startNotice';
+import { gameLoopConfig, keepStepping } from './game/gameLoop';
+import { pageNotices, startOrCover, watchErrors, watchRejections } from './startNotice';
 import { SaveSign } from './game/saveSign';
 import { studioPreview } from './studio/preview';
 
@@ -136,7 +141,10 @@ async function startGame(): Promise<void> {
   const saveSession = () => {
     const session = midiLog.end();
     // a session where no key was played leaves nothing to read
-    if (session && session.rows.some((r) => r.kind !== ROW_KIND.midi || (r.b0 & 0xf0) === 0x90)) void timing.saveSession(session).catch(() => undefined);
+    if (session && session.rows.some((r) => r.kind !== ROW_KIND.midi || (r.b0 & 0xf0) === 0x90)) {
+      void timing.saveSession(session).catch(() => undefined);
+      postLogFile(session, (() => { try { return profiles.profile.name; } catch { return ''; } })());
+    }
   };
   const timingLog: PlayTimingLog = {
     begin: (name, playContext = {}) => {
@@ -243,9 +251,11 @@ async function startGame(): Promise<void> {
     pixelArt: true,
     // every step gets its real time, so the game's timers keep real time on a slow or unfocused machine (gameLoop.ts)
     fps: gameLoopConfig(appConfig.flags.timerLoop),
+    // a step that throws is reported as an error nobody caught (the mark, the debug log) and the loop goes on, never a black frozen window
+    callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, TrainerSummaryScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ChordTrainerScene, FirstSightScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
@@ -407,11 +417,12 @@ if (demo === 'keys') {
   // Dev page to export and import a player's progress as JSON: plain DOM.
   void import('./dev/profileDemo').then((m) => m.startProfileDemo());
 } else {
-  // a start that fails covers the page with a line to reload it; a promise nobody handled later puts a small mark up
+  // a start that fails covers the page with a line to reload it; a promise nobody handled or an error nobody caught later puts a small mark up
   const notices = pageNotices(document, {
     startFailed: () => displayText(t('screen.startFailed'), 'upper'),
     troubleTip: () => t('screen.troubleTip'),
   }, { back: css(C.night), ink: css(C.cream), warm: css(C.orangeLight) });
   watchRejections(window, notices);
+  watchErrors(window, notices);
   void startOrCover(startGame, notices);
 }

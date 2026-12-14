@@ -63,6 +63,17 @@ describe('the auto-player (ft_1_57)', () => {
     expect(Math.abs(share - cleanShare(abilityGrade(1)))).toBeLessThan(0.04);
   });
 
+  it('ft_1_57.AC1 a chord before a fast run is rolled within a quarter of the gap to the next step; in slow music at the full spread', () => {
+    const chord = { keys: [50, 54, 57, 60, 74], keyHands: ['LH', 'LH', 'LH', 'LH', 'RH'], dueAtMs: 1000 };
+    const spanOf = (extra: { gapMs?: number; nextGapMs?: number }) => {
+      const at = ons(planMove({ ...chord, ...extra }, abilityGrade(5), mulberry32(1), { nowMs: 900 })).map((k) => k.atMs);
+      return Math.max(...at) - Math.min(...at);
+    };
+    expect(spanOf({ nextGapMs: 62.5 })).toBeLessThanOrEqual(62.5 / 4 + 1e-9);
+    expect(spanOf({ gapMs: 62.5, nextGapMs: 1000 })).toBeLessThanOrEqual(62.5 / 4 + 1e-9);
+    expect(spanOf({ gapMs: 1000, nextGapMs: 1000 })).toBe(3 * abilityGrade(5).chordSpreadMs);
+  });
+
   it('ft_1_57.AC1 on a clock a player aims at the due time, and pushed past their speed goes wrong more and spreads wider', () => {
     const move = planMove({ keys: [60], dueAtMs: 1300, gapMs: 400 }, abilityGrade(5), mulberry32(1), { nowMs: 1000 });
     expect(ons(move)[0]!.atMs).toBe(300);

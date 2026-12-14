@@ -64,3 +64,29 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note[ >]/g)).toHaveLength(15);
   });
 });
+
+/**
+ * Regression guard on real Mutopia files (ft_Y_04, core_08 rule 20): two whole public-domain files, as the Mutopia
+ * Project publishes them, in `tests/fixtures/import/lilypond/`. The reader once stopped on the song words of the carol
+ * (`\addlyrics`) and on a text mark kept in a name (`^\markup`), and read `\ottava 1` as a note; the made-up scores above
+ * cannot carry what real engraving files hold.
+ */
+describe('tools/import/lilypond/ly2xml.py on real Mutopia files', () => {
+  const read = (name: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(__dirname, '../../../tests/fixtures/import/lilypond', `${name}.ly`), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    return readFileSync(join(dir, 'out.xml'), 'utf-8');
+  };
+
+  it('a carol with song words under its tune (Good King Wenceslas): the words are left out, every note of the tune is read', () => {
+    const xml = read('M16-good-king-wenceslas');
+    expect(xml.match(/<measure /g)).toHaveLength(17);
+    expect(xml.match(/<note[ >]/g)).toHaveLength(212);
+  });
+
+  it('a Romantic piece with fingerings and text marks on its notes (Träumerei): every bar and note is read', () => {
+    const xml = read('M07-schumann-traumerei');
+    expect(xml.match(/<measure /g)).toHaveLength(25);
+    expect(xml.match(/<note[ >]/g)).toHaveLength(421);
+  });
+});

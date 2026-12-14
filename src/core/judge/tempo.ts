@@ -1,4 +1,4 @@
-import { soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { portatoNotes, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
@@ -154,11 +154,12 @@ export class TempoMode implements PlayMode {
     this.tracker = new ResultTracker(chart, this.steps, true, this.gradeHold);
     const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
     this.links = links;
+    const portato = portatoNotes(chart);
     this.endTicks = chart.notes.map((note, i) => {
       const last = tieChain(links, i).at(-1);
       const end = last === undefined ? note : chart.notes[last]!;
-      // a staccato note is held in full once held for the length it sounds (core_09.AC79)
-      return end.tick + soundingTicks(end.dur, note.articulations);
+      // a staccato note is held in full once held for the length it sounds (core_09.AC79), a portato one likewise (ft_1_60.AC11)
+      return end.tick + soundingTicks(end.dur, note.articulations, portato.has(i));
     });
     // a note whose key the music strikes again before it ends (another voice or hand on the same key) can only be held until
     // then: its value ends there (found by the auto-player's timing truth in imported pieces)

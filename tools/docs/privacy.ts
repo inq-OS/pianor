@@ -71,9 +71,11 @@ const ABOUT_SOMEONE = /\b(?:maintainer|asked|said|sent|picked|chose|approved|ver
 export const BINARY_ALLOWED: readonly RegExp[] = [
   /^public\/audio\/[\w-]+\/[\w#-]+\.mp3$/,
   /^tests\/e2e\/[\w.-]+-snapshots\/[\w-]+\.png$/,
+  /^tests\/fixtures\/import\/scans\/[\w-]+\.png$/,
   /^(?:public|src|content)\/(?:[\w-]+\/)*[\w.-]+\.(?:png|webp)$/,
   /^public\/assets\/[\w-]+\/[\w.-]+\.woff2$/,
   /^src\/io\/audio\/[\w-]+\/[\w.-]+\.onnx$/,
+  /^tests\/fixtures\/musicxml\/real\/[\w.-]+\.png$/,
 ];
 
 /** A third-party pack's own licence (`public/assets/<pack>/LICENSE`, d084): its version date is the licence's, not ours. */

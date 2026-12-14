@@ -36,7 +36,7 @@ export interface TurnCharts {
 const noteKey = (n: Chart['notes'][number], offset: number) => `${n.track}|${n.voice}|${n.tick - offset}|${n.midi}`;
 
 /** Map each note of `part` (starting at `offset` ticks into `whole`) onto its index in `whole`. */
-function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
+export function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
   const index = new Map(whole.notes.map((n, i) => [noteKey(n, offset), i]));
   return part.notes.map((n) => {
     const at = index.get(noteKey(n, 0));

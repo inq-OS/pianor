@@ -3,6 +3,7 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
 import { t } from '../core/text/strings';
+import type { OwnRecord } from './editor/OwnPieces';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { C } from './ui/pixel/palette';
@@ -27,10 +28,14 @@ const LIST_GAP = 3;
 /** The header lines: title, player name, and the notice line (hint or why a tap did nothing); Back sits level with them. */
 const TITLE_Y = 8;
 const NOTICE_Y = 26;
+/** the Undo button (40 wide) and its gap at the right end of the notice line */
+const UNDO_ROOM = 44;
 /** The on/off word at a card's right end: this far in from the edge, in cells. */
 const STATE_INSET = 6;
 /** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
 const DRAWER_LABEL_INSET = 4;
+/** An own piece's bin button on its card, in cells. */
+const BIN_WIDTH = 12;
 
 /** `back`: the catalogue was opened from the book (ft_1_02c.AC9), and Back goes to that book again, not to Settings. */
 export interface PiecesData {
@@ -55,7 +60,11 @@ export class PiecesScene extends PixelScene {
   /** The open drawer's place in the cabinet (labels can repeat: a full `#` drawer), or null while the cabinet is shown. */
   private open: number | null = null;
   /** What the line under the title says: the hint, or why a tap did nothing. */
-  private notice: 'hint' | 'lastOne' | 'saveFailed' = 'hint';
+  private notice: 'hint' | 'lastOne' | 'saveFailed' | 'deleted' = 'hint';
+  /** The own piece whose card asks "delete?" now (ft_1_02b.AC9), or null. */
+  private asking: string | null = null;
+  /** The own piece deleted last, kept until the screen is left so Undo can put it back (ft_1_02b.AC9). */
+  private deletedPiece: OwnRecord | null = null;
 
   protected override keyboardNavigation = true;
   /**
@@ -78,10 +87,17 @@ export class PiecesScene extends PixelScene {
     this.page = 0;
     this.open = null;
     this.notice = 'hint';
+    this.asking = null;
+    this.deletedPiece = null;
   }
 
   /** Back closes an open drawer first, then goes to Settings, or to the book it was opened from. */
   protected override back(): void {
+    if (this.asking !== null) {
+      this.asking = null;
+      this.redraw();
+      return;
+    }
     if (this.open !== null) {
       this.open = null;
       this.redraw();
@@ -114,12 +130,17 @@ export class PiecesScene extends PixelScene {
     const { width, height } = this.px;
     this.sky();
     const title = this.label(this.titleX(MARGIN), TITLE_Y, t('pieces.title'), C.gold, { big: true });
-    const notices = { hint: t(this.open === null ? 'pieces.cabinet' : 'pieces.hint'), lastOne: t('pieces.lastOne'), saveFailed: t('pieces.saveFailed') };
-    const noticeWidth = width - 2 * MARGIN;
+    const notices = { deleted: t('pieces.deleted'), hint: t(this.open === null ? 'pieces.cabinet' : 'pieces.hint'), lastOne: t('pieces.lastOne'), saveFailed: t('pieces.saveFailed') };
+    // Undo holds the right end of the notice line while a deleted piece can come back, so the notice wraps short of it
+    const noticeWidth = width - 2 * MARGIN - (this.deletedPiece ? UNDO_ROOM : 0);
     this.label(MARGIN, NOTICE_Y, notices[this.notice], this.notice === 'hint' ? C.dim : C.gold, { maxWidth: noticeWidth });
     // the cabinet starts under the longest notice, so it stays in place when a tap changes the notice (a wrapped Estonian hint)
     const noticeLines = Math.max(...Object.values(notices).map((n) => this.textLines(n, noticeWidth).length));
     const top = Math.max(LIST_TOP, NOTICE_Y + noticeLines * LINE_HEIGHT - LINE_GAP + LIST_GAP);
+    // Undo stays until the screen is left (ft_1_02b.AC9), whatever tap changed the notice since
+    if (this.deletedPiece) {
+      this.button({ x: width - MARGIN - 20, y: NOTICE_Y + 4, width: 40, height: 12, label: t('pieces.undo'), icon: TOOL_ICONS.undo, onClick: () => void this.restore() });
+    }
     const drawers = this.drawers();
     const open = this.open === null ? undefined : drawers[this.open];
     if (open) {
@@ -204,8 +225,14 @@ export class PiecesScene extends PixelScene {
       // a song's card carries the songs bookmark's picture, so it is not taken for one piece (ft_1_36 rule 13)
       const markIcon = recolor(TOOL_ICONS.songs, { [C.white]: C.umberDark });
       const mark = filed.song ? this.iconImage(card.x + STATE_INSET, state.y, markIcon).setName('songMark') : null;
+      const { ownPieces, powerUsers } = contextOf(this);
+      // only a superuser (ft_Y_20) may delete; any player may still turn a piece off to hide it
+      const own = !filed.song && powerUsers.fullAccess(profiles.profile.id) && ownPieces.has(filed.id);
+      const asking = own && this.asking === filed.id;
       const nameX = card.x + STATE_INSET + (mark ? markIcon.width + 3 : 0);
-      const nameRoom = card.x + card.w - 2 * STATE_INSET - state.width - nameX;
+      // an own piece's card also holds a bin (or, asked, Yes and No) at its right end
+      const binRoom = own ? (asking ? 2 * BIN_WIDTH + 12 : BIN_WIDTH + 2) : 0;
+      const nameRoom = card.x + card.w - 2 * STATE_INSET - state.width - nameX - binRoom;
       // the piece's title written on its card in the sharp text (d338)
       const name = this.label(nameX, state.y, filed.title, C.white, { maxWidth: nameRoom });
       this.inkWriting = false;
@@ -225,6 +252,51 @@ export class PiecesScene extends PixelScene {
       button.attach(state);
       button.attach(name);
       if (mark) button.attach(mark);
+      if (own) this.deleteControls(filed, card, state.x, asking);
     });
+  }
+
+  /**
+   * An own piece's bin on its card (ft_1_02b.AC9): a tap asks on the card itself with a tick and a cross, the tick deletes,
+   * the cross, Back or a tap elsewhere leaves it. Only a superuser sees the bin (the maintainer's rule); Undo (kept until
+   * this screen is left) puts the piece back.
+   */
+  private deleteControls(filed: Filed, card: Box, stateX: number, asking: boolean): void {
+    const y = card.y + card.h / 2;
+    if (!asking) {
+      this.button({ x: stateX - BIN_WIDTH / 2 - 3, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('pieces.delete'), icon: TOOL_ICONS.trash, iconOnly: true, onClick: () => { this.asking = filed.id; this.redraw(); } });
+      return;
+    }
+    // the cross keeps the bin's place (a second tap there is safe) and the tick stands apart from it
+    this.button({ x: stateX - BIN_WIDTH / 2 - 3, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('admin.no'), icon: TOOL_ICONS.close, iconOnly: true, onClick: () => { this.asking = null; this.redraw(); } });
+    this.button({ x: stateX - BIN_WIDTH * 1.5 - 12, y, width: BIN_WIDTH, height: Math.min(card.h, 12), label: t('admin.yes'), icon: TOOL_ICONS.tick, iconOnly: true, onClick: () => void this.remove(filed.id) });
+  }
+
+  private async remove(id: string): Promise<void> {
+    const { ownPieces } = contextOf(this);
+    const record = ownPieces.get(id);
+    this.asking = null;
+    if (!record) return;
+    try {
+      await ownPieces.remove(id);
+      this.deletedPiece = record;
+      this.notice = 'deleted';
+      // the drawer may be gone with its last card, and the next drawer would slide under the open one: show the cabinet
+      this.open = null;
+    } catch (error) {
+      console.warn('delete own piece failed', error);
+      this.notice = 'saveFailed';
+    }
+    if (this.sys.isActive()) this.redraw();
+  }
+
+  private async restore(): Promise<void> {
+    const record = this.deletedPiece;
+    if (!record) return;
+    const result = await contextOf(this).ownPieces.save(record.piece, { newId: record.id, author: record.author });
+    this.deletedPiece = null;
+    this.open = null;
+    this.notice = result.ok ? 'hint' : 'saveFailed';
+    if (this.sys.isActive()) this.redraw();
   }
 }

@@ -1,0 +1,77 @@
+{
+  "id": "czerny-op599-55",
+  "title": "Czerny, Op. 599 No. 55",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op599",
+    "machine-read",
+    "hand-corrected"
+  ],
+  "source": "Carl Czerny, Op. 599, No. 55; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), page 35, wrong bars corrected by hand against the print; slurs, dynamics and tenuto marks left out; bar 8 joins the short bar before the repeat with the pick-up after it",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "czerny-op599",
+      "number": 55,
+      "part": 1,
+      "format": "musicxml",
+      "file": "czerny-op599-chunk-08.pdf",
+      "reader": "Audiveris",
+      "tempoWord": "Allegretto",
+      "repeats": "0-8,8-24"
+    }
+  }
+}

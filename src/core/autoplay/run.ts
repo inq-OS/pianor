@@ -1,6 +1,6 @@
 import type { Chart } from '../chart';
 import { heardMs } from '../chart';
-import { buildSteps, stepGraces, stepOrnaments, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
+import { buildSteps, openOrnament, stepGraces, stepOrnaments, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { mulberry32 } from '../random';
 import { Transport } from '../transport';
@@ -62,6 +62,8 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let planned: number | null = null;
   let strays = 0;
   let strayAt: number | null = null;
+  // the keys of the last ornament sign played stay open while the right keys are its own (d306), as in the judge
+  let open: ReadonlySet<number> = new Set();
   let stuckAt: number | null = null;
   const down = new Set<number>();
   const msOf = (tick: number) => (heardMs(chart, tick) * 100) / (options.tempoPercent ?? 100);
@@ -76,26 +78,30 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const before = state.stepIndex === 0 ? null : steps[state.stepIndex - 1]!.tick;
     const dueAtMs = transport?.timeOfTick(tick) ?? undefined;
     const gapMs = before === null ? undefined : msOf(tick) - msOf(before);
+    const after = steps[state.stepIndex + 1]?.tick;
+    const nextGapMs = after === undefined ? undefined : msOf(after) - msOf(tick);
     const holdMs = Math.max(...state.awaiting.map((i) => msOf(tick + soundingTicks(chart, i)) - msOf(tick)));
     const handTick = hands[state.stepIndex] ?? null;
     const paceMs = handTick === null ? undefined : msOf(tick) - msOf(handTick);
     const move = planMove(
-      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), keyHands: state.awaiting.map((i) => handOfTrack.get(chart.notes[i]!.track)), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(paceMs === undefined ? {} : { paceMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
+      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), keyHands: state.awaiting.map((i) => handOfTrack.get(chart.notes[i]!.track)), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(nextGapMs === undefined ? {} : { nextGapMs }), ...(paceMs === undefined ? {} : { paceMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
       grade, random, { nowMs: now },
     );
     for (const k of move.keys) queue.push({ atMs: now + k.atMs, order: order++, kind: k.kind, midi: k.midi, velocity: k.velocity });
   };
-  // a key the judge does not await and may not let be (a grace or an ornament of the step it is on is never wrong)
+  // a key the judge does not await and may not let be (a grace or an ornament of the step it is on, or an open one, is never wrong)
   const isStray = (midi: number) => {
     const state = mode.getState();
     const at = state.stepIndex;
-    const letBe = graces[at]?.has(midi) === true || ornaments[at]?.has(midi) === true || (at > 0 && ornaments[at - 1]!.has(midi));
+    const letBe = graces[at]?.has(midi) === true || ornaments[at]?.has(midi) === true || (at > 0 && ornaments[at - 1]!.has(midi)) || open.has(midi);
     return !state.done && !letBe && !state.awaiting.some((i) => chart.notes[i]!.midi === midi);
   };
   const send = (kind: 'on' | 'off', midi: number, velocity: number) => {
     const event: NoteEvent = { kind, midi, velocity, timeMs: now, source: AUTOPLAY_SOURCE };
     keys.push(event);
-    events.push(...mode.handle(event));
+    const judged = mode.handle(event);
+    for (const e of judged) if (e.type === 'NoteJudged' && e.verdict === 'correct') open = openOrnament(open, ornaments[e.stepIndex] ?? new Set(), e.midi);
+    events.push(...judged);
   };
 
   announce();
