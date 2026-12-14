@@ -17,7 +17,7 @@ function commit(): string {
 }
 
 /** Every unit test file; tests/e2e holds the browser tests (Playwright). */
-const UNIT_TESTS = ['src/**/*.test.ts', 'tools/**/*.test.ts', 'tests/**/*.test.ts'];
+const UNIT_TESTS = ['src/**/*.test.ts', 'tools/**/*.test.ts', 'tests/**/*.test.ts', '!tests/e2e/**'];
 
 // a sheet photo sent from the parent's phone (ft_Y_18) goes from the home port into the photo plugin's queue
 const phoneInbox: PhoneInbox = { target: null };
@@ -63,8 +63,10 @@ export default defineConfig(({ command, mode }) => ({
     // since most of it went into loading the same modules again for each of some 800 files. The files that replace a
     // module with vi.mock run each in a fresh registry (tools/test/isolatedTests.ts; docs/testing.md section 5).
     projects: [
-      // `include` lives in each project, not above: a project that extends the root adds its list to the root's
-      { extends: true, test: { name: 'unit', isolate: false, include: UNIT_TESTS, exclude: ['tests/e2e/**', 'node_modules/**', ...ISOLATED_TESTS] } },
+      // `include` lives in each project, not above: a project that extends the root adds its list to the root's. The
+      // isolated files leave the unit project by negated include patterns, not by its own `exclude`, which would replace
+      // the `--exclude` options of the npm scripts (test:coverage); for that reason there is no `exclude` above either.
+      { extends: true, test: { name: 'unit', isolate: false, include: [...UNIT_TESTS, ...ISOLATED_TESTS.map((f) => `!${f}`)] } },
       { extends: true, test: { name: 'isolated', include: ISOLATED_TESTS } },
     ],
     coverage: {

@@ -12,3 +12,25 @@ describe('the test files that run in a fresh module registry (docs/testing.md se
     expect(mocking).toEqual([...ISOLATED_TESTS].sort());
   });
 });
+
+describe('the unit test projects (vite.config.ts)', () => {
+  const list = (args: string[]): string[] =>
+    execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'list', '--filesOnly', ...args], { encoding: 'utf8' }).split('\n').filter(Boolean);
+
+  it('run every test file once, the mocking ones in the isolated project', () => {
+    const files = list([]);
+    expect(new Set(files.map((f) => f.replace(/^\[\w+\] /, ''))).size).toBe(files.length);
+    expect(files.filter((f) => f.startsWith('[isolated] ')).map((f) => f.slice('[isolated] '.length)).sort()).toEqual([...ISOLATED_TESTS].sort());
+  });
+
+  it('leave out the files the coverage run excludes on its command line', () => {
+    const script = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts['test:coverage']!;
+    const excluded = [...script.matchAll(/--exclude \\?"?([^\s"\\]+)/g)].map((m) => m[1]!);
+    expect(excluded.length).toBeGreaterThan(0);
+    const files = list(excluded.flatMap((e) => ['--exclude', e]));
+    for (const pattern of excluded) {
+      const re = new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '[^/]*')}$`);
+      expect(files.map((f) => f.replace(/^\[\w+\] /, '')).filter((f) => re.test(f))).toEqual([]);
+    }
+  });
+});
