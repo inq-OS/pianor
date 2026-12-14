@@ -32,7 +32,10 @@ const config = {
   // the first run, which maps each test to the code it runs, can take as long as the whole suite under coverage
   dryRunTimeoutMinutes: 60,
   ignoreStatic: true,
-  concurrency: Math.max(1, availableParallelism()),
+  // one core for StrykerJS itself; each test process may take up to 6 GB (the related tests of a large area under
+  // per-test coverage), which a 16 GB runner holds for three
+  concurrency: Math.max(1, availableParallelism() - 1),
+  testRunnerNodeArgs: ['--max-old-space-size=6144'],
   reporters: ['json', 'clear-text', 'progress-append-only'],
   clearTextReporter: { reportMutants: false, reportTests: false },
   jsonReporter: { fileName: `${MUTANTS_DIR}/${first}.json` },
