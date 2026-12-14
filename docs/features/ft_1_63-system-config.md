@@ -3,7 +3,7 @@ id: "ft_1_63"
 title: "System config page"
 scope: "A plain page from the admin menu that lists every number the game's rules are tuned by, found in the code itself, and lets a grown-up change the ones that need tuning on the real keyboard (the keyboard's delay, the keyboards' velocity ranges, Tempo mode's windows, holds and following clock, the touch bands, Learn's rules) without a new build, tried live in the running game before they are saved, each shown with related read-only parameters and what was measured; the values are kept on the computer and taken by the game when it starts; a player's touch is measured there"
 effort: "medium"
-status: "slice 1 built: the sweep (about 320 parameters), 61 tunables in five groups (input, Tempo, touch bands, the articulations' playback, Learn) with context, every change tried live for 15 minutes before it is saved, the record with its schema version, the values written into the rules when the game starts, the keyboard's delay taken off MIDI keys, the players' touch measured, export and import, backups in the browser and on disk; the other trainers' rules not tunable yet; not tried on the real keyboard"
+status: "slice 1 built: the sweep (about 320 parameters), 71 tunables in six groups (input, Tempo, touch bands, the articulations' playback, Learn, the young player's key light and colour row) with context, every change tried live for 15 minutes before it is saved, the record with its schema version, the values written into the rules when the game starts, the keyboard's delay taken off MIDI keys, the players' touch measured, export and import, backups in the browser and on disk; the other trainers' rules not tunable yet; not tried on the real keyboard"
 completeness: 50
 depends_on: ["ft_1_07", "ft_Y_27", "core_01", "core_23"]
 ---
@@ -21,7 +21,7 @@ the game runs on.
    the first sentences of its doc comment, its file and its area (`core/judge`, `io/midi`), read-only. Screen geometry
    (`core/layout`), text, the mock keyboards, format versions, storage keys and units are left out. A new rule's numbers show up
    with no list to keep. A filter finds a name, file or word.
-2. **Changed values** (`src/core/system/tunables.ts`): the tunables, in groups (input, tempo, touch, playback, learn), each with its value, unit,
+2. **Changed values** (`src/core/system/tunables.ts`): the tunables, in groups (input, tempo, touch, playback, learn, young), each with its value, unit,
    the code's value, bounds, what it does and its feature. Beside each rules object stand read-only parameters it works with
    (the context, for example Tempo mode's windows beside the keyboard's delay) and what was measured on this computer (the
    timing lab's proposed delay, the velocities the attached keyboard sent on the page). A typed value outside its bounds is not

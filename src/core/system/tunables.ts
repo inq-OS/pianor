@@ -15,9 +15,12 @@ import { MEDAL_RULES } from '../learn/progress';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { TOUCH_RULES } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
+import { HOLD_RULES } from '../young/hold';
+import { LIGHT_WAIT_RULE } from '../young/lightWait';
+import { ROW_RULES } from '../young/rowTunes';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
 
-export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars';
+export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's';
 
 export interface Tunable {
   /** Stable id, kept in the saved record: `<group>.<object>.<field>`. Never renamed without a migration. */
@@ -49,7 +52,7 @@ export interface Tunable {
 /** What a page can measure for a tunable: the timing lab's delay results, or the velocities the attached keyboard sent. */
 export type TunableMeasure = 'delay' | 'velocity';
 
-export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn'] as const;
+export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 
 type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
@@ -139,6 +142,22 @@ export const TUNABLES: readonly Tunable[] = [
     silverMisses: { feature: 'ft_1_32', note: 'A bar with at most this many misses earns silver (none: gold)', unit: 'count', min: 0, max: 10, step: 1 },
     goldenPlays: { feature: 'ft_1_32', note: 'Clean plays in a row in practice that make a bar golden', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['MARKER_RULES', 'LEARN_RULES'] }),
+  ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
+    window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
+    growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },
+    backBelow: { feature: 'ft_1_61', note: 'The wait shrinks once fewer than this many beat the light', unit: 'count', min: 0, max: 40, step: 1 },
+    topS: { feature: 'ft_1_61', note: 'Past this wait (or the teacher\'s start, if higher) the key light goes off', unit: 's', min: 2, max: 60, step: 1 },
+    stepS: { feature: 'ft_1_61', note: 'Seconds the wait grows or shrinks at a time', unit: 's', min: 1, max: 10, step: 1 },
+  }, { context: ['YOUNG_DEFAULTS', 'LIGHT_AFTER_SECONDS'] }),
+  ...fieldsOf('young', 'HOLD_RULES', 'hold', HOLD_RULES, {
+    beatMs: { feature: 'ft_1_61', note: 'A beat of the colour row: a dot of one beat fills its bubble in this time held', unit: 'ms', min: 300, max: 3000, step: 50 },
+    fullAt: { feature: 'ft_1_61', note: 'A hold of this share of the dot\'s length counts as full (the bubble fills at it)', unit: 'share', min: 0.3, max: 1, step: 0.05 },
+  }, { context: ['ROW_RULES', 'MIDI_LATENCY'] }),
+  ...fieldsOf('young', 'ROW_RULES', 'row', ROW_RULES, {
+    minNotes: { feature: 'ft_1_61', note: 'Fewest notes in a colour-row tune taken from a piece', unit: 'count', min: 2, max: 40, step: 1 },
+    maxNotes: { feature: 'ft_1_61', note: 'Most notes in a colour-row tune', unit: 'count', min: 3, max: 60, step: 1 },
+    shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
+  }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
 ];
 
 /**
@@ -148,6 +167,9 @@ export const TUNABLES: readonly Tunable[] = [
 export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['touch.bands.staccatoFrom', 'touch.bands.portatoFrom', 'touch.bands.tenutoFrom', 'touch.bands.legatoFrom'],
   ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
+  // the light's wait shrinks below and grows at a count within the notes looked at
+  ['young.lightWait.backBelow', 'young.lightWait.growAt'],
+  ['young.row.minNotes', 'young.row.maxNotes'],
   // a keyboard's softest press below its hardest, or every key would be silent or full
   ...KEYBOARD_MODELS.map((model) => ['soft', 'loud'].map((end) => ['input', 'velocity', model, end].join('.'))),
 ];

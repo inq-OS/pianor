@@ -4,7 +4,7 @@
  * counts as beating it when its right key came at once and before the wait was over. Pure: the practice screen feeds it the
  * time to the right key of each note (`PieceReachTally`) and keeps the result on the profile.
  */
-import type { YoungPlayer } from './youngPlayer';
+import { youngHelpOn, type YoungPlayer } from './youngPlayer';
 
 /** The student's wait now: the teacher's start, the wait grown from it (`null` once the light is off) and the last notes, `1` beat. */
 export interface LightWait {
@@ -15,9 +15,10 @@ export interface LightWait {
 
 /**
  * AX-3 provisional: one second more once 32 of the last 40 notes beat the light, one back below 24 of 40 (never below the
- * teacher's wait), and past 10 s the light goes off. Counting starts afresh after each change. TODO(R2) in ft_1_61.
+ * teacher's wait), and past 10 s the light goes off. Counting starts afresh after each change. Read at call time (the admin's
+ * system settings). TODO(R2) in ft_1_61.
  */
-export const LIGHT_WAIT_RULE = { window: 40, growAt: 32, backBelow: 24, topS: 10, stepS: 1 } as const;
+export const LIGHT_WAIT_RULE: { window: number; growAt: number; backBelow: number; topS: number; stepS: number } = { window: 40, growAt: 32, backBelow: 24, topS: 10, stepS: 1 };
 
 /** The stored wait, or the teacher's start when none is stored or she changed the start since. */
 export function lightWaitOf(stored: LightWait | undefined, young: YoungPlayer): LightWait {
@@ -55,6 +56,29 @@ export function recordWaitNote(wait: LightWait, reachMs: number | null): { wait:
   }
   if (to === wait.waitS) return { wait: { ...wait, recent }, change: null, beat: beatNow };
   return { wait: { ...wait, waitS: to, recent: '' }, change: { from: wait.waitS, to }, beat: beatNow };
+}
+
+/** What one counted note does to a young player's wait, by the teacher's switches (rule 6). */
+export interface YoungWaitStep {
+  /** The wait to keep: grown or come back by this note, or unchanged with the growing off. */
+  readonly wait: LightWait;
+  /** The note beat the light (it still counts for the score screen's numbers with the growing off). */
+  readonly beat: boolean;
+  /** The wait grew by this run: the score screen shows the lamps (the prizes switch, with the growing on). */
+  readonly lamps: boolean;
+  /** The light went off with this note and the prizes are on: the keepsake is due. */
+  readonly keepsake: boolean;
+}
+
+/**
+ * One awaited note of a young player's lit run (rule 4, rule 6): the wait grows or comes back by it unless the teacher keeps
+ * it where she set it (`grows` off); the lamps and the keepsake follow her prizes switch.
+ */
+export function youngWaitNote(young: YoungPlayer, wait: LightWait, reachMs: number | null): YoungWaitStep {
+  const { wait: next, beat, change } = recordWaitNote(wait, reachMs);
+  if (!youngHelpOn(young, 'grows')) return { wait, beat, lamps: false, keepsake: false };
+  const prizes = youngHelpOn(young, 'prizes');
+  return { wait: next, beat, lamps: prizes, keepsake: prizes && change?.to === null };
 }
 
 /** The keepsake a young player gets once the light goes off (ft_1_61 rule 6): an item of `content/items/items.json`. */
