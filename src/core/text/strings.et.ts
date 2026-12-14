@@ -561,7 +561,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.young.line.letters': 'Tähed nootides',
   'teacher.young.line.holds': 'Hoia, et täituks',
   'teacher.young.line.rowColours': 'Värve viisis',
-  'teacher.young.line.staffColours': 'Värviline noodijoonestik',
+  'teacher.young.line.staffColours': 'Värvilised noodid',
   'teacher.young.line.tint': 'Toonitud jooned ja vahed',
   'teacher.young.stage.row': 'Rida',
   'teacher.young.stage.staff': 'Noodijoonestik',

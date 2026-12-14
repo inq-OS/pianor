@@ -130,7 +130,7 @@ export class TeacherYoungScene extends TeacherPage {
       const shown = valueOf[line];
       this.label(left.x + left.w - this.textWidth(shown), y, shown, STEPPED.includes(line) && !young ? C.dim : C.ink);
       // the lines of a player not young are dim: they do nothing until the player is marked young
-      this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line !== 'young' && !young ? C.dim : C.umberDark);
+      this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line !== 'young' && !young ? C.dim : line === 'tint' && young && !youngHelpOn(young, 'staffColours') ? C.dim : C.umberDark);
       let x = right.x;
       const box = (label: string, onClick: () => void, disabled: boolean) => {
         this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });

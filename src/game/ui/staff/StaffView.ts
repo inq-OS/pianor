@@ -158,6 +158,8 @@ const DURATION_GHOST_ALPHA = 0.28;
 const PLAYED_ALPHA = 0.55;
 /** A young player's wrong key shows its colour stronger, so the colour reads under its cross (ft_1_61 rule 10). */
 const COLOUR_PLAYED_ALPHA = 0.85;
+/** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. TODO(R2) in ft_1_61. */
+const TINTED_LINE = 1.6;
 /** The played key's name and its octave mark are darker than its ghost head, so they read on the paper (d312). */
 const PLAYED_NAME_ALPHA = 0.85;
 const PLAYED_INK = '#d7263d';
@@ -1316,6 +1318,11 @@ export class StaffView {
     return g.setVisible(false);
   }
 
+  /** The staff lines' width: stronger over a young player's tints (ft_1_61 rule 10). */
+  private staffLineWidth(): number {
+    return this.lineWidth() * (this.colourLook?.tint ? TINTED_LINE : 1);
+  }
+
   private lineWidth(): number {
     return Math.max(1.5, this.layout.staffSpace * 0.08);
   }
@@ -1338,7 +1345,8 @@ export class StaffView {
       this.paperBg.fillStyle(colour, 1).fillRect(bar.x, system.topLineY - 1.2 * S, bar.width, system.bottomLineY - system.topLineY + 2.4 * S);
     }
     g.clear();
-    g.lineStyle(this.lineWidth(), theme.ink, 1);
+    // over a young player's tints the lines are drawn stronger, so each still reads as a line (ft_1_61 rule 10)
+    g.lineStyle(this.staffLineWidth(), theme.ink, 1);
     for (const line of here(layout.staffLines)) g.lineBetween(line.x1, line.y, line.x2, line.y);
     this.drawFolds();
     for (const bar of here(layout.barlines)) {
@@ -1525,7 +1533,9 @@ export class StaffView {
   setColourLook(look: ColourLook | null): void {
     if (JSON.stringify(look) === JSON.stringify(this.colourLook)) return;
     this.colourLook = look;
-    for (const text of this.bubbleLetters) text?.destroy();
+    const letters = this.bubbleLetters.filter((text) => text !== null);
+    this.scene.tweens.killTweensOf(letters);
+    for (const text of letters) text.destroy();
     this.bubbleLetters = [];
     this.bubbles = look ? noteBubbles(this.layout) : [];
     this.tints = look?.tint ? tintBands(this.layout) : [];
@@ -1727,11 +1737,12 @@ export class StaffView {
     const g = this.notesGfx;
     if (this.colourLook) {
       // a young player's wrong key: its colour where it is written, crossed out (ft_1_61 rule 10)
+      // every bubble has the same radius (a share of the staff space)
       const r = this.bubbles[0]?.r ?? mark.rx;
       g.lineStyle(this.lineWidth(), this.theme.ink, PLAYED_ALPHA);
       for (const ledger of mark.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
-      drawBubble(g, mark.spelling.step, this.colourLook.set, mark.x, mark.y, r * 0.8, false, COLOUR_PLAYED_ALPHA);
-      crossOut(g, mark.x, mark.y, r * 0.8, Math.max(2, r * 0.14));
+      drawBubble(g, mark.spelling.step, this.colourLook.set, mark.x, mark.y, r, false, COLOUR_PLAYED_ALPHA);
+      crossOut(g, mark.x, mark.y, r * 0.95, Math.max(3, r * 0.2));
       return;
     }
     const color = this.theme.wrong;

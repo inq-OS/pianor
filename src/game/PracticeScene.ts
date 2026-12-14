@@ -1019,7 +1019,11 @@ export class PracticeScene extends PixelScene {
     }));
     this.nowPlaying = nowWriter;
     this.events.once('shutdown', () => void nowWriter?.end());
-    this.events.once('shutdown', () => showKeyStickers(contextOf(this), null));
+    this.events.once('shutdown', () => {
+      // a curriculum read still on its way is dropped, so it puts no stickers back after they came off
+      this.keyLightRead++;
+      showKeyStickers(contextOf(this), null);
+    });
     this.events.once('shutdown', () => {
       this.game.events.off(MIDI_CHANGED, midiChanged);
       offBubbleKey();

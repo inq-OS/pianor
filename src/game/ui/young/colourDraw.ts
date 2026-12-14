@@ -34,7 +34,7 @@ export type ColourMark = 'tick' | 'ring' | 'cross' | 'await' | null;
 /** One mark centred at (`x`, `y`), `s` its half width. */
 export function drawColourMark(g: Phaser.GameObjects.Graphics, mark: ColourMark, x: number, y: number, s: number): void {
   if (mark === 'tick') g.lineStyle(Math.max(2, s * 0.29), YOUNG_INK.ink, 1).beginPath().moveTo(x - s, y).lineTo(x - s * 0.3, y + s * 0.7).lineTo(x + s, y - s * 0.8).strokePath();
-  if (mark === 'ring') g.lineStyle(Math.max(2, s * 0.24), YOUNG_INK.ink, 1).strokeCircle(x, y, s * 0.6);
+  if (mark === 'ring') g.lineStyle(Math.max(2.5, s * 0.3), YOUNG_INK.ink, 1).strokeCircle(x, y, s * 0.72);
   if (mark === 'cross') crossOut(g, x, y, s * 0.8, Math.max(2, s * 0.29));
   if (mark === 'await') g.fillStyle(YOUNG_INK.await, 1).fillTriangle(x, y - s * 0.7, x - s * 0.8, y + s * 0.6, x + s * 0.8, y + s * 0.6);
 }
@@ -45,7 +45,7 @@ export function crossOut(g: Phaser.GameObjects.Graphics, x: number, y: number, h
 }
 
 /** `AX-3 provisional:` a tint is its colour this strong over the sheet, so the lines and notes still read. TODO(R2) in ft_1_61. */
-export const TINT_ALPHA = 0.4;
+export const TINT_ALPHA = 0.32;
 
 /** The tinted lines and spaces of the staff shown (ft_1_61 rule 10). */
 export function drawTints(g: Phaser.GameObjects.Graphics, bands: readonly TintBand[], set: ColourSet, shown: (system: number) => boolean): void {
@@ -70,5 +70,5 @@ export function drawBubble(g: Phaser.GameObjects.Graphics, letter: Letter, set: 
 export function letterStyle(letter: Letter, set: ColourSet, r: number): Phaser.Types.GameObjects.Text.TextStyle {
   const { ink } = noteColour(letter, set);
   const light = ink === 0xffffff;
-  return { fontFamily: STAFF_FONT, fontSize: `${Math.round(r * 1.1)}px`, color: hex(ink), ...(light ? { stroke: hex(YOUNG_INK.ink), strokeThickness: Math.max(2, r * 0.14) } : {}) };
+  return { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(r * 1.1)}px`, color: hex(ink), ...(light ? { stroke: hex(YOUNG_INK.ink), strokeThickness: Math.max(2, r * 0.14) } : {}) };
 }
