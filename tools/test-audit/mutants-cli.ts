@@ -25,7 +25,7 @@ mkdirSync(MUTANTS_DIR, { recursive: true });
 const config = {
   testRunner: 'vitest',
   plugins: ['@stryker-mutator/vitest-runner'],
-  vitest: { configFile: 'vite.config.ts', related: true },
+  vitest: { configFile: 'tools/test-audit/vitest.mutants.config.ts', related: true },
   mutate: mutateGlobs(first),
   coverageAnalysis: 'perTest',
   disableBail: true,
