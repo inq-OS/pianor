@@ -5,6 +5,7 @@ import { photoPlugin, type PhoneInbox } from './tools/vite-photo.ts';
 import { logsPlugin } from './tools/vite-logs.ts';
 import { homePlugin } from './tools/home/vitePlugin.ts';
 import { execSync } from 'node:child_process';
+import { ISOLATED_TESTS } from './tools/test/isolatedTests.ts';
 
 /** The commit the game is built from, short; 'unknown' outside a git clone (a release zip is built from one). */
 function commit(): string {
@@ -14,6 +15,9 @@ function commit(): string {
     return 'unknown';
   }
 }
+
+/** Every unit test file; tests/e2e holds the browser tests (Playwright). */
+const UNIT_TESTS = ['src/**/*.test.ts', 'tools/**/*.test.ts', 'tests/**/*.test.ts'];
 
 // a sheet photo sent from the parent's phone (ft_Y_18) goes from the home port into the photo plugin's queue
 const phoneInbox: PhoneInbox = { target: null };
@@ -46,8 +50,6 @@ export default defineConfig(({ command, mode }) => ({
     chunkSizeWarningLimit: 2000,
   },
   test: {
-    include: ['src/**/*.test.ts', 'tools/**/*.test.ts', 'tests/**/*.test.ts'],
-    exclude: ['tests/e2e/**', 'node_modules/**'],
     // Unit tests read the English text (ft_0_18): the Estonian default is set by the game, not by the tests.
     setupFiles: ['tools/test/englishText.ts'],
     // The CLI tests start whole programs: on a busy machine five seconds is too tight.
@@ -57,6 +59,14 @@ export default defineConfig(({ command, mode }) => ({
     forceRerunTriggers: [...configDefaults.forceRerunTriggers, '**/package-lock.json', '**/content/**'],
     // Warns at the end when the working tree changed during the run (a pull or a checkout): a failure may then come from a mix of two revisions.
     globalSetup: ['tools/test/treeGuard.ts'],
+    // Test files share the modules their worker has already loaded (isolate off): the suite runs in about half the time,
+    // since most of it went into loading the same modules again for each of some 800 files. The files that replace a
+    // module with vi.mock run each in a fresh registry (tools/test/isolatedTests.ts; docs/testing.md section 5).
+    projects: [
+      // `include` lives in each project, not above: a project that extends the root adds its list to the root's
+      { extends: true, test: { name: 'unit', isolate: false, include: UNIT_TESTS, exclude: ['tests/e2e/**', 'node_modules/**', ...ISOLATED_TESTS] } },
+      { extends: true, test: { name: 'isolated', include: ISOLATED_TESTS } },
+    ],
     coverage: {
       provider: 'v8',
       // Coverage gates apply to src/core, src/io and tools/ (docs/testing.md section 5), not to Phaser scene code.
