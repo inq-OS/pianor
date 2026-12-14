@@ -120,5 +120,5 @@ jobs:
           cp "$report"/summary.md "$report"/summary.json "$report"/details.json "$day"/
           cp "$report"/summary.md "$report"/summary.json "$report"/details.json latest/
           git add "$day" latest
-          git commit -m "Test audit $day"
+          git diff --cached --quiet || git commit -m "Test audit $day"
           git push origin HEAD:refs/heads/test-audit-reports
