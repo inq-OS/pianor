@@ -1,7 +1,7 @@
 // Covers ft_1_60.AC8, ft_1_60.AC12.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
-import type { JudgeEvent, NoteEvent } from '../judge/types.ts';
+import type { NoteEvent } from '../judge/types.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { Chart } from '../chart/schema.ts';
 import { TouchWatch, pieceTouches } from './touchWatch.ts';
@@ -15,7 +15,7 @@ function play(chart: Chart, keys: readonly NoteEvent[]): TouchWatch {
   const wait = new WaitMode(chart);
   for (const k of [...keys].sort((a, b) => a.timeMs - b.timeMs)) {
     watch.key(k);
-    watch.judged(wait.handle(k) as JudgeEvent[]);
+    watch.judged(wait.handle(k));
   }
   return watch;
 }
