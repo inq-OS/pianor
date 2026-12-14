@@ -11,7 +11,7 @@ import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
 import { tieLinks } from '../../core/chart/ties';
 import { TouchWatch } from '../../core/trainer/touchWatch';
-import { touchCount, type NoteTouch, type Touch } from '../../core/trainer/touch';
+import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch } from '../../core/trainer/touch';
 import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
@@ -256,7 +256,8 @@ export class PlaySession {
   private keysOfPass: NoteEvent[] = [];
   /** How each key of the pass was held (ft_1_60 slice 2), and the touch asked of every note; null: no touch marks. */
   private touchWatch!: TouchWatch;
-  private touchAsked: Touch | null = null;
+  private touchAsked: PieceTouch | null = null;
+  private markedNow: (Touch | null)[] | null = null;
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
   private readonly timingLog: PlayTimingLog | null;
@@ -396,7 +397,7 @@ export class PlaySession {
         // every judge event, missed notes and the piece's end too, goes to the MIDI timing log (ft_Y_27)
         if (this.timingLog) for (const event of events) this.timingLog.judged(event);
         this.touchWatch.judged(events);
-        if (this.touchAsked) this.drawTouch();
+        if (this.touchShown) this.drawTouch();
         for (const event of events) {
           this.notesRead.judged(event);
           this.chordsPlayed.judged(event);
@@ -572,7 +573,7 @@ export class PlaySession {
     const settings = prefs.staffSettings;
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchAsked !== null && !this.options.shown, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
     this.naming = prefs.noteNaming;
     const section = this.options.section;
     const drawn = this.drawn;
@@ -610,19 +611,45 @@ export class PlaySession {
     return this.view;
   }
 
-  /** Ask one touch of every note (ft_1_60 slice 2): the hold bars over the notes; null takes them away. */
-  setTouch(touch: Touch | null): void {
+  /**
+   * Ask one touch of every note (ft_1_60 slice 2), or the touch the piece's marks ask of its marked notes ('written',
+   * portato for a dot under a slur, rule 6): the hold bars over the notes; null takes them away.
+   */
+  setTouch(touch: PieceTouch | null): void {
     this.touchAsked = touch;
     this.drawTouch();
   }
 
-  get touch(): Touch | null {
+  get touch(): PieceTouch | null {
     return this.touchAsked;
   }
 
+  /** Whether the piece marks any note portato (ft_1_60 rule 6). */
+  get touchMarked(): boolean {
+    return this.marked().some((t) => t !== null);
+  }
+
+  /** The touch the written notes' own marks ask, by written note. */
+  private marked(): (Touch | null)[] {
+    this.markedNow ??= markedTouches(this.written);
+    return this.markedNow;
+  }
+
+  /** Whether hold bars stand over the staff: a touch asked (by the marks, where there are any), not over a learning run's own chart. */
+  private get touchShown(): boolean {
+    return this.touchAsked !== null && !this.options.shown && (this.touchAsked !== 'written' || this.touchMarked);
+  }
+
+  /** The touch asked of the judge's notes: one for all, or by play note from the written marks. */
+  private askedPlay(): Touch | (Touch | null)[] {
+    if (this.touchAsked !== 'written') return this.touchAsked ?? [];
+    const marks = this.marked();
+    return this.play.chart === this.written ? marks : this.play.writtenNote.map((w) => marks[w] ?? null);
+  }
+
   /** The written notes' touches this pass (the staff's notes; a repeat's written note shows its pass that is on). */
-  private writtenTouches(asked: Touch): (NoteTouch | null)[] {
-    const touches = this.touchWatch.touches(asked);
+  private writtenTouches(): (NoteTouch | null)[] {
+    const touches = this.touchWatch.touches(this.askedPlay());
     if (this.play.chart === this.written) return touches;
     const state = this.controllerNow.getState();
     const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
@@ -631,7 +658,7 @@ export class PlaySession {
 
   /** The notes held with the asked touch, of the notes judged this pass; null with no touch asked. */
   touchCount(): { right: number; judged: number } | null {
-    return this.touchAsked ? touchCount(this.touchWatch.touches(this.touchAsked)) : null;
+    return this.touchShown ? touchCount(this.touchWatch.touches(this.askedPlay())) : null;
   }
 
   /** The hold bars over the notes, or none: not with no touch asked, nor over a learning run's own chart. */
@@ -639,13 +666,13 @@ export class PlaySession {
     const view = this.view;
     const layout = this.layoutNow;
     if (!view || !layout) return;
-    if (!this.touchAsked || this.options.shown) {
+    if (!this.touchShown || !this.touchAsked) {
       view.setTouchMarks([]);
       return;
     }
     const drawn = this.drawn;
     const ties = tieLinks(drawn, new Set(drawn.tracks.map((t) => t.id)));
-    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(this.touchAsked), this.touchAsked, ties.continuations));
+    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations));
   }
 
   private applyState(state: PlayState): void {

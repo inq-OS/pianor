@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC8.
+// Covers ft_1_60.AC8, ft_1_60.AC12.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { JudgeEvent, NoteEvent } from '../judge/types.ts';
@@ -77,5 +77,12 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     const t = pieceTouches(chart, played, ['staccato', 'portato', 'portato', 'portato', 'legato'], false);
     expect(t[0]).toMatchObject({ touch: 'staccato', verdict: 'right' });
     expect(t[4]).toBeNull();
+  });
+
+  it('ft_1_60.AC12 a note asked no touch is not judged', () => {
+    const played = [{ pressMs: 0, releaseMs: 300 }, { pressMs: 600, releaseMs: 1020 }, null, null, null];
+    const t = pieceTouches(chart, played, ['portato', null, null, null, null], false);
+    expect(t[0]).toMatchObject({ kind: 'judged' });
+    expect(t[1]).toBeNull();
   });
 });
