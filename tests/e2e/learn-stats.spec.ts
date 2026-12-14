@@ -88,12 +88,15 @@ test.describe('the learning stats of a piece (ft_1_32)', () => {
     expect(await sceneTexts(page, 'learn-stats')).toContain('Right 7%, left 18%');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/learn-stats-hands.png` });
 
-    // the filters step through their choices: the whole-piece test alone, then the last seven days of every test, then today
+    // the filters step through their choices: the whole-piece test alone, the Pulse runs (none here), then the last seven
+    // days of every test, then today
     await press(page, 'Tests: all');
     await press(page, 'Tests: chunks');
     await press(page, 'Tests: joins');
     expect((await shown(page)).graph).toMatchObject({ shown: 1 });
     await press(page, 'Tests: whole');
+    expect((await shown(page)).graph).toMatchObject({ shown: 0 });
+    await press(page, 'Tests: Pulse');
     await press(page, 'Days: all');
     expect((await shown(page)).graph).toMatchObject({ shown: 5 });
     await press(page, 'Days: 7');
