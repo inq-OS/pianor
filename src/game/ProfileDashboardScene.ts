@@ -77,6 +77,7 @@ import { tugGate } from '../core/exchange/tugGate';
 import { playResultsFromLog } from '../core/curriculum/fromLog';
 import { TUG_RULES } from './adventure/scenesData';
 import { TugView } from './adventure/tugView';
+import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import type { PieceStatus } from '../core/curriculum/play';
@@ -2033,6 +2034,8 @@ export class ProfileDashboardScene extends PixelScene {
       rules: trainerRules(TUG_RULES),
       place: { area: { w: this.px.width, h: this.mainRows }, head: this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 } },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
+      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
+      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
     }, {
       playing: () => undefined,
       ended: () => {
@@ -2082,6 +2085,8 @@ export class ProfileDashboardScene extends PixelScene {
       rules: trainerRules(TUG_RULES),
       place: { area: { w: this.px.width, h: this.mainRows }, head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
+      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
+      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
       playing: () => undefined,
