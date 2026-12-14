@@ -2,7 +2,8 @@
 # After every merge to main, each open pull request of this repository is brought up to date here with the same merge
 # helper the repo uses locally for the generated docs tables (tools/docs/merge-driver-cli.ts; GitHub's own "update
 # branch" button ignores it, so FEATURES.md and the other indexes conflicted there). The tables are then written again
-# with `npm run docs:index`. A pull request whose hand-written text really conflicts is left alone (its thread fixes it).
+# with `npm run docs:index`. Only a pull request that changes a file main changed since it forked is touched, so a thread's
+# local branch is moved only when it would have conflicted anyway (it then runs `git pull --no-rebase` before its next push). A pull request whose hand-written text really conflicts is left alone (its thread fixes it).
 # Pushes made with the default token do not start CI; set the repository secret UPDATE_TOKEN (a token that can write
 # contents) and the push starts CI like any other.
 name: Update pull requests
@@ -50,6 +51,12 @@ jobs:
             echo "::group::${branch}"
             git fetch -q origin "${branch}" || { echo "::endgroup::"; continue; }
             if git merge-base --is-ancestor origin/main "origin/${branch}"; then echo "up to date"; echo "::endgroup::"; continue; fi
+            # Only a branch that touches a file main changed since the fork point can conflict: leave the others alone,
+            # so a thread's local branch is not moved under it for nothing.
+            base=$(git merge-base origin/main "origin/${branch}")
+            if [ -z "$(comm -12 <(git diff --name-only "${base}" origin/main | sort) <(git diff --name-only "${base}" "origin/${branch}" | sort))" ]; then
+              echo "no shared files with main; left alone"; echo "::endgroup::"; continue
+            fi
             git checkout -q -B work "origin/${branch}"
             if git merge --no-edit origin/main -m "Merge main into ${branch}"; then
               npm run -s docs:index >/dev/null 2>&1 || true
