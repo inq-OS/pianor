@@ -148,6 +148,8 @@ export const TUNABLES: readonly Tunable[] = [
 export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['touch.bands.staccatoFrom', 'touch.bands.portatoFrom', 'touch.bands.tenutoFrom', 'touch.bands.legatoFrom'],
   ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
+  // a keyboard's softest press below its hardest, or every key would be silent or full
+  ...KEYBOARD_MODELS.map((model) => [`input.velocity.${model}.soft`, `input.velocity.${model}.loud`]),
 ];
 
 const BY_ID = new Map(TUNABLES.map((t) => [t.id, t]));

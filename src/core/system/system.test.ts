@@ -41,6 +41,11 @@ describe('tunables (ft_1_63)', () => {
     expect(TOUCH_RULES.slipMs).toBe(100);
   });
 
+  it('ft_1_63.AC1 keeps a keyboard\'s softest press below its hardest', () => {
+    expect(applyTunables({ 'input.velocity.ez-220.soft': 120 }).refused).toEqual([{ id: 'input.velocity.ez-220.soft', reason: 'out-of-order' }]);
+    expect(applyTunables({ 'input.velocity.ez-220.soft': 20, 'input.velocity.ez-220.loud': 100 }).refused).toEqual([]);
+  });
+
   it('ft_1_63.AC1 keeps the game\'s portato longer than its staccato, and the played marks read where playback sounds them', () => {
     expect(applyTunables({ 'playback.marks.portatoShare': 0.5, 'playback.marks.staccatoShare': 0.6 }).refused.map((r) => r.reason)).toEqual(['out-of-order', 'out-of-order']);
     expect(ARTICULATION_PLAYBACK.portatoShare).toBe(0.75);
