@@ -1,17 +1,18 @@
 import type Phaser from 'phaser';
 import { playbackLengthMs, playbackNotes, sliceChart, type Chart } from '../../core/chart';
 import { advanceTug, leaveTug, startTug, tugPrize, type TugRules, type TugSetup, type TugState } from '../../core/exchange/tug';
-import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, turnChartBars } from '../../core/exchange/tugPlay';
-import { TempoMode, WaitMode, type NoteJudged, type PieceResult } from '../../core/judge';
+import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars, type TugTurnStaff } from '../../core/exchange/tugPlay';
+import { TempoMode, WaitMode, type NoteJudged, type NoteProgress, type PieceResult, type PlayState } from '../../core/judge';
+import { playedMark } from '../../core/layout/playedMark';
 import { awaitedStep } from '../../core/autoplay';
 import { clickPlan } from '../../core/transport/practiceSpeed';
 import { Transport, clickIntervalMs } from '../../core/transport/transport';
 import { BOARD_ROWS } from '../../core/layout/frame';
 import { lineSpot } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
-import { ragPlace, risingNotes, TUG, tugBoard, turnNoteBob, turnStrip } from '../../core/layout/tug';
+import { ragNudge, ragPlace, risingNotes, TUG, tugBoard, turnNoteBob, turnStrip } from '../../core/layout/tug';
 import { taughtMarkOf, type Miss } from '../../core/text/marks';
-import type { NoteNaming } from '../../core/text/noteName';
+import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { strings, t, type StringKey } from '../../core/text/strings';
 import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
@@ -28,6 +29,7 @@ import { spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import { outlinedNote, RAG_KNOT, TOKEN_SIZE, tugBoardPicture, tugRag, tugStripCell, tugToken } from '../ui/pixel/tugArt';
 import type { TalkPlace } from './talkView';
 import { NUDGE_MS, overlayCatcher } from './overlayExit';
+import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
 
 /** How long the fact after a student's phrase stays before the next turn, and the pause after the character's phrase. */
 const FACT_MS = 2500;
@@ -38,6 +40,10 @@ const AFTER_PHRASE_MS = 400;
 const RAG_FLAP_MS = 700;
 /** How far the character's rising notes drift sideways as they rise, layout cells. */
 const RISING_DRIFT = 14;
+/** How often the box on the staff follows the character's phrase as it plays. */
+const FOLLOW_MS = 40;
+/** The box behind the note the character plays: a pale violet, as the exchange's visitor (program-concepts section 3). */
+const CHARACTER_BOX = 0xe8def5;
 
 export interface TugDevices {
   readonly piano: PianoSound;
@@ -60,9 +66,10 @@ const knownKey = (key: string): StringKey | null => (key in strings ? (key as St
 
 /**
  * The tug drawn over a scene (ft_1_21.AC2, AC4 to AC7 on `tug.ts`): the character plays its phrase of the
- * piece (its sound, at the piece's tempo, the figure playing), then the student plays the next from memory with no staff
- * (level 1: Wait mode where a wrong key moves on, d100), each student phrase judged by the core, and the fact said over
- * the character's head. The standing stays on screen as one marker. A press during the closing line, or Esc at any time,
+ * piece (its sound, at the piece's tempo, the figure playing), then the student reads and plays the next on the staff
+ * (AC33: the two phrases together, the character's in violet with a box on the note it plays, the student's in blue; level 1
+ * Wait mode where the cursor waits on a wrong key, AC34), each note shown right or wrong on the staff as it is played and the
+ * rag leaning a little with it (AC35), each student phrase judged by the core, and the fact said over the character's head. The standing stays on screen as one marker. A press during the closing line, or Esc at any time,
  * ends it. The rules are `core/exchange`; this only plays, listens and draws.
  * Levels 2 and 3 (AC6, d100) are Tempo mode at the piece's tempo: a bar is counted in, the character plays its phrase and
  * the student's next phrase starts on the beat after it, with no new count-in; at level 2 the click goes on through both,
@@ -102,6 +109,17 @@ export class TugView {
   private nudged = false;
   /** The student's turn waited a while with no key: their token pulses until a key (d312: no line). */
   private pulsing = false;
+  /** The turns on the staff now and their charts (AC33); null before the first turn or with no staff. */
+  private shown: { readonly span: readonly number[]; readonly charts: TugTurnStaff } | null = null;
+  private staff: ExchangeStaff | null = null;
+  /** The student's phrase as judged so far, drawn on the staff's notes. */
+  private judged: Pick<PlayState, 'noteProgress' | 'awaiting' | 'retried'> | null = null;
+  /** The turn `judged` belongs to: its notes stay coloured while the fact on it is said. */
+  private judgedTurn = -1;
+  /** The notes of the student's phrase right first try and the wrong keys so far: the rag leans with them (AC35). */
+  private live = { right: 0, wrong: 0, notes: 0 };
+  /** The box following the character's phrase on the staff. */
+  private follow: Phaser.Time.TimerEvent | null = null;
 
   private constructor(
     private readonly scene: Phaser.Scene,
@@ -119,6 +137,8 @@ export class TugView {
     private readonly prize: string,
     /** The screen's corner Back, left pressable over the tug: it leaves as Esc does. */
     private readonly door: Rect | undefined,
+    /** Makes the staff a span of phrases is read from (AC33); none draws no staff (the unit tests of the board). */
+    private readonly makeStaff: ((chart: Chart) => ExchangeStaff) | undefined,
   ) {
     const setup = tugSetupOf(chart, kind, level);
     this.pickup = setup.pickup;
@@ -136,18 +156,22 @@ export class TugView {
   static open(
     scene: Phaser.Scene,
     layer: Phaser.GameObjects.Container,
-    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; rules: TugRules; place: TalkPlace; devices: TugDevices; notYet?: string; kind?: TugSetup['kind']; prize?: string; door?: Rect },
+    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; rules: TugRules; place: TalkPlace; devices: TugDevices; notYet?: string; kind?: TugSetup['kind']; prize?: string; door?: Rect; staff?: (chart: Chart) => ExchangeStaff },
     handlers: TugHandlers,
   ): TugView {
-    const view = new TugView(scene, layer, input.chart, input.character, input.rules, input.place, input.devices, handlers, input.level, input.kind ?? 'tug', input.prize ?? '', input.door);
+    const view = new TugView(scene, layer, input.chart, input.character, input.rules, input.place, input.devices, handlers, input.level, input.kind ?? 'tug', input.prize ?? '', input.door, input.staff);
     if (input.notYet === undefined) view.play();
     else view.say(input.notYet);
     return view;
   }
 
   /** What the tug shows now, for the tests and the self-playing demo. */
-  get view(): { who: 'character' | 'student' | null; turn: number; standing: number; outcome: TugState['outcome']; saying: string | null; page: number; closing: boolean; level: 1 | 2 | 3; mode: 'wait' | 'tempo'; nudging: boolean } {
-    return { who: this.playingNow, turn: this.state.turn, standing: this.state.standing, outcome: this.state.outcome, saying: this.saying, page: this.page, closing: this.closing, level: this.level, mode: this.mode, nudging: this.pulsing };
+  get view(): { who: 'character' | 'student' | null; turn: number; standing: number; outcome: TugState['outcome']; saying: string | null; page: number; closing: boolean; level: 1 | 2 | 3; mode: 'wait' | 'tempo'; nudging: boolean; staff: { turns: readonly number[]; notes: number } | null; live: { right: number; wrong: number } } {
+    return {
+      who: this.playingNow, turn: this.state.turn, standing: this.state.standing, outcome: this.state.outcome, saying: this.saying, page: this.page, closing: this.closing, level: this.level, mode: this.mode, nudging: this.pulsing,
+      staff: this.staff && this.shown ? { turns: this.shown.span, notes: this.shown.charts.staff.notes.length } : null,
+      live: { right: this.live.right, wrong: this.live.wrong },
+    };
   }
 
   /** Tempo mode: when the student's phrase plays (song time of its tick), for the tests and the self-playing demo. */
@@ -208,6 +232,8 @@ export class TugView {
     this.objects.forEach((o) => o.destroy());
     this.objects.length = 0;
     this.movers = [];
+    this.staff?.view.destroy();
+    this.staff = null;
   }
 
   /** Draw again where the screen now is (after the scene was drawn again on a resize). */
@@ -228,6 +254,8 @@ export class TugView {
     this.listeningTo = null;
     this.timer?.remove();
     this.timer = null;
+    this.follow?.remove();
+    this.follow = null;
     this.stopNudge();
     this.player.stop();
     if (this.mode === 'tempo') this.devices.metronome.stop();
@@ -244,14 +272,44 @@ export class TugView {
     const phrase = this.phraseOf(this.state.turn);
     this.playingNow = turn.who;
     this.started = true;
+    this.showTurns();
     this.draw();
     if (this.mode === 'tempo') return this.playInTempo(turn.who, phrase);
     if (turn.who === 'character') {
       this.handlers.playing(true);
       this.player.start(playbackNotes(phrase), playbackLengthMs(phrase), () => this.afterCharacter());
+      this.followCharacter(phrase, 0);
       return;
     }
-    this.listen(phrase, new WaitMode(phrase, { moveOnWrong: true }));
+    // the cursor waits on a wrong key, as in Learn: a slip never puts the keys after it on the wrong notes (AC34)
+    this.listen(phrase, new WaitMode(phrase));
+  }
+
+  /** The turns the staff shows for the turn now (AC33): kept while the turn stays in the same span. */
+  private showTurns(): void {
+    if (!this.makeStaff) return;
+    const { plan, pass, turn } = this.state;
+    const span = tugStaffSpan(plan.turns, plan.turns.length / (pass + 1), turn);
+    if (this.shown && this.shown.span.join() === span.join()) return;
+    this.shown = { span, charts: tugTurnStaff(this.chart, this.pickup, span.map((i) => plan.turns[i]!)) };
+    this.judged = null;
+  }
+
+  /** The note the character plays now, boxed on the staff; `leadMs` is the count-in before its first note. */
+  private followCharacter(phrase: Chart, leadMs: number): void {
+    const at = this.shown?.span.indexOf(this.state.turn) ?? -1;
+    if (at < 0) return;
+    const onStaff = this.shown!.charts.onStaff[at]!;
+    const notes = playbackNotes(phrase);
+    this.follow?.remove();
+    this.follow = this.scene.time.addEvent({
+      delay: FOLLOW_MS, loop: true, callback: () => {
+        const elapsed = this.player.elapsedMs();
+        if (elapsed === null || !this.staff) return;
+        const now = notes.filter((n) => n.startMs + leadMs <= elapsed).at(-1);
+        this.staff.view.setCursor(now ? now.noteIndexes.map((i) => onStaff[i]!) : null);
+      },
+    });
   }
 
   /** The chart of turn `index`'s phrase. */
@@ -280,7 +338,10 @@ export class TugView {
     // level 2 clicks through both phrases, level 3 only counts in
     const beats = this.level === 2 ? countInBeats + Math.round((characterMs + studentMs) / beatMs) : countInBeats;
     this.devices.metronome.start({ ...plan, startAtMs: startMs, beats });
-    if (who === 'character') this.handlers.playing(true);
+    if (who === 'character') {
+      this.handlers.playing(true);
+      this.followCharacter(phrase, countInMs);
+    }
     if (!studentPhrase) return;
     const transport = new Transport(studentPhrase, { countInBars: 0 });
     transport.start(startMs + countInMs + characterMs);
@@ -300,11 +361,25 @@ export class TugView {
     const clock = mode instanceof TempoMode ? this.transport : null;
     const timeOfTick = clock ? (tick: number) => clock.timeOfTick(tick) : undefined;
     const mark = phraseMark('tug');
+    this.live = { right: 0, wrong: 0, notes: phrase.notes.length };
+    this.judged = null;
+    // Tempo mode listens from the character's turn on: the student's is the next one
+    this.judgedTurn = mode instanceof TempoMode && this.playingNow === 'character' ? this.state.turn + 1 : this.state.turn;
     this.controller = new PracticeController(phrase, this.devices.keyboard, {
-      onChange: (state) => tellAwaited(this.scene, awaitedStep(phrase, state, mark, timeOfTick)),
-      onJudged: (event: NoteJudged) => {
+      onChange: (state) => {
+        tellAwaited(this.scene, awaitedStep(phrase, state, mark, timeOfTick));
+        this.judged = state;
+        this.showJudged();
+      },
+      onJudged: (event: NoteJudged, state) => {
         this.played();
-        if (event.verdict !== 'wrong') return;
+        if (event.verdict !== 'wrong') {
+          if (event.firstTry) this.live.right += 1;
+          this.staff?.view.setPlayed(null);
+          return;
+        }
+        this.live.wrong += 1;
+        this.showWrongKey(event.midi, state.awaiting);
         reasons.push(event.reason);
         miss ??= { midi: event.midi, expectedMidi: event.expectedMidi, reason: event.reason, direction: event.direction };
       },
@@ -345,6 +420,9 @@ export class TugView {
   }
 
   private afterCharacter(): void {
+    this.follow?.remove();
+    this.follow = null;
+    this.staff?.view.setCursor(null);
     this.playingNow = null;
     this.handlers.playing(false);
     this.state = advanceTug(this.state, this.rules);
@@ -369,6 +447,9 @@ export class TugView {
     // what the phrase needed, said once the stall kill raised it (AC17), read before the phrase counts
     const need = tugNeed(this.state, this.rules, result.notes);
     this.state = advanceTug(this.state, this.rules, { share: studentShare(result, this.mode), hands: {}, reasons });
+    // the standing has moved: the rag stands straight at its new place
+    this.live = { right: 0, wrong: 0, notes: 0 };
+    this.staff?.view.setPlayed(null);
     const fact = tugFact(result, reasons, this.mode);
     this.saying = tugFactLine(need === undefined ? fact : { ...fact, need }, this.mode, miss, this.devices.naming);
     this.sayingFact = true;
@@ -431,6 +512,12 @@ export class TugView {
     this.handlers.ended(this.state);
   }
 
+  /** A screen position in the layer's cells (the staff lies in screen pixels, the tug in layout cells). */
+  private cell(x: number, y: number): { x: number; y: number } {
+    const scale = this.layer.scaleX || 1;
+    return { x: Math.round((x - this.layer.x) / scale), y: Math.round((y - this.layer.y) / scale) };
+  }
+
   private add<T extends Phaser.GameObjects.GameObject>(object: T): T {
     this.layer.add(object);
     this.objects.push(object);
@@ -443,6 +530,7 @@ export class TugView {
     const { area } = this.place;
     // a press anywhere is the tug's, the corner Back's aside: the scene and the band under it take none while it is open
     overlayCatcher(this.scene, (o) => this.add(o), area, this.door, () => this.press());
+    if (this.started && !this.closing) this.drawStaff();
     if (this.started) this.drawBoard();
     if (this.playingNow === 'character') this.drawRising();
     if (this.saying !== null && this.sayingFact && this.started) {
@@ -450,7 +538,9 @@ export class TugView {
       const chip = markChipBitmap(this.saying);
       const board = tugBoard(area.w, this.rules.steps);
       const x = Math.max(2, Math.min(board.student.x - Math.floor(TOKEN_SIZE / 2), area.w - chip.width - 2));
-      const y = area.h - BOARD_ROWS - chip.height - 2;
+      // over the staff's top edge when the staff shows, so the notes just played stay in view with their colours (AC35)
+      const staffTop = this.staff ? this.cell(this.staff.area.x, this.staff.area.y).y : null;
+      const y = staffTop !== null ? Math.max(2, staffTop - chip.height - 2) : area.h - BOARD_ROWS - chip.height - 2;
       this.add(new PixelImage(this.scene, x, y, chip).setName('tugFact'));
       if (this.factTip !== null) {
         const tip = markTipBitmap(this.factTip);
@@ -508,7 +598,52 @@ export class TugView {
       const flap = Math.floor(ms / RAG_FLAP_MS) % 4 === 3;
       looks[0]!.setVisible(!flap);
       looks[1]!.setVisible(flap);
+      // the live pull: the rag leans with each note of the student's phrase (AC35)
+      const x = rag.x - RAG_KNOT.x + ragNudge(board, this.live);
+      for (const look of looks) look.setX(x);
     });
+  }
+
+  /**
+   * The staff over the scene (AC33): the phrases of the span, the character's in violet, the student's in blue; while the
+   * character plays the box follows its note, and the student's notes show as judged.
+   */
+  private drawStaff(): void {
+    if (!this.makeStaff || !this.shown) return;
+    const { charts } = this.shown;
+    this.staff = this.makeStaff(charts.staff);
+    const inks = new Map<number, number>();
+    this.shown.span.forEach((turn, i) => {
+      const ink = this.state.plan.turns[turn]!.who === 'student' ? STUDENT_INK : VISITOR_INK;
+      for (const at of charts.onStaff[i]!) inks.set(at, ink);
+    });
+    this.staff.view.setInks(inks);
+    this.staff.view.setCursorInk(this.playingNow === 'character' ? { box: CHARACTER_BOX, arrow: VISITOR_INK } : null);
+    this.showJudged();
+  }
+
+  /** The student's phrase as judged so far, on the staff's own notes (AC35): right, wrong and the note awaited. */
+  private showJudged(): void {
+    const at = this.shown?.span.indexOf(this.judgedTurn) ?? -1;
+    if (!this.staff || !this.shown || !this.judged || at < 0) return;
+    const onStaff = this.shown.charts.onStaff[at]!;
+    const notes = this.shown.charts.staff.notes;
+    const progress: NoteProgress[] = notes.map(() => 'pending');
+    const retried: boolean[] = notes.map(() => false);
+    onStaff.forEach((to, i) => {
+      progress[to] = this.judged!.noteProgress[i] ?? 'pending';
+      retried[to] = this.judged!.retried?.[i] ?? false;
+    });
+    this.staff.view.applyProgress(progress, this.judged.awaiting.map((i) => onStaff[i]!), retried);
+  }
+
+  /** A wrong key: the key played, faint, with its name beside the awaited note (Learn's mark). */
+  private showWrongKey(midi: number, awaiting: readonly number[]): void {
+    const at = this.shown?.span.indexOf(this.judgedTurn) ?? -1;
+    if (!this.staff || !this.shown || at < 0) return;
+    const onStaff = awaiting.map((i) => this.shown!.charts.onStaff[at]![i]!);
+    const mark = playedMark(this.staff.layout, this.shown.charts.staff, onStaff, midi);
+    this.staff.view.setPlayed(mark, mark ? noteLabel(mark.spelling, this.devices.naming ?? 'B') : '');
   }
 
   /**
