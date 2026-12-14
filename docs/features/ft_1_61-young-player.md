@@ -42,7 +42,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 |---|---|---|
 | 1 | **Built.** The young switch on the teacher's page, the light after a wait (ft_Y_06 rule 12) with wrong keys never bringing it sooner, a young player's teaching runs offering it, the light switched on when the player is marked young, the time to the right key kept per note | medium |
 | 2 | **Built.** The wait grows when the student beats the light (rule 4) and the run's numbers on the score screen (rule 5) | medium |
-| 2b | **Built.** The ring while the light waits, the row of lamps, the keepsake, and the teacher's switch for each (rule 6); left: the growing rule's numbers on the admin's system settings once that page is built | medium |
+| 2b | **Built.** The ring while the light waits, the row of lamps, the keepsake, and the teacher's switch for each (rule 6); the growing rule's numbers are tunable on the admin's system settings (`young` group) | medium |
 | 3 | **Built.** The colour row for the very youngest (rules 7 to 9): coloured dots (letters a switch) and filling bubbles, shapes in the colour-blind set, the teacher's choice of the starting stage and the colours per tune; the judging of how long a key is held, which slice 5 reuses | medium |
 | 4 | The colour staff: tinted lines and spaces, bubbles with letters, ticks and crosses, coloured on-screen keys, the colour-blind set | large |
 | 5 | Pulse, then lengths as a stripe as long as the note, the filling bar | large |
@@ -67,6 +67,6 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 ## TODO
 
 - TODO(painter, R2): the ring's gold, the lamps of the score screen and the little lamp's picture (`key-lamp` has none: the backpack shows the bundle).
-- TODO(R2): `AX-3 provisional:` the colour row's numbers (750 ms a beat, full from 85%, tunes of 4 to 12 notes, nothing shorter than half a beat, 2 to 7 colours, 3 to start, 8 dots a page) as defaults on the admin's system settings once that page registers them (`HOLD_RULES`, `ROW_RULES`); the row paying XP; tunes of the left hand.
+- TODO(R2): `AX-3 provisional:` the colour row's numbers (750 ms a beat, full from 85%, tunes of 4 to 12 notes, nothing shorter than half a beat, 2 to 7 colours, 3 to start, 8 dots a page) are the defaults, tunable on the admin's system settings (`young` group: `HOLD_RULES`, `ROW_RULES`; colours and dots a page are the teacher's or fixed); the row paying XP; tunes of the left hand.
 - TODO(painter, R2): the colour row's sheet and marks are plain shapes; the stand's picture (`colourDots`) was drawn from shapes with no pack.
-- TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) as defaults tuned on the admin's system settings (slice 2b); the run's numbers count only the last visit to the practice screen; the teacher's page icon (a small figure, TODO(painter, R2)).
+- TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) are the defaults, tunable on the admin's system settings (`LIGHT_WAIT_RULE`, `young` group); the run's numbers count only the last visit to the practice screen; the teacher's page icon (a small figure, TODO(painter, R2)).
