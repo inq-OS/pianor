@@ -119,6 +119,8 @@ export const strings = {
   'shapes.rh': 'Right',
   'shapes.lh': 'Left',
   'shapes.handTip': 'Which hand plays: right or left',
+  'practice.touch': 'Touch',
+  'practice.touchOff': 'Off',
   'touch.portato': 'Portato',
   'touch.staccato': 'Staccato',
   'touch.legato': 'Legato',

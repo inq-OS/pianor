@@ -9,6 +9,10 @@ import { PieceLadderTally } from '../../core/trainer/ladderTally';
 import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
+import { tieLinks } from '../../core/chart/ties';
+import { TouchWatch } from '../../core/trainer/touchWatch';
+import { touchCount, type NoteTouch, type Touch } from '../../core/trainer/touch';
+import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
@@ -257,6 +261,9 @@ export class PlaySession {
   private messageTimer: Phaser.Time.TimerEvent | null = null;
   /** Wait mode: every key the judge heard in this pass, in order (`passKeys`). */
   private keysOfPass: NoteEvent[] = [];
+  /** How each key of the pass was held (ft_1_60 slice 2), and the touch asked of every note; null: no touch marks. */
+  private touchWatch!: TouchWatch;
+  private touchAsked: Touch | null = null;
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
   private readonly timingLog: PlayTimingLog | null;
@@ -337,11 +344,13 @@ export class PlaySession {
     this.chordsPlayed.newPass();
     this.ladderPlayed?.newPass();
     this.startJudge();
+    this.drawTouch();
   }
 
   private startJudge(resume?: PlaySessionOptions['resume']): void {
     const { callbacks } = this.options;
     this.keysOfPass = [];
+    this.touchWatch = new TouchWatch(this.chart);
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
     this.offeredStep = null;
@@ -367,7 +376,10 @@ export class PlaySession {
       dispose: () => this.options.keyboard.dispose(),
       onNote: (listener) => this.options.keyboard.onNote((event) => {
         if (!this.transport) this.keysOfPass.push(event);
+        // the watch hears the key before the judge, so a right note finds its press (ft_1_60 slice 2)
+        const held = this.touchWatch.key(event);
         listener(event);
+        if (held) this.drawTouch();
       }),
     };
     this.controllerNow = new PracticeController(this.chart, keyboard, {
@@ -392,6 +404,8 @@ export class PlaySession {
       onEvents: (events: readonly JudgeEvent[], state: PlayState) => {
         // every judge event, missed notes and the piece's end too, goes to the MIDI timing log (ft_Y_27)
         if (this.timingLog) for (const event of events) this.timingLog.judged(event);
+        this.touchWatch.judged(events);
+        if (this.touchAsked) this.drawTouch();
         for (const event of events) {
           this.notesRead.judged(event);
           this.chordsPlayed.judged(event);
@@ -570,7 +584,7 @@ export class PlaySession {
     const settings = prefs.staffSettings;
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchAsked !== null && !this.options.shown, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
     this.naming = prefs.noteNaming;
     const section = this.options.section;
     const drawn = this.drawn;
@@ -604,7 +618,46 @@ export class PlaySession {
     if (this.breathing) this.view.breathe(true);
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
     if (this.chipsNow) this.view.setChips(this.chipsNow);
+    this.drawTouch();
     return this.view;
+  }
+
+  /** Ask one touch of every note (ft_1_60 slice 2): the hold bars over the notes; null takes them away. */
+  setTouch(touch: Touch | null): void {
+    this.touchAsked = touch;
+    this.drawTouch();
+  }
+
+  get touch(): Touch | null {
+    return this.touchAsked;
+  }
+
+  /** The written notes' touches this pass (the staff's notes; a repeat's written note shows its pass that is on). */
+  private writtenTouches(asked: Touch): (NoteTouch | null)[] {
+    const touches = this.touchWatch.touches(asked);
+    if (this.play.chart === this.written) return touches;
+    const state = this.controllerNow.getState();
+    const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
+    return writtenView(this.play, this.written.notes.length, position).map((p) => touches[p] ?? null);
+  }
+
+  /** The notes held with the asked touch, of the notes judged this pass; null with no touch asked. */
+  touchCount(): { right: number; judged: number } | null {
+    return this.touchAsked ? touchCount(this.touchWatch.touches(this.touchAsked)) : null;
+  }
+
+  /** The hold bars over the notes, or none: not with no touch asked, nor over a learning run's own chart. */
+  private drawTouch(): void {
+    const view = this.view;
+    const layout = this.layoutNow;
+    if (!view || !layout) return;
+    if (!this.touchAsked || this.options.shown) {
+      view.setTouchMarks([]);
+      return;
+    }
+    const drawn = this.drawn;
+    const ties = tieLinks(drawn, new Set(drawn.tracks.map((t) => t.id)));
+    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(this.touchAsked), this.touchAsked, ties.continuations));
   }
 
   private applyState(state: PlayState): void {
