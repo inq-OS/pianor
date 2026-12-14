@@ -61,7 +61,7 @@ test.describe('the timing lab (ft_Y_27)', () => {
     });
     expect(csv).toContain('session 1 "wait:little-steps"');
     // ft_Y_27.AC10: the session says what it was played in
-    expect(csv).toMatch(/# session 1 context: version=[^;]+; keyboard=[^;]+; screen=practice; piece=little-steps; mode=wait/);
+    expect(csv).toMatch(/# session 1 context: version=[^;]+; keyboard=[^;]+; midiLateMs=\d+; screen=practice; piece=little-steps; mode=wait/);
     expect(csv.split('\n').filter((l) => l.startsWith('1,correct,')).length).toBe(LITTLE_STEPS.length);
   });
 

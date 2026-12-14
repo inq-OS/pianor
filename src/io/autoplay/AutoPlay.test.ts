@@ -9,7 +9,7 @@ import type { KeyboardInput } from '../keyboard';
 import { AUTOPLAY_SOURCE, AutoPlay, type AutoPlayTimers } from './AutoPlay';
 
 /** Timers on a hand-turned clock: `run(ms)` lets that much time pass. */
-function fakeTimers() {
+function fakeTimers(lateMs = 0) {
   let now = 0;
   let queue: { at: number; order: number; run: () => void; handle: number }[] = [];
   let order = 0;
@@ -17,7 +17,7 @@ function fakeTimers() {
     now: () => now,
     setTimeout: (run, ms) => {
       const handle = ++order;
-      queue.push({ at: now + ms, order: handle, run, handle });
+      queue.push({ at: now + ms + lateMs, order: handle, run, handle });
       return handle;
     },
     clearTimeout: (handle) => void (queue = queue.filter((q) => q.handle !== handle)),
@@ -122,6 +122,22 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     auto.setAwaited(null);
     run(5000);
     expect(heard).toEqual(['on60', 'off60', 'on62', 'off62']);
+  });
+
+  it('a key of a step on a clock carries the moment the player meant, also when the timer fires late on a busy machine', () => {
+    const stamps = (lateMs: number) => {
+      const { timers, run } = fakeTimers(lateMs);
+      const auto = new AutoPlay({ now: timers.now, timers, seed: 3 });
+      const heard: string[] = [];
+      auto.onNote((e) => heard.push(`${e.kind}${e.midi}@${Math.round(e.timeMs)}`));
+      auto.setGrade(5);
+      auto.setAwaited({ keys: [60], id: 'C', dueAtMs: 1000, gapMs: 500, holdMs: 400 });
+      run(3000);
+      return heard;
+    };
+    const onTime = stamps(0);
+    expect(onTime.length).toBeGreaterThanOrEqual(2);
+    expect(stamps(150)).toEqual(onTime);
   });
 
   it('a key pressed again while its last note is still held keeps the new note down its own length, not cut by the old lift', () => {

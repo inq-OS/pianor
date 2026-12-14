@@ -553,7 +553,7 @@ export const stringsEt: Record<StringKey, string> = {
   'young.row.again': 'Sama viis uuesti',
   'teacher.young': 'Noor mängija',
   'teacher.learnHelp': 'Õppimise abi',
-  'teacher.learnHelp.line.pulseClick': 'Pulss: klõps pärast 3 ebaühtlast',
+  'teacher.learnHelp.line.pulseClick': 'Pulss: abiklõps',
   'teacher.learnHelp.note.pulseClick': 'Pärast kolme ebaühtlast katset tuleb järgmisele klõps nende tempos ja see loeb kõige rohkem pronksina.',
   'teacher.young.line.young': 'Noor mängija',
   'teacher.young.line.lightAfter': 'Klahvituli pärast',

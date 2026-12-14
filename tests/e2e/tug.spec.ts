@@ -298,9 +298,15 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await practise(page, 3, true, LEVEL_2, 'tempo');
     await pickTug(page);
     await expect.poll(async () => (await tug(page))?.mode).toBe('tempo');
-    await expect.poll(async () => (await tug(page))?.saying ?? null, { timeout: 30_000 }).toBe('♩5/5');
-    expect((await tug(page))!.standing).toBe(1);
-    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    // the phrase's score shows for a moment only: a slow machine's poll can miss it while the player plays on to the tug's end, so
+    // the page looks every frame and stops the player at the first score
+    const first = await page.waitForFunction((k) => {
+      const view = (window.__game.scene.getScene(k) as unknown as { tugState: TugView | null }).tugState;
+      if (!view?.saying?.startsWith('♩')) return null;
+      window.__game.registry.get('context').autoPlay.setGrade(null);
+      return { saying: view.saying, standing: view.standing };
+    }, knoll, { polling: 'raf', timeout: 30_000 });
+    expect(await first.jsonValue()).toEqual({ saying: '♩5/5', standing: 1 });
     await page.keyboard.press('Escape');
     await expect.poll(() => tug(page)).toBeNull();
     expectNoErrors(errors);

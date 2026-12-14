@@ -127,8 +127,8 @@ test.describe('the lesson studio (ft_1_43)', () => {
     });
     const press = (midi: number) => game.evaluate((m) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }, midi);
     expect(await run()).toMatchObject({ step: 'show' });
-    // the teacher's words on the lesson screen, by the hat (d326)
-    expect(await sceneTexts(game, 'lesson')).toContain('Count the keys.');
+    // the teacher's words on the lesson screen, by the hat (d326), drawn a frame or more after the scene starts
+    await expect.poll(() => sceneTexts(game, 'lesson')).toContain('Count the keys.');
     // Kiur plays the two notes, then Copy asks them back
     await expect.poll(async () => (await run()).step, { timeout: 10_000 }).toBe('copy');
     expect((await run()).current!.answer).toEqual([60, 67]);

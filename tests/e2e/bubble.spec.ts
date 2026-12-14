@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
+import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, letGameRun, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
 
 /**
  * The bubble and the strip in place of the band (ft_1_20, d282) on practice and the piece maker: the strip holds the most
@@ -397,13 +397,14 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', points: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
     await touch('touchStart', [{ ...a, id: 0 }]);
     await touch('touchStart', [{ ...a, id: 0 }, { ...b, id: 1 }]);
-    await page.waitForTimeout(100);
+    // the game reads touches once a frame: on a slow machine 100 ms can be less than a frame, so each step waits for frames too
+    await letGameRun(page, 2, 100);
     if (options.slide) {
       await touch('touchMove', [{ x: options.slideOne ? a.x : a.x - options.slide, y: a.y, id: 0 }, { x: b.x + options.slide, y: b.y, id: 1 }]);
-      await page.waitForTimeout(100);
+      await letGameRun(page, 2, 100);
     }
     await touch('touchEnd', []);
-    await page.waitForTimeout(100);
+    await letGameRun(page, 2, 100);
   }
 
   test('ft_1_20.AC25 two fingers tapped together on the staff open the bubble at once, midway between them, and their lift picks nothing', async ({ page }) => {

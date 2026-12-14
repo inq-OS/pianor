@@ -99,6 +99,14 @@ export function summarizeSession(session: LogSession): SessionSummary {
   return { keys: presses.length, deliveryMedianMs: median(delivery), offsetMedianMs: median(offsets), offsetSpreadMs: spread(offsets) };
 }
 
+/**
+ * Whether a session is worth saving: a key pressed (a note-on above velocity 0) or a note judged. A session that holds only
+ * releases and pedals is not: the last key's release reaches the log after the piece ended and its next session began.
+ */
+export function sessionWorthKeeping(session: LogSession): boolean {
+  return session.rows.some((r) => r.kind !== ROW_KIND.midi || ((r.b0 & TYPE_MASK) === NOTE_ON && r.b2 > 0));
+}
+
 const KIND_NAMES: Record<RowKind, string> = { 0: 'midi', 1: 'correct', 2: 'wrong', 3: 'missed' };
 const fixed = (t: number) => (Number.isFinite(t) ? t.toFixed(3) : '');
 const statLine = (name: string, s: IntervalStats) => `# ${name}: ${s.count} messages, interval mean ${s.meanMs?.toFixed(3) ?? '-'} ms, sd ${s.sdMs?.toFixed(3) ?? '-'} ms, min ${s.minMs?.toFixed(3) ?? '-'} ms, max ${s.maxMs?.toFixed(3) ?? '-'} ms`;
