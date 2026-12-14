@@ -18,3 +18,13 @@ export function musicChanged(files: readonly string[] | null): boolean {
   if (files === null) return true;
   return files.some((file) => /^(src[\\/](core|io)[\\/]|src[\\/]game[\\/](practice|learn)[\\/]|content[\\/]|tools[\\/]analysis[\\/]|package(-lock)?\.json$)/.test(file));
 }
+
+/**
+ * Whether a change can alter a painted picture, so the art rules test (`test:art`) has something to find: the painters
+ * and pixel kit, the layout, sky and world code, the rooms, the world content, the art and test tools and the packages.
+ * `null` (no pull request) always paints.
+ */
+export function artChanged(files: readonly string[] | null): boolean {
+  if (files === null) return true;
+  return files.some((file) => /^(src[\\/](game[\\/](ui|room)|core[\\/](layout|sky|world))[\\/]|content[\\/]world[\\/]|public[\\/]|assets[\\/]|tools[\\/](art|test)[\\/]|package(-lock)?\.json$)/.test(file));
+}

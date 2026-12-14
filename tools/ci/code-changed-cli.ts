@@ -6,12 +6,13 @@
  */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
-import { codeChanged, musicChanged } from './codeChanged.ts';
+import { artChanged, codeChanged, musicChanged } from './codeChanged.ts';
 
 const base = process.env['PR_BASE'];
 const files = base ? execFileSync('git', ['diff', '--name-only', `origin/${base}...HEAD`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean) : null;
 const code = codeChanged(files);
 const music = musicChanged(files);
-console.log(`code=${code} music=${music}`);
+const art = artChanged(files);
+console.log(`code=${code} music=${music} art=${art}`);
 const env = process.env['GITHUB_ENV'];
-if (env) appendFileSync(env, `CODE=${code}\nMUSIC=${music}\n`);
+if (env) appendFileSync(env, `CODE=${code}\nMUSIC=${music}\nART=${art}\n`);
