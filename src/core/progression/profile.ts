@@ -240,6 +240,11 @@ export const profileSchema = z
      */
     learning: z.record(z.string().min(1), learnProgressSchema).optional(),
     /**
+     * The piece in hand (ft_1_62 rule 1): the piece last opened in learning, shown at the room's foot. Optional, no version bump
+     * (d069.3): absent reads as none chosen, and the teacher's week piece lies there.
+     */
+    inHand: z.string().min(1).optional(),
+    /**
      * First sight (ft_1_49 rule 11): the counted passages, the staircase's frame and the reading baselines. Optional, no
      * version bump (d069): absent reads as an empty log.
      */

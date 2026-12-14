@@ -109,6 +109,9 @@ import { INTRO } from './intro/introContent';
 import { sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
+import { stripLayout } from '../core/layout/pieceMap';
+import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { emptyStripPicture, PAPER, pieceStripPicture } from './ui/sharp/pieceMapShapes';
 
 const KIUR_RULES = parseKiurRules(kiurRulesJson);
 const PRESENCE_RULES = parsePresenceRules(presenceRulesJson);
@@ -189,6 +192,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  * ft_1_20.AC15); the shield gets a contour instead (ft_1_20.AC14). The picture is a low band; the strip under it is kept free for the verb buttons and the inventory to come.
  * Placement is `core/layout/room.ts`.
  */
+/** How far the lit gate's press reaches round its mark on the room's strip, in layout cells (ft_1_62 rule 5; d293). */
+const STRIP_GATE_SLOP = 2;
 /** How long the ringing telephone shows each look of its shaken bells (ft_1_34). */
 const RING_MS = 120;
 /** How often the telephone's ring for a new errand plays its next notes: a press stops it within this (ft_Y_17.AC18). */
@@ -311,6 +316,8 @@ export class ProfileDashboardScene extends PixelScene {
   /** The desk's close-up, the student's board (ft_Y_17 step 6): what it shows while open, else null. */
   private deskBoard: StudentBoard | null = null;
   private deskButtons: PixelButton[] = [];
+  /** The piece in hand at the room's foot (ft_1_62 rule 5): null with none, undefined until it is read on this visit. */
+  private held: HeldPiece | null | undefined = undefined;
 
   constructor() {
     super('profile');
@@ -437,6 +444,11 @@ export class ProfileDashboardScene extends PixelScene {
     this.curriculum = null;
     this.worldSaves = false;
     this.road = null;
+    this.held = undefined;
+    void readPieceInHand(contextOf(this)).then((held) => {
+      this.held = held;
+      if (this.sys.isActive()) this.redraw();
+    });
     this.tug = null;
     this.talk = null;
     this.checkupPiece = null;
@@ -648,6 +660,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
     this.roadChart(shield);
+    this.pieceStrip();
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -679,6 +692,46 @@ export class ProfileDashboardScene extends PixelScene {
       this.tug.redrawIn(this.tugLayer);
     }
     if (this.introStage && (this.talk || this.tug)) this.introSkipButton();
+  }
+
+  /**
+   * The piece in hand at the room's foot (ft_1_62 rule 5): a flat strip over the floor with the piece's title and its gates in
+   * small, in the application look (d338). A press on the lit gate starts its layer for the piece and comes back here; any
+   * other press on the strip pulls the piece's map out. With no piece in hand an empty sheet that opens Kiur's Learn book.
+   * Not during the first-run intro, which leads the student through the room its own way. Plain: TODO(painter, R2) in ft_1_62.
+   */
+  private pieceStrip(): void {
+    if (this.held === undefined || this.introStage) return;
+    const screen = { w: this.px.width, h: this.mainRows };
+    const held = this.held;
+    if (held === null) {
+      const { box } = stripLayout(screen, 1);
+      this.root.add(new SharpImage(this, box.x, box.y, emptyStripPicture(box), new Map(), this.root.scaleX).setName('pieceStrip'));
+      const label = t('pieceMap.empty');
+      this.button({ ...rectCentre(box), label, tooltip: label, picture: createBitmap(box.w, box.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn' }) });
+      return;
+    }
+    const gates = gatesOf(contextOf(this), held.chart);
+    const whole = pieceTitle(held.chart);
+    const width = (text: string) => this.textWidth(text, true);
+    const layout = stripLayout(screen, gates.length, width(whole));
+    // one line: a title too long for the widest strip is cut, and its whole in the strip's tooltip
+    const title = clipToWidth(whole, layout.title.w, width);
+    this.root.add(new SharpImage(this, layout.box.x, layout.box.y, pieceStripPicture(layout, gates), new Map(), this.root.scaleX).setName('pieceStrip'));
+    this.label(layout.title.x, layout.title.y, title, PAPER.ink, { shadow: false, sharp: true }).setName('pieceStripTitle');
+    const open = t('pieceMap.open');
+    const strip = this.button({ ...rectCentre(layout.box), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(layout.box.w, layout.box.h), onClick: () => startScene(this, 'pieceMap') });
+    // the lit gate over the strip: one press for the daily grind
+    const next = gates.findIndex((g) => g.next);
+    const at = layout.gates[next];
+    if (next < 0 || !at) return;
+    const gate = gates[next]!;
+    const name = t(LAYER_NAME[gate.layer]);
+    // a little larger than its mark, for a young student's finger (d293), and the first stop of the keyboard on the strip
+    const hit = { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP };
+    const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
+    this.buttons.splice(this.buttons.indexOf(play), 1);
+    this.buttons.splice(this.buttons.indexOf(strip), 0, play);
   }
 
   /**

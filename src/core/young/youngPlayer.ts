@@ -10,7 +10,20 @@ import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
 export interface YoungPlayer {
   /** Seconds the awaited note waits before its key lights (ft_Y_06 rule 12), one of `LIGHT_AFTER_SECONDS`. */
   readonly lightAfterS: number;
+  /** The wait grows as the student beats the light (rule 4); `false` keeps it at `lightAfterS`. Absent: on. */
+  readonly grows?: false;
+  /** A ring by the awaited note fills while the light waits (rule 6); `false` shows none. Absent: on. */
+  readonly ring?: false;
+  /** The lamps on the score screen and the keepsake when the light goes off (rule 6); `false` shows neither. Absent: on. */
+  readonly prizes?: false;
 }
+
+/** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
+export type YoungSwitch = 'grows' | 'ring' | 'prizes';
+export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
+
+/** Whether a help is on for this young player (absent reads as on). */
+export const youngHelpOn = (young: YoungPlayer, help: YoungSwitch): boolean => young[help] !== false;
 
 /** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. TODO(R2) in ft_1_61. */
 export const YOUNG_DEFAULTS: YoungPlayer = { lightAfterS: 5 };

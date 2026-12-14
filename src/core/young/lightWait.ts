@@ -57,6 +57,9 @@ export function recordWaitNote(wait: LightWait, reachMs: number | null): { wait:
   return { wait: { ...wait, waitS: to, recent: '' }, change: { from: wait.waitS, to }, beat: beatNow };
 }
 
+/** The keepsake a young player gets once the light goes off (ft_1_61 rule 6): an item of `content/items/items.json`. */
+export const LIGHT_KEEPSAKE = 'key-lamp';
+
 export interface RunLightSummary {
   /** The middle time to the right key of the notes played right at once, or none. */
   readonly medianMs: number | null;
@@ -76,6 +79,24 @@ export function runLightSummary(notes: readonly { readonly reachMs: number | nul
 
 /** A young player's numbers on the score screen (ft_1_61.AC5): the run's, and the wait before and after it (`null`, off). */
 export interface YoungRunNumbers extends RunLightSummary {
+  readonly startS: number;
   readonly fromS: number | null;
   readonly toS: number | null;
+  /** The row of lamps is shown (the teacher's prizes switch, rule 6). */
+  readonly lamps: boolean;
+}
+
+/** One lamp of the row on the score screen (ft_1_61 rule 6): its wait in seconds (`null`, the light off) and whether it is lit. */
+export interface Lamp {
+  readonly seconds: number | null;
+  readonly lit: boolean;
+}
+
+/** The lamps from the teacher's start up to the top wait and "off", lit up to the wait now: the way to the light gone off. */
+export function lampRow(startS: number, waitS: number | null): Lamp[] {
+  const top = Math.max(LIGHT_WAIT_RULE.topS, startS);
+  const lamps: Lamp[] = [];
+  for (let s = startS; s <= top; s += LIGHT_WAIT_RULE.stepS) lamps.push({ seconds: s, lit: waitS === null || s <= waitS });
+  lamps.push({ seconds: null, lit: waitS === null });
+  return lamps;
 }
