@@ -1,0 +1,55 @@
+import type Phaser from 'phaser';
+import type { Chart } from '../../core/chart';
+import { pieceDues, weekPiece } from '../../core/exchange/picker';
+import { notesStatus, pieceGates, pieceInHand, type Gate, type LayerId, type LayerStatus } from '../../core/learn/pieceMap';
+import { dayString } from '../../io/teacher/teacherDesk';
+import type { GameContext } from '../context';
+import { loadRoad } from '../road/roadData';
+import { startScene } from '../scenes';
+import type { StringKey } from '../../core/text/strings';
+
+/** The piece in hand as the room and the map show it (ft_1_62 rule 1): its chart and where it came from. */
+export interface HeldPiece {
+  readonly chart: Chart;
+  readonly from: 'chosen' | 'week';
+}
+
+/**
+ * The active player's piece in hand (ft_1_62 rule 1): the one last chosen, else the teacher's week piece read from the
+ * player's road (the assigned piece due soonest, not past), else null. A road that cannot be read gives no week piece.
+ */
+export async function readPieceInHand(context: Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>, now: Date = new Date()): Promise<HeldPiece | null> {
+  const { profiles, pieces } = context;
+  const chosen = profiles.chosenInHand;
+  const has = (id: string) => pieces.find(id) !== undefined;
+  // the road is read only when the student has not chosen a piece that is still there
+  const week = chosen !== undefined && has(chosen) ? undefined : await loadRoad(context)
+    .then((road) => weekPiece({ due: pieceDues(dayString(now), road.roads), today: dayString(now) }))
+    .catch(() => undefined);
+  const held = pieceInHand({ chosen, week, has });
+  const chart = held ? pieces.find(held.piece)?.chart : undefined;
+  return held && chart ? { chart, from: held.from } : null;
+}
+
+/** Each layer's name under its gate and in its tooltip. */
+export const LAYER_NAME: Readonly<Record<LayerId, StringKey>> = {
+  notes: 'pieceMap.layer.notes', pulse: 'pieceMap.layer.pulse', touch: 'pieceMap.layer.touch', home: 'pieceMap.layer.home',
+  ear: 'pieceMap.layer.ear', readAhead: 'pieceMap.layer.readAhead', hands: 'pieceMap.layer.hands',
+};
+
+const NOT_BEGUN: LayerStatus = { medal: null, started: false, numbers: [] };
+
+/** The gates of `chart` for the active player (ft_1_62 rules 2 to 4): each built layer's status from the player's records. */
+export function gatesOf(context: Pick<GameContext, 'profiles'>, chart: Chart): Gate[] {
+  const { profiles } = context;
+  const status = (layer: LayerId): LayerStatus => (layer === 'notes'
+    ? notesStatus(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings, profiles.practiceFor(chart.id))
+    : NOT_BEGUN);
+  return pieceGates(status);
+}
+
+/** Open `layer` of the piece `chartId` (ft_1_62 rules 3 and 7): Notes is Kiur's learning bar by bar; Back and the piece learned return to `from`. */
+export function openLayer(scene: Phaser.Scene, layer: LayerId, chartId: string, from: 'pieceMap' | 'profile'): void {
+  // only built layers give gates (`LEARN_LAYERS`); each new layer adds its screen here
+  if (layer === 'notes') startScene(scene, 'practice', { chartId, learn: true, learnFrom: from });
+}

@@ -297,6 +297,23 @@ describe('ProfileService', () => {
     expect(service.learnProgressOf('a')).toEqual(kept);
   });
 
+  it('ft_1_62.AC4 the piece in hand is kept over a restart, and an older save without it reads as none chosen', async () => {
+    const { service, repository } = await setup();
+    expect(service.chosenInHand).toBeUndefined();
+    expect(await service.holdPiece('a')).toBe(true);
+    const restarted = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+    expect(restarted.chosenInHand).toBe('a');
+    const loaded = await repository.load(restarted.profile.id);
+    if (!loaded.ok) throw new Error('the player should load');
+    expect(loaded.profile.inHand).toBe('a');
+    // a save from before ft_1_62 has no piece in hand
+    const old = { ...loaded.profile };
+    delete old.inHand;
+    await repository.save(old);
+    const reread = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+    expect(reread.chosenInHand).toBeUndefined();
+  });
+
   it('learning a piece (ft_1_32): progress per piece and the learning settings survive a restart; an older save reads as nothing started', async () => {
     const { service, repository } = await setup();
     expect(service.learnSettings).toEqual({ stepBars: 1, markers: true, markersFrom: 2, handsApart: false });

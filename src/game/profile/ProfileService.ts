@@ -462,6 +462,18 @@ export class ProfileService {
     return this.active.learning?.[pieceId] ?? START_PROGRESS;
   }
 
+  /** The piece the active player last opened in learning, the piece in hand (ft_1_62 rule 1); undefined before any. */
+  get chosenInHand(): string | undefined {
+    return this.active.inHand;
+  }
+
+  /** Make `pieceId` the active player's piece in hand and save (ft_1_62 rule 1); nothing is written when it already is. */
+  async holdPiece(pieceId: string): Promise<boolean> {
+    if (this.active.inHand === pieceId) return true;
+    this.active = { ...this.active, inHand: pieceId };
+    return this.persist();
+  }
+
   /** Keep where the active player is in learning a piece, and save; false when the save failed (it still holds for this session). */
   async saveLearnProgress(pieceId: string, progress: LearnProgress): Promise<boolean> {
     // the measured runs are stats: if they do not parse, the progress is saved without them, never lost
