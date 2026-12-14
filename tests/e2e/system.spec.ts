@@ -1,11 +1,11 @@
-// Covers ft_1_62.AC7, ft_1_62.AC11.
+// Covers ft_1_63.AC7, ft_1_63.AC11.
 import { expect, test } from './fixtures';
 import { buttonPoint, expectNoErrors, openAdminPage, openGame, sceneButton } from './helpers';
 
-/** The System config page (ft_1_62) with the simulated EZ-220: the page, its trial and its record, never the real keyboard's values. */
+/** The System config page (ft_1_63) with the simulated EZ-220: the page, its trial and its record, never the real keyboard's values. */
 
-test.describe('the System config page (ft_1_62)', () => {
-  test('ft_1_62.AC7 the admin opens System config beside the game, tries a value after seeing it old to new, and saves it', async ({ page }) => {
+test.describe('the System config page (ft_1_63)', () => {
+  test('ft_1_63.AC7 the admin opens System config beside the game, tries a value after seeing it old to new, and saves it', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openAdminPage(page);
     await expect.poll(() => sceneButton(page, 'admin', 'System config')).toBeGreaterThanOrEqual(0);
@@ -18,8 +18,8 @@ test.describe('the System config page (ft_1_62)', () => {
       await page.mouse.click(point.x, point.y);
       config = await opened;
     }
-    expect(config).not.toBeNull();
-    const tab = config!;
+    if (!config) throw new Error('The System config tab did not open');
+    const tab = config;
     await tab.waitForURL(/system\.html/);
     await expect(tab.getByRole('heading', { name: 'System config' })).toBeVisible();
     await expect(tab.locator('.status')).toContainText('changed values saved');
@@ -47,7 +47,7 @@ test.describe('the System config page (ft_1_62)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_62.AC11 a tried value is asked about after 15 minutes and reverts by itself when nobody answers', async ({ page }) => {
+  test('ft_1_63.AC11 a tried value is asked about after 15 minutes and reverts by itself when nobody answers', async ({ page }) => {
     await page.clock.install();
     await page.goto('/system.html?device=virtual');
     await expect(page.locator('.status')).toContainText('changed values saved');

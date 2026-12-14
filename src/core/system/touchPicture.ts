@@ -1,5 +1,5 @@
 /**
- * The picture of the articulations on the System config page (ft_1_62 rule 2): how the judge tells the touches apart (the
+ * The picture of the articulations on the System config page (ft_1_63 rule 2): how the judge tells the touches apart (the
  * held share of the time to the next press, and the gaps) and how the game itself plays a mark (length and loudness), drawn
  * from the values in force or typed, so a change is seen before it is tried. Pure layout: the page only draws the shapes.
  *

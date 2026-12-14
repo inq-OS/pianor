@@ -29,7 +29,7 @@ export default defineConfig(({ command, mode }) => ({
   define: { 'import.meta.env.VITE_PIANOR_COMMIT': JSON.stringify(commit()) },
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] } },
   // The game, the hardware spike page (ft_0_01) so it can be hosted and opened on the target device too, the manager's page
-  // (ft_Y_19), the teacher's lesson studio (ft_1_43), the timing lab (ft_Y_27) and the System config page (ft_1_62).
+  // (ft_Y_19), the teacher's lesson studio (ft_1_43), the timing lab (ft_Y_27) and the System config page (ft_1_63).
   build: {
     rolldownOptions: {
       // the plugin timings block prints whenever the painting runs (a cold start): in the build a student starts from

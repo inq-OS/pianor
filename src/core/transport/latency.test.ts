@@ -82,7 +82,7 @@ describe('estimateLatencyOffset', () => {
 });
 
 describe('the keyboard\'s delay taken off its keys (core_01 slice d, d368)', () => {
-  it('ft_1_62.AC5 takes the System config delay off a real MIDI key\'s time, never off the virtual keyboard\'s', () => {
+  it('ft_1_63.AC5 takes the System config delay off a real MIDI key\'s time, never off the virtual keyboard\'s', () => {
     expect(midiKeyTime(1000, false)).toBe(1000);
     MIDI_LATENCY.lateMs = 84;
     try {

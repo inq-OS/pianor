@@ -14,7 +14,7 @@ export const LOG_MAX_BYTES = 20 * 1024 * 1024;
 /** Files kept: the oldest days go first. */
 export const LOG_KEEP = 300;
 
-/** Where the System config page posts each saved record (ft_1_62 rule 8), kept as `system-config/<time>.json`. */
+/** Where the System config page posts each saved record (ft_1_63 rule 8), kept as `system-config/<time>.json`. */
 export const CONFIG_API = '/__pianor/config-backup';
 /** Copies of the System config record kept on disk: the oldest go first. */
 export const CONFIG_KEEP = 50;

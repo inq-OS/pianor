@@ -9,8 +9,8 @@ afterEach(() => {
   applyTunables({});
 });
 
-describe('the System config store (ft_1_62)', () => {
-  it('ft_1_62.AC1 keeps the record on this computer and writes its values in when a page starts', async () => {
+describe('the System config store (ft_1_63)', () => {
+  it('ft_1_63.AC1 keeps the record on this computer and writes its values in when a page starts', async () => {
     const memory = new MemoryStore();
     const store = createSystemConfigStore(memory);
     expect(await store.read()).toEqual({ values: {}, touch: {} });
@@ -22,7 +22,7 @@ describe('the System config store (ft_1_62)', () => {
     expect(config.touch['p1']).toEqual({ 'ez-220': { soft: 20, loud: 72 } });
   });
 
-  it('ft_1_62.AC9 keeps each record it replaces as a backup, newest first, the newest 20 only', async () => {
+  it('ft_1_63.AC9 keeps each record it replaces as a backup, newest first, the newest 20 only', async () => {
     let clock = 1000;
     const store = createSystemConfigStore(new MemoryStore(), () => clock);
     await store.write({ values: { 'input.midi.lateMs': 1 }, touch: {} });
@@ -40,16 +40,16 @@ describe('the System config store (ft_1_62)', () => {
     expect(backups[0]!.replacedAt).toBe(clock);
   });
 
-  it('ft_1_62.AC9 sends each saved record to the game\'s own server, and forgets a failed post', async () => {
+  it('ft_1_63.AC9 sends each saved record to the game\'s own server, and forgets a failed post', async () => {
     const send = vi.fn(() => Promise.reject(new Error('no server')));
-    postConfigBackup('{"x":1}', send as unknown as typeof fetch);
+    postConfigBackup('{"x":1}', send);
     expect(send).toHaveBeenCalledWith(CONFIG_BACKUP_API, { method: 'POST', body: '{"x":1}' });
     await Promise.resolve();
   });
 
   it('reads a store that fails as nothing changed', async () => {
     const broken = { get: () => Promise.reject(new Error('x')), set: () => Promise.resolve(), remove: () => Promise.resolve(), keys: () => Promise.reject(new Error('x')) };
-    const store = createSystemConfigStore(broken as never);
+    const store = createSystemConfigStore(broken);
     expect(await store.read()).toEqual({ values: {}, touch: {} });
     expect(await store.backups()).toEqual([]);
   });

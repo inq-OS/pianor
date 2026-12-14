@@ -6,7 +6,7 @@
  * 2. **Keyboard** (this file, per keyboard model): the velocity mapped onto the keyboard's own softest and hardest press
  *    (`KEYBOARD_VELOCITY`), so 0 is the softest press the keyboard sends and 1 the hardest.
  * 3. **Player** (this file, per player and keyboard): mapped onto the player's own measured softest and loudest press, once
- *    measured on the System config page (ft_1_62); until then the keyboard's range stands in.
+ *    measured on the System config page (ft_1_63); until then the keyboard's range stands in.
  *
  * The result is `NoteEvent.loudness`, 0 to 1, filled at the input boundary for every key from a MIDI keyboard. A rule that
  * judges touch reads `loudness` and never the raw velocity (`tests/contracts/velocityRule.test.ts`). Pure: no DOM, no Web MIDI.

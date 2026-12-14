@@ -1,6 +1,6 @@
 /**
  * Every module of the game's rules and its input and output, found by Vite's glob import, for the parameter sweep
- * (`src/core/system/parameters.ts`, ft_1_62). The screens' geometry (`core/layout`), text, pictures and the dev pages are
+ * (`src/core/system/parameters.ts`, ft_1_63). The screens' geometry (`core/layout`), text, pictures and the dev pages are
  * not system parameters and are left out.
  */
 import { parametersOf, type ParameterRow } from '../core/system/parameters';

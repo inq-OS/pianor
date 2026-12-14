@@ -189,7 +189,7 @@ export class AdminScene extends AdminAskScene {
     const { admin } = contextOf(this);
     return [
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { admin.lock(); startScene(this, 'profiles'); } },
-      // every number the rules are tuned by, and the ones that may change without a new build (ft_1_62): a gear on the strip, as the
+      // every number the rules are tuned by, and the ones that may change without a new build (ft_1_63): a gear on the strip, as the
       // page's rows are full; in a tab of its own, so the game keeps running beside it and takes a tried value at once (rule 9)
       { label: t('adminPages.system'), icon: ICONS.settings, iconOnly: true, tooltip: t('adminPages.system'), onClick: () => this.open('system.html', '_blank') },
     ];

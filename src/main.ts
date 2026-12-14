@@ -133,7 +133,7 @@ async function startGame(): Promise<void> {
   // Drafts: on in a dev server (not `npm run start`), and in `npm run start` only when the admin page turned them on.
   const admin = createAdminAccess(store);
   const adminSettings = await admin.settings();
-  // the System config page's values (ft_1_62, d368) go into the rules before any of them runs
+  // the System config page's values (ft_1_63, d368) go into the rules before any of them runs
   // a value being tried (rule 9) is live from the moment the System config page tries it, in this tab too, and the game asks
   // when its time is up; an unanswered question reverts it
   const systemConfig = new TrialKeeper({

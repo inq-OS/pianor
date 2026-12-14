@@ -4,8 +4,8 @@ import { effectiveConfig, extendTrial, parseTrial, revertAt, serializeTrial, sta
 const saved = { values: { 'input.midi.lateMs': 10 }, touch: {} };
 const tried = { values: { 'input.midi.lateMs': 84 }, touch: { p1: { 'ez-220': { soft: 20, loud: 72 } } } };
 
-describe('a trial of values (ft_1_62)', () => {
-  it('ft_1_62.AC11 runs 15 minutes, asks for 60 seconds, then lapses back to the saved record', () => {
+describe('a trial of values (ft_1_63)', () => {
+  it('ft_1_63.AC11 runs 15 minutes, asks for 60 seconds, then lapses back to the saved record', () => {
     const trial = startTrial(tried, 0);
     expect(trial.until).toBe(TRIAL_RULES.minutes * 60_000);
     expect(trialState(trial, trial.until - 1)).toBe('running');

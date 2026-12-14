@@ -67,7 +67,7 @@ const ACTIVE_KEY = `${PREFIX}active`;
 
 /**
  * Each player's id and name, read without loading, migrating or writing anything: for the grown-ups' pages beside the game
- * (System config, ft_1_62), which must never change a save while the game may be open. A record it cannot read is left out.
+ * (System config, ft_1_63), which must never change a save while the game may be open. A record it cannot read is left out.
  */
 export async function peekPlayers(store: KeyValueStore): Promise<{ id: string; name: string }[]> {
   const players = new Map<string, string>();

@@ -1,5 +1,5 @@
 /**
- * The System config record (ft_1_62, d368): what a grown-up changed on the System config page, kept per computer next to the
+ * The System config record (ft_1_63, d368): what a grown-up changed on the System config page, kept per computer next to the
  * admin settings, outside every player's save. Pure: the storage is in `src/io/admin/systemConfigStore.ts`.
  *
  * - `values`: tunables changed from the code's value, by id (`tunables.ts`).

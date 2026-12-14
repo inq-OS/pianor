@@ -13,8 +13,8 @@ afterEach(() => {
   applyTunables({});
 });
 
-describe('tunables (ft_1_62)', () => {
-  it('ft_1_62.AC1 writes stored values in at start, reports the ones it refuses, and keeps the rest at the code value', () => {
+describe('tunables (ft_1_63)', () => {
+  it('ft_1_63.AC1 writes stored values in at start, reports the ones it refuses, and keeps the rest at the code value', () => {
     const result = applyTunables({ 'tempo.windows.perfectMs': 80, 'input.midi.lateMs': 84, 'tempo.windows.goodMs': 9999, 'gone.away': 3, 'learn.plan.wholeRuns': Number.NaN });
     expect(result.applied).toEqual(['tempo.windows.perfectMs', 'input.midi.lateMs']);
     expect(result.refused).toEqual([
@@ -31,7 +31,7 @@ describe('tunables (ft_1_62)', () => {
     expect(MIDI_LATENCY.lateMs).toBe(0);
   });
 
-  it('ft_1_62.AC1 refuses touch bands that would overlap, as a whole', () => {
+  it('ft_1_63.AC1 refuses touch bands that would overlap, as a whole', () => {
     expect(brokenOrders({ 'touch.bands.portatoFrom': 0.6 })).toEqual([]);
     expect(brokenOrders({ 'touch.bands.portatoFrom': 0.9 })).toHaveLength(1);
     const result = applyTunables({ 'touch.bands.portatoFrom': 0.9, 'touch.bands.slipMs': 100 });
@@ -41,14 +41,14 @@ describe('tunables (ft_1_62)', () => {
     expect(TOUCH_RULES.slipMs).toBe(100);
   });
 
-  it('ft_1_62.AC1 keeps the game\'s portato longer than its staccato, and the played marks read where playback sounds them', () => {
+  it('ft_1_63.AC1 keeps the game\'s portato longer than its staccato, and the played marks read where playback sounds them', () => {
     expect(applyTunables({ 'playback.marks.portatoShare': 0.5, 'playback.marks.staccatoShare': 0.6 }).refused.map((r) => r.reason)).toEqual(['out-of-order', 'out-of-order']);
     expect(ARTICULATION_PLAYBACK.portatoShare).toBe(0.75);
     applyTunables({ 'playback.marks.portatoShare': 0.85, 'playback.marks.accentVelocity': 30 });
     expect(ARTICULATION_PLAYBACK).toEqual({ staccatoShare: 0.5, portatoShare: 0.85, accentVelocity: 30 });
   });
 
-  it('ft_1_62.AC4 a changed value counts where the rule reads it', () => {
+  it('ft_1_63.AC4 a changed value counts where the rule reads it', () => {
     expect(timingOf(70).score).toBeLessThan(100);
     expect(followRate(1, 2)).toBeCloseTo(1.15);
     expect(keyboardLoudness(63, 'ez-220')).toBe(0.5);
@@ -77,8 +77,8 @@ describe('tunables (ft_1_62)', () => {
   });
 });
 
-describe('the System config record (ft_1_62)', () => {
-  it('ft_1_62.AC2 reads back what it wrote, with its schema version', () => {
+describe('the System config record (ft_1_63)', () => {
+  it('ft_1_63.AC2 reads back what it wrote, with its schema version', () => {
     let config = withValue(EMPTY_SYSTEM_CONFIG, 'input.midi.lateMs', 84);
     config = withPlayerRange(config, 'p1', 'ez-220', { soft: 20, loud: 72 });
     const raw = serializeSystemConfig(config);
@@ -91,7 +91,7 @@ describe('the System config record (ft_1_62)', () => {
     expect(withPlayerRange(config, 'p1', 'ez-220', null).touch).toEqual({});
   });
 
-  it('ft_1_62.AC2 reads a broken or unknown record as empty, and drops only the bad entries of a good one', () => {
+  it('ft_1_63.AC2 reads a broken or unknown record as empty, and drops only the bad entries of a good one', () => {
     expect(parseSystemConfig(null)).toEqual(EMPTY_SYSTEM_CONFIG);
     expect(parseSystemConfig('{')).toEqual(EMPTY_SYSTEM_CONFIG);
     expect(parseSystemConfig(JSON.stringify({ schemaVersion: 99, values: { a: 1 } }))).toEqual(EMPTY_SYSTEM_CONFIG);
@@ -104,8 +104,8 @@ describe('the System config record (ft_1_62)', () => {
   });
 });
 
-describe('the System config file (ft_1_62)', () => {
-  it('ft_1_62.AC8 exports the record as a file and imports it back; refuses another file or version', () => {
+describe('the System config file (ft_1_63)', () => {
+  it('ft_1_63.AC8 exports the record as a file and imports it back; refuses another file or version', () => {
     const config = withPlayerRange(withValue(EMPTY_SYSTEM_CONFIG, 'input.midi.lateMs', 84), 'p1', 'ez-220', { soft: 20, loud: 72 });
     const file = exportSystemConfig(config);
     expect(file).toContain('"format": "pianor-system-config"');
@@ -115,7 +115,7 @@ describe('the System config file (ft_1_62)', () => {
     expect(importSystemConfig(JSON.stringify({ format: 'pianor-system-config', schemaVersion: 2 })).ok).toBe(false);
   });
 
-  it('ft_1_62.AC8 lists what taking another record changes, before it is taken', () => {
+  it('ft_1_63.AC8 lists what taking another record changes, before it is taken', () => {
     const from = withPlayerRange(withValue(withValue(EMPTY_SYSTEM_CONFIG, 'input.midi.lateMs', 84), 'tempo.hold.slackMs', 100), 'p1', 'ez-220', { soft: 20, loud: 72 });
     const to = withPlayerRange(withValue(withValue(EMPTY_SYSTEM_CONFIG, 'input.midi.lateMs', 90), 'learn.plan.wholeRuns', 4), 'p1', 'ez-220', { soft: 25, loud: 72 });
     expect(configChanges(from, to)).toEqual([
@@ -128,7 +128,7 @@ describe('the System config file (ft_1_62)', () => {
   });
 });
 
-describe('the parameter sweep (ft_1_62)', () => {
+describe('the parameter sweep (ft_1_63)', () => {
   const source = [
     '/** How long a key may bounce. Shorter is one press. More text here. */',
     'export const BOUNCE_MS = 25;',

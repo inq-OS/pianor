@@ -67,7 +67,7 @@ describe('the play logs written to a folder', () => {
     expect(files.size).toBeLessThanOrEqual(LOG_KEEP);
   });
 
-  it('ft_1_62.AC9 keeps each posted System config record as a file, the newest 50, and refuses one that is not JSON', () => {
+  it('ft_1_63.AC9 keeps each posted System config record as a file, the newest 50, and refuses one that is not JSON', () => {
     const { files, io } = fakeIo();
     let clock = Date.UTC(2000, 0, 1);
     const post = (body: string) => {

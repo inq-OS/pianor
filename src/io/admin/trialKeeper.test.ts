@@ -39,8 +39,8 @@ function tabs() {
 const MIN = 60_000;
 const tried = { values: { 'tempo.windows.perfectMs': 80 }, touch: {} };
 
-describe('trying values before saving them (ft_1_62)', () => {
-  it('ft_1_62.AC11 a tried value is live at once and in another tab of the game, but not saved', async () => {
+describe('trying values before saving them (ft_1_63)', () => {
+  it('ft_1_63.AC11 a tried value is live at once and in another tab of the game, but not saved', async () => {
     const { tab } = tabs();
     const game = tab();
     const page = tab();
@@ -53,7 +53,7 @@ describe('trying values before saving them (ft_1_62)', () => {
     expect(game.saved()).toEqual({ values: {}, touch: {} });
   });
 
-  it('ft_1_62.AC11 asks after 15 minutes, and reverts by itself when nobody answers within 60 seconds', async () => {
+  it('ft_1_63.AC11 asks after 15 minutes, and reverts by itself when nobody answers within 60 seconds', async () => {
     const { tab, pass } = tabs();
     const asked: (number | null)[] = [];
     const game = tab((at) => asked.push(at));
@@ -70,7 +70,7 @@ describe('trying values before saving them (ft_1_62)', () => {
     expect(DEFAULT_TEMPO_WINDOWS.perfectMs).toBe(60);
   });
 
-  it('ft_1_62.AC11 another 15 minutes keeps it live, and save keeps it for good', async () => {
+  it('ft_1_63.AC11 another 15 minutes keeps it live, and save keeps it for good', async () => {
     const { tab, pass } = tabs();
     const game = tab();
     await game.start();
@@ -85,7 +85,7 @@ describe('trying values before saving them (ft_1_62)', () => {
     expect(DEFAULT_TEMPO_WINDOWS.perfectMs).toBe(80);
   });
 
-  it('ft_1_62.AC11 a trial left running when the game closed reverts when it starts after its time', async () => {
+  it('ft_1_63.AC11 a trial left running when the game closed reverts when it starts after its time', async () => {
     const { tab, pass } = tabs();
     const first = tab();
     await first.start();

@@ -5,7 +5,7 @@ scope: "How hard a key was pressed, carried from the MIDI velocity up to the rul
 effort: "medium"
 status: "slice 1 built: the three layers, loudness on every MIDI press, the keyboard ranges as System config values, a player's touch measured and kept per keyboard model, the rule that no rule reads the raw velocity; nothing judges loudness yet (the touch trainer's evenness slice and dynamics wait on it); the EZ-220's range at other Touch settings and a child's real range not measured"
 completeness: 60
-depends_on: ["ft_0_06", "ft_0_01", "ft_1_62"]
+depends_on: ["ft_0_06", "ft_0_01", "ft_1_63"]
 ---
 # core_23: Key touch
 
@@ -20,7 +20,7 @@ means nothing to a rule (AX-0: judge what the student did, not the keyboard's sc
    - **Raw:** the note-on's velocity, 1 to 127, stays on `NoteEvent.velocity` for the timing log, replays and the game's own
      piano. A release is velocity 0; the EZ-220 sends no release velocity and no aftertouch.
    - **Keyboard:** mapped onto the model's softest and hardest press (`KEYBOARD_VELOCITY`): EZ-220 7 to 119 (measured at
-     default Touch), YDP-166 and any other keyboard 1 to 127 (assumed). Each bound is a System config value (ft_1_62), so a
+     default Touch), YDP-166 and any other keyboard 1 to 127 (assumed). Each bound is a System config value (ft_1_63), so a
      keyboard set to another Touch is fixed on this computer with no new build.
    - **Player:** mapped onto the player's own softest and loudest press on that model, once measured; until then the
      keyboard's range stands in.
@@ -29,7 +29,7 @@ means nothing to a rule (AX-0: judge what the student did, not the keyboard's sc
    screen's and the microphone have no touch and carry none: a rule that judges touch skips them.
 3. **Rules read `loudness`, never the raw velocity.** Outside the code that writes velocities (sounds, the auto-player),
    `.velocity` is read only to tell a press from a release (`tests/contracts/velocityRule.test.ts`).
-4. **Measuring a player's touch** (System config page, ft_1_62 rule 3): the grown-up picks a player, who presses any key
+4. **Measuring a player's touch** (System config page, ft_1_63 rule 3): the grown-up picks a player, who presses any key
    8 times as softly and then 8 times as hard as they can (`TOUCH_MEASURE_RULES`); the medians of each end are the range, kept
    per player and keyboard model on this computer. Refused with fewer than 5 presses an end or the two ends less than 10 apart
    (the keyboard's Touch is off). `AX-3 provisional:` the counts and the spread; TODO(R2): settle on a child's real presses.

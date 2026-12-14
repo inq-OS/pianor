@@ -9,10 +9,10 @@ function storeOf(entries: Record<string, string>): KeyValueStore & { writes: num
     remove: () => { store.writes++; return Promise.resolve(); },
     keys: (prefix: string) => Promise.resolve(Object.keys(entries).filter((k) => k.startsWith(prefix))),
   };
-  return store as unknown as KeyValueStore & { writes: number };
+  return store;
 }
 
-describe('peeking at the players (ft_1_62)', () => {
+describe('peeking at the players (ft_1_63)', () => {
   it('reads each player\'s id and name, never writes, and leaves out what it cannot read', async () => {
     const store = storeOf({
       'pianor/v1/player/p2/profile': JSON.stringify({ id: 'p2', name: 'Vint' }),

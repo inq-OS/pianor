@@ -4,8 +4,8 @@ import { touchBands, touchPicture } from './touchPicture';
 
 const playback = { velocity: 80, staccatoShare: 0.5, portatoShare: 0.75, accentVelocity: 24 };
 
-describe('the picture of the articulations (ft_1_62)', () => {
-  it('ft_1_62.AC12 draws each touch band from the rules, and a change moves its edge', () => {
+describe('the picture of the articulations (ft_1_63)', () => {
+  it('ft_1_63.AC12 draws each touch band from the rules, and a change moves its edge', () => {
     expect(touchBands(TOUCH_RULES).portato).toEqual([0.55, 0.88]);
     const before = touchPicture(TOUCH_RULES, playback);
     const after = touchPicture({ ...TOUCH_RULES, tenutoFrom: 0.7 }, playback);
@@ -14,7 +14,7 @@ describe('the picture of the articulations (ft_1_62)', () => {
     expect(after.texts.some((t) => t.text === '70%')).toBe(true);
   });
 
-  it('ft_1_62.AC12 draws the game\'s staccato and portato shorter and its accent taller, by the playback values', () => {
+  it('ft_1_63.AC12 draws the game\'s staccato and portato shorter and its accent taller, by the playback values', () => {
     const picture = touchPicture(TOUCH_RULES, playback);
     const played = picture.rects.filter((r) => r.fill === 'note' || r.fill === 'accent' || ((r.fill === 'staccato' || r.fill === 'portato') && r.h > 14));
     const [plain, staccato, portato, accent] = played;

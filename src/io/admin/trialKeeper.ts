@@ -1,5 +1,5 @@
 /**
- * Runs the System config record and its trial in one page (ft_1_62 rules 5 and 9): the game and the System config page each
+ * Runs the System config record and its trial in one page (ft_1_63 rules 5 and 9): the game and the System config page each
  * keep one. It writes the values in force into the rules, follows changes made in another tab of the game (a
  * `BroadcastChannel`), asks when a trial's time is up and reverts it when nobody answers.
  */

@@ -1,5 +1,5 @@
 /**
- * The values a grown-up may change on the System config page (ft_1_62, d368) without a new build: each is a field of a rules
+ * The values a grown-up may change on the System config page (ft_1_63, d368) without a new build: each is a field of a rules
  * object the game reads when it needs it, so a value written in at start counts everywhere. Every other parameter is listed
  * on the page read-only (`parameters.ts`).
  *

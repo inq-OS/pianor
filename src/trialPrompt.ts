@@ -1,7 +1,7 @@
 import type { TrialAnswer } from './io/admin/trialKeeper';
 
 /**
- * The question when a System config trial's time is up (ft_1_62 rule 9): save the values, try them 15 minutes more, or
+ * The question when a System config trial's time is up (ft_1_63 rule 9): save the values, try them 15 minutes more, or
  * revert, which is chosen by itself when the countdown ends. A plain box over the page, in the game and on the System config
  * page alike (d338: sharp text, the grown-ups' layer); the keeper reverts at the deadline even if the box is gone.
  */

@@ -1,5 +1,5 @@
 /**
- * Trying values before keeping them (ft_1_62 rule 9): a change on the System config page goes live in the running game as a
+ * Trying values before keeping them (ft_1_63 rule 9): a change on the System config page goes live in the running game as a
  * trial and is saved only when the grown-up says so. Like a display's new resolution: after `minutes` the game asks to save,
  * revert or try longer, and reverts by itself when nobody answers within `answerSeconds`. Pure: the timers and the storage are
  * in `src/io/admin/trialKeeper.ts`.

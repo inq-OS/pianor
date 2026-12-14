@@ -1,5 +1,5 @@
 /**
- * The System config page (`system.html`, ft_1_62, d368): every number the game's rules are tuned by, and the ones a grown-up
+ * The System config page (`system.html`, ft_1_63, d368): every number the game's rules are tuned by, and the ones a grown-up
  * may change on this computer without a new build. Reached from the admin menu, never from a player's screens. Plain and
  * sharp (d338), English only like the timing lab. `?device=virtual` runs it against the simulated EZ-220.
  *
@@ -440,7 +440,7 @@ function renderAll(again = false): void {
   search.oninput = () => {
     filter = search.value;
     renderAll();
-    (allSection.querySelector('input[type=search]') as HTMLInputElement | null)?.focus();
+    allSection.querySelector<HTMLInputElement>('input[type=search]')?.focus();
   };
   allSection.replaceChildren(
     el('h2', {}, `Every parameter (${shown.length} of ${rows.length})`),

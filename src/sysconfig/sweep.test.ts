@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { TUNABLES } from '../core/system/tunables';
 import { sweepParameters } from './sweep';
 
-describe('the parameter sweep over the code (ft_1_62)', () => {
+describe('the parameter sweep over the code (ft_1_63)', () => {
   const rows = sweepParameters();
 
-  it('ft_1_62.AC3 finds the rules\' numbers in every area by itself, each tunable among them', () => {
+  it('ft_1_63.AC3 finds the rules\' numbers in every area by itself, each tunable among them', () => {
     const names = new Set(rows.map((r) => r.name));
     for (const name of ['DEFAULT_TEMPO_WINDOWS', 'DEFAULT_HOLD_RULES', 'DOUBLE_PRESS_MS', 'BOUNCE_MS', 'KEYBOARD_VELOCITY', 'MIDI_LATENCY', 'TEMPO_RULES', 'FOCUS_RULES', 'ONSET_RULES', 'SCHEDULE_LOOKAHEAD_MS']) {
       expect(names.has(name), name).toBe(true);
@@ -15,7 +15,7 @@ describe('the parameter sweep over the code (ft_1_62)', () => {
     expect(rows.some((r) => r.area.startsWith('core/layout') || r.name.endsWith('SCHEMA_VERSION'))).toBe(false);
   });
 
-  it('ft_1_62.AC6 shows each tunable with read-only parameters for context, all of them found by the sweep', () => {
+  it('ft_1_63.AC6 shows each tunable with read-only parameters for context, all of them found by the sweep', () => {
     const names = new Set(rows.map((r) => r.name));
     for (const tunable of TUNABLES) {
       expect(tunable.context.length + (tunable.measured ? 1 : 0), tunable.id).toBeGreaterThan(0);

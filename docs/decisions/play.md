@@ -143,7 +143,7 @@ Check: `src/core/listen/pitch.test.ts` "ft_Y_25.AC2 reports the chord played, ne
 
 ## d344
 
-**The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none unless the maintainer sets it on the System config page (d368).** Features: ft_Y_27, core_01, ft_1_62.
+**The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none unless the maintainer sets it on the System config page (d368).** Features: ft_Y_27, core_01, ft_1_63.
 
 The page opens from the admin menu and a power user's errand manager, never from a player's screens. Microphone tests are preferred to tests by ear or by taps, because the press and its sound share one moment and the player's timing cancels; MIDI in alone needs a key press, so it is measured against the keyboard's own sound. The MIDI timing log is on unless switched off, so a pass that looked wrong can always be read afterwards; it costs a few memory writes a key, and while off a message costs one test.
 

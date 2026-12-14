@@ -1,5 +1,5 @@
 /**
- * The parameter sweep of the System config page (ft_1_62): every number the game's rules are tuned by, found in the code
+ * The parameter sweep of the System config page (ft_1_63): every number the game's rules are tuned by, found in the code
  * itself, so a new rule's numbers appear on the page with no list to keep. Pure: the page hands in each module's exports and
  * source text (`src/system/sweep.ts` finds them with Vite's glob import).
  *
@@ -35,7 +35,7 @@ function isNumbers(value: unknown, depth: number): boolean {
   if (depth === 0 || typeof value !== 'object') return false;
   const proto = Object.getPrototypeOf(value) as unknown;
   if (!Array.isArray(value) && proto !== Object.prototype) return false;
-  const items = Object.values(value as object);
+  const items = Object.values(value);
   return items.length > 0 && items.every((item) => isNumbers(item, depth - 1));
 }
 

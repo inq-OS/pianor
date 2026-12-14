@@ -1,5 +1,5 @@
 ---
-id: "ft_1_62"
+id: "ft_1_63"
 title: "System config page"
 scope: "A plain page from the admin menu that lists every number the game's rules are tuned by, found in the code itself, and lets a grown-up change the ones that need tuning on the real keyboard (the keyboard's delay, the keyboards' velocity ranges, Tempo mode's windows, holds and following clock, the touch bands, Learn's rules) without a new build, tried live in the running game before they are saved, each shown with related read-only parameters and what was measured; the values are kept on the computer and taken by the game when it starts; a player's touch is measured there"
 effort: "medium"
@@ -7,7 +7,7 @@ status: "slice 1 built: the sweep (about 320 parameters), 61 tunables in five gr
 completeness: 50
 depends_on: ["ft_1_07", "ft_Y_27", "core_01", "core_23"]
 ---
-# ft_1_62: System config page
+# ft_1_63: System config page
 
 Slice 1 built. Index: [FEATURES.md](FEATURES.md). Decision: [d368](../decisions/stack.md#d368). Why: many of the rules'
 numbers are `AX-3 provisional` and wait for the real keyboard (the delay of core_01 slice d, Tempo mode's windows, the velocity
@@ -65,23 +65,23 @@ the game runs on.
 
 ## Acceptance criteria
 
-- **ft_1_62.AC1** Stored values are written into the rules when a page starts; unknown, non-number and out-of-bounds ones are
+- **ft_1_63.AC1** Stored values are written into the rules when a page starts; unknown, non-number and out-of-bounds ones are
   skipped and reported, and every other tunable keeps the code's value.
-- **ft_1_62.AC2** The record reads back what it wrote with its schema version; a broken or unknown record reads as empty, and a
+- **ft_1_63.AC2** The record reads back what it wrote with its schema version; a broken or unknown record reads as empty, and a
   bad entry of a good one is dropped alone.
-- **ft_1_62.AC3** The sweep finds the rules' numbers in every area by itself, every tunable among them, and no screen geometry
+- **ft_1_63.AC3** The sweep finds the rules' numbers in every area by itself, every tunable among them, and no screen geometry
   or format version.
-- **ft_1_62.AC4** A changed value counts where the rule reads it (the windows, the following clock, the keyboard ranges, Learn's tolerance).
-- **ft_1_62.AC5** The keyboard's delay comes off a real MIDI key's time and never off the virtual keyboard's.
-- **ft_1_62.AC6** Each tunable stands with read-only parameters for context, all of them found by the sweep, or a measurement.
-- **ft_1_62.AC7** The admin opens the page from the admin menu in a tab beside the game, tries a value after seeing it old to new,
+- **ft_1_63.AC4** A changed value counts where the rule reads it (the windows, the following clock, the keyboard ranges, Learn's tolerance).
+- **ft_1_63.AC5** The keyboard's delay comes off a real MIDI key's time and never off the virtual keyboard's.
+- **ft_1_63.AC6** Each tunable stands with read-only parameters for context, all of them found by the sweep, or a measurement.
+- **ft_1_63.AC7** The admin opens the page from the admin menu in a tab beside the game, tries a value after seeing it old to new,
   saves it, and finds it saved after a reload.
-- **ft_1_62.AC8** The record exports as a file and imports back; another file or version is refused; what an import or an earlier
+- **ft_1_63.AC8** The record exports as a file and imports back; another file or version is refused; what an import or an earlier
   version changes is listed before it is taken.
-- **ft_1_62.AC9** Every save keeps the record it replaces (the newest 20) and sends a copy to the game's own server, which keeps it
+- **ft_1_63.AC9** Every save keeps the record it replaces (the newest 20) and sends a copy to the game's own server, which keeps it
   on disk (the newest 50) and refuses a post from another host or one that is not JSON.
-- **ft_1_62.AC11** A tried value is live at once, in another tab of the game too, and not saved; after 15 minutes the game asks,
+- **ft_1_63.AC11** A tried value is live at once, in another tab of the game too, and not saved; after 15 minutes the game asks,
   reverts by itself 60 seconds later, and 15 more minutes or save keep it; a trial left past its time reverts when the game starts.
-- **ft_1_62.AC12** The touch group's picture draws each band and the game's played marks from the values shown, and a typed change moves them.
-- **ft_1_62.AC10** [human] The maintainer sets the keyboard's delay and the EZ-220's range from the timing lab and the page's own
+- **ft_1_63.AC12** The touch group's picture draws each band and the game's played marks from the values shown, and a typed change moves them.
+- **ft_1_63.AC10** [human] The maintainer sets the keyboard's delay and the EZ-220's range from the timing lab and the page's own
   presses on the real keyboard, and Tempo mode feels fair.
