@@ -1,0 +1,71 @@
+# Keeps open pull requests current with main, so that threads and the maintainer stop fixing doc conflicts by hand.
+# After every merge to main, each open pull request of this repository is brought up to date here with the same merge
+# helper the repo uses locally for the generated docs tables (tools/docs/merge-driver-cli.ts; GitHub's own "update
+# branch" button ignores it, so FEATURES.md and the other indexes conflicted there). The tables are then written again
+# with `npm run docs:index`. Only a pull request that changes a file main changed since it forked is touched, so a thread's
+# local branch is moved only when it would have conflicted anyway (it then runs `git pull --no-rebase` before its next push). A pull request whose hand-written text really conflicts is left alone (its thread fixes it).
+# Pushes made with the default token do not start CI; set the repository secret UPDATE_TOKEN (a token that can write
+# contents) and the push starts CI like any other.
+name: Update pull requests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: update-prs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.UPDATE_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Merge main into each open pull request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "pianor-update-bot"
+          git config user.email "noreply@github.com"
+          git config merge.docs-index.name "generated docs blocks"
+          git config merge.docs-index.driver "node --experimental-strip-types --no-warnings tools/docs/merge-driver-cli.ts %O %A %B"
+          repo="${GITHUB_REPOSITORY}"
+          gh api "repos/${repo}/pulls?state=open&base=main&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == "'"${repo}"'") | select(.draft | not) | .head.ref' |
+          while read -r branch; do
+            echo "::group::${branch}"
+            git fetch -q origin "${branch}" || { echo "::endgroup::"; continue; }
+            if git merge-base --is-ancestor origin/main "origin/${branch}"; then echo "up to date"; echo "::endgroup::"; continue; fi
+            # Only a branch that touches a file main changed since the fork point can conflict: leave the others alone,
+            # so a thread's local branch is not moved under it for nothing.
+            base=$(git merge-base origin/main "origin/${branch}")
+            if [ -z "$(comm -12 <(git diff --name-only "${base}" origin/main | sort) <(git diff --name-only "${base}" "origin/${branch}" | sort))" ]; then
+              echo "no shared files with main; left alone"; echo "::endgroup::"; continue
+            fi
+            git checkout -q -B work "origin/${branch}"
+            if git merge --no-edit origin/main -m "Merge main into ${branch}"; then
+              npm run -s docs:index >/dev/null 2>&1 || true
+              if ! git diff --quiet; then git commit -qam "Docs: write the generated tables again after merging main"; fi
+              git push origin "work:${branch}" && echo "updated" || echo "push refused"
+            else
+              echo "real conflict in hand-written text; left to its thread"
+              git merge --abort
+            fi
+            git checkout -q --detach origin/main
+            echo "::endgroup::"
+          done
