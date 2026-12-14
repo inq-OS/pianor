@@ -22,8 +22,8 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    played, the key awaited and, in Tempo mode, when it was due. Rows go into typed arrays allocated once (8192 rows, a ring);
    off, a message costs one test. The MIDI clock and active sensing are counted with the spread of their intervals, not kept
    as rows. A session is a pass of a piece (saved when it is completed or its screen closes) or, outside a piece, a screen's
-   own keys (`screen:<key>`, saved when the screen closes or a piece starts); a session with no key is not saved. Each session
-   keeps its context: the screen, the game's version (the commit it was built from), the keyboard's name, and for a piece its
+   own keys (`screen:<key>`, saved when the screen closes or a piece starts); a session with no key pressed and no note judged is not saved (the last key's release, which arrives after the piece ended, is no session; `sessionWorthKeeping`). Each session
+   keeps its context: the screen, the game's version (the commit it was built from), the keyboard's name, the keyboard's delay taken off its keys (`midiLateMs`), and for a piece its
    id, mode, tempo, start, loop, hints and bars; a judge row keeps its bar. A played session also carries the notes its piece awaits, bar by bar (`score` in its context, `scoreLines`), which the CSV prints as `# session N bar B: <tick> <key(midi)> | ...` lines, so a wrong note is read against them with no piece at hand. The newest 30 are kept. Each session saved is also posted to the game's own server (dev server and `start:local`), which writes it as `logs/playlogs/<day>/<n>-<piece>-<profile>-<mode>-<time>.csv` in the folder it runs from (gitignored, n counts that day's plays; the player's name is in the file name only; newest 300 kept; `tools/vite-logs.ts`, loopback only; the release zip has no server, so no files there), so nobody needs to export. The page exports them as one CSV file, with `#` lines
    of numbers and context for each session.
 2. **Where it is.** The page `timing.html` opens from the admin menu (Device) and from a power user's errand manager (ft_Y_20),

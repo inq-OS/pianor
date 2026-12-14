@@ -366,11 +366,19 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const [mine, theirs] = [await phone(browser, port), await phone(browser, port)];
     const one = await mine.newPage();
     await one.goto(`http://${PHONE_HOST}:${port}/?lang=en#k=${first}`);
+    // the sharing is among the rarely used, behind ⋯, which starts open only for a player with a repeating list: which player the
+    // new phone opens on depends on the players earlier tests left in the book, so it is opened here
+    const openMore = async (phonePage: Page) => {
+      const more = phonePage.getByRole('button', { name: 'More', exact: true });
+      if ((await more.getAttribute('aria-pressed')) !== 'true') await more.click();
+    };
+    await openMore(one);
     await expect(one.getByRole('button', { name: 'Share the coin check' })).toBeVisible();
     const other = await theirs.newPage();
     await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#k=${second}`);
     const lacking = other.getByText('No coin check on this phone yet');
     await expect(lacking).toBeVisible();
+    await openMore(other);
     await expect(other.getByRole('button', { name: 'Share the coin check' })).toHaveCount(0);
     await other.screenshot({ path: 'test-results/errands-phone-record-missing.png' });
     await one.getByRole('button', { name: 'Share the coin check' }).click();
@@ -380,6 +388,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // (it started the record), never that key itself
     const shared = Buffer.from(hkdfSync('sha256', Buffer.from(first, 'hex'), 'pianor-home', 'ledger-1', 32)).toString('hex');
     await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#r=${shared}`);
+    await openMore(other);
     await expect(other.getByRole('button', { name: 'Share the coin check' })).toBeVisible();
     await expect(lacking).toHaveCount(0);
     expect(new URL(other.url()).hash).toBe('');

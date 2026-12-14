@@ -883,7 +883,9 @@ test.describe('start from a tapped bar', () => {
       const keys = mode === 'tempo' && pressed[0] === 67 && pressed[1] === 67 ? pressed.slice(1) : pressed;
       expect(keys.length).toBeGreaterThanOrEqual(12);
       expect(keys).toEqual(keys.map((_, i) => section[i % section.length]));
-      // the last bar alone, one step: each lap is a new step to play
+      // the last bar alone, one step: each lap is a new step to play. The player is stopped while the section is chosen: playing on, it
+      // ends a pass of the whole piece and the score screen takes the buttons away between finding the Section button and pressing it
+      await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
       await press(page, 'Whole piece');
       await expect.poll(() => chartId(page)).toBe('little-steps');
       await press(page, 'Section');
@@ -891,7 +893,7 @@ test.describe('start from a tapped bar', () => {
       await tapBar(page, 3);
       await expect.poll(() => chartId(page)).toBe('little-steps#bars-4-4');
       const from = await lap(page);
-      await page.evaluate(() => { (window as unknown as { __autoKeys: number[] }).__autoKeys.length = 0; });
+      await autoPlayer(page, 5, mode);
       await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(from + 2);
       // only the bar's one note, once a lap (a start key may come first in Tempo mode)
       const last = await autoKeys();

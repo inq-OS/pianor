@@ -129,7 +129,7 @@ export interface ToolbarLayout {
   items: { rect: Rect; iconOnly: boolean }[];
   settings: Rect | null;
   keys: Rect | null;
-  /** False when even icons-only items do not fit: a screen's test must fail. */
+  /** False when even narrow icons-only items do not fit: a screen's test must fail. */
   fits: boolean;
 }
 
@@ -140,6 +140,9 @@ const SPLIT = 6;
 const BUTTON_HEIGHT = 16;
 const BUTTON_Y = (TOOLBAR_ROWS - BUTTON_HEIGHT) / 2;
 const ICON_WIDTH = 22;
+/** The last step for a bar too full for icons: the icons closer together and only as narrow as the bar needs, at the narrowest a square as high as the button. */
+const NARROW_ICON_WIDTH = BUTTON_HEIGHT;
+const NARROW_GAP = 2;
 const TEXT_HEIGHT = 7;
 const TEXT_Y = Math.floor((TOOLBAR_ROWS - TEXT_HEIGHT) / 2);
 const NAME_GAP = 6;
@@ -152,20 +155,21 @@ const MIN_NAME_WIDTH = 24;
 /**
  * Where everything on the toolbar goes (d088), AX-3 provisional order: at the left Back, the name, the rank and the XP bar
  * with its numbers; at the right the screen's own items, then settings, then the keyboard switch (settings screen only, d099) at the right end. When it
- * does not fit, the XP numbers go first, then the screen's items show as icons only, then a long name is narrowed.
+ * does not fit, the XP numbers go first, then the screen's items show as icons only, then those icons narrow to squares,
+ * then a long name is narrowed.
  */
 export function toolbarLayout(input: ToolbarInput): ToolbarLayout {
-  for (const [xpNumbers, iconsOnly] of [[true, false], [false, false], [false, true]] as const) {
-    const layout = place(input, xpNumbers, iconsOnly);
+  for (const [xpNumbers, iconsOnly, narrow] of [[true, false, false], [false, false, false], [false, true, false], [false, true, true]] as const) {
+    const layout = place(input, xpNumbers, iconsOnly, narrow);
     if (layout.fits) return layout;
   }
-  const last = place(input, false, true);
+  const last = place(input, false, true, true);
   if (!input.player || !last.name) return last;
   // last, a name longer than the name screen allows (an imported save may have 40 letters) gets only the room left;
   // the scene cuts its text to `name.w`
   const over = rectRight(last.xpBar!) + SPLIT - rightStart(last, input.width);
   const nameWidth = Math.max(MIN_NAME_WIDTH, last.name.w - over);
-  return place({ ...input, player: { ...input.player, nameWidth } }, false, true);
+  return place({ ...input, player: { ...input.player, nameWidth } }, false, true, true);
 }
 
 /** Where the right group starts: the first item, or settings, or the keyboard switch, or the right edge. */
@@ -173,7 +177,7 @@ function rightStart(layout: ToolbarLayout, width: number): number {
   return layout.items[0]?.rect.x ?? layout.settings?.x ?? layout.keys?.x ?? width - EDGE;
 }
 
-function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean): ToolbarLayout {
+function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narrow: boolean): ToolbarLayout {
   const button = (x: number, w: number): Rect => ({ x, y: BUTTON_Y, w, h: BUTTON_HEIGHT });
   const text = (x: number, w: number): Rect => ({ x, y: TEXT_Y, w, h: TEXT_HEIGHT });
 
@@ -206,12 +210,18 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean): Too
     settings = button(right - ICON_WIDTH, ICON_WIDTH);
     right = settings.x - GAP;
   }
-  const widths = input.items.map((item) => (iconsOnly ? item.iconWidth : item.width));
-  const itemsWidth = widths.reduce((sum, w) => sum + w, 0) + GAP * Math.max(0, widths.length - 1);
+  // an item without an icon keeps its word (its icon width is its whole width, wider than an icon), so it never narrows
+  const gap = narrow ? NARROW_GAP : GAP;
+  const narrows = (item: { iconWidth: number }) => narrow && item.iconWidth <= ICON_WIDTH;
+  const icons = input.items.filter(narrows).length;
+  const fixed = input.items.reduce((sum, item) => sum + (narrows(item) ? 0 : item.iconWidth), 0) + gap * Math.max(0, input.items.length - 1);
+  const iconWidth = Math.max(NARROW_ICON_WIDTH, Math.min(ICON_WIDTH, Math.floor((right - leftEnd - SPLIT - fixed) / Math.max(1, icons))));
+  const widths = input.items.map((item) => (!iconsOnly ? item.width : narrows(item) ? iconWidth : item.iconWidth));
+  const itemsWidth = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
   let itemX = right - itemsWidth;
   const items = widths.map((w) => {
     const rect = button(itemX, w);
-    itemX += w + GAP;
+    itemX += w + gap;
     return { rect, iconOnly: iconsOnly };
   });
   const rightStart = widths.length > 0 ? right - itemsWidth : right;
