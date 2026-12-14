@@ -18,8 +18,7 @@ import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepe
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
-import type { PaceMark } from '../../core/layout/beat';
-import { clickWaveTick, laneDots, waveTick, type LaneLook } from '../../core/layout/beatLane';
+import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
 import { CLEF_FLIGHT, grownBox } from '../../core/layout/clefFlight';
 import type { LearnRewards } from '../../core/learn/progress';
@@ -114,6 +113,8 @@ export interface PlaySessionOptions {
   roomRight?: number;
   /** A wrong key on the staff from the start, as the run before ended on it (ft_1_32.AC6); gone at the first right key. */
   wrongKey?: WrongKey;
+  /** A Pulse run's uneven bars of the piece marked from the start, as the run before ended with them (ft_1_64 rule 12). */
+  unevenBars?: readonly number[];
   keyboard: KeyboardInput;
   callbacks: PlaySessionCallbacks;
   hints?: Hints;
@@ -279,6 +280,7 @@ export class PlaySession {
     this.ladderPlayed = options.answers ? new PieceLadderTally(this.chart) : null;
     this.hints = options.hints ?? { noteNames: false, fingers: false };
     this.lastWrong = options.wrongKey ?? null;
+    this.unevenBars = options.unevenBars ?? [];
     this.sanctuaryCount = options.sanctuaryCount ?? startSanctuaryCount();
     this.scoreView = options.tempo?.scoreView ?? 'colour';
     const tempo = options.tempo;
@@ -558,7 +560,7 @@ export class PlaySession {
    * click; in Wait mode on from the latest right key at `msPerQuarter` (the click's, or the student's own pace in learning),
    * at most a bar on, where it waits for the next key; none with no pace. `marks` colour the keys played, by staff tick.
    */
-  moveLane(nowMs: number, msPerQuarter: number | null, marks: ReadonlyMap<number, Pick<PaceMark, 'side' | 'far'>>, click?: { beat: { beatInBar: number; atMs: number } | null; msPerQuarter: number } | null): void {
+  moveLane(nowMs: number, msPerQuarter: number | null, marks: ReadonlyMap<number, LaneMark>, click?: { beat: { beatInBar: number; atMs: number } | null; msPerQuarter: number } | null): void {
     if (!this.view || this.laneLooks.length === 0) return;
     const drawn = this.drawn;
     const playTick = this.transport?.tickAt(nowMs) ?? null;
@@ -638,8 +640,16 @@ export class PlaySession {
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
     if (this.colourLook) this.view.setColourLook(this.colourLook);
+    if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars);
     return this.view;
   }
+
+  /** After a Pulse run, the piece's uneven bars marked under the staff (ft_1_64 rule 12), kept for every staff drawn again. */
+  setUnevenBars(bars: readonly number[]): void {
+    this.unevenBars = bars;
+    this.view?.setUnevenBars(bars);
+  }
+  private unevenBars: readonly number[] = [];
 
   /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
   setColourLook(look: ColourLook | null): void {

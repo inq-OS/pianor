@@ -1,0 +1,104 @@
+// Covers ft_1_64.AC6 (the lane runs on the clock that judges), ft_1_64.AC7 (a run kept with the piece's progress), ft_1_64 rule 12.
+import { describe, expect, it } from 'vitest';
+import { chartWith } from '../../../tests/helpers/charts';
+import { buildSteps } from '../../core/judge/steps';
+import { WaitMode } from '../../core/judge/wait';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress } from '../../core/learn/progress';
+import type { LearnProfile } from './LearnSession';
+import { PulseSession } from './PulseSession';
+
+/** Eight bars of quarter notes at 120 BPM as written: two chunks, then the whole piece. */
+const piece = chartWith(Array.from({ length: 32 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65][i % 4]! })));
+
+function open(saved: LearnProgress = { ...START_PROGRESS, bpm: [120] }) {
+  const kept = { progress: saved };
+  const profile: LearnProfile = {
+    learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
+    saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
+  };
+  return { kept, session: () => PulseSession.open(profile, piece, '2000-01-05')! };
+}
+
+/** The run's steps played at `quarterMs` a quarter, `late` steps moved, an optional wrong key before a step. */
+function playRun(session: PulseSession, quarterMs: number, late: Record<number, number> = {}, wrongBefore?: number) {
+  const chart = session.chart;
+  const mode = new WaitMode(chart);
+  buildSteps(chart).forEach((step, i) => {
+    const at = 1000 + (step.tick / 480) * quarterMs + (late[i] ?? 0);
+    if (i === wrongBefore) session.push(mode.handle({ kind: 'on', midi: 100, velocity: 80, timeMs: at - 20, source: 'test' }), chart);
+    for (const n of step.noteIndices) session.push(mode.handle({ kind: 'on', midi: chart.notes[n]!.midi, velocity: 80, timeMs: at, source: 'test' }), chart);
+  });
+  return session.outcomeOf(chart, false);
+}
+
+describe('PulseSession', () => {
+  it('ft_1_64.AC7 plays the first chunk, both hands, and keeps an even run with the piece\'s learning progress', async () => {
+    const { kept, session } = open();
+    const s = session();
+    expect([s.run.firstBar, s.run.lastBar, s.run.step.kind]).toEqual([0, 3, 'confirm']);
+    const { outcome } = playRun(s, 500);
+    expect(outcome).toBe('perfect');
+    await s.finish(outcome);
+    expect(kept.progress.pulse).toMatchObject({ step: 1, units: ['gold', 'gold', 'gold', 'gold'], chunks: ['gold'] });
+    expect(kept.progress.bpm).toEqual([120]); // Notes' own progress stays as it was
+    expect(session().run.firstBar).toBe(4);
+  });
+
+  it('ft_1_64.AC7 waits for a wrong key, plays on, and the run does not count', async () => {
+    const { kept, session } = open();
+    const s = session();
+    const { outcome } = playRun(s, 500, {}, 6);
+    expect(s.verdict.state).toBe('flawed');
+    await s.finish(outcome);
+    expect(kept.progress.pulse).toMatchObject({ step: 0, uneven: 1 });
+    expect(s.unevenBars).toEqual([1]);
+  });
+
+  it('ft_1_64.AC7 marks the uneven bar after the run, by the piece\'s bar', async () => {
+    const { session } = open({ ...START_PROGRESS, bpm: [120], pulse: { step: 1, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: '2000-01-05', units: [], chunks: [] } });
+    const s = session();
+    expect(s.run.firstBar).toBe(4);
+    await s.finish(playRun(s, 500, { 9: 200 }).outcome);
+    expect(s.unevenBars).toEqual([6]);
+  });
+
+  it('ft_1_64 rule 12 colours each key on the clock that judges it, with an arrow, and runs the wave at that clock', () => {
+    const { session } = open();
+    const s = session();
+    playRun(s, 500, { 6: 150 });
+    const marks = new Map(s.marks().map((m) => [m.tick, m.mark]));
+    expect(marks.get(480)).toEqual({ side: 'even', far: false, arrow: true });
+    expect(marks.get(6 * 480)).toEqual({ side: 'late', far: false, arrow: true });
+    expect(marks.get(0)).toBeUndefined(); // the first note is not judged
+    expect(s.pace?.beatMs).toBeCloseTo(s.pulse!.quarterMs!, 6);
+  });
+
+  it('ft_1_64.AC6 locks onto a student 30% faster than the Notes baseline: every key green', () => {
+    const { session } = open({ ...START_PROGRESS, bpm: [92] });
+    const s = session();
+    playRun(s, (60000 / 92) / 1.3);
+    expect(s.marks().every((m) => m.mark.side === 'even')).toBe(true);
+    expect(s.pulse?.counts).toBe(true);
+  });
+
+  it('counts nothing for a run with note names shown', async () => {
+    const { kept, session } = open();
+    const s = session();
+    s.namesShown();
+    await s.finish(playRun(s, 500).outcome);
+    expect(kept.progress.pulse).toBeUndefined();
+  });
+
+  it('goes back once the run that wins the layer ends', async () => {
+    const pulse = { step: 2, streak: 1, streakMedals: ['gold' as const], recall: false, uneven: 0, lastDay: '2000-01-05', units: [], chunks: [] };
+    const { kept, session } = open({ ...START_PROGRESS, bpm: [120], pulse });
+    const s = session();
+    expect(s.wholePiece).toBe(true);
+    await s.finish(playRun(s, 500).outcome);
+    expect(s.learned).toBe(true);
+    expect(kept.progress.pulse?.signature).toBe('gold');
+    const again = session();
+    await again.finish(playRun(again, 500).outcome);
+    expect(again.learned).toBe(false);
+  });
+});

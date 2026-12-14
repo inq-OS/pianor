@@ -11,6 +11,8 @@
  */
 import type { KeyValueStore } from '../core/progression';
 import { peekPlayers } from '../core/progression/repository';
+import { learnProgressSchema } from '../core/learn/progress';
+import { notesSpread } from '../core/learn/pulse';
 import { type ParameterRow } from '../core/system/parameters';
 import { configChanges, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, playerRange, withPlayerRange, withValue, type SystemConfig } from '../core/system/systemConfig';
 import { checkValue, currentValue, defaultValue, TUNABLE_GROUPS, TUNABLES, type Tunable } from '../core/system/tunables';
@@ -59,7 +61,7 @@ let trial: Trial | null = null;
 const inForce = (): SystemConfig => trial?.config ?? saved;
 /** Values typed but not tried yet, by tunable id: a number, or null for back to the code's value. */
 const pending = new Map<string, number | null>();
-let players: { id: string; name: string }[] = [];
+let players: { id: string; name: string; learning: unknown }[] = [];
 let keyboard: WebMidiKeyboard | null = null;
 let midiProblem = '';
 let status = 'Opening…';
@@ -235,6 +237,18 @@ function contextOf(tunable: Tunable): string[] {
   if (tunable.measured === 'delay') {
     const proposed = proposedOffset(delayRuns);
     lines.unshift(proposed ? `timing lab proposes ${num(proposed.ms)} ms (${proposed.from})` : 'timing lab: no result on this computer');
+  }
+  if (tunable.measured === 'notesSpread') {
+    // each player's own evenness in Notes, which the Pulse bands are set against (ft_1_64)
+    const spreads = players.flatMap((player) => {
+      const learning = typeof player.learning === 'object' && player.learning !== null ? Object.values(player.learning) : [];
+      const spread = notesSpread(learning.flatMap((p) => {
+        const read = learnProgressSchema.safeParse(p);
+        return read.success ? [read.data] : [];
+      }));
+      return spread ? [`${player.name}: Notes spread ${spread.percent}% (${spread.runs} runs)`] : [];
+    });
+    lines.unshift(...(spreads.length > 0 ? spreads : ['no player has a steady Notes run yet']));
   }
   if (tunable.measured === 'velocity') {
     // what the attached keyboard sent, beside its own model's range only

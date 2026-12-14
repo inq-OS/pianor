@@ -1,0 +1,222 @@
+import { MS_PER_MINUTE, type Chart } from '../../core/chart';
+import { sliceChart } from '../../core/chart/section';
+import type { JudgeEvent } from '../../core/judge';
+import { learnPace, type LearnPace } from '../../core/learn/livePace';
+import type { LearnRewards, LearnRun, RunOutcome } from '../../core/learn/progress';
+import {
+  afterPulseRun, currentPulseRun, PULSE_RULES, pulsePlan, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseProgress, type PulseRun,
+} from '../../core/learn/pulse';
+import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
+import { runTempo, type RunTempo } from '../../core/learn/tempo';
+import { shownWithPiece, type PrizeFocus } from '../../core/learn/view';
+import type { LearnStep } from '../../core/learn/plan';
+import type { PaceSide } from '../../core/layout/beat';
+import type { LearnProfile } from './LearnSession';
+
+/** A key's colour on the beat lane in a Pulse run (ft_1_64 rule 12): in time, beyond the band, beyond twice the band, early or late. */
+export interface PulseMark {
+  side: PaceSide;
+  far: boolean;
+  arrow: true;
+}
+
+/**
+ * Learn's Pulse layer on the practice screen (ft_1_64 slice 2): the steps, where the player is and the run played now, as
+ * `LearnSession` is for Notes, with the members the practice screen reads of both. A run is played in Wait mode to its end
+ * (a wrong key is waited for and the run does not count); its keys are measured by the Pulse clock (`pulseRun`), whose beat
+ * runs the lane's wave and whose verdict colours each key's dot. Rules live in `src/core/learn/pulse.ts`.
+ */
+export class PulseSession {
+  readonly layer = 'pulse' as const;
+  private judge: LearnRunJudge | null = null;
+  private readonly events: JudgeEvent[] = [];
+  private played: Chart | null = null;
+  /** The run so far, measured again at each new event. */
+  private measuredAt: { events: number; run: PulseRun } | null = null;
+  /** The run once ended, and the piece's bar it began at, kept with the progress by `finish`. */
+  private ended: PulseRun | null = null;
+  private endedFrom = 0;
+  /** This run won the layer: the piece's time signature is painted. */
+  private won = false;
+  private namesWereShown = false;
+  /** The pace carried over from the runs before this one in the sitting (BPM a quarter), as `LearnSession.carriedBpm`. */
+  carriedBpm: number | null = null;
+
+  private constructor(
+    private readonly profile: LearnProfile,
+    readonly piece: Chart,
+    private readonly plan: readonly LearnStep[],
+    private progress: PulseProgress,
+    private readonly today: string,
+  ) {}
+
+  /** The Pulse layer of `piece` for this player on `today`; null for a piece with nothing to play. It opens on any piece (rule 1). */
+  static open(profile: LearnProfile, piece: Chart, today: string): PulseSession | null {
+    const plan = pulsePlan(piece);
+    if (plan.length === 0) return null;
+    return new PulseSession(profile, piece, plan, pulseSitDown(plan, profile.learnProgressOf(piece.id).pulse ?? START_PULSE, today), today);
+  }
+
+  get run(): LearnRun {
+    const at = currentPulseRun(this.plan, this.progress);
+    return { kind: at.kind, firstBar: at.firstBar, lastBar: at.lastBar, step: at.step, noteNames: 'allowed' };
+  }
+
+  /** The run's bars of the piece, both hands (rule 3). */
+  get chart(): Chart {
+    return sliceChart(this.piece, this.run.firstBar, this.run.lastBar);
+  }
+
+  /** The whole piece with the bars outside the run faint (rule 3, ft_1_32 rule 20). */
+  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number } {
+    return shownWithPiece(this.piece, this.run.step);
+  }
+
+  /** Slice 2 draws no prize column yet (the rests are slice 3). */
+  get prizeRoom(): number {
+    return 0;
+  }
+
+  rewards(): LearnRewards {
+    return { chunks: [], piece: null };
+  }
+
+  prizeFocus(): PrizeFocus {
+    return { chunk: 0, bars: [], chunks: [], clef: false };
+  }
+
+  get restingTracks(): string[] {
+    return [];
+  }
+
+  get namesHidden(): boolean {
+    return false;
+  }
+
+  namesShown(): void {
+    this.namesWereShown = true;
+  }
+
+  /** The run just ended won the layer; the screen then goes back where the layer was opened from. */
+  get learned(): boolean {
+    return this.won;
+  }
+
+  /** A run of every bar: a pass of the piece, kept as Notes' whole runs are. */
+  get wholePiece(): boolean {
+    return this.run.firstBar === 0 && this.run.lastBar === this.piece.bars.length - 1;
+  }
+
+  /** Pulse never asks to go on or start over. */
+  get halfway(): boolean {
+    return false;
+  }
+
+  startOver(): Promise<boolean> {
+    return Promise.resolve(true);
+  }
+
+  /** The pace the clock starts at (rule 4): the last counted Pulse run's, else the Notes baseline, else the first gap. */
+  get startBpm(): number | null {
+    return pulseStartBpm(this.progress, this.profile.learnProgressOf(this.piece.id).bpm ?? []);
+  }
+
+  push(events: readonly JudgeEvent[], played: Chart): LearnRunVerdict {
+    this.events.push(...events);
+    this.played = played;
+    // a wrong key never stops a Pulse run (rule 7): Wait mode waits for the right key, and the run ends flawed
+    this.judge ??= new LearnRunJudge(undefined, { playOn: true });
+    return this.judge.push(events);
+  }
+
+  get verdict(): LearnRunVerdict {
+    return this.judge?.verdict ?? { state: 'going' };
+  }
+
+  /** The run measured so far on the Pulse clock; null before its first event. */
+  get pulse(): PulseRun | null {
+    if (!this.played) return null;
+    if (this.measuredAt?.events !== this.events.length) this.measuredAt = { events: this.events.length, run: pulseRun(this.played, this.events, this.startBpm) };
+    return this.measuredAt.run;
+  }
+
+  /** The slim strip's pace and spread (rule 12, ft_1_32 rule 18), as in Notes. */
+  get liveTempo(): RunTempo | null {
+    return this.played ? runTempo(this.played, this.events) : null;
+  }
+
+  /**
+   * The lane's pace: the latest key's place, with the wave at the Pulse clock's beat (so what moves is what judges), else the
+   * pace carried from the runs before or the clock's start; null before the run's first events.
+   */
+  get pace(): LearnPace | null {
+    if (!this.played) return null;
+    const run = this.pulse;
+    const carried = this.carriedBpm ?? this.startBpm;
+    const base = learnPace(this.played, this.events, carried);
+    const quarterMs = run?.quarterMs ?? base.beatMs;
+    return { ...base, beatMs: quarterMs, press: base.press ? { ...base.press, mark: null } : null };
+  }
+
+  get paceToCarry(): number | null {
+    const quarterMs = this.pulse?.quarterMs ?? null;
+    return quarterMs !== null && quarterMs > 0 ? Math.round((MS_PER_MINUTE / quarterMs) * 100) / 100 : this.carriedBpm;
+  }
+
+  /**
+   * Each key judged so far by its tick in the chart played (rule 12): green in time, amber beyond the bronze band, red beyond
+   * twice it or a stop, with an arrow early or late. A note of the lock-on gets its colour once the clock has locked on.
+   */
+  marks(): { tick: number; mark: PulseMark }[] {
+    const run = this.pulse;
+    if (!run) return [];
+    return run.notes.flatMap((n) => {
+      if (n.band === null || n.band === 'pending' || n.deviation === null) return [];
+      const inTime = n.band === 'gold' || n.band === 'silver' || n.band === 'bronze';
+      const side: PaceSide = inTime ? 'even' : n.deviation < 0 ? 'early' : 'late';
+      const far = n.band === 'stop' || Math.abs(n.deviation) > 2 * PULSE_RULES.bandBronze;
+      return [{ tick: n.tick, mark: { side, far, arrow: true } }];
+    });
+  }
+
+  /** The bars of the piece the run just ended left uneven (rule 12): a red bar under each. */
+  get unevenBars(): number[] {
+    const run = this.ended;
+    if (!run) return [];
+    return run.bars.flatMap((b, i) => (b !== null && !b.even ? [this.endedFrom + i] : []));
+  }
+
+  /**
+   * How the run counts: not at all with note names shown (`hinted`), else as Notes' play to the end, `perfect` with every
+   * key right, `flawed` with a wrong one (the screen keeps a pass of the whole piece either way, d300). The Pulse verdict is
+   * kept for `finish`.
+   */
+  outcomeOf(played: Chart, noteNames: boolean): { outcome: RunOutcome; bpm?: number } {
+    this.played = played;
+    this.measuredAt = null;
+    this.ended = this.pulse;
+    this.endedFrom = this.run.firstBar;
+    if (noteNames || this.namesWereShown) return { outcome: 'hinted' };
+    return { outcome: this.verdict.state === 'flawed' ? 'flawed' : 'perfect' };
+  }
+
+  /** The run ended: keep it with the piece's learning progress, and save. A run with note names shown changes nothing. */
+  finish(outcome: RunOutcome): Promise<boolean> {
+    const run = this.ended;
+    this.ended = outcome === 'hinted' ? null : run;
+    if (!run || outcome === 'hinted') return Promise.resolve(true);
+    const wasWon = pulseWon(this.plan, this.progress);
+    this.progress = afterPulseRun(this.plan, this.progress, run, this.today);
+    this.won = !wasWon && pulseWon(this.plan, this.progress);
+    const kept = this.profile.learnProgressOf(this.piece.id);
+    return this.profile.saveLearnProgress(this.piece.id, { ...kept, pulse: this.progress }).catch((error: unknown) => {
+      console.error('saveLearnProgress failed', error);
+      return false;
+    });
+  }
+
+  /** Where the piece stands in Pulse now (tests and the gate). */
+  get kept(): PulseProgress {
+    return this.progress;
+  }
+}
