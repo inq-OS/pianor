@@ -3,30 +3,16 @@ import { clipBelow, fillLevel, shapePoints, type ColourRowLayout, type Point } f
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
 import { STAFF_FONT } from '../staff/staffFont';
+import { crossOut, drawColourMark, fillShape, hex, letterStyle, overGround, strokeShape, YOUNG_INK, type ColourMark } from './colourDraw';
 
-/** The row's own colours, of the application layer (d338): a sheet, its line, the ink of marks and the awaited dot's arrow. */
-const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: 0x1e1b2e, await: 0x2f6fde, box: 0xdcd3b8 } as const;
+/** The row's own colours, of the application layer (d338): a sheet, its line, the ink of marks and the awaited dot's box. */
+const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: YOUNG_INK.ink, box: 0xdcd3b8 } as const;
 /** An empty bubble shows its colour this faintly over the sheet. */
 const PALE = 0.3;
-
-const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
-/** `colour` laid `share` thick over the sheet, as one opaque colour (the line under a bubble does not show through). */
-const overSheet = (colour: number, share: number): number => {
-  const mix = (shift: number) => Math.round(((ROW_INK.sheet >> shift) & 255) * (1 - share) + ((colour >> shift) & 255) * share);
-  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
-};
-
-/** A closed outline traced on `g`, to fill or stroke. */
-function trace(g: Phaser.GameObjects.Graphics, points: readonly Point[]): Phaser.GameObjects.Graphics {
-  g.beginPath();
-  points.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
-  return g.closePath();
-}
-const fillShape = (g: Phaser.GameObjects.Graphics, points: readonly Point[], colour: number, alpha = 1) => trace(g.fillStyle(colour, alpha), points).fillPath();
-const strokeShape = (g: Phaser.GameObjects.Graphics, points: readonly Point[], width: number, colour: number) => trace(g.lineStyle(width, colour, 1), points).strokePath();
+const overSheet = (colour: number, share: number): number => overGround(colour, share, ROW_INK.sheet);
 
 /** What a dot shows under it: a tick (right at first try), a ring (played after a wrong key), the awaited arrow, or nothing. */
-export type DotMark = 'tick' | 'ring' | 'await' | null;
+export type DotMark = Exclude<ColourMark, 'cross'>;
 
 export interface RowLook {
   readonly set: ColourSet;
@@ -94,7 +80,7 @@ export class ColourRowView {
       // the awaited dot's outline is thicker
       strokeShape(this.front, outline, mark === 'await' ? Math.max(3, r * 0.16) : Math.max(1.5, r * 0.08), ROW_INK.ink);
       this.drawMark(mark, place.x, this.layout.markY, r);
-      if (first && this.look.letters) this.letter(dot.letter, place.x, place.y, r, colour.ink);
+      if (first && this.look.letters) this.letter(dot.letter, place.x, place.y, r);
     });
     if (wrong) {
       const at = marks.indexOf('await');
@@ -104,17 +90,12 @@ export class ColourRowView {
   }
 
   /** The letter in its dot: the ink of the full colour, a light one outlined dark so it reads on the empty bubble too. */
-  private letter(letter: Letter, x: number, y: number, r: number, ink: number): void {
-    const light = ink === 0xffffff;
-    const text = this.scene.add.text(x, y, letter, { fontFamily: STAFF_FONT, fontSize: `${Math.round(r * 1.1)}px`, color: hex(ink), ...(light ? { stroke: hex(ROW_INK.ink), strokeThickness: Math.max(2, r * 0.14) } : {}) }).setOrigin(0.5, 0.5);
-    this.texts.push(text);
+  private letter(letter: Letter, x: number, y: number, r: number): void {
+    this.texts.push(this.scene.add.text(x, y, letter, letterStyle(letter, this.look.set, r)).setOrigin(0.5, 0.5));
   }
 
   private drawMark(mark: DotMark, x: number, y: number, r: number, g: Phaser.GameObjects.Graphics = this.front): void {
-    const s = r * 0.42;
-    if (mark === 'tick') g.lineStyle(Math.max(2, r * 0.12), ROW_INK.ink, 1).beginPath().moveTo(x - s, y).lineTo(x - s * 0.3, y + s * 0.7).lineTo(x + s, y - s * 0.8).strokePath();
-    if (mark === 'ring') g.lineStyle(Math.max(2, r * 0.1), ROW_INK.ink, 1).strokeCircle(x, y, s * 0.6);
-    if (mark === 'await') g.fillStyle(ROW_INK.await, 1).fillTriangle(x, y - s * 0.7, x - s * 0.8, y + s * 0.6, x + s * 0.8, y + s * 0.6);
+    drawColourMark(g, mark, x, y, r * 0.42);
   }
 
   /** The wrong key's colour, crossed out (a black key: the cross alone), over the awaited dot (d312). */
@@ -126,7 +107,7 @@ export class ColourRowView {
       fillShape(g, pts, c.fill);
       strokeShape(g, pts, Math.max(1, s * 0.15), ROW_INK.ink);
     }
-    g.lineStyle(Math.max(2, s * 0.3), ROW_INK.ink, 1).lineBetween(x - s * 1.2, y - s * 1.2, x + s * 1.2, y + s * 1.2).lineBetween(x - s * 1.2, y + s * 1.2, x + s * 1.2, y - s * 1.2);
+    crossOut(g, x, y, s * 1.2, Math.max(2, s * 0.3));
   }
 
   /** The result of a tune, under the row (d312): a tick and its count, a full bubble and its count (absent with the holds off). */
