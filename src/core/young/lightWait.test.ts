@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHT_WAIT_RULE, lightWaitOf, lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait } from './lightWait';
+import { LIGHT_WAIT_RULE, lampRow, lightWaitOf, lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait } from './lightWait';
 
 const fresh = (startS = 5): LightWait => lightWaitOf(undefined, { lightAfterS: startS });
 
@@ -68,5 +68,16 @@ describe('a run\'s numbers for the young player (ft_1_61.AC5)', () => {
     expect(runLightSummary(notes)).toEqual({ medianMs: 2500, needed: 2, notes: 5 });
     expect(runLightSummary([{ reachMs: null, beat: false }])).toEqual({ medianMs: null, needed: 1, notes: 1 });
     expect(runLightSummary([])).toEqual({ medianMs: null, needed: 0, notes: 0 });
+  });
+});
+
+describe('the lamps from the teacher\'s start to the light gone off (ft_1_61.AC6)', () => {
+  it('ft_1_61.AC6 one lamp a second from the start to the top, then off; lit up to the wait now', () => {
+    expect(lampRow(5, 6)).toEqual([
+      { seconds: 5, lit: true }, { seconds: 6, lit: true }, { seconds: 7, lit: false }, { seconds: 8, lit: false },
+      { seconds: 9, lit: false }, { seconds: 10, lit: false }, { seconds: null, lit: false },
+    ]);
+    expect(lampRow(8, null).every((l) => l.lit)).toBe(true);
+    expect(lampRow(15, 15)).toEqual([{ seconds: 15, lit: true }, { seconds: null, lit: false }]);
   });
 });

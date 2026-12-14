@@ -76,9 +76,9 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
-import { lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
+import { LIGHT_KEEPSAKE, lightWaitOf, lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
 
-import { lightSettingsFor, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
+import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -184,7 +184,7 @@ function chartNotes(chart: Chart): string {
 }
 
 /** A young player's counted notes of a practice session and the wait it began with (ft_1_61.AC5). */
-interface YoungWaitRun { notes: { reachMs: number | null; beat: boolean }[]; fromS: number | null }
+interface YoungWaitRun { notes: { reachMs: number | null; beat: boolean }[]; startS: number; fromS: number | null; toS: number | null; lamps: boolean }
 
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */
 export interface PracticeData {
@@ -770,22 +770,36 @@ export class PracticeScene extends PixelScene {
   /** One awaited note of a young player's lit run (ft_1_61 rule 4): the wait grows or comes back by it, kept at the next save of answers. */
   private waitNote(reachMs: number | null): void {
     if (!this.lightWait) return;
-    this.waitRun ??= { notes: [], fromS: this.lightWait.waitS };
-    const { wait, beat } = recordWaitNote(this.lightWait, reachMs);
-    this.lightWait = wait;
+    this.waitRun ??= { notes: [], startS: this.lightWait.startS, fromS: this.lightWait.waitS, toS: this.lightWait.waitS, lamps: false };
+    const { wait, beat, change } = recordWaitNote(this.lightWait, reachMs);
     this.waitRun.notes.push({ reachMs, beat });
+    // the teacher can keep the wait where she set it (rule 6); the notes still count for the score screen
+    if (!this.young || !youngHelpOn(this.young, 'grows')) return;
+    this.lightWait = wait;
+    this.waitRun.toS = wait.waitS;
+    this.waitRun.lamps = youngHelpOn(this.young, 'prizes');
+    if (change?.to === null && youngHelpOn(this.young, 'prizes')) void this.giveKeepsake();
+  }
+
+  /** The keepsake for the light gone off (ft_1_61 rule 6): a little lamp into the backpack, once. */
+  private async giveKeepsake(): Promise<void> {
+    const { profiles } = contextOf(this);
+    const player = profiles.profile.id;
+    const world = await profiles.worldOf(player);
+    if (world === null || world.items.includes(LIGHT_KEEPSAKE)) return;
+    await profiles.saveWorld(player, { ...world, items: [...world.items, LIGHT_KEEPSAKE] });
   }
 
   /** A young player's numbers for the score screen (ft_1_61.AC5): the middle time to the key, the notes that needed the light, the wait's change. */
   private youngResults(): { young?: YoungRunNumbers } {
     const run = this.waitRun;
-    if (!run || run.notes.length === 0 || !this.lightWait) return {};
-    return { young: { ...runLightSummary(run.notes), fromS: run.fromS, toS: this.lightWait.waitS } };
+    if (!run || run.notes.length === 0) return {};
+    return { young: { ...runLightSummary(run.notes), startS: run.startS, fromS: run.fromS, toS: run.toS, lamps: run.lamps } };
   }
 
   /** Keep a young player's wait on the profile (ft_1_61 rule 4), once a note counted since the last keep. */
   private keepLightWait(): void {
-    if (this.lightWait && this.waitRun && this.waitRun.notes.length > 0) void contextOf(this).profiles.keepLightWait(this.lightWait);
+    if (this.lightWait && this.young && youngHelpOn(this.young, 'grows') && this.waitRun && this.waitRun.notes.length > 0) void contextOf(this).profiles.keepLightWait(this.lightWait);
   }
 
   /** The number of the latest policy read; a read that comes back after a newer one started is dropped. */
@@ -803,7 +817,7 @@ export class PracticeScene extends PixelScene {
       if (profiles.profile.id !== player || read !== this.keyLightRead) return;
       this.keyLightPolicy = curriculum?.keyLights;
       this.young = curriculum?.young;
-      this.lightWait = this.young ? profiles.lightWaitOf(this.young) : undefined;
+      this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
       this.playSession?.relightKeys();
     }).catch(() => undefined);
   }
@@ -1433,6 +1447,8 @@ export class PracticeScene extends PixelScene {
     this.guarded.release(now);
     // a key whose wait is over lights now, in Wait mode too (ft_Y_06 rule 12)
     if (!this.leaving) this.playSession.tickLights(now);
+    // a ring by the awaited note fills while a young player's light waits (ft_1_61 rule 6)
+    if (!this.leaving) this.playSession.staffView?.setWaitRing(this.young && youngHelpOn(this.young, 'ring') ? this.playSession.lightWaitFraction(now) : null);
     const transport = this.transport;
     if (!transport || this.leaving) return;
     // a clock-driven judge never runs past a key that still waits, so it is judged at its own time
