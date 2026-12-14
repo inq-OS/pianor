@@ -75,7 +75,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d097](art.md#d097) | The sky follows the sun over Keri, computed offline; looks are layers | ft_1_14, ft_Y_14 |
 | [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen only | ft_Y_12, ft_0_16 |
-| [d100](play.md#d100) | The tug is played from memory with no staff, harder at each level | ft_1_21, core_01 |
+| [d100](play.md#d100) | The tug is read from the staff, harder at each level | ft_1_21, core_01 |
 | [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
