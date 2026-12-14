@@ -155,7 +155,7 @@ function runOf(piece: Chart, plan: ReturnType<typeof pulsePlan>, progress: Pulse
 }
 
 const play = (piece: Chart, plan: ReturnType<typeof pulsePlan>, progress: PulseProgress, late: Record<number, number> = {}, helped = false): PulseProgress =>
-  afterPulseRun(plan, progress, runOf(piece, plan, progress, late), '2026-01-05', { helped });
+  afterPulseRun(plan, progress, runOf(piece, plan, progress, late), '2000-01-05', { helped });
 
 describe('the Pulse steps (ft_1_64 rule 2)', () => {
   it('ft_1_64.AC4 are Notes\' plan without growing steps, ending with the whole piece counted twice', () => {
@@ -186,7 +186,7 @@ describe('the Pulse steps (ft_1_64 rule 2)', () => {
   it('asks the last counted step once on a later day before the next', () => {
     const piece = quarters(8);
     const plan = pulsePlan(piece);
-    const p = pulseSitDown(plan, play(piece, plan, START_PULSE), '2026-01-06');
+    const p = pulseSitDown(plan, play(piece, plan, START_PULSE), '2000-01-06');
     expect(currentPulseRun(plan, p)).toMatchObject({ kind: 'recall', firstBar: 0, lastBar: 3 });
     const uneven = play(piece, plan, p, { 2: 250 });
     expect(uneven.recall).toBe(true);
@@ -216,11 +216,11 @@ describe('the Pulse prizes (ft_1_64 rule 9)', () => {
   it('ft_1_64.AC5 raises a rest by a steadier later run, and never lowers one', () => {
     let p = play(piece, plan, START_PULSE, { 6: 60 });
     expect(pulseRewards(piece, plan, p).units[1]).toBe('silver');
-    p = pulseSitDown(plan, p, '2026-01-06');
+    p = pulseSitDown(plan, p, '2000-01-06');
     p = play(piece, plan, p);
     expect(pulseRewards(piece, plan, p).units[1]).toBe('gold');
     expect(pulseRewards(piece, plan, p).chunks[0]!.medal).toBe('gold');
-    p = pulseSitDown(plan, { ...p, lastDay: '2026-01-06' }, '2026-01-07');
+    p = pulseSitDown(plan, { ...p, lastDay: '2000-01-06' }, '2000-01-07');
     p = play(piece, plan, p, { 6: 90 });
     expect(pulseRewards(piece, plan, p).units[1]).toBe('gold');
   });
@@ -331,7 +331,7 @@ describe('the Pulse numbers on the System config page (ft_1_64 rule 16)', () => 
   });
 
   it('reads each player\'s own Notes spread, from the steady measured runs over all pieces', () => {
-    const test = (mad: number, steady = true): LearnTest => ({ day: '2026-01-05', step: 3, bpm: 80, sd: mad + 4, mad, drift: 0, halts: 0, steady });
+    const test = (mad: number, steady = true): LearnTest => ({ day: '2000-01-05', step: 3, bpm: 80, sd: mad + 4, mad, drift: 0, halts: 0, steady });
     expect(notesSpread([])).toBeNull();
     expect(notesSpread([{ tests: [test(8), test(30, false), test(12)] }, {}, { tests: [test(20)] }])).toEqual({ percent: 12, runs: 3 });
   });
