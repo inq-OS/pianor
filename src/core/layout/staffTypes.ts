@@ -29,6 +29,11 @@ export interface StaffLayoutOptions {
    * would only make pieces with chords smaller.
    */
   scoreRoom?: boolean;
+  /**
+   * Reserve room above each staff for the touch bars (ft_1_60 rule 5, `touchMarks`): over its highest note, stem and slur,
+   * one bar per note of its biggest chord. Only while a touch is asked, so other pieces keep their size.
+   */
+  touchRoom?: boolean;
   maxStaffSpace?: number;
   minStaffSpace?: number;
   /** Bars on every line (system); the last line may hold fewer. By default as many as fit, spread evenly over the lines. */

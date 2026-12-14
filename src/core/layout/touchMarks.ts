@@ -1,9 +1,11 @@
 /**
- * The touch trainer's marks over the staff (ft_1_60 rule 3): over each note judged, a bar as long as the note's slot (to
- * the next note's head, or to the line's end for the last), the part the key was held filled, and the asked touch's band
- * shown on it, so the student sees at once whether the key came up too early, in the band or too late (d312: a picture, no
- * words). Pure: the view only draws what this returns.
+ * The touch marks over the staff (ft_1_60 rules 3 and 5): over each note a bar as long as the note's slot (from its head to
+ * the next head at or after where it ends, or to the line's end), the asked touch's band on it from the start, and once the
+ * note is judged the part the key was held, so the student sees at once whether the key came up too early, in the band or
+ * too late (d312: a picture, no words). Each staff's bars stand over that staff, clear of its notes, stems and slurs; a
+ * chord's bars stack upward. Pure: the view only draws what this returns.
  */
+import type { Chart } from '../chart/schema.ts';
 import type { NoteTouch, Touch, TouchVerdict } from '../trainer/touch.ts';
 import { TOUCH_RULES, type TouchRules } from '../trainer/touch.ts';
 import type { StaffLayout } from './staffTypes.ts';
@@ -23,11 +25,24 @@ export interface TouchMark {
   verdict: TouchVerdict | null;
 }
 
-/** Over the highest of the staff, the notes, their stems and a slur over them, in staff spaces: the gap under the bar, and its height. */
+/** Over the highest of the staff, its notes, their stems and a slur over them, in staff spaces: the gap under the bar, and its height. */
 const ABOVE = 2;
 const HEIGHT = 0.9;
+/** Between two bars of one chord, stacked (staff spaces). */
+const STACK_GAP = 0.25;
 /** The bar stops this far (staff spaces) before the next note's head. */
 const END_GAP = 0.4;
+
+/** Room a slur may bow over the staff's highest stem or head (staff spaces), kept over the notes for the bars. */
+const SLUR_ROOM = 1;
+
+/**
+ * The room (staff spaces) over a staff's highest ink that its touch bars take, for a staff whose biggest chord has `size`
+ * notes: the layout reserves it when a touch is asked (`StaffLayoutOptions.touchRoom`), so the first line's bars stay on the page.
+ */
+export function touchRoomAbove(size: number): number {
+  return SLUR_ROOM + ABOVE + HEIGHT + (Math.max(1, size) - 1) * (HEIGHT + STACK_GAP);
+}
 
 /** The band of held share each touch asks, as drawn (legato drawn to the bar's end). */
 export function touchBand(touch: Touch, rules: TouchRules = TOUCH_RULES): { from: number; to: number } {
@@ -41,30 +56,48 @@ export function touchBand(touch: Touch, rules: TouchRules = TOUCH_RULES): { from
 }
 
 /**
- * A mark over every note (`touches` by chart note), on the system its head stands on: a note not played or not known yet has
- * an empty bar with its band, so the student sees from the start where to let go.
+ * A mark over every note of `chart` drawn in `layout` (`touches` by chart note; `asked` one touch or one per note, a note asked none has no bar): a note
+ * not played or not known yet has an empty bar with its band, so the student sees from the start where to let go. `skip`
+ * leaves notes out (a tied note's continuation, which is never pressed).
  */
-export function touchMarks(layout: StaffLayout, touches: readonly (NoteTouch | null)[], asked: Touch): TouchMark[] {
+export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly (Touch | null)[], skip: ReadonlySet<number> = new Set()): TouchMark[] {
   const S = layout.staffSpace;
-  const band = touchBand(asked);
   const heads = [...layout.notes].sort((a, b) => a.system - b.system || a.column - b.column);
+  // the top of each staff's room: over its lines, its notes, their stems and a slur bowing above them
+  const tops = new Map<string, number>();
+  for (const n of heads) {
+    const key = `${n.system}:${n.staff}`;
+    const staffTop = layout.systems[n.system]!.staves[n.staff]!.topLineY;
+    const stem = n.stem ? Math.min(n.stem.y1, n.stem.y2) : Infinity;
+    tops.set(key, Math.min(tops.get(key) ?? staffTop, staffTop, n.y - n.headRy, stem));
+  }
+  for (const g of layout.slurs) {
+    if (!g.up) continue;
+    const key = `${g.system}:${g.staff}`;
+    // a quadratic curve reaches half way to its control
+    tops.set(key, Math.min(tops.get(key) ?? Infinity, g.y1, g.y2, (g.y1 + g.y2) / 4 + g.controlY / 2));
+  }
+  const stacked = new Map<string, number>();
   const marks: TouchMark[] = [];
-  heads.forEach((n, k) => {
-    const touch = touches[n.index] ?? null;
+  for (const n of heads) {
+    const want = typeof asked === 'string' ? asked : asked[n.index] ?? null;
+    if (skip.has(n.index) || want === null) continue;
+    const note = chart.notes[n.index]!;
     const system = layout.systems[n.system]!;
-    const staff = system.staves[n.staff]!;
-    const next = heads.slice(k + 1).find((m) => m.system === n.system && m.column > n.column);
-    const end = next ? next.column - END_GAP * S : system.right - S;
-    // over the staff, the line's notes and stems and a slur bowing above them (a quadratic curve reaches half way to its control)
-    const line = heads.filter((m) => m.system === n.system);
-    const slurs = layout.slurs.filter((g) => g.system === n.system && g.up).map((g) => Math.min(g.y1, g.y2, (g.y1 + g.y2) / 4 + g.controlY / 2));
-    const highest = Math.min(staff.topLineY, ...line.map((m) => m.y - m.headRy), ...line.flatMap((m) => (m.stem ? [m.stem.y1, m.stem.y2] : [])), ...slurs);
+    const end = note.tick + note.dur;
+    const next = heads.find((m) => m.system === n.system && m.column > n.column && chart.notes[m.index]!.tick >= end);
+    const right = next ? next.column - END_GAP * S : system.right - S;
+    const column = `${n.system}:${n.staff}:${n.column}`;
+    const k = stacked.get(column) ?? 0;
+    stacked.set(column, k + 1);
+    const touch = touches[n.index] ?? null;
     marks.push({
-      system: n.system, note: n.index, x: n.column, width: Math.max(S, end - n.column), y: highest - (ABOVE + HEIGHT) * S, height: HEIGHT * S,
+      system: n.system, note: n.index, x: n.column, width: Math.max(S, right - n.column),
+      y: tops.get(`${n.system}:${n.staff}`)! - (ABOVE + HEIGHT) * S - k * (HEIGHT + STACK_GAP) * S, height: HEIGHT * S,
       held: touch?.kind === 'judged' ? Math.max(0, Math.min(1, touch.share)) : null,
-      band,
+      band: touchBand(want),
       verdict: touch?.kind === 'judged' ? touch.verdict : null,
     });
-  });
+  }
   return marks;
 }
