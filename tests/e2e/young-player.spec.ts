@@ -1,0 +1,90 @@
+// Covers ft_1_61.AC1, ft_1_61.AC2 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
+// then lights after the wait alone, in a piece the player picks and in a learning run.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+
+/** The keys lit on the on-screen piano now, by MIDI number. */
+const litKeys = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-lit="true"]')].map((el) => Number(el.getAttribute('data-midi'))));
+const curriculum = (page: Page) => page.evaluate(async () => {
+  const { profiles } = window.__game.registry.get('context');
+  return (await profiles.curriculumOf(profiles.profile.id)) as { young?: { lightAfterS: number } } | null;
+});
+
+/** The teacher's screen for the active player, behind her password (pianor by default). */
+async function openTeacher(page: Page): Promise<void> {
+  await goToMainMenu(page);
+  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+}
+
+/** Mark the active player young with a wait of `seconds`, as the teacher's page saves it. */
+async function makeYoung(page: Page, seconds: number): Promise<void> {
+  await page.evaluate(async (s) => {
+    const { profiles } = window.__game.registry.get('context');
+    const now = await profiles.curriculumOf(profiles.profile.id);
+    await profiles.saveCurriculum(profiles.profile.id, { ...(now ?? { base: 85, pieces: [], calendar: [] }), young: { lightAfterS: s } });
+    await profiles.updateKeyLights({ enabled: true });
+  }, seconds);
+  await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
+}
+
+test.describe('young player (ft_1_61)', () => {
+  test('ft_1_61.AC1 the teacher marks the player young and sets the wait: every press shows, Save keeps it and switches the light on', async ({ page }) => {
+    const errors = await openGame(page);
+    await openTeacher(page);
+    await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
+    await waitForScene(page, 'teacherYoung');
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Young player', 'Key light after', '-', 'For a child who plays before reading notes.']));
+    const press = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
+    await press('Yes');
+    await press('+');
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['8 s', 'Not saved yet']));
+    expect((await curriculum(page))?.young).toBeUndefined();
+    await page.screenshot({ path: 'test-results/teacher-young.png' });
+    await press('Save');
+    await expect.poll(async () => (await curriculum(page))?.young).toEqual({ lightAfterS: 8 });
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.keyLights.enabled)).toBe(true);
+    // Back with something not saved says so first
+    await press('No');
+    await clickToolbar(page, 'back');
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved. Back again leaves without saving.');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacher');
+    expect((await curriculum(page))?.young).toEqual({ lightAfterS: 8 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC15 a young player\'s key lights after the wait, and wrong keys never bring it sooner', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page);
+    await makeYoung(page, 8);
+    await openPiece(page, 'Little Steps');
+    await page.waitForTimeout(800);
+    expect(await litKeys(page)).toEqual([]);
+    // three wrong keys: today's rule would light it after two
+    for (let i = 0; i < 3; i++) await playWithVirtualPiano(page, [LITTLE_STEPS[0]! + 1]);
+    expect(await litKeys(page)).toEqual([]);
+    await expect.poll(() => litKeys(page), { timeout: 12_000 }).toEqual([LITTLE_STEPS[0]]);
+    // the right key: the next note waits again from the start
+    await playWithVirtualPiano(page, [LITTLE_STEPS[0]!]);
+    await expect.poll(() => litKeys(page)).toEqual([]);
+    await expect.poll(() => litKeys(page), { timeout: 12_000 }).toEqual([LITTLE_STEPS[1]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC2 a young player\'s learning run offers the light with no policy of the teacher', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1');
+    await makeYoung(page, 3);
+    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await waitForScene(page, 'practice');
+    // no wrong key and no policy: only the young wait can light it
+    await expect.poll(() => litKeys(page), { timeout: 8000 }).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+});

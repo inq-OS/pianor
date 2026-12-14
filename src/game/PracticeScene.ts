@@ -74,6 +74,7 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
+import { lightSettingsFor, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -726,7 +727,8 @@ export class PracticeScene extends PixelScene {
     if (!keyLightsOnDevice(context)) return {};
     const data = this.startData;
     const kind = runKindOf({ learning: this.learn !== null, characterTeach: data.teacher !== undefined, intro: this.intro !== null, checkup: data.checkup !== undefined, snippet: data.snippet !== undefined || data.helper !== undefined });
-    const output = { settings: () => context.profiles.keyLights, output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true };
+    // a young player's light comes after the teacher's wait alone (ft_1_61 rule 2, ft_Y_06 rule 12)
+    const output = { settings: () => lightSettingsFor(context.profiles.keyLights, this.young), output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true };
     if (kind === 'standalone') return { keyLights: output };
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
     const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
@@ -734,7 +736,11 @@ export class PracticeScene extends PixelScene {
       keyLights: {
         ...output,
         gate: {
-          offered: (sanctuaryOpen) => keyLightAvailability({ choice: context.adminSettings.keyboard, run, sanctuaryOpen, ...(this.keyLightPolicy ? { policy: this.keyLightPolicy } : {}) }) === 'offered',
+          offered: (sanctuaryOpen) => {
+            // a young player's teaching runs offer it, the teacher's other lines still narrowing it (ft_1_61.AC2)
+            const policy = youngLightPolicy(this.keyLightPolicy, this.young);
+            return keyLightAvailability({ choice: context.adminSettings.keyboard, run, sanctuaryOpen, ...(policy ? { policy } : {}) }) === 'offered';
+          },
           sanctuary: () => this.keyLightPolicy?.sanctuary,
         },
       },
@@ -743,6 +749,8 @@ export class PracticeScene extends PixelScene {
 
   /** The teacher's key-light policy for this player (ft_Y_06 rule 6), read once the scene opens; absent until then and when she set none. */
   private keyLightPolicy: TeacherKeyLights | undefined = undefined;
+  /** The teacher marked this player young (ft_1_61), read with her policy; absent until then and when she did not. */
+  private young: YoungPlayer | undefined = undefined;
   /** The number of the latest policy read; a read that comes back after a newer one started is dropped. */
   private keyLightRead = 0;
 
@@ -751,10 +759,12 @@ export class PracticeScene extends PixelScene {
     const player = profiles.profile.id;
     // a scene instance is reused: the last visit's policy never counts, nor a read that comes back after the player changed
     this.keyLightPolicy = undefined;
+    this.young = undefined;
     const read = ++this.keyLightRead;
     void profiles.curriculumOf(player).then((curriculum) => {
       if (profiles.profile.id !== player || read !== this.keyLightRead) return;
       this.keyLightPolicy = curriculum?.keyLights;
+      this.young = curriculum?.young;
       this.playSession?.relightKeys();
     }).catch(() => undefined);
   }
@@ -791,6 +801,8 @@ export class PracticeScene extends PixelScene {
       ...this.resumeOption(play),
       ...this.keyLightOption(),
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
+      // when each note began to be awaited: a young player's light after a wait, and the time to the right key (ft_1_61)
+      now: () => contextOf(this).audio.clock.nowMs(),
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
@@ -1377,6 +1389,8 @@ export class PracticeScene extends PixelScene {
     const now = context.audio.clock.nowMs();
     // keys held back by the key-bash guard go on to the judge once their wait is over (ft_1_15)
     this.guarded.release(now);
+    // a key whose wait is over lights now, in Wait mode too (ft_Y_06 rule 12)
+    if (!this.leaving) this.playSession.tickLights(now);
     const transport = this.transport;
     if (!transport || this.leaving) return;
     // a clock-driven judge never runs past a key that still waits, so it is judged at its own time

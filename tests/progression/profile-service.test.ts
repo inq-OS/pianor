@@ -453,6 +453,31 @@ describe('ProfileService', () => {
 
 });
 
+describe('ft_1_61.AC1: marking a player young switches their key light on', () => {
+  it('switches on another player\'s light and keeps the active player as they are', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    await service.createPlayer('Second');
+    const second = service.profile.id;
+    expect(await service.switchTo(first)).toBe('ok');
+    expect(await service.setKeyLightsOf(second, true)).toBe(true);
+    expect(service.keyLights.enabled).toBe(false);
+    expect(await service.switchTo(second)).toBe('ok');
+    expect(service.keyLights).toMatchObject({ enabled: true, afterWrong: 2 });
+  });
+
+  it('switches on the active player\'s light in memory too', async () => {
+    const { service } = await setup();
+    expect(await service.setKeyLightsOf(service.profile.id, true)).toBe(true);
+    expect(service.keyLights.enabled).toBe(true);
+  });
+
+  it('a player who cannot be read is not changed', async () => {
+    const { service } = await setup();
+    expect(await service.setKeyLightsOf('nobody', true)).toBe(false);
+  });
+});
+
 describe('ft_1_07.AC6: rename and delete a player (admin)', () => {
   it('renames the player, trimmed, and refuses a blank name', async () => {
     const { service } = await setup();
