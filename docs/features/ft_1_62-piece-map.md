@@ -3,8 +3,8 @@ id: "ft_1_62"
 title: "The piece map: the piece in hand and its gates"
 scope: "The student's piece in hand lies as a flat strip at the foot of the warden's room with its title and a packed roadmap of gates, one per built Learn layer; the lit next gate starts its layer for the piece in one press, any other press pulls the piece's map out over the room: the gates with their state, medal and own numbers, the prize row, and a swap to another piece. Nothing is locked; the painter later turns the strip into a table"
 effort: "large"
-status: "slices 0 to 3 built as a trial: the rules, the gates from data (Notes is the only built layer), the pulled-out map, the strip in the room with the piece in hand kept per player; plain placeholders for the painter; the Pulse layer and the later layers open"
-completeness: 25
+status: "slices 0 to 3 built as a trial: the rules, the gates from data, the pulled-out map, the strip in the room with the piece in hand kept per player; plain placeholders for the painter; slice 4 (Pulse, ft_1_64) playable from its gate with its prizes still to draw; the later layers open"
+completeness: 35
 depends_on: ["ft_1_32", "ft_1_18"]
 ---
 # ft_1_62: The piece map: the piece in hand and its gates

@@ -76,8 +76,8 @@ export interface PulseRun {
   spread: number;
   /** Stops in the run. */
   stops: number;
-  /** The clock's beat at the last note (ms), for the beat lane's wave; null before it has a pace. */
-  beatMs: number | null;
+  /** A quarter note on the clock at the last note (ms), for the beat lane's wave; null before it has a pace. */
+  quarterMs: number | null;
   /** The student's pace, quarter notes a minute at the piece's first tempo mark (as `RunTempo.bpm`); null with no gap. */
   bpm: number | null;
   /** The run counts (rule 8): complete, clean, every bar even and the drift within `driftMax`. */
@@ -137,7 +137,7 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
   }
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
-  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, paces: clock.paces, beatMs: clock.beatMs(notes.at(-1)) });
+  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
 }
 
 /**
@@ -221,14 +221,16 @@ class PulseClock {
     p.note.band = bandOf(p.note.deviation, beat);
   }
 
-  /** The clock's beat at `note` (ms), or null before it has a pace. */
-  beatMs(note: PulseNote | undefined): number | null {
-    return this.scale === null || !note ? null : (writtenBeatMs(this.chart, note.tick) * this.scale) / this.rate;
+  /** A quarter note on the clock at `note` (ms), or null before it has a pace. */
+  quarterMs(note: PulseNote | undefined): number | null {
+    if (this.scale === null || !note) return null;
+    const { tempoMap, ppq } = this.chart;
+    return ((tickToMs(tempoMap, note.tick + ppq, ppq) - tickToMs(tempoMap, note.tick, ppq)) * this.scale) / this.rate;
   }
 }
 
 /** The run's verdict from its notes and bars (rule 8). */
-function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; paces: readonly { x: number; pace: number }[]; beatMs: number | null }): PulseRun {
+function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; paces: readonly { x: number; pace: number }[]; quarterMs: number | null }): PulseRun {
   const { paces } = run;
   const judged = notes.filter((n) => isMedal(n.band) || n.band === 'out');
   const trend = theilSen(paces.map(({ x, pace }) => ({ x, y: Math.log(pace) })));
@@ -240,7 +242,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
     notes, bars, complete: run.complete, clean: run.clean, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop').length,
-    beatMs: run.beatMs,
+    quarterMs: run.quarterMs,
     bpm: paces.length === 0 ? null : Math.max(1, Math.round(chart.tempoMap[0]!.bpm / median(paces.map((p) => p.pace)))),
     counts, medal: counts ? lowest(judged.map((n) => n.band as Medal)) : null,
   };

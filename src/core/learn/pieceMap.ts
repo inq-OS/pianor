@@ -21,10 +21,10 @@ export interface LearnLayer {
 
 export type LayerId = 'notes' | 'pulse' | 'touch' | 'home' | 'ear' | 'readAhead' | 'hands';
 
-/** The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes. */
+/** The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes and Pulse (ft_1_64). */
 export const LEARN_LAYERS: readonly LearnLayer[] = [
   { id: 'notes', prize: 'clef', built: true },
-  { id: 'pulse', prize: 'timeSignature', built: false },
+  { id: 'pulse', prize: 'timeSignature', built: true },
   { id: 'touch', prize: null, built: false },
   { id: 'home', prize: null, built: false },
   { id: 'ear', prize: null, built: false },

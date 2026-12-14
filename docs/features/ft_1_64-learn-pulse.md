@@ -3,8 +3,8 @@ id: "ft_1_64"
 title: "Learn layer 2: Pulse"
 scope: "The second Learn layer of a piece: its chunks, joins and the whole piece played on the following clock at the student's own pace with no click, each note's onset judged against where its written length puts it in percent of a beat; a bar played evenly earns a quarter rest, a chunk played evenly its whole rest, the whole piece played evenly twice the piece's own time signature, each in gold, silver or bronze by how steady it was"
 effort: "large"
-status: "slice 1 built: the pure core (the Pulse clock, each note's deviation, bar and run verdicts, medals by band, the steps, progress, prizes and the gate's numbers) and its tunables; slices 2 to 4 open"
-completeness: 25
+status: "slices 1 and 2 built: the pure core and its tunables, and the Pulse run on the practice screen opened from the piece map's gate (beat-lane colours and arrows, the uneven bars' brackets); slices 3 and 4 open"
+completeness: 50
 depends_on: ["ft_1_32", "ft_1_62", "core_01", "core_13", "ft_1_63"]
 ---
 # ft_1_64: Learn layer 2: Pulse
@@ -28,7 +28,7 @@ AX-0: every run is read from the staff and played; a wrong key is waited for, ne
 9. **Prizes** ([d369](../decisions/game.md#d369)). A bar's quarter rest is painted the first time the bar is even in any Pulse run, in the medal of the band its notes met; a steadier later run raises it. A chunk's rest of its length (a whole rest for four bars, a half rest for two, a dotted half rest for three) is painted when the chunk's own step counts, in that run's medal. The piece's own time signature, as the piece writes it (C stays C), is painted when the whole piece has counted `wholeRuns` times, in the lowest of those medals; a later steadier counted whole run raises it. They stand in the prize column at the sheet's top right as Notes' prizes do (ft_1_32 rule 19): the time signature on top, the chunk's quarter rests on one stem, a rest per chunk; faint until earned, the one the run is for in a soft box.
 10. **Help when stuck.** After `PULSE_RULES.helpAfter` uneven or uncounted runs of the same step, the click at the pace the clock locked onto comes on for the next run; a run with the click counts at bronze at most, and the click goes off again for the next step. The teacher switches this help off per player (a player setting, an optional save field).
 11. **Recall.** On a later day than the last run, the last counted step is played once and counted before the next step, as in Notes (ft_1_32 rule 4). Once the layer is won, the gate plays the whole piece again, which can raise the rests and the time signature.
-12. **Symbols only, Kiur quiet** (d312, ft_1_32 rule 22). While playing, each note's dot on the beat lane (core_13) is green in time, amber beyond the band, red beyond twice the band, with a short arrow for early or late. After a run an uneven bar has a red bar under it. The slim strip shows the pace and spread when the player has turned it on (ft_1_32 rule 18).
+12. **Symbols only, Kiur quiet** (d312, ft_1_32 rule 22). While playing, each note's dot on the beat lane (core_13) is green in time, amber beyond the band, red beyond twice the band, with a short arrow for early or late. After a run an uneven bar has a red bracket under it, from bar line to bar line, kept until the next run's first key. The slim strip shows the pace and spread when the player has turned it on (ft_1_32 rule 18).
 13. **What is kept.** Every measured Pulse run leaves a record like Notes' measured runs (ft_1_32 rule 9), marked as Pulse, so the learning stats screen and the teacher's view filter it. The Pulse progress is an optional save field per piece (d069.3, no save bump).
 14. **The gate.** The Pulse gate's mark is the piece's time signature, in its medal once won. Its numbers (ft_1_62 rule 4): the bars even of the piece's bars, and the spread of the latest counted run in percent of a beat (`7/16`, `±7%`).
 15. **Back and won.** Back returns to the map or the room. When the piece is won, the time signature grows on the sheet, then drops onto the piece's time signature in the book, as the clef does (d287); the piece book shows each piece's time signature prize beside its clef.
@@ -40,11 +40,13 @@ AX-0: every run is read from the staff and played; a wrong key is waited for, ne
 |---|---|---|
 | 0 | This file and d369 (built) | small |
 | 1 | Pure core: each note's deviation, bar and run verdicts, medals by band, the step plan, Pulse progress and prizes, the gate's status and numbers; `PULSE_RULES` and `PULSE_FOLLOW` on the System config page; the layer's prize named the time signature; the bands checked against the player's own Notes records; tests first and a simulated-player sweep (d349) (built) | medium |
-| 2 | The clock's lock-on and hold and the bounce guard (core_01's TODO); the Pulse run on the practice screen with the beat-lane colours and arrows, the uneven bar's mark, wrong keys waited for, steps and recall; the gate built and lit on the strip and the map | large |
+| 2 | The clock's lock-on and hold and the bounce guard (core_01's TODO); the Pulse run on the practice screen with the beat-lane colours and arrows, the uneven bar's mark, wrong keys waited for, steps and recall; the gate built and lit on the strip and the map (built; Pulse runs in Wait mode, whose double-press guard keeps a bounce from being a note, so core_01's TODO stays for Tempo mode only) | large |
 | 3 | The prizes drawn: the rest column, the chunk's rest, the time signature growing and dropping into the book, its place on the book's cards | medium |
 | 4 | The help step and the teacher's switch; Pulse runs in the learning stats and the teacher's view | medium |
 
-- TODO(R2): slices 2 to 4 in order.
+- TODO(R2): slices 3 and 4 in order.
+- TODO(R2): slice 3: the gate's bars number ("3/4") reads like a time signature beside the time signature prize; draw it another way there (ergonomics review).
+- IDEA: the run's first key (not judged) as a hollow dot, and the red dot in its own shape for a colour-blind player (ergonomics review).
 - TODO(painter, R2): the rests, the time signature prize and the gate's mark are plain shapes until painted.
 - NEEDS-HUMAN: a short tap run in the timing lab to measure the EZ-220's note-to-note jitter (the `floorMs` above).
 - NEEDS-HUMAN: after slice 2, the student plays a chunk on the EZ-220 and the maintainer watches whether the bands feel fair.
