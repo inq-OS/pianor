@@ -23,7 +23,8 @@ AX-0: every help fades by evidence and ends on the plain staff; colour alone hel
 
 The proposal with sketches (in the project files, `youngster-sketches/`) sets two tracks that move apart, each step by what the student played, never by XP:
 
-- **Reading:** coloured bubbles with their letter on a big treble staff whose lines and spaces are tinted by note, from the very first note (the maintainer's choice: no colour row without a staff); then each note fades on its own once it is read fast and right with the light far off: its tint, its letter, then its colour; then the bass staff the same way.
+- **The colour row (the very youngest, about 2 to 3 years, a stage of its own the teacher can start with):** no staff and no letters, a row of coloured dots to play left to right, each length a bubble that fills while its key is held; tunes of two or three colours and a few notes; matching the colour on screen to a sticker of the same colour on the key, one finger, any hand. The teacher moves the student on to the colour staff. `AX-3 provisional:` with no letters the colour-blind set gives each colour a shape of its own; sessions stay short.
+- **Reading:** coloured bubbles with their letter on a big treble staff whose lines and spaces are tinted by note, from the student's very first note unless the teacher starts the student on the colour row; then each note fades on its own once it is read fast and right with the light far off: its tint, its letter, then its colour; then the bass staff the same way.
 - **Rhythm:** a pulse first (one note on each click, on the beat lane, core_13), then lengths shown as a stripe of paint as long as the note (the maintainer's choice over a filled disc), the bar filling as each key is held (the judge must judge how long a key is held), then real heads with stems.
 - **One help less at a time:** the light's wait grows first; a note's colour fades only after.
 - Colours: the classroom rainbow (C red, D orange, E yellow, F green, G teal, A indigo, B violet); a colour-blind set (Okabe-Ito colours in the same order) keeps the letters to the plain staff. In colour stages a tick, a cross and a ring mark right, wrong and late (d312), as colour names the note.
@@ -34,13 +35,14 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 |---|---|---|
 | 1 | **Built.** The young switch on the teacher's page, the light after a wait (ft_Y_06 rule 12) with wrong keys never bringing it sooner, a young player's teaching runs offering it, the light switched on when the player is marked young, the time to the right key kept per note | medium |
 | 2 | The wait grows when the student beats the light (`AX-3 provisional`: +1 s when 32 of the last 40 awaited notes were played before it, back 1 s below 24, never below the start, up to 10 s, then off), a ring round the cursor filling while it waits, the run's stopwatch and lamps, a keepsake at "off" | medium |
-| 3 | The colour staff: tinted lines and spaces, bubbles with letters, ticks and crosses, coloured on-screen keys, the colour-blind set | large |
-| 4 | Pulse, then lengths as a stripe as long as the note, the filling bar and the holding judged | large |
-| 5 | Real heads in colour and the fading note by note by evidence | medium |
-| 6 | The light in the note trainer, scales and chords and the reading turns of a character's tug (never the ear trainer, by-ear boards or first sight); per-note times on the teacher's page | medium |
-| 7 | Tiny tunes of three to five notes in the C position for the first weeks | medium |
-| 8 | A way from the room to a tune by pictures only | medium |
-| 9 | The bass staff the same way | medium |
+| 3 | The colour row for the very youngest: coloured dots and filling bubbles, shapes in the colour-blind set, the teacher's choice of the starting stage and the step on to the colour staff; it brings the judging of how long a key is held, which slice 5 reuses | medium |
+| 4 | The colour staff: tinted lines and spaces, bubbles with letters, ticks and crosses, coloured on-screen keys, the colour-blind set | large |
+| 5 | Pulse, then lengths as a stripe as long as the note, the filling bar | large |
+| 6 | Real heads in colour and the fading note by note by evidence | medium |
+| 7 | The light in the note trainer, scales and chords and the reading turns of a character's tug (never the ear trainer, by-ear boards or first sight); per-note times on the teacher's page | medium |
+| 8 | Tiny tunes of three to five notes in the C position for the first weeks | medium |
+| 9 | A way from the room to a tune by pictures only | medium |
+| 10 | The bass staff the same way | medium |
 
 ## Acceptance criteria
 
