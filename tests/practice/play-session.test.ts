@@ -39,8 +39,8 @@ class FakeStaff {
   moveLane(wave: number | null) { this.waves.push(wave); }
   follows: unknown[] = [];
   setFollow(follow: unknown) { this.follows.push(follow); }
-  touch: { held: number | null }[][] = [];
-  setTouchMarks(marks: { held: number | null }[]) { this.touch.push(marks); }
+  touch: { held: number | null; note: number }[][] = [];
+  setTouchMarks(marks: { held: number | null; note: number }[]) { this.touch.push(marks); }
   scrolls = false;
   scrollGoal = 0;
   scrollTo(y: number) { this.scrollGoal = y; }
@@ -138,6 +138,25 @@ describe('PlaySession', () => {
     session.setTouch(null);
     expect(before.touch.at(-1)).toEqual([]);
     expect(session.touchCount()).toBeNull();
+  });
+
+  it('ft_1_60.AC12 a piece marked portato asks it of its marked notes only: bars over those, the count of those', () => {
+    const { scene } = fakeScene();
+    const first = chart.notes.slice(0, 4);
+    const marked = chartSchema.parse({
+      ...chart,
+      notes: chart.notes.map((n, i) => (i < 4 ? { ...n, articulations: ['staccato'] } : n)),
+      slurs: [{ track: first[0]!.track, voice: first[0]!.voice, startTick: first[0]!.tick, endTick: first[3]!.tick }],
+    });
+    const keyboard = new ScriptedKeyboard(composePerformance(marked, {}));
+    const session = new PlaySession(scene, { chart: marked, keyboard, callbacks: { onJudged: () => undefined, onCompleted: () => undefined } });
+    expect(session.touchMarked).toBe(true);
+    session.setTouch('written');
+    const view = session.drawStaff(area, prefs) as unknown as FakeStaff;
+    expect(view.touch.at(-1)!.map((m) => m.note)).toEqual([0, 1, 2, 3]);
+    keyboard.flush();
+    expect(session.touchCount()!.judged).toBeLessThanOrEqual(4);
+    expect(setup().session.touchMarked).toBe(false);
   });
 
   it('ft_1_11.AC4: gives the staff the duration helper\'s marks the player chose, none when it is off', () => {

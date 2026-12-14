@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC5, ft_1_60.AC9.
+// Covers ft_1_60.AC5, ft_1_60.AC9, ft_1_60.AC12.
 import { describe, expect, it } from 'vitest';
 import { layoutStaff } from './staff';
 import { chartWith } from '../../../tests/helpers/charts';
@@ -80,5 +80,10 @@ describe('touchMarks (ft_1_60.AC5)', () => {
       const trebleLow = Math.max(...grand.notes.filter((n) => n.staff === 0).map((n) => n.y + n.headRy));
       for (const m of marks.filter((m) => piece.notes[m.note]!.track === 'lh')) expect(m.y).toBeGreaterThan(trebleLow);
     }
+  });
+
+  it('ft_1_60.AC12 a note asked no touch has no bar', () => {
+    const marks = touchMarks(layout, chart, chart.notes.map(() => null), chart.notes.map((_, i) => (i < 2 ? 'portato' : null)));
+    expect(marks.map((m) => m.note)).toEqual([0, 1]);
   });
 });

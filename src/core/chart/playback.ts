@@ -2,7 +2,7 @@ import type { Chart } from './schema.ts';
 import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 import { ornamentNotes } from './ornaments.ts';
-import { markedVelocity, soundingTicks } from './articulations.ts';
+import { markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
 import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -37,7 +37,7 @@ export interface PlaybackOptions {
  * Used to play a piece back (the preview tool now, accompaniment and demos later); it has no rules of its own.
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
- * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length (a slur does not hold it on) and an accented note
+ * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
  * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
@@ -46,6 +46,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   const links = tieLinks(chart, heard);
   const candidates = chart.notes.flatMap((note, index) => (heard.has(note.track) ? [{ note, index }] : []));
   const holds = slurHolds(chart);
+  const portato = portatoNotes(chart);
   const ornamentOf = new Map((chart.ornaments ?? []).map((o) => [`${o.track}/${o.voice}/${o.tick}`, o]));
 
   // a swing piece's second eighths sound late (core_09.AC80): every tick goes where it is heard
@@ -59,7 +60,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
       // the marks are written on the first note of a tie
       const marks = note.articulations;
       const endTick = marks?.includes('staccato')
-        ? last.tick + soundingTicks(last.dur, marks)
+        ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
       const loud = markedVelocity(velocity, marks);
       const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };

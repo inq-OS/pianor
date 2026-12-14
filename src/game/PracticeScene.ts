@@ -55,7 +55,7 @@ import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
 import { TRAINER_TOUCHES } from '../core/trainer/touchTrainer';
-import type { Touch } from '../core/trainer/touch';
+import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, startScene, type OverlayOutcome } from './scenes';
@@ -272,8 +272,11 @@ export interface PracticeData {
   sectionChips?: string[];
   /** The pass just finished as the piece loops: its stars and numbers past the last bar, held a while (d312). */
   passScore?: { stars: number; numbers: PassNumbers };
-  /** The touch asked of every note (ft_1_60 slice 2), kept from one pass to the next; absent: none. */
-  touch?: Touch;
+  /**
+   * The touch asked over the piece (ft_1_60 slices 2 and 3), kept from one pass to the next: one for every note, 'written'
+   * for what the piece's marks ask, or 'off'; absent: the marks' where the piece marks a note portato, else none.
+   */
+  touch?: PieceTouch | 'off';
   /** The ramp stepped up as this lap began (the A mark's tempo gets a ▲). */
   rampedUp?: boolean;
   /**
@@ -818,7 +821,7 @@ export class PracticeScene extends PixelScene {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
-    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession?.touch ? { touch: this.playSession.touch } : {}) };
+    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off' } : {}) };
   }
 
   override create(): void {
@@ -864,8 +867,7 @@ export class PracticeScene extends PixelScene {
         },
       },
     });
-    // the touch asked over the piece (ft_1_60 slice 2) stays from one pass to the next; not in the intro, learning or the check-up
-    this.playSession.setTouch(this.touchOffered ? this.startData.touch ?? null : null);
+    this.startTouch();
     this.missedBars = play.mode === 'tempo' && play.autoReset === true ? new MissedBars(this.wrap ? (this.initialMissedBars ?? 0) : 0) : null;
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
@@ -2185,6 +2187,15 @@ export class PracticeScene extends PixelScene {
     if (touch && touch.judged > 0) this.playSession.say(countMark(touch.right, touch.judged), PASS_SCORE_MS, false, TOOL_ICONS.touch);
   }
 
+  /**
+   * The touch asked over the piece (ft_1_60 slice 2) stays from one pass to the next; not in the intro, learning or the
+   * check-up; a piece that marks notes portato asks it of them from the start (rule 6).
+   */
+  private startTouch(): void {
+    const touch = this.startData.touch ?? (this.playSession.touchMarked ? 'written' : 'off');
+    this.playSession.setTouch(this.touchOffered && touch !== 'off' ? touch : null);
+  }
+
   /** Whether this play offers the touch asked over the piece (ft_1_60 slice 2): not the intro, learning or the check-up. */
   private get touchOffered(): boolean {
     return !this.intro && !this.learn && !this.asWritten;
@@ -2195,9 +2206,11 @@ export class PracticeScene extends PixelScene {
    * note then shows how long its key was held against the asked band. `AX-3 provisional:` not saved; kept from pass to pass.
    */
   private touchItem(): MenuItem {
-    const icons = { off: valueIcon(TOOL_ICONS.touch, 'x'), portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
-    const values = (['off', ...TRAINER_TOUCHES] as const).map((value) => ({ value, icon: icons[value], tip: t(value === 'off' ? 'practice.touchOff' : `touch.${value}`) }));
-    return this.settingStep(t('practice.touch'), values, (this.playSession.touch ?? 'off') as 'off' | (typeof TRAINER_TOUCHES)[number], (value) => {
+    const icons = { written: valueIcon(TOOL_ICONS.touch, 'v'), off: valueIcon(TOOL_ICONS.touch, 'x'), portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
+    // the piece's own marks come first where it marks any note portato (rule 6)
+    const choices = [...(this.playSession.touchMarked ? ['written' as const] : []), 'off' as const, ...TRAINER_TOUCHES];
+    const values = choices.map((value) => ({ value, icon: icons[value], tip: t(value === 'off' ? 'practice.touchOff' : value === 'written' ? 'practice.touchWritten' : `touch.${value}`) }));
+    return this.settingStep(t('practice.touch'), values, this.playSession.touch ?? 'off', (value) => {
       this.playSession.setTouch(value === 'off' ? null : value);
       return Promise.resolve(true);
     });

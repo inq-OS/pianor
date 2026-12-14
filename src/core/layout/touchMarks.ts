@@ -56,11 +56,11 @@ export function touchBand(touch: Touch, rules: TouchRules = TOUCH_RULES): { from
 }
 
 /**
- * A mark over every note of `chart` drawn in `layout` (`touches` by chart note; `asked` one touch or one per note): a note
+ * A mark over every note of `chart` drawn in `layout` (`touches` by chart note; `asked` one touch or one per note, a note asked none has no bar): a note
  * not played or not known yet has an empty bar with its band, so the student sees from the start where to let go. `skip`
  * leaves notes out (a tied note's continuation, which is never pressed).
  */
-export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly Touch[], skip: ReadonlySet<number> = new Set()): TouchMark[] {
+export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly (Touch | null)[], skip: ReadonlySet<number> = new Set()): TouchMark[] {
   const S = layout.staffSpace;
   const heads = [...layout.notes].sort((a, b) => a.system - b.system || a.column - b.column);
   // the top of each staff's room: over its lines, its notes, their stems and a slur bowing above them
@@ -80,7 +80,8 @@ export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly 
   const stacked = new Map<string, number>();
   const marks: TouchMark[] = [];
   for (const n of heads) {
-    if (skip.has(n.index)) continue;
+    const want = typeof asked === 'string' ? asked : asked[n.index] ?? null;
+    if (skip.has(n.index) || want === null) continue;
     const note = chart.notes[n.index]!;
     const system = layout.systems[n.system]!;
     const end = note.tick + note.dur;
@@ -90,7 +91,6 @@ export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly 
     const k = stacked.get(column) ?? 0;
     stacked.set(column, k + 1);
     const touch = touches[n.index] ?? null;
-    const want = typeof asked === 'string' ? asked : asked[n.index]!;
     marks.push({
       system: n.system, note: n.index, x: n.column, width: Math.max(S, right - n.column),
       y: tops.get(`${n.system}:${n.staff}`)! - (ABOVE + HEIGHT) * S - k * (HEIGHT + STACK_GAP) * S, height: HEIGHT * S,

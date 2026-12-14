@@ -72,8 +72,8 @@ export class TouchWatch {
     return this.over;
   }
 
-  /** Every chart note's touch against `asked` (one touch, or one per chart note). */
-  touches(asked: Touch | readonly Touch[], rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
+  /** Every chart note's touch against `asked` (one touch, or one per chart note; null: that note is not asked). */
+  touches(asked: Touch | readonly (Touch | null)[], rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
     return pieceTouches(this.chart, this.played, asked, this.over, rules);
   }
 }
@@ -90,7 +90,7 @@ function usualBeatMs(slots: readonly { ms: number; beats: number }[], rules: Tou
  * Each chart note's touch: null while not played or not known yet, `paused` for a pause to read or a slip. `done`: the pass
  * is over, so a note whose end step was never played is judged on the usual time per beat.
  */
-export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[], asked: Touch | readonly Touch[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
+export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[], asked: Touch | readonly (Touch | null)[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
   // only the played tracks make steps, as the judge's (`buildSteps`); an accompaniment's notes are never pressed
   const playTracks = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
   const links = tieLinks(chart, playTracks);
@@ -117,8 +117,8 @@ export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[]
   const usual = usualBeatMs(slots, rules);
   return chart.notes.map((n, i) => {
     const p = played[i];
-    if (!p || links.continuations.has(i)) return null;
-    const want = typeof asked === 'string' ? asked : asked[i]!;
+    const want = typeof asked === 'string' ? asked : asked[i] ?? null;
+    if (!p || want === null || links.continuations.has(i)) return null;
     const beats = (ends[i]! - n.tick) / chart.ppq;
     const start = stepPress.get(n.tick)!;
     const endPress = stepPress.get(ends[i]!);
