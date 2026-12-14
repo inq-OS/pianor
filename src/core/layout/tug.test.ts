@@ -1,7 +1,7 @@
 // Covers ft_1_21.AC7 (the standing is shown at all times as one marker between the two; the look is the painter's).
 import { describe, expect, it } from 'vitest';
 import { BOARD_ROWS } from './frame';
-import { chalkOf, ragPlace, risingNotes, ropeTop, TUG, tugBoard, turnNoteBob, turnStrip } from './tug';
+import { chalkOf, ragNudge, ragPlace, risingNotes, ropeTop, TUG, tugBoard, turnNoteBob, turnStrip } from './tug';
 
 const BOARD = tugBoard(320, 3);
 
@@ -118,5 +118,21 @@ describe('the turn strip (ft_1_21 bar map, first slice)', () => {
   it('the strip clears the rope and the board\'s frame', () => {
     expect(TUG.stripY).toBeGreaterThanOrEqual(3);
     expect(TUG.stripY + 2 * TUG.stripLane + 1).toBeLessThan(TUG.ropeY - 1);
+  });
+});
+
+describe('the live pull (ft_1_21.AC35)', () => {
+  const step = BOARD.places[1]! - BOARD.places[0]!;
+
+  it('ft_1_21.AC35 a note right first try nudges the rag toward the student, a wrong key toward the character, by a share of a step', () => {
+    expect(ragNudge(BOARD, { right: 0, wrong: 0, notes: 6 })).toBe(0);
+    expect(ragNudge(BOARD, { right: 3, wrong: 0, notes: 6 })).toBeLessThan(0);
+    expect(ragNudge(BOARD, { right: 0, wrong: 2, notes: 6 })).toBeGreaterThan(0);
+  });
+
+  it('ft_1_21.AC35 the nudge never reaches the next place: the phrase still decides the step', () => {
+    expect(Math.abs(ragNudge(BOARD, { right: 6, wrong: 0, notes: 6 }))).toBeLessThan(step);
+    expect(Math.abs(ragNudge(BOARD, { right: 0, wrong: 40, notes: 6 }))).toBeLessThan(step);
+    expect(ragNudge(BOARD, { right: 0, wrong: 0, notes: 0 })).toBe(0);
   });
 });
