@@ -68,7 +68,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d086](art.md#d086) | Estonian text is drawn in small capitals, with Õ Ä Ö Ü Š Ž inside the capital height | ft_0_18 |
 | [d087](game.md#d087) | Every letter name the student sees follows the player's note naming: H for B natural, B for B flat | core_09, ft_0_17, ft_0_18, ft_1_02 |
 | [d088](game.md#d088) | Every screen has one frame of main area and keyboard drawn by PixelScene; the toolbar is kept only on the teacher's screens and overlays | ft_Y_12, ft_0_16, ft_1_20 |
-| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or nightly on main |  |
+| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `static checks`, `unit tests` and `art rules` side by side on every pull request push, with `check` as the required gate over the first two; the browser jobs on a label or nightly on main |  |
 | [d092](saves.md#d092) | Profile v16 adds the practice log, one list of per-bar plays | core_10 |
 | [d093](play.md#d093) | Tempo mode grades how long each note is held | core_01 |
 | [d095](game.md#d095) | The tug plays the student's piece; a character sets only the level | ft_1_21 |
@@ -235,4 +235,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d366](game.md#d366) | A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff | ft_1_61, ft_Y_06 |
 | [d367](play.md#d367) | Key touch reaches the rules as one number, `loudness` 0 to 1 on every MIDI press, mapped from the raw velocity through the keyboard model's range and then the player's own measured range; no rule reads the raw velocity | core_23, ft_1_60 |
 | [d368](stack.md#d368) | The rules' numbers are listed on the System config page by a sweep of the code, and the tunable ones are fields of rules objects that the page's saved values overwrite once when a page starts, kept per computer in `pianor-admin/system-config` | ft_1_63, core_23, core_01 |
+| [d369](game.md#d369) | Learn's Pulse layer trains playing in time at the student's own pace, with no click; its medal is how steady the run was, and its prizes are rests and the piece's own time signature | ft_1_64, ft_1_62 |
 <!-- /docs:index -->
