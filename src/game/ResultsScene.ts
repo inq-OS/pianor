@@ -205,9 +205,12 @@ export class ResultsScene extends OutcomeScene {
     return young.lamps ? this.lampRow(numbers, y + 2, lampRow(young.startS, young.toS)) : y;
   }
 
-  /** The lamps from the teacher's start to "off", lit up to the wait now (ft_1_61 rule 6), each with its seconds under it. */
+  /** The key light's mark, then the lamps from the teacher's start to "off", lit up to the wait now (ft_1_61 rule 6), each with its seconds under it. */
   private lampRow(numbers: Rect, top: number, lamps: readonly Lamp[]): number {
-    let x = numbers.x;
+    // the key light's own mark leads the row, so it reads as the light's way to off and not as a choice
+    const mark = TOOL_ICONS.keyLight;
+    this.iconImage(numbers.x, top + Math.round((LAMP.size - mark.height) / 2), mark);
+    let x = numbers.x + mark.width + LAMP.gap + 2;
     let bottom = top;
     this.lampsShown = lamps.filter((l) => l.lit).length;
     for (const lamp of lamps) {

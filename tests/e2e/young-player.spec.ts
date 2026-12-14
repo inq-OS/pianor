@@ -43,7 +43,7 @@ test.describe('young player (ft_1_61)', () => {
     const press = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
     await press('Yes');
     // ft_1_61.AC6 each help is a switch: the ring off
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Wait grows', 'Ring while waiting', 'Lamps, keepsake']));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Wait grows', 'Ring while waiting', 'Lamps and keepsake']));
     const noButtons = await page.evaluate(() => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[])
       .flatMap((b, i) => (b.options.label === 'No' ? [i] : [])));
     // the young line's No, then the wait growing's, then the ring's

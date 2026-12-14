@@ -563,7 +563,7 @@ export const strings = {
   'teacher.young.line.lightAfter': 'Key light after',
   'teacher.young.line.grows': 'Wait grows',
   'teacher.young.line.ring': 'Ring while waiting',
-  'teacher.young.line.prizes': 'Lamps, keepsake',
+  'teacher.young.line.prizes': 'Lamps and keepsake',
   'teacher.young.seconds': '{n} s',
   'teacher.young.note': 'For a child who plays before reading notes.',
   'teacher.young.noteLight': 'The awaited key lights after this wait. Saving turns the light on.',
