@@ -38,7 +38,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 |---|---|---|
 | 1 | **Built.** The young switch on the teacher's page, the light after a wait (ft_Y_06 rule 12) with wrong keys never bringing it sooner, a young player's teaching runs offering it, the light switched on when the player is marked young, the time to the right key kept per note | medium |
 | 2 | **Built.** The wait grows when the student beats the light (rule 4) and the run's numbers on the score screen (rule 5) | medium |
-| 2b | A ring round the cursor filling while the light waits, the row of lamps from the start to "off", a keepsake when the light goes off; on the teacher's page, the growing wait on or off and its numbers, and each of these on or off | medium |
+| 2b | A ring round the cursor filling while the light waits, the row of lamps from the start to "off", a keepsake when the light goes off; on the teacher's page, the growing wait and each of these on or off; the growing rule's numbers on the admin's system settings | medium |
 | 3 | The colour row for the very youngest: coloured dots (letters a switch) and filling bubbles, shapes in the colour-blind set, the teacher's choice of the starting stage and the step on to the colour staff; it brings the judging of how long a key is held, which slice 5 reuses | medium |
 | 4 | The colour staff: tinted lines and spaces, bubbles with letters, ticks and crosses, coloured on-screen keys, the colour-blind set | large |
 | 5 | Pulse, then lengths as a stripe as long as the note, the filling bar | large |
@@ -58,4 +58,4 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 
 ## TODO
 
-- TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) as defaults the teacher tunes (slice 2b); the run's numbers count only the last visit to the practice screen; the teacher's page icon (a small figure, TODO(painter, R2)).
+- TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) as defaults tuned on the admin's system settings (slice 2b); the run's numbers count only the last visit to the practice screen; the teacher's page icon (a small figure, TODO(painter, R2)).
