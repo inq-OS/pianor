@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { estimateLatencyOffset, MIN_TAPS_FOR_ESTIMATE } from './latency';
+import { estimateLatencyOffset, MIDI_LATENCY, midiKeyTime, MIN_TAPS_FOR_ESTIMATE } from './latency';
 
 /** Taps that land `offset` ms after each expected beat (synthetic). */
 function tapsAt(expected: number[], offset: number): number[] {
@@ -78,5 +78,18 @@ describe('estimateLatencyOffset', () => {
         expect(result === null || Number.isFinite(result)).toBe(true);
       }),
     );
+  });
+});
+
+describe('the keyboard\'s delay taken off its keys (core_01 slice d, d368)', () => {
+  it('ft_1_63.AC5 takes the System config delay off a real MIDI key\'s time, never off the virtual keyboard\'s', () => {
+    expect(midiKeyTime(1000, false)).toBe(1000);
+    MIDI_LATENCY.lateMs = 84;
+    try {
+      expect(midiKeyTime(1000, false)).toBe(916);
+      expect(midiKeyTime(1000, true)).toBe(1000);
+    } finally {
+      MIDI_LATENCY.lateMs = 0;
+    }
   });
 });

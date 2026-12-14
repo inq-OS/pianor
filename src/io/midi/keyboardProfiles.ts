@@ -5,6 +5,7 @@
  *
  * What is verified on hardware is in `docs/hardware-notes.md`; the rest of each profile is an assumption marked below.
  */
+import type { KeyboardModel } from '../../core/velocity/velocity';
 
 /** A voice picked by bank select and program change (program sent 0-based). */
 export interface KeyboardVoice {
@@ -23,7 +24,8 @@ export interface KeyLightNotes {
 }
 
 export interface KeyboardProfile {
-  readonly id: 'ez-220' | 'ydp-166' | 'unknown';
+  /** The model; its softest and hardest press are in `KEYBOARD_VELOCITY` (core_23). */
+  readonly id: KeyboardModel;
   /** True when a note the computer sends on the light channel may light a key, which would give the answer away (AX-0). */
   readonly lightsKeys: boolean;
   /** How the game lights a key on this keyboard, or null where it never does. */

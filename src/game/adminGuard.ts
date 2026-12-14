@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import { contextOf } from './context';
 import { fullAccess } from './fullAccess';
-import { startScene } from './scenes';
+import { freshData, startScene } from './scenes';
 
 /**
  * Keeps a locked screen behind its password (ft_1_07.AC8, d140): a locked one goes to its gate at once, an open one goes
@@ -54,4 +54,33 @@ export function guardPowerUser(scene: Phaser.Scene, from: { room?: boolean } = {
 /** Where the errand manager's item goes: straight in while the power user's tools are open, else to their gate. */
 export function powerUserEntry(scene: Phaser.Scene): 'teacherHome' | 'powerUserGate' {
   return contextOf(scene).powerLock.unlockedFor() > 0 ? 'teacherHome' : 'powerUserGate';
+}
+
+/** A screen to come back to. */
+export interface ReturnTo { key: string; data?: object }
+
+/** The screen the admin pages and the teacher's screen return to; none means the main menu. Kept in memory only, as the locks are. */
+const returns: Record<'admin' | 'teacher', ReturnTo | null> = { admin: null, teacher: null };
+
+/**
+ * Opens the admin pages (through the gate while they are locked) from `scene`; leaving them goes back to `back`, or to the main
+ * menu when none is given (ft_1_07.AC17: the wrench on any player's settings opens admin too).
+ */
+export function openAdmin(scene: Phaser.Scene, back?: ReturnTo): void {
+  returns.admin = back ?? null;
+  startScene(scene, adminEntry(scene));
+}
+
+/** Opens the teacher's screen (through her gate while it is locked) from `scene`, as `openAdmin` does (ft_1_26.AC10). */
+export function openTeacher(scene: Phaser.Scene, back?: ReturnTo): void {
+  returns.teacher = back ?? null;
+  startScene(scene, teacherEntry(scene));
+}
+
+/** Leaves the admin pages or the teacher's screen (or their gate) for the screen they were opened from. */
+export function leaveFor(scene: Phaser.Scene, which: 'admin' | 'teacher'): void {
+  const back = returns[which];
+  returns[which] = null;
+  if (back) scene.scene.start(back.key, freshData(back.data));
+  else startScene(scene, 'profiles');
 }
