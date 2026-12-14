@@ -5,6 +5,7 @@
  * depends on colour alone. Pure data: the screens draw it.
  */
 import type { Spelling } from '../chart/pitch';
+import { youngHelpOn, type YoungPlayer } from './youngPlayer';
 
 export type Letter = Spelling['step'];
 export const LETTERS: readonly Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -56,4 +57,27 @@ export function whiteKeyLetter(midi: number): Letter | null {
   const pc = ((midi % 12) + 12) % 12;
   const at = [0, 2, 4, 5, 7, 9, 11].indexOf(pc);
   return at < 0 ? null : LETTERS[at]!;
+}
+
+/** How a young player's staff is coloured (ft_1_61 rule 10): the colour set, the letters in the notes and the tinted lines and spaces. */
+export interface ColourLook {
+  readonly set: ColourSet;
+  readonly letters: boolean;
+  readonly tint: boolean;
+}
+
+/** A young player's colour staff, by the teacher's switches; `null` (the plain staff) for any other player or with the colour staff off. */
+export function colourLookOf(young: YoungPlayer | undefined): ColourLook | null {
+  if (!young || !youngHelpOn(young, 'staffColours')) return null;
+  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: youngHelpOn(young, 'tint') };
+}
+
+/** The colour of each white key's sticker (ft_1_61 rule 10), by MIDI number over the whole MIDI range: the key matches its notes. */
+export function keyColours(set: ColourSet): Map<number, number> {
+  const colours = new Map<number, number>();
+  for (let midi = 0; midi <= 127; midi++) {
+    const letter = whiteKeyLetter(midi);
+    if (letter) colours.set(midi, noteColour(letter, set).fill);
+  }
+  return colours;
 }

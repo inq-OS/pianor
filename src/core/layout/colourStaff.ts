@@ -1,0 +1,78 @@
+/**
+ * The colour staff of a young player (ft_1_61 rule 10), placed on a laid-out staff: each note a bubble of its letter's colour
+ * where the note is written, each line and space tinted in the colour of the note it holds, and where a played note's mark
+ * (a tick, a ring, a cross) stands. The letter is the written one (the line or space), so a sharp keeps its letter's colour.
+ * Pure: the staff view draws it.
+ */
+import { naturalAtPosition } from '../chart/pitch';
+import type { Letter } from '../young/colours';
+import type { StaffLayout } from './staffTypes';
+
+/**
+ * `AX-3 provisional:` a bubble's radius in staff spaces (a little wider than a space, as in the sketch), a line's band a
+ * little narrower than a space's, the tints from the space under the bottom line to the space over the top line. TODO(R2) in ft_1_61.
+ */
+export const COLOUR_STAFF = { bubble: 0.62, lineBand: 0.4, lowest: -1, highest: 9 } as const;
+
+/** One tinted line or space of a staff, across the system. */
+export interface TintBand {
+  readonly system: number;
+  readonly staff: number;
+  readonly x1: number;
+  readonly x2: number;
+  readonly top: number;
+  readonly height: number;
+  readonly letter: Letter;
+}
+
+/** Each line and space of every played staff, tinted by the note it holds (a resting staff stays plain). */
+export function tintBands(layout: StaffLayout): TintBand[] {
+  const S = layout.staffSpace;
+  const bands: TintBand[] = [];
+  for (const system of layout.systems) {
+    for (const staff of system.staves) {
+      if (staff.resting) continue;
+      const lines = layout.staffLines.filter((l) => l.system === system.index && l.staff === staff.index);
+      if (lines.length === 0) continue;
+      const x1 = Math.min(...lines.map((l) => l.x1));
+      const x2 = Math.max(...lines.map((l) => l.x2));
+      for (let position = COLOUR_STAFF.lowest; position <= COLOUR_STAFF.highest; position++) {
+        const height = (position % 2 === 0 ? COLOUR_STAFF.lineBand : 1 - COLOUR_STAFF.lineBand) * S;
+        const y = staff.bottomLineY - (position * S) / 2;
+        bands.push({ system: system.index, staff: staff.index, x1, x2, top: y - height / 2, height, letter: naturalAtPosition(position, staff.clef).step });
+      }
+    }
+  }
+  return bands;
+}
+
+/** A note drawn as a coloured bubble: its slot in `layout.notes`, its centre and radius, its written letter. */
+export interface NoteBubble {
+  readonly slot: number;
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+  readonly letter: Letter;
+}
+
+/** Every note's bubble, by slot of `layout.notes`. */
+export function noteBubbles(layout: StaffLayout): NoteBubble[] {
+  const r = COLOUR_STAFF.bubble * layout.staffSpace;
+  return layout.notes.map((n, slot) => {
+    const clef = layout.systems[n.system]?.staves[n.staff]?.clef ?? layout.clef;
+    return { slot, x: n.x, y: n.y, r, letter: naturalAtPosition(n.position, clef).step };
+  });
+}
+
+/**
+ * Where a played note's mark stands: under its column, in the place of the awaited note's arrow (below the staff, or above
+ * the upper staff of a grand staff), so the marks of a line stand in a row; `size` is the mark's half width.
+ */
+export function markPlace(layout: StaffLayout, slot: number): { x: number; y: number; size: number } | null {
+  const n = layout.notes[slot];
+  const staff = n ? layout.systems[n.system]?.staves[n.staff] : undefined;
+  if (!n || !staff) return null;
+  const S = layout.staffSpace;
+  const half = 0.45 * S;
+  return { x: n.column, y: staff.arrow.direction === 'up' ? staff.arrow.tipY - half : staff.arrow.tipY + half, size: half };
+}
