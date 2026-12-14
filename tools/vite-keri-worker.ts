@@ -1,6 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import type { SkyPhase } from '../src/core/sky/skyPhase.ts';
-import { paintOne, shippedWorld } from './vite-keri.ts';
+import { paintOne, shippedWorld } from './keri-painters.ts';
 
 /**
  * A worker of `vite-keri.ts`: paints the pictures it is handed, one picture at one hour at a time, and hands each

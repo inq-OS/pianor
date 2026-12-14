@@ -20,6 +20,7 @@ Add an entry before adding any dependency: what it is for, licence, and why the 
 | fast-check | ^4.10.2 (dev) | MIT | Property tests for tick math, staff positions and schema round-trips (added in ft_0_02) |
 | @playwright/test | ^1.63.0 (dev) | Apache-2.0 | End-to-end and screenshot tests in a real Chromium (added in ft_0_09b). Downloads browsers to `%LOCALAPPDATA%\ms-playwright` (about 700 MB with the headless shell and ffmpeg) |
 | tsx | ^4.23.15 (dev) | MIT | Runs the `tools/` scripts |
+| esbuild | ^0.28.2 (dev) | MIT | Already in the tree under tsx and Vite's tools; `tools/vite-keri.ts` bundles and tree-shakes each picture's painting code to key its cache on what that picture really uses, so an unrelated edit to a shared file repaints nothing |
 | @types/node (dev) | see package.json | MIT | Types for tools and config |
 | remark, remark-frontmatter, remark-validate-links, vfile | ^15, ^5, ^13, ^6 (dev) | MIT | `docs:check` (d041): a real markdown syntax tree, and the check that links point at files and headings that exist. Used through their API from `tools/docs/` (no CLI) |
 | jpeg-js | ^0.4.4 (dev) | BSD-3-Clause | Decodes a phone photo of a sheet for the photo cleaning of `npm run piece:photo` (ft_Y_04 slice 3, `tools/import/clean.ts`); Node has no image decoder, and ImageMagick would be a second program to install |

@@ -1,4 +1,6 @@
 import { learnPulseHelp, type LearnSettings } from '../../core/learn/progress';
+import { PULSE_RULES } from '../../core/learn/pulse';
+import { t } from '../../core/text/strings';
 
 /**
  * The teacher's Learn help page for one player (ft_1_64 rule 10): the aids of Learn's layers, each on or off for the player.
@@ -30,3 +32,11 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
 
 /** Whether the draft's aids differ from the saved ones. */
 export const learnHelpChanged = (saved: LearnSettings, draft: LearnSettings): boolean => LEARN_HELP_LINES.some((line) => helpOn(saved, line) !== helpOn(draft, line));
+
+/** What the aid of `line` does, under its line: its numbers read from the rules at call time (System config can change them). */
+export function learnHelpNote(line: LearnHelpLine): string {
+  switch (line) {
+    case 'pulseClick':
+      return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
+  }
+}
