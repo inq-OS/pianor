@@ -23,6 +23,8 @@ export interface TouchMark {
   /** The asked touch's band, as shares of the bar. */
   band: { from: number; to: number };
   verdict: TouchVerdict | null;
+  /** Played but not judged: a pause to read, or the next key too soon after it to tell (`slipMs`); drawn grey, never empty. */
+  unjudged: boolean;
 }
 
 /** Over the highest of the staff, its notes, their stems and a slur over them, in staff spaces: the gap under the bar, and its height. */
@@ -97,6 +99,7 @@ export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly 
       held: touch?.kind === 'judged' ? Math.max(0, Math.min(1, touch.share)) : null,
       band: touchBand(want),
       verdict: touch?.kind === 'judged' ? touch.verdict : null,
+      unjudged: touch?.kind === 'paused',
     });
   }
   return marks;

@@ -86,4 +86,12 @@ describe('touchMarks (ft_1_60.AC5)', () => {
     const marks = touchMarks(layout, chart, chart.notes.map(() => null), chart.notes.map((_, i) => (i < 2 ? 'portato' : null)));
     expect(marks.map((m) => m.note)).toEqual([0, 1]);
   });
+
+  it('ft_1_60.AC5 a note played but not judged (a pause, or the next key too soon) is marked so, not left as if unplayed', () => {
+    const touches: (NoteTouch | null)[] = chart.notes.map(() => null);
+    touches[0] = { kind: 'paused' };
+    const marks = touchMarks(layout, chart, touches, 'portato');
+    expect(marks[0]).toMatchObject({ unjudged: true, held: null });
+    expect(marks[1]).toMatchObject({ unjudged: false, held: null });
+  });
 });
