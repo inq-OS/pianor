@@ -483,6 +483,30 @@ export function pulseRewards(piece: Chart, plan: readonly LearnStep[], progress:
   return { units, chunks, signature: { num: meter.num, den: meter.den, medal: plan.length > 0 ? progress.signature ?? null : null } };
 }
 
+/**
+ * Which Pulse prizes a run is for, so the column can light them (rule 9): `chunk` the chunk whose quarter rests are shown (of
+ * a step over several chunks, the first with a bar still unpainted), `units` the step's bars in it (0 to 3), `chunks` the
+ * chunk whose rest the run paints (only a step that is that chunk), `signature` a run of the whole piece.
+ */
+export interface PulseFocus {
+  chunk: number;
+  units: number[];
+  chunks: number[];
+  signature: boolean;
+}
+
+export function pulsePrizeFocus(step: LearnStep, rewards: PulseRewards): PulseFocus {
+  const size = LEARN_RULES.chunkUnits;
+  const first = Math.floor(step.firstUnit / size);
+  const last = Math.floor(step.lastUnit / size);
+  let chunk = first;
+  while (chunk < last && rewards.units.slice(chunk * size, (chunk + 1) * size).every((m) => m !== null)) chunk++;
+  const units: number[] = [];
+  for (let u = Math.max(step.firstUnit, chunk * size); u <= Math.min(step.lastUnit, (chunk + 1) * size - 1); u++) units.push(u - chunk * size);
+  const own = step.firstUnit % size === 0 && first === last && step.lastUnit === Math.min(step.firstUnit + size - 1, rewards.units.length - 1);
+  return { chunk, units, chunks: own ? [first] : [], signature: step.kind === 'whole' };
+}
+
 /** The Pulse gate (rule 14): won with the time signature's medal; its numbers the bars even of the piece's bars and the latest spread. */
 export function pulseStatus(piece: Chart, progress: PulseProgress): LayerStatus {
   const done = progress.units.filter((m) => m !== null).length;

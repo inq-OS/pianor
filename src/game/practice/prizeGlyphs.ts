@@ -4,7 +4,8 @@ import { PRIZE } from '../../core/layout/learnPrizes';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import type { Medal } from '../../core/learn/progress';
 import { C, PALETTE } from '../ui/pixel/palette';
-import { TREBLE_CLEF_STROKE } from '../ui/staff/glyphs';
+import { DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from '../ui/staff/glyphs';
+import { PULSE_PRIZE, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
 
 /**
  * Draws the prizes of learning a piece on the staff (ft_1_32.AC19, d287) from `prizeColumn`: notes and a clef at the staff's
@@ -113,4 +114,112 @@ function clef(g: Phaser.GameObjects.Graphics, p: Pick<PrizeGlyph, 'x' | 'y'>, S:
   path(S * 0.26, ink.fill, 1);
   // the shine along the clef's first stretch, its top curl
   path(S * 0.1, ink.shine, 1, TREBLE_CLEF_STROKE.slice(0, Math.ceil(TREBLE_CLEF_STROKE.length / 4)));
+}
+
+/**
+ * Draws Pulse's prizes (ft_1_64 rule 9) from `pulsePrizeColumn` as Notes' are drawn: an earned one in its medal with a dark
+ * rim, one still to earn a faint outline, the ones the run is for on a soft box. `withoutSignature`: the time signature has
+ * lifted off the column on its way to the book.
+ */
+export function drawPulsePrizes(scene: Phaser.Scene, glyphs: readonly PulsePrizeGlyph[], origin: { x: number; y: number }, staffSpace: number, options: { withoutSignature?: boolean } = {}): Phaser.GameObjects.Graphics {
+  const S = staffSpace;
+  const g = scene.add.graphics().setPosition(origin.x, origin.y);
+  for (const p of glyphs) if (p.lit) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
+  for (const p of glyphs) {
+    if (p.kind === 'signature' && options.withoutSignature) continue;
+    const ink = p.medal ? MEDAL_INK[p.medal] : null;
+    const faint = mixed(STAFF_INK, p.lit ? LIT_FILL : PARCHMENT, p.lit ? LIT_ALPHA : PLACEHOLDER_ALPHA);
+    if (p.kind === 'signature') signature(g, p.num ?? 4, p.den ?? 4, p.x, p.y, S, ink, faint);
+    else if (p.kind === 'barRest') quarterRest(g, p.x, p.y, S, 1, ink, faint);
+    else chunkRest(g, p.kind, p.x, p.y, S, ink, faint);
+  }
+  return g;
+}
+
+/** A time signature in `medal` (a faint placeholder with none) drawn about its centre, for the column and its flight to the book. */
+export function drawMedalSignature(scene: Phaser.Scene, num: number, den: number, medal: Medal | null, centre: { x: number; y: number }, staffSpace: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setPosition(centre.x, centre.y);
+  signature(g, num, den, 0, 0, staffSpace, medal ? MEDAL_INK[medal] : null, mixed(STAFF_INK, PARCHMENT, PLACEHOLDER_ALPHA));
+  return g;
+}
+
+/** The staff space a time signature of `drawMedalSignature` takes to fill a box `height` tall (its column box, padding in). */
+export function signatureSpaceFor(height: number): number {
+  return height / (2 * PULSE_PRIZE.digit + PULSE_PRIZE.digitGap + 0.8);
+}
+
+type Ink = (typeof MEDAL_INK)[Medal] | null;
+
+/** The two numbers stacked about (cx, cy) in the staff's own pixel digits: earned, each cell in the medal on a dark rim. */
+function signature(g: Phaser.GameObjects.Graphics, num: number, den: number, cx: number, cy: number, S: number, ink: Ink, faint: number): void {
+  const height = PULSE_PRIZE.digit * S;
+  const gap = PULSE_PRIZE.digitGap * S;
+  digits(g, num, cx, cy - (height + gap) / 2, height, ink, faint);
+  digits(g, den, cx, cy + (height + gap) / 2, height, ink, faint);
+}
+
+function digits(g: Phaser.GameObjects.Graphics, value: number, cx: number, cy: number, height: number, ink: Ink, faint: number): void {
+  const text = String(value);
+  const cell = height / 5;
+  const total = text.length * 3 * cell + (text.length - 1) * cell;
+  const cells: { x: number; y: number }[] = [];
+  [...text].forEach((ch, d) => {
+    const left = cx - total / 2 + d * 4 * cell;
+    (DIGITS[ch] ?? []).forEach((row, r) => [...row].forEach((bit, c) => {
+      if (bit === '#') cells.push({ x: left + c * cell, y: cy - height / 2 + r * cell });
+    }));
+  });
+  if (!ink) {
+    // still to win: the digits in the faint ink of things to earn
+    g.fillStyle(faint, 1);
+    for (const c of cells) g.fillRect(c.x, c.y, cell + 0.5, cell + 0.5);
+    return;
+  }
+  const rim = cell * 0.22;
+  g.fillStyle(ink.edge, 1);
+  for (const c of cells) g.fillRect(c.x - rim, c.y - rim, cell + 2 * rim, cell + 2 * rim);
+  g.fillStyle(ink.fill, 1);
+  for (const c of cells) g.fillRect(c.x, c.y, cell + 0.5, cell + 0.5);
+  // the shine on the top row's first cell of each digit
+  g.fillStyle(ink.shine, 1);
+  for (const c of cells.filter((c) => c.y <= cy - height / 2 + 0.01)) g.fillRect(c.x + cell * 0.2, c.y + cell * 0.2, cell * 0.35, cell * 0.3);
+}
+
+/** A quarter rest (the staff's zig-zag) `scale` high about (cx, cy). */
+function quarterRest(g: Phaser.GameObjects.Graphics, cx: number, cy: number, S: number, scale: number, ink: Ink, faint: number): void {
+  const k = S * scale;
+  const x0 = cx - (PULSE_PRIZE.restW / 2) * k;
+  const y0 = cy - (PULSE_PRIZE.restH / 2) * k;
+  const path = (width: number, colour: number, points: readonly Pt[] = QUARTER_REST_STROKE) => {
+    g.lineStyle(width, colour, 1).beginPath();
+    points.forEach((pt, i) => (i === 0 ? g.moveTo(x0 + pt.x * k, y0 + pt.y * k) : g.lineTo(x0 + pt.x * k, y0 + pt.y * k)));
+    g.strokePath();
+  };
+  if (!ink) {
+    path(k * 0.12, faint);
+    return;
+  }
+  path(k * 0.5, ink.edge);
+  path(k * 0.28, ink.fill);
+  path(k * 0.1, ink.shine, QUARTER_REST_STROKE.slice(0, Math.ceil(QUARTER_REST_STROKE.length / 4)));
+}
+
+/** A chunk's rest about (cx, cy): a whole rest hangs under its short line, a half rest sits on it, a dotted half has its dot. */
+function chunkRest(g: Phaser.GameObjects.Graphics, kind: PulsePrizeGlyph['kind'], cx: number, cy: number, S: number, ink: Ink, faint: number): void {
+  if (kind === 'quarter') {
+    quarterRest(g, cx, cy, S, 0.45, ink, faint);
+    return;
+  }
+  const w = 1.3 * S, h = 0.55 * S;
+  const lineY = cy - (kind === 'whole' ? h / 2 : -h / 2);
+  const block = { x: cx - w / 2, y: kind === 'whole' ? lineY : lineY - h, w, h };
+  const line = ink?.edge ?? faint;
+  g.lineStyle(Math.max(1, 0.12 * S), line, 1).lineBetween(cx - w / 2 - 0.35 * S, lineY, cx + w / 2 + 0.35 * S, lineY);
+  if (!ink) g.lineStyle(Math.max(1, 0.12 * S), faint, 1).strokeRect(block.x, block.y, block.w, block.h);
+  else {
+    g.fillStyle(ink.edge, 1).fillRect(block.x - 0.12 * S, block.y - 0.12 * S, block.w + 0.24 * S, block.h + 0.24 * S);
+    g.fillStyle(ink.fill, 1).fillRect(block.x, block.y, block.w, block.h);
+    g.fillStyle(ink.shine, 1).fillRect(block.x + 0.15 * S, block.y + 0.1 * S, 0.4 * S, 0.15 * S);
+  }
+  if (kind === 'dotted-half') g.fillStyle(line, 1).fillCircle(cx + w / 2 + 0.45 * S, block.y + h / 2, 0.18 * S);
 }
