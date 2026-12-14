@@ -45,6 +45,7 @@ export class TouchWatch {
       }
       return false;
     }
+    // a key's last press only: the judge reports a right note at once, before the key can be pressed again
     this.keys.set(event.midi, { onMs: event.timeMs, offMs: null });
     // a key pressed again with no release between (a lost note-off): its note was held until now
     if (open !== undefined && this.played[open]!.releaseMs === null) {
@@ -133,7 +134,8 @@ export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[]
       if (endPress === undefined) return null;
       return { kind: 'judged', share: 1, gapMs: 0, touch: 'legato', verdict: touchVerdict(want, 'legato') };
     }
-    // the hold from this key's own press, against the slot from the step's first press
+    // the hold runs from the step's first press, as the slot does: a touch is when the key comes up within its step's
+    // slot, so a chord key pressed a little late is judged by its release, not by its own shorter hold
     const held = p.releaseMs - start;
     const share = held / slot;
     const gapMs = slot - held;

@@ -1,10 +1,10 @@
 ---
 id: "ft_1_60"
 title: "Touch trainer: portato first"
-scope: "Articulation judged from key timing alone (how long each key is held against the time to the next note): a trainer that asks portato, staccato or legato on a five-finger line and shows each note's hold against the asked band over the staff; later the same judge over a whole piece, the marks tenuto, staccatissimo and portato in pieces, and evenness of loudness"
+scope: "Articulation judged from key timing alone (how long each key is held against the time to the next note): a trainer that asks portato, staccato or legato on a five-finger line and shows each note's hold against the asked band over the staff; the same judge over a whole piece, and portato marked in pieces"
 effort: "large"
-status: "slices 1 and 2 built: the touch judge in core, the trainer from the stand (portato, staccato, legato, either hand) with a hold bar over each note, and one touch asked over any piece in practice; verified on the virtual device only; the real EZ-220 and slices 3 to 5 open"
-completeness: 40
+status: "slices 1 and 2 built: the touch judge in core, the trainer from the stand (portato, staccato, legato, either hand) with a hold bar over each note, and one touch asked over any piece in practice; verified on the virtual device only; the real EZ-220 and slice 3 (portato in pieces) open"
+completeness: 50
 depends_on: ["ft_0_08", "core_09"]
 ---
 # ft_1_60: Touch trainer: portato first
@@ -28,14 +28,14 @@ AX-0: touch is part of playing a piece as written; the game can only teach it if
 |---|---|---|
 | 1 | The touch judge, the trainer with portato, staccato and legato on one line, the hold bars (built) | medium |
 | 2 | A touch over a whole piece: in practice, a switch asks one touch for every note ("all notes portato"), the same bars over the notes, the count at the end (built) | medium |
-| 3 | **The marks in pieces**: tenuto (a line), staccatissimo (a wedge), portato as dots under a slur or line-and-dot, read in ABC and MusicXML, drawn, heard, and judged by this judge in practice; the trainer asks tenuto and staccatissimo | medium |
-| 4 | **More lines**: other five-finger places, repeated notes, a turn of the hand, both hands; a touch's record in the practice record (ft_1_51) and the session summary | medium |
-| 5 | **Loudness**: an even portato has no accents; the spread of the velocities against the student's own range (the EZ-220 sends 7 to 119), and the accent mark judged by it | medium |
+| 3 | **Portato in pieces**: portato as dots under a slur (or line-and-dot) read in ABC and MusicXML, drawn, heard at portato length, and judged by this judge in practice for the marked notes; hear the line first | medium |
 
 - TODO(painter, R2): the stand's picture (`touchSlur` in `standArt.ts`) and the look of the hold bars, drawn plainly for now.
 - TODO(R2): the ergonomics review's further points: the bar filling live while the key is down, the touch's mark on its toolbar button, the bar's note tinted with its verdict.
-- IDEA: let the student hear the line played with the asked touch first (computer playback already sounds a staccato short; `ARTICULATION_PLAYBACK` in `src/core/chart/articulations.ts` holds playback's lengths, and portato's joins it in slice 3).
-- TODO(R2): the touch over a piece saved with the piece's practice settings, and the count in the session summary (slice 4).
+- Slice 3's playback: portato's length joins `ARTICULATION_PLAYBACK` in `src/core/chart/articulations.ts` (staccato is already heard short).
+- Only portato is needed (the maintainer): another touch is added only where it is trivial; staccato and legato came free with the judge.
+- Shelved: tenuto and staccatissimo marks in pieces; more trainer lines (other places, repeated notes, both hands) and a touch's record in the practice record (ft_1_51); loudness, an even portato judged by the spread of velocities (the key velocity work's `loudness`).
+- TODO(R2): the touch over a piece saved with the piece's practice settings.
 
 ## Acceptance criteria
 
