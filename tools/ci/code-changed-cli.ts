@@ -1,5 +1,5 @@
 /**
- * The first step of the CI `check` and `art rules` jobs (d090): with `PR_BASE` set (a pull request), compares the head
+ * The first step of the CI `static checks`, `unit tests` and `art rules` jobs (d090): with `PR_BASE` set (a pull request), compares the head
  * with `origin/<PR_BASE>`; prints whether code changed and writes `CODE=true|false` to the file `GITHUB_ENV` names, so
  * the later steps can skip. Node built-ins only and no shell syntax, so it runs the same on any runner
  * and on Linux.
