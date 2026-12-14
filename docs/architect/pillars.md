@@ -65,11 +65,11 @@ The engine (chart, judge, play modes, staff, clock, audio, MIDI: `src/core/chart
 
 The maintainer's plan for where the pillars live, so the student always knows where to go:
 
-- **The warden's room** (the sandbox): the piano and piece book, the trainers as boxed minigames for a few free minutes, free practice, errands, one-off missions, the student's own dashboards, and the piece in hand on the rug, which opens that piece's map: one gate per Learn layer, each opening that layer for the piece ([ft_1_32](../features/ft_1_32-learn-a-piece-bar-by-bar.md) TODO on layers).
-- **The planning room** (the teacher): the road, every piece of the teacher's plan as its own map, Kiur's due cards, the teacher's review. TODO(R2): a new painted interior; waits on the maintainer's confirmation and its place in the warden's house (KERI-TODO); until it exists the road stays on the room's wall and the rug carries the school pieces.
+- **The warden's room** (the sandbox): the piano and piece book, the trainers as boxed minigames for a few free minutes, free practice, errands, one-off missions, the student's own dashboards, and the piece in hand at the room's foot (ft_1_62), which opens that piece's map: one gate per Learn layer, each opening that layer for the piece ([ft_1_32](../features/ft_1_32-learn-a-piece-bar-by-bar.md) TODO on layers).
+- **The planning room** (the teacher): the road, every piece of the teacher's plan as its own map, Kiur's due cards, the teacher's review. TODO(R2): a new painted interior; waits on the maintainer's confirmation and its place in the warden's house (KERI-TODO); until it exists the road stays on the room's wall and the room's strip carries the piece in hand.
 - **The map** (characters and adventure): Keri, its scenes, visitors and close-ups.
 
-TODO(R2): the piece's map and the piece on the rug, designed and waiting on the maintainer's answers (a feature file follows the go).
+The piece in hand and its map: [ft_1_62](../features/ft_1_62-piece-map.md), first as a flat strip at the room's foot (a trial; the painter makes it a table after the student has used it).
 
 ## 3. What the pillars share
 

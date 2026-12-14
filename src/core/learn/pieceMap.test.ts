@@ -1,0 +1,83 @@
+// Covers ft_1_62.AC1, ft_1_62.AC2, ft_1_62.AC3.
+import { describe, expect, it } from 'vitest';
+import { chartWith } from '../../../tests/helpers/charts';
+import { learnPlan } from './plan';
+import { afterRun, DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress } from './progress';
+import { builtLayers, LEARN_LAYERS, notesStatus, pieceGates, pieceInHand, type LayerId, type LayerStatus } from './pieceMap';
+
+const bars = (n: number) => chartWith(Array.from({ length: n }, (_, bar) => ({ tick: bar * 1920, dur: 480, midi: 60 + bar })));
+const eight = bars(8);
+const plan = learnPlan(eight);
+const perfect = (from: LearnProgress, runs: number, bpm = 84): LearnProgress =>
+  Array.from({ length: runs }).reduce<LearnProgress>((p) => afterRun(plan, p, 'perfect', '1998-11-22', bpm), from);
+
+const status = (medal: LayerStatus['medal'], started = medal !== null): LayerStatus => ({ medal, started, numbers: [] });
+const all = (by: Partial<Record<LayerId, LayerStatus>>) => (layer: LayerId): LayerStatus => by[layer] ?? status(null);
+
+describe('the piece in hand (ft_1_62 rule 1)', () => {
+  const has = (id: string) => id !== 'gone';
+
+  it('ft_1_62.AC1 is the student\'s own last choice, even over a week piece', () => {
+    expect(pieceInHand({ chosen: 'ode', week: 'minuet', has })).toEqual({ piece: 'ode', from: 'chosen' });
+  });
+
+  it('ft_1_62.AC1 is the teacher\'s week piece before any choice, else none', () => {
+    expect(pieceInHand({ week: 'minuet', has })).toEqual({ piece: 'minuet', from: 'week' });
+    expect(pieceInHand({ has })).toBeNull();
+  });
+
+  it('ft_1_62.AC1 treats a piece gone from the library as none', () => {
+    expect(pieceInHand({ chosen: 'gone', week: 'minuet', has })).toEqual({ piece: 'minuet', from: 'week' });
+    expect(pieceInHand({ chosen: 'gone', week: 'gone', has })).toBeNull();
+  });
+});
+
+describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
+  it('ft_1_62.AC2 has the layers in order, and a gate only for a built one', () => {
+    expect(LEARN_LAYERS.map((l) => l.id)).toEqual(['notes', 'pulse', 'touch', 'home', 'ear', 'readAhead', 'hands']);
+    expect(builtLayers().map((l) => l.id)).toEqual(['notes']);
+    const gates = pieceGates(all({}));
+    expect(gates.map((g) => [g.layer, g.n])).toEqual([['notes', 1]]);
+  });
+
+  it('ft_1_62.AC2 numbers the built gates in order and lights the first not won', () => {
+    const layers = LEARN_LAYERS.map((l) => ({ ...l, built: l.id === 'notes' || l.id === 'pulse' || l.id === 'touch' }));
+    const gates = pieceGates(all({ notes: status('gold'), pulse: status(null, true) }), layers);
+    expect(gates.map((g) => ({ layer: g.layer, n: g.n, state: g.state, next: g.next }))).toEqual([
+      { layer: 'notes', n: 1, state: 'won', next: false },
+      { layer: 'pulse', n: 2, state: 'started', next: true },
+      { layer: 'touch', n: 3, state: 'ahead', next: false },
+    ]);
+    expect(gates[0]!.medal).toBe('gold');
+  });
+
+  it('ft_1_62.AC2 lights nothing once every gate is won, and never locks one ahead of the next', () => {
+    expect(pieceGates(all({ notes: status('bronze') })).some((g) => g.next)).toBe(false);
+    const layers = LEARN_LAYERS.map((l) => ({ ...l, built: l.id === 'notes' || l.id === 'pulse' }));
+    // a later gate won before an earlier one: the earlier is still the next, the later keeps its medal
+    const gates = pieceGates(all({ pulse: status('silver') }), layers);
+    expect(gates.map((g) => [g.state, g.next])).toEqual([['ahead', true], ['won', false]]);
+  });
+});
+
+describe('the Notes gate (ft_1_62 rule 4)', () => {
+  it('ft_1_62.AC3 counts no bars and no tempo before the first run, and is not started', () => {
+    expect(notesStatus(eight, START_PROGRESS, DEFAULT_LEARN_SETTINGS, [])).toEqual({ medal: null, started: false, numbers: [{ kind: 'bars', done: 0, of: 8 }] });
+  });
+
+  it('ft_1_62.AC3 counts the bars secured and shows the measured tempo', () => {
+    // four bars grown and their chunk confirmed (a measured run at 84)
+    const half = perfect(START_PROGRESS, 5);
+    const notes = notesStatus(eight, half, DEFAULT_LEARN_SETTINGS, []);
+    expect(notes.started).toBe(true);
+    expect(notes.medal).toBeNull();
+    expect(notes.numbers).toEqual([{ kind: 'bars', done: 4, of: 8 }, { kind: 'tempo', bpm: 80 }]);
+  });
+
+  it('ft_1_62.AC3 is won with the clef\'s medal once the piece is learned', () => {
+    const learned = perfect(START_PROGRESS, plan.length + 2);
+    const notes = notesStatus(eight, learned, DEFAULT_LEARN_SETTINGS, []);
+    expect(notes.medal).toBe('gold');
+    expect(notes.numbers[0]).toEqual({ kind: 'bars', done: 8, of: 8 });
+  });
+});
