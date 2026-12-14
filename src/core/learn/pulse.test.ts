@@ -8,7 +8,7 @@ import { WaitMode } from '../judge/wait';
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, relearn, START_PROGRESS, startOver, type LearnTest } from './progress';
 import { applyTunables } from '../system/tunables';
 import {
-  afterPulseRun, bandOf, currentPulseRun, notesSpread, PULSE_FOLLOW, PULSE_RULES, pulseHelpDue, pulsePlan, pulseProgressSchema, pulseRewards, pulseRun,
+  afterPulseRun, bandOf, currentPulseRun, pulsePrizeFocus, notesSpread, PULSE_FOLLOW, PULSE_RULES, pulseHelpDue, pulsePlan, pulseProgressSchema, pulseRewards, pulseRun,
   pulseSitDown, pulseStartBpm, pulseStatus, pulseWon, START_PULSE, type PulseProgress, type PulseRun,
 } from './pulse';
 
@@ -198,6 +198,24 @@ describe('the Pulse steps (ft_1_64 rule 2)', () => {
 describe('the Pulse prizes (ft_1_64 rule 9)', () => {
   const piece = quarters(8);
   const plan = pulsePlan(piece);
+
+  it('ft_1_64.AC5 lights the prizes a run is for: its bars\' rests, its chunk\'s rest when the step is that chunk, the time signature on a whole run', () => {
+    const big = quarters(16);
+    const steps = pulsePlan(big);
+    const none = pulseRewards(big, steps, START_PULSE);
+    // a chunk's own step: its four bars and its rest
+    expect(pulsePrizeFocus(steps[1]!, none)).toEqual({ chunk: 1, units: [0, 1, 2, 3], chunks: [1], signature: false });
+    // a join: the quarter rests of its first chunk with a bar still to paint, no chunk rest
+    expect(pulsePrizeFocus(steps[2]!, none)).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [], signature: false });
+    const firstPainted = { ...none, units: none.units.map((m, u) => (u < 4 ? 'gold' as const : m)) };
+    expect(pulsePrizeFocus(steps[2]!, firstPainted).chunk).toBe(1);
+    // the whole piece: the time signature
+    expect(pulsePrizeFocus(steps.at(-1)!, none)).toMatchObject({ chunk: 0, chunks: [], signature: true });
+    // a piece of one chunk: its whole runs are its chunk's step too
+    const small = quarters(4);
+    const one = pulsePlan(small);
+    expect(pulsePrizeFocus(one[0]!, pulseRewards(small, one, START_PULSE))).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [0], signature: true });
+  });
 
   it('ft_1_64.AC5 paints a bar\'s rest the first time it is even, in the band its notes met, also in a run that does not count', () => {
     const p = play(piece, plan, START_PULSE, { 6: 60 });

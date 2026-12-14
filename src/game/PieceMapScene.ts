@@ -1,12 +1,12 @@
 import type { Gate } from '../core/learn/pieceMap';
-import { mapLayout, type MapLayout } from '../core/layout/pieceMap';
+import { barPips, mapLayout, type MapLayout } from '../core/layout/pieceMap';
 import { rectCentre } from '../core/layout/rect';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
-import { clefPrize } from './practice/rewardNotes';
+import { clefPrize, signaturePrize } from './practice/rewardNotes';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { PixelImage } from './ui/pixel/PixelObjects';
@@ -86,14 +86,24 @@ export class PieceMapScene extends PixelScene {
       this.button({ ...rectCentre(place.gate), label: name, tooltip: name, picture: createBitmap(place.gate.w, place.gate.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'pieceMap') });
       const under = place.under;
       this.label(0, under.y, name, PAPER.ink, { shadow: false }).centerAt(under.x + under.w / 2);
-      gateNumbers(gate).forEach((line, k) => this.label(0, under.y + 10 + k * 9, line, PAPER.path, { shadow: false }).centerAt(under.x + under.w / 2));
+      // the bars as pips (a short piece), then the other numbers written
+      const bars = gate.numbers.find((n) => n.kind === 'bars');
+      const pips = bars ? barPips(bars.done, bars.of, { x: 0, y: 0, w: under.w }) : null;
+      let y = under.y + 10;
+      if (pips) {
+        const h = Math.ceil(Math.max(...pips.map((p) => p.cy + p.r)) + 1);
+        const parts = pips.map((p) => ellipse(p.cx, p.cy, p.r, p.r, p.filled ? { fill: PAPER.path } : { stroke: PAPER.path, width: 0.6 }));
+        this.root.add(new SharpImage(this, under.x, y + 1, { width: under.w, height: h, parts }, new Map(), this.root.scaleX).setName(`pips:${gate.layer}`));
+        y += h + 2;
+      }
+      gateNumbers({ numbers: pips ? gate.numbers.filter((n) => n.kind !== 'bars') : gate.numbers }).forEach((line, k) => this.label(0, y + k * 9, line, PAPER.path, { shadow: false }).centerAt(under.x + under.w / 2));
       this.prize(gate, layout.prizes[i]);
     });
     const swap = t('pieceMap.swap');
     this.button({ ...rectCentre(layout.swap), label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
   }
 
-  /** A won gate's prize in its place in the row: the clef for Notes (as the book's), a disc in the medal for the prizes to come. */
+  /** A gate's prize in its place in the row: the clef for Notes (as the book's), the time signature for Pulse, a disc in the medal for the prizes to come. */
   private prize(gate: Gate, place: MapLayout['prizes'][number] | undefined): void {
     if (!place) return;
     // the clef as the book shows it: in its medal once won, its faint outline before
@@ -102,8 +112,15 @@ export class PieceMapScene extends PixelScene {
       this.root.add(new PixelImage(this, place.x + Math.floor((place.w - clef.width) / 2), place.y + Math.floor((place.h - clef.height) / 2), clef).setName(`prize:${gate.layer}`));
       return;
     }
+    // the piece's own time signature for Pulse (ft_1_64 rule 9), as the clef: its medal once won, its outline before
+    const meter = this.held?.chart.meterMap[0];
+    if (gate.prize === 'timeSignature' && meter) {
+      const sig = signaturePrize(meter.num, meter.den, gate.medal);
+      this.root.add(new PixelImage(this, place.x + Math.floor((place.w - sig.width) / 2), place.y + Math.floor((place.h - sig.height) / 2), sig).setName(`prize:${gate.layer}`));
+      return;
+    }
     if (gate.medal === null) return;
-    // TODO(painter, R2) in ft_1_62: each layer's own prize symbol (the piece's own time signature for Pulse, ft_1_64)
+    // TODO(painter, R2) in ft_1_62: each later layer's own prize symbol
     const disc = { width: place.w, height: place.h, parts: [ellipse(place.w / 2, place.h / 2, place.w / 2 - 0.5, place.h / 2 - 0.5, { fill: MEDAL_FILL[gate.medal], stroke: PAPER.ink, width: 1 })] };
     this.root.add(new SharpImage(this, place.x, place.y, disc, new Map(), this.root.scaleX).setName(`prize:${gate.layer}`));
   }

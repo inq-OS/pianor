@@ -1,4 +1,4 @@
-// Covers ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_64.AC7.
+// Covers ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openGame, openPiece, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -51,7 +51,9 @@ test('ft_1_62.AC6 ft_1_62.AC7 the strip\'s lit gate starts learning and comes ba
   // the strip elsewhere: the map; a gate there into learning, Back to the map, Back on the map to the room
   await press(page, 'profile', 'The piece\'s map');
   await waitForScene(page, 'pieceMap');
-  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['Little Steps', 'Notes', '0/4']));
+  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['Little Steps', 'Notes']));
+  // the Notes gate's four bars as pips, none done
+  expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('pips:notes') !== null)).toBe(true);
   await press(page, 'pieceMap', 'Notes');
   await waitForScene(page, 'practice');
   expect(await learning(page)).toBe(true);
@@ -181,5 +183,49 @@ test('ft_1_64.AC7 from the room\'s strip, the Pulse gate opens a Pulse run; an e
   expect(even?.units[0]).not.toBeNull();
   expect(even?.units.every((m) => m !== null)).toBe(true);
   expect(even?.streak).toBe(1);
+  // the rests are drawn in the prize column at the sheet's top right, the time signature still to win (ft_1_64.AC5)
+  const column = await page.evaluate(() =>
+    (window.__game.scene.getScene('practice') as unknown as { playSession: { pulsePrizesShown: { kind: string; medal: string | null }[] } }).playSession.pulsePrizesShown);
+  expect(column.filter((g) => g.kind === 'barRest').every((g) => g.medal !== null)).toBe(true);
+  expect(column.find((g) => g.kind === 'signature')?.medal).toBeNull();
+  expectNoErrors(errors);
+});
+
+test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time signature grows, flies onto the piece\'s card, and stands on the map', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => {
+    const profiles = window.__game.registry.get('context').profiles;
+    profiles.holdPiece('little-steps');
+    // one counted whole run already: the next even one wins the layer
+    return profiles.saveLearnProgress('little-steps', {
+      ...profiles.learnProgressOf('little-steps'),
+      pulse: { step: 0, streak: 1, streakMedals: ['gold'], recall: false, uneven: 0, lastDay: null, units: ['gold', 'gold', 'gold', 'gold'], chunks: ['gold'], bpm: 100 },
+    });
+  });
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Pulse');
+  await waitForScene(page, 'practice');
+  await playInTime(page, (await pulseKeys(page)).keys, 600);
+  await expect.poll(async () => (await pulseProgress(page) as { signature?: string } | undefined)?.signature, { timeout: 10_000 }).toMatch(/gold|silver|bronze/);
+  // the time signature has lifted off the column and grown where it stood; a key goes on to the book
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { scale: number } | null } }).playSession.clef?.scale ?? 0)).toBe(2);
+  // the won moment stays until a key: then the book opens
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
+  await waitForScene(page, 'menu');
+  const signs = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
+    return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('clefFlight') || n.startsWith('signaturePrize'));
+  });
+  await expect.poll(signs).toContain('clefFlight');
+  await expect.poll(signs, { timeout: 5_000 }).not.toContain('clefFlight');
+  expect((await signs()).filter((n) => /^signaturePrize:(gold|silver|bronze)$/.test(n))).toHaveLength(1);
+  // then back to the map, its prize row showing the won time signature
+  await waitForScene(page, 'pieceMap');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('prize:pulse') !== null)).toBe(true);
   expectNoErrors(errors);
 });
