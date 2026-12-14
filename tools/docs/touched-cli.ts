@@ -2,7 +2,7 @@
  * npm run docs:touched -- <base-ref>; the pull request description comes from the PR_BODY environment variable, or,
  * when that is not set, is read now from GitHub for the pull request `PR` of `GITHUB_REPOSITORY` with `GH_TOKEN`, so a
  * rerun after the description was fixed sees the new one. Its own entry point, apart from `cli.ts` (which loads remark),
- * with Node built-ins only and no shell or `gh` needed: a step of the CI `check` job runs it with
+ * with Node built-ins only and no shell or `gh` needed: a step of the CI `static checks` job runs it with
  * `node --experimental-strip-types` in CI (d090).
  */
 import { execFileSync } from 'node:child_process';

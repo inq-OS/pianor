@@ -46,7 +46,7 @@ test.describe('young player (ft_1_61)', () => {
       .flatMap((b, i) => (b.options.label === l ? [i] : []))[n]!, [label, nth] as const));
     await press('Yes');
     // ft_1_61.AC8 the stage, the colour set, the letters, the holds and the colours per tune are each the teacher's
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Starts at', 'Colors', 'Colored notes on the staff', 'Tinted lines and spaces', 'Letters in notes']));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Starts at', 'Colors', 'Colored notes', 'Tinted lines and spaces', 'Letters in notes']));
     await press('Row');
     await press('Color-blind');
     // the young line's No, the coloured staff's, then the tint's and the letters'
