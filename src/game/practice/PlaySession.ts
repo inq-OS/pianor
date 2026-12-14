@@ -41,7 +41,9 @@ import { STAFF_FONT } from '../ui/staff/staffFont';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
 import { PracticeController } from './PracticeController';
-import { drawMedalClef, drawPrizes } from './prizeGlyphs';
+import { drawMedalClef, drawMedalSignature, drawPrizes, drawPulsePrizes } from './prizeGlyphs';
+import { pulsePrizeColumn, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
+import type { PulseFocus, PulseRewards } from '../../core/learn/pulse';
 import { motionAllowed } from '../motion';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
 import chordsJson from '../../../content/trainer/chords.json';
@@ -229,6 +231,8 @@ export class PlaySession {
   private clef: Phaser.GameObjects.Graphics | null = null;
   private columnShown: PrizeColumn | null = null;
   prizesShown: readonly PrizeGlyph[] = [];
+  /** Pulse's prizes drawn (ft_1_64 rule 9), read by the tests. */
+  pulsePrizesShown: readonly PulsePrizeGlyph[] = [];
   private bubble: SpeechBubble | null = null;
   private onBubbleLines: ((lines: number) => void) | undefined;
   private mascot: Mascot | null = null;
@@ -921,6 +925,38 @@ export class PlaySession {
     this.prizes = drawPrizes(this.scene, column, view.origin, layout.staffSpace, { withoutClef: this.clef !== null });
     // over a strip the column stays at the sheet's corner while the lines scroll under it
     if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
+  }
+
+  /** Pulse's prizes in the same column at the sheet's top right (ft_1_64 rule 9); they stay until the staff is drawn again. */
+  showPulsePrizes(rewards: PulseRewards, focus: PulseFocus): void {
+    this.prizes?.destroy();
+    const layout = this.layoutNow;
+    const view = this.view;
+    if (!layout || !view) return;
+    this.pulsePrizesShown = pulsePrizeColumn(layout.staffSpace, this.areaWidth - view.origin.x - 1.2 * layout.staffSpace, rewards, focus);
+    this.prizes = drawPulsePrizes(this.scene, this.pulsePrizesShown, view.origin, layout.staffSpace, { withoutSignature: this.clef !== null });
+    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
+  }
+
+  /**
+   * Lifts the won piece's time signature off Pulse's column and grows it where it stands, as the learned piece's clef
+   * (ft_1_64 rule 9); it stays until the screen closes. Returns its grown box on the screen, or null with none shown.
+   */
+  liftSignature(): { x: number; y: number; w: number; h: number } | null {
+    const glyph = this.pulsePrizesShown.find((p) => p.kind === 'signature');
+    const layout = this.layoutNow;
+    const view = this.view;
+    if (!glyph || !layout || !view) return null;
+    const S = layout.staffSpace;
+    const box = { x: view.origin.x + glyph.box.x, y: view.origin.y + glyph.box.y, w: glyph.box.w, h: glyph.box.h };
+    this.clef?.destroy();
+    this.clef = drawMedalSignature(this.scene, glyph.num ?? 4, glyph.den ?? 4, glyph.medal, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH : 3);
+    this.prizes?.destroy();
+    this.prizes = drawPulsePrizes(this.scene, this.pulsePrizesShown, view.origin, S, { withoutSignature: true });
+    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
+    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: CLEF_FLIGHT.grow, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
+    else this.clef.setScale(CLEF_FLIGHT.grow);
+    return grownBox(box);
   }
 
   /**

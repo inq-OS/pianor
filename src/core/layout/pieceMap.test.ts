@@ -1,6 +1,6 @@
 // Covers ft_1_62.AC5.
 import { describe, expect, it } from 'vitest';
-import { mapLayout, MAP, STRIP, stripLayout } from './pieceMap';
+import { barPips, mapLayout, MAP, MAX_BAR_PIPS, STRIP, stripLayout } from './pieceMap';
 import type { Rect } from './rect';
 import { roomPlan, roomView } from './room';
 
@@ -54,5 +54,18 @@ describe('the map pulled out (ft_1_62 rule 6)', () => {
       expect(m.prizes).toHaveLength(n);
       expect(m.gates[0]!.gate.w).toBe(MAP.gate);
     }
+  });
+});
+
+describe('a gate\'s bars as pips (ft_1_62 rule 4)', () => {
+  it('draws one dot per bar, the done ones filled, eight to a row, centred; a long piece keeps its number', () => {
+    const four = barPips(3, 4, { x: 0, y: 10, w: 40 })!;
+    expect(four.map((p) => p.filled)).toEqual([true, true, true, false]);
+    expect(four.every((p) => p.cy === four[0]!.cy)).toBe(true);
+    expect((four[0]!.cx + four[3]!.cx) / 2).toBe(20);
+    const twelve = barPips(0, 12, { x: 0, y: 10, w: 40 })!;
+    expect(new Set(twelve.map((p) => p.cy)).size).toBe(2);
+    expect(twelve.every((p) => p.cx - p.r >= 0 && p.cx + p.r <= 40)).toBe(true);
+    expect(barPips(1, MAX_BAR_PIPS + 1, { x: 0, y: 0, w: 40 })).toBeNull();
   });
 });

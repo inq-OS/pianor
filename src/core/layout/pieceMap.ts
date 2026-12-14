@@ -79,3 +79,24 @@ export function mapLayout(screen: { w: number; h: number }, top: number, left: n
     }),
   };
 }
+
+/** At most this many bars are drawn as pips under a gate; a longer piece writes its count. */
+export const MAX_BAR_PIPS = 16;
+
+/**
+ * A gate's bars as pips under its name (ft_1_62 rule 4): one dot per bar of the piece, filled when done, eight to a row,
+ * centred in `box` from its top; null for a piece of more than `MAX_BAR_PIPS` bars. Dots, not "3/4", so the count never reads
+ * as a time signature beside Pulse's prize (ft_1_64).
+ */
+export function barPips(done: number, of: number, box: { x: number; y: number; w: number }): { cx: number; cy: number; r: number; filled: boolean }[] | null {
+  if (of > MAX_BAR_PIPS || of <= 0) return null;
+  const perRow = Math.min(8, of);
+  const step = Math.min(4, box.w / perRow);
+  const r = step * 0.38;
+  return Array.from({ length: of }, (_, i) => {
+    const row = Math.floor(i / 8);
+    const inRow = Math.min(8, of - row * 8);
+    const left = box.x + box.w / 2 - (inRow * step) / 2;
+    return { cx: left + ((i % 8) + 0.5) * step, cy: box.y + (row + 0.5) * step, r, filled: i < done };
+  });
+}

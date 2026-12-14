@@ -4,8 +4,10 @@ import type { JudgeEvent } from '../../core/judge';
 import { learnPace, type LearnPace } from '../../core/learn/livePace';
 import type { LearnRewards, LearnRun, RunOutcome } from '../../core/learn/progress';
 import {
-  afterPulseRun, currentPulseRun, PULSE_RULES, pulsePlan, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseProgress, type PulseRun,
+  afterPulseRun, currentPulseRun, PULSE_RULES, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
+  type PulseFocus, type PulseProgress, type PulseRewards, type PulseRun,
 } from '../../core/learn/pulse';
+import { PRIZE } from '../../core/layout/learnPrizes';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import { shownWithPiece, type PrizeFocus } from '../../core/learn/view';
@@ -72,9 +74,19 @@ export class PulseSession {
     return shownWithPiece(this.piece, this.run.step);
   }
 
-  /** Slice 2 draws no prize column yet (the rests are slice 3). */
+  /** The staff leaves the prize column's room at the right, as for Notes (rule 9). */
   get prizeRoom(): number {
-    return 0;
+    return PRIZE.room;
+  }
+
+  /** What Pulse has painted on the piece (rule 9). */
+  pulseRewards(): PulseRewards {
+    return pulseRewards(this.piece, this.plan, this.progress);
+  }
+
+  /** The prizes the run on the staff is for. */
+  pulseFocus(rewards: PulseRewards): PulseFocus {
+    return pulsePrizeFocus(currentPulseRun(this.plan, this.progress).step, rewards);
   }
 
   rewards(): LearnRewards {
