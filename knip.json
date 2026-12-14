@@ -10,5 +10,6 @@
   ],
   "ignore": ["shelf/**"],
   "ignoreExportsUsedInFile": true,
-  "ignoreBinaries": ["pwsh", "pdftoppm"]
+  "ignoreBinaries": ["pwsh", "pdftoppm"],
+  "ignoreDependencies": ["@stryker-mutator/vitest-runner"]
 }

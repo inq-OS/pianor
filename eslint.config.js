@@ -28,7 +28,7 @@ const CORE_PATTERNS = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'shelf/**', 'private/**', '.claude/worktrees/**'] },
+  { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'shelf/**', 'private/**', '.claude/worktrees/**', '.stryker-tmp/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

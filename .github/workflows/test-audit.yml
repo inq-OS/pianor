@@ -1,0 +1,124 @@
+name: Test audit
+# The weekly deep look at the unit tests (docs/testing.md section 12): which lines each test runs (per-test coverage)
+# and which small injected bugs each test catches (StrykerJS mutation testing of src/core, src/io and tools/, one job
+# per area in parallel). It takes hours and never blocks a pull request. The report goes to the job summary and is
+# committed to the `test-audit-reports` branch (never main), because CI downloads cannot be fetched from the agents'
+# cloud machines: `git fetch origin test-audit-reports && git show FETCH_HEAD:latest/summary.md`.
+on:
+  schedule:
+    - cron: '0 1 * * 0'
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: 'Areas to mutate, comma-separated (empty: all; the list: npm run test:audit:mutants -- --list)'
+        required: false
+        default: ''
+concurrency:
+  group: test-audit
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  areas:
+    name: areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - id: list
+        env:
+          AREAS: ${{ inputs.areas }}
+        run: echo "list=$(npx tsx tools/test-audit/mutants-cli.ts --list "$AREAS")" >> "$GITHUB_OUTPUT"
+
+  coverage:
+    name: per-test coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:audit:coverage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: per-test
+          path: test-logs/test-audit/per-test/
+          retention-days: 7
+
+  mutants:
+    name: mutants ${{ matrix.area }}
+    needs: areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        area: ${{ fromJson(needs.areas.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:audit:mutants -- ${{ matrix.area }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mutants-${{ matrix.area }}
+          path: test-logs/test-audit/mutants/${{ matrix.area }}.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  report:
+    name: report
+    needs: [coverage, mutants]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # commits the report to the test-audit-reports branch, never to main
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          path: test-logs/test-audit/download
+      - name: Gather the per-test lines and the mutation reports
+        shell: bash
+        run: |
+          mkdir -p test-logs/test-audit/per-test test-logs/test-audit/mutants
+          cp test-logs/test-audit/download/per-test/*.jsonl test-logs/test-audit/per-test/ 2>/dev/null || true
+          cp test-logs/test-audit/download/mutants-*/*.json test-logs/test-audit/mutants/ 2>/dev/null || true
+          git fetch --depth=1 origin test-audit-reports && git show FETCH_HEAD:latest/summary.json > /tmp/previous.json || true
+      - run: npm run test:audit:report -- --previous /tmp/previous.json
+      - run: cat test-logs/test-audit/report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit the report to the test-audit-reports branch
+        shell: bash
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          report="$PWD/test-logs/test-audit/report"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin test-audit-reports; then git worktree add /tmp/reports FETCH_HEAD; else git worktree add --detach /tmp/reports && git -C /tmp/reports checkout --orphan test-audit-reports && git -C /tmp/reports rm -rfq .; fi
+          cd /tmp/reports
+          mkdir -p "$day" latest
+          cp "$report"/summary.md "$report"/summary.json "$report"/details.json "$day"/
+          cp "$report"/summary.md "$report"/summary.json "$report"/details.json latest/
+          git add "$day" latest
+          git commit -m "Test audit $day"
+          git push origin HEAD:refs/heads/test-audit-reports
