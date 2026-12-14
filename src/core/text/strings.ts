@@ -96,6 +96,7 @@ export const strings = {
   'room.ear': 'Ear training',
   'room.shapes': 'Scales and chords',
   'room.chords': 'Chord from its name',
+  'room.touch': 'Touch: portato, staccato, legato',
   // the stand in the room, which opens the panel of trainers (ft_1_08.AC11)
   'room.stand': 'Exercises',
   'theory.step': '{n}',
@@ -118,6 +119,10 @@ export const strings = {
   'shapes.rh': 'Right',
   'shapes.lh': 'Left',
   'shapes.handTip': 'Which hand plays: right or left',
+  'touch.portato': 'Portato',
+  'touch.staccato': 'Staccato',
+  'touch.legato': 'Legato',
+  'touch.touchTip': 'Touch: portato, staccato or legato',
   // why a key was wrong in the shape trainer: the key next to the awaited one, or another letter; too high or too low
   // chord from its name (ft_1_29 slice B)
   // the chord trainer's steps (content/trainer/chords.json names them by these keys)

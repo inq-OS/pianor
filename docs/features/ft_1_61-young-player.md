@@ -23,8 +23,8 @@ AX-0: every help fades by evidence and ends on the plain staff; colour alone hel
 
 The proposal with sketches (in the project files, `youngster-sketches/`) sets two tracks that move apart, each step by what the student played, never by XP:
 
-- **Reading:** coloured bubbles with their letter on a big treble staff whose lines and spaces are tinted by note (the colour row with no staff only if the maintainer chooses it); then each note fades on its own once it is read fast and right with the light far off: its tint, its letter, then its colour; then the bass staff the same way.
-- **Rhythm:** a pulse first (one note on each click, on the beat lane, core_13), then lengths shown as paint with the bar filling as each key is held (the judge must judge how long a key is held), then real heads with stems.
+- **Reading:** coloured bubbles with their letter on a big treble staff whose lines and spaces are tinted by note, from the very first note (the maintainer's choice: no colour row without a staff); then each note fades on its own once it is read fast and right with the light far off: its tint, its letter, then its colour; then the bass staff the same way.
+- **Rhythm:** a pulse first (one note on each click, on the beat lane, core_13), then lengths shown as a stripe of paint as long as the note (the maintainer's choice over a filled disc), the bar filling as each key is held (the judge must judge how long a key is held), then real heads with stems.
 - **One help less at a time:** the light's wait grows first; a note's colour fades only after.
 - Colours: the classroom rainbow (C red, D orange, E yellow, F green, G teal, A indigo, B violet); a colour-blind set (Okabe-Ito colours in the same order) keeps the letters to the plain staff. In colour stages a tick, a cross and a ring mark right, wrong and late (d312), as colour names the note.
 
@@ -35,13 +35,12 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 | 1 | **Built.** The young switch on the teacher's page, the light after a wait (ft_Y_06 rule 12) with wrong keys never bringing it sooner, a young player's teaching runs offering it, the light switched on when the player is marked young, the time to the right key kept per note | medium |
 | 2 | The wait grows when the student beats the light (`AX-3 provisional`: +1 s when 32 of the last 40 awaited notes were played before it, back 1 s below 24, never below the start, up to 10 s, then off), a ring round the cursor filling while it waits, the run's stopwatch and lamps, a keepsake at "off" | medium |
 | 3 | The colour staff: tinted lines and spaces, bubbles with letters, ticks and crosses, coloured on-screen keys, the colour-blind set | large |
-| 4 | Pulse, then lengths as paint, the filling bar and the holding judged | large |
+| 4 | Pulse, then lengths as a stripe as long as the note, the filling bar and the holding judged | large |
 | 5 | Real heads in colour and the fading note by note by evidence | medium |
 | 6 | The light in the note trainer, scales and chords and the reading turns of a character's tug (never the ear trainer, by-ear boards or first sight); per-note times on the teacher's page | medium |
 | 7 | Tiny tunes of three to five notes in the C position for the first weeks | medium |
 | 8 | A way from the room to a tune by pictures only | medium |
 | 9 | The bass staff the same way | medium |
-| 10 | The colour row, if the maintainer chooses it | simple |
 
 ## Acceptance criteria
 
@@ -51,5 +50,4 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 
 ## TODO
 
-- NEEDS-HUMAN: two look questions are open with the maintainer: the colour staff from the first note or a colour row first, and lengths as a stripe as long as the note or as a filled disc.
 - TODO(R2): `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the teacher's page icon (a small figure, TODO(painter, R2)).
