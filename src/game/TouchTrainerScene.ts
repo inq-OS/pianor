@@ -3,6 +3,7 @@ import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { playedMark } from '../core/layout/playedMark';
 import { touchMarks, type TouchMark } from '../core/layout/touchMarks';
+import type { StaffLayout } from '../core/layout/staffTypes';
 import { noteLabel } from '../core/text/noteName';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -49,6 +50,11 @@ export class TouchTrainerScene extends PixelScene {
   private roundCount = 0;
   private leaving = false;
   private unsubscribe: (() => void) | null = null;
+  /** The live fill and target point (rule 7), a switch: `AX-3 provisional:` on by default, not saved, kept while on this screen. */
+  private help = true;
+  /** The layout drawn and whether a key filled its bar last frame, so a frame draws the bars again only while one fills. */
+  private layoutNow: StaffLayout | null = null;
+  private filling = false;
   /** The marks drawn (for tests). */
   get marksShown(): readonly TouchMark[] {
     return this.staff?.touchMarksShown ?? [];
@@ -107,7 +113,23 @@ export class TouchTrainerScene extends PixelScene {
       this.staff.setPlayed(mark, mark ? noteLabel(mark.spelling, profiles.noteNaming) : '', this.playedWrong.reason === 'wrong-octave');
     }
     // the hold bars over the notes (rule 3); the line is three bars, one page
-    this.staff.setTouchMarks(touchMarks(layout, chart, state.touches, this.choice.touch));
+    this.layoutNow = layout;
+    this.drawMarks(this.help ? this.round.live(contextOf(this).audio.clock.nowMs()) : new Map());
+  }
+
+  /** Every frame: while a key is down its bar fills (rule 7), at the pace of the round so far. */
+  override update(): void {
+    if (!this.help || !this.staff || this.overAtMs !== null) return;
+    const live = this.round.live(contextOf(this).audio.clock.nowMs());
+    if (live.size === 0 && !this.filling) return;
+    this.drawMarks(live);
+  }
+
+  private drawMarks(live: ReadonlyMap<number, number>): void {
+    if (!this.staff || !this.layoutNow) return;
+    this.filling = live.size > 0;
+    const help = this.help ? { live } : null;
+    this.staff.setTouchMarks(touchMarks(this.layoutNow, this.round.chart, this.round.state().touches, this.choice.touch, new Set(), help));
   }
 
   /** A new round of the current choice: the cursor on the first note, nothing paid. */
@@ -165,6 +187,10 @@ export class TouchTrainerScene extends PixelScene {
       { label: displayText(t(`touch.${choice.touch}`)), tooltip: t('touch.touchTip'), onClick: () => this.choose({ touch: next }) },
       { label: displayText(t(choice.hand === 'RH' ? 'shapes.rh' : 'shapes.lh')), value: displayText(t(choice.hand === 'RH' ? 'shapes.rh' : 'shapes.lh')), icon: choice.hand === 'RH' ? TOOL_ICONS.handRight : TOOL_ICONS.handLeft, tooltip: t('shapes.handTip'), onClick: () => this.choose({ hand: choice.hand === 'RH' ? 'LH' : 'RH' }) },
     ];
+    items.push({ label: t('touch.helpTip'), icon: TOOL_ICONS.touchFill, iconOnly: true, active: this.help, tooltip: t('touch.helpTip'), onClick: () => {
+      this.help = !this.help;
+      this.redraw();
+    } });
     if (this.overAtMs !== null) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.startRound() });
     return items;
   }

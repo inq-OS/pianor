@@ -284,6 +284,8 @@ export interface PracticeData {
    * for what the piece's marks ask, or 'off'; absent: the marks' where the piece marks a note portato, else none.
    */
   touch?: PieceTouch | 'off';
+  /** The touch's helper switch (ft_1_60 rule 7), kept from one pass to the next; absent: on. */
+  touchHelp?: boolean;
   /** The ramp stepped up as this lap began (the A mark's tempo gets a ▲). */
   rampedUp?: boolean;
   /**
@@ -841,7 +843,7 @@ export class PracticeScene extends PixelScene {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
-    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off' } : {}) };
+    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off', touchHelp: this.playSession.touchHelp } : {}) };
   }
 
   override create(): void {
@@ -1470,6 +1472,8 @@ export class PracticeScene extends PixelScene {
     this.guarded.release(now);
     // a key whose wait is over lights now, in Wait mode too (ft_Y_06 rule 12)
     if (!this.leaving) this.playSession.tickLights(now);
+    // a held key's hold bar fills as it is held (ft_1_60 rule 7): at the click's or the tempo's beat, else the student's pace
+    if (!this.leaving) this.playSession.tickTouch(now, this.touchBeatMs);
     // a ring by the awaited note fills while a young player's light waits (ft_1_61 rule 6)
     if (!this.leaving) this.playSession.staffView?.setWaitRing(this.young && youngHelpOn(this.young, 'ring') ? this.playSession.lightWaitFraction(now) : null);
     const transport = this.transport;
@@ -2178,7 +2182,12 @@ export class PracticeScene extends PixelScene {
     if (this.handOffered) rows.push(null, ...this.handChoices(), null);
     // the touch asked over the piece on the last row (ft_1_60): how the keys come up is part of how the piece is played
     // an empty row apart from the ways to play, so the touches read as a setting of their own (ergonomics review)
-    if (this.touchOffered) rows.push(...Array<null>(MODE_COLUMNS).fill(null), ...this.touchChoices());
+    if (this.touchOffered) {
+      const touches = this.touchChoices();
+      rows.push(...Array<null>(MODE_COLUMNS).fill(null), ...touches);
+      // with a touch asked, its helper under the touches' first (rule 7): the bar fills while the key is held, a tick where to let go
+      if (this.playSession.touch !== null) rows.push(...Array<null>(MODE_COLUMNS - (touches.length % MODE_COLUMNS || MODE_COLUMNS)).fill(null), this.touchHelpChoice());
+    }
     return rows;
   }
 
@@ -2239,6 +2248,7 @@ export class PracticeScene extends PixelScene {
    */
   private startTouch(): void {
     const touch = this.startData.touch ?? (this.playSession.touchMarked ? 'written' : 'off');
+    if (this.startData.touchHelp === false) this.playSession.setTouchHelp(false);
     this.playSession.setTouch(this.touchOffered && touch !== 'off' ? touch : null);
   }
 
@@ -2262,6 +2272,15 @@ export class PracticeScene extends PixelScene {
       this.playSession.setTouch(value === 'off' ? null : value);
       this.redraw();
     } }));
+  }
+
+  /** The touch's helper switch (ft_1_60 rule 7), lit while on; `AX-3 provisional:` on by default, not saved, kept from pass to pass. */
+  private touchHelpChoice(): MenuItem {
+    const on = this.playSession.touchHelp;
+    return { label: t('touch.helpTip'), icon: TOOL_ICONS.touchFill, tooltip: t('touch.helpTip'), active: on, onPick: () => {
+      this.playSession.setTouchHelp(!on);
+      this.redraw();
+    } };
   }
 
   /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
@@ -2453,6 +2472,11 @@ export class PracticeScene extends PixelScene {
     const clickMs = !this.metronomeOn ? null : this.learn ? this.learn.pace?.beatMs ?? null : msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm);
     const click = clickMs === null ? null : { beat: this.heardBeat, msPerQuarter: clickMs };
     this.playSession.moveLane(nowMs, waveQuarterMs(clicking, this.livePace), this.paceMarks, click);
+  }
+
+  /** The beat (ms a quarter) a held key's live fill runs at: the tempo's in Tempo mode or while the click sounds, else none (the student's pace). */
+  private get touchBeatMs(): number | null {
+    return !this.learn && (this.transport || this.metronomeOn) ? msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm) : null;
   }
 
   /** The student's own pace on the latest key: the learning run's, or this Wait-mode pass's; null in Tempo mode. */

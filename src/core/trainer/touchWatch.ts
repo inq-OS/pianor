@@ -76,6 +76,11 @@ export class TouchWatch {
   touches(asked: Touch | readonly (Touch | null)[], rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
     return pieceTouches(this.chart, this.played, asked, this.over, rules);
   }
+
+  /** The live fill of the notes whose keys are down now (`pieceLive`). */
+  live(nowMs: number, beatMs: number | null = null): Map<number, number> {
+    return this.over ? new Map<number, number>() : pieceLive(this.chart, this.played, nowMs, beatMs);
+  }
 }
 
 /** The pass's usual time per beat (ms): the median of the slots per written beat whose end step was played; null with none. */
@@ -86,11 +91,8 @@ function usualBeatMs(slots: readonly { ms: number; beats: number }[], rules: Tou
   return perBeat.length % 2 === 1 ? perBeat[mid]! : (perBeat[mid - 1]! + perBeat[mid]!) / 2;
 }
 
-/**
- * Each chart note's touch: null while not played or not known yet, `paused` for a pause to read or a slip. `done`: the pass
- * is over, so a note whose end step was never played is judged on the usual time per beat.
- */
-export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[], asked: Touch | readonly (Touch | null)[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
+/** What a pass's notes are judged against: the steps' first presses, each note's end tick and the usual time per beat. */
+function pieceFrame(chart: Chart, played: readonly (PlayedKey | null)[], rules: TouchRules) {
   // only the played tracks make steps, as the judge's (`buildSteps`); an accompaniment's notes are never pressed
   const playTracks = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
   const links = tieLinks(chart, playTracks);
@@ -115,6 +117,15 @@ export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[]
     if (start !== undefined && end !== undefined && !links.continuations.has(i)) slots.push({ ms: end - start, beats: (ends[i]! - n.tick) / chart.ppq });
   });
   const usual = usualBeatMs(slots, rules);
+  return { links, stepPress, onsets, ends, usual };
+}
+
+/**
+ * Each chart note's touch: null while not played or not known yet, `paused` for a pause to read or a slip. `done`: the pass
+ * is over, so a note whose end step was never played is judged on the usual time per beat.
+ */
+export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[], asked: Touch | readonly (Touch | null)[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
+  const { links, stepPress, onsets, ends, usual } = pieceFrame(chart, played, rules);
   return chart.notes.map((n, i) => {
     const p = played[i];
     const want = typeof asked === 'string' ? asked : asked[i] ?? null;
@@ -143,3 +154,24 @@ export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[]
     return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(want, touch) };
   });
 }
+
+/**
+ * While keys are down, how far each one's note is through its expected slot (ft_1_60 rule 7, the live fill): from its
+ * step's first press to now, over its written beats at `beatMs` (the click's beat) or else the pass's usual time per beat.
+ * Only a note whose end step is not pressed yet; none before the usual time per beat is known (the first notes).
+ */
+export function pieceLive(chart: Chart, played: readonly (PlayedKey | null)[], nowMs: number, beatMs: number | null = null, rules: TouchRules = TOUCH_RULES): Map<number, number> {
+  const { links, stepPress, ends, usual } = pieceFrame(chart, played, rules);
+  const out = new Map<number, number>();
+  const beat = beatMs ?? usual;
+  if (beat === null || beat <= 0) return out;
+  chart.notes.forEach((n, i) => {
+    const p = played[i];
+    if (!p || p.releaseMs !== null || links.continuations.has(i) || stepPress.has(ends[i]!)) return;
+    const start = stepPress.get(n.tick);
+    if (start === undefined) return;
+    out.set(i, Math.max(0, (nowMs - start) / (beat * ((ends[i]! - n.tick) / chart.ppq))));
+  });
+  return out;
+}
+

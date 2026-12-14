@@ -271,6 +271,9 @@ export class PlaySession {
   /** How each key of the pass was held (ft_1_60 slice 2), and the touch asked of every note; null: no touch marks. */
   private touchWatch!: TouchWatch;
   private touchAsked: PieceTouch | null = null;
+  /** The live fill and target point over the hold bars (ft_1_60 rule 7), a switch; the live shares by written note. */
+  private touchHelpOn = true;
+  private touchLive: ReadonlyMap<number, number> = new Map();
   private markedNow: (Touch | null)[] | null = null;
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
@@ -360,6 +363,7 @@ export class PlaySession {
     const { callbacks } = this.options;
     this.keysOfPass = [];
     this.touchWatch = new TouchWatch(this.chart);
+    this.touchLive = new Map();
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
     this.offeredStep = null;
@@ -674,6 +678,42 @@ export class PlaySession {
     return this.touchAsked;
   }
 
+  /** The live fill and the target point over the hold bars (ft_1_60 rule 7): on by default, a switch beside the touches. */
+  setTouchHelp(on: boolean): void {
+    this.touchHelpOn = on;
+    this.touchLive = new Map();
+    this.drawTouch();
+  }
+
+  get touchHelp(): boolean {
+    return this.touchHelpOn;
+  }
+
+  /**
+   * Every frame (rule 7): the bar of each note whose key is down fills as it is held, at `beatMs` a quarter (the click's or
+   * the tempo's) or else the student's pace this pass. Drawn again only while a key fills or one just stopped.
+   */
+  tickTouch(nowMs: number, beatMs: number | null): void {
+    if (!this.touchHelpOn || !this.touchShown) return;
+    const live = this.touchWatch.live(nowMs, beatMs);
+    if (live.size === 0 && this.touchLive.size === 0) return;
+    this.touchLive = this.writtenLive(live);
+    this.drawTouch();
+  }
+
+  /** The live shares by play note as the staff's written notes (a repeat's written note shows its pass that is on). */
+  private writtenLive(live: ReadonlyMap<number, number>): Map<number, number> {
+    if (this.play.chart === this.written || live.size === 0) return new Map(live);
+    const state = this.controllerNow.getState();
+    const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
+    const out = new Map<number, number>();
+    writtenView(this.play, this.written.notes.length, position).forEach((p, w) => {
+      const share = live.get(p);
+      if (share !== undefined) out.set(w, share);
+    });
+    return out;
+  }
+
   /** Whether the piece marks any note portato (ft_1_60 rule 6). */
   get touchMarked(): boolean {
     return this.marked().some((t) => t !== null);
@@ -722,7 +762,8 @@ export class PlaySession {
     }
     const drawn = this.drawn;
     const ties = tieLinks(drawn, new Set(drawn.tracks.map((t) => t.id)));
-    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations));
+    const help = this.touchHelpOn ? { live: this.touchLive } : null;
+    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations, help));
   }
 
   private applyState(state: PlayState): void {
