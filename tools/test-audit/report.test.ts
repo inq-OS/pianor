@@ -29,16 +29,16 @@ describe('the weekly test audit report (docs/testing.md section 12)', () => {
   });
 
   it('writes the score per area beside last week, the survivors and the candidates', () => {
-    const previous = { date: '2026-01-04', commit: 'abc1234', tests: 3, areas: [{ area: 'progression-piece', score: 0.5, killed: 1, timeout: 0, survived: 1, noCoverage: 0 }] };
-    const { markdown, summary } = renderReport({ date: '2026-01-11', commit: 'def5678', overlap, mutation, previous });
+    const previous = { date: '2000-01-02', commit: 'abc1234', tests: 3, areas: [{ area: 'progression-piece', score: 0.5, killed: 1, timeout: 0, survived: 1, noCoverage: 0 }] };
+    const { markdown, summary } = renderReport({ date: '2000-01-09', commit: 'def5678', overlap, mutation, previous });
     expect(markdown).toContain('| progression-piece | 66.7% | +16.7 | 2 | 1 | 0 |');
     expect(markdown).toContain('| `src/core/xp.ts` | 7 | StringLiteral | `""` | 1 |');
     expect(markdown).toContain('src/core/xp.test.ts :: xp > hints');
-    expect(summary).toEqual({ date: '2026-01-11', commit: 'def5678', tests: 3, areas: [{ area: 'progression-piece', score: 0.667, killed: 2, timeout: 0, survived: 1, noCoverage: 0 }] });
+    expect(summary).toEqual({ date: '2000-01-09', commit: 'def5678', tests: 3, areas: [{ area: 'progression-piece', score: 0.667, killed: 2, timeout: 0, survived: 1, noCoverage: 0 }] });
   });
 
   it('still reports the coverage when the mutation jobs gave nothing, and says so', () => {
-    const { markdown, summary } = renderReport({ date: '2026-01-11', commit: 'def5678', overlap });
+    const { markdown, summary } = renderReport({ date: '2000-01-09', commit: 'def5678', overlap });
     expect(markdown).toContain('No mutation report');
     expect(markdown).toContain('| Tests recorded | 3 |');
     expect(summary.areas).toEqual([]);
