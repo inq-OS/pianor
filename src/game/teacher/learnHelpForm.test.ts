@@ -1,7 +1,12 @@
 // Covers ft_1_64.AC9: the teacher's switch for Pulse's help click.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { PULSE_RULES } from '../../core/learn/pulse';
+import { setLanguage } from '../../core/text/language';
 import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
-import { helpOn, learnHelpChanged, setLearnHelp } from './learnHelpForm';
+import { helpOn, learnHelpChanged, learnHelpNote, setLearnHelp } from './learnHelpForm';
+
+const HELP_AFTER = PULSE_RULES.helpAfter;
+afterEach(() => { PULSE_RULES.helpAfter = HELP_AFTER; setLanguage('en'); });
 
 describe('the teacher\'s Learn help page', () => {
   it('ft_1_64.AC9 has the help click on unless the teacher turns it off, and an on leaves it out of the save', () => {
@@ -15,5 +20,15 @@ describe('the teacher\'s Learn help page', () => {
     expect(learnHelpChanged(DEFAULT_LEARN_SETTINGS, on)).toBe(false);
     // the player's other learning settings stay as they were
     expect(setLearnHelp({ ...DEFAULT_LEARN_SETTINGS, stepBars: 2 }, 'pulseClick', false).stepBars).toBe(2);
+  });
+
+  it('ft_1_64.AC9 says under the help click how many uneven runs bring it, as the rules have it now, in both languages', () => {
+    PULSE_RULES.helpAfter = 5;
+    expect(learnHelpNote('pulseClick')).toContain('After 5 uneven runs');
+    PULSE_RULES.helpAfter = 1;
+    expect(learnHelpNote('pulseClick')).toContain('After 1 uneven run of');
+    setLanguage('et');
+    PULSE_RULES.helpAfter = 4;
+    expect(learnHelpNote('pulseClick')).toContain('Pärast 4 ebaühtlast katset');
   });
 });
