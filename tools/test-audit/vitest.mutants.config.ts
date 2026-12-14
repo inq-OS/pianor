@@ -7,6 +7,7 @@
  */
 import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
 import project from '../../vite.config.ts';
+import { scaleTimeoutsPlugin } from './scaleTimeouts.ts';
 
 export const NOT_UNDER_MUTATION = [
   'src/game/ui/staff/staffFont.test.ts', // reads src/io and src/game files as text
@@ -21,8 +22,15 @@ export const NOT_UNDER_MUTATION = [
 
 // Every file in a fresh module registry again (the `unit` project shares modules to run faster): StrykerJS keeps its
 // test processes for thousands of runs, and with shared modules the first run grew one past its memory on GitHub's runners.
+/** How many times longer a test may take in StrykerJS's first run, which records the code each test runs. */
+export const TIMEOUT_FACTOR = 5;
+
 export default defineConfig((env) => {
-  const config: ViteUserConfig = mergeConfig(project(env), { test: { exclude: NOT_UNDER_MUTATION } });
+  const base = project(env);
+  const config: ViteUserConfig = mergeConfig(base, {
+    plugins: [scaleTimeoutsPlugin(TIMEOUT_FACTOR)],
+    test: { exclude: NOT_UNDER_MUTATION, testTimeout: (base.test?.testTimeout ?? 5_000) * TIMEOUT_FACTOR },
+  });
   const projects = config.test?.projects?.map((p) => (typeof p === 'object' && 'test' in p ? { ...p, test: { ...p.test, isolate: true } } : p));
   return projects ? { ...config, test: { ...config.test, projects } } : config;
 });
