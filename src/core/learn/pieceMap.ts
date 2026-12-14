@@ -13,8 +13,8 @@ import { baselineBpm } from './tempo';
 /** A Learn layer: one skill of the piece trained on its own, with its prize (ft_1_32's TODO on layers, ft_1_62 rule 2). */
 export interface LearnLayer {
   readonly id: LayerId;
-  /** What winning the layer gives the piece: the clef for Notes, the common time C for Pulse; the later ones are to come. */
-  readonly prize: 'clef' | 'commonTime' | null;
+  /** What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369); the later ones are to come. */
+  readonly prize: 'clef' | 'timeSignature' | null;
   /** Whether the game has the layer yet: only a built layer gives a gate, so the map never shows a dead gate. */
   readonly built: boolean;
 }
@@ -24,7 +24,7 @@ export type LayerId = 'notes' | 'pulse' | 'touch' | 'home' | 'ear' | 'readAhead'
 /** The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes. */
 export const LEARN_LAYERS: readonly LearnLayer[] = [
   { id: 'notes', prize: 'clef', built: true },
-  { id: 'pulse', prize: 'commonTime', built: false },
+  { id: 'pulse', prize: 'timeSignature', built: false },
   { id: 'touch', prize: null, built: false },
   { id: 'home', prize: null, built: false },
   { id: 'ear', prize: null, built: false },
@@ -37,8 +37,12 @@ export function builtLayers(layers: readonly LearnLayer[] = LEARN_LAYERS): Learn
   return layers.filter((l) => l.built);
 }
 
-/** One of a layer's own measured numbers (rule 4): bars secured of the piece's bars, or the student's own tempo. */
-export type GateNumber = { readonly kind: 'bars'; readonly done: number; readonly of: number } | { readonly kind: 'tempo'; readonly bpm: number };
+/** One of a layer's own measured numbers (rule 4): bars secured of the piece's bars, the student's own tempo, or the spread. */
+export type GateNumber =
+  | { readonly kind: 'bars'; readonly done: number; readonly of: number }
+  | { readonly kind: 'tempo'; readonly bpm: number }
+  /** Pulse (ft_1_64 rule 14): the spread of the latest counted run, percent of a beat. */
+  | { readonly kind: 'spread'; readonly percent: number };
 
 /** Where a piece stands in one layer: its medal once won, whether it was begun, its numbers. */
 export interface LayerStatus {
