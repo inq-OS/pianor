@@ -28,7 +28,7 @@ import type { RunKind } from './sceneChecks.ts';
 /**
  * Keri's pictures as the art tools see them (`npm run art:render`, `npm run art:check`) and as the rules' test holds
  * them (`pictureRules.test.ts`): each painted at an hour, with what the checks need to know of it. What moves in the
- * game is shown in one of its looks. Every picture the build paints is here (`KERI_PICTURES` in `tools/vite-keri.ts`;
+ * game is shown in one of its looks. Every picture the build paints is here (`KERI_PICTURES` in `tools/keri-painters.ts`;
  * the test fails for one that is missing), so a new scene is held to the same rules as the others.
  */
 
