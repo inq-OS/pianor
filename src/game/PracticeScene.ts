@@ -4,8 +4,7 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, learnPaceClick, settingHands, type LearnProgress, type LearnRewards } from '../core/learn/progress';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
-import type { PaceMark } from '../core/layout/beat';
-import type { LaneLook } from '../core/layout/beatLane';
+import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
 import { learnsOnOpen } from '../core/learn/route';
@@ -73,6 +72,7 @@ import type { Rect } from '../core/layout/rect';
 import { circleItem } from './CircleOfFifthsScene';
 import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
+import { PulseSession } from './practice/PulseSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
@@ -176,7 +176,7 @@ const BAND_STRIP_DROP = 1;
 const BUBBLE_HINT_MS = 6000;
 
 /** A learning run carries the student's pace from the run before it in the sitting (core_13 rule 9). */
-function carryPace(learn: LearnSession | null, bpm: number | undefined): LearnSession | null {
+function carryPace(learn: LearnSession | PulseSession | null, bpm: number | undefined): LearnSession | PulseSession | null {
   if (learn) learn.carriedBpm = bpm ?? null;
   return learn;
 }
@@ -211,6 +211,8 @@ export interface PracticeData {
   sanctuary?: SanctuaryCount;
   /** The wrong key that stopped the last learning run (ft_1_32.AC6): it stays on the staff until the first key of this run. */
   learnWrong?: { key: WrongKey; firstBar: number; lastBar: number };
+  /** The uneven bars of the Pulse run that ended (ft_1_64 rule 12): marked until the first key of this run. */
+  pulseUneven?: number[];
   /** Learning bar by bar: the student's pace so far in this sitting (BPM a quarter), so the beat lane's wave runs from the next run's first key (core_13 rule 9). */
   learnPaceBpm?: number;
   /**
@@ -223,6 +225,8 @@ export interface PracticeData {
    * (`profile`). Back while learning, and the piece learned, go back there.
    */
   learnFrom?: 'pieceMap' | 'profile';
+  /** With `learn`: the Learn layer opened, Pulse (ft_1_64); absent, Notes (ft_1_32). */
+  layer?: 'pulse';
   /**
    * A character teaches this piece (ft_1_32.AC15): it opens in learning with `learn`, and Back, or the piece learned, goes
    * back to the character's scene of Keri, which keeps the learned piece as taught.
@@ -399,7 +403,7 @@ export class PracticeScene extends PixelScene {
    * Learning the piece bar by bar (ft_1_32 slice 2): a new piece is learned before it is practised. The staff shows only the
    * run's bars in Wait mode, the first wrong key ends the run and the same step starts again; null for any other play.
    */
-  private learn: LearnSession | null = null;
+  private learn: LearnSession | PulseSession | null = null;
   /** The mistake markers of the chart shown, by note index (ft_1_32.AC5). */
   private markers: ReadonlyMap<number, number> = new Map();
   /** The reward notes as drawn (kept for the tests); null while the piece is not being learned. */
@@ -424,7 +428,7 @@ export class PracticeScene extends PixelScene {
   /** The live tempo lines of a learning run in the stats pane (ft_1_32.AC17), while it is shown. */
   private liveLabels: SceneText[] | null = null;
   /** The colour of each key of a learning run against the student's own pace, by its tick on the staff (core_13.AC5). */
-  private paceMarks = new Map<number, Pick<PaceMark, 'side' | 'far'>>();
+  private paceMarks = new Map<number, LaneMark>();
   /** Wait mode outside learning (core_13 rule 2): the keys of this pass and the student's own pace from them, for the lane. */
   private ownPace: { events: JudgeEvent[]; pace: LearnPace | null } | null = null;
   /** The click heard last (its beat in the bar and time), for a lane that follows the click (core_13.AC9); null while silent. */
@@ -455,6 +459,8 @@ export class PracticeScene extends PixelScene {
   private afterLearnRun = false;
   /** The wrong key carried from the run before (`learnWrong`), shown again on this run's staff. */
   private carriedWrong: PracticeData['learnWrong'] | null = null;
+  /** The uneven bars carried from the Pulse run before, on the staff until this run's first key. */
+  private carriedUneven: number[] = [];
   /** The ramp buttons a mouse wheel changes: the button and what one notch up (1) or down does. */
   private rampWheel: { button: PixelButton; scroll: (direction: 1 | -1) => void }[] = [];
   /** This start wraps on from the lap before (`PracticeData.wrap`); null for any other start. */
@@ -664,7 +670,7 @@ export class PracticeScene extends PixelScene {
    * piece picked at the piano that is not a character's (the piano is a sandbox, rule 14), or for a piece that is learned
    * (or, unless Kiur was asked, was played well before learning came, `LearnSession.open`).
    */
-  private openLearning(data: PracticeData): LearnSession | null {
+  private openLearning(data: PracticeData): LearnSession | PulseSession | null {
     const context = contextOf(this);
     // the intro's learn stage learns the lesson's bars bar by bar, kept only for the intro (ft_1_31.AC8)
     if (this.intro?.stage === 'learn' && data.section && context.flags.learn) {
@@ -677,6 +683,8 @@ export class PracticeScene extends PixelScene {
     // a piece opened in learning through Kiur or the piece map becomes the piece in hand (ft_1_62 rule 1); a character's
     // piece taught on Keri stays with the character
     if (asked && data.teacher === undefined) void this.watchSave(`profile:${context.profiles.profile.id}`, context.profiles.holdPiece(this.fullChart.id));
+    // the Pulse gate opens Learn's second layer on any piece (ft_1_64 rule 1)
+    if (asked && data.layer === 'pulse') return PulseSession.open(context.profiles, this.fullChart, dayString(new Date()));
     return LearnSession.open(context.profiles, this.fullChart, dayString(new Date()), undefined, asked);
   }
 
@@ -1545,6 +1553,11 @@ export class PracticeScene extends PixelScene {
   private watchLearnRun(events: readonly JudgeEvent[]): void {
     const learn = this.learn;
     if (!learn || this.leaving || this.listening || this.atDoor) return;
+    // the uneven bars of the run before stay until this run's first key (ft_1_64 rule 12)
+    if (this.carriedUneven.length > 0 && events.some((e) => e.type === 'NoteJudged')) {
+      this.carriedUneven = [];
+      this.playSession.setUnevenBars([]);
+    }
     const verdict = learn.push(events, this.playSession.chart);
     this.showLiveTempo();
     if (verdict.state === 'stopped') this.stopLearnRun(verdict.wrong);
@@ -1621,6 +1634,8 @@ export class PracticeScene extends PixelScene {
         .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     }
     void this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
+    // a Pulse run marks its uneven bars until the next run starts (ft_1_64 rule 12)
+    if (learn instanceof PulseSession) this.playSession.setUnevenBars(learn.unevenBars);
     const clefBefore = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
     this.redraw(); // the new note shows at once
     // learned: the clef lifts off the column and grows, on its way to the book (ft_1_32.AC22)
@@ -1635,7 +1650,8 @@ export class PracticeScene extends PixelScene {
         if (!this.scene.isActive() || this.loopTimer !== null) return;
         this.pendingPass = null;
         if (!learn.learned) {
-          this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true });
+          const uneven = learn instanceof PulseSession && learn.unevenBars.length > 0 ? { pulseUneven: learn.unevenBars } : {};
+          this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
@@ -2355,12 +2371,14 @@ export class PracticeScene extends PixelScene {
   private takeLearnCarry(data: PracticeData): void {
     this.afterLearnRun = data.learnNext === true;
     this.carriedWrong = data.learnWrong ?? null;
+    this.carriedUneven = data.pulseUneven ?? [];
     delete this.startData.learnNext;
     delete this.startData.learnWrong;
+    delete this.startData.pulseUneven;
   }
 
   /** What a learning run adds to the play session: the resting hand's staff (AC18), the wrong key that ended the run before (AC6), the whole piece with the other bars faint and room for the prizes (AC19, AC20). */
-  private learnViewOptions(): Pick<PlaySessionOptions, 'restingTracks' | 'shown' | 'roomRight' | 'wrongKey'> {
+  private learnViewOptions(): Pick<PlaySessionOptions, 'restingTracks' | 'shown' | 'roomRight' | 'wrongKey' | 'unevenBars'> {
     // a one-hand snippet's other hand rests as a hand step's does: grey on its own staff, read but never awaited (ft_Y_21)
     const mission = this.startData.snippet;
     const helper = this.startData.helper;
@@ -2370,7 +2388,8 @@ export class PracticeScene extends PixelScene {
     const same = wrong && this.learn && this.learn.run.firstBar === wrong.firstBar && this.learn.run.lastBar === wrong.lastBar;
     // the whole piece with the bars outside the run very faint, and room at the right for the prizes (ft_1_32.AC19, AC20)
     const learnView = this.learn ? { shown: this.learn.shown, roomRight: this.learn.prizeRoom } : {};
-    return { ...(resting.length > 0 ? { restingTracks: resting } : {}), ...(same ? { wrongKey: wrong.key } : {}), ...learnView };
+    const uneven = this.learn instanceof PulseSession && this.carriedUneven.length > 0 ? { unevenBars: this.carriedUneven } : {};
+    return { ...(resting.length > 0 ? { restingTracks: resting } : {}), ...(same ? { wrongKey: wrong.key } : {}), ...learnView, ...uneven };
   }
 
   /**
@@ -2443,6 +2462,11 @@ export class PracticeScene extends PixelScene {
 
   /** Keep the latest key's colour against the student's own pace (core_13.AC5): it stays on its dot for the run. */
   private markPace(): void {
+    // a Pulse run colours every key the clock has judged, the lock-on's too once it has locked on (ft_1_64 rule 12)
+    if (this.learn instanceof PulseSession) {
+      for (const { tick, mark } of this.learn.marks()) this.paceMarks.set(this.playSession.staffTick(tick), mark);
+      return;
+    }
     const press = this.livePace?.press;
     if (!press?.mark) return;
     const tick = this.playSession.staffTick(press.tick);
@@ -2562,7 +2586,8 @@ export class PracticeScene extends PixelScene {
 
   /** The prizes earned in learning the piece, in a column at the top right of the staff's sheet (ft_1_32.AC4, AC19, d287). */
   private drawPrizes(): void {
-    if (!this.learn) return;
+    // Pulse draws its rests from slice 3 on (ft_1_64)
+    if (!this.learn || this.learn instanceof PulseSession) return;
     const rewards = this.learn.rewards();
     this.rewardsData = rewards;
     this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));

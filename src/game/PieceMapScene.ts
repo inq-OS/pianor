@@ -19,9 +19,9 @@ import { ellipse } from './ui/sharp/shapes';
 /** The piece map takes no data: it always shows the active player's piece in hand (ft_1_62 rule 1). */
 export type PieceMapData = Record<string, never>;
 
-/** A gate's numbers as the map writes them (rule 4): bars secured of the piece's bars, and the student's own tempo. */
+/** A gate's numbers as the map writes them (rule 4): bars of the piece's bars, the student's own tempo, a Pulse spread (ft_1_64). */
 export function gateNumbers(gate: Pick<Gate, 'numbers'>): string[] {
-  return gate.numbers.map((n) => (n.kind === 'bars' ? `${n.done}/${n.of}` : `♩${n.bpm}`));
+  return gate.numbers.map((n) => (n.kind === 'bars' ? `${n.done}/${n.of}` : n.kind === 'tempo' ? `♩${n.bpm}` : `±${n.percent}%`));
 }
 
 /**
@@ -103,7 +103,7 @@ export class PieceMapScene extends PixelScene {
       return;
     }
     if (gate.medal === null) return;
-    // TODO(painter, R2) in ft_1_62: each layer's own prize symbol (the common time C for Pulse)
+    // TODO(painter, R2) in ft_1_62: each layer's own prize symbol (the piece's own time signature for Pulse, ft_1_64)
     const disc = { width: place.w, height: place.h, parts: [ellipse(place.w / 2, place.h / 2, place.w / 2 - 0.5, place.h / 2 - 0.5, { fill: MEDAL_FILL[gate.medal], stroke: PAPER.ink, width: 1 })] };
     this.root.add(new SharpImage(this, place.x, place.y, disc, new Map(), this.root.scaleX).setName(`prize:${gate.layer}`));
   }
