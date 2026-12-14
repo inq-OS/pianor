@@ -420,6 +420,19 @@ export class ProfileService {
     return this.updateSetting('keyLights', keyLightSettingsSchema, change);
   }
 
+  /**
+   * Switch any player's key light on or off and save (ft_1_60 rule 2: marking a player young switches their light on once;
+   * the player can switch it off again). The active player is changed in memory too; false when the save failed or the
+   * player cannot be read.
+   */
+  async setKeyLightsOf(id: string, enabled: boolean): Promise<boolean> {
+    if (id === this.active.id) return this.updateKeyLights({ enabled });
+    const base = await this.loadOk(id);
+    if (!base) return false;
+    const keyLights = keyLightSettingsSchema.parse({ ...base.settings.keyLights, enabled });
+    return this.options.repository.save({ ...base, settings: { ...base.settings, keyLights } }).then(() => true).catch(() => false);
+  }
+
   /** Change the active player's letter naming (B or H, ft_0_17.AC4) and save; like `updateStaffGap`. */
   async updateNoteNaming(noteNaming: NoteNaming): Promise<boolean> {
     const value = profileSettingsSchema.shape.noteNaming.parse(noteNaming);

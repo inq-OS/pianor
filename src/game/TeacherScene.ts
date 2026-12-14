@@ -271,6 +271,8 @@ export class TeacherScene extends PixelScene {
       ...(keyLightsOnDevice(contextOf(this))
         ? [{ label: t('teacher.keys'), icon: TOOL_ICONS.keyLight, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherKeyLights', { player: this.player }) }]
         : []),
+      // a young player: the key light after a wait, colour notes later (ft_1_60); AX-3 provisional: the letter-in-note icon, TODO(painter, R2) in ft_1_60
+      { label: t('teacher.young'), icon: TOOL_ICONS.noteNamesOn, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherYoung', { player: this.player }) },
       { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') },
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];

@@ -7,6 +7,7 @@ import type { Cast } from '../island/cast';
 import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
 import type { Assignment, CurriculumPlan } from '../plans/assignment';
 import type { HelperRecord } from '../plans/helper';
+import type { YoungPlayer } from '../young/youngPlayer';
 
 export interface Curriculum {
   /** The expected level before priority, default 85. */
@@ -34,6 +35,11 @@ export interface Curriculum {
    * by default: not offered in any teaching run; standalone pieces are never limited.
    */
   readonly keyLights?: TeacherKeyLights;
+  /**
+   * The teacher marked this player young (ft_1_60): the key light comes after a wait and teaching runs offer it. Absent in
+   * older saves and by default: not a young player.
+   */
+  readonly young?: YoungPlayer;
   /**
    * The plans on this player's road beside the default plan, whose piece nodes are `pieces` (core_16 rule 8). Absent in
    * older saves and by default: the default plan only.
