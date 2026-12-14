@@ -1,0 +1,59 @@
+---
+id: "ft_1_62"
+title: "The piece map: the piece in hand and its gates"
+scope: "The student's piece in hand lies as a flat strip at the foot of the warden's room with its title and a packed roadmap of gates, one per built Learn layer; the lit next gate starts its layer for the piece in one press, any other press pulls the piece's map out over the room: the gates with their state, medal and own numbers, the prize row, and a swap to another piece. Nothing is locked; the painter later turns the strip into a table"
+effort: "large"
+status: "slices 0 to 3 built as a trial: the rules, the gates from data (Notes is the only built layer), the pulled-out map, the strip in the room with the piece in hand kept per player; plain placeholders for the painter; the Pulse layer and the later layers open"
+completeness: 25
+depends_on: ["ft_1_32", "ft_1_18"]
+---
+# ft_1_62: The piece map: the piece in hand and its gates
+
+Release R2. Index: [FEATURES.md](FEATURES.md). Where it lives: [pillars.md](../architect/pillars.md) section 2.6 (the warden's room). The layers are the TODO "Learn masters one piece in layers" of [ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md).
+
+The maintainer asked for it: the student grinds one piece for days, so the walk Kiur, Learn, the book, the piece every day is too long, and the room shows nothing of how far that piece has come. The school's set pieces, the hardest work, become the most visible and the most game-like thing in the room, each its own scoped minigame. The maintainer chose the trial shape: a flat strip at the room's foot over the floor as painted, no repaint, the strip showing only the title and a packed roadmap, a press pulling the map out into the detailed view.
+
+AX-0: every gate is a way to read and play the piece more. AX-1: the suggested gate is the next layer not won; nothing is skipped by it and nothing is locked. AX-2: the map is objective (medals won, true numbers), and the strip brings the student back to the piece in one press.
+
+## Rules
+
+1. **The piece in hand.** One piece per player: the piece last opened in learning through Kiur's Learn, a gate, or the map's swap (`inHand` in the profile, an optional field, d069.3). Before any is chosen, the teacher's week piece (the assigned piece with the nearest due day not past, `weekPiece` in `src/core/exchange/picker.ts`) lies there; with neither, the strip is an empty sheet (an open music book and a plus) that opens Kiur's Learn book. A piece no longer in the library is as none. `AX-3 provisional:` the student's own last choice wins over a newer week piece (`pieceInHand` in `src/core/learn/pieceMap.ts`). TODO(R2): the week piece as a mark on the map's swap control.
+2. **Layers as data.** The Learn layers are a list in order (`LEARN_LAYERS`): notes, pulse, touch, home, ear, read ahead, hands, each with its prize. Only a built layer gives a gate, so the map grows as layers land and never shows a dead gate. Built now: notes (the clef, ft_1_32).
+3. **Gates, never locks.** A gate is numbered by its place among the built layers and has a state: won (its medal: gold, silver or bronze), started, or ahead. The next gate is the first in order that is not won (`AX-3 provisional:`, no more director than that; choosing bars inside a layer stays with the Autotrainer, ft_1_35). Every gate opens its layer for the piece with one press, whatever its state; a won Notes gate learns the piece again (ft_1_32 rule 23).
+4. **True numbers, no words** (d312). Under a gate on the map are its prize and its own measured numbers. Notes: the bars secured of the piece's bars (`3/24`, a learned bar is one with its quarter in the prize column) and, once measured, the piece's own tempo (`♩84`, the baseline of ft_1_32 rule 8).
+5. **The strip.** At the foot of the room, over the painted floor, a flat panel in the application look (d338): the piece's title on one line and its gates in small, numbered, won ones in their medal, the next one lit with a play triangle in place of its number. A press on the lit gate (its press reaches a little past its mark, and it is the strip's first keyboard stop) starts its layer for the piece; a press anywhere else on the strip pulls the map out. With every gate won none is lit and the whole strip pulls the map out. The strip leaves the room's objects, Kiur on the bed, the telephone and the doorway free. The room's other ways in stay as they are (Kiur's Learn and Tug, the piano's book); the strip is a shortcut and a display, never the only way.
+6. **The map.** Pulled out over the room: the title, the prize row along the top (one place per built layer, its prize in its medal once won), the gates on a path in order with their numbers, and the swap control. Back rolls it up into the room.
+7. **Into a layer and back.** A gate pressed on the map opens its layer for the piece; Back, or the piece learned (after the clef lands in the book), returns to the map. The lit gate pressed on the strip returns to the room the same way.
+8. **Swap.** The swap control opens the piece book titled for the piece in hand; the piece picked becomes the piece in hand and the map comes back with it. The old piece keeps everything it won.
+
+## Slices
+
+| Slice | What | Effort |
+|---|---|---|
+| 0 | This file, the rules from the maintainer's choice (built) | small |
+| 1 | Core: the layers as data, the gates of a piece from its progress, the piece in hand; tests first (built) | small |
+| 2 | The map screen: gates from data, a gate opens its layer, Back returns to the map, the swap (built) | medium |
+| 3 | The strip at the room's foot: the piece in hand kept per player, the packed roadmap, the lit gate, the pull-out (built, a trial) | medium |
+| 4 | Layer 2 Pulse (chunks, joins and the whole piece on the following clock at the student's own pace; a rest per bar, the common time C), its gate and prize | large |
+| 5 | The prize row on the piece book's cards; the same map read only for the teacher and a superuser (as ft_1_32 rule 10) | small |
+| 6+ | One slice per further layer: touch (with ft_1_60), ear (with ft_1_10), read ahead (First sight, ft_1_49), hands, home | medium to large each |
+| P0 | The painter turns the strip into a table across the room's curved foreground, after the student has used the strip | large (art) |
+
+- TODO(painter, R2): the table across the room's curved foreground that the strip becomes, with the books, the stool and the pile of sheets moved onto its ends; an art review before merge. Until then the strip is a plain panel (`pieceStripPicture` in `src/game/ui/sharp/pieceMapShapes.ts`).
+- TODO(painter, R2): the pull-out of the map (unrolling over the room) and the map sheet's paper and edge; it opens at once now.
+- TODO(painter, R2): the gate marks: won in gold, silver or bronze, started, ahead, the next one lit (a ring), on the map and small on the strip. All are plain shapes in `pieceMapShapes.ts`, the one view the painter swaps; the scenes only place them.
+- TODO(painter, R2): the prize row's symbols per layer: the clef exists (`drawMedalClef`), the common time C for Pulse and the later layers' prizes to come.
+- TODO(R2): the planning room picture that holds every school piece as its own map, after the maintainer confirms it and names its place in the warden's house (KERI-TODO).
+- TODO(R2): the ergonomics review's further points: a long title is cut on one line (its whole in the strip's tooltip and on the map; two lines would need a taller strip); the strip's own pressed and focus look as the corner buttons'; with many gates the lit one stays the largest mark; the week piece's mark on the swap (rule 1).
+- TODO(R2): after the student has used the strip for a while, ask the maintainer whether it stays, becomes the table, or moves to the rug.
+
+## Acceptance criteria
+
+- **ft_1_62.AC1** The piece in hand is the student's last chosen piece, else the teacher's week piece, else none; a piece missing from the library is as none.
+- **ft_1_62.AC2** Only built layers give gates, numbered in order; a gate is won with its medal, started or ahead; the next gate is the first not won, and none once every gate is won.
+- **ft_1_62.AC3** The Notes gate counts the bars secured of the piece's bars and shows the piece's own tempo once measured.
+- **ft_1_62.AC4** A piece opened in learning becomes the piece in hand and is kept in the save; an old save without it loads as none.
+- **ft_1_62.AC5** The room shows the piece in hand as a strip at its foot with its title and gates, clear of the room's buttons; with no piece in hand an empty sheet that opens Kiur's Learn book.
+- **ft_1_62.AC6** The lit gate on the strip opens the piece in learning, and Back returns to the room.
+- **ft_1_62.AC7** A press elsewhere on the strip opens the map; a gate there opens its layer for the piece, Back from it returns to the map, Back on the map to the room.
+- **ft_1_62.AC8** The map's swap opens the book for the piece in hand; the piece picked becomes the piece in hand and the map shows it.

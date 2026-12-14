@@ -782,9 +782,10 @@ test.describe('the way out of the room, and what the room and the map say', () =
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
-    // on the deadline day Kiur's reminder, then the teacher's line: a press on the bare floor goes on to hers
+    // on the deadline day Kiur's reminder, then the teacher's line: a press on the rug goes on to hers (the floor in front of
+    // it holds the piece in hand, ft_1_62, which is pressed as the room's objects are)
     expect((await roomTalk(page))!.who).toBe('kiur');
-    await page.mouse.click(Math.round(page.viewportSize()!.width / 2), Math.round(page.viewportSize()!.height * 0.85));
+    await page.mouse.click(Math.round(page.viewportSize()!.width / 2), Math.round(page.viewportSize()!.height * 0.7));
     await expect.poll(async () => (await roomTalk(page))?.who).toBe('teacher');
     // the door above the teacher, who stands in its foot
     const door = await sceneButton(page, 'profile', 'Door');
