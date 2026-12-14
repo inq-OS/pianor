@@ -29,6 +29,7 @@ import type { TeacherCastData } from './TeacherCastScene';
 import type { TeacherKeyLightsData } from './TeacherKeyLightsScene';
 import type { CircleData } from './CircleOfFifthsScene';
 import type { TrainerSummaryData } from './TrainerSummaryScene';
+import type { EarSessionData } from './EarSessionScene';
 import type { MenuData } from './MenuScene';
 import type { VisitData } from './visit/islandVisit';
 import type { RoomData } from './ProfileDashboardScene';
@@ -106,6 +107,8 @@ export interface SceneData {
   'kiurDoor': undefined;
   'learnResume': undefined;
   'trainerSummary': TrainerSummaryData;
+  'earSession': EarSessionData;
+  'earStats': undefined;
   'editorLeave': undefined;
   'intro': IntroData;
   'circle': CircleData | undefined;
@@ -163,6 +166,10 @@ export interface SceneResult {
   'learnResume': 'continue' | 'over';
   /** The end-of-session summary of a trainer (ft_0_10 reward signals): read, and the trainer is left. */
   'trainerSummary': 'closed';
+  /** The ear trainer's custom session box (ft_1_10.AC15): start the session it saved, go back to the steps, or cancel (nothing changed). */
+  'earSession': 'start' | 'steps' | 'cancel';
+  /** The ear trainer's numbers (ft_1_10.AC19): read, and closed. */
+  'earStats': 'closed';
   /** Leaving the piece maker with unsaved work (ft_1_02a.AC16): save and leave, leave without saving, or stay. */
   'editorLeave': 'save' | 'leave' | 'stay';
   /** The first-run intro's spotlight (ft_1_31): Kiur's steps were all read (Esc gives `cancelled`: skip the intro). */

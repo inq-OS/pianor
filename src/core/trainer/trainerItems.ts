@@ -20,6 +20,31 @@ export function earItem(notes: readonly number[]): string {
   return second > first ? `ear:up${second - first}` : `ear:down${first - second}`;
 }
 
+/**
+ * The item of one interval from one first note, `eari:60:up4`: the interval pooled over every first note is `earItem`'s; this
+ * one keeps how the same interval went from each note (ft_1_10.AC19). Null for a single note.
+ */
+export function earPairItem(notes: readonly number[]): string | null {
+  const [first, second] = notes;
+  if (first === undefined || second === undefined || second === first) return null;
+  return `eari:${first}:${second > first ? 'up' : 'down'}${Math.abs(second - first)}`;
+}
+
+/** The first note and signed semitones of a pair item; null for an item of another kind. */
+export function earPairOf(item: string): { midi: number; semitones: number } | null {
+  const m = /^eari:(\d{1,3}):(up|down)(\d{1,2})$/u.exec(item);
+  return m ? { midi: Number(m[1]), semitones: (m[2] === 'up' ? 1 : -1) * Number(m[3]) } : null;
+}
+
+/** The item of an interval quiz answer, `eaq:up4`: whether the student names the interval's number (ft_1_10.AC17). */
+export const quizItem = (semitones: number): string => `eaq:${semitones > 0 ? 'up' : 'down'}${Math.abs(semitones)}`;
+
+/** The signed semitones of a quiz item; null for an item of another kind. */
+export function quizItemOf(item: string): number | null {
+  const m = /^eaq:(up|down)(\d{1,2})$/u.exec(item);
+  return m ? (m[1] === 'up' ? 1 : -1) * Number(m[2]) : null;
+}
+
 /** What an ear item asks: a note (`midi`), or an interval in semitones, up (positive) or down. Null for another kind. */
 export function earItemOf(item: string): { midi: number } | { semitones: number } | null {
   const m = /^ear:(?:(\d{1,3})|(up|down)(\d{1,2}))$/u.exec(item);

@@ -3,6 +3,7 @@ import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/a
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
+import { earSessionSchema, type EarSession } from '../../core/trainer/earSession';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
@@ -372,6 +373,18 @@ export class ProfileService {
   /** Change some of the pitch trainer by ear's settings and save; like `updateStaffSettings`. */
   async updateEarTrainer(change: Partial<EarTrainerSettings>): Promise<boolean> {
     return this.updateSetting('earTrainer', earTrainerSettingsSchema, change);
+  }
+
+  /** The active player's saved custom ear session (ft_1_10.AC15); null with none. */
+  get earSession(): EarSession | null {
+    return this.active.settings.earSession ?? null;
+  }
+
+  /** Save the custom ear session, or null to drop it (the trainer goes back to its steps). */
+  async updateEarSession(session: EarSession | null): Promise<boolean> {
+    const value = session === null ? undefined : earSessionSchema.parse(session);
+    this.active = { ...this.active, settings: { ...this.active.settings, earSession: value } };
+    return this.persist();
   }
 
   /** The active player's key-light hints (ft_Y_06): on or off, and after how many wrong presses. */

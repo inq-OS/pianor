@@ -125,9 +125,11 @@ export interface EarQuestion {
   readonly done: boolean;
 }
 
-export function startQuestion(notes: readonly number[]): EarQuestion {
+/** A new question; with `given` notes (the first ones) already counted as found (a session's given first note, ft_1_10.AC20). */
+export function startQuestion(notes: readonly number[], given = 0): EarQuestion {
   if (notes.length === 0) throw new RangeError('a question needs at least one note');
-  return { notes, index: 0, misses: 0, done: false };
+  if (!Number.isInteger(given) || given < 0 || given >= notes.length) throw new RangeError('given must leave at least one note to find');
+  return { notes, index: given, misses: 0, done: false };
 }
 
 export type EarVerdict = 'next' | 'done' | 'miss' | 'closed';
@@ -211,12 +213,22 @@ export interface EarKeyState {
   doneAtMs: number | null;
   /** When the open question starts to sound, ms; keys before it are ignored. */
   soundsAtMs: number;
+  /** The interval quiz after a found interval (ft_1_10.AC17): off (none asked), open (waiting for its number) or answered. Absent: off. */
+  quiz?: 'off' | 'open' | 'answered';
 }
 
-export type EarKeyAction = 'answer' | 'continue' | 'ignore';
+export type EarKeyAction = 'answer' | 'continue' | 'ignore' | 'quiz';
 
-/** What one key press does (ft_1_10 AC11): it answers an open question, continues after a found one, or is ignored. */
-export function earKeyAction(state: EarKeyState, now: number): EarKeyAction {
-  if (state.done) return now - (state.doneAtMs ?? now) >= EAR_ANSWER_MIN_MS ? 'continue' : 'ignore';
+/**
+ * What one key press does (ft_1_10 AC11): it answers an open question, continues after a found one, or is ignored. With the
+ * interval quiz asked (AC17), an answer key (`answerKey`, a digit 1 to 8) answers the quiz and never continues, before or after
+ * the answer; every other key skips the quiz and continues, with no penalty.
+ */
+export function earKeyAction(state: EarKeyState, now: number, answerKey = false): EarKeyAction {
+  if (state.done) {
+    const quiz = state.quiz ?? 'off';
+    if (answerKey && quiz !== 'off') return quiz === 'open' ? 'quiz' : 'ignore';
+    return now - (state.doneAtMs ?? now) >= EAR_ANSWER_MIN_MS ? 'continue' : 'ignore';
+  }
   return now < state.soundsAtMs ? 'ignore' : 'answer';
 }

@@ -268,3 +268,35 @@ describe('earQuestionXp (ft_1_10.AC14)', () => {
     expect(() => earQuestionXp(0, 1.5)).toThrow(RangeError);
   });
 });
+
+describe('ft_1_10.AC17 keys with the interval quiz', () => {
+  const open = { done: true, doneAtMs: 0, soundsAtMs: 0, quiz: 'open' as const };
+  it('an answer key answers the quiz, any other key skips it, with no penalty', () => {
+    expect(earKeyAction(open, EAR_ANSWER_MIN_MS, true)).toBe('quiz');
+    expect(earKeyAction(open, EAR_ANSWER_MIN_MS, false)).toBe('continue');
+  });
+  it('an answer key never starts the next round, before or after the answer', () => {
+    expect(earKeyAction({ ...open, quiz: 'answered' }, 5000, true)).toBe('ignore');
+    expect(earKeyAction({ ...open, quiz: 'answered' }, 5000, false)).toBe('continue');
+  });
+  it('with no quiz asked an answer key is any key', () => {
+    expect(earKeyAction({ ...open, quiz: 'off' }, 5000, true)).toBe('continue');
+    expect(earKeyAction({ done: true, doneAtMs: 0, soundsAtMs: 0 }, 5000, true)).toBe('continue');
+  });
+  it('an open question takes an answer key as it does any key', () => {
+    expect(earKeyAction({ done: false, doneAtMs: null, soundsAtMs: 0, quiz: 'open' }, 10, true)).toBe('answer');
+  });
+});
+
+describe('ft_1_10.AC20 a given first note', () => {
+  it('starts with the given notes counted as found', () => {
+    const q = startQuestion([60, 64], 1);
+    expect(q.index).toBe(1);
+    expect(pressEar(q, 64).verdict).toBe('done');
+    expect(pressEar(q, 60).verdict).toBe('miss');
+  });
+  it('leaves at least one note to find', () => {
+    expect(() => startQuestion([60, 64], 2)).toThrow(RangeError);
+    expect(() => startQuestion([60], 1)).toThrow(RangeError);
+  });
+});
