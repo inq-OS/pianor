@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHT_WAIT_RULE, lampRow, lightWaitOf, lightWaitSeconds, recordWaitNote, runLightSummary, type LightWait } from './lightWait';
+import { LIGHT_WAIT_RULE, lampRow, lightWaitOf, lightWaitSeconds, recordWaitNote, runLightSummary, youngWaitNote, type LightWait } from './lightWait';
 
 const fresh = (startS = 5): LightWait => lightWaitOf(undefined, { lightAfterS: startS });
 
@@ -79,5 +79,33 @@ describe('the lamps from the teacher\'s start to the light gone off (ft_1_61.AC6
     ]);
     expect(lampRow(8, null).every((l) => l.lit)).toBe(true);
     expect(lampRow(15, 15)).toEqual([{ seconds: 15, lit: true }, { seconds: null, lit: false }]);
+  });
+});
+
+describe('the teacher\'s switches decide what a counted note does (ft_1_61.AC6)', () => {
+  /** A wait one beaten note short of going off: 10 s, 39 beaten notes counted. */
+  const nearOff = (): LightWait => ({ startS: 5, waitS: LIGHT_WAIT_RULE.topS, recent: '1'.repeat(LIGHT_WAIT_RULE.window - 1) });
+
+  it('ft_1_61.AC6 with every help on, the wait goes off and the keepsake is due once', () => {
+    const step = youngWaitNote({ lightAfterS: 5 }, nearOff(), 500);
+    expect(step).toMatchObject({ beat: true, lamps: true, keepsake: true });
+    expect(step.wait.waitS).toBeNull();
+    expect(youngWaitNote({ lightAfterS: 5 }, step.wait, 500).keepsake).toBe(false);
+  });
+
+  it('ft_1_61.AC6 with the growing off the wait stays where the teacher set it, the note still counts as beaten, and no lamps or keepsake', () => {
+    const wait = nearOff();
+    const step = youngWaitNote({ lightAfterS: 5, grows: false }, wait, 500);
+    expect(step).toEqual({ wait, beat: true, lamps: false, keepsake: false });
+  });
+
+  it('ft_1_61.AC6 with the prizes off the wait still grows, but no lamps and no keepsake', () => {
+    const step = youngWaitNote({ lightAfterS: 5, prizes: false }, nearOff(), 500);
+    expect(step.wait.waitS).toBeNull();
+    expect(step).toMatchObject({ lamps: false, keepsake: false });
+  });
+
+  it('ft_1_61.AC6 a wrong key first does not beat the light', () => {
+    expect(youngWaitNote({ lightAfterS: 5 }, fresh(), null).beat).toBe(false);
   });
 });

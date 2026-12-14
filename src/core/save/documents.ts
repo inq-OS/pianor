@@ -196,6 +196,9 @@ const curriculumSchema = z.object({
     lightAfterS: z.int().min(1).max(15),
     // ft_1_61 slice 2b: each absent reads as on
     grows: z.literal(false).exactOptional(), ring: z.literal(false).exactOptional(), prizes: z.literal(false).exactOptional(),
+    // ft_1_61 slice 3: absent, the staff, the classroom colours, letters and holds on, three colours to a tune of the row
+    stage: z.enum(['row', 'staff']).exactOptional(), colours: z.literal('blind').exactOptional(),
+    letters: z.literal(false).exactOptional(), holds: z.literal(false).exactOptional(), rowColours: z.int().min(2).max(7).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),

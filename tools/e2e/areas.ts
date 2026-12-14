@@ -22,7 +22,7 @@ export const E2E_AREAS: E2eArea[] = [
     sources: [
       'src/game/PracticeScene.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
       'src/game/ui/staff/', 'src/core/judge/', 'src/core/scoring/', 'src/core/transport/', 'src/core/layout/',
-      'src/core/listen/', 'src/io/audio/mic/',
+      'src/core/listen/', 'src/io/audio/mic/', 'src/core/young/', 'src/game/young/', 'src/game/ui/young/', 'src/game/ColourRowScene.ts', 'src/game/TeacherYoungScene.ts', 'src/game/teacher/youngForm.ts',
     ],
   },
   {
