@@ -80,4 +80,15 @@ describe('the on-screen keyboard', () => {
     expect(notes.filter((n) => n.startsWith('off'))).toEqual(['off 60 @30', 'off 62 @30']);
     expect(parent.children).toEqual([]);
   });
+
+  it('ft_1_61.AC10 wears a coloured sticker at the foot of each key given, kept while lit, and takes them off', () => {
+    const { keyboard, key } = setup();
+    keyboard.setKeyColours(new Map([[60, '#e53935'], [62, '#fb8c00']]));
+    expect(key(60).getAttribute('data-colour')).toBe('#e53935');
+    expect(key(61).getAttribute('data-colour')).toBe('');
+    keyboard.setLitKeys([60]);
+    expect(key(60).getAttribute('data-colour')).toBe('#e53935');
+    keyboard.setKeyColours(null);
+    expect(key(62).getAttribute('data-colour')).toBe('');
+  });
 });

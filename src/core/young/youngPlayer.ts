@@ -2,7 +2,7 @@
  * The young player (ft_1_61): a player the teacher marks young, for a child who plays for the joy of it before reading the
  * staff is trained. Kept as the optional field `young` of the player's curriculum document (d069.3: absent, not young), so
  * the teacher sets each child apart. Slice 1: the key light comes after a wait (ft_Y_06 rule 12) and a young player's
- * teaching runs offer it; the colour notes come in later slices. Pure: the screens read it.
+ * teaching runs offer it; then the colour row and the colour staff. Pure: the screens read it.
  */
 import type { KeyLightSettings } from '../judge/keyLightHint';
 import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
@@ -26,6 +26,10 @@ export interface YoungPlayer {
   readonly holds?: false;
   /** How many colours a tune of the colour row may use (rule 9), one of `ROW_COLOURS`; absent, `ROW_COLOURS_DEFAULT`. */
   readonly rowColours?: number;
+  /** The staff's notes are coloured bubbles (rule 10); `false` shows the plain staff. Absent: on. */
+  readonly staffColours?: false;
+  /** The staff's lines and spaces are tinted in their notes' colours (rule 10); `false` leaves them plain. Absent: on. */
+  readonly tint?: false;
 }
 
 /** The stages a young player can start at (rule 7); the colour staff, the lengths and the fading come in later slices. */
@@ -34,10 +38,10 @@ export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint';
 /** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
-export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['letters', 'holds'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'holds'];
 
 /** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. TODO(R2) in ft_1_61. */
 export const ROW_COLOURS: readonly number[] = [2, 3, 4, 5, 6, 7];

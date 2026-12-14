@@ -24,7 +24,7 @@ const isSwitch = (line: YoungLine): line is YoungSwitch => ([...YOUNG_SWITCHES, 
 /** The lines with a number beside their steps. */
 const STEPPED: readonly YoungLine[] = ['lightAfter', 'rowColours'];
 /** On a page too short for every line, the young line and the colour lines take the first page, the key light's the second. */
-const FIRST_PAGE_LINES = 6;
+const FIRST_PAGE_LINES = 8;
 
 /** A step button (an inked box, d130). */
 const STEP = { w: 26, gap: 3 } as const;
@@ -123,14 +123,14 @@ export class TeacherYoungScene extends TeacherPage {
       young: '', stage: '', colours: '',
       lightAfter: young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-',
       rowColours: young ? String(rowColoursOf(young)) : '-',
-      grows: '', ring: '', prizes: '', letters: '', holds: '',
+      grows: '', ring: '', prizes: '', letters: '', holds: '', staffColours: '', tint: '',
     };
     lines.forEach((line, row) => {
       const y = first + row * REGISTER.row;
       const shown = valueOf[line];
       this.label(left.x + left.w - this.textWidth(shown), y, shown, STEPPED.includes(line) && !young ? C.dim : C.ink);
       // the lines of a player not young are dim: they do nothing until the player is marked young
-      this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line !== 'young' && !young ? C.dim : C.umberDark);
+      this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line !== 'young' && !young ? C.dim : line === 'tint' && young && !youngHelpOn(young, 'staffColours') ? C.dim : C.umberDark);
       let x = right.x;
       const box = (label: string, onClick: () => void, disabled: boolean) => {
         this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });
