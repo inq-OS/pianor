@@ -48,7 +48,7 @@ const BLIND: Record<Letter, NoteColour> = {
 };
 
 export function noteColour(letter: Letter, set: ColourSet): NoteColour {
-  return (set === 'blind' ? BLIND : CLASSROOM)[letter]!;
+  return (set === 'blind' ? BLIND : CLASSROOM)[letter];
 }
 
 /** The letter of a white key (null for a black key). */

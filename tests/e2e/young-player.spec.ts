@@ -43,7 +43,7 @@ test.describe('young player (ft_1_61)', () => {
     const press = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
     /** The `nth` button with this label: the colours per tune and the wait each have a - and a +. */
     const pressNth = async (label: string, nth: number) => clickButton(page, 'teacherYoung', await page.evaluate(([l, n]) => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[])
-      .flatMap((b, i) => (b.options.label === l ? [i] : []))[n as number]!, [label, nth] as const));
+      .flatMap((b, i) => (b.options.label === l ? [i] : []))[n]!, [label, nth] as const));
     await press('Yes');
     // ft_1_61.AC8 the stage, the colour set, the letters, the holds and the colours per tune are each the teacher's
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Starts at', 'Colors', 'Letters in notes', 'Hold to fill', 'Colors per tune', '3']));
