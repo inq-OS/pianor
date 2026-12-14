@@ -1,4 +1,4 @@
-// Covers ft_1_61.AC1, ft_1_61.AC2, ft_1_61.AC5, ft_1_61.AC6, ft_1_61.AC7, ft_1_61.AC8, ft_1_61.AC9 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
+// Covers ft_1_61.AC1, ft_1_61.AC2, ft_1_61.AC5, ft_1_61.AC6, ft_1_61.AC7, ft_1_61.AC8, ft_1_61.AC9, ft_1_61.AC10 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
 // then lights after the wait alone, in a piece the player picks and in a learning run.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -21,14 +21,14 @@ async function openTeacher(page: Page): Promise<void> {
   await waitForScene(page, 'teacher');
 }
 
-/** Mark the active player young with a wait of `seconds`, as the teacher's page saves it. */
-async function makeYoung(page: Page, seconds: number): Promise<void> {
-  await page.evaluate(async (s) => {
+/** Mark the active player young with a wait of `seconds` (and the teacher's other `young` fields), as her page saves it. */
+async function makeYoung(page: Page, seconds: number, more: Record<string, unknown> = {}): Promise<void> {
+  await page.evaluate(async ([s, extra]) => {
     const { profiles } = window.__game.registry.get('context');
     const now = await profiles.curriculumOf(profiles.profile.id);
-    await profiles.saveCurriculum(profiles.profile.id, { ...(now ?? { base: 85, pieces: [], calendar: [] }), young: { lightAfterS: s } });
+    await profiles.saveCurriculum(profiles.profile.id, { ...(now ?? { base: 85, pieces: [], calendar: [] }), young: { lightAfterS: s, ...extra } });
     await profiles.updateKeyLights({ enabled: true });
-  }, seconds);
+  }, [seconds, more] as const);
   await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
 }
 
@@ -39,18 +39,22 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
     await waitForScene(page, 'teacherYoung');
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Young player', 'Starts at', '-', 'For a child who plays before reading notes.']));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Young player', 'Starts at', 'For a child who plays before reading notes.']));
     const press = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
     /** The `nth` button with this label: the colours per tune and the wait each have a - and a +. */
     const pressNth = async (label: string, nth: number) => clickButton(page, 'teacherYoung', await page.evaluate(([l, n]) => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[])
       .flatMap((b, i) => (b.options.label === l ? [i] : []))[n]!, [label, nth] as const));
     await press('Yes');
     // ft_1_61.AC8 the stage, the colour set, the letters, the holds and the colours per tune are each the teacher's
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Starts at', 'Colors', 'Letters in notes', 'Hold to fill', 'Colors per tune', '3']));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Starts at', 'Colors', 'Colored staff', 'Tinted lines and spaces', 'Letters in notes']));
     await press('Row');
     await press('Color-blind');
-    // the young line's No, then the letters'
-    await pressNth('No', 1);
+    // the young line's No, the coloured staff's, then the tint's and the letters'
+    await pressNth('No', 2);
+    await pressNth('No', 3);
+    // the last colour lines on the next page where the page is too short for all of them
+    if (!(await sceneTexts(page, 'teacherYoung')).includes('Colors per tune')) await press('Next');
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Hold to fill', 'Colors per tune', '3']));
     await press('-');
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('2');
     await page.screenshot({ path: 'test-results/teacher-young-colours.png' });
@@ -65,7 +69,7 @@ test.describe('young player (ft_1_61)', () => {
     expect((await curriculum(page))?.young).toBeUndefined();
     await page.screenshot({ path: 'test-results/teacher-young.png' });
     await press('Save');
-    const saved = { lightAfterS: 8, ring: false, stage: 'row', colours: 'blind', letters: false, rowColours: 2 };
+    const saved = { lightAfterS: 8, ring: false, stage: 'row', colours: 'blind', tint: false, letters: false, rowColours: 2 };
     await expect.poll(async () => (await curriculum(page))?.young).toEqual(saved);
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.keyLights.enabled)).toBe(true);
     // Back with something not saved says so first
@@ -124,6 +128,53 @@ test.describe('young player (ft_1_61)', () => {
     // ft_1_61.AC6 the lamps from 8 s to off, the first lit
     expect(await page.evaluate(() => window.__game.scene.getScene('results').lampsShown as number)).toBe(1);
     await page.screenshot({ path: 'test-results/young-results.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC10 a young player reads the colour staff: bubbles with letters on tinted lines, a tick under each note played right, a ring after a wrong key', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 15);
+    await openPiece(page, 'Little Steps');
+    type Shown = { bubbles: number; letters: string[]; tints: number; marks: Record<string, number> } | null;
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourShown: Shown }).colourShown);
+    await expect.poll(async () => (await shown())?.bubbles ?? 0).toBeGreaterThan(0);
+    expect((await shown())!.letters.slice(0, 5)).toEqual(['C', 'D', 'E', 'F', 'G']);
+    expect((await shown())!.tints).toBeGreaterThan(0);
+    // right, then a wrong key before the second: its colour crossed out, no name under it; then right
+    await playWithVirtualPiano(page, [LITTLE_STEPS[0]!, LITTLE_STEPS[1]! + 2]);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { playedShown: string | null }).playedShown)).toBeNull();
+    await page.screenshot({ path: 'test-results/colour-staff-wrong.png' });
+    await playWithVirtualPiano(page, [LITTLE_STEPS[1]!, LITTLE_STEPS[2]!]);
+    await expect.poll(async () => (await shown())?.marks).toEqual({ tick: 2, ring: 1 });
+    // the on-screen keys wear the notes' colours: C red, D orange, no sticker on a black key
+    const sticker = (midi: number) => page.evaluate((m) => document.querySelector(`[data-midi="${m}"]`)?.getAttribute('data-colour') ?? null, midi);
+    expect([await sticker(60), await sticker(62), await sticker(61)]).toEqual(['#e53935', '#fb8c00', '']);
+    await page.screenshot({ path: 'test-results/colour-staff.png' });
+    // they come off when the practice screen closes
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'results');
+    expect(await sticker(60)).toBe('');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC10 the teacher\'s switches: the colour-blind set with no letters and no tint', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 15, { colours: 'blind', letters: false, tint: false });
+    await openPiece(page, 'Little Steps');
+    type Shown = { bubbles: number; letters: string[]; tints: number } | null;
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourShown: Shown }).colourShown);
+    await expect.poll(async () => (await shown())?.bubbles ?? 0).toBeGreaterThan(0);
+    expect(await shown()).toMatchObject({ letters: [], tints: 0 });
+    await page.screenshot({ path: 'test-results/colour-staff-blind.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC10 with the coloured staff off a young player reads the plain staff', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 15, { staffColours: false });
+    await openPiece(page, 'Little Steps');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { ringShown: string }).ringShown)).toMatch(/^0:\d+$/);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourShown: unknown }).colourShown)).toBeNull();
     expectNoErrors(errors);
   });
 

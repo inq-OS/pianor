@@ -1,4 +1,5 @@
 import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
+import { showKeyStickers } from './young/keyStickers';
 import { colourRowLayout } from '../core/layout/colourRow';
 import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
@@ -84,6 +85,7 @@ export class ColourRowScene extends PixelScene {
       contextOf(this).lights.setLitKeys([]);
       this.stopListening();
       this.keepWait();
+      showKeyStickers(contextOf(this), null);
     });
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -101,6 +103,8 @@ export class ColourRowScene extends PixelScene {
     void profiles.curriculumOf(player).catch(() => null).then((curriculum) => {
       if (visit !== this.playerRead || !this.scene.isActive()) return;
       this.young = curriculum?.young;
+      // the on-screen keys wear the row's colours, whatever the teacher set for the staff (ft_1_61 rule 10)
+      showKeyStickers(contextOf(this), this.young?.colours ?? 'classroom');
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
       const pieces = contextOf(this).pieces.list().filter((p) => p.status === 'approved');
       this.tunes = rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young));

@@ -65,6 +65,13 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
     expect(youngOf(c)).toEqual({ lightAfterS: 5 });
   });
 
+  it('ft_1_61.AC10 the colour staff and the tint are each the teacher\'s, saved and read back unchanged', () => {
+    const c = setHelp(setHelp(setYoung(plain, true), 'staffColours', false), 'tint', false);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, staffColours: false, tint: false });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
+    expect(youngOf(setHelp(setHelp(c, 'staffColours', true), 'tint', true))).toEqual({ lightAfterS: 5 });
+  });
+
   it('ft_1_61.AC8 the colours of a tune step from 2 to 7, 3 to start, held at the ends', () => {
     let c = setYoung(plain, true);
     expect(canStepRowColours(c, -1)).toBe(true);
@@ -80,7 +87,7 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
   });
 
   it('ft_1_61.AC8 the colour lines show on every device; the light\'s lines only where keys light', () => {
-    expect(youngLines(false)).toEqual(['young', 'stage', 'colours', 'letters', 'holds', 'rowColours']);
-    expect(youngLines(true)).toEqual(['young', 'stage', 'colours', 'letters', 'holds', 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes']);
+    expect(youngLines(false)).toEqual(['young', 'stage', 'colours', 'staffColours', 'tint', 'letters', 'holds', 'rowColours']);
+    expect(youngLines(true)).toEqual(['young', 'stage', 'colours', 'staffColours', 'tint', 'letters', 'holds', 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes']);
   });
 });
