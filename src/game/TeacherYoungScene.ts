@@ -116,7 +116,7 @@ export class TeacherYoungScene extends TeacherPage {
     const all = youngLines(keyLightsOnDevice(contextOf(this)));
     // the last lines hold the notes and what is not saved; a page too short for every line shows the colours, then the light
     const fit = registerRows(first, book.bottom - 3 * REGISTER.row, REGISTER.row);
-    const slice = pageOf(all.length, this.page, { singlePageMax: fit.single, perPage: FIRST_PAGE_LINES });
+    const slice = pageOf(all.length, this.page, { singlePageMax: fit.single, perPage: Math.min(FIRST_PAGE_LINES, fit.paged) });
     const lines = all.slice(slice.first, slice.first + slice.count);
     // the young line's ring is its value; only the wait shows a value, beside its steps
     const valueOf: Record<YoungLine, string> = {

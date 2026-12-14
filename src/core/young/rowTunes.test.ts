@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (the colour row's tunes: passages of the approved pieces with no more colours than the teacher allows).
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
-import { rowTunes } from './rowTunes';
+import { rowTunes, rowTunesFor } from './rowTunes';
 
 const meta = (id: string, hands = ['RH']) =>
   JSON.stringify({ id, title: 'T', level: 1, status: 'draft', hands, phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -43,5 +43,16 @@ describe('the colour row\'s tunes (ft_1_61)', () => {
     const b = chartOf('C D C D | C4 |]', 'b');
     const c = chartOf('C D E D | C4 |]', 'c');
     expect(rowTunes([{ level: 1, chart: a }, { level: 1, chart: b }, { level: 1, chart: c }], 3).map((t) => t.id)).toEqual(['b@0', 'a@0']);
+  });
+
+  it('ft_1_61.AC7 a note tied into a bar with a chord ends the passage before it, so no dot takes its length from a bar not played', () => {
+    expect(letters('C D E D | C D E2- | E D [CE]2 |]')).toEqual(['CDED']);
+  });
+
+  it('ft_1_61.AC7 with no tune in the teacher\'s colours, the fewest more colours that give one', () => {
+    const chart = chartOf('C D E F | G4 |]');
+    expect(rowTunes([{ level: 1, chart }], 2)).toEqual([]);
+    expect(rowTunesFor([{ level: 1, chart }], 2).map((t) => t.colours)).toEqual([4]);
+    expect(rowTunesFor([], 2)).toEqual([]);
   });
 });

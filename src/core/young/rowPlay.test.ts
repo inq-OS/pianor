@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
 // ft_1_61.AC9 (each bubble fills while its key is held).
 import { describe, expect, it } from 'vitest';
-import { RowPlay } from './rowPlay';
+import { RowPlay, tuneClean } from './rowPlay';
 import type { RowTune } from './rowTunes';
 
 const tune: RowTune = {
@@ -75,5 +75,12 @@ describe('playing the colour row (ft_1_61)', () => {
     play.release(60, 1500);
     expect(play.holdOf(0, 2000)).toBe('full');
     expect(play.holdOf(1, 2000)).toBe('short');
+  });
+
+  it('ft_1_61.AC7 a tune is clean when every dot was right at first try and every asked bubble full', () => {
+    expect(tuneClean({ right: 3, full: 3, notes: 3 })).toBe(true);
+    expect(tuneClean({ right: 3, full: null, notes: 3 })).toBe(true);
+    expect(tuneClean({ right: 2, full: 3, notes: 3 })).toBe(false);
+    expect(tuneClean({ right: 3, full: 2, notes: 3 })).toBe(false);
   });
 });

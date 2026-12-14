@@ -41,10 +41,14 @@ function lineOf(chart: Chart): Map<number, RowDot[] | null> {
   const bars = new Map<number, RowDot[] | null>();
   const starts = new Set<number>();
   let tiedFrom: { midi: number; dot: { letter: Letter; midi: number; beats: number }; bar: number } | null = null;
+  /** Bars a tie runs into from an earlier bar: a dot's length must not come from a bar the row cannot play. */
+  const crossings: { from: number; to: number }[] = [];
   for (const n of notes) {
     const beats = n.dur / chart.ppq;
     if (tiedFrom && tiedFrom.midi === n.midi) {
       tiedFrom.dot.beats += beats;
+      starts.add(n.tick);
+      if (n.bar !== tiedFrom.bar) crossings.push({ from: tiedFrom.bar, to: n.bar });
       if (!n.tieNext) tiedFrom = null;
       continue;
     }
@@ -58,6 +62,7 @@ function lineOf(chart: Chart): Map<number, RowDot[] | null> {
     bars.set(n.bar, line!);
     tiedFrom = n.tieNext ? { midi: n.midi, dot, bar: n.bar } : null;
   }
+  for (const { from, to } of crossings) if (bars.get(to) === null) bars.set(from, null);
   return bars;
 }
 
@@ -83,6 +88,18 @@ function tunesOf(id: string, chart: Chart, colours: number, rules: typeof ROW_RU
     b = best.end + 1;
   }
   return tunes;
+}
+
+/**
+ * The tunes for a teacher's colours per tune: with none that fit, the fewest more colours that give some, so the row never
+ * opens empty while any approved piece has a passage to play.
+ */
+export function rowTunesFor(pieces: readonly RowSource[], colours: number, rules: typeof ROW_RULES = ROW_RULES): RowTune[] {
+  for (let c = colours; c <= 7; c++) {
+    const tunes = rowTunes(pieces, c, rules);
+    if (tunes.length > 0) return tunes;
+  }
+  return [];
 }
 
 /**

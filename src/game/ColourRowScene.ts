@@ -4,8 +4,8 @@ import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
-import { RowPlay } from '../core/young/rowPlay';
-import { rowTunes, type RowTune } from '../core/young/rowTunes';
+import { RowPlay, tuneClean, type RowSummary } from '../core/young/rowPlay';
+import { rowTunesFor, type RowTune } from '../core/young/rowTunes';
 import { lightSettingsFor, rowColoursOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
@@ -46,6 +46,8 @@ export class ColourRowScene extends PixelScene {
   /** The light was offered on the awaited dot (on, seen): its time to the key counts for the growing wait. */
   private offered = false;
   private overAtMs: number | null = null;
+  /** The tune's result, taken once when it ends. */
+  private result: RowSummary | null = null;
   private rowView: ColourRowView | null = null;
   private playerRead = 0;
   private leaving = false;
@@ -101,7 +103,7 @@ export class ColourRowScene extends PixelScene {
       this.young = curriculum?.young;
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
       const pieces = contextOf(this).pieces.list().filter((p) => p.status === 'approved');
-      this.tunes = rowTunes(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young));
+      this.tunes = rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young));
       this.startTune();
     });
   }
@@ -128,8 +130,8 @@ export class ColourRowScene extends PixelScene {
     const layout = colourRowLayout(play.tune.dots.length, focus, { x: sheet.width * 0.04, y: top, width: sheet.width * 0.92, height });
     this.rowView = new ColourRowView(this, layout, play.tune.dots, { set: this.young?.colours ?? 'classroom', letters: !this.young || youngHelpOn(this.young, 'letters') }, sheet);
     this.showRow(now);
-    if (this.overAtMs !== null) {
-      const { right, full, notes } = play.summary(now);
+    if (this.result !== null) {
+      const { right, full, notes } = this.result;
       this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * 0.82);
     }
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
@@ -175,6 +177,7 @@ export class ColourRowScene extends PixelScene {
   private startTune(): void {
     this.stopListening();
     this.overAtMs = null;
+    this.result = null;
     const tune = this.tunes[this.tuneAt % Math.max(1, this.tunes.length)];
     this.play = tune ? new RowPlay(tune, !this.young || youngHelpOn(this.young, 'holds'), performance.now()) : null;
     this.keyLight = startKeyLightPlay();
@@ -210,6 +213,7 @@ export class ColourRowScene extends PixelScene {
 
   private finish(now: number): void {
     this.overAtMs = now;
+    this.result = this.play?.summary(now) ?? null;
     contextOf(this).lights.setLitKeys([]);
     this.keepWait();
     this.redraw();
@@ -218,9 +222,8 @@ export class ColourRowScene extends PixelScene {
   /** After a tune: a clean one (every dot right at first try, every bubble full) moves on; otherwise the same again. */
   private nextIfOver(): void {
     const play = this.play;
-    if (!play || this.overAtMs === null || performance.now() - this.overAtMs < AGAIN_PAUSE_MS) return;
-    const { right, full, notes } = play.summary(performance.now());
-    if (right === notes && (full === null || full === notes)) this.tuneAt += 1;
+    if (!play || this.overAtMs === null || this.result === null || performance.now() - this.overAtMs < AGAIN_PAUSE_MS) return;
+    if (tuneClean(this.result)) this.tuneAt += 1;
     this.startTune();
   }
 

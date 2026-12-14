@@ -118,3 +118,6 @@ export class RowPlay {
     };
   }
 }
+
+/** A clean tune (every dot right at first try, every bubble full where holds are asked) moves on to the next; any other plays again. */
+export const tuneClean = (summary: RowSummary): boolean => summary.right === summary.notes && (summary.full === null || summary.full === summary.notes);
