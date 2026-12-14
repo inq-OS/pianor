@@ -240,6 +240,11 @@ export const profileSchema = z
      */
     learning: z.record(z.string().min(1), learnProgressSchema).optional(),
     /**
+     * The piece in hand (ft_1_62 rule 1): the piece last opened in learning, shown at the room's foot. Optional, no version bump
+     * (d069.3): absent reads as none chosen, and the teacher's week piece lies there.
+     */
+    inHand: z.string().min(1).optional(),
+    /**
      * First sight (ft_1_49 rule 11): the counted passages, the staircase's frame and the reading baselines. Optional, no
      * version bump (d069): absent reads as an empty log.
      */
@@ -261,6 +266,12 @@ export const profileSchema = z
     xpCarry: z.number().min(0).lt(1).optional(),
     /** The student's level on each concept ladder, by ladder id (core_22.AC14): raised by what was played, never lowered. */
     ladderLevels: z.record(z.string().min(1), z.int().min(0)).optional(),
+    /**
+     * A young player's key-light wait as it grew (ft_1_61 rule 4, `LightWait`): the teacher's start, the wait now (`null` once
+     * the light is off) and the last notes, `1` for one that beat the light. Optional, no version bump (d069): absent reads as
+     * the teacher's start.
+     */
+    lightWait: z.object({ startS: z.int().min(1), waitS: z.int().min(1).nullable(), recent: z.string().regex(/^[01]{0,40}$/) }).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {

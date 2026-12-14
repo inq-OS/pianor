@@ -2,14 +2,12 @@ import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { playedMark } from '../core/layout/playedMark';
-import { SCORE_COLOURS, STAFF_INK } from '../core/layout/scoreColour';
 import { touchMarks, type TouchMark } from '../core/layout/touchMarks';
 import { noteLabel } from '../core/text/noteName';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
 import { TRAINER_TOUCHES, TouchRound, type TouchChoice } from '../core/trainer/touchTrainer';
-import type { StaffLayout } from '../core/layout/staffTypes';
 import { rankBadge } from './ui/pixel/rankArt';
 import { startScene } from './scenes';
 import { contextOf } from './context';
@@ -27,14 +25,6 @@ const STAFF_TOP = 36;
 const AGAIN_PAUSE_MS = 1000;
 const LEVEL_RIGHT = 8;
 const LEVEL_HALF = 10;
-/**
- * The marks' colours: the band asked a pale green, the hold green when right, orange when let go too early and blue when held
- * too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional: TODO(painter, R2) in ft_1_60.
- */
-const BAND_FILL = 0xcdebd8;
-const RIGHT_FILL = 0x1f9d55;
-const SHORT_FILL = SCORE_COLOURS.mistimedWorst;
-const LONG_FILL = 0x2b6cff;
 
 /**
  * The touch trainer (ft_1_60 slice 1): a five-finger line marked with the touch asked (portato, staccato or legato), played
@@ -59,8 +49,10 @@ export class TouchTrainerScene extends PixelScene {
   private roundCount = 0;
   private leaving = false;
   private unsubscribe: (() => void) | null = null;
-  /** The marks drawn last (for tests). */
-  marksShown: TouchMark[] = [];
+  /** The marks drawn (for tests). */
+  get marksShown(): readonly TouchMark[] {
+    return this.staff?.touchMarksShown ?? [];
+  }
 
   constructor() {
     super('touchTrainer');
@@ -106,7 +98,7 @@ export class TouchTrainerScene extends PixelScene {
 
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
-    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), touchRoom: true, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     this.staff.applyProgress(play.noteProgress, play.awaiting);
@@ -114,26 +106,8 @@ export class TouchTrainerScene extends PixelScene {
       const mark = playedMark(layout, chart, play.awaiting, this.playedWrong.midi);
       this.staff.setPlayed(mark, mark ? noteLabel(mark.spelling, profiles.noteNaming) : '', this.playedWrong.reason === 'wrong-octave');
     }
-    this.drawMarks(layout, top, state.touches);
-  }
-
-  /** The touch bars over the notes (rule 3): the slot's outline, the asked band, the part held. */
-  private drawMarks(layout: StaffLayout, top: number, touches: ReturnType<TouchRound['touches']>): void {
-    // the line is three bars: one page, one system
-    const marks = touchMarks(layout, touches, this.choice.touch);
-    this.marksShown = marks;
-    const g = this.own(this.add.graphics().setPosition(0, top));
-    const line = Math.max(1, Math.round(layout.staffSpace / 8));
-    for (const m of marks) {
-      g.fillStyle(BAND_FILL, 1);
-      g.fillRect(m.x + m.band.from * m.width, m.y, (m.band.to - m.band.from) * m.width, m.height);
-      if (m.held !== null) {
-        g.fillStyle(m.verdict === 'right' ? RIGHT_FILL : m.verdict === 'short' ? SHORT_FILL : LONG_FILL, 1);
-        g.fillRect(m.x, m.y + m.height / 4, m.held * m.width, m.height / 2);
-      }
-      g.lineStyle(line, STAFF_INK, 1);
-      g.strokeRect(m.x, m.y, m.width, m.height);
-    }
+    // the hold bars over the notes (rule 3); the line is three bars, one page
+    this.staff.setTouchMarks(touchMarks(layout, chart, state.touches, this.choice.touch));
   }
 
   /** A new round of the current choice: the cursor on the first note, nothing paid. */

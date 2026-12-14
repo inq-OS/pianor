@@ -18,6 +18,7 @@ import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
 import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
+import { touchRoomAbove } from './touchMarks.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
 import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
@@ -403,9 +404,12 @@ const ENDING_ROOM = 1.6;
 
 type RoomGroup = { low: number; high: number; size: number; up?: boolean; beamed?: true; tuplet?: TupletSide; lines?: number; sign?: true };
 
-function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean, tipLimits?: { low: number; high: number }): Rooms {
+function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean, tipLimits?: { low: number; high: number }, touchRoom = false): Rooms {
   let above = clef === 'treble' ? 1.5 : 1.2; // treble clef curls 1.5 above the top line; the cursor box reaches 1.2
   let below = clef === 'treble' ? 1.5 : 1.2;
+  // the touch bars stand over the staff's highest ink (the top line at least), one bar per note of its biggest chord
+  let inkTop = 0;
+  let biggest = 1;
   for (const { low, high, size, up, beamed, tuplet, lines, sign } of groups) {
     // a chord's tempo scores stack above its finger spot, one step per further note
     const stack = scoreRoom ? (size - 1) * SCORE_STEP : 0;
@@ -423,8 +427,11 @@ function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, 
       const lowest = Math.min(low / 2 - 0.5, up ? Infinity : tip) - (tuplet === 'below' ? TUPLET_ROOM : 0);
       above = Math.max(above, highest + 0.7 + LABEL_HALF + stack - 4);
       below = Math.max(below, -(lowest - 0.7 - LABEL_HALF) + ((lines ?? 1) - 1) * LABEL_LINE);
+      inkTop = Math.max(inkTop, highest - 4);
     }
+    biggest = Math.max(biggest, size);
   }
+  if (touchRoom) above = Math.max(above, inkTop + touchRoomAbove(biggest));
   return { above: above + 0.3, below };
 }
 
@@ -758,7 +765,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
         return { low: staffPosition(g[0]!.note.spelling, s.track.clef), high: staffPosition(g[g.length - 1]!.note.spelling, s.track.clef), size: g.length, up: upOfGroup(g), ...(upOf.has(g[0]!.index) ? { beamed: true as const } : {}), ...(side ? { tuplet: side } : {}), ...(twoLines.has(g[0]!.note.tick) ? { lines: 2 } : {}), ...(sign ? { sign: true as const } : {}) };
       }).concat(reserved, graceGroups),
       // the treble clef curls further out than the bass clef, so a staff of either clef plans for it
-      reserve?.anyClef === true ? 'treble' : s.track.clef, reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined);
+      reserve?.anyClef === true ? 'treble' : s.track.clef, reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined, options.touchRoom === true);
     // every signature and key change of the piece, on the clefs this staff may have
     const clefs: Clef[] = reserve?.anyClef === true ? ['treble', 'bass'] : [s.track.clef];
     const signRoom = clefs.flatMap((clef) => [
@@ -795,7 +802,8 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
     below[0] = SHORT_GAP / 2;
-    above[1] = SHORT_GAP / 2;
+    // the bottom staff's touch bars keep their room over it
+    above[1] = options.touchRoom === true ? rooms[1]!.above : SHORT_GAP / 2;
   }
   const systemUnits = staves.reduce((sum, _, i) => sum + above[i]! + 4 + below[i]!, 0);
 

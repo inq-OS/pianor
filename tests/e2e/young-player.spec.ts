@@ -1,4 +1,4 @@
-// Covers ft_1_61.AC1, ft_1_61.AC2 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
+// Covers ft_1_61.AC1, ft_1_61.AC2, ft_1_61.AC5, ft_1_61.AC6 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
 // then lights after the wait alone, in a piece the player picks and in a learning run.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -42,12 +42,18 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Young player', 'Key light after', '-', 'For a child who plays before reading notes.']));
     const press = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
     await press('Yes');
+    // ft_1_61.AC6 each help is a switch: the ring off
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Wait grows', 'Ring while waiting', 'Lamps and keepsake']));
+    const noButtons = await page.evaluate(() => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[])
+      .flatMap((b, i) => (b.options.label === 'No' ? [i] : [])));
+    // the young line's No, then the wait growing's, then the ring's
+    await clickButton(page, 'teacherYoung', noButtons[2]!);
     await press('+');
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['8 s', 'Not saved yet']));
     expect((await curriculum(page))?.young).toBeUndefined();
     await page.screenshot({ path: 'test-results/teacher-young.png' });
     await press('Save');
-    await expect.poll(async () => (await curriculum(page))?.young).toEqual({ lightAfterS: 8 });
+    await expect.poll(async () => (await curriculum(page))?.young).toEqual({ lightAfterS: 8, ring: false });
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.keyLights.enabled)).toBe(true);
     // Back with something not saved says so first
     await press('No');
@@ -55,7 +61,7 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved. Back again leaves without saving.');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacher');
-    expect((await curriculum(page))?.young).toEqual({ lightAfterS: 8 });
+    expect((await curriculum(page))?.young).toEqual({ lightAfterS: 8, ring: false });
     expectNoErrors(errors);
   });
 
@@ -66,6 +72,8 @@ test.describe('young player (ft_1_61)', () => {
     await openPiece(page, 'Little Steps');
     await page.waitForTimeout(800);
     expect(await litKeys(page)).toEqual([]);
+    // ft_1_61.AC6 the ring by the awaited note fills while the light waits
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { ringShown: string }).ringShown)).toMatch(/^0:\d+$/);
     // three wrong keys: today's rule would light it after two
     for (let i = 0; i < 3; i++) await playWithVirtualPiano(page, [LITTLE_STEPS[0]! + 1]);
     expect(await litKeys(page)).toEqual([]);
@@ -85,6 +93,24 @@ test.describe('young player (ft_1_61)', () => {
     await waitForScene(page, 'practice');
     // no wrong key and no policy: only the young wait can light it
     await expect.poll(() => litKeys(page), { timeout: 8000 }).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC5 a young player\'s score screen shows the time to the key, the notes that needed the light and the wait', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 8);
+    await openPiece(page, 'Little Steps');
+    // one wrong key first on the second note: it needed the light; the rest beat it
+    await playWithVirtualPiano(page, [LITTLE_STEPS[0]!, LITTLE_STEPS[1]! - 1, ...LITTLE_STEPS.slice(1)]);
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').profiles.profile as { lightWait?: { recent: string } }).lightWait?.recent ?? '')).toBe('10111111111');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'results');
+    const texts = await sceneTexts(page, 'results');
+    expect(texts).toEqual(expect.arrayContaining(['Needed the light: 1 of 11', 'Light waits: 8 s → 8 s']));
+    expect(texts.some((line) => /^Time to the key: \d+\.\d s$/.test(line))).toBe(true);
+    // ft_1_61.AC6 the lamps from 8 s to off, the first lit
+    expect(await page.evaluate(() => window.__game.scene.getScene('results').lampsShown as number)).toBe(1);
+    await page.screenshot({ path: 'test-results/young-results.png' });
     expectNoErrors(errors);
   });
 });

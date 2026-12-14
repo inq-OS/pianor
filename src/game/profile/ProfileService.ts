@@ -1,4 +1,6 @@
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
+import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
+import type { YoungPlayer } from '../../core/young/youngPlayer';
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
@@ -446,6 +448,17 @@ export class ProfileService {
     return this.options.repository.save({ ...base, settings: { ...base.settings, keyLights } }).then(() => true).catch(() => false);
   }
 
+  /** The active young player's key-light wait as it grew (ft_1_61 rule 4), or the teacher's start. */
+  lightWaitOf(young: YoungPlayer): LightWait {
+    return lightWaitOf(this.active.lightWait, young);
+  }
+
+  /** Keep the active young player's grown wait and save (ft_1_61 rule 4); false when the save failed. */
+  async keepLightWait(wait: LightWait): Promise<boolean> {
+    this.active = { ...this.active, lightWait: { startS: wait.startS, waitS: wait.waitS, recent: wait.recent } };
+    return this.persist();
+  }
+
   /** Change the active player's letter naming (B or H, ft_0_17.AC4) and save; like `updateStaffGap`. */
   async updateNoteNaming(noteNaming: NoteNaming): Promise<boolean> {
     const value = profileSettingsSchema.shape.noteNaming.parse(noteNaming);
@@ -473,6 +486,18 @@ export class ProfileService {
   /** Where the active player is in learning a piece (ft_1_32); a piece never started is at its start. */
   learnProgressOf(pieceId: string): LearnProgress {
     return this.active.learning?.[pieceId] ?? START_PROGRESS;
+  }
+
+  /** The piece the active player last opened in learning, the piece in hand (ft_1_62 rule 1); undefined before any. */
+  get chosenInHand(): string | undefined {
+    return this.active.inHand;
+  }
+
+  /** Make `pieceId` the active player's piece in hand and save (ft_1_62 rule 1); nothing is written when it already is. */
+  async holdPiece(pieceId: string): Promise<boolean> {
+    if (this.active.inHand === pieceId) return true;
+    this.active = { ...this.active, inHand: pieceId };
+    return this.persist();
   }
 
   /** Keep where the active player is in learning a piece, and save; false when the save failed (it still holds for this session). */

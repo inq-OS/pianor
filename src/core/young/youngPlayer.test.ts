@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { keyLightAwaited, keyLightUse, keyLitNow, markKeyLit, recordWrongPress, startKeyLightPlay } from '../judge/keyLightHint';
 import { keyLightAvailability, type LightRun } from '../lighting/keyLightPolicy';
-import { lightSettingsFor, LIGHT_AFTER_SECONDS, nextLightAfter, YOUNG_DEFAULTS, youngLightPolicy } from './youngPlayer';
+import { lightSettingsFor, LIGHT_AFTER_SECONDS, nextLightAfter, YOUNG_DEFAULTS, youngHelpOn, youngLightPolicy, YOUNG_SWITCHES } from './youngPlayer';
 
 const teaching: LightRun = { kind: 'teaching', playerLevel: 3, piece: 'twinkle', character: 'kiur' };
 
@@ -54,5 +54,13 @@ describe('young player (ft_1_61)', () => {
 
   it('an acoustic piano lights nothing, young or not', () => {
     expect(keyLightAvailability({ choice: 'acoustic', run: teaching, policy: youngLightPolicy(undefined, YOUNG_DEFAULTS) })).toBe('unavailable');
+  });
+});
+
+describe('the teacher switches each help of a young player (ft_1_61.AC6)', () => {
+  it('ft_1_61.AC6 every help is on until she switches it off', () => {
+    expect(YOUNG_SWITCHES.every((help) => youngHelpOn({ lightAfterS: 5 }, help))).toBe(true);
+    expect(youngHelpOn({ lightAfterS: 5, ring: false }, 'ring')).toBe(false);
+    expect(youngHelpOn({ lightAfterS: 5, ring: false }, 'grows')).toBe(true);
   });
 });

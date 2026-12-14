@@ -7,9 +7,24 @@
  * line's usual time per beat is a pause to read and is not judged. Pure: no DOM, no engine. Never saved.
  */
 
+import { portatoNotes } from '../chart/articulations.ts';
+import type { Chart } from '../chart/schema.ts';
+
 /** The touches, shortest to longest. */
 export const TOUCHES = ['staccatissimo', 'staccato', 'portato', 'tenuto', 'legato'] as const;
 export type Touch = (typeof TOUCHES)[number];
+
+/** A touch asked over a piece in practice: one for every note, or 'written', what the piece's own marks ask (`markedTouches`). */
+export type PieceTouch = Touch | 'written';
+
+/**
+ * The touch a piece's own marks ask of each note (ft_1_60 rule 6): portato for a dot under a slur, none for the rest.
+ * Only portato is asked from the marks (the maintainer needs it; other touches only where trivial).
+ */
+export function markedTouches(chart: Pick<Chart, 'notes' | 'slurs'>): (Touch | null)[] {
+  const portato = portatoNotes(chart);
+  return chart.notes.map((_, i) => (portato.has(i) ? 'portato' : null));
+}
 
 /**
  * The bands and guards. `AX-3 provisional:` set with the reviewer agent from Bresin and Battel (2000: staccato about 40% of

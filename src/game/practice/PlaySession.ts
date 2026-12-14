@@ -9,6 +9,10 @@ import { PieceLadderTally } from '../../core/trainer/ladderTally';
 import { levelsFileSchema } from '../../core/chart';
 import { handShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
+import { tieLinks } from '../../core/chart/ties';
+import { TouchWatch } from '../../core/trainer/touchWatch';
+import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch } from '../../core/trainer/touch';
+import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
@@ -142,6 +146,11 @@ export interface PlaySessionOptions {
      * in this bar), and the sanctuary's rule to count the wrong presses by. Left out: a standalone run, the player's switch alone.
      */
     gate?: { offered: (sanctuaryOpen: boolean) => boolean; sanctuary: () => Sanctuary | undefined };
+    /**
+     * Told each awaited single note of a step that offered the light (ft_1_61 rule 4): its time to the right key, `null` after
+     * a wrong key first. A young player's wait grows by it.
+     */
+    waitNote?: (reachMs: number | null) => void;
   };
   /**
    * Told the keys the judge awaits whenever they change, and none at the end: the microphone's ear for an acoustic piano
@@ -230,6 +239,8 @@ export class PlaySession {
   private keyLightPlay: KeyLightPlay = startKeyLightPlay();
   /** The step whose keys are lit now; null while none is. */
   private litStep: number | null = null;
+  /** The awaited step whose light is offered and seen, its note counting for a young player's wait (ft_1_61 rule 4); none else. */
+  private offeredStep: number | null = null;
   /** The wrong presses in the current bar (or piece) for the teacher's sanctuary (ft_Y_06 rule 6). */
   private sanctuaryCount: SanctuaryCount;
   /** The sanctuary's count so far, carried to the next run of the same visit (a wrong press ends a learning run). */
@@ -250,6 +261,10 @@ export class PlaySession {
   private messageTimer: Phaser.Time.TimerEvent | null = null;
   /** Wait mode: every key the judge heard in this pass, in order (`passKeys`). */
   private keysOfPass: NoteEvent[] = [];
+  /** How each key of the pass was held (ft_1_60 slice 2), and the touch asked of every note; null: no touch marks. */
+  private touchWatch!: TouchWatch;
+  private touchAsked: PieceTouch | null = null;
+  private markedNow: (Touch | null)[] | null = null;
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
   private readonly timingLog: PlayTimingLog | null;
@@ -330,13 +345,16 @@ export class PlaySession {
     this.chordsPlayed.newPass();
     this.ladderPlayed?.newPass();
     this.startJudge();
+    this.drawTouch();
   }
 
   private startJudge(resume?: PlaySessionOptions['resume']): void {
     const { callbacks } = this.options;
     this.keysOfPass = [];
+    this.touchWatch = new TouchWatch(this.chart);
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
+    this.offeredStep = null;
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
@@ -359,7 +377,10 @@ export class PlaySession {
       dispose: () => this.options.keyboard.dispose(),
       onNote: (listener) => this.options.keyboard.onNote((event) => {
         if (!this.transport) this.keysOfPass.push(event);
+        // the watch hears the key before the judge, so a right note finds its press (ft_1_60 slice 2)
+        const held = this.touchWatch.key(event);
         listener(event);
+        if (held) this.drawTouch();
       }),
     };
     this.controllerNow = new PracticeController(this.chart, keyboard, {
@@ -373,7 +394,8 @@ export class PlaySession {
       onJudged: (event, state) => {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         const now = this.options.now;
-        if (now && !this.transport) this.reach.judged(event, now());
+        const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
+        if (answer && event.type === 'NoteJudged' && event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(answer.firstTry ? answer.latencyMs ?? null : null);
         if (event.type === 'NoteJudged' && event.verdict === 'wrong') this.sanctuaryCount = countSanctuaryWrong(this.sanctuaryCount, this.options.keyLights?.gate?.sanctuary(), event.bar);
         this.followKey(event);
         this.followCursor(state);
@@ -383,6 +405,8 @@ export class PlaySession {
       onEvents: (events: readonly JudgeEvent[], state: PlayState) => {
         // every judge event, missed notes and the piece's end too, goes to the MIDI timing log (ft_Y_27)
         if (this.timingLog) for (const event of events) this.timingLog.judged(event);
+        this.touchWatch.judged(events);
+        if (this.touchShown) this.drawTouch();
         for (const event of events) {
           this.notesRead.judged(event);
           this.chordsPlayed.judged(event);
@@ -425,7 +449,9 @@ export class PlaySession {
   private lightAwaited(state: PlayState): void {
     const lights = this.options.keyLights;
     if (!lights) return;
-    const lit = !state.done && state.awaiting.length > 0 && lights.seen() && this.lightsOffered(lights, state) && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex, this.options.now?.());
+    const offered = !state.done && state.awaiting.length > 0 && lights.seen() && lights.settings().enabled && this.lightsOffered(lights, state);
+    this.offeredStep = offered ? state.stepIndex : null;
+    const lit = offered && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex, this.options.now?.());
     if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
     this.litStep = lit ? state.stepIndex : null;
     lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
@@ -469,6 +495,21 @@ export class PlaySession {
   /** How this pass used the key light (ft_Y_06 rule 4), for its XP: none, from the start, or after wrong presses. */
   get keyLightUse(): KeyLightUse {
     return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings()) : 'none';
+  }
+
+  /**
+   * How far the wait before the awaited key lights has run at `nowMs`, 0 to 1 (ft_1_61 rule 6: the ring by the note fills
+   * with it); null while no wait runs: no light offered, no wait, the key already lit, or the light gone off.
+   */
+  lightWaitFraction(nowMs: number): number | null {
+    const lights = this.options.keyLights;
+    if (this.destroyed || !lights) return null;
+    const state = this.controllerNow.getState();
+    if (this.offeredStep !== state.stepIndex || this.litStep === state.stepIndex) return null;
+    const due = keyLightDueMs(this.keyLightPlay, lights.settings(), state.stepIndex);
+    const from = this.keyLightPlay.awaited?.atMs;
+    if (due === null || from === undefined || !Number.isFinite(due) || due <= from) return null;
+    return Math.min(1, Math.max(0, (nowMs - from) / (due - from)));
   }
 
   /** Tempo mode, every frame: let the judge's clock reach `nowMs`. Wait mode does nothing. */
@@ -547,6 +588,7 @@ export class PlaySession {
     this.controllerNow.dispose();
     this.keepAnswers();
     this.litStep = null;
+    this.offeredStep = null;
     this.options.keyLights?.output.setLitKeys([]);
   }
 
@@ -558,7 +600,7 @@ export class PlaySession {
     const settings = prefs.staffSettings;
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
     this.naming = prefs.noteNaming;
     const section = this.options.section;
     const drawn = this.drawn;
@@ -592,7 +634,72 @@ export class PlaySession {
     if (this.breathing) this.view.breathe(true);
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
     if (this.chipsNow) this.view.setChips(this.chipsNow);
+    this.drawTouch();
     return this.view;
+  }
+
+  /**
+   * Ask one touch of every note (ft_1_60 slice 2), or the touch the piece's marks ask of its marked notes ('written',
+   * portato for a dot under a slur, rule 6): the hold bars over the notes; null takes them away.
+   */
+  setTouch(touch: PieceTouch | null): void {
+    this.touchAsked = touch;
+    this.drawTouch();
+  }
+
+  get touch(): PieceTouch | null {
+    return this.touchAsked;
+  }
+
+  /** Whether the piece marks any note portato (ft_1_60 rule 6). */
+  get touchMarked(): boolean {
+    return this.marked().some((t) => t !== null);
+  }
+
+  /** The touch the written notes' own marks ask, by written note. */
+  private marked(): (Touch | null)[] {
+    this.markedNow ??= markedTouches(this.written);
+    return this.markedNow;
+  }
+
+  /** Whether hold bars stand over the staff: a touch asked (by the marks, where there are any), not over a learning run's own chart. */
+  private get touchShown(): boolean {
+    return this.touchAsked !== null && !this.options.shown && (this.touchAsked !== 'written' || this.touchMarked);
+  }
+
+  /** The touch asked of the judge's notes: one for all, or by play note from the written marks. */
+  private askedPlay(): Touch | (Touch | null)[] {
+    if (this.touchAsked !== 'written') return this.touchAsked ?? [];
+    const marks = this.marked();
+    return this.play.chart === this.written ? marks : this.play.writtenNote.map((w) => marks[w] ?? null);
+  }
+
+  /** The written notes' touches this pass (the staff's notes; a repeat's written note shows its pass that is on). */
+  private writtenTouches(): (NoteTouch | null)[] {
+    const touches = this.touchWatch.touches(this.askedPlay());
+    if (this.play.chart === this.written) return touches;
+    const state = this.controllerNow.getState();
+    const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
+    return writtenView(this.play, this.written.notes.length, position).map((p) => touches[p] ?? null);
+  }
+
+  /** The notes held with the asked touch, of the notes judged this pass; null with no touch asked. */
+  touchCount(): { right: number; judged: number } | null {
+    return this.touchShown ? touchCount(this.touchWatch.touches(this.askedPlay())) : null;
+  }
+
+  /** The hold bars over the notes, or none: not with no touch asked, nor over a learning run's own chart. */
+  private drawTouch(): void {
+    const view = this.view;
+    const layout = this.layoutNow;
+    if (!view || !layout) return;
+    if (!this.touchShown || !this.touchAsked) {
+      view.setTouchMarks([]);
+      return;
+    }
+    const drawn = this.drawn;
+    const ties = tieLinks(drawn, new Set(drawn.tracks.map((t) => t.id)));
+    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations));
   }
 
   private applyState(state: PlayState): void {
