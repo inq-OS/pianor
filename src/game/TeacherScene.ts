@@ -10,7 +10,7 @@ import { markStudioOpen } from '../studio/gate';
 import { EMPTY_PRACTICE_LOG } from '../core/progression';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
-import { guardTeacher } from './adminGuard';
+import { guardTeacher, leaveFor } from './adminGuard';
 import { contextOf } from './context';
 import { giving } from './teacher/giving';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
@@ -112,7 +112,7 @@ export class TeacherScene extends PixelScene {
   protected override back(): void {
     // leaving the teacher's screen lets a given piece go: it never waits for the next one who opens it
     giving.piece = null;
-    startScene(this, 'profiles');
+    leaveFor(this, 'teacher');
   }
 
   protected draw(): void {

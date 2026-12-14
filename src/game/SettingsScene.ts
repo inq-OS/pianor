@@ -23,6 +23,7 @@ import { ICONS } from './ui/pixel/iconArt';
 import { LEARN_HANDS, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
+import { openAdmin, openTeacher } from './adminGuard';
 
 const MARGIN = 12;
 /** The tooltip of each step of the place sounds. */
@@ -147,14 +148,24 @@ export class SettingsScene extends PixelScene {
   protected override toolbarItems(): ToolbarItem[] {
     return [
       // A release build (`tools/release/pack.sh` sets VITE_PIANOR_RELEASE) has no bug report (ft_1_16.AC4); the test is written
-      // out here, not in a helper, so the bundler drops the report's code and the repository's address with it.
-      ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [{ label: t('settings.reportBug'), onClick: () => this.reportBug() }]),
+      // out here, not in a helper, so the bundler drops the report's code and the repository's address with it. A beetle, no word:
+      // the strip has eight cells, and the teacher's hat and the admin wrench need two of them.
+      ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [{ label: t('settings.reportBug'), icon: TOOL_ICONS.bug, iconOnly: true, onClick: () => this.reportBug() }]),
       { label: t('settings.pieces'), icon: TOOL_ICONS.pieces, onClick: () => startScene(this, 'pieces', { settings: { returnTo: this.returnTo, page: this.page } }) },
       { label: t('settings.pageLearn'), icon: TOOL_ICONS.learn, active: this.page === 1, onClick: () => this.turnPage(1) },
       { label: t('settings.pageSound'), icon: TOOL_ICONS.sound, active: this.page === 2, onClick: () => this.turnPage(2) },
       // the player's own password or PIN (ft_1_07.AC12): a key, lit while one is set
       { label: t(this.locked ? 'settings.passwordOn' : 'settings.passwordOff'), icon: ICONS.admin, iconOnly: true, active: this.locked, onClick: () => startScene(this, 'profilePassword', { locked: this.locked, settings: { returnTo: this.returnTo, page: this.page } }) },
+      // the teacher's screen and the admin pages from any player (ft_1_26.AC10, ft_1_07.AC17): each through its own password,
+      // and back here when they are left
+      { label: t('teacher.open'), icon: TOOL_ICONS.teacherHat, iconOnly: true, onClick: () => openTeacher(this, this.here()) },
+      { label: t('settings.admin'), icon: TOOL_ICONS.wrench, iconOnly: true, onClick: () => openAdmin(this, this.here()) },
     ];
+  }
+
+  /** This screen as it is now, to come back to. */
+  private here(): { key: 'settings'; data: SettingsData } {
+    return { key: 'settings', data: { returnTo: this.returnTo, page: this.page } };
   }
 
   /** To page `to`, or back to the staff's settings if it is open already; a hint of the other page goes with it. */

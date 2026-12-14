@@ -104,24 +104,24 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Did code change? (a docs-only pull request skips the painting)
+      - name: Did a picture's code change? (only then the pictures are painted)
         env:
           PR_BASE: ${{ github.base_ref }}
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
       - run: npm ci
-        if: env.CODE == 'true'
+        if: env.ART == 'true'
       # The pictures painted for the checks are kept between runs, keyed on the painters' code (tools/test/paintCache.ts
       # holds the real key and repaints on a miss): a pull request that leaves the painters alone reads them. `npm ci`
       # clears node_modules, so they live outside it.
       - name: Restore the paintings of earlier runs
-        if: env.CODE == 'true'
+        if: env.ART == 'true'
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/pianor-paint
           key: pianor-paint-${{ hashFiles('src/game/ui/pixel/**', 'src/core/layout/**', 'src/core/sky/**', 'src/core/world/**', 'src/game/room/**', 'content/world/keri.json', 'tools/art/pictures.ts', 'tools/test/paintCache.ts', 'package-lock.json') }}
           restore-keys: pianor-paint-
       - name: Every painted picture against the art rules (d111 point 21)
-        if: env.CODE == 'true'
+        if: env.ART == 'true'
         env:
           # The weekly and manual runs paint everything afresh, so a key that misses an input shows.
           PIANOR_PAINT_CACHE_DIR: ${{ runner.temp }}/pianor-paint
@@ -144,19 +144,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Did code change? (a docs-only pull request skips the play)
+      - name: Did the music rules change? (only then the play runs)
         env:
           PR_BASE: ${{ github.base_ref }}
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
       - run: npm ci --ignore-scripts
-        if: env.CODE == 'true'
+        if: env.MUSIC == 'true'
       - run: npm run autoplay:check
-        if: env.CODE == 'true'
+        if: env.MUSIC == 'true'
       # The change report (ft_1_57.AC19): the grades' accuracy, finished share and XP on the base beside this branch, in the
       # job summary, so a change in how the game judges or pays shows even when nothing fails. The base runs from its own
       # worktree with this checkout's packages; a base whose sweep has no --json yet gives the branch alone.
       - name: Auto-player grades beside the base (job summary)
-        if: env.CODE == 'true' && github.event_name == 'pull_request'
+        if: env.MUSIC == 'true' && github.event_name == 'pull_request'
         # a report, never a gate: a step that cannot sweep the base or the branch leaves the job green
         continue-on-error: true
         env:
