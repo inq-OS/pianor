@@ -97,8 +97,8 @@ async function pulseKeys(page: Page): Promise<{ layer: string | null; first: num
 }
 
 /**
- * Play keys through the virtual EZ-220 at their written times, a quarter `quarterMs` long, timed in the page itself so the
- * gaps hold to a few milliseconds. `stretch` gives a key's gap a factor (uneven playing); `wrongBefore` presses a wrong key
+ * Play keys through the virtual EZ-220 at their written times, a quarter `quarterMs` long, timed in the page itself and
+ * stamped with their written moment, so the gaps hold also on a slow machine. `stretch` gives a key's gap a factor (uneven playing); `wrongBefore` presses a wrong key
  * (a semitone up) just before the key with that index.
  */
 async function playInTime(page: Page, keys: { midi: number; at: number }[], quarterMs: number, options: { stretch?: (i: number) => number; wrongBefore?: number } = {}): Promise<void> {
@@ -113,11 +113,14 @@ async function playInTime(page: Page, keys: { midi: number; at: number }[], quar
     for (const [i, key] of keys.entries()) {
       const wait = start + times[i]! - performance.now();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      // each key carries the moment it was meant (as a real key's message does): a timer that fires late on a busy machine
+      // does not make the playing uneven
+      const stamp = start + times[i]!;
       if (i === wrongBefore) {
-        window.__virtualDevice!.press(key.midi + 1, 80);
+        window.__virtualDevice!.press(key.midi + 1, 80, stamp - 1);
         window.__virtualDevice!.release(key.midi + 1);
       }
-      window.__virtualDevice!.press(key.midi, 80);
+      window.__virtualDevice!.press(key.midi, 80, stamp);
       window.__virtualDevice!.release(key.midi);
     }
   }, { keys, times, wrongBefore: options.wrongBefore ?? -1 });
@@ -266,7 +269,7 @@ test('ft_1_64.AC9 the teacher turns the help click off for a player on the Learn
   await waitForScene(page, 'teacher');
   await press(page, 'teacher', 'Learn help');
   await waitForScene(page, 'teacherLearnHelp');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: click after 3 uneven runs']));
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click']));
   await press(page, 'teacherLearnHelp', 'No');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { pulseHelp?: boolean } | null }).learnHelp?.pulseHelp)).toBe(false);
   await press(page, 'teacherLearnHelp', 'Save');

@@ -145,7 +145,11 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     const planned = { keys, id: step.id, done: false };
     this.planned = planned;
     const move = ++this.planCount;
-    const moveKeys = planMove(step, this.on!, this.random, { nowMs: this.timers.now() });
+    const plannedAt = this.timers.now();
+    const moveKeys = planMove(step, this.on!, this.random, { nowMs: plannedAt });
+    // on a clock (Tempo) a key carries the moment the player meant, as a real key's message does: a timer that fires late on
+    // a busy machine does not make the note late
+    const stampOf = (atMs: number) => (step.dueAtMs === undefined ? this.timers.now() : plannedAt + atMs);
     const lastOn = moveKeys.keys.reduce((last, k, i) => (k.kind === 'on' ? i : last), -1);
     moveKeys.keys.forEach((key, i) => {
       const entry = { handle: null as unknown, kind: key.kind, midi: key.midi, move };
@@ -168,7 +172,7 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
           planned.done = true;
           this.moves++;
         }
-        this.send(key.kind, key.midi, key.velocity);
+        this.send(key.kind, key.midi, key.velocity, stampOf(key.atMs));
         if (i === lastOn && step.dueAtMs === undefined) this.retryLater(planned);
       }, key.atMs);
       this.pending.push(entry);
@@ -191,8 +195,8 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     this.pending.push(entry);
   }
 
-  private send(kind: 'on' | 'off', midi: number, velocity: number): void {
-    this.notes.emit({ kind, midi, velocity, timeMs: this.timers.now(), source: AUTOPLAY_SOURCE });
+  private send(kind: 'on' | 'off', midi: number, velocity: number, timeMs: number = this.timers.now()): void {
+    this.notes.emit({ kind, midi, velocity, timeMs, source: AUTOPLAY_SOURCE });
   }
 
   /**

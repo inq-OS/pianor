@@ -66,7 +66,7 @@ export const E2E_AREAS: E2eArea[] = [
 
 /** A change here can break any screen: every area runs. Checked before the areas' own paths, so `src/io/` here wins. */
 export const SHARED_PATHS: string[] = [
-  'src/main.ts', 'src/appConfig.ts', 'src/config.ts', 'src/compose.ts', 'src/virtual-pieces.d.ts', 'src/virtual-keri.d.ts', 'src/vite-env.d.ts', 'tools/vite-keri.ts',
+  'src/main.ts', 'src/appConfig.ts', 'src/config.ts', 'src/compose.ts', 'src/virtual-pieces.d.ts', 'src/virtual-keri.d.ts', 'src/vite-env.d.ts', 'tools/vite-keri.ts', 'tools/keri-painters.ts', 'tools/vite-keri-worker.ts',
   'src/game/BootScene.ts', 'src/game/context.ts', 'src/game/content.ts', 'src/game/ui/pixel/',
   'src/core/chart/', 'src/core/text/', 'src/core/random.ts', 'src/io/', 'content/pieces/', 'public/', 'index.html',
   'tests/e2e/helpers.ts', 'tests/e2e/targetView.ts', 'tools/e2e/', 'playwright.config.ts', 'vite.config.ts', 'tsconfig.json', 'package.json',

@@ -1,154 +1,134 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
+import { build } from 'esbuild';
 import type { Plugin } from 'vite';
 import { paintedFrom } from './art/paintSources.ts';
-import { keriMapPlan } from '../src/core/layout/keriMap.ts';
-import { crossroadsPlan } from '../src/core/layout/crossroads.ts';
-import { docksPlan } from '../src/core/layout/docks.ts';
-import { lanternPlan } from '../src/core/layout/lantern.ts';
-import { knollPlan } from '../src/core/layout/knoll.ts';
-import { roomPlan } from '../src/core/layout/room.ts';
+import { closedPictures, KERI_PICTURES, paintOne, PICTURE_ENTRIES, PRIVATE_PORTRAIT_FILE, privatePortraitFile, shippedWorld, WORLD_FILE } from './keri-painters.ts';
 import { SKY_PHASES, type SkyPhase } from '../src/core/sky/skyPhase.ts';
-import { loadWorld, type World } from '../src/core/world/world.ts';
-import { privatePortrait } from '../src/game/room/privatePortrait.ts';
-import { packCrossroads } from '../src/game/ui/pixel/keri/crossroadsPack.ts';
-import { paintCrossroads } from '../src/game/ui/pixel/keri/crossroadsPicture.ts';
-import { packDocks } from '../src/game/ui/pixel/keri/docksPack.ts';
-import { paintDocks } from '../src/game/ui/pixel/keri/docksPicture.ts';
-import { packLantern } from '../src/game/ui/pixel/keri/lanternPack.ts';
-import { paintLantern } from '../src/game/ui/pixel/keri/lanternPicture.ts';
-import { packKnoll } from '../src/game/ui/pixel/keri/knollPack.ts';
-import { paintKnoll } from '../src/game/ui/pixel/keri/knollPicture.ts';
-import { packMap } from '../src/game/ui/pixel/keri/mapPack.ts';
-import { paintMap } from '../src/game/ui/pixel/keri/mapPicture.ts';
-import { roomArt } from '../src/game/ui/pixel/keri/roomLife.ts';
-import { packRoom } from '../src/game/ui/pixel/keri/roomPack.ts';
-import { paintRoom } from '../src/game/ui/pixel/keri/roomPicture.ts';
 
 /** A string as a JavaScript literal for generated source: JSON plus the characters that could end a script or a line. */
 export const jsLiteral = (text: string): string =>
   JSON.stringify(text).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const VIRTUAL_ID = 'virtual:keri-pictures';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
-const THIS_FILE = 'tools/vite-keri.ts';
-const WORLD = 'content/world/keri.json';
-const PRIVATE_PORTRAIT = 'private/room/portrait.json';
+/** What the painters and the worker are (not the plugin: its cache logic is no part of the art). */
+const PAINTERS_FILE = 'tools/keri-painters.ts';
+/** The worker that paints one picture at one hour (`vite-keri-worker.ts`), run through tsx as the tools are. */
+const WORKER = 'tools/vite-keri-worker.ts';
+/** The cache: one folder for each picture and key (`room-<key>/`), in it one file for each hour of the sky (`night.json`). */
 const CACHE = 'node_modules/.cache/pianor-keri';
-/** How many paintings of one picture the cache keeps: every change to its art leaves one more. */
-const CACHE_KEEP = 2;
+/**
+ * How many paintings of one picture the cache keeps: every change to its art leaves one more, and a start stopped halfway
+ * leaves a part of one, so a few are kept.
+ */
+const CACHE_KEEP = 3;
+
+/** One picture at one hour of the sky: the unit that is painted, kept and counted. */
+interface Job {
+  name: string;
+  phase: SkyPhase;
+}
 
 /**
- * The files each picture is painted from, by their entry points (a change in any file they import, however deep, paints that
- * picture again and no other). `tools/vite-keri.test.ts` fails for a painted file that no picture lists.
+ * A hash of what a picture is painted from: the code of its `entries` bundled with esbuild, what its painting never reaches
+ * shaken out, so an edit to a file that other pictures (or the toolbar) share counts only where the picture's own painting
+ * uses it: a comment, a name, or the toolbar's layout beside the art changes nothing. The `whole` files (the painters' table,
+ * the worker, the world file) and the Node version (its `Math` may round) are in it whole. Code that does not bundle
+ * (a typo, mid-edit) is hashed file by file instead.
  */
-export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
-  room: ['src/game/ui/pixel/keri/roomPicture.ts', 'src/game/ui/pixel/keri/roomPack.ts', 'src/game/ui/pixel/keri/roomLife.ts', 'src/core/layout/room.ts', 'src/game/room/privatePortrait.ts'],
-  map: ['src/game/ui/pixel/keri/mapPicture.ts', 'src/game/ui/pixel/keri/mapPack.ts', 'src/core/layout/keriMap.ts'],
-  knoll: ['src/game/ui/pixel/keri/knollPicture.ts', 'src/game/ui/pixel/keri/knollPack.ts', 'src/core/layout/knoll.ts'],
-  docks: ['src/game/ui/pixel/keri/docksPicture.ts', 'src/game/ui/pixel/keri/docksPack.ts', 'src/core/layout/docks.ts'],
-  crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
-  lantern: ['src/game/ui/pixel/keri/lanternPicture.ts', 'src/game/ui/pixel/keri/lanternPack.ts', 'src/core/layout/lantern.ts'],
-};
-
-/** The private portrait where this machine has it (d107, ft_1_08.AC10), else null: the room then shows the drawn one. */
-function privatePortraitFile(): unknown {
-  if (!existsSync(PRIVATE_PORTRAIT)) return null;
+export async function sourceKey(entries: readonly string[], whole: readonly string[]): Promise<string> {
+  const hash = createHash('sha256').update(process.version);
   try {
-    return JSON.parse(readFileSync(PRIVATE_PORTRAIT, 'utf8')) as unknown;
+    const bundle = await build({ entryPoints: entries.map((entry) => resolve(entry)), bundle: true, write: false, outdir: resolve('keri-bundle'), format: 'esm', platform: 'node', minify: true, treeShaking: true, packages: 'external', logLevel: 'silent' });
+    for (const file of [...bundle.outputFiles].sort((a, b) => a.path.localeCompare(b.path))) hash.update(basename(file.path)).update('\0').update(file.contents);
   } catch {
-    return null;
+    for (const file of paintedFrom(entries)) hash.update(file).update('\0').update(readFileSync(file));
+  }
+  for (const file of whole) hash.update(file).update('\0').update(readFileSync(file));
+  return hash.digest('hex').slice(0, 24);
+}
+
+/** The key of one picture's paintings: its code (`sourceKey`) and the files and data it is painted with, whole. */
+function pictureKey(name: string, portrait: unknown): Promise<string> {
+  const code = sourceKey(PICTURE_ENTRIES[name] ?? [], [WORLD_FILE, PAINTERS_FILE, WORKER]);
+  // the room hangs the private portrait, when this machine has one
+  return name === 'room' ? code.then((key) => createHash('sha256').update(key).update(JSON.stringify(portrait)).digest('hex').slice(0, 24)) : code;
+}
+
+/** The files one picture is painted from, to watch: its code (and what that imports), the world, the painters, the worker. */
+function pictureFiles(name: string): string[] {
+  return [...paintedFrom(PICTURE_ENTRIES[name] ?? []).map((file) => resolve(file)), resolve(WORLD_FILE), resolve(PAINTERS_FILE), resolve(WORKER)];
+}
+
+/** When these files last changed, as one string: the same string means no key can have changed. */
+function stampOf(files: readonly string[]): string {
+  return files.map((file) => {
+    try {
+      const { mtimeMs, size } = statSync(file);
+      return `${file}:${mtimeMs}:${size}`;
+    } catch {
+      return `${file}:gone`;
+    }
+  }).join('|');
+}
+
+const folderOf = (name: string, key: string): string => join(CACHE, `${name}-${key}`);
+
+/** A kept painting of one picture at one hour, or undefined (none, or a file cut short). */
+export function readKept(folder: string, phase: SkyPhase): unknown {
+  try {
+    return JSON.parse(readFileSync(join(folder, `${phase}.json`), 'utf8')) as unknown;
+  } catch {
+    return undefined;
   }
 }
 
-/** What the pictures are painted from: the private portrait (or null) and the island as shipped. */
-interface Sources {
-  portrait: unknown;
-  world: World;
+/** Keeps a painting at once, written beside and renamed so that a start stopped in the middle of it leaves no half file. */
+export function keep(folder: string, phase: SkyPhase, text: string): void {
+  mkdirSync(folder, { recursive: true });
+  const part = join(folder, `${phase}.${process.pid}.part`);
+  writeFileSync(part, text);
+  renameSync(part, join(folder, `${phase}.json`));
+}
+
+/** The newest few paintings of each picture stay in the cache; older ones, and the files of an older cache layout, go. */
+export function pruneCache(cache = CACHE): void {
+  try {
+    const kept = new Map<string, number>();
+    const newestFirst = readdirSync(cache).map((name) => ({ name, at: statSync(join(cache, name)).mtimeMs })).sort((a, b) => b.at - a.at);
+    for (const { name } of newestFirst) {
+      const picture = /^([a-z]+)-[0-9a-f]{24}$/.exec(name)?.[1];
+      const count = picture === undefined ? CACHE_KEEP : (kept.get(picture) ?? 0);
+      if (count >= CACHE_KEEP) rmSync(join(cache, name), { recursive: true, force: true });
+      else if (picture !== undefined) kept.set(picture, count + 1);
+    }
+  } catch {
+    // another server pruned at the same time: what is left is pruned next time
+  }
 }
 
 /**
- * Every picture the build paints, by its name in `virtual:keri-pictures`: from the sources, a painter of it at an hour of
- * the sky, packed. Each is also in `tools/art/pictures.ts`, where the art rules are held: `tools/art/pictureRules.test.ts`
- * fails for a picture that is here and not there.
+ * The pictures at the hours given, painted here one after the other; each is handed to `done` as it is painted. The same
+ * pixels as the workers paint.
  */
-const PAINTERS = {
-  room: ({ portrait }: Sources) => {
-    const art = roomArt(privatePortrait(portrait));
-    const plan = roomPlan({ w: art.portrait.width, h: art.portrait.height });
-    return (phase: SkyPhase) => packRoom(paintRoom(plan.fine, plan.camera, phase, plan, art));
-  },
-  map: ({ world }: Sources) => {
-    const plan = keriMapPlan(world);
-    return (phase: SkyPhase) => packMap(paintMap(plan, phase));
-  },
-  // the grassy knoll, ft_1_19.AC9
-  knoll: ({ world }: Sources) => {
-    const plan = knollPlan();
-    return (phase: SkyPhase) => packKnoll(paintKnoll(world, plan, phase));
-  },  // the docks, ft_1_19
-  docks: ({ world }: Sources) => {
-    const plan = docksPlan();
-    return (phase: SkyPhase) => packDocks(paintDocks(world, plan, phase));
-  },
-  // the crossroads, the path's fork by the green hut (d113)
-  crossroads: ({ world }: Sources) => {
-    const plan = crossroadsPlan();
-    return (phase: SkyPhase) => packCrossroads(paintCrossroads(world, plan, phase));
-  },
-  // the lantern over Keri, the main menu's picture (ft_1_07)
-  lantern: ({ world }: Sources) => {
-    const plan = lanternPlan();
-    return (phase: SkyPhase) => packLantern(paintLantern(world, plan, phase));
-  },
-} as const;
-export const KERI_PICTURES = Object.keys(PAINTERS);
-
-/** One picture at one hour, packed. */
-export function paintOne(name: string, phase: SkyPhase, sources: Sources): unknown {
-  const painter = (PAINTERS as Record<string, (sources: Sources) => (phase: SkyPhase) => unknown>)[name];
-  if (!painter) throw new Error(`no picture "${name}"`);
-  return painter(sources)(phase);
-}
-
-/** The world as shipped, as the painters read it. */
-export function shippedWorld(): World {
-  return loadWorld(JSON.parse(readFileSync(WORLD, 'utf8')) as unknown);
+function paintHere(jobs: readonly Job[], portrait: unknown, done: (job: Job, picture: unknown) => void): void {
+  const sources = { portrait, world: shippedWorld() };
+  for (const job of jobs) done(job, paintOne(job.name, job.phase, sources));
 }
 
 /**
- * The pictures of the scenes still `closed` (d113: nobody can enter them), left out of a release build (`VITE_PIANOR_RELEASE`,
- * `tools/release/pack.sh`): not painted and not shipped, which is about 4.5 MB of the game's files. Every build for development
- * and the tests keeps them. A scene that opens loses its `closed` mark and is in the next release.
+ * The pictures at the hours given, painted by worker threads, one for each core but one, and each handed to `done` the moment
+ * it is painted (not when all are): a cold start paints in a quarter of the time on a four-core laptop, and a start stopped
+ * halfway keeps what was painted. Every worker is stopped when the painting ends, fails or is called off (`stop`, when the
+ * art changed meanwhile).
  */
-export function closedPictures(release = process.env.VITE_PIANOR_RELEASE === '1'): string[] {
-  if (!release) return [];
-  const closed = new Set((shippedWorld().scenes ?? []).filter((scene) => scene.closed).map((scene) => scene.id));
-  return KERI_PICTURES.filter((name) => closed.has(name));
-}
-
-/** Each picture painted for every hour of the sky, here, one after the other. */
-function paintAll(sources: Sources, left: readonly string[]): Record<string, unknown> {
-  return Object.fromEntries(KERI_PICTURES.filter((name) => !left.includes(name)).map((name) => [name, Object.fromEntries(SKY_PHASES.map((phase) => [phase, paintOne(name, phase, sources)]))]));
-}
-
-/** The worker that paints one picture at one hour (`vite-keri-worker.ts`), run through tsx as the tools are. */
-const WORKER = 'tools/vite-keri-worker.ts';
-
-/**
- * Each picture painted for every hour of the sky, the pictures and hours shared out among worker threads, one for
- * each core but one: a cold start paints in a quarter of the time on a four-core laptop. Packed the same and kept in
- * the same order as `paintAll`, so the cache file is the same either way. Where a worker cannot start or stops, here
- * instead. Every worker is stopped when the painting ends, fails or is called off (`stop`, when the art changed meanwhile).
- */
-async function paintAllAtOnce(portrait: unknown, stop: AbortSignal, left: readonly string[]): Promise<Record<string, unknown>> {
-  const jobs = KERI_PICTURES.filter((name) => !left.includes(name)).flatMap((name) => SKY_PHASES.map((phase) => ({ name, phase })));
+async function paintAtOnce(jobs: readonly Job[], portrait: unknown, stop: AbortSignal, done: (job: Job, picture: unknown) => void): Promise<void> {
   // the room takes longest: started first, it does not leave one worker painting it alone at the end
-  jobs.sort((a, b) => Number(b.name === 'room') - Number(a.name === 'room'));
-  const count = Math.max(1, Math.min(jobs.length, availableParallelism() - 1));
-  const done = new Map<string, unknown>();
+  const queue = [...jobs].sort((a, b) => Number(b.name === 'room') - Number(a.name === 'room'));
+  const count = Math.max(1, Math.min(queue.length, availableParallelism() - 1));
   const workers: Worker[] = [];
   let next = 0;
   const run = (): Promise<void> => new Promise((resolveRun, reject) => {
@@ -156,15 +136,15 @@ async function paintAllAtOnce(portrait: unknown, stop: AbortSignal, left: readon
     workers.push(worker);
     let finished = false;
     const give = (): void => {
-      const job = jobs[next++];
+      const job = queue[next++];
       if (job) worker.postMessage(job);
       else {
         finished = true;
         void worker.terminate().then(() => resolveRun());
       }
     };
-    worker.on('message', ({ name, phase, picture }: { name: string; phase: SkyPhase; picture: unknown }) => {
-      done.set(`${name}-${phase}`, picture);
+    worker.on('message', ({ name, phase, picture }: Job & { picture: unknown }) => {
+      done({ name, phase }, picture);
       give();
     });
     worker.on('error', reject);
@@ -180,43 +160,26 @@ async function paintAllAtOnce(portrait: unknown, stop: AbortSignal, left: readon
   } finally {
     await Promise.all(workers.map((worker) => worker.terminate()));
   }
-  return Object.fromEntries(KERI_PICTURES.filter((name) => !left.includes(name)).map((name) => [name, Object.fromEntries(SKY_PHASES.map((phase) => [phase, done.get(`${name}-${phase}`)]))]));
-}
-
-/** Keeps the newest few paintings of each picture in the cache (and drops the files of an older cache format). */
-function pruneCache(): void {
-  try {
-    const kept = new Map<string, number>();
-    const newestFirst = readdirSync(CACHE).map((name) => ({ name, at: statSync(join(CACHE, name)).mtimeMs })).sort((a, b) => b.at - a.at);
-    for (const { name } of newestFirst) {
-      const picture = /^([a-z]+)-[0-9a-f]+\.json$/.exec(name)?.[1];
-      const count = picture === undefined ? CACHE_KEEP : (kept.get(picture) ?? 0);
-      if (count >= CACHE_KEEP) rmSync(join(CACHE, name), { force: true });
-      else if (picture !== undefined) kept.set(picture, count + 1);
-    }
-  } catch {
-    // another server pruned at the same time: what is left is pruned next time
-  }
-}
-
-/** The files one picture is painted from: its code (and what that imports), the world, the painting code of this file. */
-function pictureFiles(name: string): string[] {
-  return [...paintedFrom(PICTURE_ENTRIES[name] ?? []).map((file) => resolve(file)), resolve(WORLD), resolve(THIS_FILE), resolve(WORKER)];
 }
 
 /** `virtual:keri-pictures/<picture>-<hour>`: one picture at one hour, its own module and so its own file in the build (`room-night-<hash>.js`). */
-function pictureHour(id: string): { name: string; phase: SkyPhase } | null {
+function pictureHour(id: string): Job | null {
   if (!id.startsWith(`${RESOLVED_ID}/`)) return null;
   const [name, phase] = id.slice(RESOLVED_ID.length + 1).split('-');
   if (!name || !KERI_PICTURES.includes(name) || !(SKY_PHASES as readonly string[]).includes(phase ?? '')) return null;
   return { name, phase: phase as SkyPhase };
 }
 
+type Painted = Record<string, Record<string, unknown>>;
+
 /**
  * Makes `import pictures from "virtual:keri-pictures"` give the game the painted pictures of Keri (d111): the warden's
  * room (ft_1_18.AC3), the map of the island (ft_1_18.AC2) and the scenes (the knoll, ft_1_19.AC9), each for every hour of
  * the sky. Painting takes some seconds for each, so it happens here, when the dev server starts or the game is built, and
- * the result is kept in `node_modules/.cache` until the art's code or the world file changes.
+ * the result is kept in `node_modules/.cache` until the art that picture is painted from changes (`pictureKey`).
+ *
+ * Each picture at each hour is kept the moment it is painted, so a start stopped with Ctrl+C keeps its work, and a
+ * start that paints says how far it is.
  *
  * The game's own file carries none of them (d143, ft_1_24.AC7): `virtual:keri-pictures` is a table of loaders, and each
  * picture at each hour is its own module, `virtual:keri-pictures/<picture>-<hour>`, which the build puts in its own file
@@ -224,57 +187,82 @@ function pictureHour(id: string): { name: string; phase: SkyPhase } | null {
  */
 export function keriPlugin(): Plugin {
   let files: string[] = [];
-  let painted: { key: string; all: Promise<Record<string, Record<string, unknown>>>; stop: AbortController } | null = null;
-  const pictures = (): Promise<Record<string, Record<string, unknown>>> => {
-    const portrait = privatePortraitFile();
+  let painted: { key: string; stamp: string; all: Promise<Painted>; stop: AbortController } | null = null;
+  const decide = async (): Promise<{ all: Promise<Painted> }> => {
     const left = closedPictures();
     const open = KERI_PICTURES.filter((name) => !left.includes(name));
-    // each picture is kept on its own, keyed on the files it is painted from: the art of one scene changes, the others are read
-    const keys = new Map(open.map((name) => {
-      const own = pictureFiles(name);
-      const hash = createHash('sha256');
-      for (const file of own) hash.update(file).update(readFileSync(file));
-      if (name === 'room') hash.update(JSON.stringify(portrait));
-      return [name, { key: hash.digest('hex').slice(0, 24), own }] as const;
-    }));
-    files = [...new Set([...keys.values()].flatMap(({ own }) => own))];
-    const key = [...keys].map(([name, { key: k }]) => `${name}${k}`).join('');
-    if (painted?.key === key) return painted.all;
+    const portrait = privatePortraitFile();
+    // nothing the keys are made of changed since they were made: the same painting
+    const watched = [...files, resolve(PRIVATE_PORTRAIT_FILE)];
+    if (painted && painted.stamp === `${stampOf(watched)}${left.join()}`) return painted;
+    // each picture is kept on its own, keyed on what it is painted from: the art of one scene changes, the others are read
+    const own = new Map(open.map((name) => [name, pictureFiles(name)] as const));
+    const keys = new Map(await Promise.all(open.map(async (name) => [name, await pictureKey(name, portrait)] as const)));
+    files = [...new Set([...own.values()].flat())];
+    const stamp = `${stampOf([...files, resolve(PRIVATE_PORTRAIT_FILE)])}${left.join()}`;
+    const key = open.map((name) => `${name}${keys.get(name)}`).join('');
+    if (painted?.key === key) {
+      painted.stamp = stamp;
+      return painted;
+    }
     // the art changed while it was painted: the old painting is called off, and whoever waits for it gets the new one
     painted?.stop.abort();
     const stop = new AbortController();
-    const cachedFile = (name: string): string => join(CACHE, `${name}-${keys.get(name)!.key}.json`);
-    const all: Promise<Record<string, Record<string, unknown>>> = (async () => {
-      const result: Record<string, Record<string, unknown>> = {};
-      for (const name of open) if (existsSync(cachedFile(name))) result[name] = JSON.parse(readFileSync(cachedFile(name), 'utf8')) as Record<string, unknown>;
-      const skip = [...left, ...Object.keys(result)];
-      if (skip.length < KERI_PICTURES.length) {
-        let fresh: Record<string, unknown>;
-        try {
-          fresh = await paintAllAtOnce(portrait, stop.signal, skip);
-        } catch (error) {
-          if (stop.signal.aborted) return pictures();
-          // a worker could not start (tsx missing, say), stopped, or threw (a painter's bug): painted again in this
-          // process, where a painter's bug throws once more, now with its own stack
-          console.warn(`pianor-keri: the painting workers failed, painting in this process instead (${String(error)})`);
-          fresh = paintAll({ portrait, world: shippedWorld() }, skip);
+    const all: Promise<Painted> = (async () => {
+      const result: Painted = Object.fromEntries(open.map((name) => [name, {}]));
+      const missing: Job[] = [];
+      for (const name of open) {
+        const folder = folderOf(name, keys.get(name)!);
+        for (const phase of SKY_PHASES) {
+          const kept = readKept(folder, phase);
+          if (kept === undefined) missing.push({ name, phase });
+          else result[name]![phase] = kept;
         }
-        mkdirSync(CACHE, { recursive: true });
-        for (const [name, picture] of Object.entries(fresh)) {
-          const text = JSON.stringify(picture);
-          writeFileSync(cachedFile(name), text);
-          result[name] = JSON.parse(text) as Record<string, unknown>;
-        }
-        pruneCache();
+        // a painting in use is the newest to the cache's pruning
+        if (existsSync(folder)) utimesSync(folder, new Date(), new Date());
       }
+      if (missing.length === 0) return result;
+      const total = open.length * SKY_PHASES.length;
+      console.log(`pianor-keri: painting ${missing.length} of ${total} pictures of Keri (the rest are kept from earlier starts); each is kept as it is painted, so Ctrl+C loses none of them`);
+      let count = 0;
+      let warned = false;
+      const done = ({ name, phase }: Job, picture: unknown): void => {
+        const text = JSON.stringify(picture);
+        try {
+          keep(folderOf(name, keys.get(name)!), phase, text);
+        } catch (error) {
+          // a full or read-only disk: the painting is used, only not kept
+          if (!warned) console.warn(`pianor-keri: the cache cannot be written (${String(error)})`);
+          warned = true;
+        }
+        result[name]![phase] = JSON.parse(text) as unknown;
+        console.log(`pianor-keri: painted ${++count} of ${missing.length} (${name}, ${phase})`);
+      };
+      try {
+        await paintAtOnce(missing, portrait, stop.signal, done);
+      } catch (error) {
+        if (stop.signal.aborted) return (await pictures());
+        // a worker could not start (tsx missing, say), stopped, or threw (a painter's bug): the rest painted again in
+        // this process, where a painter's bug throws once more, now with its own stack
+        console.warn(`pianor-keri: the painting workers failed, painting in this process instead (${String(error)})`);
+        paintHere(missing.filter(({ name, phase }) => result[name]![phase] === undefined), portrait, done);
+      }
+      pruneCache();
       return result;
     })();
-    painted = { key, all, stop };
-    // a painting that failed is not kept: the next load paints again
+    painted = { key, stamp, all, stop };
+    // a painting that failed is not kept: the next load paints again (what was painted stays in the cache)
     all.catch(() => {
       if (painted?.all === all) painted = null;
     });
-    return all;
+    return painted;
+  };
+  // one decision at a time: the loads of a build's many modules arrive together and all ask
+  let turn: Promise<unknown> = Promise.resolve();
+  const pictures = async (): Promise<Painted> => {
+    const mine = turn.then(decide);
+    turn = mine.catch(() => undefined);
+    return (await mine).all;
   };
   return {
     name: 'pianor-keri',

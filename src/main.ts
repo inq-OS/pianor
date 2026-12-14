@@ -65,7 +65,8 @@ import { playerRange } from './core/system/systemConfig';
 import { MIDI_LATENCY } from './core/transport/latency';
 import { createTimingStore } from './io/debug/timingStore';
 import { postLogFile } from './io/debug/logFiles';
-import { ROW_KIND, type PlayTimingLog } from './core/timing/midiLog';
+import type { PlayTimingLog } from './core/timing/midiLog';
+import { sessionWorthKeeping } from './core/timing/logFile';
 import { startDebug } from './debugSetup';
 import { chooseStore, createMemoryProfileService, createProfileService } from './profileSetup';
 import { MemoryStore } from './io/storage/MemoryStore';
@@ -163,7 +164,7 @@ async function startGame(): Promise<void> {
   const saveSession = () => {
     const session = midiLog.end();
     // a session where no key was played leaves nothing to read
-    if (session && session.rows.some((r) => r.kind !== ROW_KIND.midi || (r.b0 & 0xf0) === 0x90)) {
+    if (session && sessionWorthKeeping(session)) {
       void timing.saveSession(session).catch(() => undefined);
       postLogFile(session, (() => { try { return profiles.profile.name; } catch { return ''; } })());
     }

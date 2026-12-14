@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC6.
+// Covers ft_1_60.AC6, ft_1_60.AC14.
 // The stand's panel opens the touch trainer (ft_1_60 slice 1): a five-finger line marked portato, played on the virtual
 // keyboard at the student's own pace; each note's hold is judged against the time to the next note and shown as a bar
 // over it; the round ends when the last key is up, with its count and XP. The toolbar switches the touch and the hand.
@@ -10,7 +10,7 @@ const SCENE = 'touchTrainer';
 type View = {
   round: { state(): { done: boolean; right: number; judged: number; xp: number }; chart: { notes: { midi: number; dur: number }[]; ppq: number; slurs?: unknown[] } };
   choice: { touch: string; hand: string };
-  marksShown: { held: number | null; verdict: string | null }[];
+  marksShown: { held: number | null; verdict: string | null; target: number | null; live: number | null }[];
 };
 const view = <T>(page: Page, read: (v: View) => T) => page.evaluate(([key, fn]) => (0, eval)(fn)(window.__game.scene.getScene(key)), [SCENE, read.toString()] as const) as Promise<T>;
 
@@ -88,4 +88,30 @@ test.describe('touch trainer (ft_1_60)', () => {
     await expect.poll(() => view(page, (v) => v.round.chart.notes[0]!.midi)).toBe(48);
     expectNoErrors(errors);
   });
+
+  test('ft_1_60.AC14 a held key fills its bar live at the round\'s pace, with a tick where to let go; the toolbar switches the helper off', async ({ page }) => {
+    const errors = await openTrainer(page);
+    expect((await view(page, (v) => v.marksShown)).every((m) => m.target !== null && m.target > 0.55 && m.target < 0.88)).toBe(true);
+    // two notes give the pace; the third is held down
+    await page.evaluate(async (key) => {
+      const { notes } = (window.__game.scene.getScene(key) as unknown as View).round.chart;
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      for (const note of notes.slice(0, 2)) {
+        window.__virtualDevice!.press(note.midi, 64);
+        await wait(350);
+        window.__virtualDevice!.release(note.midi);
+        await wait(150);
+      }
+      window.__virtualDevice!.press(notes[2]!.midi, 64);
+    }, SCENE);
+    await expect.poll(() => view(page, (v) => v.marksShown[2]!.live ?? 0)).toBeGreaterThan(0.2);
+    const first = await view(page, (v) => v.marksShown[2]!.live!);
+    await expect.poll(() => view(page, (v) => v.marksShown[2]!.live ?? 0)).toBeGreaterThan(first);
+    await page.evaluate((key) => window.__virtualDevice!.release((window.__game.scene.getScene(key) as unknown as View).round.chart.notes[2]!.midi), SCENE);
+    await expect.poll(() => view(page, (v) => v.marksShown[2]!.live)).toBeNull();
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Fill the bar while the key is held, with a tick where to let go'));
+    await expect.poll(() => view(page, (v) => v.marksShown.every((m) => m.target === null && m.live === null))).toBe(true);
+    expectNoErrors(errors);
+  });
 });
+

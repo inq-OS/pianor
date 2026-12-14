@@ -107,7 +107,7 @@ export interface PartMarks {
  * The touch marks' colours (ft_1_60): the band asked a pale green, the hold green when right, orange when let go too early and
  * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional: TODO(painter, R2) in ft_1_60.
  */
-export const TOUCH_COLOURS = { band: 0xcdebd8, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff } as const;
+export const TOUCH_COLOURS = { band: 0xcdebd8, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
 
 /** AX-3 provisional: a marker's red from a pale pink at the threshold (shade near 0) to a full red (1). */
 const MARKER_LIGHT = [0xf2, 0xa8, 0xa8] as const;
@@ -820,11 +820,29 @@ export class StaffView {
       if (!this.onPage(m.system)) continue;
       g.fillStyle(TOUCH_COLOURS.band, 1);
       g.fillRect(m.x + m.band.from * m.width, m.y, (m.band.to - m.band.from) * m.width, m.height);
-      if (m.held !== null) {
-        g.fillStyle(m.verdict === 'right' ? TOUCH_COLOURS.right : m.verdict === 'short' ? TOUCH_COLOURS.short : TOUCH_COLOURS.long, 1);
-        g.fillRect(m.x, m.y + m.height / 4, m.held * m.width, m.height / 2);
+      const colour = m.verdict === 'right' ? TOUCH_COLOURS.right : m.verdict === 'short' ? TOUCH_COLOURS.short : m.verdict === 'long' ? TOUCH_COLOURS.long : null;
+      if (m.held !== null && colour !== null) {
+        // a very short hold still shows: at least half a staff space of fill, so a quick tap is never an empty bar
+        g.fillStyle(colour, 1);
+        g.fillRect(m.x, m.y + m.height / 4, Math.max(m.held * m.width, this.layout.staffSpace / 2), m.height / 2);
       }
-      g.lineStyle(line, STAFF_INK, 1);
+      // a key still down (rule 7): the bar fills as it is held, dark before the band, green in it, blue past it
+      if (m.live !== null) {
+        g.fillStyle(m.live > m.band.to ? TOUCH_COLOURS.long : m.live >= m.band.from ? TOUCH_COLOURS.right : TOUCH_COLOURS.filling, 1);
+        g.fillRect(m.x, m.y + m.height / 4, Math.min(1, m.live) * m.width, m.height / 2);
+      }
+      // where the key should come up (rule 7): a tick through the bar, standing over and under it, until the note is judged
+      if (m.target !== null && m.held === null && !m.unjudged) {
+        g.fillStyle(TOUCH_COLOURS.target, 1);
+        g.fillRect(m.x + m.target * m.width - line, m.y - m.height / 3, 2 * line, m.height * (5 / 3));
+      }
+      // played but not judged (a pause to read, or the next key too soon): a grey line through the bar
+      if (m.unjudged) {
+        g.fillStyle(TOUCH_COLOURS.unjudged, 1);
+        g.fillRect(m.x, m.y + m.height / 2 - line, m.width, 2 * line);
+      }
+      // a judged bar's frame takes its verdict's colour, so a wrong touch shows even where its fill is small
+      g.lineStyle(colour === null ? line : 2 * line, colour ?? STAFF_INK, 1);
       g.strokeRect(m.x, m.y, m.width, m.height);
     }
   }

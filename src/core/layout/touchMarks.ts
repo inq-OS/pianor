@@ -8,6 +8,7 @@
 import type { Chart } from '../chart/schema.ts';
 import type { NoteTouch, Touch, TouchVerdict } from '../trainer/touch.ts';
 import { TOUCH_RULES, type TouchRules } from '../trainer/touch.ts';
+import { touchShare } from '../chart/playback.ts';
 import type { StaffLayout } from './staffTypes.ts';
 
 export interface TouchMark {
@@ -23,6 +24,17 @@ export interface TouchMark {
   /** The asked touch's band, as shares of the bar. */
   band: { from: number; to: number };
   verdict: TouchVerdict | null;
+  /** Played but not judged: a pause to read, or the next key too soon after it to tell (`slipMs`); drawn grey, never empty. */
+  unjudged: boolean;
+  /** With the helper (rule 7): the share where the key should come up, a tick on the bar; null without it. */
+  target: number | null;
+  /** With the helper: how far the key still down is through its slot (over 1: held past it); null when no key is down for it. */
+  live: number | null;
+}
+
+/** The helper of rule 7: the live share of each note whose key is down (`pieceLive`, `TouchRound.live`), by chart note. */
+export interface TouchHelp {
+  live: ReadonlyMap<number, number>;
 }
 
 /** Over the highest of the staff, its notes, their stems and a slur over them, in staff spaces: the gap under the bar, and its height. */
@@ -56,11 +68,21 @@ export function touchBand(touch: Touch, rules: TouchRules = TOUCH_RULES): { from
 }
 
 /**
+ * Where the key should come up under `touch`, as a share of the bar (ft_1_60 rule 7): where the game's own playback lets go
+ * (`touchShare`, so Listen and the tick agree), kept inside the band when a tuned share strays out of it.
+ */
+export function touchTarget(touch: Touch, rules: TouchRules = TOUCH_RULES): number {
+  const band = touchBand(touch, rules);
+  return Math.min(band.to, Math.max(band.from, touchShare(touch)));
+}
+
+/**
  * A mark over every note of `chart` drawn in `layout` (`touches` by chart note; `asked` one touch or one per note, a note asked none has no bar): a note
  * not played or not known yet has an empty bar with its band, so the student sees from the start where to let go. `skip`
- * leaves notes out (a tied note's continuation, which is never pressed).
+ * leaves notes out (a tied note's continuation, which is never pressed). `help` (rule 7, a switch): each bar gets its target
+ * point, and a note whose key is down its live share.
  */
-export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly (Touch | null)[], skip: ReadonlySet<number> = new Set()): TouchMark[] {
+export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly (Touch | null)[], skip: ReadonlySet<number> = new Set(), help: TouchHelp | null = null): TouchMark[] {
   const S = layout.staffSpace;
   const heads = [...layout.notes].sort((a, b) => a.system - b.system || a.column - b.column);
   // the top of each staff's room: over its lines, its notes, their stems and a slur bowing above them
@@ -97,6 +119,9 @@ export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly 
       held: touch?.kind === 'judged' ? Math.max(0, Math.min(1, touch.share)) : null,
       band: touchBand(want),
       verdict: touch?.kind === 'judged' ? touch.verdict : null,
+      unjudged: touch?.kind === 'paused',
+      target: help ? touchTarget(want) : null,
+      live: help && touch === null ? help.live.get(n.index) ?? null : null,
     });
   }
   return marks;

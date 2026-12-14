@@ -1,10 +1,10 @@
-// Covers ft_1_60.AC8, ft_1_60.AC12.
+// Covers ft_1_60.AC8, ft_1_60.AC12, ft_1_60.AC14.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { NoteEvent } from '../judge/types.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { Chart } from '../chart/schema.ts';
-import { TouchWatch, pieceTouches } from './touchWatch.ts';
+import { TouchWatch, pieceLive, pieceTouches } from './touchWatch.ts';
 
 const on = (midi: number, timeMs: number): NoteEvent => ({ kind: 'on', midi, velocity: 64, timeMs, source: 'test' });
 const off = (midi: number, timeMs: number): NoteEvent => ({ kind: 'off', midi, velocity: 0, timeMs, source: 'test' });
@@ -84,5 +84,36 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     const t = pieceTouches(chart, played, ['portato', null, null, null, null], false);
     expect(t[0]).toMatchObject({ kind: 'judged' });
     expect(t[1]).toBeNull();
+  });
+});
+
+describe('the live fill over a piece (ft_1_60.AC14)', () => {
+  const line = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }, { tick: 960, dur: 960, midi: 64 }, { tick: 1920, dur: 480, midi: 65 }]);
+
+  it('none before the pace is known, unless the click gives the beat', () => {
+    const watch = play(line, [on(60, 0)]);
+    expect(watch.live(300).size).toBe(0);
+    expect(watch.live(300, 600).get(0)).toBeCloseTo(0.5);
+  });
+
+  it('a key down fills its note over its beats at the usual time per beat, past 1 when held on', () => {
+    const watch = play(line, [on(60, 0), off(60, 400), on(62, 600), off(62, 1000), on(64, 1200)]);
+    // a half note at 600 ms a beat: 600 of 1200 ms
+    expect(watch.live(1800).get(2)).toBeCloseTo(0.5);
+    expect(watch.live(3000).get(2)).toBeCloseTo(1.5);
+    // keys already up, or whose end step came, have no live fill
+    expect(watch.live(1800).has(0)).toBe(false);
+    expect(watch.live(1800).has(1)).toBe(false);
+  });
+
+  it('a chord key pressed late fills from its step\'s first press; nothing once the pass is over', () => {
+    const chord = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 0, dur: 480, midi: 64 }, { tick: 480, dur: 480, midi: 62 }]);
+    const played = [{ pressMs: 0, releaseMs: null }, { pressMs: 30, releaseMs: null }, null];
+    const live = pieceLive(chord, played, 300, 600);
+    expect(live.get(0)).toBeCloseTo(0.5);
+    expect(live.get(1)).toBeCloseTo(0.5);
+    const done = play(chord, [on(60, 0), on(64, 10), off(60, 300), off(64, 300), on(62, 600)]);
+    expect(done.done).toBe(true);
+    expect(done.live(800, 600).size).toBe(0);
   });
 });

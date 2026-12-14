@@ -216,7 +216,13 @@ export async function openBubbleFromMore(page: Page, sceneKey: string): Promise<
   );
   if (more < 0) return false;
   await clickButton(page, sceneKey, more);
-  return bubbleOpen(page, sceneKey);
+  // the bubble opens a frame or more after the press: on a slow machine it is not there yet
+  const until = Date.now() + 5_000;
+  while (!(await bubbleOpen(page, sceneKey))) {
+    if (Date.now() > until) return false;
+    await page.waitForTimeout(50);
+  }
+  return true;
 }
 
 /** Open the scene's bubble from More when it is shut (ft_1_20, d282). */
@@ -433,6 +439,8 @@ export function buttonPoint(page: Page, sceneKey: string, index: number): Promis
   return page.evaluate(
     ({ key, i }) => {
       const scene = window.__game.scene.getScene(key);
+      // a missing button says so (a label not found gives -1; a screen drawn again meanwhile can have fewer buttons)
+      if (!scene.buttons[i]) throw new Error(`no button ${i} on ${key}: ${scene.buttons.length} buttons`);
       const center = scene.buttons[i].screenCenter() as { x: number; y: number };
       const canvas = document.querySelector('canvas')!;
       const rect = canvas.getBoundingClientRect();

@@ -1,4 +1,4 @@
-// Covers ft_1_60.AC11.
+// Covers ft_1_60.AC11, ft_1_60.AC13.
 import { describe, expect, it } from 'vitest';
 import { TempoMode } from '../judge/tempo';
 import type { NoteEvent } from '../judge/types';
@@ -47,5 +47,14 @@ describe('portato in pieces (ft_1_60.AC11)', () => {
     // a half note at 120 is 1000 ms; its portato sounds 750 ms
     expect(press(740)).toMatchObject({ hold: 100 });
     expect(press(490)!.hold).toBeLessThan(100);
+  });
+
+  it('ft_1_60.AC13 with a touch asked over the piece, playback sounds every note with it: portato, staccato, legato', () => {
+    const chart = chartOf('C D .E F |]');
+    const quarterMs = tickToMs(chart.tempoMap, 480, chart.ppq);
+    const lengths = (touch: 'portato' | 'staccato' | 'legato') => playbackNotes(chart, { touch }).map((n) => n.endMs - n.startMs);
+    for (const l of lengths('portato')) expect(l).toBeCloseTo(quarterMs * ARTICULATION_PLAYBACK.portatoShare);
+    for (const l of lengths('staccato')) expect(l).toBeCloseTo(quarterMs * ARTICULATION_PLAYBACK.staccatoShare);
+    for (const l of lengths('legato')) expect(l).toBeCloseTo(quarterMs);
   });
 });

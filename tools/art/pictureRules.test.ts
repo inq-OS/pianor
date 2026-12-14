@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { lchOf } from '../../src/game/ui/pixel/paint/lab';
 import { paintStillOnce } from '../../src/game/ui/pixel/paint/motion';
-import { KERI_PICTURES } from '../vite-keri';
+import { KERI_PICTURES } from '../keri-painters';
 import { paintCache } from '../test/paintCache';
 import { SKY_PHASES } from '../../src/core/sky/skyPhase';
 import { PICTURES, type ToolPicture } from './pictures';

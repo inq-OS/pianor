@@ -1,4 +1,4 @@
-# The browser jobs, called by CI (a push to a labelled pull request, the weekly and manual runs) and by "PR labels and
+# The browser jobs, called by CI (a push to a labelled pull request, the nightly and manual runs) and by "PR labels and
 # edits" (adding a ci: label). One file, so both run the same jobs (d090).
 name: browser tests
 
@@ -21,7 +21,7 @@ permissions:
 jobs:
   # The browser tests (Playwright, Chromium), screenshot tests included: every run compares the one baseline per screen (d289).
   # A pull request with the `ci:e2e` label runs the areas its changes touch plus the smoke tests (on adding the label and
-  # on each later push); the weekly and manual runs run every area (docs/testing.md section 10).
+  # on each later push); the nightly and manual runs run every area (docs/testing.md section 10).
   # Split in ten shards on ten runners (Playwright `--shard`), each with one browser (playwright.config.ts): two browsers on a
   # runner made about 20 tests run out of time, and one runner would take over an hour. A full run takes about 11 minutes. The repository is public, so the minutes cost nothing. `e2e-report` joins the shards' reports into one.
   e2e:
@@ -119,7 +119,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The screenshot tests alone (the visual area), with the `ci:visual` label, in the weekly run and by hand, on the same
+  # The screenshot tests alone (the visual area), with the `ci:visual` label, in the nightly run and by hand, on the same
   # kind of runner as every other job (d289). On a failure the report holds the expected, actual and diff images.
   visual:
     name: visual

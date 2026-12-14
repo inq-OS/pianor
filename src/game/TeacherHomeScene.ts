@@ -25,6 +25,8 @@ import { PixelImage } from './ui/pixel/PixelObjects';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 import { LOCK } from './ui/pixel/sprites';
+import { ICONS } from './ui/pixel/iconArt';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 /** The manager's pages this game opened (ft_Y_19): only their messages are taken. */
 const sheetsTabs = new Set<Window>();
@@ -256,11 +258,15 @@ export class TeacherHomeScene extends TeacherPage {
     const lines = (text: string, color: number = C.ink, small = false) => {
       y += (small ? this.note(left, y, text, color) : this.ruledText(left, y, text, color)) * REGISTER.row;
     };
-    /** Ink buttons side by side on one ruled line. */
+    /** Ink buttons side by side on one ruled line, the next line taken when the left page has no room (never onto the right page). */
     const presses = (...buttons: { label: string; onClick: () => void }[]) => {
       let x = left.x;
       for (const { label, onClick } of buttons) {
         const width = this.textWidth(label) + BUTTON.margin;
+        if (x > left.x && x + width > left.x + left.w) {
+          x = left.x;
+          y += REGISTER.row;
+        }
         this.button({ x: x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, onClick, labelWidth: width });
         x += width + 16;
       }
@@ -288,7 +294,6 @@ export class TeacherHomeScene extends TeacherPage {
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     // (with the helper on view it stands under the helper's buttons, above the notes, so a long language's notes never push it off the page)
     if (!this.asking && !status) presses(this.sheetsPress());
-    if (!this.asking && !status) presses(this.charactersPress(), this.exchangePress(), this.timingPress());
     if (status) this.drawCode(right, status);
   }
 
@@ -340,8 +345,6 @@ export class TeacherHomeScene extends TeacherPage {
     presses({ label: t('teacherHome.pairMine', { name: contextOf(this).profiles.profile.name }), onClick: () => void this.pairMine() });
     // the manager's piece maker (ft_Y_19) needs no helper: it reads sheets on this laptop
     presses(this.sheetsPress());
-    // on a line of its own: the right page's pairing code stands beside these lines
-    presses(this.charactersPress(), this.exchangePress(), this.timingPress());
     // every errand control here too (ft_Y_17.AC27): the parent's page at the desk, beside the telephone's ring
     presses({ label: t('teacherHome.errandsHere'), onClick: () => this.openDesk() }, { label: t('teacherHome.ring.open'), onClick: () => { this.ringOpen = true; this.redraw(); } });
     // the notes are drawn small (`HOME_NOTE_ROWS`)
@@ -351,7 +354,7 @@ export class TeacherHomeScene extends TeacherPage {
     if (look) lines(t('teacherHome.log', { refused: look.refused, paired: look.paired }), look.refused > 0 ? C.redDark : C.umberDark, true);
   }
 
-  /** The exchange readout's press (ft_1_21.AC32), beside the characters it is about. */
+  /** The exchange readout's press (ft_1_21.AC32), on the toolbar beside the characters it is about. */
   private exchangePress(): { label: string; onClick: () => void } {
     return { label: t('teacherHome.exchange'), onClick: () => void this.openExchange() };
   }
@@ -414,7 +417,7 @@ export class TeacherHomeScene extends TeacherPage {
   }
 
   /**
-   * The timing lab (ft_Y_27.AC7), on the characters' line so the notes keep their room: like the characters, among the
+   * The timing lab (ft_Y_27.AC7), on the toolbar beside the characters: like the characters, among the
    * players' screens only a power user's errand manager has it. It leaves the game for its own page in this tab.
    */
   private timingPress(): { label: string; onClick: () => void } {
@@ -476,9 +479,20 @@ export class TeacherHomeScene extends TeacherPage {
     if (!asked) press(page.x, t('teacherHome.unpairAll'), () => { this.asking = 'all'; this.redraw(); });
   }
 
-  /** The lock: shuts the power user's tools before their 30 minutes are up and returns to the main menu. */
+  /**
+   * The pages this one opens that are not about errands (the characters, the exchange readout, the timing lab), as pictures with
+   * their names as tooltips: on the left page they ran into the right page's phones. `AX-3 provisional:` the pictures are the admin
+   * page's and the book's (TODO(painter, R2) in ft_Y_20). Then the lock, which shuts the power user's tools before their
+   * 30 minutes are up and returns to the main menu.
+   */
   protected override toolbarItems(): ToolbarItem[] {
     const { powerLock } = contextOf(this);
-    return [{ label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { powerLock.lock(); startScene(this, 'profiles'); } }];
+    const page = (press: { label: string; onClick: () => void }, icon: NonNullable<ToolbarItem['icon']>): ToolbarItem => ({ ...press, icon, iconOnly: true, tooltip: press.label });
+    return [
+      page(this.charactersPress(), TOOL_ICONS.steps),
+      page(this.exchangePress(), TOOL_ICONS.bookOpen),
+      page(this.timingPress(), ICONS.ear),
+      { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { powerLock.lock(); startScene(this, 'profiles'); } },
+    ];
   }
 }
