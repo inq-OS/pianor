@@ -76,6 +76,8 @@ describe('ft_1_10.AC17 the interval quiz', () => {
   it('answers by the digits 1 to 8 only', () => {
     expect(quizAnswerOf('3')).toBe(3);
     expect(quizAnswerOf('9')).toBeNull();
+    // 1 (a unison) is never asked, so it is no answer key: it skips the quiz like any other key
+    expect(quizAnswerOf('1')).toBeNull();
     expect(quizAnswerOf('a')).toBeNull();
     expect(quizAnswerOf('10')).toBeNull();
   });

@@ -110,9 +110,9 @@ export function quizRight(semitones: number, answer: number): boolean {
  */
 export const QUIZ_POINTS = 25;
 
-/** The computer-keyboard keys that answer the quiz, and the number each stands for (the digit row and the number pad). */
+/** The computer-keyboard keys that answer the quiz, and the number each stands for (keys 2 to 8). */
 export function quizAnswerOf(key: string): number | null {
-  return /^[1-8]$/u.test(key) ? Number(key) : null;
+  return /^[2-8]$/u.test(key) ? Number(key) : null;
 }
 
 /** The semitones between a question's two notes (signed); null for a single note. */
