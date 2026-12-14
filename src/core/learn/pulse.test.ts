@@ -301,18 +301,18 @@ describe('what is kept (ft_1_64 rule 13)', () => {
 
   it('keeps the Pulse progress when Notes starts over or is learned again', () => {
     const pulse = { ...START_PULSE, step: 2, signature: 'silver' as const };
-    const notes = { ...START_PROGRESS, step: 5, lastDay: '2026-01-04', pulse };
-    expect(startOver(notes, DEFAULT_LEARN_SETTINGS, '2026-01-05').pulse).toEqual(pulse);
-    expect(relearn(notes, 'gold', DEFAULT_LEARN_SETTINGS, '2026-01-05').pulse).toEqual(pulse);
+    const notes = { ...START_PROGRESS, step: 5, lastDay: '2000-01-04', pulse };
+    expect(startOver(notes, DEFAULT_LEARN_SETTINGS, '2000-01-05').pulse).toEqual(pulse);
+    expect(relearn(notes, 'gold', DEFAULT_LEARN_SETTINGS, '2000-01-05').pulse).toEqual(pulse);
   });
 
   it('records a recall run under the step it played, and keeps nothing of a run left before its end', () => {
     const piece = quarters(8);
     const plan = pulsePlan(piece);
-    const recall = pulseSitDown(plan, play(piece, plan, START_PULSE), '2026-01-06');
+    const recall = pulseSitDown(plan, play(piece, plan, START_PULSE), '2000-01-06');
     expect(play(piece, plan, recall).tests!.at(-1)).toMatchObject({ step: 0, kind: 'confirm' });
     const left = { ...runOf(piece, plan, recall), complete: false };
-    expect(afterPulseRun(plan, recall, left, '2026-01-06')).toEqual(recall);
+    expect(afterPulseRun(plan, recall, left, '2000-01-06')).toEqual(recall);
   });
 });
 
