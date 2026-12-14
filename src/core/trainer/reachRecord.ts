@@ -21,15 +21,17 @@ export class PieceReachTally {
     this.step = { index, midi: midis.length === 1 ? midis[0]! : null, atMs, missed: false, done: false };
   }
 
-  /** One judge event at `nowMs`: a wrong key on the awaited step is its miss, its right key its answer. */
-  judged(event: JudgeEvent, nowMs: number): void {
+  /** One judge event at `nowMs`: a wrong key on the awaited step is its miss, its right key its answer, which it returns. */
+  judged(event: JudgeEvent, nowMs: number): ItemAnswer | undefined {
     const s = this.step;
-    if (event.type !== 'NoteJudged' || !s || s.done || s.midi === null || event.stepIndex !== s.index) return;
-    if (event.verdict === 'wrong') { s.missed = true; return; }
-    if (event.midi !== s.midi) return;
+    if (event.type !== 'NoteJudged' || !s || s.done || s.midi === null || event.stepIndex !== s.index) return undefined;
+    if (event.verdict === 'wrong') { s.missed = true; return undefined; }
+    if (event.midi !== s.midi) return undefined;
     s.done = true;
-    if (event.hints.noteNames) return;
-    this.answers.push(s.missed ? { item: reachItem(s.midi), firstTry: false } : { item: reachItem(s.midi), firstTry: true, latencyMs: Math.max(0, Math.round(nowMs - s.atMs)) });
+    if (event.hints.noteNames) return undefined;
+    const answer: ItemAnswer = s.missed ? { item: reachItem(s.midi), firstTry: false } : { item: reachItem(s.midi), firstTry: true, latencyMs: Math.max(0, Math.round(nowMs - s.atMs)) };
+    this.answers.push(answer);
+    return answer;
   }
 
   /** The answers so far, taken out (each kept once). */

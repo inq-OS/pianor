@@ -36,6 +36,7 @@ export interface Picture {
 export interface PlaybackMarks {
   velocity: number;
   staccatoShare: number;
+  portatoShare: number;
   accentVelocity: number;
 }
 
@@ -61,7 +62,7 @@ const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
  * The picture: a scale of the held share with each touch's band; then, per touch, three notes in a row held the middle of its
- * band, with the gap the judge asks of it; then the game's own playing of a plain, a staccato and an accented note.
+ * band, with the gap the judge asks of it; then the game's own playing of a plain, a staccato, a portato and an accented note.
  */
 export function touchPicture(rules: TouchRules, playback: PlaybackMarks): Picture {
   const rects: PictureRect[] = [];
@@ -100,9 +101,10 @@ export function touchPicture(rules: TouchRules, playback: PlaybackMarks): Pictur
   const notes: { label: string; length: number; velocity: number; fill: PictureRect['fill'] }[] = [
     { label: 'plain', length: 1, velocity: playback.velocity, fill: 'note' },
     { label: 'staccato', length: playback.staccatoShare, velocity: playback.velocity, fill: 'staccato' },
+    { label: 'portato', length: playback.portatoShare, velocity: playback.velocity, fill: 'portato' },
     { label: 'accent', length: 1, velocity: Math.min(127, playback.velocity + playback.accentVelocity), fill: 'accent' },
   ];
-  const slot = SCALE / 3;
+  const slot = SCALE / notes.length;
   notes.forEach((note, i) => {
     const h = (note.velocity / 127) * tall;
     const left = LEFT + i * slot;

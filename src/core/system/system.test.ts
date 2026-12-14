@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_TEMPO_WINDOWS, followRate, timingOf } from '../judge/timing';
 import { PACE_MARKS } from '../layout/beat';
 import { TOUCH_RULES, touchOf } from '../trainer/touch';
@@ -38,6 +39,13 @@ describe('tunables (ft_1_62)', () => {
     expect(result.refused).toEqual([{ id: 'touch.bands.portatoFrom', reason: 'out-of-order' }]);
     expect(TOUCH_RULES.portatoFrom).toBe(0.55);
     expect(TOUCH_RULES.slipMs).toBe(100);
+  });
+
+  it('ft_1_62.AC1 keeps the game\'s portato longer than its staccato, and the played marks read where playback sounds them', () => {
+    expect(applyTunables({ 'playback.marks.portatoShare': 0.5, 'playback.marks.staccatoShare': 0.6 }).refused.map((r) => r.reason)).toEqual(['out-of-order', 'out-of-order']);
+    expect(ARTICULATION_PLAYBACK.portatoShare).toBe(0.75);
+    applyTunables({ 'playback.marks.portatoShare': 0.85, 'playback.marks.accentVelocity': 30 });
+    expect(ARTICULATION_PLAYBACK).toEqual({ staccatoShare: 0.5, portatoShare: 0.85, accentVelocity: 30 });
   });
 
   it('ft_1_62.AC4 a changed value counts where the rule reads it', () => {

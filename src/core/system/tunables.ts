@@ -7,6 +7,7 @@
  * and written into the rules object once when a page starts (`applyTunables`). A tunable's field must never be copied into
  * another constant at load (`tunables.test.ts` checks the ones it can).
  */
+import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
 import { LEARN_RULES } from '../learn/plan';
@@ -48,7 +49,7 @@ export interface Tunable {
 /** What a page can measure for a tunable: the timing lab's delay results, or the velocities the attached keyboard sent. */
 export type TunableMeasure = 'delay' | 'velocity';
 
-export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'learn'] as const;
+export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 
 type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
@@ -105,6 +106,11 @@ export const TUNABLES: readonly Tunable[] = [
     pauseFactor: { feature: 'ft_1_60', note: 'A slot this many times the usual time per beat is a pause to read: not judged', unit: 'factor', min: 1.5, max: 5, step: 0.1 },
     slipMs: { feature: 'ft_1_60', note: 'A slot this short or shorter is a slip: not judged', unit: 'ms', min: 0, max: 400, step: 10 },
   }, { context: ['MIDI_LATENCY', 'DOUBLE_PRESS_MS', 'BOUNCE_MS'] }),
+  ...fieldsOf('playback', 'ARTICULATION_PLAYBACK', 'marks', ARTICULATION_PLAYBACK, {
+    staccatoShare: { feature: 'core_09', note: 'Share of its written length a staccato note sounds, and its full hold in Tempo mode', unit: 'share', min: 0.2, max: 0.9, step: 0.05 },
+    portatoShare: { feature: 'ft_1_60', note: 'Share a portato note (dot under a slur) sounds, and its full hold in Tempo mode', unit: 'share', min: 0.5, max: 0.95, step: 0.05 },
+    accentVelocity: { feature: 'core_09', note: 'Added to the velocity of an accented note', unit: 'velocity', min: 0, max: 60, step: 1 },
+  }, { context: ['PLAYBACK_VELOCITY'] }),
   ...fieldsOf('learn', 'LEARN_RULES', 'plan', LEARN_RULES, {
     chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
     wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },
@@ -141,6 +147,7 @@ export const TUNABLES: readonly Tunable[] = [
  */
 export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['touch.bands.staccatoFrom', 'touch.bands.portatoFrom', 'touch.bands.tenutoFrom', 'touch.bands.legatoFrom'],
+  ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
 ];
 
 const BY_ID = new Map(TUNABLES.map((t) => [t.id, t]));

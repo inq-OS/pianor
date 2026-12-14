@@ -21,7 +21,6 @@ import { TRIAL_RULES, type Trial } from '../core/system/trial';
 import { showTrialPrompt } from '../trialPrompt';
 import { touchPicture, type Picture, type PictureRect } from '../core/system/touchPicture';
 import type { TouchRules } from '../core/trainer/touch';
-import { ACCENT_VELOCITY, STACCATO_SHARE } from '../core/chart/articulations';
 import { PLAYBACK_VELOCITY } from '../core/chart/playback';
 import { KNOWN_KEYBOARD_NAME } from '../io/midi/keyboardProfiles';
 import { WebMidiKeyboard } from '../io/midi/WebMidiKeyboard';
@@ -108,7 +107,7 @@ function renderValues(): void {
   valuesSection.replaceChildren(
     el('h2', {}, 'Changed values'),
     el('p', { className: 'hint' }, 'Yellow: differs from the code. Type values, check the list under the tables, then Try: they go live at once and are saved only when you say so.'),
-    ...TUNABLE_GROUPS.map((group) => el('details', { open: true }, el('summary', {}, group), tunableTable(TUNABLES.filter((t) => t.group === group)), group === 'touch' ? touchSvg() : '')),
+    ...TUNABLE_GROUPS.map((group) => el('details', { open: true }, el('summary', {}, group), tunableTable(TUNABLES.filter((t) => t.group === group)), group === 'playback' ? touchSvg() : '')),
     el('h2', {}, 'To try'),
     changes.length === 0
       ? el('p', { className: 'hint' }, 'Nothing typed.')
@@ -135,10 +134,14 @@ const FILLS: Record<PictureRect['fill'], string> = {
   staccatissimo: '#7b3fa0', staccato: '#c0392b', portato: '#e08a1e', tenuto: '#1f9d55', legato: '#2b6cff', note: '#5b5b70', accent: '#1b1b2f', gap: '#ecece6', axis: '#5b5b70',
 };
 
-/** The articulations as the values shown in the touch group would make them (typed ones too), redrawn with every change. */
+/**
+ * The articulations as the values shown in the touch and playback groups would make them (typed ones too), redrawn with every
+ * change; under the playback group, the last of the two.
+ */
 function touchSvg(): SVGSVGElement {
-  const rules = Object.fromEntries(TUNABLES.filter((t) => t.group === 'touch').map((t) => [t.key, shownValue(t)])) as unknown as TouchRules;
-  return drawPicture(touchPicture(rules, { velocity: PLAYBACK_VELOCITY, staccatoShare: STACCATO_SHARE, accentVelocity: ACCENT_VELOCITY }));
+  const shown = (group: 'touch' | 'playback') => Object.fromEntries(TUNABLES.filter((t) => t.group === group).map((t) => [t.key, shownValue(t)]));
+  const marks = shown('playback') as { staccatoShare: number; portatoShare: number; accentVelocity: number };
+  return drawPicture(touchPicture(shown('touch') as unknown as TouchRules, { velocity: PLAYBACK_VELOCITY, ...marks }));
 }
 
 function drawPicture(picture: Picture): SVGSVGElement {
