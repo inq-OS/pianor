@@ -10,7 +10,7 @@ import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
 import { parseAbc } from '../piece/abc';
 import { Transport } from '../transport';
-import { ACCENT_VELOCITY, STACCATO_SHARE } from './articulations';
+import { ARTICULATION_PLAYBACK } from './articulations';
 import { PLAYBACK_VELOCITY, playbackNotes } from './playback';
 import { tickToMs } from './time';
 
@@ -54,9 +54,9 @@ describe('articulations in playback and judging (core_09.AC79)', () => {
     const chart = chartOf('.C !>!D !fermata!E F |]');
     const [c, d, e] = playbackNotes(chart);
     const quarterMs = tickToMs(chart.tempoMap, 480, chart.ppq);
-    expect(c!.endMs - c!.startMs).toBeCloseTo(quarterMs * STACCATO_SHARE);
+    expect(c!.endMs - c!.startMs).toBeCloseTo(quarterMs * ARTICULATION_PLAYBACK.staccatoShare);
     expect(c!.velocity).toBe(PLAYBACK_VELOCITY);
-    expect(d!.velocity).toBe(PLAYBACK_VELOCITY + ACCENT_VELOCITY);
+    expect(d!.velocity).toBe(PLAYBACK_VELOCITY + ARTICULATION_PLAYBACK.accentVelocity);
     expect(e!.endMs - e!.startMs).toBeCloseTo(quarterMs);
   });
 
@@ -64,7 +64,7 @@ describe('articulations in playback and judging (core_09.AC79)', () => {
     const chart = chartOf('.C2- C2 | D4 |]');
     const [c] = playbackNotes(chart);
     const quarterMs = tickToMs(chart.tempoMap, 480, chart.ppq);
-    expect(c!.endMs - c!.startMs).toBeCloseTo(2 * quarterMs + 2 * quarterMs * STACCATO_SHARE);
+    expect(c!.endMs - c!.startMs).toBeCloseTo(2 * quarterMs + 2 * quarterMs * ARTICULATION_PLAYBACK.staccatoShare);
   });
 
   it('core_09.AC79 counts a staccato note held in full in Tempo mode once held for the half it sounds, and a held one as full too', () => {

@@ -39,6 +39,8 @@ class FakeStaff {
   moveLane(wave: number | null) { this.waves.push(wave); }
   follows: unknown[] = [];
   setFollow(follow: unknown) { this.follows.push(follow); }
+  touch: { held: number | null }[][] = [];
+  setTouchMarks(marks: { held: number | null }[]) { this.touch.push(marks); }
   scrolls = false;
   scrollGoal = 0;
   scrollTo(y: number) { this.scrollGoal = y; }
@@ -120,6 +122,22 @@ describe('PlaySession', () => {
     expect(changes.at(-1)).toBe(session.getState().stepIndex);
     expect(view.timings).toEqual([]); // timings are Tempo mode's
     expect(view.handShifts).toHaveLength(1); // ft_1_30.AC10: the hand-shift arrows are given with every drawn staff
+  });
+
+  it('ft_1_60.AC10 a touch asked draws a hold bar over every note, filled as the keys come up; none asked, none drawn', () => {
+    const { session, keyboard } = setup();
+    const view = session.drawStaff(area, prefs) as unknown as FakeStaff;
+    expect(view.touch.at(-1)).toEqual([]);
+    session.setTouch('portato');
+    const before = session.drawStaff(area, prefs) as unknown as FakeStaff;
+    expect(before.touch.at(-1)!.length).toBeGreaterThan(0);
+    expect(before.touch.at(-1)!.every((m) => m.held === null)).toBe(true);
+    keyboard.flush();
+    expect(before.touch.at(-1)!.some((m) => m.held !== null)).toBe(true);
+    expect(session.touchCount()!.judged).toBeGreaterThan(0);
+    session.setTouch(null);
+    expect(before.touch.at(-1)).toEqual([]);
+    expect(session.touchCount()).toBeNull();
   });
 
   it('ft_1_11.AC4: gives the staff the duration helper\'s marks the player chose, none when it is off', () => {
