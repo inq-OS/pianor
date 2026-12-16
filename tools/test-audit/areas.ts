@@ -1,6 +1,6 @@
 /**
  * The areas the weekly mutation run is split into (docs/testing.md section 12): one GitHub job each, of a similar size
- * (about 5,000 to 10,000 lines), so the whole of src/core, src/io and tools/ is mutated in parallel within a few hours.
+ * (about 4,000 to 10,000 lines), so the whole of src/core, src/io and tools/ is mutated in parallel within a few hours.
  * The last area of each root (`core-rest`, `tools-rest`) takes every folder no other area names, so a new folder is
  * mutated without a change here.
  */
@@ -15,7 +15,9 @@ export const AUDIT_AREAS: readonly AuditArea[] = [
   { id: 'layout', folders: ['src/core/layout'] },
   { id: 'editor-text', folders: ['src/core/editor', 'src/core/text'] },
   { id: 'import-trainer', folders: ['src/core/import', 'src/core/trainer'] },
-  { id: 'progression-piece', folders: ['src/core/progression', 'src/core/piece', 'src/core/errands', 'src/core/chart'] },
+  // progression, piece, errands and chart together (about 8,800 lines) did not finish within GitHub's six-hour job limit.
+  { id: 'progression-chart', folders: ['src/core/progression', 'src/core/chart'] },
+  { id: 'piece-errands', folders: ['src/core/piece', 'src/core/errands'] },
   { id: 'judge-play', folders: ['src/core/judge', 'src/core/autoplay', 'src/core/templates', 'src/core/learn', 'src/core/timing'] },
   { id: 'world', folders: ['src/core/plans', 'src/core/generate', 'src/core/island', 'src/core/song', 'src/core/knowledge', 'src/core/exchange', 'src/core/recall', 'src/core/lessons'] },
   { id: 'core-rest', folders: ['src/core'], catchAll: true },
