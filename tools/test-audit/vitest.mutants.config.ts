@@ -18,6 +18,7 @@ export const NOT_UNDER_MUTATION = [
   'tools/release/pack.test.ts', // reads the release script as text
   'tools/start-local/script.test.ts', // reads the start script as text
   'tools/test/isolatedTests.test.ts', // lists files with git, which sees no files in StrykerJS's sandbox
+  'tests/contracts/velocityRule.test.ts', // reads src/core and src/game files as text
 ];
 
 // Every file in a fresh module registry again (the `unit` project shares modules to run faster): StrykerJS keeps its
