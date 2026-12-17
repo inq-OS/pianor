@@ -495,11 +495,11 @@ Check: untestable: lesson wording and order are content; ft_1_39's lesson linter
 
 ## d329
 
-**The student's road hangs as a chart on the wall of the student's room, drawn small from the plan, and opens full screen with one press.** Features: ft_1_45, ft_1_18.
+**The student's road and the piece map are one map at the bottom middle of the student's room: tucked, it shows the next step; pulled out, it shows the whole road, and a piece on it opens that piece's stages. No chart hangs on the wall.** Features: ft_1_45, ft_1_62, ft_1_18.
 
-Always in sight where the student starts, so the next step is seen without looking for it; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
+Always in sight where the student starts, so the next step is seen without looking for it, and one thing to learn in one place; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
 
-Check: untestable: no road yet; ft_1_45.AC4 tests the wall chart when it is built.
+Check: untestable: the map does not hold the road yet (ft_1_45.AC4 tests it when built)
 
 ## d335
 
