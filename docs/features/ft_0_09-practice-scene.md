@@ -25,5 +25,5 @@ Pick a piece, play it in Wait mode with the staff on a mock or real keyboard, ge
 - **ft_0_09.AC3** Hints (note names, finger numbers) toggle and are recorded in results.
 - **ft_0_09.AC4** A real-keyboard session with the student, written up as a session file in `docs/playtests/`. [human]
 - **ft_0_09.AC5** The Focus cell (its tooltip naming K) gives the staff every row of the screen with nothing drawn round it but the faint sign, a double click on the cell stays in the focus, and a click anywhere (on a bar, where the door stood) brings the rest back without pressing what is under it.
-- **ft_0_09.AC7** The practice strip shows the piece's title, and under it its composer when the meta file names one; Kiur's bubble saying something hides both, and they come back when it is empty.
 - **ft_0_09.AC6** In the focus the piano keys are played and judged and the focus stays (also over a start again); Esc brings the rest back before it goes to the door.
+- **ft_0_09.AC7** The practice strip shows the piece's title, and under it its composer when the meta file names one; Kiur's bubble saying something hides both, and they come back when it is empty.
