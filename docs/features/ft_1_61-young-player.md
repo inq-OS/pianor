@@ -36,7 +36,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 - **Rhythm:** a pulse first (one note on each click, on the beat lane, core_13), then lengths shown as a stripe of paint as long as the note (the maintainer's choice over a filled disc), the bar filling as each key is held (the judge must judge how long a key is held), then real heads with stems.
 - **Every help is the teacher's to set (the maintainer's rule):** each help of this feature (colours, letters, shapes, tinted lines, the light, its wait and how the wait grows, the stripes, the fading, the lamps and the keepsake) can be switched on or off and tuned per player on the teacher's Young player page, with the plan's choices as defaults; the stage a student starts on is hers too.
 - **One help less at a time:** the light's wait grows first; a note's colour fades only after.
-- Colours: the classroom rainbow (C red, D orange, E yellow, F green, G teal, A indigo, B violet); a colour-blind set (Okabe-Ito colours in the same order) keeps the letters to the plain staff. In colour stages a tick, a cross and a ring mark right, wrong and late (d312), as colour names the note.
+- Colours: the classroom rainbow (C red, D orange, E yellow, F green, G teal, A indigo, B violet); a colour-blind set (Okabe-Ito colours in the same order) gives each letter a shape of its own (rule 7). In colour stages a tick, a cross and a ring mark right, wrong and late (d312), as colour names the note.
 
 ## Slices
 

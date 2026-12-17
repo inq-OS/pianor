@@ -45,6 +45,7 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 - TODO(painter, R2): the prize row's symbols per layer: the clef and Pulse's time signature exist (`clefPrize`, `signaturePrize`); the later layers' prizes to come.
 - TODO(R2): the planning room picture that holds every school piece as its own map, after the maintainer confirms it and names its place in the warden's house (KERI-TODO).
 - TODO(R2): the ergonomics review's further points: a long title is cut on one line (its whole in the strip's tooltip and on the map; two lines would need a taller strip); the strip's own pressed and focus look as the corner buttons'; with many gates the lit one stays the largest mark; the week piece's mark on the swap (rule 1).
+- TODO(R2): ergonomics sweep: on the map a piece of more than 16 bars counts its learned bars as `3/24` (`gateNumbers` in `PieceMapScene.ts`), which reads as a time signature, the very thing the dots of `barPips` avoid; a filled bar or dots grouped by eight would keep it a count.
 - TODO(R2): after the student has used the strip for a while, ask the maintainer whether it stays, becomes the table, or moves to the rug.
 
 ## Acceptance criteria
