@@ -33,6 +33,15 @@ describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
     expect(within(marks, 60 - STAGE_INK.hill, 60 + STAGE_INK.hill, top - 1, foot + 1)).toBeGreaterThan(40);
   });
 
+  it('sketches a stage still ahead: a dotted hill with a bare stake, no landmark, and a dotted trail to it', () => {
+    const built = inked([{ x: 60, y: 60, totem: false }, { x: 200, y: 60, totem: false }]);
+    const sketched = inked([{ x: 60, y: 60, totem: false }, { x: 200, y: 60, totem: false, ahead: true }]);
+    const top = 60 + STAGE_INK.foot - STAGE_INK.rise;
+    expect(within(sketched, 180, 220, top - 60, top + STAGE_INK.rise)).toBeLessThan(within(built, 180, 220, top - 60, top + STAGE_INK.rise) / 2);
+    expect(within(sketched, 195, 205, top - 30, top - 2)).toBeGreaterThan(0);
+    expect(within(sketched, 100, 160, 0, 120)).toBeLessThan(within(built, 100, 160, 0, 120));
+  });
+
   it('stands the totem on the hill top, by the middle of the stage\'s mark', () => {
     const at = hillTop({ x: 10, y: 20, w: 24, h: 24 });
     expect(at.x).toBe(22);

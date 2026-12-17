@@ -1,4 +1,4 @@
-import type { Gate } from '../core/learn/pieceMap';
+import { builtLayers, LEARN_LAYERS, type Gate } from '../core/learn/pieceMap';
 import { barPips, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
@@ -29,6 +29,8 @@ import { SharpImage } from './ui/sharp/SharpImage';
 import { MEDAL_FILL, PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
 import { ellipse, pt } from './ui/sharp/shapes';
 
+/** The Learn layers not built yet: each a stage sketched in on the map, ahead of the built ones (ft_1_62 rule 6). */
+const AHEAD = LEARN_LAYERS.length - builtLayers().length;
 /** How long the map takes to be drawn up from the room's foot, in milliseconds. */
 const PULL_MS = 260;
 
@@ -93,7 +95,7 @@ export class PieceMapScene extends PixelScene {
 
   /** The layout shown, for the tests: the flat plan of the map, before it is laid on the table. */
   get shown(): MapLayout {
-    return roomMapLayout(roomMapPaper({ w: this.px.width, h: this.mainRows }), this.gatesShown.length);
+    return roomMapLayout(roomMapPaper({ w: this.px.width, h: this.mainRows }), this.gatesShown.length, AHEAD);
   }
 
   protected draw(): void {
@@ -107,16 +109,20 @@ export class PieceMapScene extends PixelScene {
     const screen = { w: this.px.width, h: this.mainRows };
     // the map lies flat over the room's lower middle, as on a table (the maintainer's call): what is on it goes through the table
     const flat = roomMapPaper(screen), table = tableOf(flat), paper = paperOnTable(flat);
-    const layout = roomMapLayout(flat, gates.length);
-    // the stages are inked on the paper, each a hill with its landmark, and the player's totem stands on the next (look A)
-    const stages = layout.gates.slice(0, gates.length).map((g, i) => ({ ...rectCentre(g.gate), totem: gates[i]!.next }));
-    const sheet = this.mapPaper(flat, this.phase, stages);
-    const written = this.root.length;
+    const layout = roomMapLayout(flat, gates.length, AHEAD);
+    // the stages are inked on the paper, each a hill with its landmark, and the player's totem stands on the next (look A);
+    // the layers not built yet follow, sketched in faint, never pressed (the maintainer's call)
+    const stages = layout.gates.map((g, i) => ({ ...rectCentre(g.gate), totem: gates[i]?.next === true, ahead: i >= gates.length }));
+    const title = clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true));
+    // the ornaments and terrain keep off what is written: the title as long as it is, the swap and prizes, each gate's words
+    const written = [{ ...layout.title, y: layout.title.y - 6, w: this.textWidth(title, true) + 4, h: layout.title.h + 6 }, layout.swap, ...layout.prizes, ...layout.gates.slice(0, gates.length).map((g) => g.under)];
+    const sheet = this.mapPaper(flat, this.phase, stages, written);
+    const onPaper = this.root.length;
     this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat, hillTop), flat, table, paper), new Map(), this.root.scaleX));
     // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293)
     const swap = t('pieceMap.swap');
     this.button({ ...rectCentre(drawnBox(table, layout.swap)), label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
-    this.labelOnTable(table, layout.title.x, layout.title.y, clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true)), PAPER.ink).setName('pieceMapTitle');
+    this.labelOnTable(table, layout.title.x, layout.title.y, title, PAPER.ink).setName('pieceMapTitle');
     gates.forEach((gate, i) => {
       const place = layout.gates[i];
       if (!place) return;
@@ -147,7 +153,7 @@ export class PieceMapScene extends PixelScene {
     const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: paper.y - this.cornerStrip.rows };
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
-    this.pullOut(sheet, this.root.list.slice(written), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen)).y - paper.y);
+    this.pullOut(sheet, this.root.list.slice(onPaper), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen)).y - paper.y);
   }
 
   /**

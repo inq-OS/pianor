@@ -107,4 +107,17 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
       });
     }
   });
+
+  it('ft_1_62.AC7 lays the layers still ahead after the built gates, narrower, with no prize place of their own', () => {
+    const paper = roomMapPaper(SCREEN);
+    const m = roomMapLayout(paper, 2, 5);
+    expect(m.gates).toHaveLength(7);
+    expect(m.prizes).toHaveLength(2);
+    const width = (i: number) => (m.gates[i + 1]?.gate.x ?? paper.x + paper.w) - m.gates[i]!.gate.x;
+    expect(width(3)).toBeLessThan(width(0));
+    m.gates.forEach(({ gate }, i) => {
+      expect(inside(gate, paper)).toBe(true);
+      if (i > 0) expect(gate.x).toBeGreaterThan(m.gates[i - 1]!.gate.x);
+    });
+  });
 });
