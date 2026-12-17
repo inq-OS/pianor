@@ -1618,7 +1618,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.fineImage(l.panel.x * ART_DETAIL, l.panel.y * ART_DETAIL, deskPicture(l, board.open !== null, board.notices.length)).setName('deskBoard');
     const centred = (r: Rect, b: Bitmap, name: string) => this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - b.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - b.height) / 2), b).setName(name);
     const state: Record<string, TickState> = { open: 'open', ticked: 'ticked', confirmed: 'confirmed', 'sent-back': 'sentBack' };
-    // the task table (ft_Y_17.AC37): each task by its name with its box; a task of steps opens to show them under it
+    // the list of tasks (ft_Y_17.AC37): each task by its name with its box; a task of steps opens to show them under it
     const rows = deskTable(board.open ?? [], this.deskExpanded, l.errands.length);
     const presses: PixelButton[] = [];
     rows.forEach((row, i) => {

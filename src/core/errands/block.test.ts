@@ -19,7 +19,7 @@ describe('block the game (ft_Y_17.AC38)', () => {
     expect(takesOverScreen(book, 'p1')?.id).toBe('b1');
   });
 
-  it("ft_Y_17.AC38 the child's press waits for the parent: the game stays blocked until it is confirmed", () => {
+  it("ft_Y_17.AC38 the student's press waits for the parent: the game stays blocked until it is confirmed", () => {
     let book = ok(deliverList(ok(sendList(base, blockList({ id: 'b1', player: 'p1', text: 'Brush teeth', button: 'Tehtud' }))), 'b1'));
     book = ok(tickErrand(book, 'b1', 'e1'));
     expect(takeoverList(book, 'p1')?.id).toBe('b1');
@@ -27,7 +27,7 @@ describe('block the game (ft_Y_17.AC38)', () => {
     expect(takeoverList(book, 'p1')).toBeUndefined();
   });
 
-  it("ft_Y_17.AC38 confirmed before: the child's press frees the game at once", () => {
+  it("ft_Y_17.AC38 confirmed before: the student's press frees the game at once", () => {
     let book = ok(deliverList(ok(sendList(base, blockList({ id: 'b1', player: 'p1', text: 'Brush teeth', button: 'Tehtud', confirmed: true }))), 'b1'));
     expect(book.lists[0]!.errands[0]!.tick).toBe('free');
     book = ok(tickErrand(book, 'b1', 'e1'));

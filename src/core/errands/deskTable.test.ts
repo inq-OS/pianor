@@ -4,7 +4,7 @@ import { boxPress, deskTable, type DeskErrand } from './deskTable';
 const chore = (id: string, words: string, state: DeskErrand['state'] = 'open', tick?: 'free' | 'locked'): DeskErrand => ({ id, words, state, picture: 'bed', ...(tick ? { tick } : {}) });
 const composite: DeskErrand = { id: 'e2', words: 'Tidy up', state: 'open', steps: [{ id: 'p1', words: 'Toys', state: 'ticked' }, { id: 'p2', words: 'Books', state: 'open' }] };
 
-describe("the child's task table on the desk (ft_Y_17.AC37)", () => {
+describe("the student's list of tasks on the desk (ft_Y_17.AC37)", () => {
   it('ft_Y_17.AC37 shows each task by its name, a task of steps closed until opened', () => {
     const rows = deskTable([chore('e1', 'Make the bed'), composite, chore('e3', 'Dishes')], null);
     expect(rows.map((r) => [r.kind, r.words, r.box])).toEqual([['errand', 'Make the bed', 'tick'], ['errand', 'Tidy up', 'grey'], ['errand', 'Dishes', 'tick']]);

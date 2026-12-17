@@ -26,12 +26,12 @@ export const ROOM_RUNS = {
   /** Plaster in warm light, down to its mauve shadow. */
   plaster: [0x2a1f2e, 0x43303c, 0x5e4448, 0x7c5c56, 0x9c7a68, 0xba987c, 0xd4b592, 0xe8d0aa, 0xf6e6c4, 0xfff6dc],
   /** Cool shadow, iron, moonlight. */
-  cool: [0x0e0d1a, 0x181830, 0x242848, 0x343c64, 0x4a5682, 0x6677a0, 0x8a9cbd, 0xb4c3d8, 0xdbe4ee],
+  cool: [0x0e0d1a, 0x181830, 0x242848, 0x343c64, 0x4a5682, 0x6677a0, 0x8a9cbd, 0xb4c3d8, 0xccdef0],
   brick: [0x3a1a1c, 0x5c2620, 0x823526, 0xa8482c, 0xc6603a, 0xde8052],
   /** Fire and lamplight. */
   fire: [0x7a2a0c, 0xc2410c, 0xea6a12, 0xfb9a24, 0xffc247, 0xffe27a, 0xfff4c2],
   /** Blue cloth. */
-  blue: [0x14204a, 0x1f3a7a, 0x2f5aa8, 0x5282c8, 0x86acdf, 0xbcd3f0, 0xe6effa],
+  blue: [0x14204a, 0x1f3a7a, 0x2f5aa8, 0x5282c8, 0x86acdf, 0xbcd3f0, 0xccdef2],
   green: [0x12301f, 0x1d4a2c, 0x2f6a3a, 0x4a8a4a, 0x78ae5e],
   red: [0x4a1420, 0x7a1c28, 0xa82a30, 0xcf4638, 0xe87858],
 } as const satisfies Record<string, readonly number[]>;
@@ -155,7 +155,7 @@ function soften(v: number, top = 1): number {
  * keep a lilac cast (vocabulary/furniture.md, "Shade white linen in lilac-blue"); only a flame or a lamp reaches white,
  * and old paper its cream.
  */
-const CLOTH_TOP = [0.86, 0.85, 0.91] as const;
+const CLOTH_TOP = [0.85, 0.83, 0.93] as const;
 const PAPER_TOP = [0.95, 0.93, 0.86] as const;
 
 /** The old sprites and the pictures on the wall, as the game's palette indexes on the fine grid. */

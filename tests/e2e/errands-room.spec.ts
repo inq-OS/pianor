@@ -278,7 +278,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test("ft_Y_17.AC37 the desk's task table: names, a box ticked by a second press, a task of steps opened with its box grey until its steps are done", async ({ page }) => {
+  test("ft_Y_17.AC37 the desk's list of tasks: names, a box ticked by a second press, a task of steps opened with its box grey until its steps are done", async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
