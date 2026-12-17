@@ -212,6 +212,13 @@ export class PulseSession {
     return run.bars.flatMap((b, i) => (b !== null && !b.even ? [this.endedFrom + i] : []));
   }
 
+  /** The bars of the piece the run just ended played a wrong key in (rule 12): marked with a cross beside the uneven bracket. */
+  get wrongKeyBars(): number[] {
+    const run = this.ended;
+    if (!run) return [];
+    return run.bars.flatMap((b, i) => (b?.wrong ? [this.endedFrom + i] : []));
+  }
+
   /**
    * How the run counts: not at all with note names shown (`hinted`), else as Notes' play to the end, `perfect` with every
    * key right, `flawed` with a wrong one (the screen keeps a pass of the whole piece either way, d300). The Pulse verdict is

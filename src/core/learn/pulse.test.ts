@@ -101,6 +101,7 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(run.counts).toBe(false);
     expect(run.bars[0]?.even).toBe(true);
     expect(run.bars[1]?.even).toBe(false);
+    expect(run.bars.map((b) => b?.wrong)).toEqual([false, true]);
   });
 
   it('ft_1_64.AC3 does not count a run that drifts more than the limit, even when the clock follows every note', () => {

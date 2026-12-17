@@ -866,12 +866,15 @@ export class StaffView {
   }
 
   /** After a Pulse run, a red bar under each uneven bar of the piece (ft_1_64 rule 12); an empty list takes them away. */
-  setUnevenBars(bars: readonly number[]): void {
+  setUnevenBars(bars: readonly number[], wrong: readonly number[] = []): void {
     this.uneven = unevenBarMarks(this.layout, bars);
+    this.wrongKey = unevenBarMarks(this.layout, wrong);
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
     this.drawMarkers();
   }
   private uneven: ReturnType<typeof unevenBarMarks> = [];
+  /** The bars of them with a wrong key in them: a cross as well, so a run lost to a key looks unlike one lost to the beat. */
+  private wrongKey: ReturnType<typeof unevenBarMarks> = [];
 
   /** The uneven bars marked on the page shown (for tests). */
   get unevenShown(): number {
@@ -903,6 +906,16 @@ export class StaffView {
       g.fillRect(u.x, u.y, u.width, u.height);
       g.fillRect(u.x, u.y - u.rise, u.height, u.rise + u.height);
       g.fillRect(u.x + u.width - u.height, u.y - u.rise, u.height, u.rise + u.height);
+    }
+    // a wrong key in the bar (d312): a cross under the bracket's middle. AX-3 provisional: TODO(painter, R2) in ft_1_64.
+    g.lineStyle(Math.max(1.5, 0.3 * this.layout.staffSpace), SCORE_COLOURS.missed, 1);
+    for (const u of this.wrongKey) {
+      if (!this.onPage(u.system)) continue;
+      const half = 0.4 * this.layout.staffSpace;
+      const cx = u.x + u.width / 2;
+      const cy = u.y + u.height + half * 1.6;
+      g.lineBetween(cx - half, cy - half, cx + half, cy + half);
+      g.lineBetween(cx - half, cy + half, cx + half, cy - half);
     }
   }
 
