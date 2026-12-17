@@ -55,8 +55,9 @@ test.describe('chords in a piece', () => {
     await openPiece(page, 'Evening Chords');
     await page.keyboard.press('KeyA');
     const lines = () => page.evaluate(() => {
-      const view = window.__game.scene.getScene('practice').playSession.staffView as unknown as { labels: { text: string }[]; nameLabels: ({ text: string } | null)[] };
-      return view.labels.map((l, i) => `${l.text}|${view.nameLabels[i]?.text ?? ''}`).filter((l) => l.includes(' '));
+      type Texts = { peek(slot: number): { text: string } | null };
+      const view = window.__game.scene.getScene('practice').playSession.staffView as unknown as { layout: { notes: unknown[] }; labels: Texts; nameLabels: Texts };
+      return view.layout.notes.map((_, i) => `${view.labels.peek(i)?.text ?? ''}|${view.nameLabels.peek(i)?.text ?? ''}`).filter((l) => l.includes(' '));
     });
     await expect.poll(lines).toEqual(expect.arrayContaining(['C E G|C', 'D F A|Dm', 'C Eb Gb Bb|Cm7b5', 'C F A|F']));
     expectNoErrors(errors);

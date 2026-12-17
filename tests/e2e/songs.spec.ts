@@ -38,10 +38,10 @@ const songMap = (page: Page) => page.evaluate(() => {
   };
 });
 
-async function openSongPage(page: Page): Promise<void> {
+async function openSongPage(page: Page, title = 'Morning Song'): Promise<void> {
   await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', title));
   await waitForScene(page, 'song');
 }
 
@@ -178,6 +178,23 @@ test.describe('songs made of pieces', () => {
     expect(some.bars).toBe(12);
     expect(some.id).not.toBe('song:morning-song');
     expect(await staffWords(page)).toContain('Outro 71-82 ✗');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_36.AC9 the whole Fantaisie-Impromptu opens and closes without making a text for every one of its notes', async ({ page }) => {
+    // it froze the game on opening and on Back: four texts were made for each of its 2,000 notes, each its own canvas
+    const errors = await openGame(page);
+    await openSongPage(page, 'Fantaisie-Impromptu');
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Fantaisie-Impromptu'));
+    await waitForScene(page, 'practice');
+    const counts = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { chart: { notes: unknown[] }; children: { list: { type: string }[] } };
+      return { notes: scene.chart.notes.length, texts: scene.children.list.filter((o) => o.type === 'Text').length };
+    });
+    expect(counts.notes).toBeGreaterThan(2000);
+    expect(counts.texts).toBeLessThan(counts.notes / 4);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'song');
     expectNoErrors(errors);
   });
 
