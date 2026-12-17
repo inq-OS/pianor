@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockCorners, lookThrough, pieceCorners, projectBounds, projectPoint, roomPlan, ROOM, type WallPiece } from '../../../../core/layout/room';
 import { MUSIC_STACKS, musicStacks, SHEET } from './roomPapers';
-import { BASKET, CHART_ROLLS, DESK_WORK, FOREGROUND, PIANO_MUG_GROUP, roomSet } from './roomSet';
+import { BASKET, CHANDELIER, CHANDELIER_GROUPS, CHART_ROLLS, DESK_WORK, FOREGROUND, PIANO_MUG_GROUP, roomSet } from './roomSet';
 
 const plan = roomPlan();
 const { scene } = roomSet({ phase: 'day', lamps: false });
@@ -204,5 +204,34 @@ describe('the mug of tea on the piano (ft_1_08.AC9)', () => {
     const ray = lookThrough(plan.camera, at.x, at.y);
     const shape = set.scene.first(plan.camera.x, plan.camera.y, plan.camera.z, ray.x, ray.y, ray.z, 0.05, 400);
     expect(shape?.group).toBe(PIANO_MUG_GROUP); // the mug's own group on the piano
+  });
+});
+
+describe('the iron chandelier (ft_1_18.AC3)', () => {
+  it('ft_1_18.AC3 the chandelier hangs clear of the portrait and the shield: nothing of it is seen in front of either', () => {
+    const ours = new Set<number>(CHANDELIER_GROUPS);
+    for (const box of [plan.portrait, plan.shield]) {
+      for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) {
+        const ray = lookThrough(plan.camera, x + 0.5, y + 0.5);
+        const shape = scene.first(plan.camera.x, plan.camera.y, plan.camera.z, ray.x, ray.y, ray.z, 0.05, 400);
+        expect(shape !== null && ours.has(shape.group), `${x},${y}`).toBe(false);
+      }
+    }
+  });
+
+  it('ft_1_18.AC3 the chandelier is seen whole in the picture, and its candles are one warm light over the room only at dusk and by night', () => {
+    const ring = projectPoint(plan.camera, CHANDELIER.x, CHANDELIER.y, CHANDELIER.z);
+    expect(ring.y).toBeGreaterThan(0);
+    expect(ring.x).toBeGreaterThan(0);
+    expect(ring.x).toBeLessThan(plan.fine.w);
+    const over = (phase: 'dawn' | 'day' | 'dusk' | 'night', lamps: boolean) =>
+      roomSet({ phase, lamps }).lamps.filter((l) => !l.far && Math.hypot(l.x - CHANDELIER.x, l.z - CHANDELIER.z) < 0.05 && l.y > CHANDELIER.y);
+    expect(over('day', false)).toHaveLength(0);
+    for (const phase of ['dusk', 'night'] as const) {
+      const lit = over(phase, true);
+      expect(lit, phase).toHaveLength(1);
+      expect(lit[0]!.r).toBeGreaterThan(2 * lit[0]!.b);
+      expect(lit[0]!.flickers).toBe(false);
+    }
   });
 });

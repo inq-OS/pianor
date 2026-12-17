@@ -19,7 +19,7 @@ type V3 = readonly [number, number, number];
 const RAD = Math.PI / 180;
 
 /** The groups: shapes of one thing get soft lines between them, not the dark outline. */
-const G = { shell: 1, piano: 2, bed: 3, stove: 4, desk: 5, chair: 6, door: 7, easel: 8, chest: 9, rug: 10, table: 11, wood: 13, lantern: 14, stool: 15 } as const;
+const G = { shell: 1, piano: 2, bed: 3, stove: 4, desk: 5, chair: 6, door: 7, easel: 8, chest: 9, rug: 10, table: 11, wood: 13, lantern: 14, stool: 15, chandelier: 16 } as const;
 /** The groups of the things that stand nearest the viewer and frame the picture start here. */
 export const FOREGROUND = 1000;
 /**
@@ -1315,6 +1315,58 @@ function lantern(b: Builder, lit: boolean): { x: number; y: number; z: number } 
   return { x: c[0], y: c[1], z: c[2] };
 }
 
+/**
+ * The heavy iron chandelier (the maintainer's answer to the ceiling, shape A): one iron ring hung on four chains from the
+ * near beam, its candle arms curled like treble clefs, an iron drop under each arm. It hangs over the room's open middle,
+ * high and near the viewer, so it sits above the portrait and never in front of it.
+ */
+export const CHANDELIER = { x: 1.0, z: 2.75, y: 1.88, r: 0.3, arms: 8 } as const;
+/** The chandelier's groups: its iron, its candles, and their wicks and flames. */
+export const CHANDELIER_GROUPS = [G.chandelier, G.chandelier + 100, G.chandelier + 101] as const;
+
+function chandelier(b: Builder, lit: boolean): { x: number; y: number; z: number } {
+  const { x, y, z, r, arms } = CHANDELIER;
+  const iron = plain(IRON, 0.25, 160);
+  const g = G.chandelier;
+  const at = (a: number, rr: number, dy: number): V3 => [x + Math.cos(a) * rr, y + dy, z + Math.sin(a) * rr];
+  // the ring: a broad band, two rods one over the other, so it reads heavy
+  const n = 24;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * 2 * Math.PI, a1 = ((i + 1) / n) * 2 * Math.PI;
+    b.rod(at(a0, r, 0), at(a1, r, 0), 0.022, 0.022, iron, g);
+    b.rod(at(a0, r, -0.035), at(a1, r, -0.035), 0.016, 0.016, iron, g);
+  }
+  // four chains up to a crown, and one up from the crown to the beam
+  const crown: V3 = [x, y + 0.32, z];
+  for (let i = 0; i < 4; i++) b.rod(at((i + 0.5) * (Math.PI / 2), r, 0), crown, 0.007, 0.007, iron, g);
+  b.blob(crown, [0.03, 0.03, 0.03], 0, iron, g);
+  b.rod(crown, [x, ROOM.height - 0.1, z], 0.009, 0.009, iron, g);
+  // a finial hangs from the middle, level with the drops
+  b.rod([x, y + 0.32, z], [x, y - 0.06, z], 0.008, 0.008, iron, g);
+  b.blob([x, y - 0.09, z], [0.03, 0.04, 0.03], 0, iron, g);
+  // the arms: each a treble clef's curl, out and down from the ring, round, and up to a candle cup
+  const CLEF: readonly (readonly [number, number])[] = [[0, 0], [0.05, -0.04], [0.1, -0.01], [0.1, 0.04], [0.06, 0.05], [0.05, 0.02], [0.08, 0.0], [0.13, 0.04], [0.14, 0.1]];
+  for (let k = 0; k < arms; k++) {
+    const a = ((k + 0.5) / arms) * 2 * Math.PI;
+    const pts = CLEF.map(([out, up]) => at(a, r + out * 1.2, up * 1.2));
+    for (let i = 0; i + 1 < pts.length; i++) b.rod(pts[i]!, pts[i + 1]!, 0.011, 0.011, iron, g);
+    const top = pts[pts.length - 1]!;
+    b.rod(top, [top[0], top[1] + 0.02, top[2]], 0.03, 0.026, iron, g);
+    // a white wax candle (vocabulary/props.md: a white body, a dark wick, a small yellow-orange flame)
+    const tip = top[1] + 0.02 + 0.09;
+    b.rod([top[0], top[1] + 0.02, top[2]], [top[0], tip, top[2]], 0.02, 0.018, plain(colour(0xfaf2e2), 0.05), g + 100);
+    // an iron drop under the arm's joint with the ring
+    const under = at(a, r, -0.035);
+    b.rod(under, [under[0], under[1] - 0.05, under[2]], 0.005, 0.005, iron, g);
+    b.blob([under[0], under[1] - 0.07, under[2]], [0.018, 0.024, 0.018], 0, iron, g);
+    if (!lit) continue;
+    b.rod([top[0], tip, top[2]], [top[0], tip + 0.012, top[2]], 0.004, 0.004, plain(colour(0x2a1a14)), g + 101);
+    const flame = b.blob([top[0], tip + 0.05, top[2]], [0.024, 0.048, 0.024], 0, (d) => { tint(d, colour(0xffb43c)); d.emit = 1.15; }, g + 101);
+    flame.shadow = false;
+  }
+  return { x, y: y + 0.15, z };
+}
+
 // ---- the hour ----
 
 interface Hour {
@@ -1389,6 +1441,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   // the warden's mug stands on the piano; while a list is open it has gone to the sill over the desk
   if (!busy) b.leant(LEANS.piano, () => mug(b, PIANO_MUG, 1, PIANO_MUG_GROUP));
   const hung = lantern(b, hour.lamps);
+  const iron = chandelier(b, h.lamps > 0);
   foreground(b, h.pages);
   for (const [x, z, turn] of [[-1.18, 1.86, 20], [-1.05, 1.95, 34]] as const) b.blob([x, 0.035, z], [0.05, 0.035, 0.1], turn, plain(colour(0xc98848), 0.2, 130), 400 + Math.round(z * 100));
   const rugAt = { x: 0.1, z: 1.78, turn: 5 };
@@ -1430,6 +1483,8 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
     lamps.push({ x: at[0], y: at[1], z: at[2], far: false, r: k[0]!, g: k[1]!, b: k[2]!, reach: 2.2, size: 0.2, flickers: false });
   }
   if (deskLit) lamps.push({ x: lamp.x, y: lamp.y - 0.06, z: lamp.z, far: false, r: 2.6 * h.lamps, g: 1.55 * h.lamps, b: 0.6 * h.lamps, reach: 2.0, size: 0.05, flickers: false });
+  // the chandelier's eight candles: one warm light over the room's middle
+  if (h.lamps > 0) lamps.push({ x: iron.x, y: iron.y, z: iron.z, far: false, r: 0.65 * h.lamps, g: 0.4 * h.lamps, b: 0.15 * h.lamps, reach: 1.3, size: 0.4, flickers: false });
   if (hour.lamps) {
     lamps.push({ x: hung.x - 0.1, y: hung.y, z: hung.z, far: false, r: 1.2 * h.lamps, g: 0.74 * h.lamps, b: 0.32 * h.lamps, reach: 1.5, size: 0.04, flickers: false });
   }
