@@ -107,6 +107,13 @@ test.describe('the piece\'s title over the staff', () => {
     await expect.poll(() => sceneTexts(page, 'practice')).toContain('Little Steps');
     expectNoErrors(errors);
   });
+
+  test('ft_0_09.AC7 a piece whose meta file names its composer shows the composer under the title', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Progres, Op. 100 No. 6');
+    await expect.poll(() => sceneTexts(page, 'practice')).toEqual(expect.arrayContaining(['Progres, Op. 100 No. 6', 'Friedrich Burgmüller']));
+    expectNoErrors(errors);
+  });
 });
 
 test.describe('playing a whole piece without a real keyboard', () => {

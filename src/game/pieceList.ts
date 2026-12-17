@@ -20,8 +20,6 @@ export interface Piece {
   difficulty?: number;
   /** Written in the game's editor on this device. */
   own?: boolean;
-  /** Who wrote the music, from the meta file; absent for folk tunes and our own pieces. */
-  composer?: string;
 }
 
 /** The screen size the drawability check lays a chart out for (it only asks whether the layout throws). */
