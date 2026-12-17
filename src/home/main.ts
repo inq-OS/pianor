@@ -10,7 +10,7 @@ import { z } from 'zod';
 import wanderers from '../../content/world/wanderers.json';
 import {
   ERRAND_PICTURES, MAX_ERRANDS, MAX_STEPS, SNIPPET_PICTURE, READY_LINES, TOKENS, VISITORS, addErrands, cashInCents, cashInMismatch, changeList, coinBalance, confirmErrand, declineCashIn,
-  COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, setTickRule, takeBack,
+  COIN_PRESETS, MAX_SAVED, forgetErrand, markPaid, removeErrand, remindErrand, saveErrand, openListOf, sendBack, sendList, setCoinCents, setTickRule, takeBack,
   setDeskSigner, setBySchema, setRingOverPlay, sendShared,
   type Carrier, type Errand, type Schedule, type ErrandBook, type SetBy, type ErrandDraft, type ErrandList, type ErrandState, type ErrandStep, type Offer, type Prize, type ReadyLine, type SavedErrand, type Step, type TickRule,
 } from '../core/errands/errands';
@@ -193,7 +193,7 @@ interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; /** re
  * (null: the written one); `step` the step it is about; `rule` the rule of who ticks picked.
  */
 interface Pending {
-  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer' | 'desk' | 'ring-play' | 'unrepeat';
+  kind: 'confirm' | 'send-back' | 'remind' | 'take-back' | 'paid' | 'decline' | 'coin-value' | 'forget' | 'restart-record' | 'rule' | 'unoffer' | 'desk' | 'ring-play' | 'unrepeat' | 'remove';
   list?: string; errand?: string; step?: string; cashIn?: string; cents?: number; saved?: string; ready?: ReadyLine | null; rule?: TickRule;
 }
 
@@ -446,18 +446,41 @@ function pendingAsk(list: ErrandList, e: Errand, pending: Pending, step?: Errand
   const yes = () => void apply((b) => {
     if (pending.kind === 'rule') return setTickRule(b, list.id, e.id, step?.id, pending.rule ?? 'ask');
     if (pending.kind === 'confirm') return confirmErrand(b, list.id, e.id, step?.id);
+    if (pending.kind === 'remove') return removeErrand(b, list.id, e.id, step?.id);
     const ready = pending.ready ?? undefined;
     return pending.kind === 'send-back' ? sendBack(b, list.id, e.id, ready, step?.id) : remindErrand(b, list.id, e.id, ready);
   });
   const ask = pending.kind === 'send-back' || pending.kind === 'remind'
     ? lineAsk(list, e, pending as Pending & { kind: 'send-back' | 'remind' })
+    : pending.kind === 'remove' ? [h('p', {}, removeAsk(list, e, step))]
     : [h('p', {}, pending.kind === 'rule' ? t(`home.rule.ask.${pending.rule ?? 'ask'}` as StringKey) : t(step ? 'home.confirm.askStep' : 'home.confirm.ask'))];
-  const box = h('div', { class: 'ask' }, ...ask, h('div', { class: 'bar' },
-    h('button', { class: 'primary', onclick: yes }, t('home.yes')),
-    h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel'))));
+  const cancel = h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel'));
+  // a removal puts Cancel first, the safe press (ft_Y_17.AC39)
+  const box = pending.kind === 'remove'
+    ? h('div', { class: 'ask' }, ...ask, h('div', { class: 'bar' }, cancel, h('button', { class: 'danger', onclick: yes }, t('home.yes'))))
+    : h('div', { class: 'ask' }, ...ask, h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: yes }, t('home.yes')), cancel));
   // asked under the row pressed, it is brought into view so the parent sees the question at once
   requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
   return box;
+}
+
+/** The question before ✕ removes an errand or a step (ft_Y_17.AC39): the list's last errand takes the list back. */
+function removeAsk(list: ErrandList, e: Errand, step?: ErrandStep): string {
+  if (step) return t('home.remove.askStep', { words: step.words });
+  return t(list.errands.length === 1 ? 'home.remove.askLast' : 'home.remove.ask', { words: e.words });
+}
+
+/**
+ * ✕ at the end of an errand's or a step's row on the open list (ft_Y_17.AC39), asked before it acts (d286). None for an
+ * errand's only step, which goes with its errand.
+ */
+function removeButton(list: ErrandList, e: Errand, step?: ErrandStep): HTMLElement | false {
+  if ((list.state !== 'sent' && list.state !== 'delivered') || (step && (e.steps?.length ?? 0) < 2)) return false;
+  const words = step?.words ?? e.words;
+  return h('button', {
+    class: 'remove', 'aria-label': t('home.remove', { words }), title: t('home.remove', { words }),
+    onclick: () => { state.pending = { kind: 'remove', list: list.id, errand: e.id, ...(step ? { step: step.id } : {}) }; render(); },
+  }, '✕');
 }
 
 /** Confirm and send back for a tick waiting for the parent (an errand with no steps, or a step). */
@@ -474,7 +497,7 @@ function openStep(list: ErrandList, e: Errand, s: ErrandStep): HTMLElement {
   const shown = pending && pending.kind !== 'rule' ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? s.state : s.state;
   return h('div', { class: 'errand step' },
     box(shown, pending !== null && pending.kind !== 'rule'),
-    h('span', { class: 'words' }, s.words),
+    h('span', { class: pending?.kind === 'remove' ? 'words struck' : 'words' }, s.words, !pending && removeButton(list, e, s)),
     liveRule(list, e, s),
     !pending && s.state === 'ticked' && checkButtons(list, e, s),
     pending && pendingAsk(list, e, pending, s));
@@ -499,7 +522,8 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
           box(shown, pending !== null && pending.kind !== 'rule'),
           // an errand of a repeating list: its picture on a square of the list's colour, as the student sees it (ft_Y_17.AC31)
           e.colour !== undefined ? tile(e.colour, e.picture ? pic(e.picture) : null) : e.picture ? pic(e.picture) : null,
-          h('span', { class: 'words' }, e.words),
+          // ✕ at the end of the words, so it stays on its row's line beside the rule switch (ft_Y_17.AC39)
+          h('span', { class: pending?.kind === 'remove' ? 'words struck' : 'words' }, e.words, !pending && removeButton(list, e)),
           tag,
           snippetText(e),
           !pending && h('span', { class: 'state' }, t(`home.state.${e.state}` as StringKey)),

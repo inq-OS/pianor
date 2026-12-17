@@ -694,6 +694,29 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
 }
 
 /**
+ * The parent removes one errand, or one step of an errand, from the open list with ✕ (ft_Y_17.AC39): the others stay as
+ * they are. An errand's last step goes only with its errand; the list's last errand takes the list back; a list whose
+ * errands left are all confirmed is complete.
+ */
+export function removeErrand(book: ErrandBook, listId: string, errandId: string, stepId?: string): Step {
+  return withList(book, listId, (list) => {
+    if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
+    const errand = list.errands.find((e) => e.id === errandId);
+    if (!errand || (stepId !== undefined && !errand.steps?.some((s) => s.id === stepId))) return 'no-errand';
+    let errands: Errand[];
+    if (stepId === undefined) errands = list.errands.filter((e) => e.id !== errandId);
+    else {
+      const steps = (errand.steps ?? []).filter((s) => s.id !== stepId);
+      if (steps.length === 0) return 'bad-list';
+      errands = list.errands.map((e) => (e.id === errandId ? { ...e, steps, state: stepsState(steps) } : e));
+    }
+    if (errands.length === 0) return { ...list, state: 'withdrawn' };
+    const state = list.state === 'delivered' && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state;
+    return { ...list, errands, state };
+  });
+}
+
+/**
  * The parent sends more errands for the open list (ft_Y_17.AC24): they come open with the next ids, after the others,
  * which stay as they are; within the list's limit, while it is not yet complete.
  */

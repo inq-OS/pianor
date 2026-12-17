@@ -191,3 +191,6 @@ p.me { margin-top: -0.5rem; font-weight: 600; }
 .blockPreview .blockText { font-size: 1.4em; margin: 0 0 16px; white-space: pre-wrap; }
 .blockPreview .blockButton { display: inline-block; background: #e7c873; color: #2a1d14; border-radius: 8px; padding: 8px 20px; font-weight: bold; }
 section textarea { width: 100%; box-sizing: border-box; font: inherit; }
+/* ✕ on an errand or a step of the open list (ft_Y_17.AC39): at the row's end, a big enough press, struck words while asked */
+.errand .remove { float: right; min-width: 40px; min-height: 40px; margin-left: 6px; padding: 0; border: 1px solid var(--red); border-radius: 6px; background: #fbf1e8; color: var(--red); font-size: 1.1em; }
+.words.struck { text-decoration: line-through; color: var(--red); }
