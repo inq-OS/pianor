@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
-import { openScenes } from '../../core/world/openScenes';
+import { openScenes, reachableExits } from '../../core/world/openScenes';
 import { fullAccess } from '../fullAccess';
 import { t } from '../../core/text/strings';
 import { VISIT, nextVisit } from '../../core/visit/islandVisit';
@@ -29,6 +29,11 @@ export interface VisitData {
   visiting?: boolean;
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
+}
+
+/** The ways out of a scene that show to this player (ft_1_24.AC9): none to a closed scene but for a power user (d113). */
+export function shownExits<E extends { to: string }>(from: Phaser.Scene, exits: readonly E[]): E[] {
+  return reachableExits(exits, KERI.scenes ?? [], fullAccess(from));
 }
 
 /** The open scenes (every one built and not closed, d113) that have a screen, in the world model's order. */

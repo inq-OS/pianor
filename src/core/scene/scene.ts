@@ -32,7 +32,13 @@ export interface Exit {
   /** `SceneId | 'map' | 'room'` in the contract; written as `SceneId` alone, which already holds the two words (lint). */
   readonly to: SceneId;
   readonly name: StringKey;
+  /** Which way its arrow points (ft_1_24.AC9): the way the path leaves the picture. */
+  readonly arrow: ExitWay;
 }
+
+/** The eight ways an exit's arrow can point, the slanting ones named up or down first. */
+export const EXIT_WAYS = ['left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'] as const;
+export type ExitWay = (typeof EXIT_WAYS)[number];
 
 const hotspotSchema = z.strictObject({
   id: idSchema,
@@ -51,7 +57,7 @@ const standingPlaceSchema = z.strictObject({
 });
 
 /** `to` is a scene id or one of the two places every scene can lead to; both are kebab ids. */
-const exitSchema = z.strictObject({ id: idSchema, area: rectSchema, to: idSchema, name: stringKeySchema });
+const exitSchema = z.strictObject({ id: idSchema, area: rectSchema, to: idSchema, name: stringKeySchema, arrow: z.enum(EXIT_WAYS) });
 
 export const sceneDataSchema: z.ZodType<SceneData> = z.strictObject({
   schemaVersion: z.literal(1),

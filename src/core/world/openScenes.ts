@@ -14,3 +14,12 @@ export interface ScenePlace {
 export function openScenes(scenes: readonly ScenePlace[], fullAccess = false): string[] {
   return scenes.filter((scene) => fullAccess || scene.closed !== true).map((scene) => scene.id);
 }
+
+/**
+ * The ways out of a scene that show (ft_1_24.AC9): every one to the room or the map, and every one to a scene open to this
+ * player; a way to a closed scene stays hidden until the maintainer opens it (d113), but a power user sees it (`fullAccess`).
+ */
+export function reachableExits<E extends { to: string }>(exits: readonly E[], scenes: readonly ScenePlace[], fullAccess = false): E[] {
+  const open = new Set(openScenes(scenes, fullAccess));
+  return exits.filter((exit) => exit.to === 'room' || exit.to === 'map' || open.has(exit.to));
+}
