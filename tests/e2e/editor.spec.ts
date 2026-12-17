@@ -2962,6 +2962,27 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     expectNoErrors(errors);
   });
 
+  test('ft_1_02a.AC18 played keys go on into the free bar, each key one undo step', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    const state = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { piece: { bars: number }; history: { past: unknown[] } };
+      return { bars: scene.piece.bars, steps: scene.history.past.length };
+    });
+    await page.keyboard.press('ArrowRight');
+    await pressTimes(page, 'Control+ArrowRight', 3);
+    for (let i = 0; i < 5; i++) {
+      await tap(page, 72);
+      await page.waitForTimeout(400);
+    }
+    await expect.poll(() => notes(page)).toEqual(['3:0:C:quarter', '3:480:C:quarter', '3:960:C:quarter', '3:1440:C:quarter', '4:0:C:quarter']);
+    expect(await state()).toEqual({ bars: 6, steps: 5 });
+    await pressTimes(page, 'Control+KeyZ', 5);
+    expect(await notes(page)).toEqual([]);
+    expect(await state()).toEqual({ bars: 4, steps: 0 });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02d.AC15 after played keys the drawn cursor stands where the next key goes', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);

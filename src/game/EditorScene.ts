@@ -2663,6 +2663,8 @@ export class EditorScene extends PixelScene {
   private flushEntry(): void {
     if (this.entryState.piece === this.history.present) return;
     this.history = push(this.history, fitBars(this.entryState.piece, this.barFloor()));
+    // the entry goes on in the fitted piece (its free bar), and an unchanged one is never pushed again
+    this.entryState = { ...this.entryState, piece: this.history.present };
     this.autoAt.set(this.history.present, this.meterAuto);
   }
 
