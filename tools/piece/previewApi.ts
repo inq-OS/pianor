@@ -75,7 +75,7 @@ export function changePieceStatus(sharedDir: string, levelsPath: string, id: str
   if (!PIECE_ID.test(id)) return { ok: false, code: 400, message: `"${id}" is not a piece id (lowercase words joined by dashes)` };
   // a shared piece first, as the game loads them; else this machine's own, held to no level limits
   const own = !listPieceFolders(sharedDir).includes(id) && privateDir !== null && existsSync(privateDir) && listPieceFolders(privateDir).includes(id);
-  const piecesDir = own ? privateDir! : sharedDir;
+  const piecesDir = own ? privateDir : sharedDir;
   if (!listPieceFolders(piecesDir).includes(id)) return { ok: false, code: 404, message: `there is no piece "${id}"` };
 
   let warnings = 0;

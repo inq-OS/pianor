@@ -674,17 +674,17 @@ export class PracticeScene extends PixelScene {
     return this.preview ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
   }
 
-  /**
-   * The learning of this piece (ft_1_32), or null: not for a draft preview, the check-up, a section, with `?learn=0`, for a
-   * piece picked at the piano that is not a character's (the piano is a sandbox, rule 14), or for a piece that is learned
-   * (or, unless Kiur was asked, was played well before learning came, `LearnSession.open`).
-   */
   /** The piece a start names; a superuser also plays a draft from the book's Drafts bookmark before approving it (ft_0_11 rule 5). */
   private pieceToPlay(chartId: string): Piece | undefined {
     const { pieces } = contextOf(this);
     return pieces.find(chartId) ?? (fullAccess(this) ? pieces.draft(chartId) : undefined);
   }
 
+  /**
+   * The learning of this piece (ft_1_32), or null: not for a draft preview, the check-up, a section, with `?learn=0`, for a
+   * piece picked at the piano that is not a character's (the piano is a sandbox, rule 14), or for a piece that is learned
+   * (or, unless Kiur was asked, was played well before learning came, `LearnSession.open`).
+   */
   private openLearning(data: PracticeData): LearnSession | PulseSession | null {
     const context = contextOf(this);
     // the intro's learn stage learns the lesson's bars bar by bar, kept only for the intro (ft_1_31.AC8)
