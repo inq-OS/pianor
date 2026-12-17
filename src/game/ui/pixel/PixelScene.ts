@@ -2335,7 +2335,9 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   private pressSetting(index: number, keyboard = false): void {
     const cell = this.settingCells[index];
-    if (!cell?.item.menu) return;
+    if (!cell) return;
+    // a setting with no choices is one switch: a press flips it
+    if (!cell.item.menu) { this.closeMenu(); cell.item.onClick(); return; }
     if (this.settingOpen === index) {
       const choices = cell.item.menu.items();
       const next = nextChoice(choices);
