@@ -15,14 +15,21 @@ export const TABLE = {
   narrow: 0.0045,
   /** How tall a flat cell is drawn at the near edge, as a share of its width there: under 1, the paper is seen at a slant. */
   slant: 0.8,
+  /** How far the map is turned on the table, in radians: a little, its far edge rising to the right (the maintainer's sketch). */
+  turn: -0.09,
 } as const;
 
-/** A flat sheet on the table: the screen row of its near edge (the screen's foot, where it runs off) and its middle column. */
+/**
+ * A flat sheet on the table: the screen row of its near edge (the screen's foot, where it runs off) and its middle column,
+ * and how far the sheet is turned on the table (radians) about its `pivot` (a flat point), before the table is seen.
+ */
 export interface Table {
   /** The screen row (cells) of the near edge, where a flat cell is drawn its own width. */
   readonly near: number;
   /** The column the paper narrows toward: its middle. */
   readonly middle: number;
+  readonly turn: number;
+  readonly pivot: { readonly x: number; readonly y: number };
 }
 
 /** A flat point drawn on the screen: where it lands, and how much smaller than at the near edge it is drawn there. */
@@ -34,30 +41,36 @@ export interface OnTable {
 
 /** How much smaller than at the near edge a flat point `depth` cells from it is drawn. */
 function scaleAt(depth: number): number {
-  return 1 / (1 + TABLE.narrow * TABLE.slant * Math.max(0, depth));
+  return 1 / (1 + TABLE.narrow * TABLE.slant * depth);
 }
 
-/** Where the flat point (`x`, `y`) lands on the screen; `y` is a flat row in the screen's frame, `table.near` the near edge. */
-export function onTable(table: Table, x: number, y: number): OnTable {
-  const scale = scaleAt(table.near - y);
-  return { x: table.middle + (x - table.middle) * scale, y: table.near - (1 - scale) / TABLE.narrow, scale };
-}
-
-/** The flat point drawn at the screen point (`x`, `y`): the way back of `onTable`. */
-export function offTable(table: Table, x: number, y: number): { x: number; y: number } {
-  const scale = 1 - TABLE.narrow * (table.near - y);
-  const depth = (1 / scale - 1) / (TABLE.narrow * TABLE.slant);
-  return { x: table.middle + (x - table.middle) / scale, y: table.near - depth };
+/** A flat point turned by `turn` about `pivot`. */
+function turned(turn: number, pivot: { x: number; y: number }, x: number, y: number): { x: number; y: number } {
+  const c = Math.cos(turn), s = Math.sin(turn), dx = x - pivot.x, dy = y - pivot.y;
+  return { x: pivot.x + dx * c - dy * s, y: pivot.y + dx * s + dy * c };
 }
 
 /**
- * The table under a paper whose drawn bounding box is `drawn` (its foot the near edge), and the flat plan of the paper: as
- * wide as the box at its foot and as deep as the rows it is drawn on hold.
+ * Where the flat point (`x`, `y`) of the sheet lands on the screen; `y` is a flat row in the screen's frame, `table.near`
+ * the near edge. The sheet is turned on the table first, then the table is seen.
  */
-export function tableUnder(drawn: Rect): { table: Table; flat: Rect } {
-  const table = { near: drawn.y + drawn.h, middle: drawn.x + drawn.w / 2 };
-  const top = offTable(table, drawn.x, drawn.y).y;
-  return { table, flat: { x: drawn.x, y: top, w: drawn.w, h: table.near - top } };
+export function onTable(table: Table, x: number, y: number): OnTable {
+  const p = turned(table.turn, table.pivot, x, y);
+  const scale = scaleAt(table.near - p.y);
+  return { x: table.middle + (p.x - table.middle) * scale, y: table.near - (1 - scale) / TABLE.narrow, scale };
+}
+
+/** The flat point of the sheet drawn at the screen point (`x`, `y`): the way back of `onTable`. */
+export function offTable(table: Table, x: number, y: number): { x: number; y: number } {
+  const scale = 1 - TABLE.narrow * (table.near - y);
+  const depth = (1 / scale - 1) / (TABLE.narrow * TABLE.slant);
+  return turned(-table.turn, table.pivot, table.middle + (x - table.middle) / scale, table.near - depth);
+}
+
+/** The screen angle (radians) of the sheet's own rows at the flat point (`x`, `y`): a line of words written there turns with it. */
+export function angleOnTable(table: Table, x: number, y: number): number {
+  const a = onTable(table, x - 0.5, y), b = onTable(table, x + 0.5, y);
+  return Math.atan2(b.y - a.y, b.x - a.x);
 }
 
 /** The screen box a flat rect is drawn in: the bounding box of its four corners on the table. */
@@ -68,14 +81,21 @@ export function drawnBox(table: Table, flat: Rect): Rect {
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
 
-/** The table a flat paper lies on: its near edge the paper's foot, narrowing toward its middle. */
+/** The table a flat paper lies on: its near edge the paper's foot (the screen's), narrowing toward its middle, the paper turned a little about its middle. */
 export function tableOf(flat: Rect): Table {
-  return { near: flat.y + flat.h, middle: flat.x + flat.w / 2 };
+  return { near: flat.y + flat.h, middle: flat.x + flat.w / 2, turn: TABLE.turn, pivot: { x: flat.x + flat.w / 2, y: flat.y + flat.h / 2 } };
 }
 
-/** The screen box (whole cells) the flat paper `flat` is drawn in on its table: as wide as it at its foot, fewer rows high. */
+/** How far the paper's foot reaches on past the screen's, so that turned it still runs off the screen at both sides (cells). */
+export const PAPER_FOOT = 60;
+
+/**
+ * The screen box (whole cells) the flat paper `flat` is drawn in on its table, turned: round its far corners and its foot,
+ * which runs on `PAPER_FOOT` past the near edge and is cut there, at the screen's foot.
+ */
 export function paperOnTable(flat: Rect): Rect {
   const table = tableOf(flat);
-  const y = Math.floor(onTable(table, flat.x, flat.y).y);
-  return { x: flat.x, y, w: flat.w, h: table.near - y };
+  const box = drawnBox(table, { ...flat, h: flat.h + PAPER_FOOT });
+  const x = Math.floor(box.x), y = Math.floor(box.y);
+  return { x, y, w: Math.ceil(box.x + box.w) - x, h: table.near - y };
 }

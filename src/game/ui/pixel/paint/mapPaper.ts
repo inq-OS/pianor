@@ -1,9 +1,10 @@
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import type { Rect } from '../../../../core/layout/rect';
-import { offTable, tableUnder } from '../../../../core/layout/table';
+import { offTable, PAPER_FOOT, paperOnTable, tableOf } from '../../../../core/layout/table';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
+import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
 
 /**
@@ -23,8 +24,12 @@ export const MAP_PAPER_EDGE = { side: 6, top: 5 } as const;
 export const MAP_PAPER_SHADOW = { dx: -2, dy: 3 } as const;
 /** The shadow's colours and strength: the menus' scroll's. */
 export const MAP_SHADOW = PARCHMENT_SHADOW;
-/** The paper's colours by day: the staff's sheet's. */
-export const MAP_PAPER_PALETTE: readonly number[] = PARCHMENT_PALETTE;
+/** The chart's own inks, faded on old paper: a sepia, a lighter wash of it, and a red for the compass's north. */
+const INK_COLOURS = { sepia: 0x6e4a2c, light: 0xc8a676, red: 0xa8432a } as const;
+/** The paper's colours by day: the staff's sheet's, then the chart's inks. */
+export const MAP_PAPER_PALETTE: readonly number[] = [...PARCHMENT_PALETTE, INK_COLOURS.sepia, INK_COLOURS.light, INK_COLOURS.red];
+/** The inks' places in the palette. */
+const INK = { sepia: PARCHMENT_PALETTE.length, light: PARCHMENT_PALETTE.length + 1, red: PARCHMENT_PALETTE.length + 2 } as const;
 /**
  * How the room's light falls on the paper at each hour: the share of each of red, green and blue kept. By day it is the
  * staff's sheet; toward night it takes the warm low light of the candles and the stove, so it lies in the room instead of
@@ -53,17 +58,19 @@ export interface MapPaper {
 }
 
 /**
- * Paint the map's paper lying on the table in the screen box `drawn` (layout cells; its foot is the near edge, which runs off
- * with no edge): the flat sheet is painted square on, as deep as the flat plan under the box, and each pixel of the box takes
- * the sheet's pixel its flat point lands on, so the torn edges, the dark rim and the clouds lie flat with the paper.
+ * Paint the map's paper laid on its table (`tableOf(flat)`, turned a little), in the screen box `paperOnTable(flat)`
+ * (layout cells; cut at the screen's foot, where the paper runs off with no edge). The flat sheet is painted square on and
+ * drawn on as a map (`drawAsMap`), and each pixel of the box takes the sheet's pixel its flat point lands on, so the torn
+ * edges, the folds and the compass lie flat and turned with the paper.
  */
-export function paintMapPaper(drawn: Rect): MapPaper {
-  const key = `${drawn.x},${drawn.y},${drawn.w},${drawn.h}`;
+export function paintMapPaper(flat: Rect): MapPaper {
+  const key = `${flat.x},${flat.y},${flat.w},${flat.h}`;
   const done = painted.get(key);
   if (done) return done;
-  const { table, flat } = tableUnder(drawn);
-  const fw = drawn.w * ART_DETAIL, fh = Math.ceil(flat.h * ART_DETAIL);
+  const table = tableOf(flat), drawn = paperOnTable(flat);
+  const fw = flat.w * ART_DETAIL, fh = Math.ceil((flat.h + PAPER_FOOT) * ART_DETAIL);
   const sheet = paintParchment({ width: fw, height: fh, desk: { left: MAP_PAPER_EDGE.side, right: MAP_PAPER_EDGE.side, top: MAP_PAPER_EDGE.top, bottom: 0 }, turn: 0 });
+  drawAsMap(sheet, flat.h * ART_DETAIL);
   const desk = new Set(PARCHMENT_RUNS.desk);
   const width = drawn.w * ART_DETAIL, height = drawn.h * ART_DETAIL;
   const picture = createBitmap(width, height);
@@ -84,5 +91,103 @@ export function paintMapPaper(drawn: Rect): MapPaper {
   return paper;
 }
 
-/** Papers painted, by size: the room asks for the same one each time it is drawn. */
+/** Papers painted, by their flat plan: the room asks for the same one each time it is drawn. */
 const painted = new Map<string, MapPaper>();
+
+const SKIN = PARCHMENT_RUNS.skin;
+const SKIN_FIRST = SKIN[0]!, SKIN_LAST = SKIN[SKIN.length - 1]!;
+/** The skin's place `steps` darker (negative: lighter) than `place`, kept on the skin; other places stay as they are. */
+function shade(place: number, steps: number): number {
+  if (place < SKIN_FIRST || place > SKIN_LAST) return place;
+  return Math.max(SKIN_FIRST, Math.min(SKIN_LAST, place - steps));
+}
+
+/**
+ * How the sheet is drawn on as an old sea chart, in the skin's own darker tones and two faded inks, so it reads as a map
+ * and never as a blank sheet, while the marks written on it stay the darkest and boldest things on it (AX-0):
+ * - folds: the sheet was kept folded in three across and two down; each crease a dark line with a light one beside it;
+ * - rhumb lines: sixteen faint dotted lines running out from the compass across the whole sheet, as the old charts draw;
+ * - the compass rose (on the big sheet only): a ring and an eight-pointed star, each point half dark and half light, the north point red;
+ * - a ring left by a mug, part of a round.
+ * `seen` is how many of the sheet's rows (fine pixels) show above the screen's foot.
+ */
+function drawAsMap(sheet: Bitmap, seen: number): void {
+  const { width: w, pixels } = sheet;
+  const h = Math.min(sheet.height, Math.round(seen));
+  const at = (x: number, y: number): number => (x >= 0 && y >= 0 && x < w && y < sheet.height ? y * w + x : -1);
+  const paper = (i: number): boolean => i >= 0 && pixels[i]! >= SKIN_FIRST && pixels[i]! <= SKIN_LAST;
+  const darken = (x: number, y: number, steps: number): void => {
+    const i = at(Math.round(x), Math.round(y));
+    if (paper(i)) pixels[i] = shade(pixels[i]!, steps);
+  };
+  const ink = (x: number, y: number, place: number): void => {
+    const i = at(Math.round(x), Math.round(y));
+    if (paper(i)) pixels[i] = place;
+  };
+
+  // the compass: on the big sheet low at the left, beside the first mark; the small one shows too little of itself to
+  // hold a rose, so only its rhumb lines fan in from past its lower right corner
+  const big = w > 360;
+  const r = big ? Math.round(h * 0.2) : 0;
+  const cx = big ? Math.round(w * 0.1) : Math.round(w * 1.05), cy = big ? Math.round(h * 0.66) : h;
+
+  // rhumb lines first, under everything: every second pixel, two tones darker, from the compass's ring outward
+  const reach = Math.hypot(w, h);
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+    let inside = false;
+    for (let t = r + 3; t < reach; t += 1) {
+      const x = cx + dx * t, y = cy + dy * t;
+      const on = x >= 0 && y >= 0 && x < w && y < h;
+      if (!on) { if (inside) break; continue; }
+      inside = true;
+      if (Math.floor(t) % 3 !== 0) darken(x, y, k % 2 === 0 ? 3 : 2);
+    }
+  }
+
+  // the folds: three panels across, two down; the crease dark, the paper beside it caught by the light
+  const folds = [...[1, 2].map((n) => ({ x: Math.round((w * n) / 3), y: -1 })), { x: -1, y: Math.round(h * 0.42) }];
+  for (const f of folds) {
+    if (f.x >= 0) for (let y = 0; y < h; y++) { const wob = Math.round((hash2(Math.floor(y / 9), f.x, 5) - 0.5) * 1.4); darken(f.x + wob, y, 4); darken(f.x + wob + 1, y, -2); }
+    else for (let x = 0; x < w; x++) { const wob = Math.round((hash2(Math.floor(x / 9), f.y, 6) - 0.5) * 1.4); darken(x, f.y + wob, 4); darken(x, f.y + wob + 1, -2); }
+  }
+
+  // a mug's ring on the lower middle panel, part of a round
+  const mx = Math.round(w * (big ? 0.62 : 0.6)), my = Math.round(h * 0.68), mr = Math.max(6, Math.round(h * (big ? 0.11 : 0.16)));
+  for (let k = 0; k < 220; k++) {
+    const a = (k / 220) * Math.PI * 2;
+    if (a > 4.4 && a < 5.3) continue;
+    const wide = hash2(k, 3, 8) > 0.6 ? 1 : 0;
+    darken(mx + Math.cos(a) * mr, my + Math.sin(a) * mr, 4);
+    if (wide) darken(mx + Math.cos(a) * (mr + 1), my + Math.sin(a) * (mr + 1), 3);
+  }
+
+  if (!big) return;
+  // the compass rose: two rings, then the star over them
+  for (let k = 0; k < 360; k++) {
+    const a = (k / 360) * Math.PI * 2;
+    ink(cx + Math.cos(a) * r, cy + Math.sin(a) * r, INK.sepia);
+    if (k % 2 === 0) ink(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3), INK.sepia);
+  }
+  const point = (a: number, length: number, half: number, north: boolean) => {
+    // a thin kite from the middle to its tip: the half to the left of its way dark, the other light
+    const tip = { x: cx + Math.cos(a) * length, y: cy + Math.sin(a) * length };
+    const side = { x: -Math.sin(a), y: Math.cos(a) };
+    const box = Math.ceil(length) + 1;
+    for (let y = -box; y <= box; y++) for (let x = -box; x <= box; x++) {
+      const along = x * Math.cos(a) + y * Math.sin(a), across = x * side.x + y * side.y;
+      if (along < 0 || along > length) continue;
+      const room = half * (1 - along / length);
+      if (Math.abs(across) > room) continue;
+      ink(cx + x, cy + y, across < 0 ? (north ? INK.red : INK.sepia) : INK.light);
+    }
+    ink(tip.x, tip.y, INK.sepia);
+  };
+  // north is up the sheet: the four short points between the long ones first, the long ones over them
+  for (let k = 0; k < 8; k++) {
+    const a = -Math.PI / 2 + (k / 8) * Math.PI * 2;
+    if (k % 2 === 1) point(a, r * 0.62, r * 0.14, false);
+  }
+  for (let k = 0; k < 4; k++) point(-Math.PI / 2 + (k / 4) * Math.PI * 2, r * 1.08, r * 0.2, k === 0);
+  ink(cx, cy, INK.sepia);
+}

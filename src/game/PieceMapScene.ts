@@ -106,7 +106,7 @@ export class PieceMapScene extends PixelScene {
     // the map lies flat over the room's lower middle, as on a table (the maintainer's call): what is on it goes through the table
     const flat = roomMapPaper(screen), table = tableOf(flat), paper = paperOnTable(flat);
     const layout = roomMapLayout(flat, gates.length);
-    const sheet = this.mapPaper(paper, this.phase);
+    const sheet = this.mapPaper(flat, this.phase);
     const written = this.root.length;
     this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat), flat, table, paper), new Map(), this.root.scaleX));
     // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293)

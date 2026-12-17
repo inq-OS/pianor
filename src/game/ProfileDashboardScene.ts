@@ -727,7 +727,7 @@ export class ProfileDashboardScene extends PixelScene {
       const empty = stripLayout(screen, 1);
       const { box } = empty;
       const flat = stripPaper(empty, screen), table = tableOf(flat), paper = paperOnTable(flat);
-      this.mapPaper(paper, this.look?.phase ?? 'day');
+      this.mapPaper(flat, this.look?.phase ?? 'day');
       this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(emptyStripPicture(box), box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
       const label = t('pieceMap.empty');
       this.button({ ...rectCentre(paper), label, tooltip: label, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn' }) });
@@ -741,7 +741,7 @@ export class ProfileDashboardScene extends PixelScene {
     const title = clipToWidth(whole, layout.title.w, width);
     // the map lies tucked half off the room's foot, flat as on a table (the maintainer's call): what is on it goes through the table
     const flat = stripPaper(layout, screen), table = tableOf(flat), paper = paperOnTable(flat);
-    this.mapPaper(paper, this.look?.phase ?? 'day');
+    this.mapPaper(flat, this.look?.phase ?? 'day');
     this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceStripPicture(layout, gates), layout.box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
     this.labelOnTable(table, layout.title.x, layout.title.y, title, PAPER.ink).setName('pieceStripTitle');
     // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
