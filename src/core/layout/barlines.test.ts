@@ -27,7 +27,7 @@ describe('bar lines in their shapes (core_09.AC82)', () => {
     expect(thick!.width).toBeCloseTo(FINAL_THICK * S);
     expect(thick!.x + thick!.width / 2).toBeCloseTo(end.x);
     expect(thin!.width).toBe(THIN);
-    // the gap between the two lines' ink is clear, so they never read as one fat line (the child's report)
+    // the gap between the two lines' ink is clear, so they never read as one fat line
     const gap = (thick!.x - thick!.width / 2) - (thin!.x + thin!.width / 2);
     expect(gap).toBeCloseTo(BARLINE_GAP * S);
     expect(gap).toBeGreaterThanOrEqual(0.25 * S);
