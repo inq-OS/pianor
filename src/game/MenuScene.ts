@@ -7,7 +7,7 @@ import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
 import { drawPieceInfo } from './menu/PieceInfoCard';
-import { BOOKMARKS, composersOf, groupsOf, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, SUPERUSER_BOOKMARKS, composersOf, groupsOf, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -36,7 +36,8 @@ import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
 import { ART_DETAIL } from '../core/layout/frame';
-import { BOOK_PALETTE, paintBookmark } from './ui/pixel/paint/book';
+import { BOOK_PALETTE, DRAFTS_SILK, paintBookmark } from './ui/pixel/paint/book';
+import { fullAccess } from './fullAccess';
 import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
 import { learnBook } from './ui/pixel/standArt';
@@ -99,9 +100,9 @@ const FINISHED_HAT: Readonly<Record<Medal | 'none', readonly [number, number, nu
   none: [C.leafLight, C.leaf, C.leafDark],
 };
 /** Each bookmark's picture (ft_1_12.AC10): the book's whole list, the pencil of an own piece, the teacher's hat, a head for the characters'. */
-const BOOKMARK_ICON: Readonly<Record<Bookmark, () => Bitmap>> = { all: () => TOOL_ICONS.bookOpen, own: () => ICONS.maker, curriculum: () => TOOL_ICONS.teacherHat, character: () => TOOL_ICONS.head };
-/** Each bookmark's silk in the book's palette (`paintBookmark`): red, green, violet, teal. */
-const BOOKMARK_SILK: Readonly<Record<Bookmark, number>> = { all: 0, own: 1, curriculum: 2, character: 3 };
+const BOOKMARK_ICON: Readonly<Record<Bookmark, () => Bitmap>> = { all: () => TOOL_ICONS.bookOpen, own: () => ICONS.maker, curriculum: () => TOOL_ICONS.teacherHat, character: () => TOOL_ICONS.head, drafts: () => TOOL_ICONS.draftSeal };
+/** Each bookmark's silk in the book's palette (`paintBookmark`): red, green, violet, teal, and orange for the drafts. */
+const BOOKMARK_SILK: Readonly<Record<Bookmark, number>> = { all: 0, own: 1, curriculum: 2, character: 3, drafts: DRAFTS_SILK };
 /**
  * On the left page the rules under the pieces start this much further in, clear of the bookmarks in its outer margin;
  * the right page's outer margin is free for more bookmarks later.
@@ -253,6 +254,8 @@ export class MenuScene extends PixelScene {
   protected curriculumMarks: ReadonlyMap<string, CurriculumMark> = new Map();
   /** The bookmark the book is open at (ft_1_12.AC10): this visit of the game only, not saved (AX-3 provisional). */
   protected bookmark: Bookmark = 'all';
+  /** The drafts approved under the Drafts bookmark in this visit: they stay listed there, ✓ lit, so a wrong press is taken back with ✗ (d293). */
+  private approvedThisVisit: string[] = [];
   /** The order the book's pieces are read in (ft_1_12.AC11): this visit of the game only, not saved (AX-3 provisional). */
   protected order: BookOrder = 'book';
   /** The composer the book is filtered to, or null for every piece (ft_1_12.AC15): this visit of the game only, as the order. */
@@ -516,7 +519,8 @@ export class MenuScene extends PixelScene {
       this.composers = [];
       return offered.filter((p) => p.own);
     }
-    const shelved = piecesThatAreOn(offered, contextOf(this).profiles.hiddenPieces);
+    // the drafts are listed whole: a superuser's turned-off pieces are the student's book, not the drafts to approve
+    const shelved = this.bookmark === 'drafts' ? [...offered] : piecesThatAreOn(offered, contextOf(this).profiles.hiddenPieces);
     this.composers = composersOf(shelved);
     // a composer chosen earlier whose pieces are all gone now (turned off) filters nothing
     if (this.composer !== null && !this.composers.includes(this.composer)) this.composer = null;
@@ -638,7 +642,7 @@ export class MenuScene extends PixelScene {
    * characters'. The one the book is open at reaches out past the book's edge in full colour; a press on another opens the book there.
    */
   private bookmarks(top: number): void {
-    BOOKMARKS.forEach((mark, i) => {
+    this.markList().forEach((mark, i) => {
       const open = mark === this.bookmark;
       const x = open ? 0 : TAB.out;
       const w = open ? TAB.open : TAB.shut;
@@ -660,6 +664,25 @@ export class MenuScene extends PixelScene {
       button.attach(silk);
       this.bookmarkButtons.set(mark, button);
     });
+  }
+
+  /** The pieces the book offers: the catalogue's, or the drafts at the Drafts bookmark; a player who is no superuser (any longer) is never left there. */
+  private bookPieces(): Piece[] {
+    if (this.bookmark === 'drafts' && !this.markList().includes('drafts')) this.bookmark = 'all';
+    return this.bookmark === 'drafts' ? this.draftsListed() : contextOf(this).pieces.list();
+  }
+
+  /** The Drafts bookmark's pieces: the drafts, and those approved under it in this visit in their places among them. */
+  private draftsListed(): Piece[] {
+    const { pieces } = contextOf(this);
+    const drafts = pieces.drafts();
+    const approved = this.approvedThisVisit.filter((id) => !drafts.some((p) => p.chart.id === id)).flatMap((id) => pieces.find(id) ?? []);
+    return [...drafts, ...approved].sort((a, b) => a.unlockLevel - b.unlockLevel || a.level - b.level || a.chart.title.localeCompare(b.chart.title));
+  }
+
+  /** The bookmarks this player sees: the Drafts bookmark only for a superuser (ft_0_11 rule 5), never while picking for Kiur. */
+  private markList(): readonly Bookmark[] {
+    return fullAccess(this) && this.forKiur === null ? SUPERUSER_BOOKMARKS : BOOKMARKS;
   }
 
   protected draw(): void {
@@ -686,7 +709,7 @@ export class MenuScene extends PixelScene {
     // pieces turned off are hidden; the Make list keeps own pieces that are off, so they can still be edited
     // a song's pieces are not listed on their own: the song is, behind its bookmark (ft_1_36 rule 13)
     const inSongs = contextOf(this).songs.pieceIds();
-    const offered = contextOf(this).pieces.list().filter((p) => !inSongs.has(p.chart.id));
+    const offered = this.bookPieces().filter((p) => !inSongs.has(p.chart.id));
     // One list (ft_1_12): a card plays its piece, an own piece's pencil opens it in the editor. The piece maker (main
     // menu, no player) lists only own pieces, and a card opens the editor, so nothing is played (and saved) from it.
     const editable = context.flags.editor;
@@ -872,6 +895,33 @@ export class MenuScene extends PixelScene {
   }
 
   /**
+   * A draft's ✓ Approve and ✗ Not yet (ft_0_11 rule 5), in the pin's and the hide's places. Approve keeps the decision on
+   * this device (and in the piece's file where Pianor's own server runs): every player has the piece at once; it stays listed
+   * here for this visit with its ✓ lit, so ✗ takes a wrong press back (d293). Not yet keeps it a draft, its ✗ lit, so a draft
+   * heard and left is told from one not heard yet.
+   */
+  private draftButtons(id: string, at: (place: number) => { x: number; y: number }): void {
+    const { pieceApprovals, pieces } = contextOf(this);
+    const decide = (decision: 'approved' | 'notYet') => this.orGoOn(() => {
+      if (decision === 'approved' && !this.approvedThisVisit.includes(id)) this.approvedThisVisit.push(id);
+      void pieceApprovals.decide(id, decision).then(() => {
+        pieces.refresh();
+        if (this.scene.isActive()) this.redraw();
+      });
+    });
+    const approve = this.own(new PixelButton(this, this.root, {
+      ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t('menu.approve'), look: 'ink', inkBox: true, icon: TOOL_ICONS.tick, iconOnly: true, onClick: decide('approved'),
+    }));
+    const notYet = this.own(new PixelButton(this, this.root, {
+      ...at(4), width: INFO_SIZE, height: INFO_SIZE, label: t('menu.notYet'), look: 'ink', inkBox: true, icon: TOOL_ICONS.close, iconOnly: true, onClick: decide('notYet'),
+    }));
+    approve.setActive(pieceApprovals.decision(id) === 'approved');
+    notYet.setActive(pieceApprovals.decision(id) === 'notYet');
+    this.pinButtons.set(id, approve);
+    this.hideButtons.set(id, notYet);
+  }
+
+  /**
    * A piece's hide (ft_1_02c.AC8): under the pointer a faint stroke through the title shows what it does (d286); the first
    * press arms it, the card faint with its title struck through, the picture of the book without it; a second press within
    * a few seconds takes the piece out of the book (the piece is turned off, its stars kept), else it goes back to rest.
@@ -987,6 +1037,11 @@ export class MenuScene extends PixelScene {
     // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached by a small button, not by the card, so a tap still plays at once (core_06)
     if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
       this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
+    }
+    // a draft's card under the Drafts bookmark: Approve and Not yet where the pin and the hide stand (ft_0_11 rule 5)
+    if (this.bookmark === 'drafts') {
+      this.draftButtons(piece.chart.id, at);
+      return { info, stats };
     }
     // the pin stands beside the hide button, just inside it: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
     if (!this.maker && this.forKiur === null) {

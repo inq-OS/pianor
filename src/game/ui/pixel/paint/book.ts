@@ -32,12 +32,16 @@ const SILK = SILK_TONES.map((run) => fineRun(run, 5));
 /** The cover's leather where it is rubbed and worn: the blue gone grey and pale. */
 const WORN = fineRun([0x141830, 0x262c4c, 0x3c4468, 0x585f84, 0x7a80a0] as const, 5);
 const RIBBON = SILK[0]!;
+/** The Drafts bookmark's silk (ft_0_11 rule 5): orange, after the worn leather so no other colour of the book moves. */
+const DRAFT_SILK = fineRun([0x2a0e02, 0x5a2006, 0x8c3a0c, 0xc05a14, 0xe8862a, 0xf8b868] as const, 5);
 
 /**
  * The book's colours: place 0 is never painted, then the cover, the brass, the pages, and the silk of each bookmark (the
  * first is the book's red ribbon).
  */
-export const BOOK_PALETTE: readonly number[] = [0x000000, ...COVER, ...BRASS, ...PAGE, ...SILK.flat(), ...WORN];
+export const BOOK_PALETTE: readonly number[] = [0x000000, ...COVER, ...BRASS, ...PAGE, ...SILK.flat(), ...WORN, ...DRAFT_SILK];
+/** The silk `paintBookmark` paints the Drafts bookmark in. */
+export const DRAFTS_SILK = SILK.length;
 
 const SILK_FIRST = SILK.map((_, i) => 1 + COVER.length + BRASS.length + PAGE.length + SILK.slice(0, i).reduce((n, run) => n + run.length, 0));
 const FIRST = { cover: 1, brass: 1 + COVER.length, page: 1 + COVER.length + BRASS.length, ribbon: SILK_FIRST[0]!, worn: 1 + COVER.length + BRASS.length + PAGE.length + SILK.flat().length } as const;
@@ -369,12 +373,13 @@ export function paintFolio(n: number): Bitmap {
 
 /**
  * A bookmark's ribbon (ft_1_12 rule 10), `width` by `height` fine pixels, in silk `mark` (0 All, 1 own, 2 the teacher's,
- * 3 the characters'): it comes out from between the leaves at its outer (left) end, a shade where it leaves them, with
+ * 3 the characters', 4 the tools, `DRAFTS_SILK` the drafts): it comes out from between the leaves at its outer (left) end, a shade where it leaves them, with
  * woven edges, a sheen along it and a soft wave, and its inner end lies on the page split like a lizard's tongue: two
  * prongs that part as they go and taper to points turning outwards. The open one is the brighter; a closed one lies a little dimmer.
  */
 export function paintBookmark(mark: number, width: number, height: number, open: boolean): Bitmap {
-  const run = SILK[mark] ?? RIBBON, first = SILK_FIRST[mark] ?? FIRST.ribbon;
+  const drafts = mark === DRAFTS_SILK;
+  const run = drafts ? DRAFT_SILK : SILK[mark] ?? RIBBON, first = drafts ? FIRST.worn + WORN.length : SILK_FIRST[mark] ?? FIRST.ribbon;
   const out = createBitmap(width, height);
   const put = (x: number, y: number, place: number) => { if (x >= 0 && y >= 0 && x < width && y < height) out.pixels[y * width + x] = place; };
   const forkFrom = width - Math.round(width * (open ? 0.4 : 0.5));

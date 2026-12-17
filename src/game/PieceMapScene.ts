@@ -1,5 +1,12 @@
 import type { Gate } from '../core/learn/pieceMap';
-import { barPips, mapLayout, type MapLayout } from '../core/layout/pieceMap';
+import { barPips, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
+import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
+import type { SkyPhase } from '../core/sky/skyPhase';
+import { shieldName } from './room/shieldName';
+import { drawnBox, offTable, paperOnTable, tableOf, type Table } from '../core/layout/table';
+import { LINE_HEIGHT } from './ui/pixel/font';
+import { iconOnTable } from './ui/sharp/tableParts';
+import { ART_DETAIL } from '../core/layout/frame';
 import { rectCentre } from '../core/layout/rect';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -9,12 +16,19 @@ import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from 
 import { clefPrize, signaturePrize } from './practice/rewardNotes';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
+import { plantStage } from './ui/pixel/keri/roomLife';
+import { PAINTED } from './ui/pixel/keri/keriPictures';
+import { currentLook } from './ui/pixel/sky/skyLooks';
+import { motionAllowed } from './motion';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { MEDAL_FILL, PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
-import { ellipse } from './ui/sharp/shapes';
+import { ellipse, pt } from './ui/sharp/shapes';
+
+/** How long the map takes to be drawn up from the room's foot, in milliseconds. */
+const PULL_MS = 260;
 
 /** The piece map takes no data: it always shows the active player's piece in hand (ft_1_62 rule 1). */
 export interface PieceMapData {
@@ -28,16 +42,22 @@ export function gateNumbers(gate: Pick<Gate, 'numbers'>): string[] {
 }
 
 /**
- * The piece's map, pulled out over the room (ft_1_62 rule 6; the application layer, d338): the piece's title, the prize row,
- * the gates on their path with their numbers, and the swap. A gate opens its layer for the piece, and Back from it returns
- * here (rule 7); Back here rolls the map up into the room. Plain shapes from `pieceMapShapes`: the pull-out, the paper and
- * the gates are TODO(painter, R2) in ft_1_62. With no piece in hand it opens the piece book for one at once.
+ * The piece's map, pulled out over the room (ft_1_62 rule 6): the room's one map drawn up from the room's foot over its lower
+ * middle, a torn paper (the adventure layer, `paint/mapPaper.ts`) with the piece's title, the prize row, the gates on their
+ * path with their numbers, and the swap written on it in the application look (d338). A gate opens its layer for the piece,
+ * and Back from it returns here (rule 7); Back here rolls the map up into the room. The room under it is its still picture
+ * (TODO(R2) in ft_1_62: the map as a layer of the room, so the room lives on under it). With no piece in hand it opens the
+ * piece book for one at once.
  */
 export class PieceMapScene extends PixelScene {
   protected override sharpText = true;
   protected override keyboardNavigation = true;
   private held: HeldPiece | null = null;
   private read = false;
+  /** Whether the map has been drawn up from the room's foot this visit: it is drawn up once, then stays open. */
+  private pulled = false;
+  /** The hour the room under the map is painted for: the map's paper takes the room's light. */
+  private phase: SkyPhase = 'day';
   private backTo: 'road' | 'profile' = 'profile';
   /** The gates drawn, for the tests. */
   gatesShown: Gate[] = [];
@@ -50,6 +70,7 @@ export class PieceMapScene extends PixelScene {
     this.backTo = data?.from === 'road' ? 'road' : 'profile';
     this.held = null;
     this.read = false;
+    this.pulled = false;
     this.gatesShown = [];
   }
 
@@ -68,49 +89,119 @@ export class PieceMapScene extends PixelScene {
     startScene(this, this.backTo);
   }
 
-  /** The layout shown, for the tests. */
+  /** The layout shown, for the tests: the flat plan of the map, before it is laid on the table. */
   get shown(): MapLayout {
-    return mapLayout({ w: this.px.width, h: this.mainRows }, this.cornerStrip.rows, this.titleX(8), this.gatesShown.length);
+    return roomMapLayout(roomMapPaper({ w: this.px.width, h: this.mainRows }), this.gatesShown.length);
   }
 
   protected draw(): void {
     this.sky();
+    if (!this.stillRoom()) return;
     const held = this.held;
     if (!this.read || !held) return;
     const context = contextOf(this);
     const gates = gatesOf(context, held.chart);
     this.gatesShown = gates;
-    const { width } = this.px;
-    const layout = mapLayout({ w: width, h: this.mainRows }, this.cornerStrip.rows, this.titleX(8), gates.length);
-    this.root.add(new SharpImage(this, 0, 0, pieceMapPicture(layout, gates, width, this.mainRows), new Map(), this.root.scaleX));
-    this.label(layout.title.x, layout.title.y, clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text)), PAPER.ink, { shadow: false }).setName('pieceMapTitle');
+    const screen = { w: this.px.width, h: this.mainRows };
+    // the map lies flat over the room's lower middle, as on a table (the maintainer's call): what is on it goes through the table
+    const flat = roomMapPaper(screen), table = tableOf(flat), paper = paperOnTable(flat);
+    const layout = roomMapLayout(flat, gates.length);
+    const sheet = this.mapPaper(paper, this.phase);
+    const written = this.root.length;
+    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat), flat, table, paper), new Map(), this.root.scaleX));
+    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293)
+    const swap = t('pieceMap.swap');
+    this.button({ ...rectCentre(drawnBox(table, layout.swap)), label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
+    this.labelOnTable(table, layout.title.x, layout.title.y, clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true)), PAPER.ink).setName('pieceMapTitle');
     gates.forEach((gate, i) => {
       const place = layout.gates[i];
       if (!place) return;
       const name = t(LAYER_NAME[gate.layer]);
-      this.button({ ...rectCentre(place.gate), label: name, tooltip: name, picture: createBitmap(place.gate.w, place.gate.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'pieceMap') });
-      const under = place.under;
-      this.label(0, under.y, name, PAPER.ink, { shadow: false }).centerAt(under.x + under.w / 2);
+      const mark = drawnBox(table, place.gate);
+      this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => openLayer(this, gate.layer, held.chart.id, 'pieceMap') });
+      const under = place.under, middle = under.x + under.w / 2;
+      const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true });
+      // what follows starts under the words as drawn: upright words stand taller than the flat rows they lie on
+      const below = (text: { y: number; scaleY: number }): number => offTable(table, middle, text.y + LINE_HEIGHT * text.scaleY).y;
+      let y = below(named) + 1;
       // the bars as pips (a short piece), then the other numbers written
       const bars = gate.numbers.find((n) => n.kind === 'bars');
       const pips = bars ? barPips(bars.done, bars.of, { x: 0, y: 0, w: under.w }) : null;
-      let y = under.y + 10;
       if (pips) {
         const h = Math.ceil(Math.max(...pips.map((p) => p.cy + p.r)) + 1);
         const parts = pips.map((p) => ellipse(p.cx, p.cy, p.r, p.r, p.filled ? { fill: PAPER.path } : { stroke: PAPER.path, width: 0.6 }));
-        this.root.add(new SharpImage(this, under.x, y + 1, { width: under.w, height: h, parts }, new Map(), this.root.scaleX).setName(`pips:${gate.layer}`));
+        this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable({ width: under.w, height: h, parts }, pt(under.x, y), table, paper), new Map(), this.root.scaleX).setName(`pips:${gate.layer}`));
         y += h + 2;
       }
-      gateNumbers({ numbers: pips ? gate.numbers.filter((n) => n.kind !== 'bars') : gate.numbers }).forEach((line, k) => this.label(0, y + k * 9, line, PAPER.path, { shadow: false }).centerAt(under.x + under.w / 2));
-      this.prize(gate, layout.prizes[i]);
+      for (const line of gateNumbers({ numbers: pips ? gate.numbers.filter((n) => n.kind !== 'bars') : gate.numbers })) {
+        const written = this.labelOnTable(table, middle, y, line, PAPER.path, { centre: true, hang: true });
+        y = below(written) + 1;
+      }
+      this.prize(gate, layout.prizes[i], table);
     });
-    const swap = t('pieceMap.swap');
-    this.button({ ...rectCentre(layout.swap), label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
+    // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away
+    const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: paper.y - this.cornerStrip.rows };
+    const roll = t('pieceMap.roll');
+    if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
+    this.pullOut(sheet, this.root.list.slice(written), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen)).y - paper.y);
+  }
+
+  /**
+   * The room as the student left it, under the map: its still picture at the hour, with the rank shield worn, the plant as
+   * grown and Kiur asleep on the bed. False while the picture loads (the loading view stands in).
+   */
+  private stillRoom(): boolean {
+    const screen = { w: this.px.width, h: this.px.height };
+    const { picture: at } = roomView(screen, this.bandShown ? 0 : STRIP_ROWS);
+    const sky = contextOf(this).flags.sky;
+    const look = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
+    const picture = this.loaded(PAINTED.room, look.phase);
+    if (!picture) return false;
+    const { palette } = picture;
+    const x = at.x * ART_DETAIL, y = at.y * ART_DETAIL;
+    // the fire's middle light, of the looks it breathes between
+    this.fineImage(x, y, picture.looks[Math.floor(picture.looks.length / 2)]!, palette).setName('room');
+    const progress = contextOf(this).profiles.progress;
+    const worn = Math.min(picture.shield.frames.length, Math.max(1, Math.floor(progress.level.level))) - 1;
+    const plant = Math.min(picture.plant.frames.length - 1, plantStage(progress.level.progress));
+    for (const [overlay, frame] of [[picture.shield, worn], [picture.plant, plant], [picture.kiur, 0], [picture.metronome, 0], [picture.flames, 0]] as const) {
+      const bitmap = overlay.frames[frame];
+      if (bitmap) this.fineImage(x + overlay.x, y + overlay.y, bitmap, palette);
+    }
+    // the player's name on the shield, as the room writes it under the band alone
+    const shield = roomPlan().shield;
+    if (!this.toolbarShown) for (const part of shieldName(contextOf(this).profiles.profile.name, { x: x + shield.x, y: y + shield.y, w: shield.w, h: shield.h }, this.px.width * ART_DETAIL)) this.fineImage(part.x, part.y, part.picture).setName(part.name);
+    this.phase = look.phase;
+    return true;
+  }
+
+  /**
+   * The map drawn up from where it lay tucked at the room's foot, `rise` cells lower, to its place, and what is written on
+   * it shown once it is there; at once with reduced motion, and only the first time the map is drawn this visit.
+   */
+  private pullOut(sheet: { paper: PixelImage; shadow: PixelImage }, written: readonly Phaser.GameObjects.GameObject[], rise: number): void {
+    if (this.pulled || !motionAllowed()) {
+      this.pulled = true;
+      return;
+    }
+    this.pulled = true;
+    const shown = written as unknown as Phaser.GameObjects.Components.Alpha[];
+    // nearly clear, never clear: a clear object takes no press, and a press on a gate or the swap must work at once
+    shown.forEach((o) => o.setAlpha(0.01));
+    for (const image of [sheet.paper, sheet.shadow]) {
+      const to = image.y;
+      image.y = to + rise;
+      this.tweens.add({ targets: image, y: to, duration: PULL_MS, ease: 'Cubic.Out' });
+    }
+    this.tweens.add({ targets: shown, alpha: 1, delay: PULL_MS * 0.7, duration: PULL_MS * 0.6 });
   }
 
   /** A gate's prize in its place in the row: the clef for Notes (as the book's), the time signature for Pulse, a disc in the medal for the prizes to come. */
-  private prize(gate: Gate, place: MapLayout['prizes'][number] | undefined): void {
-    if (!place) return;
+  private prize(gate: Gate, flatPlace: MapLayout['prizes'][number] | undefined, table: Table): void {
+    if (!flatPlace) return;
+    // the prize's place carried onto the table; its picture keeps its own pixels, upright
+    const box = drawnBox(table, flatPlace);
+    const place = { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) };
     // the clef as the book shows it: in its medal once won, its faint outline before
     if (gate.prize === 'clef') {
       const clef = clefPrize(gate.medal);
