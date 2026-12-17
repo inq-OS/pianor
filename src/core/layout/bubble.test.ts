@@ -408,7 +408,7 @@ describe('the settings bar (ft_1_20, d282)', () => {
     expect(settingsBar({ count: 2, left: 310, right: 318 }).cells).toHaveLength(0);
   });
 
-  it('ft_1_20.AC30 opens a setting\'s choices above its button as a column of round options, none touching, all on the screen', () => {
+  it('ft_1_20.AC30 opens the choices of a setting above its button as a column of round options, none touching, all on the screen', () => {
     const anchor = { x: 280, y: 165, w: 18, h: 15 };
     const screen = { x: 0, y: 17, w: 320, h: 146 };
     const column = settingsColumn({ anchor, count: 5, screen });
@@ -442,7 +442,7 @@ describe('the settings bar (ft_1_20, d282)', () => {
     }
   });
 
-  it('ft_1_20.AC30 pressing a setting\'s button again picks its next choice that can be picked, round to the first', () => {
+  it('ft_1_20.AC30 pressing the button of a setting again picks its next choice that can be picked, round to the first', () => {
     const choices = [{ active: false }, { active: true }, { disabled: true }, { active: false }];
     expect(nextChoice(choices)).toBe(3);
     expect(nextChoice([{ active: false }, { active: true }])).toBe(0);

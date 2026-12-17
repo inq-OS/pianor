@@ -362,7 +362,7 @@ export function sliderStep(fraction: number, range: { min: number; max: number; 
  * The settings bar (ft_1_20.AC30, d282): a screen's preferences (how it looks and sounds, never an act on the music) stand
  * at the right end of the strip, each a main button `SETTING_CELL` wide, left to right in their order, ending at `right`
  * and never over the strip's left group (which ends at `left`). The first that fit are kept; `overflow` counts the rest.
- * AX-3 provisional: cells 18 x 15, two cells clear of the left group. TODO(R2): confirm on the laptop.
+ * AX-3 provisional: cells 18 x 15, two cells clear of the left group (TODO(R2) in ft_1_20).
  */
 export const SETTING_CELL = { w: 18, h: PIN_CELL.h } as const;
 const SETTING_CLEAR = 2;

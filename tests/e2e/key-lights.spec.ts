@@ -180,16 +180,16 @@ test.describe('key-light hints (ft_Y_06)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_06.AC13 the practice bubble carries a key-light switch that turns the hint off and on, and none with an acoustic piano', async ({ page }) => {
+  test('ft_Y_06.AC13 the practice settings bar carries a key-light switch that turns the hint off and on, and none with an acoustic piano', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
     await practiseWithLights(page, 0);
     const item = () => page.evaluate(() => {
-      const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; active?: boolean; menu?: { items(): { label: string }[] } } | null)[] }).bubbleOptions();
+      const options = (window.__game.scene.getScene('practice') as unknown as { settingsItems(): ({ label: string; active?: boolean; menu?: { items(): { label: string }[] } } | null)[] }).settingsItems();
       const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key') ?? null;
       return hit === null ? null : { active: (hit as { active?: boolean }).active === true };
     });
     const press = () => page.evaluate(() => {
-      const options = (window.__game.scene.getScene('practice') as unknown as { bubbleOptions(): ({ label: string; onClick?: () => void; onPick?: () => void; menu?: { items(): { label: string; onPick?: () => void }[] } } | null)[] }).bubbleOptions();
+      const options = (window.__game.scene.getScene('practice') as unknown as { settingsItems(): ({ label: string; onClick?: () => void; onPick?: () => void; menu?: { items(): { label: string; onPick?: () => void }[] } } | null)[] }).settingsItems();
       const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key');
       const fire = hit as { onPick?: () => void; onClick?: () => void } | undefined;
       (fire?.onPick ?? fire?.onClick)?.();

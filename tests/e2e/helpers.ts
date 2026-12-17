@@ -153,6 +153,9 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   );
   const found = await find();
   if (found >= 0) return found;
+  // the preferences are on the settings bar (ft_1_20.AC30): open each of its buttons in turn
+  const set = await inSettings(page, sceneKey, label);
+  if (set >= 0) return set;
   const opened = await openBubbleFromMore(page, sceneKey);
   if (!opened) return -1;
   const inRing = await find();
@@ -272,6 +275,11 @@ export function settingButtons(page: Page, key: string): Promise<number[]> {
  * would; the last opened is closed with Esc when none has it. -1 when none has it.
  */
 async function inSettings(page: Page, key: string, label: string): Promise<number> {
+  // a column left open is closed first, so a press on its button opens rather than steps or closes it
+  if ((await settingOpen(page, key)) !== null) {
+    await page.keyboard.press('Escape');
+    await expect.poll(() => settingOpen(page, key)).toBeNull();
+  }
   const count = (await settingButtons(page, key)).length;
   for (let i = 0; i < count; i++) {
     const cell = (await settingButtons(page, key))[i]!;

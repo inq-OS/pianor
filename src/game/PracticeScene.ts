@@ -927,13 +927,13 @@ export class PracticeScene extends PixelScene {
 
     const midiChanged = () => this.redraw();
     this.game.events.on(MIDI_CHANGED, midiChanged);
-    // a key on the piano closes the bubble: the student's hands went back to playing (ft_1_20.AC22)
+    // a key on the piano closes the bubble and an open setting: the student's hands went back to playing (ft_1_20.AC22, AC30)
     const offBubbleKey = context.keyboard.onNote((e) => {
       if (e.kind !== 'on' || e.velocity === 0) return;
       // the hands went back to the piano: a bar pressed once is no longer a look at a start (core_03 rule 8)
       this.disarmBar();
       if (this.learnedGoOn) this.learnedGoOn();
-      else if (this.bubbleIsOpen) this.closeMenu();
+      else if (this.bubbleIsOpen || this.settingIsOpen !== null) this.closeMenu();
     });
     // Esc first brings the screen back from the focus, before any of its usual meanings (ft_0_09 rule 1)
     this.input.keyboard?.on('keydown-ESC', () => (this.staffFocus ? this.setFocus(false) : this.rampOpen && this.rampShown ? this.toggleRamp() : this.picking ? this.cancelPicking() : this.leave()));
