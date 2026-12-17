@@ -1320,7 +1320,9 @@ function lantern(b: Builder, lit: boolean): { x: number; y: number; z: number } 
  * near beam, its candle arms curled like treble clefs, an iron drop under each arm. It hangs over the room's open middle,
  * high and near the viewer, so it sits above the portrait and never in front of it.
  */
-const CHANDELIER = { x: 1.0, z: 2.75, y: 1.88, r: 0.3, arms: 8 } as const;
+export const CHANDELIER = { x: 1.0, z: 2.75, y: 1.88, r: 0.3, arms: 8 } as const;
+/** The chandelier's groups: its iron, its candles, and their wicks and flames. */
+export const CHANDELIER_GROUPS = [G.chandelier, G.chandelier + 100, G.chandelier + 101] as const;
 
 function chandelier(b: Builder, lit: boolean): { x: number; y: number; z: number } {
   const { x, y, z, r, arms } = CHANDELIER;
