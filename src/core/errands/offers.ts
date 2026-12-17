@@ -74,7 +74,8 @@ export function callDeliverer(book: ErrandBook, player: string, deliverer: strin
 
 /** Whether the student did their part: every errand ticked or done (a tick waiting for the parent counts). */
 function studentDone(list: ErrandList): boolean {
-  return list.errands.every((e) => e.state === 'ticked' || e.state === 'confirmed');
+  // a block is done only once the parent confirmed, so its time still runs after the press (ft_Y_17.AC38)
+  return list.errands.every((e) => e.state === 'confirmed' || (!list.block && e.state === 'ticked'));
 }
 
 /**

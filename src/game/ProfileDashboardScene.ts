@@ -1119,7 +1119,9 @@ export class ProfileDashboardScene extends PixelScene {
     const read = await contextOf(this).teacher.home.readBook();
     // an unchanged book is read again only while a list that takes over waits to be handed over (after a tug, a failed write)
     const pending = this.errandBook ? takeoverWaiting(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
-    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || (read.rev === this.errandRev && !pending)) return;
+    // and while a list's time is over and it still has to close by itself (a timed block, ft_Y_17.AC38; a failed write)
+    const lapsing = read.ok && lapseLists(read.book, Date.now()) !== read.book;
+    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || (read.rev === this.errandRev && !pending && !lapsing)) return;
     const before = this.errandShown();
     // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
     for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
@@ -1791,7 +1793,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The list the parent let take over the screen, while it is not done: the sheet stays and nothing else is reachable. */
   private takenOver(): ErrandList | undefined {
-    return this.errandBook ? takeoverList(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
+    return this.errandBook ? takeoverList(this.errandBook, contextOf(this).profiles.profile.id, Date.now()) : undefined;
   }
 
   private showSheet(open: boolean): void {

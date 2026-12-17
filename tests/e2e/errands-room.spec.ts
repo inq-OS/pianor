@@ -66,6 +66,11 @@ const errandState = (page: Page, list: string) => page.evaluate(async (list) => 
   return read.ok ? (read.book as Book).lists.find((l) => l.id === list)?.errands.map((e) => e.state) : null;
 }, list);
 
+const errandListState = (page: Page, list: string) => page.evaluate(async (list) => {
+  const read = await window.__game.registry.get('context').teacher.home.readBook();
+  return read.ok ? (read.book as Book).lists.find((l) => l.id === list)?.state : null;
+}, list);
+
 test.describe('errands from home in the room (ft_Y_17)', () => {
   // both tests write the one book of the local server: one at a time, or a write meets the other's and is answered 409
   test.describe.configure({ mode: 'serial' });
@@ -336,22 +341,23 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC38 the game blocked: the words over the screen and the button; a press waits for the parent, whose confirmation lifts it; with no button only the parent lifts it', async ({ page }) => {
+  test('ft_Y_17.AC38 the game blocked: the words over the screen and the button; a press waits for the parent, whose confirmation lifts it; with no button only the parent lifts it or its time', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    const send = (id: string, button: string | null) => page.evaluate(async ({ id, button }) => {
+    const send = (id: string, button: string | null, endsIn?: number) => page.evaluate(async ({ id, button, endsIn }) => {
       const { teacher, profiles } = window.__game.registry.get('context');
       const player = profiles.profile.id as string;
       const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
         ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
         lists: [...book.lists.filter((l) => l.player !== player), {
           id, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent', takeover: true, block: button === null ? {} : { button },
+          ...(endsIn === undefined ? {} : { clock: { start: Date.now() + endsIn - 60_000, minutes: 1, autoReject: true } }),
           errands: [{ id: 'e1', words: 'Time to brush your teeth', state: 'open', lineOwed: false, ...(button === null ? { tick: 'locked' } : {}) }],
         }],
       } }));
       if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
-    }, { id, button });
+    }, { id, button, endsIn });
     const change = (id: string, to: 'confirm' | 'take-back') => page.evaluate(async ({ id, to }) => {
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id !== id ? l
         : to === 'confirm' ? { ...l, state: 'complete', errands: l.errands.map((e) => ({ ...e, state: 'confirmed' })) } : { ...l, state: 'withdrawn' })) } }));
@@ -382,6 +388,11 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect(await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Done'))).toBe(false);
     await change(`sleep-${stamp}`, 'take-back');
     await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: false });
+    // a timed block lifts by itself when its time is up, with nothing else written to the book
+    await send(`timed-${stamp}`, null, 8000);
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    await expect.poll(() => room(page), { timeout: 30_000 }).toMatchObject({ sheet: false });
+    await expect.poll(() => errandListState(page, `timed-${stamp}`), { timeout: 20_000 }).toBe('withdrawn');
     expectNoErrors(errors);
   });
 
