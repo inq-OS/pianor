@@ -15,11 +15,11 @@ AX-0: the road is one press from the keys and never stands between the student a
 
 ## Rules
 
-1. **Where** ([d329](../decisions/game.md#d329)). A chart hangs on the wall of the student's room, always in sight; on it the road is drawn small from the plan's data, with the suggested node marked. A press opens the road full screen, where every node can be pressed. The lesson book stays the map of everything, unchanged. The sea chart ([ft_Y_16](ft_Y_16-sea-chart-beyond-keri.md)) and the close-ups ([ft_1_38](ft_1_38-close-ups-on-keri.md)) may draw the same road later (a group an islet, a test a crossing).
+1. **Where** ([d329](../decisions/game.md#d329)). The road lives in the room's one map at the bottom middle, the piece map's (ft_1_62): tucked, it shows the suggested node; pulled out, the whole road, where every node can be pressed and a piece's node opens its stages. The lesson book stays the map of everything, unchanged. TODO(R2): move today's wall chart into the map and take the chart off the wall.
 2. **Nodes** are drawn from the plan's data (no picture per node), by kind (a book for a lesson, a clef for a piece, a gate for a test, a circling arrow for a review, a chest for a milestone) and state from core_16's road: done (its medal's colour), ready, suggested (Kiur's mark beside it), due (a count of due cards or the days left), ahead (opened before its needs: a neutral sign, never one that reads as forbidden or faint), open.
 3. **Links** are drawn as lines; a `needs` link solid, a `suggests` link dotted, a test a small gate on the line, filled when passed.
 4. **Any node opens** with one press, whatever its state (d305). A test opens as a check; a review as the due cards.
-5. **From the room** the suggested node is one press on the wall chart's mark, and Kiur may offer it as with pieces (ft_1_27).
+5. **From the room** the suggested node is one press on the tucked map's mark, and Kiur may offer it as with pieces (ft_1_27).
 6. **A long plan** scrolls along its groups; a closed group is one node with its count done.
 
 ## Acceptance criteria
@@ -27,7 +27,7 @@ AX-0: the road is one press from the keys and never stands between the student a
 - **ft_1_45.AC1** Every node of the assigned plan is drawn with its kind and its state from the road, and every node opens with one press.
 - **ft_1_45.AC2** The suggested node is marked, and is one press from the room.
 - **ft_1_45.AC3** No sentence is drawn on the road; states are symbols and numbers only.
-- **ft_1_45.AC4** The room's wall shows the chart with the assigned plan drawn small; a press opens it full screen. A player with no plan sees the chart blank, and the lesson book opens as before.
+- **ft_1_45.AC4** The room's tucked map shows the assigned plan's next step; pulled out, it shows the whole road. A player with no plan sees the piece in hand alone, and the lesson book opens as before.
 
 ## TODO
 
@@ -36,4 +36,4 @@ AX-0: the road is one press from the keys and never stands between the student a
 - A review node opens Kiur's asking (ft_1_46's screen) with the due cards of the topics it reviews (`reviewTopics` in `src/core/plans/review.ts`: the lessons linked into it, a group by what it holds, else every lesson of its plan), and leaving goes back to the road; it is done once every topic it reviews holds a card and none is due (`cardTopics`, `PlayerRoadInput.cards`). The first steps plan holds one. With nothing else to say on the day's first visit, Kiur names the next step of the first plan of lessons and tests (`roadOffer`; the teacher's pieces are offered by the telephone and his reminders already), and his line read to the end opens it (rule 5).
 - `AX-3 provisional:` a review's topics as above; a review with no card due opens the lesson book, and so does a test whose spec the game does not ship; a milestone's press shows its prize beside it; the plan's own `x` and `y` are not read yet; where the chart hangs. TODO(R3): review these.
 - TODO(R3): read the plan's `x` and `y` when the studio (ft_1_43) writes them.
-- TODO(painter, R3): the chart on the room's wall: where on the wall it hangs and its look, painted in the room's manner (d111); the road on it is drawn from data over the painted frame (today a plain paper rectangle right of the shield with a gold triangle for the mark). The road screen's look (plain sharp rings on the sky), Kiur's own mark in place of the gold pointer.
+- TODO(painter, R2): the road painted on the room's map (ft_1_62's two states), its nodes and links drawn from data as sharp symbols (d338).
