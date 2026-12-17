@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -614,6 +614,46 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       state: 'sent', takeover: true,
       errands: [{}, { picture: 'snippet', snippet: { piece: offered.id, from: 2, to: 3, goalBpm: goal, startBpm: goal - 20, stepBpm: 5, goalLaps: 4, hand: 'right' } }],
     });
+    expectNoErrors(errors);
+  });
+
+  test("ft_Y_17.AC38 on the parent's page the game is blocked: the words over the screen, the button's words, a time; shown as the screen will look before it is sent", async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    const player = 'e2e-block';
+    type Book = { players: { id: string }[]; lists: { player: string; state: string; takeover?: boolean; block?: { button?: string }; clock?: unknown; errands: { words: string; tick?: string }[] }[] };
+    await page.evaluate(async (player) => {
+      // the test server's file outlives a run: this player's lists of an earlier run go
+      await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Bo' }], lists: book.lists.filter((l) => l.player !== player) } }));
+    }, player);
+    const list = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.find((l) => l.player === player && l.state !== 'withdrawn') ?? null : null;
+    }, player);
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Bo' }).click();
+    await parent.getByRole('button', { name: 'Block the game' }).click();
+    await parent.getByRole('textbox', { name: 'Words over the screen' }).fill('Time to brush your teeth');
+    // the button's words start as the default
+    await expect(parent.getByRole('textbox', { name: 'Words on the button' })).toHaveValue('Done');
+    await parent.getByRole('button', { name: '15 min' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-block-form.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.locator('.blockPreview')).toContainText('Time to brush your teeth');
+    await expect(parent.locator('.blockPreview .blockButton')).toHaveText('Done');
+    await parent.screenshot({ path: 'test-results/errands-phone-block-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Block', exact: true }).click();
+    await expect.poll(list).toMatchObject({ state: 'sent', takeover: true, block: { button: 'Done' }, clock: { minutes: 15, autoReject: true }, errands: [{ words: 'Time to brush your teeth' }] });
+    expect((await list())?.errands[0]?.tick).toBeUndefined();
+    // the open block on the page: its name, and how to lift it
+    await expect(parent.getByRole('heading', { name: '⛔ Block the game' })).toBeVisible();
     expectNoErrors(errors);
   });
 

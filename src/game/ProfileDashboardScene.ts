@@ -3,13 +3,13 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { isStringKey as isTextKey, strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
-import { rectCentre, type Rect } from '../core/layout/rect';
+import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { KIUR_ZZZ_FROM, plantStage } from './ui/pixel/keri/roomLife';
 import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
-import { CAP_HEIGHT, drawnText, measure, renderText } from './ui/pixel/font';
+import { CAP_HEIGHT, LINE_HEIGHT, drawnText, measure, renderText, wrap } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
@@ -50,9 +50,10 @@ import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/d
 import { weekWanted, withWeek } from '../core/errands/week';
 import { waitingAsks, withPieceChoices } from '../core/errands/lessons';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
-import { ERRAND_PICTURES, playBox, snippetPicture, tickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
+import { ERRAND_PICTURES, greyed, playBox, ringed, snippetPicture, tickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
 import { hallwayFrames, VISITOR_IDS, type VisitorId } from './ui/pixel/actors/visitors';
 import { lensPlace } from './ui/pixel/paint/painter';
+import { boxPress, deskTable, rowKey } from '../core/errands/deskTable';
 import { rankBadge } from './ui/pixel/rankArt';
 import { notebookSheet, PAGE_FROM } from './ui/pixel/notebookArt';
 import { wandererPlay } from '../core/island/castToday';
@@ -132,6 +133,8 @@ export interface RoomData {
 
 /** How often the room reads the errand book while it is open (ft_Y_17; AX-3 provisional, TODO in ft_Y_17). */
 const ERRANDS_POLL_MS = 5000;
+/** How long a box of the desk's table waits for the second press that ticks it (ft_Y_17.AC37). AX-3 provisional: 3 s, as the parent's page asks. */
+const DESK_ASK_MS = 3000;
 /** Rows under the pictures of the carrier's board for their words. */
 const CARRIER_WORD_ROWS = 11;
 /** A second press this soon after the carrier's ask showed is a double tap, never an answer (d293). */
@@ -320,6 +323,12 @@ export class ProfileDashboardScene extends PixelScene {
   private cashInButtons: PixelButton[] = [];
   /** The desk's close-up, the student's board (ft_Y_17 step 6): what it shows while open, else null. */
   private deskBoard: StudentBoard | null = null;
+  /** The task of steps opened on the desk's table, and the box that asks before it is ticked (ft_Y_17.AC37). */
+  private deskExpanded: string | null = null;
+  /** Whether the sheet shows a block over the screen (ft_Y_17.AC38), so it lifts once the block ends. */
+  private blockShown = false;
+  private deskAsking: string | null = null;
+  private deskAskTimer: Phaser.Time.TimerEvent | null = null;
   private deskButtons: PixelButton[] = [];
   /** The piece in hand at the room's foot (ft_1_62 rule 5): null with none, undefined until it is read on this visit. */
   private held: HeldPiece | null | undefined = undefined;
@@ -1095,6 +1104,16 @@ export class ProfileDashboardScene extends PixelScene {
     return JSON.stringify([carrierCall(book, player), errandsInBackpack(book, player)]);
   }
 
+  /**
+   * A list that takes over the screen opens its sheet and keeps it open until every errand is ticked; a block the parent
+   * confirmed, took back, or whose time is up lifts at once (ft_Y_17.AC33, AC38).
+   */
+  private followTakeover(): void {
+    if (this.takenOver()) {
+      if (!this.sheetOpen) this.showSheet(true);
+    } else if (this.sheetOpen && this.blockShown) this.showSheet(false);
+  }
+
   /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
   private async readErrands(visit: number): Promise<void> {
     const read = await contextOf(this).teacher.home.readBook();
@@ -1108,8 +1127,7 @@ export class ProfileDashboardScene extends PixelScene {
     const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
-    // a list that takes over the screen opens its sheet and keeps it open until every errand is ticked
-    if (this.takenOver() && !this.sheetOpen) this.showSheet(true);
+    this.followTakeover();
     // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC26)
     if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     // a repeating list whose time has come today is sent, once (ft_Y_17.AC30)
@@ -1579,6 +1597,8 @@ export class ProfileDashboardScene extends PixelScene {
 
   private closeDesk(): void {
     this.deskBoard = null;
+    this.deskExpanded = null;
+    this.deskAsking = null;
     if (this.sys.isActive()) this.redraw();
   }
 
@@ -1598,13 +1618,51 @@ export class ProfileDashboardScene extends PixelScene {
     this.fineImage(l.panel.x * ART_DETAIL, l.panel.y * ART_DETAIL, deskPicture(l, board.open !== null, board.notices.length)).setName('deskBoard');
     const centred = (r: Rect, b: Bitmap, name: string) => this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - b.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - b.height) / 2), b).setName(name);
     const state: Record<string, TickState> = { open: 'open', ticked: 'ticked', confirmed: 'confirmed', 'sent-back': 'sentBack' };
-    (board.open ?? []).forEach((e, i) => {
+    // the list of tasks (ft_Y_17.AC37): each task by its name with its box; a task of steps opens to show them under it
+    const rows = deskTable(board.open ?? [], this.deskExpanded, l.errands.length);
+    const presses: PixelButton[] = [];
+    rows.forEach((row, i) => {
       const cell = l.errands[i];
       if (!cell) return;
-      if (e.colour !== undefined) centred(cell.picture, repeatTile(e.colour, cell.picture.w * ART_DETAIL + 6), `desk:colour:${i}:${e.colour}`);
-      centred(cell.picture, e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
-      if (e.snippet && e.progress) this.deskGoal(e.snippet, e.progress, cell.goal, i);
-      centred(cell.box, tickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
+      const key = rowKey(row);
+      if (row.kind === 'errand') {
+        if (row.colour !== undefined) centred(cell.picture, repeatTile(row.colour, cell.picture.w * ART_DETAIL + 6), `desk:colour:${i}:${row.colour}`);
+        if (row.picture) centred(cell.picture, row.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[row.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
+        if (row.snippet && row.progress) this.deskGoal(row.snippet, row.progress, cell.goal, i);
+      }
+      // the name: a step sits in from its task's name; a task of steps shows + closed, - open, and its count of steps done
+      const left = row.kind === 'step' ? cell.name.x + 8 : cell.name.x + 1;
+      const right = rectRight(cell.name) - (row.snippet && row.progress ? measure(drawnText(snippetGoalMark(row.snippet, row.progress))) + 10 : 0);
+      const doneSteps = row.steps !== undefined ? (board.open ?? []).find((e) => e.id === row.errand)?.steps?.filter((p) => p.state === 'ticked' || p.state === 'confirmed').length ?? 0 : 0;
+      const name = row.steps !== undefined ? `${row.expanded ? '-' : '+'} ${parentText(row.words)} ${doneSteps}/${row.steps}` : parentText(row.words);
+      this.label(left, cell.name.y + Math.floor((cell.name.h - CAP_HEIGHT) / 2), clipToWidth(name, Math.max(8, right - left), (x) => measure(drawnText(x))), C.ink, { shadow: false }).setName(`desk:name:${i}:${key}`);
+      // the box: grey while it takes no press of its own (a task of steps with one still to do, a locked one), ringed while it asks
+      const asking = this.deskAsking === key;
+      // while it asks, the box already shows what the second press makes of it (ticked, or empty again), ringed in gold
+      const painted = tickBox(asking ? (row.box === 'tick' ? 'ticked' : 'open') : (state[row.state] ?? 'open'));
+      const grey = row.box === 'grey' || row.locked;
+      centred(cell.box, grey ? greyed(painted) : asking ? ringed(painted) : painted, `desk:box:${i}:${row.state}${grey ? ':grey' : ''}${this.deskAsking === key ? ':asking' : ''}`);
+      const box = row.box;
+      if (box === 'tick' || box === 'untick') {
+        // the box takes presses from the end of the name to the sheet's edge, wider than it is drawn (ergonomics review)
+        const reach = { x: rectRight(cell.name) + 1, y: cell.box.y, w: rectRight(l.sheet) - 2 - rectRight(cell.name), h: cell.box.h };
+        presses.push(this.button({
+          ...rectCentre(reach), label: t(box === 'tick' ? 'errands.desk.tick' : 'errands.desk.untick', { task: parentText(row.words) }), picture: createBitmap(reach.w, reach.h),
+          onClick: () => this.pressDeskBox(key, box, row.errand, row.step),
+        }));
+      }
+      // a press on the name: a task of steps opens or closes; any other opens the list's sheet (a piece to practice opens there)
+      const nameRect = { x: cell.picture.x, y: cell.name.y - 2, w: rectRight(cell.name) - cell.picture.x, h: cell.name.h + 4 };
+      presses.push(this.button({
+        ...rectCentre(nameRect), label: t('errands.desk.open', { task: parentText(row.words) }), picture: createBitmap(nameRect.w, nameRect.h),
+        onClick: () => {
+          if (row.kind === 'errand' && row.steps !== undefined) {
+            this.deskExpanded = this.deskExpanded === row.errand ? null : row.errand;
+            this.deskAsking = null;
+            this.redraw();
+          } else this.showSheet(true);
+        },
+      }));
     });
     // the clock with the day's repeating errands on its dial (ft_Y_17.AC31), its quarters numbered; the level beside it
     centred(l.clock, clockFace(l.clock.w * ART_DETAIL, board.clock.minute, board.marks), `desk:clock:${board.marks.map((m) => `${m.minute}${m.done ? '+' : '-'}${m.colour}`).join(',')}`);
@@ -1641,9 +1699,29 @@ export class ProfileDashboardScene extends PixelScene {
       if (i === board.today) centred(day.mark, dayMark(i, C.goldDark), `desk:today:${i}`);
     });
     this.deskNotices(board, l);
-    // the list on the desk opens it as the sheet: the parent's words, and a whole row to tick (ft_Y_17.AC12)
-    if (!board.open) return [];
-    return [this.button({ ...rectCentre(l.sheet), label: t('errands.backpack.list'), tooltip: t('errands.backpack.list'), picture: createBitmap(l.sheet.w, l.sheet.h), onClick: () => this.showSheet(true) })];
+    return presses;
+  }
+
+  /**
+   * A press on a box of the desk's table (ft_Y_17.AC37): the first press rings the box and asks, a second press on it within
+   * `DESK_ASK_MS` ticks or unticks it; a press on another box asks there instead.
+   */
+  private pressDeskBox(key: string, box: 'tick' | 'untick', errand: string, step: string | undefined): void {
+    const list = this.deskBoard?.list;
+    if (!list) return;
+    const press = boxPress(this.deskAsking, key);
+    this.deskAsking = press.asking;
+    this.deskAskTimer?.remove();
+    this.deskAskTimer = null;
+    if (press.asking) {
+      this.deskAskTimer = this.time.delayedCall(DESK_ASK_MS, () => {
+        this.deskAskTimer = null;
+        if (this.deskAsking === key) { this.deskAsking = null; this.redraw(); }
+      });
+      this.redraw();
+      return;
+    }
+    if (press.act) void this.changeErrands((b) => (box === 'tick' ? tickErrand : untickErrand)(b, list, errand, step));
   }
 
   /**
@@ -1733,8 +1811,11 @@ export class ProfileDashboardScene extends PixelScene {
     const list = book ? errandsInBackpack(book, contextOf(this).profiles.profile.id).list : null;
     if (!list) {
       this.sheetOpen = false;
+      this.blockShown = false;
       return [];
     }
+    this.blockShown = list.block !== undefined;
+    if (list.block) return this.blockOverlay(list, list.block);
     // one line for each errand and, under it, one for each of its steps (ft_Y_17.AC23)
     const lines = list.errands.flatMap((e) => [{ e, step: undefined as ErrandStep | undefined }, ...(e.steps ?? []).map((step) => ({ e, step }))]);
     const w = SHEET.w, h = SHEET.pad * 2 + lines.length * SHEET.row;
@@ -1808,6 +1889,39 @@ export class ProfileDashboardScene extends PixelScene {
       return [this.tickRow(list.id, e.id, undefined, e, words, x + SHEET.pad, top, w - SHEET.pad * 2)];
     });
     return buttons;
+  }
+
+  /**
+   * The game blocked by the parent (ft_Y_17.AC38): the whole screen covered, the parent's text in big letters in its middle,
+   * and under it the button with the parent's words; pressed, it waits for the parent (its words then with ?), unless the
+   * parent confirmed it before, and the game is free again. With no button words there is nothing to press. A time set shows
+   * as the sheet's clock does, and the block ends by itself when it is up.
+   */
+  private blockOverlay(list: ErrandList, block: NonNullable<ErrandList['block']>): PixelButton[] {
+    const errand = list.errands[0];
+    if (!errand) return [];
+    const cover = createBitmap(this.px.width, this.px.height);
+    cover.pixels.fill(C.night);
+    this.root.add(new PixelImage(this, 0, 0, cover).setInteractive().setName('blockCover'));
+    const text = parentText(errand.words);
+    const room = this.px.width - 40;
+    // big letters (twice the size) wrapped to the screen, the block of lines centred
+    const lines = wrap(text, room / 2);
+    const tall = lines.length * LINE_HEIGHT * 2;
+    const top = Math.max(this.cornerStrip.rows + 4, Math.floor((this.px.height - tall - (block.button ? 40 : 0)) / 2));
+    lines.forEach((line, i) => {
+      this.label(Math.floor((this.px.width - measure(drawnText(line)) * 2) / 2), top + i * LINE_HEIGHT * 2, line, C.cream, { big: true }).setName(`blockText:${i}`);
+    });
+    this.sheetClock(list, this.px.width - 8, this.cornerStrip.rows + 14);
+    if (!block.button) return [];
+    const waiting = errand.state === 'ticked';
+    const words = parentText(block.button);
+    const width = Math.min(this.px.width - 40, Math.max(80, measure(drawnText(words)) * 2 + 24));
+    return [this.button({
+      x: this.px.width / 2, y: top + tall + 24, width, height: 26, big: true, main: true,
+      label: waiting ? `${words} ?` : words, disabled: waiting || errand.state === 'confirmed',
+      onClick: () => void this.changeErrands((b) => tickErrand(b, list.id, errand.id)),
+    })];
   }
 
   /**

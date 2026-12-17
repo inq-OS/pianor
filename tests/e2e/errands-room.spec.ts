@@ -278,6 +278,113 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
+  test("ft_Y_17.AC37 the desk's list of tasks: names, a box ticked by a second press, a task of steps opened with its box grey until its steps are done", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // the local server's book outlives a run, and a list is found by its id: a new id each run
+    const id = `desk-${Date.now().toString(36)}`;
+    await page.evaluate(async (id) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: [...book.lists.filter((l) => l.player !== player), { id, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered', errands: [
+          { id: 'e1', picture: 'bed', words: 'Make the bed', state: 'open', lineOwed: false },
+          { id: 'e2', words: 'Tidy up', state: 'open', lineOwed: false, steps: [{ id: 'p1', words: 'Toys', state: 'open' }, { id: 'p2', words: 'Books', state: 'open' }] },
+        ] }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, id);
+    const desk = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { deskShown: { board: boolean; closeUp: unknown } }).deskShown);
+    await expect.poll(async () => (await desk()).board, { timeout: 15_000 }).toBe(true);
+    await clickDesk(page);
+    await expect.poll(async () => (await desk()).closeUp).not.toBeNull();
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-desk-task-table-closed.png' });
+    const names = () => page.evaluate(() => (window.__game.scene.getScene('profile').root.list as { name: string }[]).map((o) => o.name).filter((n) => n.startsWith('desk:name:') || n.startsWith('desk:box:')));
+    const states = () => page.evaluate(async (id) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      const list = read.ok ? (read.book as { lists: { id: string; errands: { state: string; steps?: { state: string }[] }[] }[] }).lists.find((l) => l.id === id) : undefined;
+      return list?.errands.map((e) => [e.state, ...(e.steps ?? []).map((p) => p.state)].join(','));
+    }, id);
+    // each task by its name; the task of steps closed with its count, its box grey
+    await expect.poll(names).toEqual(expect.arrayContaining(['desk:name:0:e1', 'desk:name:1:e2', 'desk:box:1:open:grey']));
+    expect((await sceneTexts(page, 'profile')).join(' ')).toContain('Make the bed');
+    expect((await sceneTexts(page, 'profile')).join(' ')).toContain('+ Tidy up 0/2');
+    // one press asks (the box ringed), the second ticks
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
+    await expect.poll(names).toContain('desk:box:0:open:asking');
+    expect(await states()).toEqual(['open', 'open,open,open']);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
+    await expect.poll(states).toEqual(['ticked', 'open,open,open']);
+    // the task of steps opens: its steps under it, each ticked from its own box
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Tidy up'));
+    await expect.poll(async () => (await sceneTexts(page, 'profile')).join(' ')).toContain('Books');
+    expect((await sceneTexts(page, 'profile')).join(' ')).toContain('- Tidy up 0/2');
+    for (const [step, after] of [['Toys', 'open,ticked,open'], ['Books', 'ticked,ticked,ticked']] as const) {
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
+      await expect.poll(names).toEqual(expect.arrayContaining([expect.stringMatching(/:asking$/u)]));
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
+      await expect.poll(states).toEqual(['ticked', after]);
+    }
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-desk-task-table.png' });
+    await expect.poll(states).toEqual(['ticked', 'ticked,ticked,ticked']);
+    // every step done: the task's box is no longer grey
+    await expect.poll(names).toContain('desk:box:1:ticked');
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_17.AC38 the game blocked: the words over the screen and the button; a press waits for the parent, whose confirmation lifts it; with no button only the parent lifts it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const send = (id: string, button: string | null) => page.evaluate(async ({ id, button }) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: [...book.lists.filter((l) => l.player !== player), {
+          id, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent', takeover: true, block: button === null ? {} : { button },
+          errands: [{ id: 'e1', words: 'Time to brush your teeth', state: 'open', lineOwed: false, ...(button === null ? { tick: 'locked' } : {}) }],
+        }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, { id, button });
+    const change = (id: string, to: 'confirm' | 'take-back') => page.evaluate(async ({ id, to }) => {
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id !== id ? l
+        : to === 'confirm' ? { ...l, state: 'complete', errands: l.errands.map((e) => ({ ...e, state: 'confirmed' })) } : { ...l, state: 'withdrawn' })) } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, { id, to });
+    const words = async () => (await sceneTexts(page, 'profile')).join(' ');
+    const stamp = Date.now().toString(36);
+    // the block comes at once: the words over the screen and the button with the parent's words
+    await send(`block-${stamp}`, 'Done');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    await expect.poll(words).toContain('Time to brush');
+    expect(await sceneButton(page, 'profile', 'Done')).toBeGreaterThanOrEqual(0);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-block-game.png' });
+    // pressed, it waits for the parent: still blocked, the button marked ?
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Done'));
+    await expect.poll(() => errandState(page, `block-${stamp}`)).toEqual(['ticked']);
+    await expect.poll(words).toContain('Done ?');
+    await letGameRun(page, 10, 6000);
+    expect((await room(page)).sheet).toBe(true);
+    // the parent confirms: the block lifts
+    await change(`block-${stamp}`, 'confirm');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: false });
+    // no button: nothing to press; the parent takes it back and it lifts
+    await send(`sleep-${stamp}`, null);
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    await expect.poll(words).toContain('Time to brush');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Done'))).toBe(false);
+    await change(`sleep-${stamp}`, 'take-back');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: false });
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_20.AC7 ft_1_50.AC10 ft_1_21.AC32 a power user\'s desk always opens the errand manager with no second password, its Characters the dashboard, its Exchange the readout, and Back returns to the room', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
@@ -393,8 +500,8 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await page.mouse.click(canvas!.x + canvas!.width * 0.97, canvas!.y + canvas!.height * 0.6);
     await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
     expect(await desk()).not.toBeNull();
-    // the list on the desk opens the sheet again, the corner door closes it and then the desk, asking nothing
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'List from home'));
+    // a task's name on the desk opens the sheet again, the corner door closes it and then the desk, asking nothing
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Make the bed'));
     await expect.poll(async () => (await room(page)).sheet).toBe(true);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(async () => (await room(page)).sheet).toBe(false);
