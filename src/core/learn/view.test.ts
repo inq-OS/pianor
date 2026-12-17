@@ -57,6 +57,21 @@ describe('prizeFocus', () => {
     expect(prizeFocus(stepOf('grow', 0, 1), plan, all).bars).toEqual([1]);
   });
 
+  it('ft_1_32.AC19 a whole run by one hand, before the whole run by both, does not aim at the clef, nor one hand only', () => {
+    // hands apart for the whole plan: the right hand's whole run lit the clef it cannot win
+    const both = chartWith(Array.from({ length: 8 }, (_, bar) => [
+      { tick: bar * 1920, dur: 480, midi: 64, track: 'rh' },
+      { tick: bar * 1920, dur: 480, midi: 48, track: 'lh' },
+    ]).flat());
+    const apart = learnPlan(both, 1, 'piece');
+    const wholes = apart.filter((s) => s.kind === 'whole');
+    expect(wholes.map((s) => s.hand)).toEqual(['RH', 'LH', undefined]);
+    const rewards: LearnRewards = { chunks: [0, 1].map(() => ({ quarters: [], units: 4, merged: null })), piece: null };
+    expect(wholes.map((s) => prizeFocus(s, apart, rewards).clef)).toEqual([false, false, true]);
+    const right = learnPlan(both, 1, 'RH');
+    expect(prizeFocus(right.at(-1)!, right, rewards).clef).toBe(false);
+  });
+
   it('a piece of one chunk aims at its chunk and its clef on its last confirmation play', () => {
     const short = chartWith(Array.from({ length: 4 }, (_, bar) => ({ tick: bar * 1920, dur: 480, midi: 60 })));
     const shortPlan = learnPlan(short);
