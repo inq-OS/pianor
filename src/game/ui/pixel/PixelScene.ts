@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, SLIDER_CELLS, bubbleLayout, crosshairLines, sausageOutline, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -53,6 +53,19 @@ import type { LoadedPictures } from './pack';
 import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
 import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
+
+/**
+ * The strip's free stretch (art pixels): between its left group and the settings bar, or the main action where there is no
+ * bar; with a bar, `bar` is its left edge and `wide` where the stretch would end without it (ft_1_20.AC31).
+ */
+export interface StripFree {
+  left: number;
+  right: number;
+  top: number;
+  rows: number;
+  bar?: number;
+  wide?: number;
+}
 
 /** One of a screen's own buttons on the toolbar (d088): `iconOnly` when the bar is full, so give it an icon. */
 export interface ToolbarItem {
@@ -310,10 +323,14 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Pinned actions the strip had no room for: they go into the bubble's empty slots (ft_1_20.AC21). */
   private bubblePageNo = 0;
   private stripOverflow: ToolbarItem[] = [];
+  /** The settings bar's buttons as last drawn (ft_1_20.AC31), with their items and boxes in art pixels. */
+  private settingCells: { item: ToolbarItem; rect: Rect; button: PixelButton }[] = [];
+  /** The setting whose choices stand open above its button (its place on the bar), so a second press on the button picks the next. */
+  private settingOpen: number | null = null;
   /** Where the strip's items are drawn (art pixels), for the wheel over an item with choices (ft_1_20.AC16); null without a strip. */
   private inventoryBand: { area: Rect; slots: { rect: Rect; item: ToolbarItem }[] } | null = null;
   /** The strip's free stretch between its left group (with the worn options) and its main action, in art pixels; null without a strip. */
-  private stripFree: { left: number; right: number; top: number; rows: number } | null = null;
+  private stripFree: StripFree | null = null;
   /** A long press on a touch screen that may open the bubble (ft_1_20, d282): where it began and its timer. */
   private longPress: { x: number; y: number; timer: Phaser.Time.TimerEvent; ring: Phaser.GameObjects.Graphics } | null = null;
   /** The bubble was just opened by a long press: the lift of that finger must not close it or pick anything. */
@@ -520,7 +537,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * pixels from the main area's top), so a screen can show a small reading there; nothing by default.
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected afterFrame(_free: { left: number; right: number; top: number; rows: number } | null): void {}
+  protected afterFrame(_free: StripFree | null): void {}
 
   /**
    * True while a screen writes on parchment (a card, a book): `label` writes in ink, with no
@@ -1130,6 +1147,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const menu = this.menu;
     if (!menu) return;
     this.menu = null;
+    this.settingOpen = null;
     // a drag given up shows the value it started from again
     if (menu.slider?.dragging) {
       menu.slider.item.change(menu.slider.kept);
@@ -1548,6 +1566,16 @@ export abstract class PixelScene extends Phaser.Scene {
     return at;
   }
 
+  /**
+   * The screen's preferences on the settings bar at the right end of the strip (ft_1_20.AC31, d282): how the screen looks
+   * and sounds, never an act on the music (that is the bubble's). Each is a main button with `menu` choices, lit while
+   * `active`: a press opens its choices above it as round options; a press on the button again picks its next choice, or
+   * closes a group (whose options each step themselves, `stay`). None by default.
+   */
+  protected settingsItems(): ToolbarItem[] {
+    return [];
+  }
+
   // the base screen has no bubble wherever it is opened; a screen overrides this and reads `at`
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
@@ -1615,7 +1643,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** The strip's rows: none on a screen with nothing pinned and no bubble (ft_1_20.AC21). */
   private stripRows(): number {
     try {
-      return pinRows(this.stripActions().length + (this.hasBubble ? 1 : 0));
+      return pinRows(this.stripActions().length + this.settingsItems().length + (this.hasBubble ? 1 : 0));
     } catch {
       // a screen whose actions need what its `draw` sets up has a strip of one row
       return pinRows(1);
@@ -1818,7 +1846,24 @@ export abstract class PixelScene extends Phaser.Scene {
       }
       freeLeft = Math.max(freeLeft, x);
     }
-    this.stripFree = { left: freeLeft, right: mainLeft, top, rows };
+    // the settings bar at the right end, left of the main action (ft_1_20.AC31): what has no room goes into the bubble
+    const settings = this.settingsItems();
+    this.settingCells = [];
+    let freeRight = mainLeft;
+    if (settings.length > 0) {
+      const bar = settingsBar({ count: settings.length, left: freeLeft, right: mainLeft < width ? mainLeft - 2 : width - PIN_EDGE - 2 });
+      bar.cells.forEach((cell, i) => {
+        const item = settings[i]!;
+        const rect = { ...cell, y: top + cell.y };
+        const plain: ToolbarItem = { ...item };
+        delete plain.menu;
+        const button = this.bandButton({ ...plain, onClick: () => this.pressSetting(i) }, box(cell), 'bandCell', cell.w - CELL_PAD);
+        this.settingCells.push({ item, rect, button });
+      });
+      this.stripOverflow.push(...settings.slice(bar.cells.length));
+      if (bar.cells.length > 0) freeRight = bar.cells[0]!.x - 1;
+    }
+    this.stripFree = { left: freeLeft, right: freeRight, top, rows, ...(freeRight < mainLeft ? { bar: freeRight + 1, wide: mainLeft } : {}) };
     const items = actions.map((a) => made.get(a)).filter((b): b is PixelButton => b !== undefined);
     this.toolbarButtons = {
       ...this.toolbarButtons,
@@ -1873,6 +1918,9 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!this.hasBubbleAt(at)) return;
     const timer = this.time.delayedCall(LONG_PRESS_MS, () => {
       this.cancelLongPress();
+      // a second finger came down meanwhile (the game can see the first finger's press after the two-finger tap on a busy
+      // machine): that gesture is the two fingers', never a long press of one
+      if (this.manyFingers) return;
       this.bubbleFreshTouch = true;
       this.openBubble(at, { page: 0 });
     });
@@ -2281,6 +2329,85 @@ export abstract class PixelScene extends Phaser.Scene {
    * bubble, or its word when it has no picture yet (cut short when it does not fit `room`, the whole word in the tooltip).
    * An opening item with a `menu` opens its choices from the button.
    */
+  /**
+   * A press on a main button of the settings bar (ft_1_20.AC31): its choices open above it; pressed again while they are
+   * open, it picks its next choice and they stay open on it, or, on a group of settings, closes them.
+   */
+  private pressSetting(index: number, keyboard = false): void {
+    const cell = this.settingCells[index];
+    if (!cell?.item.menu) return;
+    if (this.settingOpen === index) {
+      const choices = cell.item.menu.items();
+      const next = nextChoice(choices);
+      const choice = next === null ? null : choices[next];
+      this.closeMenu();
+      if (!choice) return;
+      void settle('a setting', () => choice.onPick()).then(() => this.time.delayedCall(0, () => this.openSetting(index, keyboard)));
+      return;
+    }
+    this.openSetting(index, keyboard);
+  }
+
+  /** Opens the choices of the bar's setting `index` above its button, as round options in a column (ft_1_20.AC31). */
+  private openSetting(index: number, keyboard = false): void {
+    const cell = this.settingCells[index];
+    const menu = cell?.item.menu;
+    if (!cell || !menu) return;
+    this.closeMenu();
+    const items = menu.items().filter((c): c is MenuItem => c !== null);
+    const top = this.screenFrame.toolbar ? 0 : this.cornerStrip.rows;
+    const whole = { x: 0, y: 0, w: this.px.width, h: this.mainRows + (this.screenFrame.band?.rows ?? 0) };
+    const screen = { x: 0, y: top, w: this.px.width, h: this.mainRows - top };
+    const boxes = settingsColumn({ anchor: cell.rect, count: items.length, screen });
+    const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
+    // the catcher takes every press off the options and closes them on release, so the press never reaches the screen under
+    // it; a release on a button of the settings bar acts as a press on it (the same button steps on, another opens its own)
+    const catcher = this.add.zone(whole.x, whole.y, whole.w, whole.h).setOrigin(0).setInteractive();
+    catcher.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const a = this.artPoint(p);
+      const on = this.settingCells.findIndex((c) => a.x >= c.rect.x && a.x < c.rect.x + c.rect.w && a.y >= c.rect.y && a.y < c.rect.y + c.rect.h);
+      if (on >= 0) {
+        this.pressSetting(on);
+        return;
+      }
+      this.closeMenu();
+    });
+    container.add(catcher);
+    const buttons: PixelButton[] = [];
+    items.forEach((choice, i) => {
+      const r = boxes[i]!;
+      const button = new PixelButton(this, container, {
+        ...this.sharpMenu(), ...rectCentre(r), label: choice.label, labelWidth: r.w - CELL_PAD, look: 'bubble',
+        ...(choice.icon ? { icon: choice.fineIcon ? signOnly(choice.icon, BUBBLE_SIGN, BUBBLE_SIGN) : choice.icon, iconOnly: true, ...(choice.fineIcon ? { fineIcon: true } : {}) } : {}),
+        tooltip: choice.tooltip ?? choice.label, ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}),
+        ...(choice.preview ? { onHover: choice.preview } : {}),
+        onClick: () => {
+          if (choice.stay) {
+            // a group's setting steps on and the column opens again on its new value, or after a change that failed
+            void settle('a setting', () => choice.onPick()).then(() => this.time.delayedCall(0, () => this.openSetting(index, keyboard)));
+            return;
+          }
+          this.closeMenu();
+          void settle('a setting', () => choice.onPick());
+        },
+      });
+      if (choice.active) button.setActive(true);
+      buttons.push(button);
+    });
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((c) => (c.preview ? [c.preview] : [])) };
+    this.settingOpen = index;
+    this.buttons.push(...buttons);
+    if (keyboard || this.keyboardNavigation) {
+      this.focusIndex = Math.max(0, items.findIndex((c) => c.active === true));
+      this.paintFocus();
+    }
+  }
+
+  /** Whether a setting's choices stand open above its button (ft_1_20.AC31): read by tests. */
+  get settingIsOpen(): number | null {
+    return this.settingOpen;
+  }
+
   private bandButton(item: ToolbarItem, at: { x: number; y: number; width: number; height: number }, look: 'bandCell' | 'bandSlot', room: number): PixelButton {
     // a word is never cut short (ft_1_20.AC18): the strip gives it the cells it needs
     // a cell with a value draws the picture and the value beside it; the item's name is then its tooltip
