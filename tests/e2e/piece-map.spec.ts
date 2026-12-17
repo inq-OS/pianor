@@ -54,6 +54,8 @@ test('ft_1_62.AC6 ft_1_62.AC7 the strip\'s lit gate starts learning and comes ba
   await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['Little Steps', 'Notes']));
   // the Notes gate's four bars as pips, none done
   expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('pips:notes') !== null)).toBe(true);
+  // the player's totem stands on the next stage, Notes, the press that plays it
+  expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('totem') !== null)).toBe(true);
   await press(page, 'pieceMap', 'Notes');
   await waitForScene(page, 'practice');
   expect(await learning(page)).toBe(true);

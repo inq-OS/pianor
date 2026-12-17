@@ -3,11 +3,11 @@ import { barPips, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type Map
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
-import { drawnBox, offTable, paperOnTable, tableOf, type Table } from '../core/layout/table';
+import { drawnBox, offTable, onTable, paperOnTable, tableOf, type Table } from '../core/layout/table';
 import { LINE_HEIGHT } from './ui/pixel/font';
 import { iconOnTable } from './ui/sharp/tableParts';
 import { ART_DETAIL } from '../core/layout/frame';
-import { rectCentre } from '../core/layout/rect';
+import { rectCentre, type Rect } from '../core/layout/rect';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
@@ -22,6 +22,8 @@ import { currentLook } from './ui/pixel/sky/skyLooks';
 import { motionAllowed } from './motion';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
+import { hillTop } from './ui/pixel/paint/mapStages';
+import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { MEDAL_FILL, PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
@@ -106,9 +108,11 @@ export class PieceMapScene extends PixelScene {
     // the map lies flat over the room's lower middle, as on a table (the maintainer's call): what is on it goes through the table
     const flat = roomMapPaper(screen), table = tableOf(flat), paper = paperOnTable(flat);
     const layout = roomMapLayout(flat, gates.length);
-    const sheet = this.mapPaper(flat, this.phase);
+    // the stages are inked on the paper, each a hill with its landmark, and the player's totem stands on the next (look A)
+    const stages = layout.gates.slice(0, gates.length).map((g, i) => ({ ...rectCentre(g.gate), totem: gates[i]!.next }));
+    const sheet = this.mapPaper(flat, this.phase, stages);
     const written = this.root.length;
-    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat), flat, table, paper), new Map(), this.root.scaleX));
+    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat, hillTop), flat, table, paper), new Map(), this.root.scaleX));
     // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293)
     const swap = t('pieceMap.swap');
     this.button({ ...rectCentre(drawnBox(table, layout.swap)), label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
@@ -117,7 +121,7 @@ export class PieceMapScene extends PixelScene {
       const place = layout.gates[i];
       if (!place) return;
       const name = t(LAYER_NAME[gate.layer]);
-      const mark = drawnBox(table, place.gate);
+      const mark = gate.next ? this.totem(table, place.gate, paper.y) : drawnBox(table, place.gate);
       this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => openLayer(this, gate.layer, held.chart.id, 'pieceMap') });
       const under = place.under, middle = under.x + under.w / 2;
       const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true });
@@ -144,6 +148,22 @@ export class PieceMapScene extends PixelScene {
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
     this.pullOut(sheet, this.root.list.slice(written), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen)).y - paper.y);
+  }
+
+  /**
+   * The player's totem standing upright on the hill of the stage `box` (flat cells), its foot where the hill top lies on the
+   * table; returns the box it and its stage take on the screen (never above the paper's top, `paperTop`), the one press
+   * that plays the stage.
+   */
+  private totem(table: Table, box: Rect, paperTop: number): Rect {
+    const picture = paintTotem();
+    const foot = onTable(table, hillTop(box).x, hillTop(box).y);
+    const x = Math.round(foot.x * ART_DETAIL - picture.width / 2), y = Math.round(foot.y * ART_DETAIL - picture.height);
+    this.fineImage(x, y, picture, totemPalette(this.phase)).setName('totem');
+    const stage = drawnBox(table, box);
+    // never above the paper: the room over it is the press that rolls the map up
+    const top = Math.max(paperTop, Math.min(stage.y, y / ART_DETAIL));
+    return { x: stage.x, y: top, w: stage.w, h: stage.y + stage.h - top };
   }
 
   /**
