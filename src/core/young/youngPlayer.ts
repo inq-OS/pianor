@@ -39,6 +39,8 @@ export interface YoungPlayer {
   readonly shimmer?: false;
   /** Ticks, rings, crosses and the counts under the notes (rules 9 and 10), for a student who reads them; `true` shows them. Absent: off. */
   readonly marks?: true;
+  /** Kiur stands on the awaited bubble of the colour row and hops on to the next (rule 9); `false` shows the arrow. Absent: on. */
+  readonly kiur?: false;
 }
 
 /** The stages a young player can start at (rule 7); the colour staff, the lengths and the fading come in later slices. */
@@ -47,10 +49,10 @@ export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint' | 'shine' | 'shimmer' | 'marks';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint' | 'shine' | 'shimmer' | 'marks' | 'kiur';
 /** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
-export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur'];
 /**
  * The helps that start off and are switched on as a step later (`true` in the save; absent or `false`, off): holding a note's
  * length comes after the notes alone (rule 11), and the ticks and counts are for a student who reads them.

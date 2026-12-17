@@ -17,6 +17,8 @@ export type DotMark = Exclude<ColourMark, 'cross'>;
 export interface RowLook {
   readonly set: ColourSet;
   readonly letters: boolean;
+  /** The arrow under the awaited dot; left out while Kiur stands on it (the teacher's `kiur` switch). */
+  readonly arrow: boolean;
   /** Ticks and rings under the dots and a wrong key crossed out (rule 9); without them a wrong key shows its colour faintly (rule 11). */
   readonly marks: boolean;
 }
@@ -90,7 +92,7 @@ export class ColourRowView {
       // the awaited dot's outline is thicker
       strokeShape(this.front, outline, mark === 'await' ? Math.max(3, r * 0.16) : Math.max(1.5, r * 0.08), ROW_INK.ink);
       drawShine(this.front, place.x, place.y, r, shine[i] ?? null);
-      this.drawMark(mark, place.x, this.layout.markY, r);
+      if (mark !== 'await' || this.look.arrow) this.drawMark(mark, place.x, this.layout.markY, r);
       if (first && this.look.letters) this.letter(dot.letter, place.x, place.y, r);
     });
     if (wrong) {
