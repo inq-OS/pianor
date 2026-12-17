@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { handChart, LEARN_RULES, type LearnStep } from './plan';
+import { handChart, LEARN_RULES, oneHandOnly, type LearnStep } from './plan';
 import type { LearnRewards } from './progress';
 
 /**
@@ -36,8 +36,9 @@ export function prizeFocus(step: LearnStep, plan: readonly LearnStep[], rewards:
   const size = LEARN_RULES.chunkUnits;
   const chunk = Math.floor(step.lastUnit / size);
   const last = plan.at(-1);
-  const clef = last !== undefined && last.kind === step.kind && last.firstUnit === step.firstUnit && last.lastUnit === step.lastUnit && last.hand === step.hand;
-  if (step.kind === 'whole') return { chunk, bars: [], chunks: [], clef: true };
+  // one hand only never learns the piece (rule 13): its last run wins no clef
+  const clef = !oneHandOnly(plan) && last !== undefined && last.kind === step.kind && last.firstUnit === step.firstUnit && last.lastUnit === step.lastUnit && last.hand === step.hand;
+  if (step.kind === 'whole') return { chunk, bars: [], chunks: [], clef };
   if (step.kind === 'confirm') return { chunk, bars: [], chunks: [chunk], clef };
   if (step.kind === 'join') {
     const chunks: number[] = [];
