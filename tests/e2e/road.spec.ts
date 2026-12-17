@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
 
 /**
- * The student's road (ft_1_45): the chart on the room's wall, the road full screen, and the suggested node one press from
+ * The student's road (ft_1_45): the room's map, the road full screen, and the suggested node one press from
  * the room. The teacher's pieces are the default plan, so a curriculum with two pieces gives a road of two nodes.
  */
 
@@ -32,16 +32,16 @@ async function withPieces(page: Page) {
 const roadButton = async (page: Page) => (await sceneButton(page, 'profile', 'Your road')) >= 0;
 
 test.describe('the student\'s road (ft_1_45)', () => {
-  test('ft_1_45.AC4 a player with no plan sees the chart blank: it opens nothing, and the stand\'s lesson book is as before', async ({ page }) => {
+  test('ft_1_45.AC4 a player with no plan has no road on the map and no wall chart, and the stand\'s lesson book is as before', async ({ page }) => {
     const errors = await toRoom(page);
     await page.waitForTimeout(500);
-    // the chart hangs on the wall, blank
-    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(n: string): unknown } }).root.getByName('roadChart') !== null)).toBe(true);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(n: string): unknown } }).root.getByName('roadChart') === null)).toBe(true);
     expect(await roadButton(page)).toBe(false);
+    expect(await sceneButton(page, 'profile', 'Next on your road')).toBe(-1);
     expectNoErrors(errors);
   });
 
-  test('ft_1_45.AC1 ft_1_45.AC4 the wall chart opens the road full screen, every node drawn with its kind and state', async ({ page }) => {
+  test('ft_1_45.AC1 ft_1_45.AC4 the room\'s map pulls the whole road out, every node drawn with its kind and state', async ({ page }) => {
     const errors = await toRoom(page);
     await withPieces(page);
     await expect.poll(() => roadButton(page)).toBe(true);
@@ -54,14 +54,17 @@ test.describe('the student\'s road (ft_1_45)', () => {
       expect.objectContaining({ id: 'breeze-run', kind: 'piece', state: 'suggested' }),
       expect.objectContaining({ id: 'au-clair-de-la-lune', kind: 'piece', state: 'ready' }),
     ]);
-    // ft_1_45.AC1: every node opens with one press: the second piece opens its practice
+    // ft_1_45.AC1: every node opens with one press: a piece opens its stages on the piece map, taken in hand, and Back returns to the road
     const second = await sceneButton(page, 'road', 'Au Clair de la Lune');
     await clickButton(page, 'road', second);
-    await waitForScene(page, 'practice');
+    await waitForScene(page, 'pieceMap');
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.chosenInHand as string | undefined)).toBe('au-clair-de-la-lune');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'road');
     expectNoErrors(errors);
   });
 
-  test('ft_1_45.AC2 the suggested node is one press from the room: the mark on the wall chart opens it', async ({ page }) => {
+  test('ft_1_45.AC2 the suggested node is one press from the room: the tucked map\'s mark opens it', async ({ page }) => {
     const errors = await toRoom(page);
     await withPieces(page);
     await expect.poll(() => roadButton(page)).toBe(true);

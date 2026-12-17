@@ -17,7 +17,10 @@ import { MEDAL_FILL, PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
 import { ellipse } from './ui/sharp/shapes';
 
 /** The piece map takes no data: it always shows the active player's piece in hand (ft_1_62 rule 1). */
-export type PieceMapData = Record<string, never>;
+export interface PieceMapData {
+  /** Opened from the student's road: Back returns there, not to the room. */
+  from?: 'road';
+}
 
 /** A gate's numbers as the map writes them (rule 4): bars of the piece's bars, the student's own tempo, a Pulse spread (ft_1_64). */
 export function gateNumbers(gate: Pick<Gate, 'numbers'>): string[] {
@@ -35,6 +38,7 @@ export class PieceMapScene extends PixelScene {
   protected override keyboardNavigation = true;
   private held: HeldPiece | null = null;
   private read = false;
+  private backTo: 'road' | 'profile' = 'profile';
   /** The gates drawn, for the tests. */
   gatesShown: Gate[] = [];
 
@@ -42,7 +46,8 @@ export class PieceMapScene extends PixelScene {
     super('pieceMap');
   }
 
-  init(): void {
+  init(data?: PieceMapData): void {
+    this.backTo = data?.from === 'road' ? 'road' : 'profile';
     this.held = null;
     this.read = false;
     this.gatesShown = [];
@@ -60,7 +65,7 @@ export class PieceMapScene extends PixelScene {
   }
 
   protected override back(): void {
-    startScene(this, 'profile');
+    startScene(this, this.backTo);
   }
 
   /** The layout shown, for the tests. */

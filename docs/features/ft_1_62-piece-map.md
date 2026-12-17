@@ -40,7 +40,7 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 | P0 | The painter paints the strip as a map tucked half off the screen's foot, and the full map pulled out over the room's lower middle | large (art) |
 
 - TODO(painter, R2): the maintainer's two states: at rest the strip is a paper map tucked half off the bottom middle of the screen, showing just the piece's name and its gates; pressed, the map is pulled out into the open over the room's lower middle (from the books at the left to the pile of sheets at the right, over the rug), with the whole roadmap, its stats and trinkets; it may cover the books and the pile. An art review before merge.
-- TODO(R2): the map holds the student's road too (d329, ft_1_45): tucked, it shows the next step; pulled out, the whole road, and a piece on it opens this piece's stages.
+- The map holds the student's road too (d329, ft_1_45, built plain): with a road the strip pulls out the road screen, where a piece opens this piece map; TODO(painter, R2): the road drawn on the pulled-out sheet itself.
 - TODO(painter, R2): the pull-out between the two states (the tucked map drawn up into the open) and the map sheet's paper and edge; it opens at once now.
 - TODO(painter, R2): the gate marks: won in gold, silver or bronze, started, ahead, the next one lit (a ring), on the map and small on the strip. All are plain shapes in `pieceMapShapes.ts`, the one view the painter swaps; the scenes only place them.
 - TODO(painter, R2): the prize row's symbols per layer: the clef and Pulse's time signature exist (`clefPrize`, `signaturePrize`); the later layers' prizes to come.
