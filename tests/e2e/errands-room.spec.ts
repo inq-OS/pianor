@@ -749,4 +749,55 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(room, { timeout: 15_000 }).toMatchObject({ ringing: true, held: false, tug: false });
     expectNoErrors(errors);
   });
+
+  test('ft_Y_17.AC35 ft_Y_17.AC36 a list that takes over comes at once from any screen, holds the room, and lets its own piece be practised', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // the student goes to another screen, away from the room's telephone
+    await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('circle'); });
+    await waitForScene(page, 'circle');
+    const sent = await page.evaluate(async () => {
+      const { teacher, profiles, pieces } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const chart = (pieces.list() as { chart: { id: string; bars: unknown[]; tempoMap: { bpm: number }[] } }[]).find((p) => p.chart.bars.length >= 4)!.chart;
+      // the local server's book outlives a run, and a list's id is found first by id: a new one each run
+      const list = `take-${Date.now().toString(36)}`;
+      const goal = Math.round(chart.tempoMap[0]!.bpm);
+      const snippet = { piece: chart.id, from: 1, to: 2, startBpm: Math.max(20, goal - 20), stepBpm: 5, goalBpm: goal, goalLaps: 3 };
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: [...book.lists.filter((l) => l.player !== player), {
+          id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent', takeover: true,
+          errands: [
+            { id: 'e1', picture: 'bed', words: 'Make the bed', state: 'open', lineOwed: false },
+            { id: 'e2', picture: 'snippet', words: 'Piece', state: 'open', lineOwed: false, snippet, progress: { bpm: snippet.startBpm, streak: 0 } },
+          ],
+        }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return { snippet, list };
+    });
+    // AC35: no telephone to answer: the room comes back with the list handed over and its sheet open
+    await waitForScene(page, 'profile');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    await expect.poll(async () => (await page.evaluate(async (id) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.find((l) => l.id === id)?.state : null;
+    }, sent.list))).toBe('delivered');
+    // AC36: the list's own piece opens its practice, which the list lets stay
+    const row = await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Piece 1-2')));
+    expect(row).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', row);
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice').sys.settings.data as { snippet?: { list: string } }).snippet?.list)).toBe(sent.list);
+    await letGameRun(page, 25, 300);
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((x) => x.scene.key === 'practice'))).toBe(true);
+    // any other screen is left for the room again while the list is not done
+    await page.evaluate(() => { window.__game.scene.stop('practice'); window.__game.scene.start('circle'); });
+    await waitForScene(page, 'profile');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    expectNoErrors(errors);
+  });
 });

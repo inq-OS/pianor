@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applySchedules, setSchedule } from './schedules';
 import { carrierCall } from './visit';
-import { changeList, deliverList, emptyBook, prizeGiven, sendList, sendShared, setPlayers, takeoverList, tickErrand, type ErrandBook, type Step } from './errands';
+import { changeList, deliverList, emptyBook, prizeGiven, sendList, sendShared, setPlayers, takeoverList, takeoverWaiting, takesOverScreen, tickErrand, type ErrandBook, type Step } from './errands';
 function ok(step: Step): ErrandBook {
   if (!step.ok) throw new Error(`refused: ${step.why}`);
   return step.book;
@@ -30,6 +30,22 @@ describe('a list that takes over the screen (ft_Y_17.AC33)', () => {
     const errands = [{ keep: 'e1', words: 'bed' }, { keep: 'e2', words: 'dishes' }];
     expect(takeoverList(ok(changeList(book, 'l1', { carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands })), 'p1')).toBeUndefined();
     expect(takeoverList(ok(changeList(book, 'l1', { carrier: { kind: 'kiur' }, prize: { kind: 'none' }, takeover: true, errands })), 'p1')).toBeDefined();
+  });
+});
+
+describe('a list that takes over comes at once (ft_Y_17.AC35)', () => {
+  it('ft_Y_17.AC35 a sent list that takes over waits to be handed over, wherever the student is; one that does not, does not', () => {
+    expect(takeoverWaiting(list(true), 'p1')?.id).toBe('l1');
+    expect(takeoverWaiting(list(false), 'p1')).toBeUndefined();
+    expect(takeoverWaiting(ok(deliverList(list(true), 'l1')), 'p1')).toBeUndefined();
+  });
+  it('ft_Y_17.AC35 holds the screen from the moment it is sent until every errand is ticked', () => {
+    expect(takesOverScreen(list(true), 'p1')?.id).toBe('l1');
+    expect(takesOverScreen(list(false), 'p1')).toBeUndefined();
+    let book = ok(deliverList(list(true), 'l1'));
+    expect(takesOverScreen(book, 'p1')?.id).toBe('l1');
+    book = ok(tickErrand(ok(tickErrand(book, 'l1', 'e1')), 'l1', 'e2'));
+    expect(takesOverScreen(book, 'p1')).toBeUndefined();
   });
 });
 

@@ -16,6 +16,9 @@ import {
 } from '../core/errands/errands';
 import { DELIVERERS, GRACE_PRESETS, TIME_PRESETS, clockOf, offersFor, removeOffer, setOffer, treatOf } from '../core/errands/offers';
 import { removeSchedule, setSchedule, todayOf } from '../core/errands/schedules';
+import { pieceErrand, pieceErrandStart, type PieceErrandPick } from '../core/errands/pieceErrand';
+import type { PieceChoice } from '../core/errands/lessons';
+import { SNIPPET_RULES } from '../core/errands/snippet';
 import { ledgerTroubles, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
 import { setLanguage } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
@@ -179,7 +182,9 @@ interface DraftStep { words: string; tick: TickRule; keep?: string; state?: Erra
  * `keep`: the errand of the list being changed that this one is (it keeps its state, shown as `state`); `picture` null:
  * none attached; `tick` its own rule of who ticks, unused while it has steps.
  */
-interface DraftErrand { picture: string | null; words: string; line: string; tick: TickRule; steps: DraftStep[]; keep?: string; state?: ErrandState; /** what the parent opened on this errand (lean start: nothing) */ open?: 'pictures' | 'more' | 'saved' | undefined }
+interface DraftErrand { picture: string | null; words: string; line: string; tick: TickRule; steps: DraftStep[]; keep?: string; state?: ErrandState; /** what the parent opened on this errand (lean start: nothing) */ open?: 'pictures' | 'more' | 'saved' | undefined; /** a piece to practise (ft_Y_17.AC36), new on this draft */ piece?: PieceDraft }
+/** A piece to practise being written: the piece picked (null: still choosing, `filter` the words typed), its bars and goal. */
+interface PieceDraft { choice: PieceChoice | null; filter: string; pick: PieceErrandPick; /** the first bar tapped, waiting for the last */ marking?: number }
 /** `editing`: the id of the sent list this draft changes; `adding`: of the open list it adds errands to; neither for a new list. */
 interface Draft { errands: DraftErrand[]; carrier: Carrier; prize: Prize; /** reward options opened (default: only when a prize is set) */ reward?: boolean; /** this list takes over the student's screen until done; `takeoverAsking`: first press made (red) */ takeover?: boolean; takeoverAsking?: boolean; /** the same task for these other players too (all must complete) */ also?: string[]; sharing?: boolean; previewing: boolean; missing: boolean; editing?: string; adding?: string }
 /**
@@ -580,7 +585,69 @@ function draftSteps(e: DraftErrand): (HTMLElement | false)[] {
   ];
 }
 
+/**
+ * A piece to practise on the list (ft_Y_17.AC36): first the piece, picked from those the game offers; then its bars (the whole
+ * piece, or a first and a last bar tapped), one hand or both, the goal tempo and the clean runs in a row at it. It goes as a
+ * snippet mission (ft_Y_21): only the student's clean runs tick it, the parent confirms it as any errand.
+ */
+function pieceCard(book: ErrandBook, draft: Draft, e: DraftErrand, piece: PieceDraft, i: number): HTMLElement {
+  const remove = draft.errands.length > 1 && h('button', { class: 'danger', onclick: () => { draft.errands.splice(i, 1); render(); } }, t('home.new.remove'));
+  const choice = piece.choice;
+  if (!choice) {
+    const input = h('input', { type: 'search', value: piece.filter, placeholder: t('home.lessons.find'), 'aria-label': t('home.lessons.find'), maxlength: '40' });
+    const choices = () => {
+      const words = piece.filter.trim().toLocaleLowerCase();
+      const now = (book.pieces ?? []).filter((p) => p.bars !== undefined && (!words || p.title.toLocaleLowerCase().includes(words)));
+      return h('div', { id: `piece-choices-${i}`, class: 'choices' }, ...(now.length === 0
+        ? [h('p', { class: 'note' }, t('home.lessons.noMatch'))]
+        : now.map((p) => h('button', { onclick: () => { piece.choice = p; piece.pick = pieceErrandStart(p); e.words = p.title.slice(0, 60); render(); } }, p.title))));
+    };
+    input.addEventListener('input', () => {
+      piece.filter = input.value;
+      document.getElementById(`piece-choices-${i}`)?.replaceWith(choices());
+    });
+    return h('div', { class: 'card' }, h('h3', {}, `♪ ${t('home.piece.pick')}`), input, choices(), remove && h('div', { class: 'bar' }, remove));
+  }
+  const pick = piece.pick;
+  const bars = choice.bars ?? 1;
+  const whole = pick.from === 1 && pick.to === bars;
+  const tapBar = (n: number) => {
+    if (piece.marking === undefined) { piece.marking = n; pick.from = n; pick.to = n; }
+    else { pick.from = Math.min(piece.marking, n); pick.to = Math.max(piece.marking, n); delete piece.marking; }
+    render();
+  };
+  // each stepper under its own label, so the two read as two rows (ergonomics review)
+  const stepper = (value: number, set: (n: number) => void, by: number, range: { min: number; max: number }, label: string) => h('div', {},
+    h('p', { class: 'what' }, label),
+    h('span', { class: 'stepper' },
+      h('button', { 'aria-label': '−', disabled: value - by < range.min, onclick: () => { set(value - by); render(); } }, '−'),
+      h('output', {}, String(value)),
+      h('button', { 'aria-label': '+', disabled: value + by > range.max, onclick: () => { set(value + by); render(); } }, '+')));
+  const hand = (value: 'left' | 'right' | undefined, label: string) => h('button', {
+    'aria-pressed': String(pick.hand === value),
+    onclick: () => { if (value) pick.hand = value; else delete pick.hand; render(); },
+  }, label);
+  const out = pieceOut(e)?.snippet;
+  return h('div', { class: 'card' },
+    h('div', { class: 'row' }, pic(SNIPPET_PICTURE), h('span', { class: 'words grow' }, `♪ ${choice.title}`),
+      h('button', { onclick: () => { piece.choice = null; e.words = ''; render(); } }, t('home.piece.other'))),
+    h('p', { class: 'what' }, t('home.piece.bars')),
+    h('div', { class: 'bars' },
+      h('button', { 'aria-pressed': String(whole), onclick: () => { pick.from = 1; pick.to = bars; delete piece.marking; render(); } }, t('home.piece.whole')),
+      ...Array.from({ length: bars }, (_, k) => k + 1).map((n) => h('button', {
+        'aria-pressed': String(!whole && n >= pick.from && n <= pick.to),
+        onclick: () => tapBar(n),
+      }, String(n)))),
+    h('div', { class: 'row scale' }, hand(undefined, t('home.helper.both')), hand('right', t('home.helper.right')), hand('left', t('home.helper.left'))),
+    stepper(pick.goalBpm, (n) => { pick.goalBpm = n; }, 5, { min: SNIPPET_RULES.minBpm, max: SNIPPET_RULES.maxBpm }, t('home.piece.tempo')),
+    stepper(pick.laps, (n) => { pick.laps = n; }, 1, { min: 1, max: SNIPPET_RULES.maxGoalLaps }, t('home.piece.laps')),
+    // d286: the goal as the game will hold it
+    out !== undefined && h('p', { class: 'big' }, `${out.from}-${out.to}  ♩${out.startBpm} → ♩${out.goalBpm}  ✓×${out.goalLaps}`),
+    remove && h('div', { class: 'bar' }, remove));
+}
+
 function draftErrand(book: ErrandBook, draft: Draft, e: DraftErrand, i: number): HTMLElement {
+  if (e.piece) return pieceCard(book, draft, e, e.piece, i);
   // a snippet is written on the laptop (ft_Y_21): a change keeps it as it is, or drops it
   if (e.picture === SNIPPET_PICTURE) {
     return h('div', { class: 'card' },
@@ -699,7 +766,9 @@ function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEleme
   return h('section', {},
     h('h2', {}, t(draft.adding ? 'home.list.add' : draft.editing ? 'home.list.change' : 'home.new')),
     ...draft.errands.map((e, i) => draftErrand(book, draft, e, i)),
-    draft.errands.length < roomFor(draft, list) && h('div', { class: 'bar' }, h('button', { onclick: () => { draft.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`)),
+    draft.errands.length < roomFor(draft, list) && h('div', { class: 'bar' }, h('button', { onclick: () => { draft.errands.push(blankErrand()); render(); } }, `+ ${t('home.new.add')}`),
+      // a piece to practise (ft_Y_17.AC36): on a new list or added to the open one; a change of a sent list keeps pieces as they are
+      !draft.editing && (book.pieces ?? []).some((p) => p.bars !== undefined) && h('button', { onclick: () => { draft.errands.push({ ...blankErrand(), piece: { choice: null, filter: '', pick: { from: 1, to: 1, goalBpm: 80, laps: 3 } } }); render(); } }, `+ ♪ ${t('home.piece.add')}`)),
     // one row of the options' buttons: reward, share with more players, the lock
     !draft.adding && h('div', { class: 'bar left' }, rewardButton(draft), !draft.editing && shareButton(book, draft), lockButton(draft)),
     ...(draft.adding ? [] : carrierAndPrize(book, draft)),
@@ -709,7 +778,7 @@ function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEleme
     h('div', { class: 'bar sticky' },
       h('button', { onclick: () => { state.draft = null; render(); } }, t('home.cancel')),
       h('button', { class: 'primary', onclick: () => {
-        draft.missing = draft.errands.some((e) => e.words.trim() === '' || e.steps.some((s) => s.words.trim() === ''));
+        draft.missing = draft.errands.some((e) => (e.piece ? !pieceOut(e) : e.words.trim() === '') || e.steps.some((s) => s.words.trim() === ''));
         draft.previewing = !draft.missing;
         render();
       } }, t('home.new.preview'))));
@@ -717,12 +786,19 @@ function draftForm(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEleme
 
 /** An errand of a draft as the rules take it: the picture if one is attached, the steps or its own rule. */
 function errandOut(e: DraftErrand): ErrandDraft & { keep?: string } {
+  const piece = pieceOut(e);
+  if (piece) return stamped(piece);
   const line = e.line.trim();
   const steps = e.steps.map((s) => ({ words: s.words.trim(), tick: s.tick, ...(s.keep ? { keep: s.keep } : {}) }));
   return stamped({
     ...(e.picture ? { picture: e.picture } : {}), words: e.words.trim(), ...(line ? { line } : {}),
     ...(steps.length > 0 ? { steps } : { tick: e.tick }), ...(e.keep ? { keep: e.keep } : {}),
   });
+}
+
+/** A piece to practise as the list carries it (ft_Y_17.AC36), or undefined while none is picked or its numbers do not fit. */
+function pieceOut(e: DraftErrand): ErrandDraft | undefined {
+  return e.piece?.choice ? pieceErrand(e.piece.choice, e.piece.pick) : undefined;
 }
 
 /** A new errand as the rules take it: no errand of a list to keep. */
@@ -734,6 +810,14 @@ function withoutKeep(e: ErrandDraft & { keep?: string }): ErrandDraft {
 
 /** A draft errand as the preview shows it: its box, its picture if attached, its words, its rule; its steps under it. */
 function previewErrand(e: DraftErrand, isNew: boolean): HTMLElement {
+  const piece = pieceOut(e);
+  if (piece?.snippet) {
+    const { from, to, startBpm, goalBpm, goalLaps, hand } = piece.snippet;
+    return h('div', { class: 'item' },
+      h('div', { class: 'errand' }, box('open'), pic(SNIPPET_PICTURE), h('span', { class: 'words' }, piece.words),
+        isNew && h('span', { class: 'note' }, t('home.new.isNew'))),
+      h('p', { class: 'note' }, `${from}-${to}${hand ? (hand === 'left' ? ' L' : ' R') : ''}  ♩${startBpm} → ♩${goalBpm}  ✓×${goalLaps}`));
+  }
   return h('div', { class: 'item' },
     h('div', { class: 'errand' }, box(e.state ?? 'open'), e.picture && pic(e.picture), h('span', { class: 'words' }, e.words.trim()),
       isNew && h('span', { class: 'note' }, t('home.new.isNew')),
