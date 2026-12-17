@@ -319,7 +319,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
     await expect.poll(states).toEqual(['ticked', 'open,open,open']);
     // the task of steps opens: its steps under it, each ticked from its own box
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tidy up'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Tidy up'));
     await expect.poll(async () => (await sceneTexts(page, 'profile')).join(' ')).toContain('Books');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('- Tidy up 0/2');
     for (const [step, after] of [['Toys', 'open,ticked,open'], ['Books', 'ticked,ticked,ticked']] as const) {
@@ -451,8 +451,8 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await page.mouse.click(canvas!.x + canvas!.width * 0.97, canvas!.y + canvas!.height * 0.6);
     await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
     expect(await desk()).not.toBeNull();
-    // the list on the desk opens the sheet again, the corner door closes it and then the desk, asking nothing
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'List from home'));
+    // a task's name on the desk opens the sheet again, the corner door closes it and then the desk, asking nothing
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Make the bed'));
     await expect.poll(async () => (await room(page)).sheet).toBe(true);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(async () => (await room(page)).sheet).toBe(false);

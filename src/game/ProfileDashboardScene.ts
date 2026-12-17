@@ -1643,7 +1643,7 @@ export class ProfileDashboardScene extends PixelScene {
       // a press on the name: a task of steps opens or closes; any other opens the list's sheet (a piece to practice opens there)
       const nameRect = { x: cell.picture.x, y: cell.name.y - 2, w: rectRight(cell.name) - cell.picture.x, h: cell.name.h + 4 };
       presses.push(this.button({
-        ...rectCentre(nameRect), label: parentText(row.words), picture: createBitmap(nameRect.w, nameRect.h),
+        ...rectCentre(nameRect), label: t('errands.desk.open', { task: parentText(row.words) }), picture: createBitmap(nameRect.w, nameRect.h),
         onClick: () => {
           if (row.kind === 'errand' && row.steps !== undefined) {
             this.deskExpanded = this.deskExpanded === row.errand ? null : row.errand;
