@@ -64,12 +64,16 @@ export interface ColourLook {
   readonly set: ColourSet;
   readonly letters: boolean;
   readonly tint: boolean;
+  /** Ticks, rings and crosses under the notes played (rule 10); without them, the notes shine, light or fade (rule 11). */
+  readonly marks: boolean;
+  /** A note right at first try shines (rule 11). */
+  readonly shine: boolean;
 }
 
 /** A young player's colour staff, by the teacher's switches; `null` (the plain staff) for any other player or with the colour staff off. */
 export function colourLookOf(young: YoungPlayer | undefined): ColourLook | null {
   if (!young || !youngHelpOn(young, 'staffColours')) return null;
-  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: youngHelpOn(young, 'tint') };
+  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: youngHelpOn(young, 'tint'), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine') };
 }
 
 /** The colour of each white key's sticker (ft_1_61 rule 10), by MIDI number over the whole MIDI range: the key matches its notes. */

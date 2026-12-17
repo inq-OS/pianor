@@ -92,7 +92,7 @@ describe('the on-screen keyboard', () => {
     expect(key(62).getAttribute('data-colour')).toBe('');
   });
 
-  it('ft_1_61.AC12 shows only the keys of a range, spread over its width, and all of them again', () => {
+  it('ft_1_61.AC14 shows only the keys of a range, spread over its width, and all of them again', () => {
     const { keyboard, key } = setup();
     keyboard.setRange({ low: 62, high: 64 });
     expect(key(60).style.display).toBe('none');
@@ -108,7 +108,7 @@ describe('the on-screen keyboard', () => {
     expect(key(64).style.left).toBe('66.66666666666666%');
   });
 
-  it('ft_1_61.AC12 lights a key outside the part shown on its letter inside it, and in its own place again with every key shown', () => {
+  it('ft_1_61.AC14 lights a key outside the part shown on its letter inside it, and in its own place again with every key shown', () => {
     const { keyboard, key } = setup();
     keyboard.setRange({ low: 62, high: 64 });
     keyboard.setLitKeys([76]); // E5, an octave above the E shown

@@ -1,5 +1,5 @@
 // Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
-// ft_1_61.AC9 (each bubble fills while its key is held) and ft_1_61.AC12 (the row's one octave of on-screen keys).
+// ft_1_61.AC9 (each bubble fills while its key is held) and ft_1_61.AC12 (notes first) and ft_1_61.AC14 (the row's one octave of on-screen keys).
 import { describe, expect, it } from 'vitest';
 import { RowPlay, rowKeyOf, ROW_KEYS, tuneClean } from './rowPlay';
 import type { RowTune } from './rowTunes';
@@ -83,10 +83,34 @@ describe('playing the colour row (ft_1_61)', () => {
     expect(tuneClean({ right: 2, full: 3, notes: 3 })).toBe(false);
     expect(tuneClean({ right: 3, full: 2, notes: 3 })).toBe(false);
   });
+
+  it('ft_1_61.AC12 notes first: with the holds off a dot right at first try shines at its key and its bubble is full at once', () => {
+    const play = new RowPlay(tune, false, 0, rules);
+    play.press(60, 300);
+    expect(play.fill(0, 300)).toBe(1);
+    expect(play.shoneAtMs(0, 300)).toBe(300);
+    expect(play.press(64, 400).verdict).toBe('wrong');
+    play.press(62, 500);
+    expect(play.shoneAtMs(1, 500)).toBeNull();
+    expect(play.finished(500)).toBe(false);
+    play.press(64, 600);
+    expect(play.finished(600)).toBe(true);
+  });
+
+  it('ft_1_61.AC11 with the holds on a dot shines once its bubble is full, at the moment it filled; one let go short never shines', () => {
+    const play = new RowPlay(tune, true, 0, rules);
+    play.press(60, 0);
+    expect(play.shoneAtMs(0, 500)).toBeNull();
+    expect(play.shoneAtMs(0, 900)).toBe(800);
+    play.release(60, 900);
+    play.press(62, 1000);
+    play.release(62, 1500);
+    expect(play.shoneAtMs(1, 3000)).toBeNull();
+  });
 });
 
 describe('the row\'s octave of keys', () => {
-  it('ft_1_61.AC12 finds every dot\'s key in the one octave shown, middle C up to its B', () => {
+  it('ft_1_61.AC14 finds every dot\'s key in the one octave shown, middle C up to its B', () => {
     expect(ROW_KEYS).toEqual({ low: 60, high: 71 });
     expect(rowKeyOf(60)).toBe(60);
     expect(rowKeyOf(71)).toBe(71);

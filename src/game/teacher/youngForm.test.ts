@@ -56,12 +56,12 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
     c = setStage(c, 'row');
     c = setColours(c, 'blind');
     c = setHelp(c, 'letters', false);
-    c = setHelp(c, 'holds', false);
-    expect(youngOf(c)).toEqual({ lightAfterS: 5, stage: 'row', colours: 'blind', letters: false, holds: false });
+    c = setHelp(c, 'holds', true);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, stage: 'row', colours: 'blind', letters: false, holds: true });
     // saved and read back unchanged: the curriculum's schema keeps every field (no version step, d069.3)
     const withRow = stepRowColours(c, 1);
     expect(curriculumDocument.parse(curriculumDocument.serialize(withRow))).toEqual(withRow);
-    c = setStage(setColours(setHelp(setHelp(c, 'letters', true), 'holds', true), 'classroom'), 'staff');
+    c = setStage(setColours(setHelp(setHelp(c, 'letters', true), 'holds', false), 'classroom'), 'staff');
     expect(youngOf(c)).toEqual({ lightAfterS: 5 });
   });
 
@@ -87,7 +87,17 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
   });
 
   it('ft_1_61.AC8 the colour lines show on every device; the light\'s lines only where keys light', () => {
-    expect(youngLines(false)).toEqual(['young', 'stage', 'colours', 'staffColours', 'tint', 'letters', 'holds', 'rowColours', 'kiur']);
-    expect(youngLines(true)).toEqual(['young', 'stage', 'colours', 'staffColours', 'tint', 'letters', 'holds', 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes', 'kiur']);
+    const colour = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur'];
+    expect(youngLines(false)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours']);
+    expect(youngLines(true)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes']);
+  });
+
+  it('ft_1_61.AC12 the holds and the marks start off: switched on they are saved as on, switched off again left out; the shine and shimmer the other way', () => {
+    let c = setYoung(plain, true);
+    c = setHelp(setHelp(setHelp(setHelp(c, 'holds', true), 'marks', true), 'shine', false), 'shimmer', false);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, holds: true, marks: true, shine: false, shimmer: false });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
+    c = setHelp(setHelp(setHelp(setHelp(c, 'holds', false), 'marks', false), 'shine', true), 'shimmer', true);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5 });
   });
 });

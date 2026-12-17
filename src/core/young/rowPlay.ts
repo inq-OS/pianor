@@ -5,7 +5,7 @@
  * while its key is held (`hold.ts`). Pure: the screen feeds it the keys and the clock.
  */
 import { whiteKeyLetter, type Letter } from './colours';
-import { bubbleFill, holdVerdict, HOLD_RULES, type HoldRules, type HoldVerdict } from './hold';
+import { bubbleFill, holdLengthMs, holdVerdict, HOLD_RULES, type HoldRules, type HoldVerdict } from './hold';
 import type { RowTune } from './rowTunes';
 
 export type RowVerdict = 'right' | 'wrong' | 'ignored';
@@ -96,6 +96,17 @@ export class RowPlay {
   holdOf(dot: number, nowMs: number): HoldVerdict | null {
     const h = this.held[dot];
     return h && this.holds ? holdVerdict(h, nowMs, this.rules) : null;
+  }
+
+  /**
+   * When the dot shone (rule 11), ms on the caller's clock: played right at first try, at its key; with the holds on, once its
+   * bubble is full, at the moment it filled. Null while it has not shone, and for a dot that will not.
+   */
+  shoneAtMs(dot: number, nowMs: number): number | null {
+    const h = this.held[dot];
+    if (!h || !this.firstTry[dot]) return null;
+    if (!this.holds) return h.pressMs;
+    return this.holdOf(dot, nowMs) === 'full' ? h.pressMs + holdLengthMs(h.beats, this.rules) * this.rules.fullAt : null;
   }
 
   /** Whether the dot was played right at first try (null before it is played). */

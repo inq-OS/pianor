@@ -196,11 +196,14 @@ const curriculumSchema = z.object({
     lightAfterS: z.int().min(1).max(15),
     // ft_1_61 slice 2b: each absent reads as on
     grows: z.literal(false).exactOptional(), ring: z.literal(false).exactOptional(), prizes: z.literal(false).exactOptional(),
-    // ft_1_61 slice 3: absent, the staff, the classroom colours, letters and holds on, three colours to a tune of the row
+    // ft_1_61 slice 3: absent, the staff, the classroom colours, letters on, three colours to a tune of the row; holds off
+    // (rule 11: notes first; `true` asks for holding, an older `false` still reads as off)
     stage: z.enum(['row', 'staff']).exactOptional(), colours: z.literal('blind').exactOptional(),
-    letters: z.literal(false).exactOptional(), holds: z.literal(false).exactOptional(), rowColours: z.int().min(2).max(7).exactOptional(),
+    letters: z.literal(false).exactOptional(), holds: z.boolean().exactOptional(), rowColours: z.int().min(2).max(7).exactOptional(),
     // ft_1_61 slice 4: absent, the staff's notes coloured and its lines and spaces tinted
     staffColours: z.literal(false).exactOptional(), tint: z.literal(false).exactOptional(),
+    // ft_1_61 rule 11: absent, the shine and the shimmer on and the marks off
+    shine: z.literal(false).exactOptional(), shimmer: z.literal(false).exactOptional(), marks: z.literal(true).exactOptional(),
     // ft_1_61: absent, Kiur hops on the colour row
     kiur: z.literal(false).exactOptional(),
   }).exactOptional(),

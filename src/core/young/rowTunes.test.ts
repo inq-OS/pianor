@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (the colour row's tunes: passages of the approved pieces with no more colours than the teacher allows).
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
-import { rowTunes, rowTunesFor } from './rowTunes';
+import { ROW_RULES, rowGoesOn, rowTunes, rowTunesFor } from './rowTunes';
 
 const meta = (id: string, hands = ['RH']) =>
   JSON.stringify({ id, title: 'T', level: 1, status: 'draft', hands, phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -54,5 +54,13 @@ describe('the colour row\'s tunes (ft_1_61)', () => {
     expect(rowTunes([{ level: 1, chart }], 2)).toEqual([]);
     expect(rowTunesFor([{ level: 1, chart }], 2).map((t) => t.colours)).toEqual([4]);
     expect(rowTunesFor([], 2)).toEqual([]);
+  });
+
+  it('ft_1_61.AC7 a tune over goes on by itself after 5 s, no key needed', () => {
+    expect(ROW_RULES.goOnMs).toBe(5000);
+    expect(rowGoesOn(null, 99999)).toBe(false);
+    expect(rowGoesOn(1000, 5999)).toBe(false);
+    expect(rowGoesOn(1000, 6000)).toBe(true);
+    expect(rowGoesOn(1000, 2000, { goOnMs: 1000 })).toBe(true);
   });
 });
