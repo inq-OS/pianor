@@ -1,7 +1,7 @@
 # Releases
 
 A release is a zip for Windows that a player unpacks and starts with a double-click: no Node, no installer, no
-internet. It holds the production build (approved pieces only, `npm run build`) in `game/`, a small local web server in
+internet. It holds the production build (`npm run build`; the drafts ride along, offered only under a superuser's Drafts bookmark, ft_0_11 rule 5) in `game/`, a small local web server in
 PowerShell (`pianor.ps1`, part of every Windows PC) and two start files (Estonian, English), plus `README.txt` for the
 player; the repository README's pictures (`public/readme`) are left out. A start that fails (no local server could start)
 keeps its message in the window until Enter. The launcher opens the game the way `npm run start:local` does (ft_0_14, d105): Edge or Chrome in app mode,

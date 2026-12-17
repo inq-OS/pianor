@@ -15,11 +15,11 @@ Check: untestable: platform choice (Chrome or Edge only); real Web MIDI needs a 
 
 ## d065
 
-**Flags and the piece catalogue reach scenes through `GameContext`; a production build ships approved pieces only.** Features: none.
+**Flags and the piece catalogue reach scenes through `GameContext`; a production build offers approved pieces only.** Features: none.
 
-`src/config.ts` is the one config object and only code reading the page address; `src/main.ts` copies flags into `GameContext.flags` and lint keeps `src/game` from importing root files or reading `location`. `PieceCatalogue` (`src/game/pieceCatalogue.ts`) in `GameContext.pieces` serves the pieces; `virtual:pieces` omits unapproved pieces in a build but keeps their ids reserved, and dev pages sit behind `import.meta.env.DEV`.
+`src/config.ts` is the one config object and only code reading the page address; `src/main.ts` copies flags into `GameContext.flags` and lint keeps `src/game` from importing root files or reading `location`. `PieceCatalogue` (`src/game/pieceCatalogue.ts`) in `GameContext.pieces` serves the pieces; a build carries the drafts too and the catalogue offers them only on the dev server or under a superuser's Drafts bookmark (ft_0_11 rule 5); the ids a build leaves out stay reserved, and dev pages sit behind `import.meta.env.DEV`.
 
-Check: `tools/vite-pieces.test.ts` "a production build leaves out the drafts and lists their ids"; `src/game/pieceCatalogue.test.ts` "still reserves the ids of the pieces the build left out, and those of the dev samples"; `src/game/pieceCatalogue.test.ts` "offers drafts and the dev samples only when built to show drafts"; `src/config.test.ts` "is off in a production build, whatever the address says"
+Check: `tools/vite-pieces.test.ts` "ft_0_11.AC4 a production build carries the drafts too, marked as drafts, for a superuser to approve in the book"; `src/game/pieceCatalogue.test.ts` "ft_0_11.AC4 lists the drafts for the Drafts bookmark, finds one to play, and offers a draft approved on this device to every player"; `src/game/pieceCatalogue.test.ts` "still reserves the ids of the pieces the build left out, and those of the dev samples"; `src/game/pieceCatalogue.test.ts` "offers drafts and the dev samples only when built to show drafts"; `src/config.test.ts` "is off in a production build, whatever the address says"
 
 ## d068
 
