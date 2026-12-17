@@ -1,18 +1,33 @@
-import { takeoverList } from '../core/errands/errands';
+import { takesOverScreen, type ErrandList } from '../core/errands/errands';
 import type { GameContext } from './context';
 import { startScene } from './scenes';
 
 /** How often the errand book is read for a list that takes over the screen. */
 const LOOK_MS = 3000;
 
+/** The screen now shown: its key, the scene, and the data it was started with. */
+export interface ShownScreen {
+  key: string;
+  scene: Parameters<typeof startScene>[0];
+  data?: unknown;
+}
+
+/** Whether a screen may stay while `list` holds the screen: only the practice of one of that list's own pieces (ft_Y_17.AC36). */
+export function staysUnderTakeover(screen: Pick<ShownScreen, 'key' | 'data'>, list: ErrandList): boolean {
+  if (screen.key !== 'practice' || typeof screen.data !== 'object' || screen.data === null) return false;
+  const snippet = (screen.data as { snippet?: { list?: unknown } }).snippet;
+  return snippet?.list === list.id;
+}
+
 /**
- * A list the parent let take over the screen (ft_Y_17.AC33): while the player's delivered list is not done, whatever screen
- * is shown, the room is shown instead, with the list's sheet open and not closable (the room does that). `active` gives the
- * screen now shown (its key and the scene), null when there is none or none can be left.
+ * A list the parent let take over the screen (ft_Y_17.AC33, AC35): from the moment it is sent until every errand is ticked,
+ * whatever screen is shown, the room is shown instead; the room hands the list over with no ring to answer and keeps its sheet
+ * open and not closable. The practice of a piece of that list stays (AC36). `active` gives the screen now shown, null when
+ * there is none or none can be left.
  */
 export function watchErrandTakeover(
   context: Pick<GameContext, 'teacher' | 'profiles'>,
-  active: () => { key: string; scene: Parameters<typeof startScene>[0] } | null,
+  active: () => ShownScreen | null,
   everyMs = LOOK_MS,
 ): () => void {
   let busy = false;
@@ -22,7 +37,8 @@ export function watchErrandTakeover(
     busy = true;
     try {
       const read = await context.teacher.home.readBook();
-      if (read.ok && takeoverList(read.book, context.profiles.profile.id) && active()?.key === now.key) startScene(now.scene, 'profile');
+      const list = read.ok ? takesOverScreen(read.book, context.profiles.profile.id) : undefined;
+      if (list && !staysUnderTakeover(now, list) && active()?.key === now.key) startScene(now.scene, 'profile');
     } finally {
       busy = false;
     }
