@@ -862,6 +862,16 @@ export class StaffView {
       // a judged bar's frame takes its verdict's colour, so a wrong touch shows even where its fill is small
       g.lineStyle(colour === null ? line : 2 * line, colour ?? STAFF_INK, 1);
       g.strokeRect(m.x, m.y, m.width, m.height);
+      // a sign by the bar's end that does not rest on colour (d312): a triangle pointing back for a key let go too early,
+      // forward for one held too long. AX-3 provisional: TODO(painter, R2) in ft_1_60.
+      if (colour !== null && (m.verdict === 'short' || m.verdict === 'long')) {
+        const half = m.height / 3;
+        const cy = m.y + m.height / 2;
+        const base = m.x + m.width + half / 2;
+        g.fillStyle(colour, 1);
+        if (m.verdict === 'short') g.fillTriangle(base, cy - half, base, cy + half, base - half, cy);
+        else g.fillTriangle(base, cy - half, base, cy + half, base + half, cy);
+      }
     }
   }
 
