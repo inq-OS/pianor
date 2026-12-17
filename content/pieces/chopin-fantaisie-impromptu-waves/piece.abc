@@ -1,0 +1,16 @@
+X:1
+T:Fantaisie-Impromptu: Waves
+M:2/2
+L:1/8
+Q:1/4=168
+K:C#m
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!>!G/2 g/2 ^B/2 c/2 !>!F/2 f/2 B/2 c/2 !>!^E/2 ^e/2 B/2 c/2 !>!F/2 f/2 B/2 c/2 | !>!C/2 c/2 F/2 A/2 !>!D/2 d/2 F/2 A/2 !>!E/2 e/2 G/2 B/2 !>!G/2 g/2 B/2 e/2 | !>!G/2 g/2 ^B/2 c/2 !>!F/2 f/2 B/2 c/2 !>!^E/2 ^e/2 B/2 c/2 !>!F/2 f/2 B/2 c/2 | !>!^E/2 ^e/2 B/2 d/2 !>!F/2 f/2 B/2 d/2 !>!A/2 a/2 B/2 =e/2 !>!G/2 g/2 B/2 e/2 |
+G/2 !>!g/2 ^B/2 c/2 F/2 !>!f/2 B/2 c/2 ^E/2 !>!^e/2 B/2 c/2 F/2 !>!f/2 B/2 c/2 | C/2 !>!c/2 F/2 A/2 D/2 !>!d/2 F/2 A/2 E/2 !>!e/2 G/2 B/2 G/2 !>!g/2 B/2 e/2 | G/2 !>!g/2 ^B/2 c/2 F/2 !>!f/2 B/2 c/2 d/2 !>!d'/2 f/2 a/2 c/2 !>!c'/2 f/2 a/2 | c/2 !>!c'/2 d/2 f/2 ^B/2 !>!^b/2 d/2 f/2 B/2 !>!b/2 d/2 f/2 B/2 !>!b/2 d/2 f/2 |
+=c/2 !>!=c'/2 d/2 f/2 B/2 !>!b/2 d/2 f/2 B/2 !>!b/2 d/2 f/2 ^A/2 !>!^a/2 d/2 f/2 | ^A/2 ^a/2 d/2 f/2 =A/2 =a/2 d/2 f/2 A/2 a/2 d/2 f/2 A/2 a/2 d/2 f/2 | =c/2 =c'/2 d/2 f/2 B/2 b/2 d/2 f/2 B/2 b/2 d/2 f/2 ^A/2 ^a/2 d/2 f/2 | ^A/2 ^a/2 d/2 f/2 =A/2 =a/2 d/2 f/2 A/2 a/2 d/2 f/2 G/2 g/2 d/2 f/2 |]
+V:LH
+(3A,, C, F, (3A, F, C, (3A,, C, F, (3A, F, C, | (3B,, F, A, (3B, A, F, (3E,, B,, E, (3G, E, B,, | (3A,, C, F, (3A, F, C, (3A,, C, F, (3A, F, C, | (3B,, F, A, (3B, A, F, (3E,, B,, E, (3G, E, B,, |
+(3A,, C, F, (3A, F, C, (3A,, C, F, (3A, F, C, | (3B,, F, A, (3B, A, F, (3E,, B,, E, (3G, E, B,, | (3A,, C, F, (3A, F, C, (3A,, D, F, (3A, F, D, | (3G,, D, F, (3^B, F, D, (3G,, D, F, (3B, F, D, |
+(3!>!A,, D, F, (3B, F, D, (3!>!^A,, D, F, (3^A, F, D, | (3!>!^B,, D, F, (3A, F, D, (3B,, D, F, (3A, F, D, | (3!>!A,, D, F, (3B, F, D, (3!>!^A,, D, F, (3^A, F, D, | (3!>!B,, D, F, (3A, F, D, (3!>!^B,, D, F, (3G, F, D, |]

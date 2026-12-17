@@ -1,0 +1,17 @@
+X:1
+T:Fantaisie-Impromptu: Song 1
+M:4/4
+L:1/8
+Q:1/4=90
+K:Db
+V:RH clef=treble
+V:LH clef=bass
+% Bars 1 and 2 (printed bars 41 and 42, Largo) go at the Moderato's tempo, as a piece holds one tempo.
+V:RH
+Z | Z | A4 !trill!B A d e | f4 !>!a4 & z6 !>!A2 |
+g2 f2 e2 !>!f3/2 d/2 | A4 !>!B4- | B4 !trill!_c B e f | g2 f2 e2 f2 |
+d4 {cded}f3 e | !>!e8 |]
+V:LH
+(3D,, A,, D, (3F, A, D (3F D A, (3F, D, A,, | (3D,, A,, D, (3F, A, D (3F D A, (3F, D, A,,- | (3[D,,A,,] A, C (3E C A, (3D, A, C (3G C A, | (3D, A, D (3F D A, (3D, A, F (3zFA, |
+!>!G2 !>!F2 !>!E2 !>!D2 & (3z E A, (3z D A, (3z C A, (3z A, F, | (3A,, E, A, (3C A, E, (3G,, G, B, (3D B, G, | (3B,, F, B, (3=D B, F, (3B,, B, D (3A D B, | (3E, G B, (3F, F =A, (3G, E B, (3_A, G C |
+(3D, A, D (3F D A, (3E, =G, D (3E D G, | z6 !>!B,2 & (3A,, E, A, (3C A, E, (3A,, E, G, (3z G, E, |]

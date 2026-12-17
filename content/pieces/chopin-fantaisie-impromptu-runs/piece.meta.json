@@ -1,0 +1,38 @@
+{
+  "id": "chopin-fantaisie-impromptu-runs",
+  "title": "Fantaisie-Impromptu: Runs and octaves",
+  "titles": {
+    "et": "Fantaisie-Impromptu: Jooksud ja oktavid"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "song-part"
+  ],
+  "source": "Frédéric Chopin, Fantaisie-Impromptu in C-sharp minor, Op. 66 (1834, published 1855), public domain; imported note for note from the Mutopia Project edition (public domain, after the Scholtz edition), read by tools/import/lilypond, checked against its MIDI file, and corrected where the Scholtz print (IMSLP 86687) differs; bars 33 to 40",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "lilypond",
+      "file": "chopin_fantaisie-impromptu.ly",
+      "bars": "33-40"
+    }
+  }
+}
