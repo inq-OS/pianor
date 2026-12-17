@@ -1,15 +1,21 @@
 /**
- * Errands from home in the room (ft_Y_17 step 4): the carrier's placeholder in the doorway, the list sheet's tick boxes and
- * picture cells, and the names the room says. Placeholders until the painter's pictures come (TODO(painter, R3) in ft_Y_17).
+ * Errands from home in the room (ft_Y_17 step 4): what the room lays on its pictures (the list sheet's rows, the coins and
+ * tokens in the backpack, the small house of "at home") and the names it says. The pictures themselves are painted in
+ * `ui/pixel/errandArt.ts`; a carrier with no painted figure yet (Kiur, a wanderer) keeps a placeholder box in the doorway.
  */
 import wanderers from '../../../content/world/wanderers.json';
 import type { Carrier, ErrandState, Prize, TOKENS } from '../../core/errands/errands';
+import { coinPicture, TOKEN_IDS, tokenPicture as paintedToken, type TickState, type TokenId } from '../ui/pixel/errandArt';
 import { t, type StringKey } from '../../core/text/strings';
+import type { Rect } from '../../core/layout/rect';
+import type { FigureFrame } from '../ui/pixel/actors/figure';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
+import type { Overlay } from '../ui/pixel/pack';
+import type { RgbaArt } from '../ui/pixel/PixelObjects';
 import { C } from '../ui/pixel/palette';
 
-/** One row of the list sheet: the picture cell, the words, the tick box. */
-export const SHEET = { row: 16, box: 13, picture: 13, pad: 6, w: 220 } as const;
+/** One row of the list sheet: the picture cell, the words, the tick box (the painted box, 28 fine pixels, is 14 cells). */
+export const SHEET = { row: 16, box: 14, picture: 13, pad: 6, w: 220 } as const;
 
 function framed(w: number, h: number, edge: number, fill: number = C.clear): { width: number; height: number; pixels: Uint8Array } {
   const b = createBitmap(w, h);
@@ -25,54 +31,9 @@ export function carrierBox(carrier: Carrier, w: number, h: number): Bitmap {
   return framed(w, h, edge);
 }
 
-/** A question mark, 6 wide and 8 high: a tick waiting for the parent (ft_Y_17.AC22). */
-const QUESTION = ['.xxxx.', 'xx..xx', '....xx', '...xx.', '..xx..', '..xx..', '......', '..xx..'] as const;
-/** A padlock, 7 wide and 8 high: the student cannot tick this yet (ft_Y_17.AC22). */
-const PADLOCK = ['..xxx..', '.x...x.', '.x...x.', 'xxxxxxx', 'xxx.xxx', 'xxx.xxx', 'xxxxxxx', 'xxxxxxx'] as const;
-
-function stamp(b: Bitmap, rows: readonly string[], colour: number): void {
-  const n = b.width, x0 = Math.floor((n - rows[0]!.length) / 2), y0 = Math.floor((b.height - rows.length) / 2);
-  rows.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c === 'x') b.pixels[(y0 + y) * n + x0 + x] = colour;
-  }));
-}
-
-/**
- * A tick box in its state: empty, ticked (a question mark: the tick waits for the parent), confirmed (sealed green with a
- * white tick), sent back (red, empty); `locked`, an open one the student cannot tick yet, holds a padlock.
- */
-export function tickBox(state: ErrandState, locked = false): Bitmap {
-  const n = SHEET.box;
-  const edge = state === 'sent-back' ? C.red : state === 'confirmed' ? C.leafDark : C.ink;
-  const b = framed(n, n, edge, state === 'confirmed' ? C.leaf : C.white);
-  if (state === 'ticked') stamp(b, QUESTION, C.ink);
-  else if (state === 'confirmed') {
-    // a tick: down from the left, then up to the right, two pixels thick
-    const points: [number, number][] = [];
-    for (let i = 0; i < 3; i++) points.push([3 + i, 6 + i]);
-    for (let i = 0; i < 6; i++) points.push([5 + i, 8 - i]);
-    for (const [x, y] of points) {
-      b.pixels[y * n + x] = C.white;
-      b.pixels[(y + 1) * n + x] = C.white;
-    }
-  } else if (locked) stamp(b, PADLOCK, C.umberDark);
-  return b;
-}
-
-/**
- * A snippet's box while it is still to play (ft_Y_21): a play arrow in ink, so the row reads as "press to play", not "press
- * to tick"; once the goal ticks it, the tick box as any errand.
- */
-export function playBox(state: ErrandState): Bitmap {
-  if (state === 'ticked' || state === 'confirmed') return tickBox(state);
-  const n = SHEET.box;
-  const b = framed(n, n, state === 'sent-back' ? C.red : C.ink, C.white);
-  // a right-pointing triangle, 5 wide and 9 high, centred
-  for (let y = 0; y < 9; y++) {
-    const reach = y <= 4 ? y : 8 - y;
-    for (let x = 0; x <= reach; x++) b.pixels[(2 + y) * n + 4 + x] = C.ink;
-  }
-  return b;
+/** The painted box's state for an errand's state. */
+export function tickState(state: ErrandState): TickState {
+  return state === 'sent-back' ? 'sentBack' : state;
 }
 
 /**
@@ -109,35 +70,39 @@ export function prizeLabel(prize: Prize): string {
   return t(prize.kind === 'game-coins' ? 'errands.prize.gameCoins' : 'errands.prize.errandCoins', { n: prize.count });
 }
 
-/** An errand coin in the backpack and on the cash-in board: a gold disc bigger than the copper coin, until it is painted. */
-export function errandCoinPicture(): Bitmap {
-  const n = 16, b = createBitmap(n, n), r = n / 2 - 0.5;
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const d = Math.hypot(x - r, y - r);
-      if (d <= r) b.pixels[y * n + x] = d > r - 1.2 ? C.goldDark : d > r - 3 ? C.gold : C.goldLight;
-    }
-  }
-  return b;
+/** `count` errand coins as the backpack and the cash-in board show them (fine pixels): the painted pile (`coinPicture`). */
+export function errandCoinPicture(count = 1): Bitmap {
+  return coinPicture('errand', count);
 }
 
-/** A real-life token in the backpack and on the cash-in board: a framed card in the token's colour, until it is painted. */
-export function tokenPicture(token: (typeof TOKENS)[number]): Bitmap {
-  const fill = token === 'ice-cream' ? C.pink : token === 'movie-cassette' ? C.ink : token === 'pizza' ? C.orange : C.cream;
-  return framed(16, 16, C.umberDark, fill);
+/** A real-life token as the backpack and the cash-in board show it (fine pixels): painted, or a framed card in its colour until it is (the pizza). */
+export function tokenPicture(token: (typeof TOKENS)[number], count = 1): Bitmap {
+  if ((TOKEN_IDS as readonly string[]).includes(token)) return paintedToken(token as TokenId, count);
+  return doubled(framed(16, 16, C.umberDark, token === 'pizza' ? C.orange : C.cream));
+}
+
+/** A coarse picture at twice its size: a placeholder among fine ones. */
+function doubled(b: Bitmap): Bitmap {
+  const out = createBitmap(b.width * 2, b.height * 2);
+  for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) out.pixels[y * out.width + x] = b.pixels[(y >> 1) * b.width + (x >> 1)]!;
+  return out;
 }
 
 /** A small house, eight by eight: "at home", put on a picture's corner (the cash-in ask, an item waiting at home). */
 const HOUSE = ['...kk...', '..kook..', '.kooook.', 'kooooook', '.kwwwwk.', '.kwwkwk.', '.kwwkwk.', '.kkkkkk.'] as const;
 
-/** `picture` with the small house on its lower right corner, the picture grown so the house never covers much of it. */
-export function withHome(picture: Bitmap): Bitmap {
-  const w = picture.width + 4, h = picture.height + 4;
+/**
+ * `picture` with the small house on its lower right corner, the picture grown so the house never covers much of it;
+ * `unit` pixels to each of the house's (2 on a fine picture, so it stays as big as on a coarse one).
+ */
+export function withHome(picture: Bitmap, unit = 1): Bitmap {
+  const w = picture.width + 4 * unit, h = picture.height + 4 * unit;
   const out = createBitmap(w, h);
   for (let y = 0; y < picture.height; y++) for (let x = 0; x < picture.width; x++) out.pixels[y * w + x] = picture.pixels[y * picture.width + x]!;
   const colour = { k: C.ink, o: C.orange, w: C.cream } as const;
   HOUSE.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c !== '.') out.pixels[(h - HOUSE.length + y) * w + (w - row.length + x)] = colour[c as keyof typeof colour];
+    if (c === '.') return;
+    for (let j = 0; j < unit; j++) for (let i = 0; i < unit; i++) out.pixels[(h - (HOUSE.length - y) * unit + j) * w + (w - (row.length - x) * unit + i)] = colour[c as keyof typeof colour];
   }));
   return out;
 }
@@ -185,4 +150,32 @@ export function clockPicture(lateColour?: number): Bitmap {
     if (c !== '.') b.pixels[y * 9 + x] = c === 'k' ? (lateColour ?? C.ink) : C.white;
   }));
   return b;
+}
+
+/** How high the waiting carrier bobs, in fine pixels, and how long each pose holds: a small life that says "press me". */
+export const CARRIER_BOB = { lift: 1, ms: 700 } as const;
+
+/**
+ * A visitor waiting in the hallway (ft_Y_17.AC3), as the room lays it on its picture: the painted figure (`hallwayFrames`)
+ * standing on `feet` (fine pixels of the picture), cut to where the hallway shows through the open door (`hall`), at rest
+ * and lifted by `CARRIER_BOB` (two poses the room swaps). Each pose is its box in the picture's fine pixels and its art;
+ * `box` is the whole figure's box there, cut or not, for the press and the line over its head.
+ */
+export function hallwayPoses(frame: FigureFrame, feet: { x: number; y: number }, hall: Overlay): { poses: { x: number; y: number; art: RgbaArt }[]; box: Rect } {
+  const mask = hall.frames[0]!;
+  const shows = (x: number, y: number): boolean => {
+    const i = x - hall.x, j = y - hall.y;
+    return i >= 0 && j >= 0 && i < mask.width && j < mask.height && mask.pixels[j * mask.width + i] !== 0;
+  };
+  const x0 = Math.round(feet.x) - frame.anchor.x, y0 = Math.round(feet.y) - frame.anchor.y;
+  const poses = [0, CARRIER_BOB.lift].map((lift) => {
+    const top = y0 - lift;
+    const rgba = new Uint8Array(frame.rgba.length);
+    for (let j = 0; j < frame.h; j++) for (let i = 0; i < frame.w; i++) {
+      const o = (j * frame.w + i) * 4;
+      if (frame.rgba[o + 3] && shows(x0 + i, top + j)) rgba.set(frame.rgba.subarray(o, o + 4), o);
+    }
+    return { x: x0, y: top, art: { width: frame.w, height: frame.h, rgba } };
+  });
+  return { poses, box: { x: x0, y: y0, w: frame.w, h: frame.h } };
 }

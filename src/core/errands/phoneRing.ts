@@ -47,7 +47,7 @@ const TRILL_KEYS = [76, 79] as const;
 
 /**
  * The carriers whose figure is painted for the doorway: only they come to the door with the list, its lines and its prize.
- * None yet (the doorway shows a placeholder box, TODO(painter, R3) in ft_Y_17), so every carrier calls by phone.
+ * None yet, so every carrier calls by phone; the cinema operator and the ice cream seller are painted for it (TODO(R3) in ft_Y_17).
  */
 export const DOOR_CARRIERS: readonly string[] = [];
 
