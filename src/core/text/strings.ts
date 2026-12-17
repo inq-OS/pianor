@@ -1810,6 +1810,8 @@ export const strings = {
   'errands.token.movie-cassette': 'Movie cassette',
   'errands.token.ice-cream': 'Ice cream',
   'errands.token.ticket': 'Ticket',
+  'errands.desk.tick': 'Tick {task}',
+  'errands.desk.untick': 'Untick {task}',
   'errands.backpack.list': 'List from home',
   'errands.backpack.coins': '{n} errand {n|coin|coins}',
   'errands.cashIn.askCoins': 'Cash in {n} errand {n|coin|coins} at home?',

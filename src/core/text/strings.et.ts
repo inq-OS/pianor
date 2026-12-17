@@ -1787,6 +1787,8 @@ export const stringsEt: Record<StringKey, string> = {
   'errands.token.movie-cassette': 'Kinokassett',
   'errands.token.ice-cream': 'Jäätis',
   'errands.token.ticket': 'Pilet',
+  'errands.desk.tick': 'Märgi tehtuks: {task}',
+  'errands.desk.untick': 'Võta märge maha: {task}',
   'errands.backpack.list': 'Nimekiri kodust',
   'errands.backpack.coins': '{n} {n|ülesandemünt|ülesandemünti}',
   'errands.cashIn.askCoins': 'Vahetada kodus {n} {n|ülesandemünt|ülesandemünti} ära?',
