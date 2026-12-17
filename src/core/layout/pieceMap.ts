@@ -146,7 +146,17 @@ export function roomMapLayout(paper: Rect, gates: number, ahead = 0): MapLayout 
   };
 }
 
-/** At most this many bars are drawn as pips under a gate; a longer piece writes its count. */
+/**
+ * A long piece's bars as one filled bar under its gate (ft_1_62 rule 4): a track centred in `box` from its top, filled from the
+ * left by the share of bars done, so `3/24` never has to be written (TODO(painter, R2) in ft_1_62: a plain track and fill until painted).
+ */
+export function barMeter(done: number, of: number, box: { x: number; y: number; w: number }): { x: number; y: number; w: number; h: number; fillW: number } {
+  const w = Math.min(box.w, 32);
+  const share = of > 0 ? Math.min(1, Math.max(0, done / of)) : 0;
+  return { x: box.x + (box.w - w) / 2, y: box.y, w, h: 3, fillW: w * share };
+}
+
+/** At most this many bars are drawn as pips under a gate; a longer piece gets `barMeter` instead. */
 export const MAX_BAR_PIPS = 16;
 
 /**

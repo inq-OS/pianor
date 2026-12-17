@@ -1,5 +1,5 @@
 import { builtLayers, LEARN_LAYERS, type Gate } from '../core/learn/pieceMap';
-import { barPips, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
+import { barMeter, barPips, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
@@ -27,7 +27,7 @@ import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { MEDAL_FILL, PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
-import { ellipse, pt } from './ui/sharp/shapes';
+import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet: each a stage sketched in on the map, ahead of the built ones (ft_1_62 rule 6). */
 const AHEAD = LEARN_LAYERS.length - builtLayers().length;
@@ -137,13 +137,17 @@ export class PieceMapScene extends PixelScene {
       // the bars as pips (a short piece), then the other numbers written
       const bars = gate.numbers.find((n) => n.kind === 'bars');
       const pips = bars ? barPips(bars.done, bars.of, { x: 0, y: 0, w: under.w }) : null;
-      if (pips) {
-        const h = Math.ceil(Math.max(...pips.map((p) => p.cy + p.r)) + 1);
-        const parts = pips.map((p) => ellipse(p.cx, p.cy, p.r, p.r, p.filled ? { fill: PAPER.path } : { stroke: PAPER.path, width: 0.6 }));
+      // a piece of more than 16 bars: one filled bar, not a count that reads as a time signature
+      const meter = bars && !pips ? barMeter(bars.done, bars.of, { x: 0, y: 0, w: under.w }) : null;
+      if (pips || meter) {
+        const h = pips ? Math.ceil(Math.max(...pips.map((p) => p.cy + p.r)) + 1) : meter!.h + 1;
+        const parts = pips
+          ? pips.map((p) => ellipse(p.cx, p.cy, p.r, p.r, p.filled ? { fill: PAPER.path } : { stroke: PAPER.path, width: 0.6 }))
+          : [loop([pt(meter!.x, meter!.y), pt(meter!.x + meter!.w, meter!.y), pt(meter!.x + meter!.w, meter!.y + meter!.h), pt(meter!.x, meter!.y + meter!.h)], 0.6, PAPER.path), rect(meter!.x, meter!.y, meter!.fillW, meter!.h, PAPER.path)];
         this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable({ width: under.w, height: h, parts }, pt(under.x, y), table, paper), new Map(), this.root.scaleX).setName(`pips:${gate.layer}`));
         y += h + 2;
       }
-      for (const line of gateNumbers({ numbers: pips ? gate.numbers.filter((n) => n.kind !== 'bars') : gate.numbers })) {
+      for (const line of gateNumbers({ numbers: pips || meter ? gate.numbers.filter((n) => n.kind !== 'bars') : gate.numbers })) {
         const written = this.labelOnTable(table, middle, y, line, PAPER.path, { centre: true, hang: true });
         y = below(written) + 1;
       }
