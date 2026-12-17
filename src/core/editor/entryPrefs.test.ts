@@ -1,6 +1,6 @@
 // Covers ft_1_02d.AC34.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, ENTRY_PREFS_VERSION, parseEntryPrefs, serializeEntryPrefs } from './entryPrefs';
+import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, ENTRY_PREFS_VERSION, parseEntryPrefs, serializeEntryPrefs, takeGridOf, writeModeOf } from './entryPrefs';
 
 describe('the piece maker entry preferences', () => {
   it('keeps its own key, outside the pianor/ player save namespace', () => {
@@ -62,5 +62,25 @@ describe('the piece maker entry preferences', () => {
     // a mistyped value reads as off and keeps the settings beside it
     const bad = parseEntryPrefs(JSON.stringify({ schemaVersion: ENTRY_PREFS_VERSION, shortTapEighth: true, vimKeys: true, followPointer: 'yes' }));
     expect(bad).toEqual({ schemaVersion: ENTRY_PREFS_VERSION, shortTapEighth: true, vimKeys: true });
+  });
+
+  it('ft_1_02f.AC1 the write mode is step unless set, and a record from before reads as step, with no version bump', () => {
+    expect(writeModeOf(DEFAULT_ENTRY_PREFS)).toBe('step');
+    for (const mode of ['off', 'step', 'played'] as const) {
+      expect(writeModeOf(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, writeMode: mode })))).toBe(mode);
+    }
+    expect(writeModeOf(parseEntryPrefs(JSON.stringify({ schemaVersion: ENTRY_PREFS_VERSION, shortTapEighth: false, writeMode: 'loud' })))).toBe('step');
+  });
+
+  it('ft_1_02f.AC3 the take grid is the eighth unless set', () => {
+    expect(takeGridOf(DEFAULT_ENTRY_PREFS)).toBe('eighth');
+    expect(takeGridOf(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, takeGrid: 'sixteenth' })))).toBe('sixteenth');
+    expect(takeGridOf(parseEntryPrefs(JSON.stringify({ schemaVersion: ENTRY_PREFS_VERSION, shortTapEighth: false, takeGrid: 3 })))).toBe('eighth');
+  });
+
+  it('ft_1_02f.AC8 the new piece card is on unless turned off', () => {
+    expect(DEFAULT_ENTRY_PREFS.askOnNew).toBeUndefined();
+    expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, askOnNew: false })).askOnNew).toBe(false);
+    expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, askOnNew: true })).askOnNew).toBeUndefined();
   });
 });

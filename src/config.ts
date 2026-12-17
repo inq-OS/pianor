@@ -65,6 +65,11 @@ export interface AppConfig {
      * tests, which start every page with a new player); else a new player gets it. Not dev only: the maintainer may show it again.
      */
     readonly intro: IntroMode;
+    /**
+     * `?newcard=0` (dev only): a new piece in the piece maker opens without its new piece card (ft_1_02f.AC8), whatever the
+     * device's setting; the end-to-end tests set it, so the tests of other tools start on a bare staff.
+     */
+    readonly newPieceCard: boolean;
   };
   readonly theme: {
     readonly uiScale: number;
@@ -155,6 +160,7 @@ export function createConfig(search: string = '', dev: boolean = import.meta.env
       timerLoop: dev && params.get('loop') === 'timer',
       debug: params.get('debug') === '1',
       intro: introMode(params.get('intro')),
+      newPieceCard: !(dev && params.get('newcard') === '0'),
     },
     // the scenery moves unless asked not to; the operating system's setting is not read (d127)
     theme: { uiScale: 1, reducedMotion: params.get('motion') === 'still' },

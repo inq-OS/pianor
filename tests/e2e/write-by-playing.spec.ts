@@ -1,0 +1,81 @@
+// Covers ft_1_02f.AC1, ft_1_02f.AC2, ft_1_02f.AC4, ft_1_02f.AC5, ft_1_02f.AC6, ft_1_02f.AC8.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { expectNoErrors, openGame, waitForScene } from './helpers';
+
+const PREFS = 'pianor-editor/entry-prefs';
+
+/** Opens a new piece in the piece maker straight from the piece list. */
+async function newPiece(page: Page): Promise<void> {
+  await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}));
+  await waitForScene(page, 'editor');
+}
+
+type EditorView = { entryState: { piece: { notes: unknown[] } }; history: { present: { title: string; fifths: number; bpm?: number; notes: { hand: string; bar: number; start: number; step: string; octave: number; length: string }[] }; past: unknown[] }; panel: string | null; take: unknown };
+const editor = <T,>(page: Page, read: (scene: EditorView) => T) =>
+  page.evaluate((body) => new Function('scene', `return (${body})(scene)`)(window.__game.scene.getScene('editor')) as T, read.toString());
+
+test('ft_1_02f.AC8 a new piece asks its title, time, key and tempo at once, and the pin keeps it from asking', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&newcard=1');
+  await newPiece(page);
+  await expect.poll(() => editor(page, (s) => s.panel)).toBe('time');
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('editor-title');
+  await page.keyboard.type('Morning walk');
+  await page.keyboard.press('Enter');
+  // left and right: time, pick-up, key, tempo; up steps the key a fifth; digits type the tempo
+  for (const code of ['ArrowRight', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'Digit9', 'Digit6']) await page.keyboard.press(code);
+  const piece = await editor(page, (s) => ({ title: s.history.present.title, fifths: s.history.present.fifths, bpm: s.history.present.bpm }));
+  expect(piece).toEqual({ title: 'Morning walk', fifths: 1, bpm: 96 });
+  await page.keyboard.press('Enter');
+  await expect.poll(() => editor(page, (s) => s.panel)).toBeNull();
+  // the pin: not asked on the next new piece
+  await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { toggleAskOnNew(): void }).toggleAskOnNew());
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').askOnNew, PREFS)).toBe(false);
+  await newPiece(page);
+  expect(await editor(page, (s) => s.panel)).toBeNull();
+  expectNoErrors(errors);
+});
+
+test('ft_1_02f.AC2 ft_1_02f.AC4 ft_1_02f.AC5 ft_1_02f.AC6 keys played in time are written on the grid as one undo step, and two silent bars end the take', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, shortTapEighth: false, writeMode: 'played', takeGrid: 'quarter' })), PREFS);
+  const errors = await openGame(page);
+  await newPiece(page);
+  // at 80 BPM a quarter is 750 ms: C and C3 together, D, E, then F held a half; times scheduled in the page
+  await page.evaluate(() => {
+    const beat = 750;
+    const play = (keys: number[], at: number, beats: number) => {
+      setTimeout(() => keys.forEach((k) => window.__virtualDevice!.press(k, 80)), at * beat);
+      setTimeout(() => keys.forEach((k) => window.__virtualDevice!.release(k)), (at + beats * 0.9) * beat);
+    };
+    play([60, 48], 0, 1);
+    play([62], 1, 1);
+    play([64], 2, 1);
+    play([65], 3, 2);
+  });
+  // the take shows what is played while it runs, with Stop in the strip
+  await expect.poll(() => editor(page, (s) => s.take !== null && s.entryState.piece.notes.length >= 3 && s.history.present.notes.length === 0)).toBe(true);
+  await expect.poll(() => editor(page, (s) => s.take === null), { timeout: 15_000 }).toBe(true);
+  const notes = await editor(page, (s) => s.history.present.notes.map((n) => `${n.hand} ${n.bar}:${n.start} ${n.step}${n.octave} ${n.length}`));
+  expect(notes).toEqual(['RH 0:0 C4 quarter', 'LH 0:0 C3 quarter', 'RH 0:480 D4 quarter', 'RH 0:960 E4 quarter', 'RH 0:1440 F4 quarter', 'RH 1:0 F4 quarter']);
+  expect(await editor(page, (s) => s.history.past.length)).toBe(1);
+  expectNoErrors(errors);
+});
+
+test('ft_1_02f.AC1 sound only writes nothing, and Esc ends a take at once', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, shortTapEighth: false, writeMode: 'off' })), PREFS);
+  const errors = await openGame(page);
+  await newPiece(page);
+  await page.evaluate(() => {
+    window.__virtualDevice!.press(60, 80);
+    window.__virtualDevice!.release(60);
+  });
+  expect(await editor(page, (s) => s.history.present.notes.length)).toBe(0);
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, shortTapEighth: false, writeMode: 'played' })), PREFS);
+  await newPiece(page);
+  await page.evaluate(() => window.__virtualDevice!.press(60, 80));
+  await expect.poll(() => editor(page, (s) => s.take !== null)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => editor(page, (s) => s.take === null)).toBe(true);
+  expect(await editor(page, (s) => s.history.present.notes.length)).toBeGreaterThan(0);
+  expectNoErrors(errors);
+});
