@@ -3017,9 +3017,10 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     });
     await page.keyboard.press('KeyI');
     expect((await piece()).panel).toBe('time');
-    // right to the pick-up: 1 is one beat; right to the tempo: 9 then 0 is 90
+    // right to the pick-up: 1 is one beat; right past the key (ft_1_02f.AC8) to the tempo: 9 then 0 is 90
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Digit1');
+    await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Digit9');
     await page.keyboard.press('Digit0');
