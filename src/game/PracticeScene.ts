@@ -100,6 +100,9 @@ const LEARN_NEXT_MS = 1400;
 /** How long Kiur's pass numbers stay once the next pass begins; right notes do not clear them meanwhile. */
 const PASS_SUMMARY_MS = 6000;
 
+/** The piece's composer under its title in the strip (`drawHeader`): drawn at this share of the title's size, this many art pixels under it. */
+const COMPOSER_SCALE = 0.6;
+const HEADER_GAP = 0;
 /** Heights of the bars below the top bar (`playBars`), in art pixels: the tools strip (click, tempo, section) and the bottom bar. */
 // 18, not 16: its 14-pixel buttons hold a label with tails (Free play) inside their frame
 const TOOLS_BAR = 18;
@@ -2036,8 +2039,8 @@ export class PracticeScene extends PixelScene {
    * The practice screen over the band (ft_1_20.AC8): no bars of its own, and what was in them is in the band's cells and
    * slots (`bandActions`, `bandItems`). The staff gets every row under the strip of the door and the gear (less the stats
    * pane while it is on). In that strip, between the door and the gear, stand Kiur and his bubble, and the page buttons of a
-   * section being marked; the tempo ramp opens as a panel along the staff's foot. The piece's title is not shown (the
-   * clean-screen rule). AX-3 provisional: Kiur in the corners' strip, so nothing of his covers a note (AX-0).
+   * section being marked; the tempo ramp opens as a panel along the staff's foot. The piece's title and composer stand in
+   * the room while Kiur is silent (`drawHeader`). AX-3 provisional: Kiur in the corners' strip, so nothing of his covers a note (AX-0).
    */
   private drawOverBand(): void {
     const { width, scale } = this.px;
@@ -2081,9 +2084,38 @@ export class PracticeScene extends PixelScene {
     if (paging) this.drawPageButtons(staffView, strip.rows / 2, previousRight, nextRight, make);
     const bubbleLeft = mascotX + MASCOT_SIZE.w + 2;
     const bubbleRight = paging ? previousRight - PAGE_BUTTON_WIDTH - 4 : nextRight;
-    // the prizes are on the sheet (d287)
-    this.playSession.drawBubble(layer, { x: bubbleLeft, y: BAND_STRIP_DROP + 1, width: bubbleRight - bubbleLeft });
+    const header = this.drawHeader(layer, bubbleLeft, bubbleRight, strip.rows);
+    // the prizes are on the sheet (d287); the piece's title gives way while Kiur says something
+    this.playSession.drawBubble(layer, { x: bubbleLeft, y: BAND_STRIP_DROP + 1, width: bubbleRight - bubbleLeft }, (lines) => {
+      for (const text of header) text.setVisible(lines === 0);
+    });
     if (paneRows > 0) this.drawStatsPane(foot, paneRows);
+  }
+
+  /**
+   * The piece's title and composer over the staff, as a printed score heads its first page: the title
+   * centred in the strip's room between Kiur and the page buttons, the composer smaller under it, ending where the title
+   * ends; both cut to the room. A piece with no composer (folk, our own) shows the title alone, centred on the strip's
+   * height. In the strip, not on the paper, where it costs the staff no room (the maintainer's choice).
+   */
+  private drawHeader(layer: Phaser.GameObjects.Container, left: number, right: number, rows: number): SceneText[] {
+    const room = right - left;
+    if (room <= 0) return [];
+    const title = this.sceneText(0, 0, this.fitLabel([pieceTitle(this.chart), pieceTitle(this.fullChart)], room), { color: C.white, shadow: C.groove });
+    const name = contextOf(this).pieces.find(this.fullChart.id)?.composer;
+    const composer = name === undefined ? null : this.sceneText(0, 0, this.fitLabel([name], room / COMPOSER_SCALE), { color: C.white, shadow: C.groove }).setScale(COMPOSER_SCALE);
+    title.x = Math.floor(left + (room - title.width) / 2);
+    const lines: SceneText[] = composer === null ? [title] : [title, composer];
+    const height = title.height + (composer === null ? 0 : HEADER_GAP + composer.height * COMPOSER_SCALE);
+    title.y = Math.max(0, Math.floor((rows - height) / 2));
+    if (composer !== null) {
+      composer.x = Math.max(left, title.x + title.width - composer.width * COMPOSER_SCALE);
+      composer.y = title.y + title.height + HEADER_GAP;
+      composer.setName('pieceComposer');
+    }
+    title.setName('pieceTitle');
+    for (const line of lines) layer.add(line);
+    return lines;
   }
 
   /**
