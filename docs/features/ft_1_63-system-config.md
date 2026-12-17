@@ -56,14 +56,13 @@ the game runs on.
 9. **Try before save** (`src/core/system/trial.ts`, `src/io/admin/trialKeeper.ts`): Try (typed values, a measured touch, an
    import, an earlier version) starts a trial: the whole record tried, kept beside the saved one (`pianor-admin/system-config-trial`),
    live at once, listed against the saved record with Save them, Revert and 15 more minutes. After `TRIAL_RULES.minutes` (15)
-   the game and the page ask the same three in a box over the screen (sharp text, d338); Revert is chosen by itself after
+   the page asks the three, and the game asks only Revert or 15 more minutes (Save stays on the page, so the student at the screen cannot keep a grown-up's trial), in a box over the screen (sharp text, d338); Revert is chosen by itself after
    `TRIAL_RULES.answerSeconds` (60), and a trial left running when the game closed reverts when it starts after its time. Only
    Save writes the record (and its backups, rule 8). `AX-3 provisional:` the 15 minutes and 60 seconds, as asked.
 10. **Not built:** the other trainers' and the tug's rules as tunables (each a
    `fieldsOf` block in `tunables.ts` once its constants are a rules object), content tables
    (`content/curriculum/*.json`) on the page, the timing lab's proposal applied by one press.
 
-- TODO(R2): ergonomics sweep: the trial's box (rule 9) opens over the game too (`showTrialPrompt`, wired in `main.ts`), so the student at the screen can press Save or Revert on the grown-up's trial; `AX-3 provisional` fix: the game's box only reverts or waits, and Save stays on the page.
 - TODO(R2): ergonomics sweep: a broken or other-version record reads as empty with nothing said (`parseSystemConfig`, the store's `read`); the page should name that it started from the defaults.
 - TODO(R2): ergonomics sweep: Save says nothing when the disk copy (rule 8) was not written (the release zip, or a failed post: `postConfigBackup` swallows it); Save should say which copies it wrote.
 
