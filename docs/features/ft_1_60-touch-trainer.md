@@ -38,7 +38,7 @@ AX-0: touch is part of playing a piece as written; the game can only teach it if
 - Only portato is needed (the maintainer): another touch is added only where it is trivial; staccato and legato came free with the judge.
 - Shelved: the line-and-dot portato (MusicXML `detached-legato`, a new mark to read, draw and write back), tenuto and staccatissimo marks in pieces; hearing the trainer's line first; more trainer lines (other places, repeated notes, both hands) and a touch's record in the practice record (ft_1_51); loudness, an even portato judged by the spread of velocities (the key velocity work's `loudness`).
 - TODO(R2): the touch over a piece saved with the piece's practice settings.
-- TODO(R2): ergonomics sweep: too early and too late differ on the hold bar only by its colour (orange, blue) and the fill's length (`StaffView.ts`); a mark of its own for each (a short and a long sign by the bar, d312) would tell them apart without colour.
+- TODO(painter, R2): the hold bar's too-early and too-late signs (a small triangle by the bar's end, pointing back for early and forward for late, `drawTouch` in `StaffView.ts`) are plain shapes until painted.
 
 ## Acceptance criteria
 

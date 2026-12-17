@@ -1,6 +1,6 @@
 // Covers ft_1_62.AC5.
 import { describe, expect, it } from 'vitest';
-import { barPips, mapLayout, MAP, MAX_BAR_PIPS, roomMapLayout, roomMapPaper, STRIP, stripLayout, stripPaper } from './pieceMap';
+import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, roomMapLayout, roomMapPaper, STRIP, stripLayout, stripPaper } from './pieceMap';
 import type { Rect } from './rect';
 import { paperOnTable } from './table';
 import { roomPlan, roomView } from './room';
@@ -68,6 +68,16 @@ describe('a gate\'s bars as pips (ft_1_62 rule 4)', () => {
     expect(new Set(twelve.map((p) => p.cy)).size).toBe(2);
     expect(twelve.every((p) => p.cx - p.r >= 0 && p.cx + p.r <= 40)).toBe(true);
     expect(barPips(1, MAX_BAR_PIPS + 1, { x: 0, y: 0, w: 40 })).toBeNull();
+  });
+});
+
+describe('a long piece\'s bars as one bar (ft_1_62 rule 4)', () => {
+  it('fills the share of bars done, centred and never wider than its box', () => {
+    const m = barMeter(6, 24, { x: 10, y: 4, w: 100 });
+    expect(m.w).toBe(32);
+    expect(m.x).toBe(10 + 34);
+    expect(m.fillW).toBe(8);
+    expect(barMeter(30, 24, { x: 0, y: 0, w: 20 }).fillW).toBe(20);
   });
 });
 
