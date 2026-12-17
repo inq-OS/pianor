@@ -91,4 +91,30 @@ describe('the on-screen keyboard', () => {
     keyboard.setKeyColours(null);
     expect(key(62).getAttribute('data-colour')).toBe('');
   });
+
+  it('ft_1_61.AC12 shows only the keys of a range, spread over its width, and all of them again', () => {
+    const { keyboard, key } = setup();
+    keyboard.setRange({ low: 62, high: 64 });
+    expect(key(60).style.display).toBe('none');
+    expect(key(61).style.display).toBe('none');
+    expect(key(62).style.display).toBe('');
+    // D and E share the width: two white keys, each half of it
+    expect(key(62).style.left).toBe('0%');
+    expect(key(64).style.left).toBe('50%');
+    expect(key(64).style.width).toBe('50%');
+    keyboard.setRange(null);
+    expect(key(60).style.display).toBe('');
+    expect(key(60).style.left).toBe('0%');
+    expect(key(64).style.left).toBe('66.66666666666666%');
+  });
+
+  it('ft_1_61.AC12 lights a key outside the part shown on its letter inside it, and in its own place again with every key shown', () => {
+    const { keyboard, key } = setup();
+    keyboard.setRange({ low: 62, high: 64 });
+    keyboard.setLitKeys([76]); // E5, an octave above the E shown
+    expect(key(64).getAttribute('data-lit')).toBe('true');
+    keyboard.setRange(null);
+    expect(key(64).getAttribute('data-lit')).toBe('false');
+  });
 });
+

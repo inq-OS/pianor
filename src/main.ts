@@ -261,6 +261,8 @@ async function startGame(): Promise<void> {
       toggle: () => toggleKeyboard(),
       enabled: () => true,
       setKeyColours: (colours) => inputs.onScreen.setKeyColours(colours),
+      setRange: (range) => inputs.onScreen.setRange(range),
+      keyRect: (midi) => (keysShown ? inputs.onScreen.keyRect(midi) : null),
       onChange: (listener) => {
         switchListeners.add(listener);
         return () => switchListeners.delete(listener);

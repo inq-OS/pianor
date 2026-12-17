@@ -1,11 +1,12 @@
 import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
 import { showKeyStickers } from './young/keyStickers';
-import { colourRowLayout } from '../core/layout/colourRow';
+import { colourRowLayout, keyPointer, sceneXOfPage } from '../core/layout/colourRow';
 import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
-import { RowPlay, tuneClean, type RowSummary } from '../core/young/rowPlay';
+import { noteColour } from '../core/young/colours';
+import { RowPlay, ROW_KEYS, rowKeyOf, tuneClean, type RowSummary } from '../core/young/rowPlay';
 import { rowTunesFor, type RowTune } from '../core/young/rowTunes';
 import { lightSettingsFor, rowColoursOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
@@ -18,6 +19,7 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ColourRowView, type DotMark } from './ui/young/ColourRowView';
 import { giveLightKeepsake } from './young/lightKeepsake';
 import { KiurHopper } from './ui/young/KiurHopper';
+import { YOUNG_INK } from './ui/young/colourDraw';
 
 /** The row's sheet starts this many layout cells under the main area's top, and leaves as many at its foot. */
 const SHEET_TOP = 6;
@@ -58,6 +60,8 @@ export class ColourRowScene extends PixelScene {
   private waitCounted = false;
   /** Kiur on the row (ft_1_61 rule 9), kept through redraws so a hop runs on; none until the row is first drawn. */
   private kiur: KiurHopper | null = null;
+  /** Where the awaited bubble is drawn, and the canvas's foot over the on-screen keys, for Kiur's pointer to its key. */
+  private awaitedAt: { x: number; y: number; r: number; foot: number } | null = null;
 
   constructor() {
     super('colourRow');
@@ -74,9 +78,9 @@ export class ColourRowScene extends PixelScene {
   }
 
   /** The dot Kiur stands on and whether he is hopping, for the tests; null while he is not shown. */
-  get kiurShown(): { dot: number; hopping: boolean } | null {
+  get kiurShown(): { dot: number; hopping: boolean; pointsAt: number | null } | null {
     const dot = this.kiur?.dot ?? null;
-    return dot === null ? null : { dot, hopping: this.kiur!.hopping };
+    return dot === null ? null : { dot, hopping: this.kiur!.hopping, pointsAt: this.kiur!.pointsAt };
   }
 
   /** A wrong key is shown crossed out over the awaited dot, for the tests. */
@@ -96,9 +100,12 @@ export class ColourRowScene extends PixelScene {
       this.stopListening();
       this.keepWait();
       showKeyStickers(contextOf(this), null);
+      contextOf(this).keyboardSwitch.setRange?.(null);
       this.kiur?.destroy();
       this.kiur = null;
     });
+    // the on-screen keys show one octave here, for simplicity (the maintainer's ask; ft_1_61 rule 9)
+    contextOf(this).keyboardSwitch.setRange?.(ROW_KEYS);
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0) this.nextIfOver();
@@ -151,6 +158,8 @@ export class ColourRowScene extends PixelScene {
     const place = layout.dots[focus - layout.first];
     if (kiur && place) (this.kiur ??= new KiurHopper(this)).standOn(focus, layout.first, place.x, place.y, layout.radius);
     else this.kiur?.hide();
+    this.awaitedAt = place && play.awaiting !== null ? { x: place.x, y: place.y, r: layout.radius, foot: this.scale.height - 1 } : null;
+    this.pointKey();
     if (this.result !== null) {
       const { right, full, notes } = this.result;
       this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * 0.82);
@@ -177,6 +186,7 @@ export class ColourRowScene extends PixelScene {
     const now = performance.now();
     this.showRow(now);
     this.lightKey(now);
+    this.pointKey();
     if (this.overAtMs === null && play.finished(now)) this.finish(now);
   }
 
@@ -192,6 +202,27 @@ export class ColourRowScene extends PixelScene {
     this.keyLight = keyLightAwaited(this.keyLight, at, play.awaitedSinceMs);
     const lit = this.offered && keyLitNow(this.keyLight, settings, at, now);
     context.lights.setLitKeys(lit ? [play.tune.dots[at]!.midi] : []);
+  }
+
+  /**
+   * Kiur points from the awaited bubble down to its key while the on-screen keys show (the maintainer's ask; ft_1_61 rule 9),
+   * each frame, as the keys can be shown, hidden or moved at any time; the pointer redraws only when it changes.
+   */
+  private pointKey(): void {
+    const kiur = this.kiur;
+    const play = this.play;
+    const at = play?.awaiting ?? null;
+    const place = this.awaitedAt;
+    if (!kiur || kiur.dot === null || !play || at === null || !place) { kiur?.clearPoint(); return; }
+    const dot = play.tune.dots[at]!;
+    const key = rowKeyOf(dot.midi);
+    const rect = contextOf(this).keyboardSwitch.keyRect?.(key) ?? null;
+    const width = this.scale.width;
+    const x = rect ? Math.max(0, Math.min(width, sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), width))) : 0;
+    const pointer = rect ? keyPointer(place, place.r, { x, y: place.foot }) : null;
+    if (!pointer) { kiur.clearPoint(); return; }
+    const colour = noteColour(dot.letter, this.young?.colours ?? 'classroom');
+    kiur.pointAt(key, pointer, colour.fill, YOUNG_INK.ink);
   }
 
   /** A new tune (the current one again, or the next): the arrow on the first dot. */

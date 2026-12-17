@@ -75,6 +75,10 @@ export interface KeyboardSwitch {
   onChange(listener: () => void): () => void;
   /** Coloured stickers on the on-screen keys (a young player's note colours, ft_1_61), CSS colours by MIDI number; null takes them off. */
   setKeyColours(colours: ReadonlyMap<number, string> | null): void;
+  /** Only the keys from `low` to `high` shown (the youngest student's one octave, ft_1_61), or all with null. Absent in a stub. */
+  setRange?(range: { low: number; high: number } | null): void;
+  /** Where an on-screen key is on the page, or null while it is not shown. Absent in a stub. */
+  keyRect?(midi: number): DOMRect | null;
 }
 
 /** What scenes get from the composition root (`src/main.ts`): interfaces only, never implementations. */

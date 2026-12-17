@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { KeyPointer } from '../../../core/layout/colourRow';
 import { PixelImage } from '../pixel/PixelObjects';
 import { MASCOT, type MascotFrame } from '../pixel/sprites';
 
@@ -19,9 +20,43 @@ export class KiurHopper {
   private moodTimer: Phaser.Time.TimerEvent | null = null;
   /** The dot he stands on (index in the tune), and the page and place it was drawn at; null while hidden. */
   private place: { dot: number; page: number; x: number; y: number } | null = null;
+  /** His pointer down to the key asked for, while the on-screen keys show; what it was drawn from, to skip a redraw. */
+  private readonly pointer: Phaser.GameObjects.Graphics;
+  private pointed: { key: number; drawn: string } | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.image = new PixelImage(scene, 0, 0, MASCOT.idle).setDepth(20).setVisible(false);
+    this.pointer = scene.add.graphics().setDepth(19);
+  }
+
+  /** The key he points at (MIDI), for the tests; null while he points at none. */
+  get pointsAt(): number | null {
+    return this.pointed?.key ?? null;
+  }
+
+  /**
+   * Point at key `key` along `pointer` (layout's `keyPointer`), in the bubble's `colour` edged with `ink` so it reads on any sky.
+   * AX-3 provisional: a dashed line and an arrowhead; TODO(painter, R2) in ft_1_61.
+   */
+  pointAt(key: number, pointer: KeyPointer, colour: number, ink: number): void {
+    const drawn = JSON.stringify([pointer.dashes.length, pointer.head.map(Math.round), colour]);
+    if (this.pointed?.key === key && this.pointed.drawn === drawn) return;
+    this.pointed = { key, drawn };
+    const g = this.pointer.clear();
+    for (const [width, tint] of [[pointer.width + 4, ink], [pointer.width, colour]] as const) {
+      g.lineStyle(width, tint, 1);
+      for (const [x1, y1, x2, y2] of pointer.dashes) g.lineBetween(x1, y1, x2, y2);
+    }
+    const [ax, ay, bx, by, cx, cy] = pointer.head;
+    g.fillStyle(colour, 1).fillTriangle(ax, ay, bx, by, cx, cy);
+    g.lineStyle(2, ink, 1).strokeTriangle(ax, ay, bx, by, cx, cy);
+  }
+
+  /** Stop pointing. */
+  clearPoint(): void {
+    if (this.pointed === null) return;
+    this.pointed = null;
+    this.pointer.clear();
   }
 
   /** The dot he stands on, for the tests; null while hidden. */
@@ -78,6 +113,7 @@ export class KiurHopper {
   }
 
   hide(): void {
+    this.clearPoint();
     this.hop?.stop();
     this.hop = null;
     this.place = null;
@@ -88,5 +124,6 @@ export class KiurHopper {
     this.hop?.stop();
     this.moodTimer?.remove();
     this.image.destroy();
+    this.pointer.destroy();
   }
 }
