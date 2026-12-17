@@ -22,7 +22,7 @@ export interface RowLook {
 }
 
 /** A wrong key's colour, shown faintly over the awaited dot when there are no marks (rule 11). */
-const WRONG_FAINT = 0.45;
+const WRONG_FAINT = 0.6;
 
 /**
  * The colour row drawn (ft_1_61 rules 9 and 11), in screen pixels like the staff: the dots of one page on a line, each a

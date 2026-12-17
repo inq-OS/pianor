@@ -161,7 +161,9 @@ const PLAYED_ALPHA = 0.55;
 /** A young player's wrong key shows its colour stronger, so the colour reads under its cross (ft_1_61 rule 10). */
 const COLOUR_PLAYED_ALPHA = 0.85;
 /** A wrong key of the colour staff without marks shows its colour this faintly (ft_1_61 rule 11). */
-const COLOUR_WRONG_FAINT = 0.45;
+const COLOUR_WRONG_FAINT = 0.6;
+/** The staff's bubbles are small: their shine is drawn this much bigger, to be seen at a glance (ft_1_61 rule 11). */
+const STAFF_SHINE_SCALE = 1.35;
 /** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` TODO(R2) in ft_1_61. */
 const FADED_SHARE = 0.7;
 /** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. TODO(R2) in ft_1_61. */
@@ -1646,7 +1648,7 @@ export class StaffView {
       return;
     }
     if (glow !== 'shone' || !this.colourLook!.shine) return;
-    drawShine(this.notesGfx, bubble.x, bubble.y, bubble.r, 1);
+    drawShine(this.notesGfx, bubble.x, bubble.y, bubble.r * STAFF_SHINE_SCALE, 1);
     if (this.shoneSlots.has(slot)) return;
     this.shoneSlots.add(slot);
     this.burst(bubble);
@@ -1656,8 +1658,9 @@ export class StaffView {
   private burst(bubble: NoteBubble): void {
     const g = this.own(this.scene.add.graphics());
     g.setPosition(this.origin.x + bubble.x, this.origin.y + bubble.y);
-    drawShine(g, 0, 0, bubble.r, 0);
-    this.scene.tweens.add({ targets: g, scale: 1.5, alpha: 0, duration: SHINE_MS, ease: 'Sine.easeOut', onComplete: () => g.destroy() });
+    drawShine(g, 0, 0, bubble.r * STAFF_SHINE_SCALE, 0);
+    // the view may be gone before the burst is
+    this.scene.tweens.add({ targets: g, scale: 1.5, alpha: 0, duration: SHINE_MS, ease: 'Sine.easeOut', onComplete: () => { if (g.scene) g.destroy(); } });
   }
 
   /** The letters of the bubbles shown (the page, not hidden). */
