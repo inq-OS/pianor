@@ -6,8 +6,10 @@ import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
 import { RowPlay, tuneClean, type RowSummary } from '../core/young/rowPlay';
-import { rowTunesFor, type RowTune } from '../core/young/rowTunes';
+import { rowGoesOn, rowTunesFor, type RowTune } from '../core/young/rowTunes';
+import { CLEAN_TUNE, SHIMMER, shinePhase, sweepPhase, youngFeedbackOf, type YoungFeedback } from '../core/young/shine';
 import { lightSettingsFor, rowColoursOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { EFFECTS } from '../core/sound/effects';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { watchKeyBash } from './practice/bashDoor';
@@ -24,13 +26,17 @@ const SHEET_TOP = 6;
 const SHEET_FOOT = 4;
 /** After a tune ends a key starts the next one, but not the key that ended it (ms of wall time). */
 const AGAIN_PAUSE_MS = 1000;
+/** The clean tune's end starts this long after the last dot's sparkle (s), so the two are heard apart. */
+const SPARKLE_AFTER_S = 0.3;
 
 /**
  * The colour row (ft_1_61 slice 3): the very youngest student's first stage, before the staff. A short passage of a real piece
  * is a row of coloured dots (a colour per letter, letters and shapes as the teacher sets them), played left to right in Wait
- * mode at the student's own pace; while the key of a dot is held its bubble fills, full once held for the note's length. A
- * tick goes under each dot played right at first try; a wrong key shows its colour crossed out and is waited past (no lives,
- * d312: no words). The awaited key lights as for every young player, after the wait (rule 2), and the wait grows the same way
+ * mode at the student's own pace. Notes first (rule 11): a right key fills its bubble at once; once the teacher asks for
+ * holding, the bubble fills while the key is held, full once held for the note's length. A dot right at first try (and full)
+ * shines and sounds the game's sparkle (ft_1_42); a wrong key shows its colour faintly and is waited past (no lives, d312: no words); a clean
+ * tune shines once more from end to end and ends with a step up that comes to rest. With the teacher's marks on, ticks, rings and counts too.
+ * A tune over goes on after a few seconds by itself (the next if clean, else the same again), or at once with a key. The awaited key lights as for every young player, after the wait (rule 2), and the wait grows the same way
  * (rule 4). A tune played clean moves on to the next; otherwise the same again; the toolbar always offers both. The rules are
  * `core/young/rowTunes.ts`, `rowPlay.ts` and `hold.ts`.
  */
@@ -58,6 +64,13 @@ export class ColourRowScene extends PixelScene {
   private waitCounted = false;
   /** Kiur on the row (ft_1_61 rule 9), kept through redraws so a hop runs on; none until the row is first drawn. */
   private kiur: KiurHopper | null = null;
+  private feedback: YoungFeedback = youngFeedbackOf(undefined);
+  /** The dots of this tune that have shone, so each shimmers once. */
+  private shimmered = new Set<number>();
+  /** When a clean tune ended with its sweep of light; null for none. */
+  private sweepAtMs: number | null = null;
+  /** The dot of each sparkle played and the clean tune's end, for the tests. */
+  readonly sounded: (number | 'clean')[] = [];
 
   constructor() {
     super('colourRow');
@@ -69,8 +82,8 @@ export class ColourRowScene extends PixelScene {
   }
 
   /** What the row shows now (the marks under the page's dots and how full each is), for the tests. */
-  get shown(): { marks: DotMark[]; fills: number[]; texts: string[] } {
-    return { marks: this.rowView?.marks ?? [], fills: this.rowView?.fillsShown ?? [], texts: this.rowView?.textsShown ?? [] };
+  get shown(): { marks: DotMark[]; fills: number[]; texts: string[]; shining: boolean[] } {
+    return { marks: this.rowView?.marks ?? [], fills: this.rowView?.fillsShown ?? [], texts: this.rowView?.textsShown ?? [], shining: this.rowView?.shining ?? [] };
   }
 
   /** The dot Kiur stands on and whether he is hopping, for the tests; null while he is not shown. */
@@ -115,6 +128,7 @@ export class ColourRowScene extends PixelScene {
     void profiles.curriculumOf(player).catch(() => null).then((curriculum) => {
       if (visit !== this.playerRead || !this.scene.isActive()) return;
       this.young = curriculum?.young;
+      this.feedback = youngFeedbackOf(this.young);
       // the on-screen keys wear the row's colours, whatever the teacher set for the staff (ft_1_61 rule 10)
       showKeyStickers(contextOf(this), this.young?.colours ?? 'classroom');
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
@@ -145,13 +159,14 @@ export class ColourRowScene extends PixelScene {
     const focus = play.awaiting ?? play.tune.dots.length - 1;
     const layout = colourRowLayout(play.tune.dots.length, focus, { x: sheet.width * 0.04, y: top, width: sheet.width * 0.92, height });
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
-    this.rowView = new ColourRowView(this, layout, play.tune.dots, { set: this.young?.colours ?? 'classroom', letters: !this.young || youngHelpOn(this.young, 'letters'), arrow: !kiur }, sheet);
+    this.rowView = new ColourRowView(this, layout, play.tune.dots, { set: this.young?.colours ?? 'classroom', letters: !this.young || youngHelpOn(this.young, 'letters'), marks: this.feedback.marks, arrow: !kiur }, sheet);
     this.showRow(now);
     // Kiur stands on the awaited bubble in place of the arrow and hops on as each is played; at the end, on the last one
     const place = layout.dots[focus - layout.first];
     if (kiur && place) (this.kiur ??= new KiurHopper(this)).standOn(focus, layout.first, place.x, place.y, layout.radius);
     else this.kiur?.hide();
-    if (this.result !== null) {
+    // the counts only with the teacher's marks on (rule 11): a clean tune otherwise says so in light and sound
+    if (this.result !== null && this.feedback.marks) {
       const { right, full, notes } = this.result;
       this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * 0.82);
     }
@@ -167,17 +182,43 @@ export class ColourRowScene extends PixelScene {
     const focus = play.awaiting ?? play.tune.dots.length - 1;
     const per = colourRowLayout(play.tune.dots.length, focus, { x: 0, y: 0, width: 1, height: 1 });
     const page = Array.from({ length: per.count }, (_, i) => per.first + i);
-    const marks: DotMark[] = page.map((i) => (i === play.awaiting ? 'await' : play.rightAtFirst(i) === true ? 'tick' : play.rightAtFirst(i) === false ? 'ring' : null));
-    this.rowView.show(page.map((i) => play.fill(i, now)), marks, play.wrong ?? undefined);
+    const ticks = this.feedback.marks;
+    const marks: DotMark[] = page.map((i) => (i === play.awaiting ? 'await' : !ticks ? null : play.rightAtFirst(i) === true ? 'tick' : play.rightAtFirst(i) === false ? 'ring' : null));
+    this.rowView.show(page.map((i) => play.fill(i, now)), marks, play.wrong ?? undefined, page.map((i) => this.shineOf(i, now)));
+  }
+
+  /** How far dot `i`'s shine has gone (`shinePhase`), or the sweep of a clean tune where it is further back; null with the shine off. */
+  private shineOf(i: number, now: number): number | null {
+    const play = this.play;
+    if (!play || !this.feedback.shine) return null;
+    const at = play.shoneAtMs(i, now);
+    const own = at === null ? null : shinePhase(now - at);
+    const sweep = this.sweepAtMs === null ? null : sweepPhase(now - this.sweepAtMs, i);
+    return sweep !== null && sweep < 1 ? sweep : own;
+  }
+
+  /** Each dot that has just shone sounds its shimmer once (rule 11), over the student's playing: it answers it. */
+  private shimmerNew(now: number): void {
+    const play = this.play;
+    if (!play) return;
+    play.tune.dots.forEach((dot, i) => {
+      if (this.shimmered.has(i) || play.shoneAtMs(i, now) === null) return;
+      this.shimmered.add(i);
+      if (!this.feedback.shimmer) return;
+      if (contextOf(this).soundEffects?.playNotes(EFFECTS[SHIMMER], 0, true)) this.sounded.push(dot.midi);
+    });
   }
 
   override update(): void {
     const play = this.play;
     if (!play || this.leaving) return;
     const now = performance.now();
+    this.shimmerNew(now);
     this.showRow(now);
     this.lightKey(now);
     if (this.overAtMs === null && play.finished(now)) this.finish(now);
+    // a tune over goes on by itself (ROW_RULES.goOnMs), or sooner with a key
+    else if (rowGoesOn(this.overAtMs, now)) this.nextIfOver();
   }
 
   /** The awaited key lit as the player's light settings say (a young player's after the wait alone, rule 2), where it can be seen. */
@@ -200,7 +241,10 @@ export class ColourRowScene extends PixelScene {
     this.overAtMs = null;
     this.result = null;
     const tune = this.tunes[this.tuneAt % Math.max(1, this.tunes.length)];
-    this.play = tune ? new RowPlay(tune, !this.young || youngHelpOn(this.young, 'holds'), performance.now()) : null;
+    this.shimmered = new Set();
+    this.sweepAtMs = null;
+    // notes first (rule 11): holding comes once the teacher asks for it
+    this.play = tune ? new RowPlay(tune, this.young !== undefined && youngHelpOn(this.young, 'holds'), performance.now()) : null;
     this.keyLight = startKeyLightPlay();
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive() || !this.play) return;
@@ -238,7 +282,13 @@ export class ColourRowScene extends PixelScene {
   private finish(now: number): void {
     this.overAtMs = now;
     this.result = this.play?.summary(now) ?? null;
-    if (this.result && tuneClean(this.result)) this.kiur?.setMood('cheer', 1500);
+    if (this.result && tuneClean(this.result)) {
+      this.kiur?.setMood('cheer', 1500);
+      this.shimmerNew(now);
+      // a clean tune shines once more from end to end, and comes to rest (ft_1_42)
+      if (this.feedback.shine) this.sweepAtMs = now;
+      if (this.feedback.shimmer && contextOf(this).soundEffects?.playNotes(EFFECTS[CLEAN_TUNE], -SPARKLE_AFTER_S, true)) this.sounded.push('clean');
+    }
     contextOf(this).lights.setLitKeys([]);
     this.keepWait();
     this.redraw();

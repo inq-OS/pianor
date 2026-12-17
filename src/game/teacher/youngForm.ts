@@ -1,6 +1,6 @@
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { ColourSet } from '../../core/young/colours';
-import { LIGHT_AFTER_SECONDS, PAGE_COLOUR_SWITCHES, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
+import { COLOUR_SWITCHES, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
 
 /**
  * The teacher's young-player page for one player (ft_1_61 slice 1): young or not, and the seconds before the key lights.
@@ -12,7 +12,7 @@ export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'lightAft
 
 /** The lines of the page, top to bottom: the stage and the colours, then the light's lines only where the device lights keys (ft_Y_06 rule 8). */
 export const youngLines = (lights: boolean): readonly YoungLine[] =>
-  ['young', 'stage', 'colours', ...PAGE_COLOUR_SWITCHES, 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : []), 'kiur'];
+  ['young', 'stage', 'colours', ...COLOUR_SWITCHES, 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : [])];
 
 export const youngOf = (curriculum: Curriculum): YoungPlayer | undefined => curriculum.young;
 
@@ -35,13 +35,17 @@ export function stepLightAfter(curriculum: Curriculum, by: -1 | 1): Curriculum {
   return withYoung(curriculum, { ...young, lightAfterS: next });
 }
 
-/** One help on or off (slice 2b); on leaves it out of the save (absent reads as on); nothing while not young. */
+/**
+ * One help on or off (slice 2b); its default is left out of the save (absent reads as on, or as off for a help that starts
+ * off, `OFF_TO_START`); nothing while not young.
+ */
 export function setHelp(curriculum: Curriculum, help: YoungSwitch, on: boolean): Curriculum {
   const young = curriculum.young;
   if (young === undefined) return curriculum;
   const next: Record<string, unknown> = { ...young };
-  if (on) delete next[help];
-  else next[help] = false;
+  const startsOff = OFF_TO_START.includes(help);
+  if (on !== startsOff) delete next[help];
+  else next[help] = on;
   return withYoung(curriculum, next as unknown as YoungPlayer);
 }
 

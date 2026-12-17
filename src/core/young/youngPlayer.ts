@@ -22,14 +22,23 @@ export interface YoungPlayer {
   readonly colours?: 'blind';
   /** The letter in each coloured note (rule 7); `false` shows none. Absent: on. */
   readonly letters?: false;
-  /** A note's bubble fills while its key is held (rule 8); `false` shows the bubbles full and judges no holding. Absent: on. */
-  readonly holds?: false;
+  /**
+   * A note's bubble fills while its key is held (rule 8), the step after notes alone; `true` asks for it. Absent (or `false`):
+   * off, the notes alone count and a right key fills its bubble at once (rule 11: notes first, lengths as a later step).
+   */
+  readonly holds?: boolean;
   /** How many colours a tune of the colour row may use (rule 9), one of `ROW_COLOURS`; absent, `ROW_COLOURS_DEFAULT`. */
   readonly rowColours?: number;
   /** The staff's notes are coloured bubbles (rule 10); `false` shows the plain staff. Absent: on. */
   readonly staffColours?: false;
   /** The staff's lines and spaces are tinted in their notes' colours (rule 10); `false` leaves them plain. Absent: on. */
   readonly tint?: false;
+  /** A note played right at first try shines (rule 11); `false` shows no shine. Absent: on. */
+  readonly shine?: false;
+  /** A note played right at first try sounds a shimmer of three notes (rule 11); `false` plays none. Absent: on. */
+  readonly shimmer?: false;
+  /** Ticks, rings, crosses and the counts under the notes (rules 9 and 10), for a student who reads them; `true` shows them. Absent: off. */
+  readonly marks?: true;
   /** Kiur stands on the awaited bubble of the colour row and hops on to the next (rule 9); `false` shows the arrow. Absent: on. */
   readonly kiur?: false;
 }
@@ -40,20 +49,23 @@ export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint' | 'kiur';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint' | 'shine' | 'shimmer' | 'marks' | 'kiur';
 /** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
-export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'holds', 'kiur'];
-/** The colour switches on the teacher's page before the row's colours: Kiur's comes last on the page, after the light's. */
-export const PAGE_COLOUR_SWITCHES: readonly YoungSwitch[] = COLOUR_SWITCHES.filter((s) => s !== 'kiur');
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur'];
+/**
+ * The helps that start off and are switched on as a step later (`true` in the save; absent or `false`, off): holding a note's
+ * length comes after the notes alone (rule 11), and the ticks and counts are for a student who reads them.
+ */
+export const OFF_TO_START: readonly YoungSwitch[] = ['holds', 'marks'];
 
 /** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. TODO(R2) in ft_1_61. */
 export const ROW_COLOURS: readonly number[] = [2, 3, 4, 5, 6, 7];
 export const ROW_COLOURS_DEFAULT = 3;
 export const rowColoursOf = (young: YoungPlayer | undefined): number => young?.rowColours ?? ROW_COLOURS_DEFAULT;
 
-/** Whether a help is on for this young player (absent reads as on). */
-export const youngHelpOn = (young: YoungPlayer, help: YoungSwitch): boolean => young[help] !== false;
+/** Whether a help is on for this young player (absent reads as on, except the helps that start off, `OFF_TO_START`). */
+export const youngHelpOn = (young: YoungPlayer, help: YoungSwitch): boolean => (OFF_TO_START.includes(help) ? young[help] === true : young[help] !== false);
 
 /** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. TODO(R2) in ft_1_61. */
 export const YOUNG_DEFAULTS: YoungPlayer = { lightAfterS: 5 };
