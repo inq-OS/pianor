@@ -743,9 +743,11 @@ export async function openPiece(page: Page, title: string): Promise<void> {
 
 /** The menu's labels as `menuLabels`, but a title cut with an ellipsis comes whole from its tooltip (`wholeIfCut`). */
 async function wholeMenuLabels(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { tooltip?: string; picture?: unknown } }[]).map((b) => {
+  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[]).map((b) => {
     // a picture alone (the book's tools bookmark) carries no title
     const shown = b.options.picture ? '' : b.objects[1]?.text ?? '';
+    // a piece's title fitted to its card (on two lines, or cut, ft_1_12.AC14) keeps the whole title as its label
+    if (b.options.fitted !== undefined && shown !== '') return b.options.label;
     return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
   }));
 }
