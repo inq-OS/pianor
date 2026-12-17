@@ -1482,7 +1482,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   }
   if (deskLit) lamps.push({ x: lamp.x, y: lamp.y - 0.06, z: lamp.z, far: false, r: 2.6 * h.lamps, g: 1.55 * h.lamps, b: 0.6 * h.lamps, reach: 2.0, size: 0.05, flickers: false });
   // the chandelier's eight candles: one warm light over the room's middle
-  if (h.lamps > 0) lamps.push({ x: iron.x, y: iron.y, z: iron.z, far: false, r: 1.0 * h.lamps, g: 0.62 * h.lamps, b: 0.24 * h.lamps, reach: 1.6, size: 0.4, flickers: false });
+  if (h.lamps > 0) lamps.push({ x: iron.x, y: iron.y, z: iron.z, far: false, r: 0.65 * h.lamps, g: 0.4 * h.lamps, b: 0.15 * h.lamps, reach: 1.3, size: 0.4, flickers: false });
   if (hour.lamps) {
     lamps.push({ x: hung.x - 0.1, y: hung.y, z: hung.z, far: false, r: 1.2 * h.lamps, g: 0.74 * h.lamps, b: 0.32 * h.lamps, reach: 1.5, size: 0.04, flickers: false });
   }
