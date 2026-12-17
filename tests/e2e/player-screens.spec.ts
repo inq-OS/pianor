@@ -1142,7 +1142,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_12.AC15 the composer button in the tools bookmark filters the book to one composer, and every composer brings all back', async ({ page }) => {
+  test('ft_1_12.AC15 the composer button in the tools bookmark filters the book to one composer, named on a chip at the top of the page; every composer, or a press on the chip, brings all back', async ({ page }) => {
     const errors = await openGame(page);
     await waitForScene(page, 'menu');
     const shown = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { shown: { composer?: string }[] }).shown.map((p) => p.composer ?? null));
@@ -1155,6 +1155,21 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expect(await page.evaluate(() => window.__game.scene.getScene('menu').composer as string | null)).toBe('Carl Czerny');
     await clickButton(page, 'menu', await bookTool(page, 'Composer'));
     await clickButton(page, 'menu', await lastButton(page, 'menu', 'All composers'));
+    await expect.poll(() => shown()).toEqual(everyPiece);
+    // the chip at the top of the left page names the composer; a press on it shows every piece again
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
+    await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);
+    const chip = await page.evaluate(() => {
+      const b = (window.__game.scene.getScene('menu') as unknown as { composerChipButton: { labelText: string; screenCenter(): { x: number; y: number } } | null }).composerChipButton;
+      if (!b) return null;
+      const c = b.screenCenter();
+      const canvas = document.querySelector('canvas')!;
+      const r = canvas.getBoundingClientRect();
+      return { label: b.labelText, x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+    });
+    expect(chip?.label).toBe('Czerny');
+    await page.mouse.click(chip!.x, chip!.y);
     await expect.poll(() => shown()).toEqual(everyPiece);
     expectNoErrors(errors);
   });

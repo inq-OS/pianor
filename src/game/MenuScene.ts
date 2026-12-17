@@ -135,6 +135,8 @@ const ORDER_ICON: Readonly<Record<BookOrder, Bitmap>> = {
 const ORDER_CELL = { w: 26, h: 20 } as const;
 /** A choice of the composer filter (ft_1_12.AC15): a line wide enough for a composer's surname. AX-3 provisional: TODO(R2) in ft_1_12. */
 const COMPOSER_CELL = { w: 70, h: 13 } as const;
+/** The chip of the composer the book is filtered to, at the top of the left page (ft_1_12.AC15): its height. */
+const CHIP = { h: 11 } as const;
 /** While an order choice is under the pointer, the cards it would move are drawn this faint (d286). */
 const PREVIEW_FADE = 0.12;
 
@@ -413,6 +415,34 @@ export class MenuScene extends PixelScene {
     }));
   }
 
+  /**
+   * The composer the book is filtered to, at the top of the left page (ft_1_12.AC15): the quill, then a chip with a cross and
+   * the surname, drawn in ink; a press on it shows every composer again.
+   */
+  private composerChip(composer: string, x: number, y: number): void {
+    // the quill in the book's ink, as the small signs on the cards
+    const art = recolor(TOOL_ICONS.composer, { [C.white]: C.umberDark });
+    const quill = new PixelImage(this, x, y + Math.floor((CHIP.h - art.height) / 2), art).setName('composerChipQuill');
+    this.root.add(quill);
+    const name = composer.split(' ').at(-1) ?? composer;
+    const width = this.textWidth(name) + TOOL_ICONS.close.width + 14;
+    const chip = this.own(new PixelButton(this, this.root, {
+      x: x + TOOL_ICONS.composer.width + 3 + width / 2, y: y + CHIP.h / 2, width, height: CHIP.h, label: name, tooltip: t('menu.composer.all'), keepCase: true,
+      icon: TOOL_ICONS.close, look: 'ink', inkBox: true, sharp: true, align: 'left',
+      onClick: this.orGoOn(() => {
+        this.composer = null;
+        this.page = 0;
+        this.armedHide = null;
+        this.redraw();
+      }),
+    }));
+    chip.attach(quill);
+    this.composerChipButton = chip;
+  }
+
+  /** The composer chip on the page while the book is filtered (ft_1_12.AC15), or null; the tests press it. */
+  private composerChipButton: PixelButton | null = null;
+
   /** The composer filter's choices (ft_1_12.AC15): every composer (the open book's picture), then each composer by name; the one in use lit. */
   private composerItems(): MenuItem[] {
     const pick = (composer: string | null) => () => {
@@ -646,6 +676,7 @@ export class MenuScene extends PixelScene {
     this.hideButtons.clear();
     this.pinButtons.clear();
     this.bookmarkButtons.clear();
+    this.composerChipButton = null;
     this.pieceButtons = [];
     this.slots = [];
     this.shown = [];
@@ -695,11 +726,13 @@ export class MenuScene extends PixelScene {
     const bookRows = this.bookGrid(book);
     const { margin, columnGap } = bookRows;
     const shift = this.maker ? 0 : LEFT_SHIFT;
-    // Kiur's book: its title at the top of the left page, the pieces under it
-    const kiurRoom = this.forKiur === null ? 0 : KIUR_TITLE_ROOM;
+    // Kiur's book: its title at the top of the left page, the pieces under it; under it the composer the book is filtered to (ft_1_12.AC15)
+    const kiurTitle = this.forKiur === null ? 0 : KIUR_TITLE_ROOM;
+    const kiurRoom = kiurTitle + (this.composer === null ? 0 : KIUR_TITLE_ROOM);
     this.inkWriting = true;
     this.forKiurTitle(margin + shift, bookRows.top - 4 + KIUR_TITLE_TOP, width / 2 - margin - shift - columnGap / 2);
     this.inkWriting = false;
+    if (this.composer !== null) this.composerChip(this.composer, margin + shift + 6, bookRows.top - 4 + KIUR_TITLE_TOP + kiurTitle);
     if (pieces.length === 0) {
       this.emptyPage(margin + shift + 6, top + kiurRoom, width / 2 - margin - shift - columnGap / 2 - 6);
       this.raiseTools();
