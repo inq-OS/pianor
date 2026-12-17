@@ -1,12 +1,13 @@
-// Covers ft_1_20.AC28.
+// Covers ft_1_20.AC28, ft_1_20.AC31.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bubbleOpen, clickButton, expectNoErrors, lastButton, openBubble, openGame, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, lastButton, openBubble, openGame, settingButtons, settingOpen, waitForScene } from './helpers';
 
 /**
- * The choices a student feels in play are changed where the play is (d323, d282): the staff's look in the practice bubble's
- * Staff group and how a piece is learned in the learning bubble's group; a press moves one setting to its next value, writes
- * the value Settings shows and leaves the ring open.
+ * The preferences of a screen are on the settings bar at the right end of the strip (ft_1_20.AC31, d282, d323): a group's
+ * settings open above its button as round options, each press moving one setting to its next value, saved as the value
+ * Settings shows, the column left open; a setting with values steps to its next with a second press on its button. The
+ * right-click bubble keeps what is done with the music.
  */
 const startScene = (page: Page, key: string, data: object = {}) =>
   page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
@@ -22,45 +23,91 @@ const shoot = async (page: Page, name: string) => {
   if (dir) await page.screenshot({ path: `${dir}/${name}.png` });
 };
 
-/** Press the group on the open bubble, then press its setting `name` once. */
-async function step(page: Page, group: string, name: string): Promise<void> {
-  if (await lastButton(page, 'practice', name) < 0) await clickButton(page, 'practice', await lastButton(page, 'practice', group));
-  await expect.poll(() => lastButton(page, 'practice', name), name).toBeGreaterThanOrEqual(0);
-  await clickButton(page, 'practice', await lastButton(page, 'practice', name));
+/** The settings bar's buttons by their names (their tooltips), left to right. */
+const barNames = (page: Page, key: string) =>
+  page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { settingCells: { item: { label: string } }[] }).settingCells.map((c) => c.item.label), key);
+
+/** Open the bar's group `n` (its place, 0 the leftmost) unless it is open, then press its setting `name` once. */
+async function step(page: Page, key: string, n: number, name: string): Promise<void> {
+  if ((await settingOpen(page, key)) !== n) await clickButton(page, key, (await settingButtons(page, key))[n]!);
+  await expect.poll(() => lastButton(page, key, name), name).toBeGreaterThanOrEqual(0);
+  await clickButton(page, key, await lastButton(page, key, name));
 }
 
-test('ft_1_20.AC28 the practice bubble is one ring: its Staff group moves a setting on with each press and stays open', async ({ page }) => {
+/** The words of every button of the open bubble (its options' names). */
+const bubbleWords = (page: Page, key: string) =>
+  page.evaluate((k) => {
+    const scene = window.__game.scene.getScene(k) as unknown as { menu: { buttons: { options: { label: string; tooltip?: string } }[] } | null };
+    return (scene.menu?.buttons ?? []).flatMap((b) => [b.options.label, b.options.tooltip ?? '']);
+  }, key);
+
+test('ft_1_20.AC31 practice keeps its preferences on the settings bar and what is done with the piece in the bubble', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual');
   await startScene(page, 'practice', { chartId: 'little-steps' });
   await waitForScene(page, 'practice');
+  expect(await barNames(page, 'practice')).toEqual(['Beat', 'Hints', 'Staff']);
+  await shoot(page, '1-practice-bar');
   await openBubble(page, 'practice');
-  await shoot(page, 'practice-ring');
-  // no second page: no More in the ring (the strip's More is the only one)
+  await shoot(page, '2-practice-bubble');
+  const words = await bubbleWords(page, 'practice');
+  expect(words.some((w) => w.startsWith('Section'))).toBe(true);
+  for (const preference of ['Click', 'Note names', 'Fingers', 'Staff', 'Beat dots']) expect(words.some((w) => w.startsWith(preference)), preference).toBe(false);
+  await page.keyboard.press('Escape');
+  // the hints: a press switches one, the column stays open, and the group is lit while one is on
+  await step(page, 'practice', 1, 'Note names [A]');
+  await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints.noteNames)).toBe(true);
+  await expect.poll(() => settingOpen(page, 'practice')).toBe(1);
+  await shoot(page, '3-practice-hints-open');
+  // the staff's look: each press moves one setting on and leaves the column open
   const before = await profiles(page);
-  await step(page, 'Staff', 'Lines of music on the screen');
-  await shoot(page, 'practice-staff-open');
+  await step(page, 'practice', 2, 'Lines of music on the screen');
   await expect.poll(async () => (await profiles(page)).lines).not.toBe(before.lines);
-  // the ring is open again on the same group, each setting after a press showing its new value
-  await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
-  await step(page, 'Staff', 'When the music moves on');
+  await expect.poll(() => settingOpen(page, 'practice')).toBe(2);
+  await shoot(page, '4-practice-staff-open');
+  await step(page, 'practice', 2, 'When the music moves on');
   await expect.poll(async () => (await profiles(page)).follow).not.toBe(before.follow);
-  await step(page, 'Staff', 'Bar numbers');
+  await step(page, 'practice', 2, 'Bar numbers');
   await expect.poll(async () => (await profiles(page)).bars).not.toBe(before.bars);
+  // a group's button pressed again closes it
+  await clickButton(page, 'practice', (await settingButtons(page, 'practice'))[2]!);
+  await expect.poll(() => settingOpen(page, 'practice')).toBeNull();
+  await shoot(page, '5-practice-hints-lit');
   expectNoErrors(errors);
 });
 
-test('ft_1_20.AC28 the learning bubble holds how a piece is learned in one group, each press moving a setting on', async ({ page }) => {
+test('ft_1_20.AC28 learning keeps how a piece is learned on the settings bar, each press moving a setting on', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await startScene(page, 'practice', { chartId: 'little-steps', learn: true });
   await waitForScene(page, 'practice');
-  await openBubble(page, 'practice');
-  await shoot(page, 'learn-ring');
+  expect((await barNames(page, 'practice'))[0]).toBe('Learning');
   const before = await profiles(page);
-  await step(page, 'Learning', 'New bars in learning');
-  await shoot(page, 'learn-group-open');
+  await step(page, 'practice', 0, 'New bars in learning');
+  await shoot(page, '6-learn-group-open');
   await expect.poll(async () => (await profiles(page)).stepBars).not.toBe(before.stepBars);
-  await step(page, 'Learning', 'Rings over missed notes');
+  await step(page, 'practice', 0, 'Rings over missed notes');
   await expect.poll(async () => JSON.stringify([(await profiles(page)).markers, (await profiles(page)).markersFrom])).not.toBe(JSON.stringify([before.markers, before.markersFrom]));
-  expect(await bubbleOpen(page, 'practice')).toBe(true);
+  expect(await settingOpen(page, 'practice')).toBe(0);
+  expectNoErrors(errors);
+});
+
+test('ft_1_20.AC31 a setting with values opens them above its button, and a second press on it steps to the next', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual');
+  await startScene(page, 'editor', {});
+  await waitForScene(page, 'editor');
+  const follow = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { followOn: boolean }).followOn);
+  const names = await barNames(page, 'editor');
+  const at = names.findIndex((n) => n.startsWith('Cursor'));
+  expect(at, names.join(', ')).toBeGreaterThanOrEqual(0);
+  const was = await follow();
+  await clickButton(page, 'editor', (await settingButtons(page, 'editor'))[at]!);
+  await expect.poll(() => settingOpen(page, 'editor')).toBe(at);
+  await shoot(page, '7-editor-setting-open');
+  // the first press only opens: nothing changed yet
+  expect(await follow()).toBe(was);
+  await clickButton(page, 'editor', (await settingButtons(page, 'editor'))[at]!);
+  await expect.poll(follow).toBe(!was);
+  await expect.poll(() => settingOpen(page, 'editor')).toBe(at);
+  await clickButton(page, 'editor', (await settingButtons(page, 'editor'))[at]!);
+  await expect.poll(follow).toBe(was);
   expectNoErrors(errors);
 });

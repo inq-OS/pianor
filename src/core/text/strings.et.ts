@@ -1067,6 +1067,8 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.nothingToRedo': 'Pole midagi uuesti teha.',
   'settings.pageLearn': 'Õpe',
   'practice.staffLook': 'Noodijoonestik',
+  'practice.beatGroup': 'Löök',
+  'practice.hintsGroup': 'Vihjed',
   'practice.tools': 'Tööriistad',
   'settings.pageSound': 'Heli',
   'settings.passwordOff': 'Minu parool: puudub',
@@ -1366,6 +1368,8 @@ export const stringsEt: Record<StringKey, string> = {
   'demo.audio.help': 'Vajuta klahve (ekraanil või Z X C V B), et kuulda klaverit. Käivita metronoom ja jälgi lööki.',
 
   'ui.back': 'Tagasi',
+  'corner.door': 'Vaheta mängijat',
+  'corner.map': 'Keri kaart',
   'bubble.close': 'Sulge',
   'band.more': 'Veel',
   'band.backpack': 'Seljakott',

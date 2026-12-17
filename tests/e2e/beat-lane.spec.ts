@@ -1,7 +1,7 @@
 // Covers core_13.AC1, core_13.AC2, core_13.AC5, core_13.AC6, core_13.AC7, core_13.AC8, core_13.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openGame, openPiece, pressInBubble, pressPracticeButton as press, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openGame, openPiece, pressPracticeButton as press, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** The beat lane on the staff (core_13 rule 2): its dots on the page, how many the wave lifts now, how many keys are coloured. */
 const lane = (page: Page) => page.evaluate(() => {
@@ -117,7 +117,7 @@ test.describe('the beat lane (core_13)', () => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     await keysApart(page, [60], 0);
-    await pressInBubble(page, 'practice', 'Beat dots');
+    await press(page, 'Beat dots'); // on the settings bar's Beat (ft_1_20.AC31)
     await waitForScene(page, 'beat-lanes');
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key))).not.toContain('practice'); // paused under it
     await page.keyboard.press('Escape');

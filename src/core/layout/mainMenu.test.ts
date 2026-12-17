@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PLAYERS } from '../progression/playerNames';
-import { ART_DETAIL } from './frame';
+import { ART_DETAIL, frameCorners } from './frame';
 import { LANTERN_PICTURE, lanternPlan } from './lantern';
 import { MAIN_MENU, mainMenuLayout } from './mainMenu';
 import { rectBottom, rectRight, type Rect } from './rect';
@@ -109,10 +109,10 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     expect(tiny.picture.y).toBe(0);
   });
 
-  it('ft_1_07.AC16 the door that leaves the game is in the top right corner, clear of the sheet and the pictures', () => {
+  it('ft_1_07.AC16 the door that leaves the game is in the top left corner, where Back is on every screen, clear of the sheet and the pictures', () => {
     const { door, sheet, gear, hat } = mainMenuLayout({ ...SCREEN, players: MAX_PLAYERS, canAdd: false, piano: true });
     expect(door.y).toBeLessThanOrEqual(2);
-    expect(rectRight(door)).toBeGreaterThan(SCREEN.width - 20);
+    expect(door).toEqual(frameCorners(SCREEN.width).back);
     for (const other of [sheet, gear, hat]) expect(overlap(door, other)).toBe(false);
   });
 });

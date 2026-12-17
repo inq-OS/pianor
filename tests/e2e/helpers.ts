@@ -155,6 +155,9 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   );
   const found = await find();
   if (found >= 0) return found;
+  // the preferences are on the settings bar (ft_1_20.AC31): open each of its buttons in turn
+  const set = await inSettings(page, sceneKey, label);
+  if (set >= 0) return set;
   const opened = await openBubbleFromMore(page, sceneKey);
   if (!opened) return -1;
   const inRing = await find();
@@ -184,8 +187,8 @@ async function inGroups(page: Page, key: string, label: string): Promise<number>
   return -1;
 }
 
-/** The names of the bubble's group slots (d282): the practice ring's rare tools, its staff's look and how a piece is learned. */
-const BUBBLE_GROUPS = ['Tools', 'Staff', 'Learning'];
+/** The names of the bubble's group slots (d282): the practice ring's rare tools. */
+const BUBBLE_GROUPS = ['Tools'];
 
 /** The index of the last button with this word, label or tooltip on a scene (an open menu's choices come after the screen's buttons), or -1. */
 export function lastButton(page: Page, sceneKey: string, label: string): Promise<number> {
@@ -251,7 +254,49 @@ export async function reachButton(page: Page, key: string, label: string): Promi
   await closeBubble(page, key);
   const again = await lastButton(page, key, label);
   if (again >= 0) return again;
+  const set = await inSettings(page, key, label);
+  if (set >= 0) return set;
   return (await openBubbleFromMore(page, key)) ? inGroups(page, key, label) : -1;
+}
+
+/** Which of the settings bar's buttons stands open (ft_1_20.AC31), by its place on the bar, or null. */
+export function settingOpen(page: Page, sceneKey: string): Promise<number | null> {
+  return page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { settingIsOpen: number | null }).settingIsOpen, sceneKey);
+}
+
+/** The settings bar's buttons on scene `key` (ft_1_20.AC31), as indices in `buttons`, left to right. */
+export function settingButtons(page: Page, key: string): Promise<number[]> {
+  return page.evaluate((k) => {
+    const scene = window.__game.scene.getScene(k) as unknown as { buttons: unknown[]; settingCells: { button: unknown }[] };
+    return scene.settingCells.map((c) => scene.buttons.indexOf(c.button));
+  }, key);
+}
+
+/**
+ * The index of `label` among the choices of the settings bar's buttons (ft_1_20.AC31), opening each in turn as a player
+ * would; the last opened is closed with Esc when none has it. -1 when none has it.
+ */
+async function inSettings(page: Page, key: string, label: string): Promise<number> {
+  // another menu open (a strip cell's choices) is left as it is: a press on the bar would only close it
+  const otherMenu = await page.evaluate((k) => { const s = window.__game.scene.getScene(k) as unknown as { menuOpen: boolean; settingIsOpen: number | null }; return s.menuOpen && s.settingIsOpen === null; }, key);
+  if (otherMenu) return -1;
+  // a column left open is closed first, so a press on its button opens rather than steps or closes it
+  if ((await settingOpen(page, key)) !== null) {
+    await page.keyboard.press('Escape');
+    await expect.poll(() => settingOpen(page, key)).toBeNull();
+  }
+  const count = (await settingButtons(page, key)).length;
+  for (let i = 0; i < count; i++) {
+    const cell = (await settingButtons(page, key))[i]!;
+    if (cell < 0) continue;
+    await clickButton(page, key, cell);
+    await expect.poll(() => settingOpen(page, key)).toBe(i);
+    const inside = await lastButton(page, key, label);
+    if (inside >= 0) return inside;
+    await page.keyboard.press('Escape');
+    await expect.poll(() => settingOpen(page, key)).toBeNull();
+  }
+  return -1;
 }
 
 /** Whether the scene's bubble is open (ft_1_20, d282). */
@@ -288,7 +333,7 @@ export async function leaveRoom(page: Page): Promise<void> {
   // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
   // read the corner shows no Back: Escape closes it, then Back asks
   for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
-    const back = await sceneButton(page, 'profile', 'Back');
+    const back = await sceneButton(page, 'profile', 'Change player');
     if (back >= 0) await clickButton(page, 'profile', back);
     else await page.keyboard.press('Escape');
     await expect.poll(() => sceneButton(page, 'profile', 'Yes'), { timeout: 2000 }).toBeGreaterThanOrEqual(0).catch(() => undefined);

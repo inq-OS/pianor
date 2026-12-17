@@ -23,7 +23,7 @@ test.describe('icon buttons', () => {
     await waitForScene(page, 'profile');
     const texts = await sceneTexts(page, 'profile');
     expect(texts).not.toContain('Settings');
-    expect(texts).not.toContain('Back');
+    expect(texts).not.toContain('Change player');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Settings'));
     await waitForScene(page, 'settings');
     expectNoErrors(errors);
@@ -33,15 +33,15 @@ test.describe('icon buttons', () => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    const back = await sceneButton(page, 'profile', 'Back');
+    const back = await sceneButton(page, 'profile', 'Change player');
     await pointAt(page, 'profile', back);
     // not at once: the game's timers keep real time, so a later look on a busy machine may already be past the delay
     expect(await tooltipOf(page, 'profile', back)).toBeNull();
-    await expect.poll(() => tooltipOf(page, 'profile', back), { timeout: 10_000 }).toBe('Back');
-    expect(await sceneTexts(page, 'profile')).toContain('Back');
+    await expect.poll(() => tooltipOf(page, 'profile', back), { timeout: 10_000 }).toBe('Change player');
+    expect(await sceneTexts(page, 'profile')).toContain('Change player');
     await page.mouse.move(2, 2);
     await expect.poll(() => tooltipOf(page, 'profile', back)).toBeNull();
-    expect(await sceneTexts(page, 'profile')).not.toContain('Back');
+    expect(await sceneTexts(page, 'profile')).not.toContain('Change player');
     expectNoErrors(errors);
   });
 

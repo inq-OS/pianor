@@ -66,6 +66,21 @@ test.describe('the player room', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_20.AC30 the top left corner shows where Back goes: the door in the room, the arrow on the map, the map on the knoll', async ({ page }) => {
+    const errors = await toRoom(page);
+    const corner = (key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { toolbarButtons: { back: { options: { label: string } } | null } }).toolbarButtons.back?.options.label ?? null, key);
+    expect(await corner('profile')).toBe('Change player');
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    expect(await corner('keriMap')).toBe('Back');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+    await waitForScene(page, 'knoll');
+    expect(await corner('knoll')).toBe('Map of Keri');
+    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Map of Keri'));
+    await waitForScene(page, 'keriMap');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_19.AC2 ft_1_19.AC5 the crossroads is open on the map: pressed, its grass, sea and clouds move and Back returns to the map', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
@@ -718,11 +733,11 @@ test.describe('the way out of the room, and what the room and the map say', () =
       await letGameRun(page, 3);
     }
     expect(await running(page)).toEqual(['profile']);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(() => sceneTexts(page, 'profile')).toContain('Change player?');
     await page.keyboard.press('Escape');
     await expect.poll(() => sceneTexts(page, 'profile')).not.toContain('Change player?');
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(() => sceneButton(page, 'profile', 'No')).toBeGreaterThanOrEqual(0);
     // No on the left, Yes on the right as the quieter card, and the keyboard starts on No
     const answers = await page.evaluate(() => {
@@ -737,7 +752,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'No'));
     await expect.poll(() => sceneTexts(page, 'profile')).not.toContain('Change player?');
     expect(await running(page)).toEqual(['profile']);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(() => sceneButton(page, 'profile', 'Yes')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Yes'));
     await waitForScene(page, 'profiles');
@@ -878,7 +893,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
       }
       return [...seen];
     };
-    expect(await reached('profile')).toEqual(expect.arrayContaining(['Back', 'Kiur', 'Piano', 'Your card', 'Exercises', 'Telephone', 'Door', 'Backpack', 'Settings']));
+    expect(await reached('profile')).toEqual(expect.arrayContaining(['Change player', 'Kiur', 'Piano', 'Your card', 'Exercises', 'Telephone', 'Door', 'Backpack', 'Settings']));
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
     expect(await reached('keriMap')).toEqual(expect.arrayContaining(['Back', "Warden's house", 'Grassy knoll', 'Crossroads', 'Backpack', 'Settings']));

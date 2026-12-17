@@ -1084,6 +1084,8 @@ export const strings = {
   'editor.nothingToRedo': 'Nothing to redo.',
   'settings.pageLearn': 'Learning',
   'practice.staffLook': 'Staff',
+  'practice.beatGroup': 'Beat',
+  'practice.hintsGroup': 'Hints',
   'practice.tools': 'Tools',
   'settings.pageSound': 'Sound',
   'settings.passwordOff': 'My password: none',
@@ -1385,6 +1387,9 @@ export const strings = {
   'demo.audio.help': 'Press keys (on-screen or Z X C V B) to hear the piano. Start the metronome and watch the beat.',
 
   'ui.back': 'Back',
+  // the top left corner's other pictures (ft_1_20 rule 3): the room's door to the main menu, a place's map back to the map
+  'corner.door': 'Change player',
+  'corner.map': 'Map of Keri',
   // the action and inventory band (ft_1_20): the cell that turns the grid to the next actions, and the inventory's arrows
   'bubble.close': 'Close',
   'band.more': 'More',
