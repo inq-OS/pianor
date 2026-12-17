@@ -10,6 +10,8 @@ export interface Piece {
   /** Where it stands in the list, before the curriculum level (`offeredPieces` sorts by it); it locks nothing. */
   unlockLevel: number;
   source: string;
+  /** The composer's name from the meta file, written under the title in the book (ft_1_12.AC14). */
+  composer?: string;
   /** Style ids from the meta file (the closed list of `content/pieces/styles.json`). */
   styles?: readonly string[];
   /** Free technique and provenance words from the meta file. */

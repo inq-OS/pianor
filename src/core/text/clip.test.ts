@@ -1,6 +1,6 @@
 // Covers d088 (a long player name on the toolbar).
 import { describe, expect, it } from 'vitest';
-import { CUT_MARK, clipToWidth, fitToWidth, plateLabel, wholeIfCut, wrapToWidth } from './clip';
+import { CUT_MARK, TITLE_SCALES, clipToWidth, fitToWidth, plateLabel, titleLines, wholeIfCut, wrapToWidth } from './clip';
 
 /** Every letter and the ellipsis 5 art pixels wide with a 1-pixel gap: like the pixel font's capitals. */
 const measure = (text: string) => Math.max(0, Array.from(text).reduce((w) => w + 5 + 1, 0) - 1);
@@ -97,5 +97,64 @@ describe('plateLabel (d338: a sharp label on a button plate)', () => {
 
   it('leaves a label written on two lines on purpose as it is', () => {
     expect(plateLabel('AB\nCD', measure('AB'), 1, measure, 0.75)).toEqual({ text: 'AB\nCD', scale: 1 });
+  });
+});
+
+describe('titleLines (ft_1_12.AC14: a title fits its field on one line or two smaller ones)', () => {
+  /** A field as the book's: 17 high for letters 7 high on lines 11 apart. */
+  const field = { height: 17, cap: 7, line: 11 };
+  /** Three small sizes, to see the largest that fits taken (the book itself has one, `TITLE_SCALES`). */
+  const scales = [0.8, 0.7, 0.6];
+
+  it('ft_1_12.AC14 keeps a title that fits at full size on one full-size line', () => {
+    expect(titleLines('PEBBLE HOP', 100, measure, field)).toEqual({ lines: ['PEBBLE HOP'], scale: 1 });
+  });
+
+  it('ft_1_12.AC14 the book writes titles at two sizes only: full, or its one small size', () => {
+    expect(TITLE_SCALES).toHaveLength(1);
+    expect(titleLines('ROW ROW ROW YOUR BO', 100, measure, field).scale).toBe(TITLE_SCALES[0]);
+  });
+
+  it('ft_1_12.AC14 writes a title too long for one line smaller, on two lines at the largest scale where it fits', () => {
+    // 27 letters: 161 wide, over 100; at 0.8 the room is 125, so it wraps onto two lines 14.4 high
+    const fit = titleLines('TWINKLE TWINKLE LITTLE STAR', 100, measure, field, scales);
+    expect(fit.scale).toBe(0.8);
+    expect(fit.lines).toEqual(['TWINKLE TWINKLE', 'LITTLE STAR']);
+    for (const line of fit.lines) expect(measure(line) * fit.scale).toBeLessThanOrEqual(100);
+  });
+
+  it('ft_1_12.AC14 breaks two lines where they come out most even, never leaving one short word alone', () => {
+    const fit = titleLines('LA CANDEUR OP 100 NO 1', 60, measure, field);
+    expect(fit.lines).toEqual(['LA CANDEUR', 'OP 100 NO 1']);
+    for (const line of fit.lines) expect(measure(line) * fit.scale).toBeLessThanOrEqual(100);
+  });
+
+  it('ft_1_12.AC14 takes a smaller scale for two lines in a lower field (one with the composer under it)', () => {
+    // 35 letters, 209 wide: two lines 14.4 high at 0.8 and 12.6 at 0.7 are too high for 12; 10.8 at 0.6 fit
+    const fit = titleLines('TWINKLE TWINKLE LITTLE STAR UP HIGH', 100, measure, { ...field, height: 12 }, scales);
+    expect(fit.scale).toBe(0.6);
+    expect(fit.lines).toHaveLength(2);
+  });
+
+  it('ft_1_12.AC14 takes one smaller line when the title fits on one at a smaller scale', () => {
+    // 19 letters, 113 wide: one line at 0.8 (room 125)
+    expect(titleLines('ROW ROW ROW YOUR BO', 100, measure, field, scales)).toEqual({ lines: ['ROW ROW ROW YOUR BO'], scale: 0.8 });
+  });
+
+  it('ft_1_12.AC14 cuts the second line with an ellipsis at the smallest scale when two lines are not enough, never wider than the field', () => {
+    const title = 'TWO PART INVENTION NO 8 IN F MAJOR BWV 779 FROM THE CLAVIERBUECHLEIN';
+    const fit = titleLines(title, 100, measure, field);
+    expect(fit.scale).toBe(TITLE_SCALES[TITLE_SCALES.length - 1]);
+    expect(fit.lines).toHaveLength(2);
+    expect(fit.lines[1]!.endsWith(CUT_MARK)).toBe(true);
+    for (const line of fit.lines) expect(measure(line) * fit.scale).toBeLessThanOrEqual(100);
+    expect(title.startsWith(fit.lines[0]!)).toBe(true);
+  });
+
+  it('ft_1_12.AC14 cuts one word wider than the field on its own line', () => {
+    const fit = titleLines('A'.repeat(60), 100, measure, field);
+    expect(fit.lines).toHaveLength(1);
+    expect(fit.lines[0]!.endsWith(CUT_MARK)).toBe(true);
+    expect(measure(fit.lines[0]!) * fit.scale).toBeLessThanOrEqual(100);
   });
 });

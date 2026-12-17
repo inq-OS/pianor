@@ -272,6 +272,8 @@ export const pieceMetaSchema = z.object({
   title: z.string().min(1),
   /** Titles per locale (ft_0_18.AC4); copied into the chart. Optional and additive: no schema version change. */
   titles: pieceTitlesSchema.optional(),
+  /** The composer's name as the book writes it under the title (ft_1_12.AC14); none for a traditional or our own tune. Optional and additive: no schema version change. */
+  composer: z.string().min(1).optional(),
   /** Bump when a piece is edited so saves can tell versions apart. */
   contentVersion: z.int().positive().default(1),
   level: z.int().positive(),
