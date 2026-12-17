@@ -42,9 +42,8 @@ describe('the System config store (ft_1_63)', () => {
 
   it('ft_1_63.AC9 sends each saved record to the game\'s own server, and forgets a failed post', async () => {
     const send = vi.fn(() => Promise.reject(new Error('no server')));
-    postConfigBackup('{"x":1}', send);
+    await expect(postConfigBackup('{"x":1}', send)).resolves.toBe(false);
     expect(send).toHaveBeenCalledWith(CONFIG_BACKUP_API, { method: 'POST', body: '{"x":1}' });
-    await Promise.resolve();
   });
 
   it('reads a store that fails as nothing changed', async () => {
