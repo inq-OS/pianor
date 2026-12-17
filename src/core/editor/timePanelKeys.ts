@@ -1,13 +1,14 @@
 /**
- * The keys of the piece maker's time panel (ft_1_02d.AC21) while it is open: left and right choose the time, the pick-up
- * or the tempo; up and down (or + and -) step the chosen one; a digit sets the time (2, 3, 4 quarters; 6, 9 eighths) or the pick-up's beats, and on
+ * The keys of the piece maker's time panel (ft_1_02d.AC21) while it is open: left and right choose the time, the pick-up,
+ * the key (ft_1_02f.AC8) or the tempo; up and down (or + and -) step the chosen one; a digit sets the time (2, 3, 4 quarters; 6, 9 eighths) or the pick-up's beats, and on
  * the tempo digits are typed, set once no digit more fits (or on Enter); Enter and Esc close the panel. Pure: the scene
  * does the action. AX-3 provisional: the keys of the panel.
  */
 import { BPM_MAX, BPM_MIN } from './model';
 
-export type TimeGroup = 'meter' | 'pickup' | 'bpm';
-const GROUPS: readonly TimeGroup[] = ['meter', 'pickup', 'bpm'];
+export type TimeGroup = 'meter' | 'pickup' | 'key' | 'bpm';
+/** In the order the new piece card asks them (ft_1_02f.AC8): the time, its pick-up, the key, the tempo. */
+const GROUPS: readonly TimeGroup[] = ['meter', 'pickup', 'key', 'bpm'];
 
 export interface TimePanelState {
   readonly group: TimeGroup;
@@ -53,6 +54,8 @@ export function timePanelKey(state: TimePanelState, code: string): { state: Time
   // 2, 3 and 4 quarters; 6 and 9 are 6/8 and 9/8 (core_09.AC77)
   if (state.group === 'meter') return keep([2, 3, 4, 6, 9].includes(digit) ? { kind: 'meter', beats: digit as 2 | 3 | 4 | 6 | 9 } : { kind: 'none' });
   if (state.group === 'pickup') return keep({ kind: 'pickup', beats: digit });
+  // the key is stepped, never typed
+  if (state.group === 'key') return keep({ kind: 'none' });
   if (state.typed === '' && digit === 0) return keep({ kind: 'none' });
   const typed = state.typed + String(digit);
   const bpm = Number(typed);
