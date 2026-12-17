@@ -1587,7 +1587,7 @@ export class PracticeScene extends PixelScene {
     // the uneven bars of the run before stay until this run's first key (ft_1_64 rule 12)
     if (this.carriedUneven.length > 0 && events.some((e) => e.type === 'NoteJudged')) {
       this.carriedUneven = [];
-      this.playSession.setUnevenBars([]);
+      this.playSession.setUnevenBars([], []);
     }
     const verdict = learn.push(events, this.playSession.chart);
     this.showLiveTempo();
@@ -1666,7 +1666,7 @@ export class PracticeScene extends PixelScene {
     }
     void this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
     // a Pulse run marks its uneven bars until the next run starts (ft_1_64 rule 12)
-    if (learn instanceof PulseSession) this.playSession.setUnevenBars(learn.unevenBars);
+    if (learn instanceof PulseSession) this.playSession.setUnevenBars(learn.unevenBars, learn.wrongKeyBars);
     const clefBefore = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
     this.redraw(); // the new note shows at once
     // learned: the clef lifts off the column and grows, on its way to the book (ft_1_32.AC22)

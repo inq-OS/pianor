@@ -59,6 +59,8 @@ export interface PulseNote {
 /** A bar of a run (ft_1_64 rule 6): even, and if so in the medal of the band its notes met. */
 export interface PulseBar {
   even: boolean;
+  /** A wrong key was played in the bar (told apart from a bar lost to the beat, ft_1_64 rule 12). */
+  wrong: boolean;
   medal: Medal | null;
 }
 
@@ -281,7 +283,7 @@ export function pulseBars(chart: Chart, notes: readonly PulseNote[], wrongBars: 
   return bands.map((list, bar) => {
     if (list.length === 0) return null;
     const even = list.every(isMedal) && !wrongBars.has(bar);
-    return { even, medal: even ? lowest(list.filter(isMedal)) : null };
+    return { even, wrong: wrongBars.has(bar), medal: even ? lowest(list.filter(isMedal)) : null };
   });
 }
 

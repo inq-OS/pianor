@@ -648,16 +648,18 @@ export class PlaySession {
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
     if (this.colourLook) this.view.setColourLook(this.colourLook);
-    if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars);
+    if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     return this.view;
   }
 
   /** After a Pulse run, the piece's uneven bars marked under the staff (ft_1_64 rule 12), kept for every staff drawn again. */
-  setUnevenBars(bars: readonly number[]): void {
+  setUnevenBars(bars: readonly number[], wrong: readonly number[] = []): void {
     this.unevenBars = bars;
-    this.view?.setUnevenBars(bars);
+    this.wrongKeyBars = wrong;
+    this.view?.setUnevenBars(bars, wrong);
   }
   private unevenBars: readonly number[] = [];
+  private wrongKeyBars: readonly number[] = [];
 
   /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
   setColourLook(look: ColourLook | null): void {
