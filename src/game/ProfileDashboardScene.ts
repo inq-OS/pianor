@@ -9,9 +9,9 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { KIUR_ZZZ_FROM, plantStage } from './ui/pixel/keri/roomLife';
 import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
-import { CAP_HEIGHT, LINE_HEIGHT, drawnText, measure, renderText, wrap } from './ui/pixel/font';
+import { CAP_HEIGHT, LINE_HEIGHT, drawnText, measure, wrap } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
-import { nameRibbon } from './ui/pixel/rankArt';
+import { shieldName } from './room/shieldName';
 import { playerStats } from '../core/progression/playerStats';
 import { skillChart, type SkillChart } from '../core/progression/skillChart';
 import { playerLevel } from '../core/concepts';
@@ -111,7 +111,9 @@ import { INTRO } from './intro/introContent';
 import { sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
-import { stripLayout } from '../core/layout/pieceMap';
+import { stripLayout, stripPaper } from '../core/layout/pieceMap';
+import { drawnBox, paperOnTable, tableOf } from '../core/layout/table';
+import { iconOnTable } from './ui/sharp/tableParts';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { emptyStripPicture, PAPER, pieceStripPicture } from './ui/sharp/pieceMapShapes';
 
@@ -157,7 +159,6 @@ const TICK_MS = 500;
  * not a separate bubble): in fine pixels, on the shield's own grid, in the band above its chevrons. A longer name goes
  * whole on a ribbon over the shield's point (`ribbonUp` fine pixels above its foot; AX-3 provisional).
  */
-const SHIELD_NAME = { top: 5, width: 36, ribbonUp: 12 } as const;
 /** The player's card: its width, the height of a line, its margin. */
 /** The road's chart on the wall (ft_1_45): its gap right of the shield, its size, and how much smaller the road is drawn on it. */
 const CARD_WIDTH = 264;
@@ -712,20 +713,24 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * The piece in hand at the room's foot (ft_1_62 rule 5): a flat strip over the floor with the piece's title and its gates in
-   * small, in the application look (d338). A press on the lit gate starts its layer for the piece and comes back here; any
-   * other press on the strip pulls the piece's map out. With no piece in hand an empty sheet that opens Kiur's Learn book.
-   * Not during the first-run intro, which leads the student through the room its own way. Plain: TODO(painter, R2) in ft_1_62.
+   * The piece in hand at the room's foot (ft_1_62 rule 5): the room's one map tucked half off the bottom middle, a torn paper
+   * (the adventure layer) with the piece's title and its gates in small written on it in the application look (d338). A
+   * press on the lit gate starts its layer for the piece and comes back here; any other press on the paper pulls the piece's
+   * map out. With no piece in hand an empty sheet that opens Kiur's Learn book. Not during the first-run intro, which leads
+   * the student through the room its own way.
    */
   private pieceStrip(): void {
     if (this.held === undefined || this.introStage) return;
     const screen = { w: this.px.width, h: this.mainRows };
     const held = this.held;
     if (held === null) {
-      const { box } = stripLayout(screen, 1);
-      this.root.add(new SharpImage(this, box.x, box.y, emptyStripPicture(box), new Map(), this.root.scaleX).setName('pieceStrip'));
+      const empty = stripLayout(screen, 1);
+      const { box } = empty;
+      const flat = stripPaper(empty, screen), table = tableOf(flat), paper = paperOnTable(flat);
+      this.mapPaper(paper, this.look?.phase ?? 'day');
+      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(emptyStripPicture(box), box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
       const label = t('pieceMap.empty');
-      this.button({ ...rectCentre(box), label, tooltip: label, picture: createBitmap(box.w, box.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn' }) });
+      this.button({ ...rectCentre(paper), label, tooltip: label, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn' }) });
       return;
     }
     const gates = gatesOf(contextOf(this), held.chart);
@@ -734,14 +739,17 @@ export class ProfileDashboardScene extends PixelScene {
     const layout = stripLayout(screen, gates.length, width(whole));
     // one line: a title too long for the widest strip is cut, and its whole in the strip's tooltip
     const title = clipToWidth(whole, layout.title.w, width);
-    this.root.add(new SharpImage(this, layout.box.x, layout.box.y, pieceStripPicture(layout, gates), new Map(), this.root.scaleX).setName('pieceStrip'));
-    this.label(layout.title.x, layout.title.y, title, PAPER.ink, { shadow: false, sharp: true }).setName('pieceStripTitle');
+    // the map lies tucked half off the room's foot, flat as on a table (the maintainer's call): what is on it goes through the table
+    const flat = stripPaper(layout, screen), table = tableOf(flat), paper = paperOnTable(flat);
+    this.mapPaper(paper, this.look?.phase ?? 'day');
+    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceStripPicture(layout, gates), layout.box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
+    this.labelOnTable(table, layout.title.x, layout.title.y, title, PAPER.ink).setName('pieceStripTitle');
     // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
     // opens its stages; with none, this piece's stages at once
     const hasRoad = (this.road?.roads.length ?? 0) > 0;
     const open = t(hasRoad ? 'room.roadChart' : 'pieceMap.open');
-    const strip = this.button({ ...rectCentre(layout.box), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(layout.box.w, layout.box.h), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
-    this.nextStepMark(layout.box);
+    const strip = this.button({ ...rectCentre(paper), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
+    this.nextStepMark(drawnBox(table, layout.box));
     // the lit gate over the strip: one press for the daily grind
     const next = gates.findIndex((g) => g.next);
     const at = layout.gates[next];
@@ -749,7 +757,7 @@ export class ProfileDashboardScene extends PixelScene {
     const gate = gates[next]!;
     const name = t(LAYER_NAME[gate.layer]);
     // a little larger than its mark, for a young student's finger (d293), and the first stop of the keyboard on the strip
-    const hit = { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP };
+    const hit = drawnBox(table, { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP });
     const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
     this.buttons.splice(this.buttons.indexOf(play), 1);
     this.buttons.splice(this.buttons.indexOf(strip), 0, play);
@@ -2438,19 +2446,7 @@ export class ProfileDashboardScene extends PixelScene {
    * painted on it; `shield` is in fine pixels of the main area.
    */
   private nameOnShield(shield: Rect): void {
-    const name = drawnText(contextOf(this).profiles.profile.name);
-    const letters = renderText(name, { color: C.goldLight, shadow: C.ink });
-    // named, so a test can find it among the room's pictures
-    if (measure(name) <= SHIELD_NAME.width) {
-      this.fineImage(shield.x + Math.floor((shield.w - letters.width) / 2), shield.y + SHIELD_NAME.top, letters).setName('shieldName');
-      return;
-    }
-    // a name too long for the shield's band is never cut: it is written whole on a ribbon hung over the shield's point
-    const { ribbon, at } = nameRibbon(letters);
-    const x = Math.max(0, Math.min(this.px.width * ART_DETAIL - ribbon.width, shield.x + Math.floor((shield.w - ribbon.width) / 2)));
-    const y = shield.y + shield.h - SHIELD_NAME.ribbonUp;
-    this.fineImage(x, y, ribbon).setName('shieldRibbon');
-    this.fineImage(x + at.x, y + at.y, letters).setName('shieldName');
+    for (const part of shieldName(contextOf(this).profiles.profile.name, shield, this.px.width * ART_DETAIL)) this.fineImage(part.x, part.y, part.picture).setName(part.name);
   }
 
   /**

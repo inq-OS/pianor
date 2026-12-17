@@ -74,9 +74,11 @@ export function groupsOf(piece: Piece, curriculum: ReadonlySet<string>, characte
   return PIECE_GROUPS.filter((g) => (g === 'own' ? piece.own === true : g === 'curriculum' ? curriculum.has(id) : characterPieces.has(id)));
 }
 
-/** A bookmark of the piece book (ft_1_12.AC10): every piece, or one group's. */
-export type Bookmark = 'all' | PieceGroup;
+/** A bookmark of the piece book (ft_1_12.AC10): every piece, or one group's; or the drafts, a superuser's alone (ft_0_11 rule 5). */
+export type Bookmark = 'all' | PieceGroup | 'drafts';
 export const BOOKMARKS: readonly Bookmark[] = ['all', ...PIECE_GROUPS];
+/** The bookmarks a superuser sees: the drafts last, under the others. */
+export const SUPERUSER_BOOKMARKS: readonly Bookmark[] = [...BOOKMARKS, 'drafts'];
 
 /** The composers of `pieces`, each once, by surname (the last word of the name) and then by the whole name (ft_1_12.AC15). */
 export function composersOf(pieces: readonly Piece[]): string[] {
@@ -92,5 +94,5 @@ export function piecesByComposer(pieces: readonly Piece[], composer: string | nu
 
 /** The pieces the book shows at a bookmark: every piece at `all`, else the pieces in that group (a piece may be in two). */
 export function piecesUnderBookmark(pieces: readonly Piece[], groups: (piece: Piece) => readonly PieceGroup[], mark: Bookmark): Piece[] {
-  return mark === 'all' ? [...pieces] : pieces.filter((p) => groups(p).includes(mark));
+  return mark === 'all' || mark === 'drafts' ? [...pieces] : pieces.filter((p) => groups(p).includes(mark));
 }

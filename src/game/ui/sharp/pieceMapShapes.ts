@@ -6,14 +6,14 @@ import { C } from '../pixel/palette';
 import { ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
- * The piece map's look (ft_1_62, the application layer, d338): the strip's paper, the gate marks and the path between them,
- * as plain shapes. This file is the one view the painter swaps (TODO(painter, R2) in ft_1_62: the table, the paper, the gate
- * marks); the scenes only place what it draws. Pure data, no Phaser, so a test reads it.
+ * The piece map's marks (ft_1_62, the application layer, d338): the gate marks and the path between them, as plain shapes,
+ * drawn on the map's paper (`paint/mapPaper.ts`, the adventure layer). This file is the one view the painter swaps
+ * (TODO(painter, R2) in ft_1_62: the gate marks); the scenes only place what it draws. Pure data, no Phaser, so a test reads it.
  */
 
 /** A won gate in its medal's colour (d139's colours, as the road's). */
 export const MEDAL_FILL: Readonly<Record<Medal, number>> = { gold: C.gold, silver: C.cloudLight, bronze: C.orange };
-/** The paper of the strip and of the map, and its ink. */
+/** The ink written on the map's paper; `fill` is the paper's own colour, for a thing that must look cut out of it. */
 export const PAPER = { fill: C.cream, edge: C.umberDark, ink: C.umberDark, path: C.brown } as const;
 /** The next gate: lit blue, with a ring round it. */
 const NEXT = { fill: C.blue, ring: C.blueLight } as const;
@@ -45,7 +45,7 @@ function path(boxes: readonly Rect[], width: number): SharpPart[] {
   });
 }
 
-/** The strip at the room's foot (rule 5), as big as its box: the paper, the path and the gates in small; the title is the scene's. */
+/** The strip at the room's foot (rule 5), as big as its box: the path and the gates in small, on the paper; the title is the scene's. */
 export function pieceStripPicture(layout: StripLayout, gates: readonly Gate[]): SharpIcon {
   const { box } = layout;
   const local = (r: Rect): Rect => ({ x: r.x - box.x, y: r.y - box.y, w: r.w, h: r.h });
@@ -53,7 +53,6 @@ export function pieceStripPicture(layout: StripLayout, gates: readonly Gate[]): 
   return {
     width: box.w, height: box.h,
     parts: [
-      rect(0, 0, box.w, box.h, PAPER.edge, 3), rect(1, 1, box.w - 2, box.h - 2, PAPER.fill, 2.5),
       ...path(marks, 1.5),
       ...gates.flatMap((g, i) => (marks[i] ? gateMark(g, marks[i], true) : [])),
     ],
@@ -61,7 +60,7 @@ export function pieceStripPicture(layout: StripLayout, gates: readonly Gate[]): 
 }
 
 /**
- * The empty sheet at the room's foot with no piece in hand (rule 1): the paper with an open music book and a plus beside it
+ * The empty sheet at the room's foot with no piece in hand (rule 1): an open music book and a plus beside it on the paper
  * (pick a piece to learn), which opens Kiur's Learn book.
  */
 export function emptyStripPicture(box: Rect): SharpIcon {
@@ -71,7 +70,6 @@ export function emptyStripPicture(box: Rect): SharpIcon {
   return {
     width: box.w, height: box.h,
     parts: [
-      rect(0, 0, box.w, box.h, PAPER.edge, 3), rect(1, 1, box.w - 2, box.h - 2, PAPER.fill, 2.5),
       // the open book: two pages from a spine, a line of music on each
       polygon([p(0, -6), p(-11, -8), p(-11, 7), p(0, 9), p(11, 7), p(11, -8)], PAPER.edge),
       polygon([p(0, -4.5), p(-9.5, -6.5), p(-9.5, 5.8), p(0, 7.6)], C.white), polygon([p(0, -4.5), p(9.5, -6.5), p(9.5, 5.8), p(0, 7.6)], C.white),
@@ -82,19 +80,20 @@ export function emptyStripPicture(box: Rect): SharpIcon {
 }
 
 /**
- * The map pulled out (rule 6) on a `w` by `h` screen: the paper over the room, the path, the gates, and an empty place in
- * the prize row for each prize not won (a won one is drawn by the scene in its medal).
+ * The map pulled out (rule 6) on its `paper`: the path, the gates, and an empty place in the prize row for each prize not won
+ * (a won one is drawn by the scene in its medal), as big as the paper and placed on it.
  */
-export function pieceMapPicture(layout: MapLayout, gates: readonly Gate[], w: number, h: number): SharpIcon {
-  const boxes = layout.gates.map((g) => g.gate);
+export function pieceMapPicture(layout: MapLayout, gates: readonly Gate[], paper: Rect): SharpIcon {
+  const local = (r: Rect): Rect => ({ x: r.x - paper.x, y: r.y - paper.y, w: r.w, h: r.h });
+  const boxes = layout.gates.map((g) => local(g.gate));
+  const prizes = layout.prizes.map(local);
   return {
-    width: w, height: h,
+    width: paper.w, height: paper.h,
     parts: [
-      rect(2, 2, w - 4, h - 4, PAPER.edge, 6), rect(3, 3, w - 6, h - 6, PAPER.fill, 5),
       ...path(boxes, 2.5),
       ...gates.flatMap((g, i) => (boxes[i] ? gateMark(g, boxes[i]) : [])),
       // a prize still to win of a layer whose symbol is not drawn yet: an empty place (the clef's outline is the scene's)
-      ...layout.prizes.flatMap((p, i) => (gates[i] && gates[i].medal === null && gates[i].prize !== 'clef' ? [ellipse(p.x + p.w / 2, p.y + p.h / 2, p.w / 2 - 0.5, p.h / 2 - 0.5, { stroke: PAPER.ink, width: 1 })] : [])),
+      ...prizes.flatMap((p, i) => (gates[i] && gates[i].medal === null && gates[i].prize !== 'clef' ? [ellipse(p.x + p.w / 2, p.y + p.h / 2, p.w / 2 - 0.5, p.h / 2 - 0.5, { stroke: PAPER.ink, width: 1 })] : [])),
     ],
   };
 }

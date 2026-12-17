@@ -76,6 +76,24 @@ describe('changePieceStatus', () => {
     expect(readFileSync(meta('little-steps'), 'utf-8')).toBe(before);
   });
 
+  it('ft_0_11.AC4 approves a private piece without the level limits, the shared folder first', () => {
+    const own = mkdtempSync(join(tmpdir(), 'pianor-private-'));
+    try {
+      cpSync(join(dir, 'little-steps'), join(own, 'little-steps'), { recursive: true });
+      // the same id in both folders: the shared piece is the one the game loads, so it is the one approved
+      expect(changePieceStatus(dir, LEVELS, 'little-steps', 'approved', own)).toMatchObject({ ok: true });
+      expect(statusOf('little-steps')).toBe('approved');
+      // a private piece past its level's range is still approved: the game plays it without the limits
+      mkdirSync(join(own, 'low-tune'));
+      writeFileSync(join(own, 'low-tune', 'piece.abc'), 'X:1\nT:Low Tune\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nC, D, E, F, | G,2 F,2 | F, E, D, C, | C,4 |]\n');
+      writeFileSync(join(own, 'low-tune', 'piece.meta.json'), readFileSync(meta('hands-together'), 'utf-8').replace(/"id": "[^"]*"/, '"id": "low-tune"').replace(/"hands": \[[^\]]*\]/, '"hands": ["RH"]').replace(/"status": "[a-z]+"/, '"status": "draft"'));
+      expect(changePieceStatus(dir, LEVELS, 'low-tune', 'approved', own)).toMatchObject({ ok: true, status: 'approved' });
+      expect(changePieceStatus(dir, LEVELS, 'low-tune', 'approved')).toMatchObject({ ok: false, code: 404 });
+    } finally {
+      rmSync(own, { recursive: true, force: true });
+    }
+  });
+
   it('refuses a piece that does not compile', () => {
     writeFileSync(join(dir, 'little-steps', 'piece.abc'), 'X:1\nK:C\nC D E $ |]\n');
     expect(changePieceStatus(dir, LEVELS, 'little-steps', 'approved')).toMatchObject({ ok: false, code: 422 });
@@ -141,6 +159,17 @@ describe('previewHandler over HTTP', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true, status: 'approved' });
     expect(statusOf('little-steps')).toBe('approved');
+  });
+
+  it('ft_0_11.AC4 writes the game\'s approval the same way, answering a refusal with 200 and its result', async () => {
+    const approve = (body: unknown) => fetch(`${base}/__pianor/approve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const done = await approve({ id: 'little-steps', status: 'approved' });
+    expect(done.status).toBe(200);
+    expect(statusOf('little-steps')).toBe('approved');
+    const refused = await approve({ id: 'nope', status: 'approved' });
+    expect(refused.status).toBe(200);
+    expect(await refused.json()).toMatchObject({ ok: false, code: 404 });
+    expect((await fetch(`${base}/__pianor/approve`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://evil.example' }, body: '{}' })).status).toBe(403);
   });
 
   it('answers a refusal with its code and message', async () => {

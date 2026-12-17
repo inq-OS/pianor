@@ -114,6 +114,7 @@ import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig, keepStepping } from './game/gameLoop';
 import { pageNotices, startOrCover, watchErrors, watchRejections } from './startNotice';
 import { SaveSign } from './game/saveSign';
+import { createPieceApprovals } from './io/admin/pieceApprovals';
 import { studioPreview } from './studio/preview';
 
 async function startGame(): Promise<void> {
@@ -204,7 +205,9 @@ async function startGame(): Promise<void> {
   const showDrafts = appConfig.flags.showDraftContent || (import.meta.env.DEV && (await admin.drafts()));
   // the songs (ft_1_36) find their pieces in the catalogue, and the catalogue finds a whole song by its chart id
   let songs: SongCatalogue | null = null;
-  const pieces = new PieceCatalogue({ ...bundledPieceSources(), ownPieces: () => ownPieces.pieces(), showDrafts, songPiece: (id) => songs?.pieceFor(id) });
+  // drafts approved by a superuser in the book (ft_0_11 rule 5): the device's own record, on every player at once
+  const pieceApprovals = await createPieceApprovals(store);
+  const pieces = new PieceCatalogue({ ...bundledPieceSources(), ownPieces: () => ownPieces.pieces(), showDrafts, approved: () => pieceApprovals.approved(), songPiece: (id) => songs?.pieceFor(id) });
   const { service: profiles, persistent } = autoplay
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
@@ -255,7 +258,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, pieceApprovals, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),

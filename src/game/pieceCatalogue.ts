@@ -11,9 +11,9 @@ export interface PieceFile {
 
 /** What a catalogue is built from: everything the composition root knows about this page load, passed in once. */
 export interface PieceCatalogueSources {
-  /** The compiled pieces of this build (a production build leaves the drafts out). */
+  /** The compiled pieces of this build, drafts too (they are offered only with `showDrafts`, or approved here). */
   files: readonly PieceFile[];
-  /** Ids of pieces this build left out (the drafts of a production build): still taken, so a piece file cannot claim one. */
+  /** Ids of pieces this build left out: still taken, so a piece file cannot claim one. */
   omittedIds: readonly string[];
   /** The hand-written dev sample charts, unparsed; empty in a production build. */
   devCharts: readonly unknown[];
@@ -21,6 +21,8 @@ export interface PieceCatalogueSources {
   ownPieces: () => readonly Piece[];
   /** Offer drafts and the dev samples (the dev server). */
   showDrafts: boolean;
+  /** The drafts approved on this device (ft_0_11 rule 5): offered as approved pieces. */
+  approved?: () => ReadonlySet<string>;
   /** A whole song as a piece, by its chart id (`song:<id>`, ft_1_36): found, never listed. */
   songPiece?: (chartId: string) => Piece | undefined;
 }
@@ -37,7 +39,7 @@ export class PieceCatalogue {
   private readonly sources: PieceCatalogueSources;
   private samples: Chart[] | null = null;
   private handWritten: Chart[] | null = null;
-  private offered: { own: readonly Piece[]; list: Piece[]; byId: Map<string, Piece> } | null = null;
+  private offered: { own: readonly Piece[]; list: Piece[]; byId: Map<string, Piece>; candidates: Piece[]; drafts?: Piece[] } | null = null;
 
   constructor(sources: PieceCatalogueSources) {
     this.sources = sources;
@@ -54,6 +56,31 @@ export class PieceCatalogue {
   /** The offered piece with this id, if any; a song's chart id finds the whole song (ft_1_36 rule 7). */
   find(chartId: string): Piece | undefined {
     return this.build().byId.get(chartId) ?? this.sources.songPiece?.(chartId);
+  }
+
+  /**
+   * The drafts of this build not approved on this device, easiest first, whether or not drafts are offered: the book's
+   * Drafts bookmark, shown to a superuser only (ft_0_11 rule 5). Charts the staff cannot draw are left out.
+   */
+  drafts(): Piece[] {
+    return [...this.draftList()];
+  }
+
+  /** The drafts, laid out once per build and only when asked for (a player who is no superuser never pays for them). */
+  private draftList(): Piece[] {
+    const built = this.build();
+    built.drafts ??= offeredPieces(built.candidates, true);
+    return built.drafts;
+  }
+
+  /** A draft of this build by its chart id, offered or not: what a superuser plays from the Drafts bookmark (ft_0_11 rule 5). Never a student's: only `find` is the gate. */
+  draft(chartId: string): Piece | undefined {
+    return this.build().candidates.find((p) => p.chart.id === chartId);
+  }
+
+  /** Builds the lists again on next use: a draft was approved or sent back on this device. */
+  refresh(): void {
+    this.offered = null;
   }
 
   /** Ids of the pieces that come with the game (not the player's own), shipped or not: a piece file must not claim one. */
@@ -76,19 +103,20 @@ export class PieceCatalogue {
     return this.samples;
   }
 
-  private build(): { list: Piece[]; byId: Map<string, Piece> } {
+  private build(): { list: Piece[]; byId: Map<string, Piece>; candidates: Piece[]; drafts?: Piece[] } {
     const own = this.sources.ownPieces();
     if (this.offered && samePieces(this.offered.own, own)) return this.offered;
     const { files, showDrafts } = this.sources;
+    const approvedHere = this.sources.approved?.() ?? new Set<string>();
     const compiled: Piece[] = files.map(({ meta, chart, difficulty }) => ({
-      chart, status: meta.status, level: meta.level, unlockLevel: meta.unlockLevel ?? meta.level, source: meta.source,
+      chart, status: approvedHere.has(meta.id) ? 'approved' : meta.status, level: meta.level, unlockLevel: meta.unlockLevel ?? meta.level, source: meta.source,
       styles: meta.styles, tags: meta.tags, ...(meta.composer === undefined ? {} : { composer: meta.composer }), ...(difficulty === undefined ? {} : { difficulty }),
     }));
     const samples: Piece[] = showDrafts
       ? this.devSamples().map((chart) => ({ chart, status: 'draft' as const, level: chart.level, unlockLevel: chart.level, source: 'dev sample' }))
       : [];
     const list = offeredPieces([...compiled, ...samples, ...own], showDrafts);
-    this.offered = { own, list, byId: new Map(list.map((p) => [p.chart.id, p])) };
+    this.offered = { own, list, byId: new Map(list.map((p) => [p.chart.id, p])), candidates: compiled.filter((p) => p.status === 'draft') };
     return this.offered;
   }
 }

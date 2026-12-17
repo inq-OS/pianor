@@ -1,4 +1,6 @@
 import { EFFECTS } from '../core/sound/effects';
+import { fullAccess } from './fullAccess';
+import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
@@ -580,7 +582,7 @@ export class PracticeScene extends PixelScene {
     if (data.chart) {
       this.fullChart = data.chart;
     } else {
-      const piece = contextOf(this).pieces.find(data.chartId ?? '');
+      const piece = this.pieceToPlay(data.chartId ?? '');
       if (!piece) throw new Error(`Unknown piece: ${data.chartId}`);
       this.fullChart = piece.chart;
     }
@@ -670,6 +672,12 @@ export class PracticeScene extends PixelScene {
   /** The mistake markers over the bars shown (ft_1_32.AC5); none in a draft preview, which has no practice log. */
   private markersShown(section: { first: number } | undefined): ReadonlyMap<number, number> {
     return this.preview ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
+  }
+
+  /** The piece a start names; a superuser also plays a draft from the book's Drafts bookmark before approving it (ft_0_11 rule 5). */
+  private pieceToPlay(chartId: string): Piece | undefined {
+    const { pieces } = contextOf(this);
+    return pieces.find(chartId) ?? (fullAccess(this) ? pieces.draft(chartId) : undefined);
   }
 
   /**

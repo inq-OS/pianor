@@ -41,9 +41,9 @@ Check: `tools/piece/compile.test.ts` "reports ABC problems with the file, line a
 
 **Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts`.** Features: ft_0_11, ft_0_04.
 
-A piece with any error is left out and a production build fails on it; `game/content.ts` offers approved pieces always and drafts (plus dev samples) only on the dev server. A piece folder name must equal its meta `id` (linter-enforced). Twinkle Twinkle needs A4 and a fifth, so it fits only level 5 under the starter table; `unlockLevel: 1` in its meta overrides.
+A piece with any error is left out and a production build fails on it; the game offers approved pieces always, drafts (plus dev samples) on the dev server, and the drafts to a superuser under the book's Drafts bookmark (ft_0_11 rule 5). A piece folder name must equal its meta `id` (linter-enforced). Twinkle Twinkle needs A4 and a fifth, so it fits only level 5 under the starter table; `unlockLevel: 1` in its meta overrides.
 
-Check: `tools/vite-pieces.test.ts` "a production build leaves out the drafts and lists their ids"; `tools/piece/check.test.ts` "checks the folder name against the id only for a saved piece"
+Check: `tools/vite-pieces.test.ts` "ft_0_11.AC4 a production build carries the drafts too, marked as drafts, for a superuser to approve in the book"; `tools/piece/check.test.ts` "checks the folder name against the id only for a saved piece"
 
 ## d022
 

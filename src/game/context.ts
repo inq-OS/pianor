@@ -6,6 +6,7 @@ import type { PlaceSounds } from './placeSounds';
 import type { SoundEffects } from './soundEffects';
 import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
+import type { PieceApprovals } from '../io/admin/pieceApprovals';
 import type { CastDefaultsAccess } from '../io/admin/castDefaults';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
@@ -124,6 +125,8 @@ export interface GameContext {
   profileLocks: ProfileLockAccess;
   /** The admin's power-user marks and the rule on them (ft_Y_20, d317): marked and protected by the player's own password. */
   powerUsers: PowerUsers;
+  /** The device's decisions on draft pieces, made by a superuser under the book's Drafts bookmark (ft_0_11 rule 5). */
+  pieceApprovals: PieceApprovals;
   /** The lock in front of a power user's tools (the errand manager): the active power user's own password, 30 minutes (ft_Y_20). */
   powerLock: PasswordLock;
   /** The cast's defaults for every player of this device, set on the admin's character dashboard (ft_1_50, d342). */
