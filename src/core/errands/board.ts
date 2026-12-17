@@ -7,9 +7,9 @@ import type { DayString, PieceId } from '../contracts';
 import type { CurriculumPiece } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import type { PieceStatus } from '../curriculum/play';
-import { openListOf, type ErrandBook, type ErrandState } from './errands';
+import { openListOf, type ErrandBook } from './errands';
+import type { DeskErrand } from './deskTable';
 import { clockMarks, type ClockMark, type Today } from './schedules';
-import type { Snippet, SnippetProgress } from './snippet';
 import { everSent } from './visit';
 
 /** What the game knows of the player besides the book: the laptop's clock, the level and its share filled, the week's minutes. */
@@ -54,8 +54,13 @@ export function boardNotices(
 }
 
 export interface StudentBoard extends BoardPlay {
-  /** The open list's errands as boxes (its picture and its state; a snippet with its goal and where it stands, ft_Y_21), or null when no list lies on the desk. */
-  readonly open: readonly { readonly picture?: string; readonly state: ErrandState; readonly snippet?: Snippet; readonly progress?: SnippetProgress; readonly colour?: number }[] | null;
+  /** The open list's id, null when no list lies on the desk. */
+  readonly list: string | null;
+  /**
+   * The open list's tasks for the desk's table (ft_Y_17.AC37): its id, name, picture and state, who ticks, its steps; a snippet
+   * with its goal and where it stands (ft_Y_21); or null when no list lies on the desk.
+   */
+  readonly open: readonly DeskErrand[] | null;
   /** The player's repeating errands of the day on the clock's dial, around now (`clockMarks`). */
   readonly marks: readonly ClockMark[];
 }
@@ -70,7 +75,12 @@ export function studentBoard(book: ErrandBook, player: string, play: BoardPlay):
   if (!boardOn(book, player)) return null;
   const list = openListOf(book, player);
   return {
-    open: list && list.state !== 'sent' ? list.errands.map((e) => ({ ...(e.picture ? { picture: e.picture } : {}), state: e.state, ...(e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : {}), ...(e.colour !== undefined ? { colour: e.colour } : {}) })) : null,
+    list: list && list.state !== 'sent' ? list.id : null,
+    open: list && list.state !== 'sent' ? list.errands.map((e): DeskErrand => ({
+      id: e.id, words: e.words, ...(e.picture ? { picture: e.picture } : {}), state: e.state, ...(e.tick ? { tick: e.tick } : {}),
+      ...(e.steps ? { steps: e.steps.map((p) => ({ id: p.id, words: p.words, state: p.state, ...(p.tick ? { tick: p.tick } : {}) })) } : {}),
+      ...(e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : {}), ...(e.colour !== undefined ? { colour: e.colour } : {}),
+    })) : null,
     marks: clockMarks(book, player, play.clock),
     ...play,
   };

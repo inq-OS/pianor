@@ -11,9 +11,9 @@ import { rectRight, type Rect } from './rect';
 
 /** The parts' sizes in cells: an errand's picture (24 fine pixels) and its tick box (28), the clock, the level's picture (56 by 40), a day's bar. */
 export const DESK_BOARD = {
-  errand: 12, box: 14, row: 14, sheetW: 112, spine: 14, sheetPad: 5,
+  errand: 12, box: 14, row: 14, sheetW: 133, spine: 14, sheetPad: 5,
   clock: 50, countW: 28, countH: 20, slipW: 20, label: 9, xpW: 46, gap: 8,
-  dayW: 12, dayGap: 2, dayH: 24, mark: 6, cardPad: 5,
+  dayW: 11, dayGap: 2, dayH: 24, mark: 6, cardPad: 5,
   noticeH: 34, daysW: 14,
   lip: 6, margin: 8,
 } as const;
@@ -37,7 +37,8 @@ export interface DeskBoardLayout {
   readonly card: Rect;
   readonly slip: Rect;
   /** Per errand of the open list: its picture and its tick box beside it, and between them the cell a snippet's goal is written in (ft_Y_21). */
-  readonly errands: readonly { readonly picture: Rect; readonly box: Rect; readonly goal: Rect }[];
+  /** Each row of the task table: the task's picture, its box, a snippet's goal and the task's name (ft_Y_17.AC37). */
+  readonly errands: readonly { readonly picture: Rect; readonly box: Rect; readonly goal: Rect; readonly name: Rect }[];
   /** The clock standing on the desk: its round face fills the square (ft_Y_17.AC31). */
   readonly clock: Rect;
   /** The level: its picture, its number right of it on its slip. */
@@ -74,12 +75,14 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
     return {
       picture: slant({ x: sheet.x + 8 + d.spine, y: y + 1, w: d.errand, h: d.errand }, mid), box: slant({ x: rectRight(sheet) - 8 - d.box, y, w: d.box, h: d.box }, mid),
       goal: slant({ x: sheet.x + 8 + d.spine + d.errand + 6, y: y + 2, w: d.sheetW - 16 - d.spine - d.errand - d.box - 20, h: d.row - 4 }, mid),
+      // the task's name (ft_Y_17.AC37): from after the picture to just before the box
+      name: slant({ x: sheet.x + 8 + d.spine + d.errand + 4, y: y + 2, w: d.sheetW - 16 - d.spine - d.errand - d.box - 10, h: d.row - 4 }, mid),
     };
   });
 
   // beside the list, small: the clock, and right of it the level with its number on a slip and its XP bar under it; the
   // week's card under them, small too
-  const midX = rectRight(sheet) + 16;
+  const midX = rectRight(sheet) + 8;
   const weekW = 7 * d.dayW + 6 * d.dayGap;
   const cardH = 2 * d.cardPad + d.label + 2 + d.dayH + 2 + d.mark;
   const countY = middle(d.clock + d.gap + cardH);
@@ -97,7 +100,7 @@ export function deskBoardLayout(area: { w: number; h: number }, top: number): De
 
   // the teacher's pieces on the right, the most room on the desk: a notice for each, with the piece's name, a bar of its
   // level against the expected one, and the days left to its deadline
-  const noticeX = rectRight(card) + 14, noticeW = area.w - d.margin - 4 - noticeX;
+  const noticeX = rectRight(card) + 8, noticeW = area.w - d.margin - 4 - noticeX;
   const noticesH = NOTICES * d.noticeH + (NOTICES - 1) * d.gap;
   const noticeY = middle(noticesH);
   const notices = Array.from({ length: NOTICES }, (_, i) => {

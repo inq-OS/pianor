@@ -28,7 +28,7 @@ describe('the student\'s board on the desk (ft_Y_17 step 6)', () => {
     let book = finish(ok(sendList(base, draft('l1', { kind: 'errand-coins', count: 4 }))), 'l1');
     book = ok(tickErrand(ok(deliverList(ok(sendList(book, draft('l2', { kind: 'none' }))), 'l2')), 'l2', 'e2'));
     expect(studentBoard(book, 'p1', play)).toEqual({
-      open: [{ picture: 'bed', state: 'open' }, { picture: 'dishes', state: 'ticked' }],
+      list: 'l2', open: [{ id: 'e1', words: expect.any(String) as string, picture: 'bed', state: 'open' }, { id: 'e2', words: expect.any(String) as string, picture: 'dishes', state: 'ticked' }],
       marks: [], clock: play.clock, level: 2, progress: 0.25, minutes: [3, 0, 1.5, 0, 0, 0, 0], today: 2, notices: [],
     });
     // another player's lists are not on this board
@@ -39,7 +39,7 @@ describe('the student\'s board on the desk (ft_Y_17 step 6)', () => {
     const snippet = { piece: 'au-clair-de-la-lune', from: 3, to: 4, startBpm: 53, stepBpm: 5, goalBpm: 66, goalLaps: 8 };
     const book = ok(deliverList(ok(sendList(base, { ...draft('l1', { kind: 'none' }), errands: [{ picture: 'bed', words: 'bed' }, { picture: 'snippet', words: 'Au Clair', snippet }] })), 'l1'));
     const open = studentBoard(book, 'p1', play)!.open!;
-    expect(open[0]).toEqual({ picture: 'bed', state: 'open' });
+    expect(open[0]).toEqual({ id: 'e1', words: 'bed', picture: 'bed', state: 'open' });
     expect(open[1]).toMatchObject({ picture: 'snippet', snippet, progress: { bpm: 53, streak: 0 } });
   });
 
