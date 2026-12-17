@@ -1908,6 +1908,9 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!this.hasBubbleAt(at)) return;
     const timer = this.time.delayedCall(LONG_PRESS_MS, () => {
       this.cancelLongPress();
+      // a second finger came down meanwhile (the game can see the first finger's press after the two-finger tap on a busy
+      // machine): that gesture is the two fingers', never a long press of one
+      if (this.manyFingers) return;
       this.bubbleFreshTouch = true;
       this.openBubble(at, { page: 0 });
     });
