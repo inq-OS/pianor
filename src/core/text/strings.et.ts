@@ -805,6 +805,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.write.grid.quarter': 'Lühim noot ajas: veerandnoot',
   'editor.write.grid.eighth': 'Lühim noot ajas: kaheksandiknoot',
   'editor.write.grid.sixteenth': 'Lühim noot ajas: kuueteistkümnendiknoot',
+  'editor.write.click': 'Klõps, kui mängid ajas',
   'editor.write.tip': 'Mida mängitud klahv teeb: ainult heli, kirjutab noodi kursori kohale (pikkus hoidmisest) või kirjutab ajas koos klõpsuga, ruudustikule joondatult',
   'editor.take.on': 'Kirjutan ajas: Esc peatab',
   'editor.take.off': 'Võte kirjutatud',
