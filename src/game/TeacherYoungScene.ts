@@ -123,7 +123,7 @@ export class TeacherYoungScene extends TeacherPage {
       young: '', stage: '', colours: '',
       lightAfter: young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-',
       rowColours: young ? String(rowColoursOf(young)) : '-',
-      grows: '', ring: '', prizes: '', letters: '', holds: '', staffColours: '', tint: '',
+      grows: '', ring: '', prizes: '', letters: '', holds: '', staffColours: '', tint: '', kiur: '',
     };
     lines.forEach((line, row) => {
       const y = first + row * REGISTER.row;

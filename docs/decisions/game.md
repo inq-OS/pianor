@@ -95,9 +95,9 @@ Check: `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC1: a piece earns the
 
 ## d099
 
-**The on-screen keyboard is hidden at first and its switch is on the settings screen only.** Features: ft_Y_12, ft_0_16.
+**The on-screen keyboard is hidden at first and its switch is on the settings screen, and on the colour row's settings bar.** Features: ft_Y_12, ft_0_16, ft_1_61.
 
-Every visit starts with the on-screen keyboard hidden, in every mode and with or without a piano; computer keys still play, and `?keys=1` shows it from the start. The switch is an action on the settings screen's strip (`PixelScene.toolbarKeys`; at the right end of the toolbar on a screen that keeps one), lit while shown, lasting for the visit on every screen and not saved (`settings.keyboard.onScreen` drives nothing). Without a piano the practice screen points at the computer keyboard (`midi.notConnectedHidden`), and at both while the keys are shown.
+Every visit starts with the on-screen keyboard hidden, in every mode and with or without a piano; computer keys still play, and `?keys=1` shows it from the start. The switch is an action on the settings screen's strip (`PixelScene.toolbarKeys`; at the right end of the toolbar on a screen that keeps one), lit while shown, lasting for the visit on every screen and not saved (`settings.keyboard.onScreen` drives nothing). The young player's colour row also has it on its settings bar, as one press each way (Show the keyboard), so the youngest sees the coloured keys. Without a piano the practice screen points at the computer keyboard (`midi.notConnectedHidden`), and at both while the keys are shown.
 
 Check: `src/core/layout/frame.test.ts` "puts the on-screen keyboard switch at the right end of the settings screen only, after its own items (d099)"
 

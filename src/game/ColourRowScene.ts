@@ -13,9 +13,11 @@ import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { watchKeyBash } from './practice/bashDoor';
 import { startScene } from './scenes';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ColourRowView, type DotMark } from './ui/young/ColourRowView';
 import { giveLightKeepsake } from './young/lightKeepsake';
+import { KiurHopper } from './ui/young/KiurHopper';
 
 /** The row's sheet starts this many layout cells under the main area's top, and leaves as many at its foot. */
 const SHEET_TOP = 6;
@@ -54,6 +56,8 @@ export class ColourRowScene extends PixelScene {
   private leaving = false;
   private unsubscribe: (() => void) | null = null;
   private waitCounted = false;
+  /** Kiur on the row (ft_1_61 rule 9), kept through redraws so a hop runs on; none until the row is first drawn. */
+  private kiur: KiurHopper | null = null;
 
   constructor() {
     super('colourRow');
@@ -67,6 +71,12 @@ export class ColourRowScene extends PixelScene {
   /** What the row shows now (the marks under the page's dots and how full each is), for the tests. */
   get shown(): { marks: DotMark[]; fills: number[]; texts: string[] } {
     return { marks: this.rowView?.marks ?? [], fills: this.rowView?.fillsShown ?? [], texts: this.rowView?.textsShown ?? [] };
+  }
+
+  /** The dot Kiur stands on and whether he is hopping, for the tests; null while he is not shown. */
+  get kiurShown(): { dot: number; hopping: boolean } | null {
+    const dot = this.kiur?.dot ?? null;
+    return dot === null ? null : { dot, hopping: this.kiur!.hopping };
   }
 
   /** A wrong key is shown crossed out over the awaited dot, for the tests. */
@@ -86,6 +96,8 @@ export class ColourRowScene extends PixelScene {
       this.stopListening();
       this.keepWait();
       showKeyStickers(contextOf(this), null);
+      this.kiur?.destroy();
+      this.kiur = null;
     });
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -132,8 +144,13 @@ export class ColourRowScene extends PixelScene {
     const now = performance.now();
     const focus = play.awaiting ?? play.tune.dots.length - 1;
     const layout = colourRowLayout(play.tune.dots.length, focus, { x: sheet.width * 0.04, y: top, width: sheet.width * 0.92, height });
-    this.rowView = new ColourRowView(this, layout, play.tune.dots, { set: this.young?.colours ?? 'classroom', letters: !this.young || youngHelpOn(this.young, 'letters') }, sheet);
+    const kiur = !this.young || youngHelpOn(this.young, 'kiur');
+    this.rowView = new ColourRowView(this, layout, play.tune.dots, { set: this.young?.colours ?? 'classroom', letters: !this.young || youngHelpOn(this.young, 'letters'), arrow: !kiur }, sheet);
     this.showRow(now);
+    // Kiur stands on the awaited bubble in place of the arrow and hops on as each is played; at the end, on the last one
+    const place = layout.dots[focus - layout.first];
+    if (kiur && place) (this.kiur ??= new KiurHopper(this)).standOn(focus, layout.first, place.x, place.y, layout.radius);
+    else this.kiur?.hide();
     if (this.result !== null) {
       const { right, full, notes } = this.result;
       this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * 0.82);
@@ -193,7 +210,10 @@ export class ColourRowScene extends PixelScene {
       if (this.overAtMs !== null) { this.nextIfOver(); return; }
       const offered = this.offered;
       const result = this.play.press(event.midi, now);
-      if (result.verdict === 'wrong') this.keyLight = keyLightAfterEvent(this.keyLight, { type: 'NoteJudged', verdict: 'wrong', stepIndex: result.dot });
+      if (result.verdict === 'wrong') {
+        this.keyLight = keyLightAfterEvent(this.keyLight, { type: 'NoteJudged', verdict: 'wrong', stepIndex: result.dot });
+        this.kiur?.setMood('hmm', 700);
+      }
       if (result.verdict === 'right' && offered) this.countWait(result.reachMs);
       if (result.verdict !== 'ignored') this.redraw();
     });
@@ -218,6 +238,7 @@ export class ColourRowScene extends PixelScene {
   private finish(now: number): void {
     this.overAtMs = now;
     this.result = this.play?.summary(now) ?? null;
+    if (this.result && tuneClean(this.result)) this.kiur?.setMood('cheer', 1500);
     contextOf(this).lights.setLitKeys([]);
     this.keepWait();
     this.redraw();
@@ -238,6 +259,16 @@ export class ColourRowScene extends PixelScene {
       { label: displayText(t('young.row.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('young.row.again'), onClick: () => this.startTune() },
       { label: displayText(t('young.row.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.row.next'), main: this.overAtMs !== null, onClick: () => { this.tuneAt += 1; this.startTune(); } },
     ];
+  }
+
+  /**
+   * The settings bar (ft_1_20.AC31): the on-screen keyboard shown or not, one press each way, lit while shown, so the youngest
+   * sees the coloured keys beside the piano's own (the maintainer's ask; d099).
+   */
+  protected override settingsItems(): ToolbarItem[] {
+    const keys = contextOf(this).keyboardSwitch;
+    const label = t('settings.showKeyboard');
+    return [{ label, icon: ICONS.freePlay, tooltip: label, active: keys.shown(), ...(keys.enabled() ? {} : { disabled: true }), onClick: () => { keys.toggle(); this.redraw(); } }];
   }
 
   protected override bandActions(): ToolbarItem[] {

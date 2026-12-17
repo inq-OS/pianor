@@ -221,6 +221,41 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_61.AC11 Kiur stands on the awaited bubble and hops on; the settings bar shows the keyboard; with his switch off the arrow is back', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'Colors in a row');
+    await waitForScene(page, 'colourRow');
+    await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
+    const tune = (await rowView(page, (v) => v.tune))!;
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.dot ?? null)).toBe(0);
+    expect(await rowView(page, (v) => (v.rowView as { look: { arrow: boolean } }).look.arrow)).toBe(false);
+    // the first dot played: he hops on to the second
+    await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.dot ?? null)).toBe(1);
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.hopping ?? true)).toBe(false);
+    await page.screenshot({ path: 'test-results/colour-row-kiur.png' });
+    // Show the keyboard on the settings bar, one press each way
+    const keysShown = () => page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.shown() as boolean);
+    const before = await keysShown();
+    await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    await expect.poll(keysShown).toBe(!before);
+    await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    await expect.poll(keysShown).toBe(before);
+    // the teacher switches Kiur off: the arrow is back and he is gone
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const now = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(now ?? { base: 85, pieces: [], calendar: [] }), young: { lightAfterS: 5, stage: 'row', kiur: false } });
+      (window.__game.scene.getScene('colourRow') as unknown as { scene: { restart(): void } }).scene.restart();
+    });
+    await expect.poll(() => rowView(page, (v) => (v.rowView as { look: { arrow: boolean } } | null)?.look.arrow ?? null)).toBe(true);
+    expect(await rowView(page, (v) => v.kiurShown)).toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_61.AC9 a young player the teacher starts on the row plays it at the piano; with the letters and the holds off, a clean tune moves on', async ({ page }) => {
     const errors = await openGame(page);
     await page.evaluate(async () => {
@@ -254,6 +289,8 @@ type RowView = {
   tune: { id: string; dots: { letter: string; midi: number; beats: number }[] } | null;
   shown: { marks: (string | null)[]; fills: number[]; texts: string[] };
   wrongShown: boolean;
+  kiurShown: { dot: number; hopping: boolean } | null;
+  rowView: unknown;
 };
 const rowView = <T>(page: Page, read: (v: RowView) => T) =>
   page.evaluate(([fn]) => (0, eval)(fn)(window.__game.scene.getScene('colourRow')), [read.toString()] as const) as Promise<T>;

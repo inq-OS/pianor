@@ -201,6 +201,8 @@ const curriculumSchema = z.object({
     letters: z.literal(false).exactOptional(), holds: z.literal(false).exactOptional(), rowColours: z.int().min(2).max(7).exactOptional(),
     // ft_1_61 slice 4: absent, the staff's notes coloured and its lines and spaces tinted
     staffColours: z.literal(false).exactOptional(), tint: z.literal(false).exactOptional(),
+    // ft_1_61: absent, Kiur hops on the colour row
+    kiur: z.literal(false).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),

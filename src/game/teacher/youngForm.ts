@@ -1,6 +1,6 @@
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { ColourSet } from '../../core/young/colours';
-import { COLOUR_SWITCHES, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
+import { LIGHT_AFTER_SECONDS, PAGE_COLOUR_SWITCHES, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
 
 /**
  * The teacher's young-player page for one player (ft_1_61 slice 1): young or not, and the seconds before the key lights.
@@ -12,7 +12,7 @@ export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'lightAft
 
 /** The lines of the page, top to bottom: the stage and the colours, then the light's lines only where the device lights keys (ft_Y_06 rule 8). */
 export const youngLines = (lights: boolean): readonly YoungLine[] =>
-  ['young', 'stage', 'colours', ...COLOUR_SWITCHES, 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : [])];
+  ['young', 'stage', 'colours', ...PAGE_COLOUR_SWITCHES, 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : []), 'kiur'];
 
 export const youngOf = (curriculum: Curriculum): YoungPlayer | undefined => curriculum.young;
 

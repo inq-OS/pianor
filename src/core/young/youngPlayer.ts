@@ -30,6 +30,8 @@ export interface YoungPlayer {
   readonly staffColours?: false;
   /** The staff's lines and spaces are tinted in their notes' colours (rule 10); `false` leaves them plain. Absent: on. */
   readonly tint?: false;
+  /** Kiur stands on the awaited bubble of the colour row and hops on to the next (rule 9); `false` shows the arrow. Absent: on. */
+  readonly kiur?: false;
 }
 
 /** The stages a young player can start at (rule 7); the colour staff, the lengths and the fading come in later slices. */
@@ -38,10 +40,12 @@ export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint' | 'kiur';
 /** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
-export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'holds'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'holds', 'kiur'];
+/** The colour switches on the teacher's page before the row's colours: Kiur's comes last on the page, after the light's. */
+export const PAGE_COLOUR_SWITCHES: readonly YoungSwitch[] = COLOUR_SWITCHES.filter((s) => s !== 'kiur');
 
 /** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. TODO(R2) in ft_1_61. */
 export const ROW_COLOURS: readonly number[] = [2, 3, 4, 5, 6, 7];
