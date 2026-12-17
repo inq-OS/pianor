@@ -39,6 +39,13 @@ describe("the child's task table on the desk (ft_Y_17.AC37)", () => {
     expect(rows.slice(0, 4).map((r) => r.words)).toEqual(['first', 'Tidy up', 'Toys', 'Books']);
   });
 
+  it('ft_Y_17.AC37 a task of steps opened near the last row keeps all its steps in view, the rows starting further down', () => {
+    const before = Array.from({ length: 6 }, (_, i) => chore(`e${i + 3}`, `t${i}`));
+    const rows = deskTable([...before, { ...composite, steps: [...composite.steps!, { id: 'p3', words: 'Shoes', state: 'open' }] }], 'e2', 8);
+    expect(rows).toHaveLength(8);
+    expect(rows.slice(-4).map((r) => r.words)).toEqual(['Tidy up', 'Toys', 'Books', 'Shoes']);
+  });
+
   it('ft_Y_17.AC37 a press on a box asks first: the first press marks it, a second press on it ticks, a press elsewhere or the time up forgets it', () => {
     let asking: string | null = null;
     const first = boxPress(asking, 'e1');

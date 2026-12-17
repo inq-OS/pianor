@@ -65,7 +65,7 @@ function tickable(item: { state: ErrandState; tick?: 'free' | 'locked' }): DeskB
   return item.state === 'confirmed' ? 'none' : 'tick';
 }
 
-/** The table's rows: each task, and the steps of the one opened (`expanded`, a task's id) under it; at most `rows`. */
+/** The table's rows: each task, and the steps of the one opened (`expanded`, a task's id) under it; at most `rows`, the opened task's steps always among them. */
 export function deskTable(errands: readonly DeskErrand[], expanded: string | null, rows = DESK_ROWS): DeskRow[] {
   const out: DeskRow[] = errands.flatMap((e): DeskRow[] => {
     const own = {
@@ -84,7 +84,10 @@ export function deskTable(errands: readonly DeskErrand[], expanded: string | nul
     // a piece to practice ticks only by its clean runs (ft_Y_21)
     return [{ ...own, box: e.snippet ? 'none' : tickable(e), locked: e.tick === 'locked' && e.state !== 'confirmed' }];
   });
-  return out.slice(0, rows);
+  // an opened task keeps its steps in view: when they would run past the last row, the rows start further down
+  const last = out.reduce((at, r, i) => (r.kind === 'step' ? i : at), -1);
+  const start = last >= rows ? last + 1 - rows : 0;
+  return out.slice(start, start + rows);
 }
 
 /** A row's key for the box asking: the task, or the task and its step. */

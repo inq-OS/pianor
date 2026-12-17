@@ -336,6 +336,55 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_Y_17.AC38 the game blocked: the words over the screen and the button; a press waits for the parent, whose confirmation lifts it; with no button only the parent lifts it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const send = (id: string, button: string | null) => page.evaluate(async ({ id, button }) => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: [...book.lists.filter((l) => l.player !== player), {
+          id, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent', takeover: true, block: button === null ? {} : { button },
+          errands: [{ id: 'e1', words: 'Time to brush your teeth', state: 'open', lineOwed: false, ...(button === null ? { tick: 'locked' } : {}) }],
+        }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, { id, button });
+    const change = (id: string, to: 'confirm' | 'take-back') => page.evaluate(async ({ id, to }) => {
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id !== id ? l
+        : to === 'confirm' ? { ...l, state: 'complete', errands: l.errands.map((e) => ({ ...e, state: 'confirmed' })) } : { ...l, state: 'withdrawn' })) } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, { id, to });
+    const words = async () => (await sceneTexts(page, 'profile')).join(' ');
+    const stamp = Date.now().toString(36);
+    // the block comes at once: the words over the screen and the button with the parent's words
+    await send(`block-${stamp}`, 'Done');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    await expect.poll(words).toContain('Time to brush');
+    expect(await sceneButton(page, 'profile', 'Done')).toBeGreaterThanOrEqual(0);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-block-game.png' });
+    // pressed, it waits for the parent: still blocked, the button marked ?
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Done'));
+    await expect.poll(() => errandState(page, `block-${stamp}`)).toEqual(['ticked']);
+    await expect.poll(words).toContain('Done ?');
+    await letGameRun(page, 10, 6000);
+    expect((await room(page)).sheet).toBe(true);
+    // the parent confirms: the block lifts
+    await change(`block-${stamp}`, 'confirm');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: false });
+    // no button: nothing to press; the parent takes it back and it lifts
+    await send(`sleep-${stamp}`, null);
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    await expect.poll(words).toContain('Time to brush');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Done'))).toBe(false);
+    await change(`sleep-${stamp}`, 'take-back');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: false });
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_20.AC7 ft_1_50.AC10 ft_1_21.AC32 a power user\'s desk always opens the errand manager with no second password, its Characters the dashboard, its Exchange the readout, and Back returns to the room', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);

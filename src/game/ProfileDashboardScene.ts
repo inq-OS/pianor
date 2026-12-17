@@ -9,7 +9,7 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { KIUR_ZZZ_FROM, plantStage } from './ui/pixel/keri/roomLife';
 import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
-import { CAP_HEIGHT, drawnText, measure, renderText } from './ui/pixel/font';
+import { CAP_HEIGHT, LINE_HEIGHT, drawnText, measure, renderText, wrap } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { nameRibbon } from './ui/pixel/rankArt';
 import { playerStats } from '../core/progression/playerStats';
@@ -325,6 +325,8 @@ export class ProfileDashboardScene extends PixelScene {
   private deskBoard: StudentBoard | null = null;
   /** The task of steps opened on the desk's table, and the box that asks before it is ticked (ft_Y_17.AC37). */
   private deskExpanded: string | null = null;
+  /** Whether the sheet shows a block over the screen (ft_Y_17.AC38), so it lifts once the block ends. */
+  private blockShown = false;
   private deskAsking: string | null = null;
   private deskAskTimer: Phaser.Time.TimerEvent | null = null;
   private deskButtons: PixelButton[] = [];
@@ -1102,6 +1104,16 @@ export class ProfileDashboardScene extends PixelScene {
     return JSON.stringify([carrierCall(book, player), errandsInBackpack(book, player)]);
   }
 
+  /**
+   * A list that takes over the screen opens its sheet and keeps it open until every errand is ticked; a block the parent
+   * confirmed, took back, or whose time is up lifts at once (ft_Y_17.AC33, AC38).
+   */
+  private followTakeover(): void {
+    if (this.takenOver()) {
+      if (!this.sheetOpen) this.showSheet(true);
+    } else if (this.sheetOpen && this.blockShown) this.showSheet(false);
+  }
+
   /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
   private async readErrands(visit: number): Promise<void> {
     const read = await contextOf(this).teacher.home.readBook();
@@ -1115,8 +1127,7 @@ export class ProfileDashboardScene extends PixelScene {
     const ring = phoneRings(this.errandBook, read.book, contextOf(this).profiles.profile.id, this.doorCarriers);
     this.errandBook = read.book;
     this.errandRev = read.rev;
-    // a list that takes over the screen opens its sheet and keeps it open until every errand is ticked
-    if (this.takenOver() && !this.sheetOpen) this.showSheet(true);
+    this.followTakeover();
     // a deliverer's list whose time and grace are over closes by itself when the parent said so (ft_Y_17.AC26)
     if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     // a repeating list whose time has come today is sent, once (ft_Y_17.AC30)
@@ -1800,8 +1811,11 @@ export class ProfileDashboardScene extends PixelScene {
     const list = book ? errandsInBackpack(book, contextOf(this).profiles.profile.id).list : null;
     if (!list) {
       this.sheetOpen = false;
+      this.blockShown = false;
       return [];
     }
+    this.blockShown = list.block !== undefined;
+    if (list.block) return this.blockOverlay(list, list.block);
     // one line for each errand and, under it, one for each of its steps (ft_Y_17.AC23)
     const lines = list.errands.flatMap((e) => [{ e, step: undefined as ErrandStep | undefined }, ...(e.steps ?? []).map((step) => ({ e, step }))]);
     const w = SHEET.w, h = SHEET.pad * 2 + lines.length * SHEET.row;
@@ -1875,6 +1889,39 @@ export class ProfileDashboardScene extends PixelScene {
       return [this.tickRow(list.id, e.id, undefined, e, words, x + SHEET.pad, top, w - SHEET.pad * 2)];
     });
     return buttons;
+  }
+
+  /**
+   * The game blocked by the parent (ft_Y_17.AC38): the whole screen covered, the parent's text in big letters in its middle,
+   * and under it the button with the parent's words; pressed, it waits for the parent (its words then with ?), unless the
+   * parent confirmed it before, and the game is free again. With no button words there is nothing to press. A time set shows
+   * as the sheet's clock does, and the block ends by itself when it is up.
+   */
+  private blockOverlay(list: ErrandList, block: NonNullable<ErrandList['block']>): PixelButton[] {
+    const errand = list.errands[0];
+    if (!errand) return [];
+    const cover = createBitmap(this.px.width, this.px.height);
+    cover.pixels.fill(C.night);
+    this.root.add(new PixelImage(this, 0, 0, cover).setInteractive().setName('blockCover'));
+    const text = parentText(errand.words);
+    const room = this.px.width - 40;
+    // big letters (twice the size) wrapped to the screen, the block of lines centred
+    const lines = wrap(text, room / 2);
+    const tall = lines.length * LINE_HEIGHT * 2;
+    const top = Math.max(this.cornerStrip.rows + 4, Math.floor((this.px.height - tall - (block.button ? 40 : 0)) / 2));
+    lines.forEach((line, i) => {
+      this.label(Math.floor((this.px.width - measure(drawnText(line)) * 2) / 2), top + i * LINE_HEIGHT * 2, line, C.cream, { big: true }).setName(`blockText:${i}`);
+    });
+    this.sheetClock(list, this.px.width - 8, this.cornerStrip.rows + 14);
+    if (!block.button) return [];
+    const waiting = errand.state === 'ticked';
+    const words = parentText(block.button);
+    const width = Math.min(this.px.width - 40, Math.max(80, measure(drawnText(words)) * 2 + 24));
+    return [this.button({
+      x: this.px.width / 2, y: top + tall + 24, width, height: 26, big: true, main: true,
+      label: waiting ? `${words} ?` : words, disabled: waiting || errand.state === 'confirmed',
+      onClick: () => void this.changeErrands((b) => tickErrand(b, list.id, errand.id)),
+    })];
   }
 
   /**
