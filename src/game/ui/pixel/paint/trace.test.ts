@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Bent, Box, type Skin } from './trace';
+import { Bent, Box, Scene, type Skin } from './trace';
 
 const skin = (): Skin => ({ nx: 0, ny: 0, nz: 0, u: 0, v: 0, face: -1 });
 const none = (): void => undefined;
@@ -75,5 +75,36 @@ describe('a bent sheet in the ray caster (the room\'s papers, ft_1_18.AC3)', () 
     expect([s.face, s.nx]).toEqual([0, -1]);
     // slanting down through the margin: it leaves the sheet's thickness before the paper begins, and misses
     expect(sheet.hit(-0.19, 0.51, 0, 0.2, -1, 0, 0.001, 10)).toBe(-1);
+  });
+});
+
+describe('a scene meets the same thing whatever else stands in it (the room, ft_1_18.AC3)', () => {
+  /** Rays down a row of crooked sheets over a floor, with `extra` far-off things added among them. */
+  function meet(extra: number): string[] {
+    const scene = new Scene();
+    const names = new Map<unknown, string>();
+    const add = (shape: Box | Bent, name: string): void => { names.set(scene.add(shape), name); };
+    add(new Box([0, -0.05, 0], [2, 0.05, 2], 0, none), 'floor');
+    for (let k = 0; k < 8; k++) {
+      add(new Bent([-1.2 + k * 0.3, 0.3 + 0.01 * k, 0], [0.2, 0.2], 0.2 * k, 0.01, (lx, lz) => 0.08 * Math.sin(9 * lx + k) * Math.cos(7 * lz), none), `sheet ${k}`);
+      if (k === 3) for (let e = 0; e < extra; e++) add(new Box([5 + e, 0, 5], [0.1, 0.1, 0.1], 0, none), `far ${e}`);
+    }
+    // two boxes whose tops lie in one plane, overlapping: where both are met at once, the first added wins
+    add(new Box([1.5, 0.2, 1.2], [0.2, 0.2, 0.2], 0, none), 'lid');
+    add(new Box([1.6, 0.2, 1.2], [0.2, 0.2, 0.2], 0, none), 'twin');
+    const seen: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      const x = -1.5 + 3.4 * ((i * 37) % 400) / 400, z = -0.4 + 1.8 * ((i * 53) % 400) / 400;
+      const shape = scene.first(x - 0.4, 2, z + 0.9, 0.2, -1, -0.45, 0.001, 50);
+      seen.push(shape ? `${names.get(shape)} ${scene.t.toFixed(9)}` : 'none');
+    }
+    return seen;
+  }
+
+  it('ft_1_18.AC3 adding a thing in one corner changes nothing in another', () => {
+    const alone = meet(0);
+    for (const extra of [1, 5, 13]) expect(meet(extra)).toEqual(alone);
+    expect(alone.filter((s) => s.startsWith('sheet')).length).toBeGreaterThan(40);
+    expect(alone.filter((s) => s.startsWith('lid')).length).toBeGreaterThan(5);
   });
 });

@@ -667,9 +667,13 @@ export class Scene {
         stack[n++] = node.right!;
         continue;
       }
+      // each shape is asked over the whole stretch, never only up to the best so far: a sheet's search for where the
+      // ray meets it steps over the stretch it is given, so the answer would hang on which shape the tree offered
+      // first, and a new thing in one corner would move the light a hair all over the room; at a tie the shape added
+      // first wins, whatever the order of the tree
       for (const shape of node.shapes) {
-        const t = shape.hit(ox, oy, oz, dx, dy, dz, tMin, bestT);
-        if (t > 0) { bestT = t; best = shape; }
+        const t = shape.hit(ox, oy, oz, dx, dy, dz, tMin, tMax);
+        if (t > 0 && (t < bestT || (t === bestT && best !== null && shape.id < best.id))) { bestT = t; best = shape; }
       }
     }
     this.t = bestT;
