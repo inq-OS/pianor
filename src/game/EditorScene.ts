@@ -72,7 +72,7 @@ import { CELL_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { MESSAGE_OVER_BUTTONS_MS, MESSAGE_PAD_X, stripMessageBox } from '../core/layout/stripMessage';
 import { ART_DETAIL } from '../core/layout/frame';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
-import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
 import { TOOL_ICONS, type ToolIconId } from './ui/pixel/toolArt';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -426,7 +426,7 @@ export class EditorScene extends PixelScene {
   /** The time panel's three groups across the screen (art pixels), for the wheel over them. */
   private timeGroups: { line: 0 | 1; from: number; to: number; step: (direction: 1 | -1) => void }[] = [];
   /** With the band: the message in the strip at the foot (ft_1_02d.AC54), drawn once the strip is (`afterFrame`). */
-  private messageBox: { image: PixelImage; text: SceneText; free: { left: number; right: number; top: number; rows: number } } | null = null;
+  private messageBox: { image: PixelImage; text: SceneText; free: StripFree } | null = null;
   /** The message said last stood over the strip's buttons and was taken away (its time ran out, or a press or key came, ft_1_02d.AC54). */
   private messageDismissed = false;
   private messageCoverTimer: Phaser.Time.TimerEvent | null = null;
@@ -3887,27 +3887,40 @@ export class EditorScene extends PixelScene {
   }
 
   /**
-   * The bubble on an empty place of the staff: how the next notes are written; paste only with something copied (ft_1_02d.AC35);
-   * the staff for played notes (a piece for both hands) and the short tap only with a piano connected; "remove repeat" on a
-   * bar inside a repeat (ft_1_02d.AC39). The key's circle is the bubble of the clef and the key signature, and slot 7 of More's.
+   * The bubble on an empty place of the staff: notes or rests from here, paste only with something copied (ft_1_02d.AC35),
+   * the repeat, and "remove repeat" on a bar inside a repeat (ft_1_02d.AC39); how played notes are written is on the
+   * settings bar (`settingsItems`). The key's circle is the bubble of the clef and the key signature, and slot 7 of More's.
    */
   private placeOptions(fromMore = false): (ToolbarItem | null)[] {
-    const piano = this.pianoToPlay();
     const inRepeat = this.bubbleBar !== null ? repeatAt(this.piece, this.bubbleBar) : null;
     const bar = this.bubbleBar;
     return [
       { label: t(`editor.entry.${this.entry}`), icon: this.lengthPicture(this.length), fineIcon: true, onClick: () => undefined, menu: { items: () => this.entryItems(), cell: ITEM_MENU_CELL, columns: 2 } },
       this.pasteOption(),
       this.repeatOption(),
-      !piano || this.piece.hands !== 'both' ? null : { label: t(STAFF_LABEL[this.staffMode]), icon: TOOL_ICONS.staff, tooltip: t('editor.staff.tip'), shortcut: EDITOR_KEYS.staff.label, onClick: () => undefined, menu: { items: () => this.staffItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 3 } },
-      !piano ? null : {
-        label: t(this.writeModeItem().label), icon: TOOL_ICONS[this.writeModeItem().icon], tooltip: t('editor.write.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
-        menu: { items: () => this.writeItems(), cell: ITEM_MENU_CELL, columns: 5 } },
-      { label: t(this.followOn ? 'editor.follow.on' : 'editor.follow.off'), icon: this.followOn ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, tooltip: t('editor.follow.tip'), onClick: () => undefined, menu: { items: () => this.followItems(), cell: ITEM_MENU_CELL, columns: 2 } },
+      // 3 to 5 were how played notes are written and the cursor's follow: preferences, now on the settings bar (ft_1_20.AC31)
+      null, null, null,
       inRepeat && bar !== null
         ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, inRepeat.endBar), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
         : null,
       fromMore ? circleItem(() => this.openCircle()) : null,
+    ];
+  }
+
+  /**
+   * The settings bar (ft_1_20.AC31, d282): how the piece maker writes, never what it writes. The staff for played notes (a
+   * piece for both hands) and how playing writes (ft_1_02f), both with a piano to play, and whether the cursor follows the mouse; each opens
+   * its choices above it, and a second press steps to the next.
+   */
+  protected override settingsItems(): ToolbarItem[] {
+    if (this.meterModal()) return [];
+    const piano = this.pianoToPlay();
+    return [
+      ...(!piano || this.piece.hands !== 'both' ? [] : [{ label: t(STAFF_LABEL[this.staffMode]), icon: TOOL_ICONS.staff, tooltip: t('editor.staff.tip'), shortcut: EDITOR_KEYS.staff.label, onClick: () => undefined, menu: { items: () => this.staffItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 3 } }]),
+      ...(!piano ? [] : [{
+        label: t(this.writeModeItem().label), icon: TOOL_ICONS[this.writeModeItem().icon], tooltip: t('editor.write.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
+        menu: { items: () => this.writeItems(), cell: ITEM_MENU_CELL, columns: 5 } }]),
+      { label: t(this.followOn ? 'editor.follow.on' : 'editor.follow.off'), icon: this.followOn ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, tooltip: t('editor.follow.tip'), onClick: () => undefined, menu: { items: () => this.followItems(), cell: ITEM_MENU_CELL, columns: 2 } },
     ];
   }
 
@@ -4040,13 +4053,14 @@ export class EditorScene extends PixelScene {
   }
 
   /** What the piece maker says stands in the strip at the foot, never over the staff (ft_1_02d.AC54): made once the strip is drawn. */
-  protected override afterFrame(free: { left: number; right: number; top: number; rows: number } | null): void {
+  protected override afterFrame(free: StripFree | null): void {
     if (!this.bandShown || !free) return;
     const layer = this.overStaff();
     const image = new PixelImage(this, 0, 0, panelBitmap(5, 5, 'bubble')).setVisible(false);
     const text = this.sceneText(0, 0, '', { color: C.ink }).setVisible(false);
     layer.add([image, text]);
-    this.messageBox = { image, text, free };
+    // a message may stand over the settings bar for its moment (ft_1_20.AC31), so it keeps the strip's whole free width
+    this.messageBox = { image, text, free: free.wide !== undefined ? { ...free, right: free.wide } : free };
     this.updateStatus();
   }
 

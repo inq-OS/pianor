@@ -212,7 +212,8 @@ export function bubblePage(input: { options: number; page: number }): { slots: (
 export const PIN_COLUMNS = 8;
 const PIN_CELL = { w: 30, h: 15 } as const;
 const PIN_TOP = 1;
-const PIN_EDGE = 2;
+/** The strip's margin at its ends. */
+export const PIN_EDGE = 2;
 const PIN_GAP = 1;
 /** The pinned strip's height in rows: one row of cells with a line above and below. */
 export const PIN_ROWS = PIN_TOP + PIN_CELL.h + 1;
@@ -355,4 +356,69 @@ export function sliderStep(fraction: number, range: { min: number; max: number; 
   const raw = range.min + Math.min(1, Math.max(0, fraction)) * (range.max - range.min);
   const stepped = range.min + Math.round((raw - range.min) / range.step) * range.step;
   return Math.min(range.max, Math.max(range.min, Number(stepped.toFixed(6))));
+}
+
+/**
+ * The settings bar (ft_1_20.AC31, d282): a screen's preferences (how it looks and sounds, never an act on the music) stand
+ * at the right end of the strip, each a main button `SETTING_CELL` wide, left to right in their order, ending at `right`
+ * and never over the strip's left group (which ends at `left`). The first that fit are kept; `overflow` counts the rest.
+ * AX-3 provisional: cells 18 x 15, two cells clear of the left group (TODO(R2) in ft_1_20).
+ */
+export const SETTING_CELL = { w: 18, h: PIN_CELL.h } as const;
+const SETTING_CLEAR = 2;
+
+export function settingsBar(input: { count: number; left: number; right: number }): { cells: Rect[]; overflow: number } {
+  const room = Math.max(0, Math.floor((input.right - input.left - SETTING_CLEAR + PIN_GAP) / (SETTING_CELL.w + PIN_GAP)));
+  const shown = Math.min(input.count, room);
+  const start = input.right - shown * SETTING_CELL.w - Math.max(0, shown - 1) * PIN_GAP;
+  const cells = Array.from({ length: shown }, (_, i) => ({ x: start + i * (SETTING_CELL.w + PIN_GAP), y: PIN_TOP, w: SETTING_CELL.w, h: SETTING_CELL.h }));
+  return { cells, overflow: input.count - shown };
+}
+
+/** How far apart the round options of a setting's column stand: their 24-cell plates clear of each other. */
+const COLUMN_STEP = OPTION + 2 * PLATE_REACH + 1;
+
+/**
+ * A setting's choices (or a group's settings) above its button (ft_1_20.AC31): round options of the bubble's size in a
+ * column, the first next to the button, then upward; a column taller than `screen` goes on in a second one beside it, on the
+ * side with more room. Each box is kept with its plate inside `screen`.
+ */
+export function settingsColumn(input: { anchor: Rect; count: number; screen: Rect }): Rect[] {
+  const { anchor, screen } = input;
+  const bottom = anchor.y - 1 - PLATE_REACH;
+  const perColumn = Math.max(1, Math.floor((bottom - screen.y - PLATE_REACH + 1) / COLUMN_STEP));
+  const columns = Math.ceil(input.count / perColumn);
+  const centre = anchor.x + anchor.w / 2;
+  const leftward = centre > screen.x + screen.w / 2 ? -1 : 1;
+  const out: Rect[] = [];
+  for (let i = 0; i < input.count; i++) {
+    const column = Math.floor(i / perColumn);
+    const row = i % perColumn;
+    let x = Math.round(centre - OPTION / 2) + leftward * column * COLUMN_STEP;
+    // the whole column set stays on the screen, plates and all
+    const span = (columns - 1) * COLUMN_STEP;
+    const lowest = leftward < 0 ? Math.round(centre - OPTION / 2) - span : Math.round(centre - OPTION / 2);
+    const highest = lowest + span + OPTION;
+    // two cells more than the plate needs, so the paper's torn edge never cuts a plate
+    const margin = PLATE_REACH + 2;
+    const shift = Math.max(0, screen.x + margin - lowest) - Math.max(0, highest + margin - (screen.x + screen.w));
+    x += shift;
+    out.push({ x, y: bottom - OPTION - row * COLUMN_STEP, w: OPTION, h: OPTION });
+  }
+  return out;
+}
+
+/**
+ * The choice a second press on a setting's button picks (ft_1_20.AC31): the next after the one in use that can be picked,
+ * round to the first; null where none is in use (a group of settings, whose own options each step themselves).
+ */
+export function nextChoice(choices: readonly ({ active?: boolean; disabled?: boolean } | null)[]): number | null {
+  const at = choices.findIndex((c) => c?.active === true);
+  if (at < 0) return null;
+  for (let k = 1; k <= choices.length; k++) {
+    const i = (at + k) % choices.length;
+    const c = choices[i];
+    if (c && !c.disabled) return i === at ? null : i;
+  }
+  return null;
 }
