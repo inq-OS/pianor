@@ -576,6 +576,27 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
+  test('the admin gate lays a password field over its box, so a tablet\'s own keyboard can type the password', async ({ page }) => {
+    const errors = await openGame(page);
+    await openProfiles(page);
+    await pickUnderGear(page, 'Admin');
+    await waitForScene(page, 'adminGate');
+    const field = page.locator('#password-field');
+    await expect(field).toHaveAttribute('type', 'password');
+    // a page in a frame cannot take the focus at once: a press on the screen gives it to the field
+    await page.evaluate(() => (document.getElementById('password-field') as HTMLInputElement).blur());
+    const canvas = (await page.locator('canvas').boundingBox())!;
+    await page.mouse.click(canvas.x + canvas.width * 0.5, canvas.y + canvas.height * 0.8);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('password-field');
+    // a soft keyboard writes into the field with no key names: the text arrives as input
+    await field.fill('pianor');
+    await expect.poll(() => sceneTexts(page, 'adminGate')).toContain('******');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'admin');
+    await expect(field).toHaveCount(0);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_07.AC15 the admin screen offers the hardware test and the password, with no Pages button and no draft switch in a dev server', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
