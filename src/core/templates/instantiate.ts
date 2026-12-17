@@ -1037,7 +1037,8 @@ function spanOf(drawn: Draw): number {
   return Math.max(...notes) - Math.min(...notes);
 }
 
-function notesProblem(drawn: Draw, allowed: Allowed): string | null {
+function notesProblem(drawn: Draw, allowed: Allowed, style?: StyleName): string | null {
+  if (style === 'cool' && spanOf(drawn) > COOL_SPAN) return 'wider than the cool style\'s eleventh';
   // a tied note is one note to the ear
   const notes = drawn.bars.flatMap((b) => {
     const slots = placedSlots(b);
@@ -1146,13 +1147,9 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse(drawn);
       continue;
     }
-    const tune = notesProblem(drawn, allowed);
+    const tune = notesProblem(drawn, allowed, request.style);
     if (tune) {
       refuse(tune);
-      continue;
-    }
-    if (request.style === 'cool' && spanOf(drawn) > COOL_SPAN) {
-      refuse('wider than the cool style\'s eleventh');
       continue;
     }
     const hands = handsOf(random, context.ladders, levels, allowed, drawn, fresh.bothStaves || (bothAllowed && random.chance(TWO_HANDS_SHARE)));
