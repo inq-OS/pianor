@@ -106,7 +106,7 @@ export const ACCIDENTAL_STROKES: Record<AccidentalKind, readonly AccidentalStrok
     { points: [{ x: 0.22, y: -0.6 }, { x: 0.22, y: 1.5 }], width: 0.12 },
     { points: [{ x: -0.4, y: -0.1 }, { x: 0.4, y: -0.45 }], width: 0.22 },
     { points: [{ x: -0.4, y: 0.45 }, { x: 0.4, y: 0.1 }], width: 0.22 },
-  ],  // core_09.AC82: the double sharp's x with thick ends, the double flat two flats
+  ],  // core_09.AC83: the double sharp's x with thick ends, the double flat two flats
   doubleSharp: [
     { points: [{ x: -0.38, y: -0.38 }, { x: 0.38, y: 0.38 }], width: 0.12 },
     { points: [{ x: -0.38, y: 0.38 }, { x: 0.38, y: -0.38 }], width: 0.12 },

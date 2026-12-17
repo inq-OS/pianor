@@ -1,4 +1,4 @@
-// Double sharps and double flats on the staff (core_09.AC82): Chopin's C-sharp minor writes F double sharp and C double sharp.
+// Double sharps and double flats on the staff (core_09.AC83): Chopin's C-sharp minor writes F double sharp and C double sharp.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema.ts';
 import { compilePiece } from '../piece/compile.ts';
@@ -15,20 +15,20 @@ function chartOf(body: string, key = 'C'): Chart {
 
 const lay = (chart: Chart) => layoutStaff(chart, { viewport: { width: 1366, height: 768 } });
 
-describe('double sharps and flats on the staff (core_09.AC82)', () => {
-  it('core_09.AC82 a double sharp and a double flat print their own sign', () => {
+describe('double sharps and flats on the staff (core_09.AC83)', () => {
+  it('core_09.AC83 a double sharp and a double flat print their own sign', () => {
     const layout = lay(chartOf('^^F __B G c |]'));
     expect(layout.notes.map((n) => n.accidental?.alter ?? null)).toEqual([2, -2, null, null]);
     expect(accidentalKind(2)).toBe('doubleSharp');
     expect(accidentalKind(-2)).toBe('doubleFlat');
   });
 
-  it('core_09.AC82 in C-sharp minor a sharp after a double sharp of the bar prints again, and the bar line ends the double sharp', () => {
+  it('core_09.AC83 in C-sharp minor a sharp after a double sharp of the bar prints again, and the bar line ends the double sharp', () => {
     const layout = lay(chartOf('^^F ^F ^^F G | F4 |]', 'C#m'));
     expect(layout.notes.map((n) => n.accidental?.alter ?? null)).toEqual([2, 1, 2, null, null]);
   });
 
-  it('core_09.AC82 the double flat is wider than a flat, and a chord stacks it like any sign', () => {
+  it('core_09.AC83 the double flat is wider than a flat, and a chord stacks it like any sign', () => {
     expect(ACCIDENTAL_BOX.doubleFlat.width).toBeGreaterThan(ACCIDENTAL_BOX.flat.width);
     expect(accidentalColumns([{ position: 0, alter: -2 }, { position: 2, alter: 2 }])).toEqual([1, 0]);
   });

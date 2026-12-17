@@ -15,7 +15,7 @@ export const ACCIDENTAL_BOX = {
   sharp: { width: 1.1, up: 1.4, down: 1.4 },
   flat: { width: 0.9, up: 1.7, down: 0.6 },
   natural: { width: 0.8, up: 1.5, down: 1.5 },
-  // core_09.AC82: the double sharp is a small x at the head's height, the double flat two flats side by side
+  // core_09.AC83: the double sharp is a small x at the head's height, the double flat two flats side by side
   doubleSharp: { width: 0.9, up: 0.45, down: 0.45 },
   doubleFlat: { width: 1.6, up: 1.7, down: 0.6 },
 } as const;
