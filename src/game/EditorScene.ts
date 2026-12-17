@@ -29,8 +29,10 @@ import { TIME_PANEL_START, timePanelKey, type TimeGroup, type TimePanelState } f
 import { amend, canRedo, canUndo, mapEvery, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { debugLog } from '../core/debug/debugLog';
 import { entryBackspace, entryDown, entryTick, entryUp, moveCursor, nextEntryPlace, startEntry, type EntryKey, type EntryOptions, type EntryState } from '../core/editor/entryMachine';
-import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, parseEntryPrefs, serializeEntryPrefs, type EntryPrefs } from '../core/editor/entryPrefs';
-import { cursorAfter, cursorOf, type StaffMode } from '../core/editor/playEntry';
+import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, parseEntryPrefs, serializeEntryPrefs, takeGridOf, writeModeOf, type EntryPrefs, type WriteMode } from '../core/editor/entryPrefs';
+import { placeOfTick, silentBars, TAKE_GRID_TICKS, takeStartBar, takeTick, writeTake, type TakeGrid, type TakeKey } from '../core/editor/recordTake';
+import { beatQuarters, PPQ, pulsesPerBar } from '../core/chart/time';
+import { cursorAfter, cursorOf, spellKey, staffFor, type StaffMode } from '../core/editor/playEntry';
 import type { NoteEvent } from '../core/judge/types';
 import { hitTest, placeClick, pointOf, targetOf, type ActionTarget, type EntryMode, type Hit, type HitReach } from '../core/editor/hitTest';
 import { barBoxes, barsInRect, drawnWhileWriting, editorStaff, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, shadowsFor, snapBar, targetBox } from '../core/editor/staff';
@@ -39,7 +41,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, BPM_MAX, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, stepBars,
+  BARS_DEFAULT, BPM_MAX, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, stepBars,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
 } from '../core/editor/model';
@@ -72,7 +74,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
-import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { TOOL_ICONS, type ToolIconId } from './ui/pixel/toolArt';
 import type { Bitmap } from './ui/pixel/bitmap';
 import { DEFAULT_THEME, StaffView } from './ui/staff/StaffView';
 import { PhotoOverlay, barsToFill, photoServer, sendPhoto, type PhotoReply } from './editor/photoImport';
@@ -153,6 +155,21 @@ const STAFF_ORDER: readonly StaffMode[] = ['auto', 'RH', 'LH'];
 const HELP_COLUMNS = 2;
 const HELP_CAP = { h: 11, pad: 6 } as const;
 const SHORT_TAP_LABEL = { on: 'editor.shortTap.on', off: 'editor.shortTap.off' } as const;
+/**
+ * What a played key does (ft_1_02f.AC1), as one menu of the empty place's bubble: sound only, a step at the cursor, or in time
+ * with the click; the mode picked, its own choices follow on the same ring (the short tap's note, the take's grid).
+ * `AX-3 provisional:` the order and the grids offered.
+ */
+const WRITE_MODES: readonly { mode: WriteMode; icon: ToolIconId; label: StringKey }[] = [
+  { mode: 'off', icon: 'sound', label: 'editor.write.off' },
+  { mode: 'step', icon: 'shortTap', label: 'editor.write.step' },
+  { mode: 'played', icon: 'click', label: 'editor.write.played' },
+];
+const TAKE_GRIDS: readonly TakeGrid[] = ['quarter', 'eighth', 'sixteenth'];
+/** `AX-3 provisional:` a take stops by itself after this many whole bars with no key (ft_1_02f.AC6). */
+const TAKE_SILENT_BARS = 2;
+/** The keys of the computer that end a take (ft_1_02f.AC6), from the ergonomics review: a stray key never ends one. */
+const TAKE_STOP_KEYS: readonly string[] = ['Escape', 'Space', 'Enter', 'NumpadEnter'];
 /** Room round a label inside its button, in art pixels: a label gets the button's width less 8, so this keeps it on one line. */
 const LABEL_PAD = 10;
 /**
@@ -357,6 +374,10 @@ export class EditorScene extends PixelScene {
   private redoButton: PixelButton | null = null;
   private lengthButtons = new Map<EditorLength, PixelButton>();
   private bpmText: SceneText | null = null;
+  /** The key's label in the time panel (ft_1_02f.AC8). */
+  private keyLabelText: SceneText | null = null;
+  /** The time panel is the new piece card (ft_1_02f.AC8): it was opened with a new piece, with its tick and its switch. */
+  private newCard = false;
   /**
    * The A time (ft_1_02d.AC21): the first bar the parent writes sets the time. While true the piece is
    * written in 4/4 and no length is guessed; `meterAsk` is the time the piece maker asks to confirm, its panel open.
@@ -403,7 +424,7 @@ export class EditorScene extends PixelScene {
   private pickupText: SceneText | null = null;
   private meterText: SceneText | null = null;
   /** The time panel's three groups across the screen (art pixels), for the wheel over them. */
-  private timeGroups: { from: number; to: number; step: (direction: 1 | -1) => void }[] = [];
+  private timeGroups: { line: 0 | 1; from: number; to: number; step: (direction: 1 | -1) => void }[] = [];
   /** With the band: the message in the strip at the foot (ft_1_02d.AC54), drawn once the strip is (`afterFrame`). */
   private messageBox: { image: PixelImage; text: SceneText; free: { left: number; right: number; top: number; rows: number } } | null = null;
   /** The message said last stood over the strip's buttons and was taken away (its time ran out, or a press or key came, ft_1_02d.AC54). */
@@ -424,6 +445,19 @@ export class EditorScene extends PixelScene {
   /** Where the bar buttons after the last bar were drawn, to draw them again when it moves. */
   private barEndKey = '';
   private shortTapButton: PixelButton | null = null;
+  /** What a played key does, and the grid of a take (ft_1_02f.AC1, AC3), kept on this device. */
+  private writeMode: WriteMode = 'step';
+  private takeGrid: TakeGrid = 'eighth';
+  /** The new piece card is asked on a new piece (ft_1_02f.AC8), kept on this device. */
+  private askOnNew = true;
+  /**
+   * The take being played (ft_1_02f): the piece before it, the bar it starts on, when its first bar line sounded and at what
+   * tempo, the keys so far (each with its down and up tick) and the grid step last written, so the staff is drawn again only
+   * when the take has moved on a step or a key changed.
+   */
+  /** The pointer press (its down time) that ended a take: the strip's Stop it lands on starts nothing. */
+  private takeEndedBy: number | null = null;
+  private take: { base: EditorPiece; startBar: number; startMs: number; bpm: number; keys: TakeKey[]; step: number; changed: boolean } | null = null;
   /** The piece the staff was last drawn with, so live growth redraws it only when the piece changed. */
   private drawnPiece: EditorPiece | null = null;
 
@@ -467,11 +501,16 @@ export class EditorScene extends PixelScene {
     this.staffMode = 'auto';
     this.shortTapEighth = this.loadEntryPrefs();
     this.followOn = this.storedPrefs().followPointer === true;
+    this.writeMode = writeModeOf(this.storedPrefs());
+    this.takeGrid = takeGridOf(this.storedPrefs());
+    this.askOnNew = this.storedPrefs().askOnNew !== false;
+    this.take = null;
     this.vim = this.loadVimPref() ? VIM_START : null;
     this.vimLast = null;
     if (back) {
       ({ id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix } = back);
       this.fixFresh = false;
+      this.newCard = false;
       this.message = '';
       return;
     }
@@ -490,6 +529,10 @@ export class EditorScene extends PixelScene {
     this.length = 'quarter';
     this.meterAuto = false;
     this.autoAt.set(this.history.present, false);
+    // a new piece asks its title, time, key and tempo at once (ft_1_02f.AC8): the time panel is open and the title typed
+    this.newCard = this.askOnNew && contextOf(this).flags.newPieceCard !== false && !record && !data.song;
+    this.panel = this.newCard ? 'time' : null;
+    this.timeKeys = TIME_PANEL_START;
   }
 
   override create(): void {
@@ -526,6 +569,9 @@ export class EditorScene extends PixelScene {
     this.input.on('pointerdown', () => this.dismissCoveringMessage(true));
     this.onWindowKey(() => this.dismissCoveringMessage(true));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      // a press ends a take first and does only that (ft_1_02f.AC6): the button under it (Stop) acts on nothing more
+      this.takeEndedBy = this.take ? p.downTime : null;
+      this.stopTake();
       // Phaser keeps a click on the canvas from moving the focus, so a click anywhere ends typing the title
       this.titleInput?.blur();
       // a press while a menu is open only closes the menu
@@ -533,12 +579,18 @@ export class EditorScene extends PixelScene {
       // an armed pre-note takes the click's pitch first (core_09.AC35)
       if (!this.menuOpen && !this.overStaffControls(p) && !this.graceClick(p)) this.press(p);
     });
-    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => this.wheel(p, dy));
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      // the wheel ends a take and does only that (ft_1_02f.AC6)
+      if (this.take) return this.stopTake();
+      this.wheel(p, dy);
+    });
     // The editor's keys are read before the computer-keyboard piano (which treats 2 as a black key and marks the event
     // handled, so Phaser would never see it), and a key the editor uses is kept from playing a note too.
     this.onWindowKey((e) => this.key(e));
     // the notes written by playing: any keyboard (EZ-220, on-screen, computer) comes through here, and the scene only forwards it
     this.events.once('shutdown', context.keyboard.onNote((event) => this.played(event)));
+    // the new piece card starts on its title (ft_1_02f.AC8)
+    if (this.newCard) this.time.delayedCall(0, () => this.askTitleOnCard());
     // the spacebar is a rest while held: its release is read here, its press in `key`
     const released = (e: KeyboardEvent) => {
       if (e.code === 'Space') this.keyUp('space', this.nowMs());
@@ -555,6 +607,10 @@ export class EditorScene extends PixelScene {
     window.addEventListener('beforeunload', unload);
     this.events.once('shutdown', () => window.removeEventListener('beforeunload', unload));
     this.events.once('shutdown', () => {
+      if (this.take) {
+        this.take = null;
+        context.audio.metronome.stop();
+      }
       this.player?.stop();
       this.removeTitleInput();
       this.photo?.destroy();
@@ -1441,6 +1497,7 @@ export class EditorScene extends PixelScene {
 
   private key(e: KeyboardEvent): void {
     if (!this.scene.isActive() || this.titleKey(e)) return;
+    if (this.keyEndsTake(e)) return;
     this.keyEndsPasteWarning(e);
     // the computer keyboard is no piano here (ft_1_02d.AC14): the piano's listener comes after this one and never hears its keys
     if (PIANO_KEYS.test(e.code)) e.stopPropagation();
@@ -1785,7 +1842,7 @@ export class EditorScene extends PixelScene {
     }
     if (e.code === 'Space' && !ctrl) {
       take();
-      if (!e.repeat) this.keyDown('space', this.nowMs());
+      if (!e.repeat && this.writeMode === 'step') this.keyDown('space', this.nowMs());
       return true;
     }
     return false;
@@ -1905,6 +1962,7 @@ export class EditorScene extends PixelScene {
 
   /** The piece in progress, kept for when the editor opens again: after Try it, and after a visit to Settings. */
   private stash(): void {
+    this.stopTake();
     this.player?.stop();
     this.flushEntry();
     EditorScene.returning = { id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix };
@@ -1939,6 +1997,25 @@ export class EditorScene extends PixelScene {
     this.apply(setAlter(this.piece, this.selected, alter), this.selected);
   }
 
+  /** One step round the circle of fifths, the mode kept, from seven flats to seven sharps (ft_1_02f.AC8). */
+  private stepKey(direction: 1 | -1): void {
+    const fifths = Math.max(-7, Math.min(7, this.piece.fifths + direction));
+    if (fifths === this.piece.fifths) return;
+    this.chooseKey(fifths, this.piece.mode);
+  }
+
+  /** The key in the time panel, in the player's letter naming: C major, e minor. */
+  private keyLabel(): string {
+    return keyName(this.piece.fifths, this.piece.mode, contextOf(this).profiles.noteNaming);
+  }
+
+  /** The new piece card asked on every new piece, or not (ft_1_02f.AC8), kept on this device. */
+  private toggleAskOnNew(): void {
+    this.askOnNew = !this.askOnNew;
+    this.savePrefs();
+    this.redraw();
+  }
+
   private stepBpm(direction: 1 | -1): void {
     const next = stepBpm(this.piece, direction);
     if (next !== this.piece) this.change(next);
@@ -1964,8 +2041,10 @@ export class EditorScene extends PixelScene {
     const x = (p.x - this.root.x) / this.px.scale;
     const y = (p.y - this.root.y) / this.px.scale;
     const foot = (this.mainTop - this.root.y) / this.px.scale + this.mainRows;
-    if (this.panel !== 'time' || y < foot - PIECE_PANEL || y >= foot) return false;
-    const group = this.timeGroups.find((g) => x >= g.from && x < g.to);
+    if (this.panel !== 'time' || y < foot - this.panelHeight() || y >= foot) return false;
+    // the panel's second line (the key and the tempo) is the lower one
+    const line = this.panelHeight() > PIECE_PANEL && y >= foot - PIECE_PANEL ? 1 : 0;
+    const group = this.timeGroups.find((g) => g.line === line && x >= g.from && x < g.to);
     if (group && dy !== 0) group.step(dy < 0 ? 1 : -1);
     return true;
   }
@@ -2030,9 +2109,17 @@ export class EditorScene extends PixelScene {
     }));
   }
 
+  /** The title field of the new piece card takes the typing, ringed; Enter or Tab then gives the keys to the card's panel. */
+  private askTitleOnCard(): void {
+    if (!this.newCard || !this.scene.isActive()) return;
+    this.titleInput?.focus();
+    this.titleInput?.select();
+  }
+
   /** Opens the time panel over the staff's foot, or closes it when it is open. */
   private openPanel(kind: 'time'): void {
     this.panel = this.panel === kind ? null : kind;
+    this.newCard = false;
     // closing the panel drops a time tried in it (ft_1_02d.AC56)
     if (this.panel === null) this.meterTry = null;
     this.timeKeys = TIME_PANEL_START;
@@ -2045,7 +2132,7 @@ export class EditorScene extends PixelScene {
     if (!this.bandShown) return false;
     if (this.pointerOnButton(p)) return true;
     const foot = this.mainTop + this.mainRows * this.px.scale;
-    return this.panel !== null && p.y >= foot - PIECE_PANEL * this.px.scale && p.y < foot;
+    return this.panel !== null && p.y >= foot - this.panelHeight() * this.px.scale && p.y < foot;
   }
 
   /** Another page of lines, when the bars take more lines than the screen shows. */
@@ -2372,10 +2459,157 @@ export class EditorScene extends PixelScene {
       if (document.activeElement === this.titleInput) return;
       // an armed pre-note takes the key played instead of a new note (core_09.AC35); its release writes nothing
       if (this.graceFor) return this.pickGrace((piece, ref) => graceFromKey(piece, ref, event.midi));
+      // sound only, or in time (ft_1_02f.AC1): the key is not written at the cursor
+      if (this.writeMode === 'off') return;
+      if (this.writeMode === 'played') return this.takeDown(event.midi, event.timeMs);
       this.keyDown(event.midi, event.timeMs);
     } else {
+      if (this.take) return this.takeUp(event.midi, event.timeMs);
       this.keyUp(event.midi, event.timeMs);
     }
+  }
+
+  // ------------------------------------------------------------------------------------------- writing in time (ft_1_02f)
+
+  /**
+   * A key in the in-time mode: the first starts a take on the next empty bar, at the piece's tempo, its click starting with
+   * the key (ft_1_02f.AC2); every key is kept with its time, written from the take's start after each grid step (AC3).
+   */
+  private takeDown(midi: number, atMs: number): void {
+    if (!this.take) this.startTake(atMs);
+    const take = this.take;
+    if (!take) return;
+    take.keys.push({ midi, down: takeTick(atMs, take.startMs, take.bpm), up: null });
+    take.changed = true;
+  }
+
+  private takeUp(midi: number, atMs: number): void {
+    const take = this.take;
+    if (!take) return;
+    let index = -1;
+    for (let i = take.keys.length - 1; i >= 0 && index < 0; i--) if (take.keys[i]!.midi === midi && take.keys[i]!.up === null) index = i;
+    if (index < 0) return;
+    take.keys[index] = { ...take.keys[index]!, up: takeTick(atMs, take.startMs, take.bpm) };
+    take.changed = true;
+  }
+
+  /** The take starts at `atMs`: the bar after the last written one is its first, and the click counts from the key. */
+  private startTake(atMs: number): void {
+    this.flushEntry();
+    this.disarm();
+    const base = this.history.present;
+    const startBar = takeStartBar(base);
+    const bpm = bpmOf(base);
+    const meter = meterOf(base);
+    const beatTicks = beatQuarters(meter) * PPQ;
+    // a pick-up bar starts part-way through a whole bar: its clicks are the bar's last beats
+    const offset = startBar === 0 && base.pickup ? barTicks(base) - pickupTicks(base) : 0;
+    contextOf(this).audio.metronome.start({ bpm, beatsPerBar: pulsesPerBar(meter), beatQuarters: beatQuarters(meter), startAtMs: atMs, firstBeat: Math.round(offset / beatTicks) });
+    this.take = { base, startBar, startMs: atMs, bpm, keys: [], step: -1, changed: true };
+    this.showListen(true);
+    this.say(t('editor.take.on'), MESSAGE_MS);
+  }
+
+  /** Every frame of a take: written again once a grid step has passed or a key changed; two silent bars end it (AC6). */
+  private takeTickNow(): void {
+    const take = this.take;
+    if (!take) return;
+    const now = takeTick(this.nowMs(), take.startMs, take.bpm);
+    if (silentBars(take.keys, now, barTicks(take.base)) >= TAKE_SILENT_BARS) return this.stopTake();
+    const step = Math.floor(now / TAKE_GRID_TICKS[this.takeGrid]);
+    if (step === take.step && !take.changed) return;
+    take.step = step;
+    take.changed = false;
+    this.showTake(now);
+  }
+
+  /** The take written from its base up to `now`, drawn on the page of the bar being played, the cursor at the place played. */
+  private showTake(now: number): void {
+    const take = this.take;
+    if (!take) return;
+    const { piece } = writeTake(take.base, take.startBar, take.keys, { staff: this.staffMode, grid: this.takeGrid, now });
+    this.entryState = startEntry(piece);
+    const tick = Math.max(0, Math.floor(now / TAKE_GRID_TICKS[this.takeGrid]) * TAKE_GRID_TICKS[this.takeGrid]);
+    const place = placeOfTick(piece, take.startBar, tick);
+    if (place) {
+      const last = take.keys[take.keys.length - 1];
+      const pitch = last ? spellKey(piece, last.midi) : { step: 'B' as Step, octave: 4 };
+      this.keyCursor = { hand: last ? staffFor(last.midi, this.staffMode) : 'RH', bar: place.bar, start: place.start, step: pitch.step, octave: pitch.octave };
+      this.follow = place.bar;
+    }
+    this.refreshStaff();
+  }
+
+  /**
+   * Ends the take (Esc, the Stop in the strip, two silent bars, AC6): the click stops and the whole take is one undo step
+   * (AC5); a key the take could not write is counted in the message.
+   */
+  private stopTake(): void {
+    const take = this.take;
+    if (!take) return;
+    this.take = null;
+    contextOf(this).audio.metronome.stop();
+    this.showListen(false);
+    const end = take.keys.reduce((m, k) => Math.max(m, k.up ?? takeTick(this.nowMs(), take.startMs, take.bpm)), 0);
+    const { piece, dropped } = writeTake(take.base, take.startBar, take.keys, { staff: this.staffMode, grid: this.takeGrid, now: end });
+    this.entryState = startEntry(take.base);
+    if (piece !== take.base && take.keys.length > 0) this.apply({ ok: true, piece }, null);
+    else this.refreshStaff();
+    this.say(dropped.length > 0 ? t('editor.take.dropped', { count: dropped.length }) : t('editor.take.off'), MESSAGE_MS);
+  }
+
+  /**
+   * While a take runs the computer's keys edit nothing (ft_1_02f.AC6): Esc, Space or Enter end it, any other key is held back,
+   * so the piece the take writes into never changes under it. True when the key was the take's.
+   */
+  private keyEndsTake(e: KeyboardEvent): boolean {
+    if (!this.take || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return false;
+    if (TAKE_STOP_KEYS.includes(e.code)) this.stopTake();
+    e.preventDefault();
+    e.stopPropagation();
+    return true;
+  }
+
+  /** What a played key does (ft_1_02f.AC1): a take running ends first. Kept on this device. */
+  private setWriteMode(mode: WriteMode): void {
+    this.stopTake();
+    this.writeMode = mode;
+    this.savePrefs();
+    this.showEntryOptions();
+  }
+
+  /** The grid of a take (ft_1_02f.AC1). Kept on this device. */
+  private setTakeGrid(grid: TakeGrid): void {
+    this.takeGrid = grid;
+    this.savePrefs();
+  }
+
+  /** The write mode in use, for its picture and the lit choice. */
+  private writeModeItem(): (typeof WRITE_MODES)[number] {
+    return WRITE_MODES.find((m) => m.mode === this.writeMode) ?? WRITE_MODES[1]!;
+  }
+
+  /**
+   * The write menu: the three modes as pictures (a speaker, the tap, the click), then the mode's own choices as notes: the note
+   * a short tap writes in step, the grid of a take in time. Each pick keeps the ring open (d282), so the choices follow.
+   */
+  private writeItems(): MenuItem[] {
+    const modes: MenuItem[] = WRITE_MODES.map((m) => ({ label: t(m.label), icon: TOOL_ICONS[m.icon], tooltip: t(m.label), active: m.mode === this.writeMode, stay: true, onPick: () => this.setWriteMode(m.mode) }));
+    if (this.writeMode === 'step') {
+      return [...modes, ...([false, true] as const).map((eighth) => ({
+        label: t(eighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off), icon: this.lengthPicture(eighth ? 'eighth' : 'quarter', 'note'), fineIcon: true, tooltip: t('editor.shortTap.tip'),
+        active: eighth === this.shortTapEighth, stay: true, onPick: () => {
+          if (eighth !== this.shortTapEighth) this.toggleShortTap();
+        },
+      }))];
+    }
+    if (this.writeMode === 'played') {
+      return [...modes, ...TAKE_GRIDS.map((grid) => ({
+        label: t(`editor.write.grid.${grid}`), icon: this.lengthPicture(grid, 'note'), fineIcon: true, tooltip: t(`editor.write.grid.${grid}`),
+        active: grid === this.takeGrid, stay: true, onPick: () => this.setTakeGrid(grid),
+      }))];
+    }
+    return modes;
   }
 
   private keyDown(key: EntryKey, atMs: number): void {
@@ -2390,6 +2624,7 @@ export class EditorScene extends PixelScene {
 
   /** Every frame while a key is held: the note or rest grows with the hold (its length follows the time held). */
   override update(): void {
+    if (this.take) return this.takeTickNow();
     if (this.entryState.held.size === 0) return;
     this.entryState = entryTick(this.entryState, this.nowMs());
     this.afterEntry();
@@ -2464,7 +2699,10 @@ export class EditorScene extends PixelScene {
   /** The piece maker's switches as they are now, kept on this device; blocked storage keeps them for this visit only. */
   private savePrefs(): void {
     try {
-      window.localStorage.setItem(ENTRY_PREFS_KEY, serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, shortTapEighth: this.shortTapEighth, vimKeys: this.vim !== null, followPointer: this.followOn }));
+      window.localStorage.setItem(ENTRY_PREFS_KEY, serializeEntryPrefs({
+        ...DEFAULT_ENTRY_PREFS, shortTapEighth: this.shortTapEighth, vimKeys: this.vim !== null, followPointer: this.followOn,
+        writeMode: this.writeMode, takeGrid: this.takeGrid, askOnNew: this.askOnNew,
+      }));
     } catch {
       // storage is blocked: the setting holds for this visit only
     }
@@ -2860,6 +3098,8 @@ export class EditorScene extends PixelScene {
    * leave goes once the piece is saved; a save that asks for the title first leaves after it, as `:wq` does.
    */
   private leave(): void {
+    // a take running is written first, so leaving asks about it as about any other change
+    this.stopTake();
     if (!this.dirty()) return this.goBack();
     this.player?.stop();
     this.showListen(false);
@@ -2978,6 +3218,8 @@ export class EditorScene extends PixelScene {
   }
 
   private listen(): void {
+    if (this.take) return this.stopTake();
+    if (this.takeEndedBy !== null && this.takeEndedBy === this.input.activePointer.downTime) return;
     if (!this.player) return;
     if (this.player.isPlaying) {
       this.player.stop();
@@ -3009,7 +3251,7 @@ export class EditorScene extends PixelScene {
    */
   private syncStrip(): void {
     const empty = this.emptyPiece();
-    this.listenButton?.setDisabled(empty && this.player?.isPlaying !== true);
+    this.listenButton?.setDisabled(empty && this.player?.isPlaying !== true && this.take === null);
     this.tryButton?.setDisabled(empty);
     this.undoButton?.setDisabled(!canUndo(this.history));
     this.redoButton?.setDisabled(!canRedo(this.history));
@@ -3477,7 +3719,8 @@ export class EditorScene extends PixelScene {
    * and Export stay in the top strip; everything else is in the bubble (`bubbleOptions`).
    */
   protected override stripActions(): ToolbarItem[] {
-    const playing = this.player?.isPlaying === true;
+    // a take running shows Stop too (ft_1_02f.AC6)
+    const playing = this.player?.isPlaying === true || this.take !== null;
     const action = (key: StringKey, icon: Bitmap, shortcut: string, onClick: () => void, disabled: boolean, ref: (b: PixelButton) => void): ToolbarItem => ({ label: t(key), icon, shortcut, onClick, ref, ...(disabled ? { disabled: true } : {}) });
     const kind = this.entry;
     const empty = this.emptyPiece();
@@ -3658,8 +3901,8 @@ export class EditorScene extends PixelScene {
       this.repeatOption(),
       !piano || this.piece.hands !== 'both' ? null : { label: t(STAFF_LABEL[this.staffMode]), icon: TOOL_ICONS.staff, tooltip: t('editor.staff.tip'), shortcut: EDITOR_KEYS.staff.label, onClick: () => undefined, menu: { items: () => this.staffItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 3 } },
       !piano ? null : {
-        label: t(this.shortTapEighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off), icon: TOOL_ICONS.shortTap, tooltip: t('editor.shortTap.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
-        menu: { items: () => this.shortTapItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 2 } },
+        label: t(this.writeModeItem().label), icon: TOOL_ICONS[this.writeModeItem().icon], tooltip: t('editor.write.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
+        menu: { items: () => this.writeItems(), cell: ITEM_MENU_CELL, columns: 5 } },
       { label: t(this.followOn ? 'editor.follow.on' : 'editor.follow.off'), icon: this.followOn ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, tooltip: t('editor.follow.tip'), onClick: () => undefined, menu: { items: () => this.followItems(), cell: ITEM_MENU_CELL, columns: 2 } },
       inRepeat && bar !== null
         ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, inRepeat.endBar), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
@@ -3706,13 +3949,6 @@ export class EditorScene extends PixelScene {
   /** The cursor follows the mouse or stays put (ft_1_02d.AC34), as pictures, the one in use lit. */
   private followItems(): MenuItem[] {
     return ([true, false] as const).map((on) => ({ label: t(on ? 'editor.follow.on' : 'editor.follow.off'), icon: on ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, active: on === this.followOn, onPick: () => this.setFollow(on) }));
-  }
-
-  /** What a short tap writes: an eighth or a quarter, the one in use lit. */
-  private shortTapItems(): MenuItem[] {
-    return ([true, false] as const).map((eighth) => ({ label: t(eighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off), active: eighth === this.shortTapEighth, onPick: () => {
-      if (eighth !== this.shortTapEighth) this.toggleShortTap();
-    } }));
   }
 
   /** The finger menu (with the band): 1 to 5 set the selected note's finger, AUTO fills the notes that have none (ft_1_02d.AC4, AC13). */
@@ -3997,11 +4233,17 @@ export class EditorScene extends PixelScene {
    * 2/4, 3/4, 4/4 and A; the pick-up (none, then one beat up to one less than the bar); and the tempo. The time changes
    * only while the piece is empty; the pick-up keeps the first bar's notes where they sound.
    */
+  /** The time panel's height in art pixels: two lines (time and pick-up; key, tempo and the card's buttons), one while a time is tried. */
+  private panelHeight(): number {
+    return this.meterTry ? PIECE_PANEL : PIECE_PANEL * 2;
+  }
+
   private drawTimePanel(layer: Phaser.GameObjects.Container, rows: number): void {
-    const bottom = rows - PIECE_PANEL;
-    const y = bottom + PIECE_PANEL / 2;
-    layer.add(new PixelImage(this, 0, bottom, panelBitmap(Math.max(5, this.px.width), PIECE_PANEL, 'panel')));
-    const group = (r: ReturnType<typeof row>, text: string, tooltip: string, step: (direction: 1 | -1) => void): SceneText => {
+    const bottom = rows - this.panelHeight();
+    layer.add(new PixelImage(this, 0, bottom, panelBitmap(Math.max(5, this.px.width), this.panelHeight(), 'panel')));
+    const lineY = (line: 0 | 1) => bottom + PIECE_PANEL * line + PIECE_PANEL / 2;
+    const group = (r: ReturnType<typeof row>, line: 0 | 1, text: string, tooltip: string, step: (direction: 1 | -1) => void): SceneText => {
+      const y = lineY(line);
       const at = r.take(STEP_WIDTH);
       this.buttonOn(layer, { x: at + STEP_WIDTH / 2, y, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '-', tooltip, onClick: () => step(-1) });
       const label = this.sceneText(r.next, y - TEXT_RISE, text, { color: C.white, shadow: C.groove });
@@ -4012,17 +4254,31 @@ export class EditorScene extends PixelScene {
       return label;
     };
     const meter = row(BAR_EDGE, GROUP_GAP);
-    this.meterText = group(meter, this.meterLabel(), t('editor.meter.tip'), (d) => this.stepMeter(d));
+    this.meterText = group(meter, 0, this.meterLabel(), t('editor.meter.tip'), (d) => this.stepMeter(d));
     // a tried time (ft_1_02d.AC56) takes the rest of the panel: what it keeps, the tick and the cross
     if (this.meterTry) {
-      this.timeGroups = [{ from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
-      return this.drawMeterTry(layer, meter.end + GROUP_GAP * 3, y);
+      this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
+      return this.drawMeterTry(layer, meter.end + GROUP_GAP * 3, lineY(0));
     }
     const pickup = row(meter.end + GROUP_GAP * 2, GROUP_GAP);
-    this.pickupText = group(pickup, pickupLabel(this.piece), t('editor.pickup.tip'), (d) => this.stepPickup(d));
-    const bpm = row(pickup.end + GROUP_GAP * 2, GROUP_GAP);
-    this.bpmText = group(bpm, t('editor.bpm', { bpm: bpmOf(this.piece) }), t('editor.bpm.tip'), (d) => this.stepBpm(d));
-    this.timeGroups = [{ from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }, { from: meter.end, to: pickup.end, step: (d) => this.stepPickup(d) }, { from: pickup.end, to: bpm.end, step: (d) => this.stepBpm(d) }];
+    this.pickupText = group(pickup, 0, pickupLabel(this.piece), t('editor.pickup.tip'), (d) => this.stepPickup(d));
+    // the second line: the key (ft_1_02f.AC8) and the tempo
+    const key = row(BAR_EDGE, GROUP_GAP);
+    this.keyLabelText = group(key, 1, this.keyLabel(), t('editor.key.tip'), (d) => this.stepKey(d));
+    const bpm = row(key.end + GROUP_GAP * 2, GROUP_GAP);
+    this.bpmText = group(bpm, 1, t('editor.bpm', { bpm: bpmOf(this.piece) }), t('editor.bpm.tip'), (d) => this.stepBpm(d));
+    this.timeGroups = [
+      { line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }, { line: 0, from: meter.end, to: pickup.end, step: (d) => this.stepPickup(d) },
+      { line: 1, from: BAR_EDGE, to: key.end, step: (d) => this.stepKey(d) }, { line: 1, from: key.end, to: bpm.end, step: (d) => this.stepBpm(d) },
+    ];
+    // the new piece card (ft_1_02f.AC8): its switch (asked on every new piece, pinned, or not) and the tick that starts writing
+    if (this.newCard) {
+      const y = lineY(1);
+      const tickAt = this.px.width - BAR_EDGE - ICON_BUTTON_WIDTH;
+      const pinAt = tickAt - CHOICE_GAP - ICON_BUTTON_WIDTH;
+      this.buttonOn(layer, { x: pinAt + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.newCard.ask'), icon: TOOL_ICONS.pin, iconOnly: true, tooltip: t(this.askOnNew ? 'editor.newCard.ask' : 'editor.newCard.skip'), onClick: () => this.toggleAskOnNew() }).setActive(this.askOnNew);
+      this.buttonOn(layer, { x: tickAt + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.newCard.start'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('editor.newCard.start'), onClick: () => this.openPanel('time') });
+    }
     this.showTimeKeys();
   }
 
@@ -4066,7 +4322,7 @@ export class EditorScene extends PixelScene {
     if (e.repeat && action.kind !== 'step') return true;
     switch (action.kind) {
       case 'close': this.openPanel('time'); break;
-      case 'step': ({ meter: () => this.stepMeter(action.direction), pickup: () => this.stepPickup(action.direction), bpm: () => this.stepBpm(action.direction) })[action.group](); break;
+      case 'step': ({ meter: () => this.stepMeter(action.direction), pickup: () => this.stepPickup(action.direction), key: () => this.stepKey(action.direction), bpm: () => this.stepBpm(action.direction) })[action.group](); break;
       case 'meter': this.setMeterTo(action.beats); break;
       case 'pickup': {
         if (action.beats >= this.piece.beats) break;
@@ -4087,7 +4343,7 @@ export class EditorScene extends PixelScene {
 
   /** The time panel's labels: the group the keys act on lit, and the tempo as typed so far. */
   private showTimeKeys(): void {
-    const labels: [TimeGroup, SceneText | null][] = [['meter', this.meterText], ['pickup', this.pickupText], ['bpm', this.bpmText]];
+    const labels: [TimeGroup, SceneText | null][] = [['meter', this.meterText], ['pickup', this.pickupText], ['key', this.keyLabelText], ['bpm', this.bpmText]];
     for (const [group, label] of labels) label?.setOptions({ color: group === this.timeKeys.group ? C.goldLight : C.white, shadow: C.groove });
     const typed = this.timeKeys.typed;
     this.bpmText?.setText(t('editor.bpm', { bpm: typed ? `${typed}_` : bpmOf(this.piece) }));
