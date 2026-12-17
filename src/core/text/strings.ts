@@ -1070,6 +1070,8 @@ export const strings = {
   'editor.nothingToRedo': 'Nothing to redo.',
   'settings.pageLearn': 'Learning',
   'practice.staffLook': 'Staff',
+  'practice.beatGroup': 'Beat',
+  'practice.hintsGroup': 'Hints',
   'practice.tools': 'Tools',
   'settings.pageSound': 'Sound',
   'settings.passwordOff': 'My password: none',

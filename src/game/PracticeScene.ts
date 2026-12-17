@@ -2192,47 +2192,65 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * The bubble (ft_1_20, d282), the same wherever it opens on this screen, each option in its fixed slot: 0 the section (or
-   * the whole piece again), 1 the tempo ramp (a section only), 2 the click, 3 the circle of fifths, 4 the latest plays, 5
-   * Analyse, 6 note names and 7 fingers (worn: lit while on, and the bubble stays open). The check-up, the intro and
-   * learning keep only the worn hints.
+   * The settings bar (ft_1_20.AC30, d282): the preferences of the play, at the right end of the strip, each a group whose
+   * settings open above its button and step on with each press (d323). Beat: the click and the beat dots; Hints: note names,
+   * fingers and the lit keys; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
+   * A group is lit while any of its switches is on, so what is on stays in sight. `AX-3 provisional:` the groups and their order.
+   */
+  protected override settingsItems(): ToolbarItem[] {
+    const hints = this.hintsGroup();
+    if (this.intro) return [hints];
+    const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
+    const lanes = this.laneChoice();
+    if (this.asWritten) return [hints, staff];
+    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
+    const click: MenuItem = { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, stay: true, tooltip: this.clickTooltip(), onPick: () => this.toggleClick() };
+    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...(lanes ? [lanes] : [])]);
+    return [this.clickOn ? { ...beat, active: true } : beat, hints, staff];
+  }
+
+  /** The hints a student switches while playing (ft_1_20.AC30): note names, fingers and, where the piano lights keys, the lit keys; the group is lit while one is on. */
+  private hintsGroup(): ToolbarItem {
+    const enabled = contextOf(this).profiles.keyLights.enabled;
+    const light: MenuItem | null = keyLightsOnDevice(contextOf(this)) && this.playSession.keyLightSwitchOffered
+      ? { label: t('settings.keyLights'), icon: TOOL_ICONS.keyLight, active: enabled, stay: true, tooltip: t('settings.keyLights'), onPick: () => contextOf(this).profiles.updateKeyLights({ enabled: !enabled }).then(() => { this.playSession.relightKeys(); this.redraw(); }) }
+      : null;
+    const items: MenuItem[] = [
+      { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, stay: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onPick: () => this.toggle('noteNames') },
+      { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
+      ...(light ? [light] : []),
+    ];
+    const on = this.hints.noteNames || this.hints.fingers || (light !== null && enabled);
+    return { ...this.groupItem(t('practice.hintsGroup'), TOOL_ICONS.noteNames, items), ...(on ? { active: true } : {}) };
+  }
+
+  /** The beat dots' tuning as a choice of the Beat group (core_13 rule 10); none in a draft preview. */
+  private laneChoice(): MenuItem | null {
+    const lane = this.laneItem();
+    return lane ? { label: lane.label, ...(lane.icon ? { icon: lane.icon } : {}), ...(lane.tooltip ? { tooltip: lane.tooltip } : {}), ...(lane.disabled ? { disabled: true } : {}), onPick: lane.onClick } : null;
+  }
+
+  /**
+   * The bubble (ft_1_20, d282), what is done with the piece, the same wherever it opens on this screen, each option in its
+   * fixed slot: 0 the section (or the whole piece again), 1 the tempo ramp (a section only), 3 the circle of fifths, 4 the
+   * rare tools (the stats pane, Analyse). The preferences are on the settings bar (ft_1_20.AC30); the intro, learning and
+   * the check-up have none here, so no bubble.
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
-    const names: ToolbarItem = { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, worn: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onClick: () => this.toggle('noteNames') };
-    const fingers: ToolbarItem = { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers, worn: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onClick: () => this.toggle('fingers') };
-    // a lit key (ft_Y_06): worn like the hints, there only while the device lights keys and the teacher's policy offers it
-    const enabled = contextOf(this).profiles.keyLights.enabled;
-    const light: ToolbarItem | null = keyLightsOnDevice(contextOf(this)) && this.playSession.keyLightSwitchOffered
-      ? { label: t('settings.keyLights'), icon: TOOL_ICONS.keyLight, active: enabled, worn: true, tooltip: t('settings.keyLights'), onClick: () => { void contextOf(this).profiles.updateKeyLights({ enabled: !enabled }).then(() => { this.playSession.relightKeys(); this.redraw(); }); } }
-      : null;
-    // the intro's scripted lesson keeps only the worn hints
-    if (this.intro) return [null, null, null, null, null, light, names, fingers];
-    // one ring of eight (d282): 0 to 3 as before, 4 the rare tools, 5 the staff's look (a group of settings, its choices on
-    // the outer ring, each press moving one setting on), 6 note names and 7 fingers worn. `AX-3 provisional:` the slots
-    const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
-    // learning (d323) has no section or click: its slot 0 is how the piece is learned, a group of settings like the staff's
-    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), this.laneItem(), null, null, light, staff, names, fingers];
-    // the check-up is played as written: the hints and the staff's look
-    if (this.asWritten) return [null, null, null, null, light, staff, names, fingers];
+    if (this.intro || this.learn || this.asWritten) return null;
     const section = this.startData.section;
     const sectionName = t(section ? 'practice.whole' : 'practice.section');
-    // the rare tools share one slot: the stats pane, the analysis of the whole piece (core_10) and, with a section's ramp in
-    // slot 1, the beat dots' tuning
-    const tools: MenuItem[] = [
-      ...(this.preview ? [] : [
-        { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
-        { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
-      ]),
-      ...(light ? [{ label: light.label, icon: TOOL_ICONS.keyLight, active: enabled, onPick: light.onClick }] : []),
-      ...(this.rampShown && !this.preview ? [{ label: t('lanes.title'), tooltip: t('settings.beatLanesTune'), icon: LANE_ICONS.between, disabled: this.listening, onPick: () => this.openLanes() }] : []),
+    const tools: MenuItem[] = this.preview ? [] : [
+      { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
+      { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
     ];
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
-      this.rampShown ? { label: t('practice.ramp'), icon: TOOL_ICONS.steps, active: this.rampOpen, onClick: () => this.toggleRamp() } : this.laneItem(),
-      { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, shortcut: HOTKEYS.click.letter, tooltip: this.clickTooltip(), onClick: () => this.toggleClick() },
+      this.rampShown ? { label: t('practice.ramp'), icon: TOOL_ICONS.steps, active: this.rampOpen, onClick: () => this.toggleRamp() } : null,
+      null,
       { ...circleItem(() => this.openCircle()), disabled: this.listening },
       tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
-      staff, names, fingers,
+      null, null, null,
     ];
   }
 

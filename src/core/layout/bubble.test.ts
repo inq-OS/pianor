@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, nextChoice, settingsBar, settingsColumn, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -387,5 +387,66 @@ describe('the choices\' sausage drawn sharp (d338)', () => {
     };
     for (const r of layout.choices) for (const p of [{ x: r.x + 1, y: r.y + r.h / 2 }, { x: r.x + r.w - 1, y: r.y + r.h / 2 }, { x: r.x + r.w / 2, y: r.y + 1 }, { x: r.x + r.w / 2, y: r.y + r.h - 1 }]) expect(inside(p)).toBe(true);
     expect(inside(layout.centre)).toBe(false);
+  });
+});
+
+describe('the settings bar (ft_1_20, d282)', () => {
+  it('ft_1_20.AC30 stands at the right end of the strip, left to right in order, after the left group and never over it', () => {
+    const bar = settingsBar({ count: 3, left: 250, right: 318 });
+    expect(bar.cells).toHaveLength(3);
+    expect(bar.overflow).toBe(0);
+    expect(rectRight(bar.cells[2]!)).toBe(318);
+    for (let i = 1; i < bar.cells.length; i++) expect(bar.cells[i]!.x).toBeGreaterThan(rectRight(bar.cells[i - 1]!));
+    expect(bar.cells[0]!.x).toBeGreaterThan(250);
+    for (const cell of bar.cells) expect(cell.h).toBeGreaterThanOrEqual(15);
+  });
+
+  it('ft_1_20.AC30 keeps the first settings that fit and says how many it had no room for', () => {
+    const bar = settingsBar({ count: 4, left: 250, right: 318 });
+    expect(bar.cells).toHaveLength(3);
+    expect(bar.overflow).toBe(1);
+    expect(settingsBar({ count: 2, left: 310, right: 318 }).cells).toHaveLength(0);
+  });
+
+  it('ft_1_20.AC30 opens a setting\'s choices above its button as a column of round options, none touching, all on the screen', () => {
+    const anchor = { x: 280, y: 165, w: 18, h: 15 };
+    const screen = { x: 0, y: 17, w: 320, h: 146 };
+    const column = settingsColumn({ anchor, count: 5, screen });
+    expect(column).toHaveLength(5);
+    // the first next to the button, then upward
+    expect(rectBottom(column[0]!)).toBeLessThanOrEqual(anchor.y);
+    for (let i = 1; i < column.length; i++) expect(rectBottom(column[i]!) + PLATE_REACH * 2).toBeLessThanOrEqual(column[i - 1]!.y + 1);
+    for (const r of column) {
+      expect(r.x - PLATE_REACH).toBeGreaterThanOrEqual(screen.x);
+      expect(rectRight(r) + PLATE_REACH).toBeLessThanOrEqual(screen.x + screen.w);
+      expect(r.y - PLATE_REACH).toBeGreaterThanOrEqual(screen.y);
+      expect(r.w).toBeGreaterThanOrEqual(15);
+    }
+  });
+
+  it('ft_1_20.AC30 a column taller than the screen goes on in a second column beside it, toward the room', () => {
+    const anchor = { x: 300, y: 165, w: 18, h: 15 };
+    const screen = { x: 0, y: 17, w: 320, h: 100 };
+    const column = settingsColumn({ anchor, count: 6, screen });
+    expect(column).toHaveLength(6);
+    const xs = new Set(column.map((r) => r.x));
+    expect(xs.size).toBe(2);
+    for (const r of column) {
+      expect(r.y - PLATE_REACH).toBeGreaterThanOrEqual(screen.y);
+      expect(rectRight(r) + PLATE_REACH).toBeLessThanOrEqual(320);
+    }
+    for (let i = 0; i < column.length; i++) for (let j = i + 1; j < column.length; j++) {
+      const a = column[i]!, b = column[j]!;
+      const apart = a.x >= rectRight(b) || b.x >= rectRight(a) || a.y >= rectBottom(b) || b.y >= rectBottom(a);
+      expect(apart).toBe(true);
+    }
+  });
+
+  it('ft_1_20.AC30 pressing a setting\'s button again picks its next choice that can be picked, round to the first', () => {
+    const choices = [{ active: false }, { active: true }, { disabled: true }, { active: false }];
+    expect(nextChoice(choices)).toBe(3);
+    expect(nextChoice([{ active: false }, { active: true }])).toBe(0);
+    // a group of settings has no value in use: none
+    expect(nextChoice([{}, {}])).toBeNull();
   });
 });

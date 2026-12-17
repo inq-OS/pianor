@@ -3644,27 +3644,40 @@ export class EditorScene extends PixelScene {
   }
 
   /**
-   * The bubble on an empty place of the staff: how the next notes are written; paste only with something copied (ft_1_02d.AC35);
-   * the staff for played notes (a piece for both hands) and the short tap only with a piano connected; "remove repeat" on a
-   * bar inside a repeat (ft_1_02d.AC39). The key's circle is the bubble of the clef and the key signature, and slot 7 of More's.
+   * The bubble on an empty place of the staff: notes or rests from here, paste only with something copied (ft_1_02d.AC35),
+   * the repeat, and "remove repeat" on a bar inside a repeat (ft_1_02d.AC39); how played notes are written is on the
+   * settings bar (`settingsItems`). The key's circle is the bubble of the clef and the key signature, and slot 7 of More's.
    */
   private placeOptions(fromMore = false): (ToolbarItem | null)[] {
-    const piano = this.pianoToPlay();
     const inRepeat = this.bubbleBar !== null ? repeatAt(this.piece, this.bubbleBar) : null;
     const bar = this.bubbleBar;
     return [
       { label: t(`editor.entry.${this.entry}`), icon: this.lengthPicture(this.length), fineIcon: true, onClick: () => undefined, menu: { items: () => this.entryItems(), cell: ITEM_MENU_CELL, columns: 2 } },
       this.pasteOption(),
       this.repeatOption(),
-      !piano || this.piece.hands !== 'both' ? null : { label: t(STAFF_LABEL[this.staffMode]), icon: TOOL_ICONS.staff, tooltip: t('editor.staff.tip'), shortcut: EDITOR_KEYS.staff.label, onClick: () => undefined, menu: { items: () => this.staffItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 3 } },
-      !piano ? null : {
-        label: t(this.shortTapEighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off), icon: TOOL_ICONS.shortTap, tooltip: t('editor.shortTap.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
-        menu: { items: () => this.shortTapItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 2 } },
-      { label: t(this.followOn ? 'editor.follow.on' : 'editor.follow.off'), icon: this.followOn ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, tooltip: t('editor.follow.tip'), onClick: () => undefined, menu: { items: () => this.followItems(), cell: ITEM_MENU_CELL, columns: 2 } },
+      // 3 to 5 were how played notes are written and the cursor's follow: preferences, now on the settings bar (ft_1_20.AC30)
+      null, null, null,
       inRepeat && bar !== null
         ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, inRepeat.endBar), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
         : null,
       fromMore ? circleItem(() => this.openCircle()) : null,
+    ];
+  }
+
+  /**
+   * The settings bar (ft_1_20.AC30, d282): how the piece maker writes, never what it writes. The staff for played notes (a
+   * piece for both hands) and the short tap, both with a piano to play, and whether the cursor follows the mouse; each opens
+   * its choices above it, and a second press steps to the next.
+   */
+  protected override settingsItems(): ToolbarItem[] {
+    if (this.meterModal()) return [];
+    const piano = this.pianoToPlay();
+    return [
+      ...(!piano || this.piece.hands !== 'both' ? [] : [{ label: t(STAFF_LABEL[this.staffMode]), icon: TOOL_ICONS.staff, tooltip: t('editor.staff.tip'), shortcut: EDITOR_KEYS.staff.label, onClick: () => undefined, menu: { items: () => this.staffItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 3 } }]),
+      ...(!piano ? [] : [{
+        label: t(this.shortTapEighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off), icon: TOOL_ICONS.shortTap, tooltip: t('editor.shortTap.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
+        menu: { items: () => this.shortTapItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 2 } }]),
+      { label: t(this.followOn ? 'editor.follow.on' : 'editor.follow.off'), icon: this.followOn ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, tooltip: t('editor.follow.tip'), onClick: () => undefined, menu: { items: () => this.followItems(), cell: ITEM_MENU_CELL, columns: 2 } },
     ];
   }
 
