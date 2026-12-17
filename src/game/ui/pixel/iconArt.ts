@@ -37,8 +37,8 @@ const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
   // a door with an arrow going out (own art)
   // an arrow pointing left: one step back, to the screen before (ft_1_20 rule 3; own art, AX-3 provisional until a pack's arrow is brought in)
   back: ['....k......', '...kk......', '..kwk......', '.kwwkkkkkkk', 'kwwwwwwwwwk', '.kwwkkkkkkk', '..kwk......', '...kk......', '....k......'],
-  // a folded map, a path of dots to a red spot: back to the map of Keri (ft_1_20 rule 3; own art)
-  map: ['kkkkkkkkkkkk', 'kcccncccncck', 'kcccncccnrrk', 'kcccnccsnrrk', 'kcccncscncck', 'kccsncccncck', 'kcscncccncck', 'kcccncccncck', 'kkkkkkkkkkkk'],
+  // a folded map, a path of dots to a red cross: back to the map of Keri (ft_1_20 rule 3; own art)
+  map: ['kkkkkkkkkkkk', 'kcccncccncck', 'kcccncccrcrk', 'kcccncccnrck', 'kcccncscrcrk', 'kcccnsccncck', 'kccsncccncck', 'kcscncccncck', 'kkkkkkkkkkkk'],
   quit: ['kkkkkkk....', 'knnnnnk....', 'knnnnnk..k.', 'knnnnnkkkwk', 'knnngnwwwwk', 'knnnnnkkkwk', 'knnnnnk..k.', 'knnnnnk....', 'knnnnnk....', 'kkkkkkk....'],
 };
 

@@ -76,7 +76,7 @@ function back(): SharpIcon {
   return icon(11, 9, [loop(arrow, 1.2, K), polygon(arrow, W)]);
 }
 
-/** A folded map: cream panels, two folds, a path of dots to a red spot (ft_1_20 rule 3). */
+/** A folded map: cream panels, two folds, a path of dots to a red cross (ft_1_20 rule 3). */
 function map(): SharpIcon {
   return icon(12, 9, [
     rect(0, 0, 12, 9, K, 0.6),
@@ -84,7 +84,8 @@ function map(): SharpIcon {
     line([pt(4.5, 1), pt(4.5, 8)], 1, C.brown, 'butt'),
     line([pt(8.5, 1), pt(8.5, 8)], 1, C.brown, 'butt'),
     ...[[2.5, 6.5], [3.5, 5.5], [6.5, 4.5], [7.5, 3.5]].map(([x, y]) => ellipse(x!, y!, 0.5, 0.5, { fill: C.dim })),
-    ellipse(10, 3, 1.1, 1.1, { fill: C.red }),
+    line([pt(8.6, 2.1), pt(10.4, 3.9)], 0.9, C.red, 'butt'),
+    line([pt(10.4, 2.1), pt(8.6, 3.9)], 0.9, C.red, 'butt'),
   ]);
 }
 
