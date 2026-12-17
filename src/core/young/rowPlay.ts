@@ -132,3 +132,14 @@ export class RowPlay {
 
 /** A clean tune (every dot right at first try, every bubble full where holds are asked) moves on to the next; any other plays again. */
 export const tuneClean = (summary: RowSummary): boolean => summary.right === summary.notes && (summary.full === null || summary.full === summary.notes);
+
+/**
+ * The one octave of on-screen keys the colour row shows (ft_1_61 rule 9, the maintainer's ask: one octave for simplicity), middle
+ * C up to its B; any octave counts on the row, so every dot has its key there.
+ */
+export const ROW_KEYS = { low: 60, high: 71 } as const;
+
+/** The key of `midi`'s letter in the row's octave. */
+export function rowKeyOf(midi: number): number {
+  return ROW_KEYS.low + (((midi - ROW_KEYS.low) % 12) + 12) % 12;
+}

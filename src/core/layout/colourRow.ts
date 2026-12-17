@@ -97,3 +97,42 @@ export function fillLevel(points: readonly Point[], fill: number): number {
   const bottom = Math.max(...ys);
   return bottom - (bottom - top) * Math.min(1, Math.max(0, fill));
 }
+
+/** The pointer from the awaited bubble down to its key: dash segments [x1, y1, x2, y2], the arrowhead's three corners, a line width. */
+export interface KeyPointer {
+  readonly dashes: readonly (readonly [number, number, number, number])[];
+  readonly head: readonly [number, number, number, number, number, number];
+  readonly width: number;
+}
+
+/** Dash and gap lengths, the arrowhead's length (its half width over that) and the line's width, in bubble radii; the pointer starts this far under the bubble's centre. */
+export const KEY_POINTER = { dash: 0.35, gap: 0.25, head: 0.55, headHalf: 0.5, width: 0.12, start: 1.3 } as const;
+
+/**
+ * Kiur's pointer from the awaited bubble (centre `from`, radius `r`) to the key it asks for, whose top middle is at `to` (ft_1_61
+ * rule 9, the on-screen keys shown): a dashed line, then an arrowhead pointing straight down, its tip on `to`, so it reads as
+ * "press here" wherever the key is. Null when `to` is not below the bubble.
+ */
+export function keyPointer(from: { x: number; y: number }, r: number, to: { x: number; y: number }): KeyPointer | null {
+  const start = { x: from.x, y: from.y + r * KEY_POINTER.start };
+  const head = r * KEY_POINTER.head;
+  const base = { x: to.x, y: to.y - head };
+  const dx = base.x - start.x;
+  const dy = base.y - start.y;
+  const line = Math.hypot(dx, dy);
+  if (dy <= 0 || line <= 0) return null;
+  const ux = dx / line;
+  const uy = dy / line;
+  const dashes: [number, number, number, number][] = [];
+  for (let at = 0; at < line; at += r * (KEY_POINTER.dash + KEY_POINTER.gap)) {
+    const end = Math.min(line, at + r * KEY_POINTER.dash);
+    dashes.push([start.x + ux * at, start.y + uy * at, start.x + ux * end, start.y + uy * end]);
+  }
+  const half = head * KEY_POINTER.headHalf;
+  return { dashes, head: [to.x, to.y, base.x - half, base.y, base.x + half, base.y], width: Math.max(2, r * KEY_POINTER.width) };
+}
+
+/** A page x (the on-screen keys are page elements) as a scene x, for a canvas at `canvas` on the page drawn `sceneWidth` wide. */
+export function sceneXOfPage(pageX: number, canvas: { left: number; width: number }, sceneWidth: number): number {
+  return canvas.width <= 0 ? 0 : ((pageX - canvas.left) * sceneWidth) / canvas.width;
+}

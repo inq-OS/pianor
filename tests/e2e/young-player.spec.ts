@@ -315,6 +315,37 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_61.AC14 the on-screen keys show one octave on the row, and Kiur points at the awaited bubble\'s key while they show', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'Colors in a row');
+    await waitForScene(page, 'colourRow');
+    await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
+    const tune = (await rowView(page, (v) => v.tune))!;
+    const keyOf = (midi: number) => 60 + (((midi - 60) % 12) + 12) % 12;
+    const keysShown = () => page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.shown() as boolean);
+    const keysSeen = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-midi]')].filter((k) => k.style.display !== 'none').length);
+    if (!(await keysShown())) await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    await expect.poll(keysShown).toBe(true);
+    expect(await keysSeen()).toBe(12);
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[0]!.midi));
+    await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[1]!.midi));
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.hopping ?? true)).toBe(false);
+    await page.screenshot({ path: 'test-results/colour-row-kiur-points.png' });
+    // the keys hidden: he points at nothing
+    await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    await expect.poll(keysShown).toBe(false);
+    await expect.poll(() => rowView(page, (v) => (v.kiurShown ? v.kiurShown.pointsAt : 'gone'))).toBeNull();
+    // off the row, the whole keyboard again
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    expect(await keysSeen()).toBe(61);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_61.AC9 a young player the teacher starts on the row plays it at the piano; with the letters and the holds off, a clean tune moves on by itself', async ({ page }) => {
     const errors = await openGame(page);
     await page.evaluate(async () => {
@@ -383,7 +414,7 @@ type RowView = {
   tune: { id: string; dots: { letter: string; midi: number; beats: number }[] } | null;
   shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[] };
   wrongShown: boolean;
-  kiurShown: { dot: number; hopping: boolean } | null;
+  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null } | null;
   rowView: unknown;
 };
 const rowView = <T>(page: Page, read: (v: RowView) => T) =>

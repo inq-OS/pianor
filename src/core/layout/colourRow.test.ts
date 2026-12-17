@@ -1,6 +1,6 @@
-// Covers ft_1_61.AC7 (the colour row lays out its dots in one row, a page at a time).
+// Covers ft_1_61.AC7 (the colour row lays out its dots in one row, a page at a time) and ft_1_61.AC14 (Kiur's pointer to the key).
 import { describe, expect, it } from 'vitest';
-import { clipBelow, colourRowLayout, fillLevel, ROW_LAYOUT, shapePoints } from './colourRow';
+import { clipBelow, colourRowLayout, fillLevel, KEY_POINTER, keyPointer, ROW_LAYOUT, sceneXOfPage, shapePoints } from './colourRow';
 
 const area = { x: 0, y: 0, width: 1600, height: 600 };
 
@@ -43,5 +43,32 @@ describe('a bubble fills from the bottom up (ft_1_61)', () => {
       expect(pts.length).toBeGreaterThanOrEqual(3);
       expect(area(pts)).toBeGreaterThan(100);
     }
+  });
+});
+
+describe('Kiur points at the key (ft_1_61.AC14)', () => {
+  it('ft_1_61.AC14 runs a dashed line from under the bubble to an arrowhead pointing down, its tip on the key', () => {
+    const pointer = keyPointer({ x: 100, y: 100 }, 20, { x: 300, y: 400 })!;
+    expect(pointer.head.slice(0, 2)).toEqual([300, 400]);
+    const [x1, y1] = pointer.dashes[0]!;
+    expect(x1).toBe(100);
+    expect(y1).toBe(100 + 20 * KEY_POINTER.start);
+    // the arrowhead points straight down at the key, and the last dash stops at its base
+    const [, , bx, by, cx, cy] = pointer.head;
+    expect(by).toBe(cy);
+    expect((bx + cx) / 2).toBe(300);
+    expect(by).toBe(400 - 20 * KEY_POINTER.head);
+    const last = pointer.dashes[pointer.dashes.length - 1]!;
+    expect(last[3]).toBeLessThanOrEqual(by + 1e-9);
+    expect(pointer.width).toBeGreaterThanOrEqual(2);
+  });
+
+  it('ft_1_61.AC14 draws nothing when the key is not below the bubble', () => {
+    expect(keyPointer({ x: 100, y: 100 }, 20, { x: 100, y: 120 })).toBeNull();
+  });
+
+  it('ft_1_61.AC14 places a page x on the scene when the canvas is drawn smaller or larger', () => {
+    expect(sceneXOfPage(150, { left: 50, width: 480 }, 960)).toBe(200);
+    expect(sceneXOfPage(150, { left: 50, width: 0 }, 960)).toBe(0);
   });
 });

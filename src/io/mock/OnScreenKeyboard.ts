@@ -35,6 +35,11 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
   /** A coloured sticker at the foot of some keys (a young player's note colours, ft_1_61 rule 10), by MIDI number. */
   private stickers: ReadonlyMap<number, string> = new Map();
   private disposed = false;
+  /** The whole range of keys made, and the part of it shown now (`setRange`). */
+  private readonly range: { low: number; high: number };
+  private shownRange: { low: number; high: number } | null = null;
+  /** The keys last asked to be lit, before folding into the part shown. */
+  private litAsked: readonly number[] = [];
 
   constructor(parent: HTMLElement, options: OnScreenKeyboardOptions = {}) {
     const low = options.low ?? EZ220_LOW;
@@ -42,6 +47,7 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     this.now = options.now ?? (() => performance.now());
     this.velocity = options.velocity ?? 80;
 
+    this.range = { low, high };
     const geometry = keyboardLayout(low, high);
     const doc = parent.ownerDocument;
     this.element = doc.createElement('div');
@@ -56,7 +62,6 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
       el.setAttribute('data-black', String(key.black));
       Object.assign(el.style, {
         position: 'absolute', top: '0', boxSizing: 'border-box', cursor: 'pointer',
-        left: `${(key.x / geometry.whiteCount) * 100}%`, width: `${(key.width / geometry.whiteCount) * 100}%`,
         height: key.black ? '62%' : '100%', zIndex: key.black ? '2' : '1',
         border: '1px solid #222', borderRadius: '0 0 4px 4px',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
@@ -68,6 +73,7 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
       this.element.appendChild(el);
       this.paint(key.midi);
     }
+    this.setRange(null);
 
     this.element.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.element.addEventListener('pointerup', (e) => this.onPointerEnd(e));
@@ -90,9 +96,20 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
   }
 
   setLitKeys(midis: readonly number[]): void {
+    this.litAsked = midis;
     const before = this.lit;
-    this.lit = new Set(midis);
+    this.lit = new Set(midis.map((midi) => this.fold(midi)));
     for (const midi of new Set([...before, ...this.lit])) this.paint(midi);
+  }
+
+  /** A key outside the part shown, moved by octaves into it where it fits (the same letter, one octave shown); else as it is. */
+  private fold(midi: number): number {
+    const part = this.shownRange;
+    if (!part || (midi >= part.low && midi <= part.high)) return midi;
+    let m = midi;
+    while (m < part.low) m += 12;
+    while (m > part.high) m -= 12;
+    return m >= part.low ? m : midi;
   }
 
   dispose(): void {
@@ -135,6 +152,32 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
 
   private emit(kind: 'on' | 'off', midi: number): void {
     this.notes.emit({ kind, midi, velocity: kind === 'on' ? this.velocity : 0, timeMs: this.now(), source: 'on-screen' });
+  }
+
+  /**
+   * Show only the keys from `low` to `high` (white keys both), spread over the keyboard's width, or every key again with null:
+   * the youngest student's one octave (ft_1_61 rule 9). The keys hidden play nothing, as nothing can press them; a key asked
+   * to be lit outside the part shown lights on its letter inside it.
+   */
+  setRange(range: { low: number; high: number } | null): void {
+    this.shownRange = range;
+    const { low, high } = range ?? this.range;
+    const geometry = keyboardLayout(low, high);
+    const shown = new Map(geometry.keys.map((k) => [k.midi, k]));
+    for (const [midi, el] of this.keyEls) {
+      const key = shown.get(midi);
+      el.style.display = key ? '' : 'none';
+      if (!key) continue;
+      el.style.left = `${(key.x / geometry.whiteCount) * 100}%`;
+      el.style.width = `${(key.width / geometry.whiteCount) * 100}%`;
+    }
+    this.setLitKeys(this.litAsked);
+  }
+
+  /** Where key `midi` is on the page now, or null when it is not shown. */
+  keyRect(midi: number): DOMRect | null {
+    const el = this.keyEls.get(midi);
+    return !el || el.style.display === 'none' || !this.element.isConnected ? null : el.getBoundingClientRect();
   }
 
   /** Put a coloured sticker at the foot of each key given (CSS colours by MIDI number), or take them all off with null. */

@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
-// ft_1_61.AC9 (each bubble fills while its key is held).
+// ft_1_61.AC9 (each bubble fills while its key is held) and ft_1_61.AC12 (notes first) and ft_1_61.AC14 (the row's one octave of on-screen keys).
 import { describe, expect, it } from 'vitest';
-import { RowPlay, tuneClean } from './rowPlay';
+import { RowPlay, rowKeyOf, ROW_KEYS, tuneClean } from './rowPlay';
 import type { RowTune } from './rowTunes';
 
 const tune: RowTune = {
@@ -106,5 +106,16 @@ describe('playing the colour row (ft_1_61)', () => {
     play.press(62, 1000);
     play.release(62, 1500);
     expect(play.shoneAtMs(1, 3000)).toBeNull();
+  });
+});
+
+describe('the row\'s octave of keys', () => {
+  it('ft_1_61.AC14 finds every dot\'s key in the one octave shown, middle C up to its B', () => {
+    expect(ROW_KEYS).toEqual({ low: 60, high: 71 });
+    expect(rowKeyOf(60)).toBe(60);
+    expect(rowKeyOf(71)).toBe(71);
+    expect(rowKeyOf(48)).toBe(60); // C3
+    expect(rowKeyOf(76)).toBe(64); // E5
+    expect(rowKeyOf(59)).toBe(71); // B3
   });
 });
