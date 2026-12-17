@@ -178,6 +178,8 @@ export abstract class PasswordGateScene extends PixelScene {
     else if (event.key === 'Backspace') this.typed = this.typed.slice(0, -1);
     else if (event.key.length === 1 && this.typed.length < MAX_LENGTH) this.typed += event.key;
     else return;
+    // the field follows keys typed while it had no focus, so its next input does not bring back what was deleted
+    if (this.field) this.field.value = this.typed;
     // a key typed here is the password's, not a note on the computer-keyboard piano (as in the name box)
     event.preventDefault();
     event.stopImmediatePropagation();
