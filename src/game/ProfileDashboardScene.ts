@@ -95,13 +95,11 @@ import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { parentText } from '../core/text/parentText';
-import { roadLayout } from '../core/layout/road';
 import { itemsWithPrizes, loadRoad, prizesEarnedBy, roadMap, roadOffer, type RoadData } from './road/roadData';
 import type { PlayerRoad } from '../core/plans/playerRoad';
 import { openSuggested } from './road/openNode';
-import { roadPicture } from './ui/sharp/roadShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { loop, polygon, pt, rect } from './ui/sharp/shapes';
+import { polygon, pt } from './ui/sharp/shapes';
 import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
@@ -163,7 +161,6 @@ const TICK_MS = 500;
  */
 /** The player's card: its width, the height of a line, its margin. */
 /** The road's chart on the wall (ft_1_45): its gap right of the shield, its size, and how much smaller the road is drawn on it. */
-const ROAD_CHART = { gap: 4, w: 26, h: 18, zoom: 4 } as const;
 const CARD_WIDTH = 264;
 const CARD_LINE = 10;
 const CARD_PAD = 6;
@@ -681,7 +678,6 @@ export class ProfileDashboardScene extends PixelScene {
     // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
     this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
-    this.roadChart(shield);
     this.pieceStrip();
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
@@ -748,8 +744,12 @@ export class ProfileDashboardScene extends PixelScene {
     this.mapPaper(paper, this.look?.phase ?? 'day');
     this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceStripPicture(layout, gates), layout.box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
     this.labelOnTable(table, layout.title.x, layout.title.y, title, PAPER.ink).setName('pieceStripTitle');
-    const open = t('pieceMap.open');
-    const strip = this.button({ ...rectCentre(paper), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, 'pieceMap') });
+    // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
+    // opens its stages; with none, this piece's stages at once
+    const hasRoad = (this.road?.roads.length ?? 0) > 0;
+    const open = t(hasRoad ? 'room.roadChart' : 'pieceMap.open');
+    const strip = this.button({ ...rectCentre(paper), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
+    this.nextStepMark(drawnBox(table, layout.box));
     // the lit gate over the strip: one press for the daily grind
     const next = gates.findIndex((g) => g.next);
     const at = layout.gates[next];
@@ -761,6 +761,21 @@ export class ProfileDashboardScene extends PixelScene {
     const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
     this.buttons.splice(this.buttons.indexOf(play), 1);
     this.buttons.splice(this.buttons.indexOf(strip), 0, play);
+  }
+
+  /**
+   * The tucked map's next step (ft_1_45 rule 5, AC2): a gold pointer at the strip's top right corner, one press from the room
+   * to the suggested node of the first plan, or to the test on a link when that comes first. Nothing without a road or a next
+   * step. A plain placeholder: TODO(painter, R2) in ft_1_45 dresses it.
+   */
+  private nextStepMark(strip: Rect): void {
+    const first = this.road?.roads[0];
+    if (first === undefined || (first.road.suggested === null && first.road.suggestedTest === null)) return;
+    // a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
+    const mark = { x: strip.x + strip.w - 5, y: strip.y - 5, w: 11, h: 11 };
+    const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
+    this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX).setName('roadNext'));
+    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openSuggested(this, first.road, 'profile', first.plan) });
   }
 
   /**
@@ -2424,30 +2439,6 @@ export class ProfileDashboardScene extends PixelScene {
     }
     // drawn again only when the chart has a road to show (a redraw under the pointer drops its hover)
     if (road.roads.length > 0 && this.sys.isActive()) this.redraw();
-  }
-
-  /**
-   * The chart of the road on the wall right of the shield (ft_1_45 rule 1, AC4): the first plan drawn small, a press opens
-   * the road full screen; the gold mark at its corner opens the suggested node at once (AC2). With no plan it hangs blank
-   * and opens nothing. AX-3 provisional: where it hangs and its plain frame; TODO(painter, R3) in ft_1_45.
-   */
-  private roadChart(shield: Rect): void {
-    const chart = { x: shield.x + shield.w + ROAD_CHART.gap, y: shield.y, w: ROAD_CHART.w, h: ROAD_CHART.h };
-    const paper = { width: chart.w, height: chart.h, parts: [rect(0, 0, chart.w, chart.h, C.cream, 1), loop([pt(0.5, 0.5), pt(chart.w - 0.5, 0.5), pt(chart.w - 0.5, chart.h - 0.5), pt(0.5, chart.h - 0.5)], 1, C.umberDark)] };
-    this.root.add(new SharpImage(this, chart.x, chart.y, paper, new Map(), this.root.scaleX).setName('roadChart'));
-    const first = this.road?.roads[0];
-    if (first === undefined) return;
-    const box = { w: (chart.w - 2) * ROAD_CHART.zoom, h: (chart.h - 2) * ROAD_CHART.zoom };
-    const layout = roadLayout(first.plan, first.road, box);
-    this.root.add(new SharpImage(this, chart.x + 1, chart.y + 1, roadPicture(layout, box.w, box.h), new Map([[C.night, 0], [C.white, C.ink], [C.dim, C.umber], [C.cream, C.umberDark]]), this.root.scaleX, 1 / ROAD_CHART.zoom));
-    this.button({ ...rectCentre(chart), label: t('room.roadChart'), tooltip: t('room.roadChart'), picture: createBitmap(chart.w, chart.h), onClick: () => startScene(this, 'road') });
-    // the step to take next: the suggested node, or the test on a link when that comes first
-    if (first.road.suggested === null && first.road.suggestedTest === null) return;
-    // the mark is a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
-    const mark = { x: chart.x + chart.w - 5, y: chart.y - 5, w: 11, h: 11 };
-    const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
-    this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX));
-    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openSuggested(this, first.road, 'profile', first.plan) });
   }
 
   /**

@@ -39,10 +39,10 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 | 6+ | One slice per further layer: touch (with ft_1_60), ear (with ft_1_10), read ahead (First sight, ft_1_49), hands, home | medium to large each |
 | P0 | The painter paints the strip as a map tucked half off the screen's foot, and the full map pulled out over the room's lower middle, flat as on a table (built: the paper and the pull-out; the gate marks to come) | large (art) |
 
-- TODO(R2): the pulled-out map's stats and trinkets (the maintainer's sketch: stats at the lower left, trinkets at the lower right of the paper), with the road (below).
+- TODO(R2): the pulled-out map's stats and trinkets (the maintainer's sketch: stats at the lower left, trinkets at the lower right of the paper).
 - TODO(R2): the pulled-out map as a layer of the room, so the room lives on under it (its fire, visitors, the desk at work); the map's screen draws the room's still picture under it now.
 - TODO(painter, R2): the map rolled back down into the room on Back (it is drawn up only now).
-- TODO(R2): the map holds the student's road too (d329, ft_1_45): tucked, it shows the next step; pulled out, the whole road, and a piece on it opens this piece's stages.
+- The map holds the student's road too (d329, ft_1_45, built plain): with a road the strip pulls out the road screen, where a piece opens this piece map; TODO(painter, R2): the road drawn on the pulled-out sheet itself, flat on the table as the piece's map is.
 - TODO(painter, R2): the gate marks: won in gold, silver or bronze, started, ahead, the next one lit (a ring), on the map and small on the strip. All are plain shapes in `pieceMapShapes.ts`, the one view the painter swaps; the scenes only place them.
 - TODO(painter, R2): the prize row's symbols per layer: the clef and Pulse's time signature exist (`clefPrize`, `signaturePrize`); the later layers' prizes to come.
 - TODO(R2): the planning room picture that holds every school piece as its own map, after the maintainer confirms it and names its place in the warden's house (KERI-TODO).
