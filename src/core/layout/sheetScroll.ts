@@ -59,3 +59,32 @@ export function pageScroll(layout: StaffLayout, scrollY: number, direction: 1 | 
   const from = direction > 0 ? Math.floor((scrollY + EPSILON) / s.pitch) : Math.ceil((scrollY - EPSILON) / s.pitch);
   return lineTop(layout, from + direction * step);
 }
+
+/** The lines drawn on a strip (first and last, by index): those in the window and a window's worth on each side. */
+export interface DrawnLines {
+  first: number;
+  last: number;
+}
+
+/**
+ * The lines a strip draws with its window at `scrollY` (ft_0_16 rule 10): those in sight and a window's worth on each side,
+ * so a glide has lines to show; a short strip draws them all. Drawing every line of a whole concert piece each frame made it
+ * crawl.
+ */
+export function drawnLines(layout: StaffLayout, scrollY: number): DrawnLines {
+  const s = layout.scroll;
+  const lastLine = layout.systems.length - 1;
+  if (!s || s.pitch <= 0) return { first: 0, last: lastLine };
+  const top = lineAtTop(layout, scrollY);
+  const perView = Math.ceil(s.view / s.pitch) + 1;
+  return { first: Math.max(0, top - perView), last: Math.min(lastLine, top + 2 * perView) };
+}
+
+/** Whether the window at `scrollY` shows a line that `drawn` leaves out, or comes within a line of its edge. */
+export function linesNeedDrawing(layout: StaffLayout, scrollY: number, drawn: DrawnLines): boolean {
+  const s = layout.scroll;
+  if (!s || s.pitch <= 0) return false;
+  const top = lineAtTop(layout, scrollY);
+  const bottom = Math.min(layout.systems.length - 1, top + Math.ceil(s.view / s.pitch));
+  return (top - 1 < drawn.first && drawn.first > 0) || (bottom + 1 > drawn.last && drawn.last < layout.systems.length - 1);
+}
