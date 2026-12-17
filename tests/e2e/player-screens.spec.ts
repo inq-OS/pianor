@@ -83,7 +83,7 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_07.AC16 the door in the top right corner leaves the game: the window is told to close, and a goodbye shows where it stays open', async ({ page }) => {
+  test('ft_1_07.AC16 the door in the top left corner leaves the game: the window is told to close, and a goodbye shows where it stays open', async ({ page }) => {
     await page.addInitScript(() => {
       (window as unknown as { closeCalls: number }).closeCalls = 0;
       window.close = () => void ((window as unknown as { closeCalls: number }).closeCalls += 1);

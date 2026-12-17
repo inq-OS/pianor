@@ -16,6 +16,7 @@ import { playerStats } from '../core/progression/playerStats';
 import { skillChart, type SkillChart } from '../core/progression/skillChart';
 import { playerLevel } from '../core/concepts';
 import { ladderDots, skillChartView, symbolBitmap } from './ui/pixel/skillArt';
+import type { CornerSymbol } from './ui/pixel/cornerArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -333,6 +334,11 @@ export class ProfileDashboardScene extends PixelScene {
     this.introNext = data?.intro ?? null;
     const errand = data?.errand ?? null;
     this.errandBack = errand !== null && errand.since !== this.errandHeardSince ? errand : null;
+  }
+
+  /** The room's corner is the door: it leaves the room for the main menu, after its question (ft_1_20 rule 3). */
+  protected override cornerSymbol(): CornerSymbol {
+    return 'door';
   }
 
   protected override back(): void {

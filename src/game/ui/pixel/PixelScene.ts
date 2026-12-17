@@ -10,6 +10,7 @@ import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
+import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
 import { settle } from '../../saveSign';
@@ -1313,6 +1314,14 @@ export abstract class PixelScene extends Phaser.Scene {
     return [];
   }
 
+  /**
+   * The picture on Back (ft_1_20 rule 3): where a press takes the student. The arrow (one step back) unless the screen says
+   * otherwise: the room's door, a Keri place's map.
+   */
+  protected cornerSymbol(): CornerSymbol {
+    return 'back';
+  }
+
   /** Whether the screen has somewhere to go back to: the toolbar's or the band's Back is shown. */
   private get hasBack(): boolean {
     return this.toolbarBack && (this.backAction !== null || this.back !== PixelScene.prototype.back);
@@ -1456,7 +1465,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const at = (r: Rect) => ({ ...rectCentre(r), y: top + r.y + r.h / 2 });
     if (player && layout.name && layout.rank && layout.xpBar) this.placePlayer(player, { name: layout.name, rank: layout.rank, xpBar: layout.xpBar, xpText: layout.xpText }, top);
     this.toolbarButtons = {
-      back: layout.back ? this.button({ ...at(layout.back), label: t('ui.back'), icon: ICONS.quit, iconOnly: true, onClick: () => (this.backAction ?? (() => this.back()))() }) : null,
+      back: layout.back ? this.button({ ...at(layout.back), label: t(CORNER_LOOKS[this.cornerSymbol()].label), icon: CORNER_LOOKS[this.cornerSymbol()].icon, iconOnly: true, onClick: () => (this.backAction ?? (() => this.back()))() }) : null,
       items: items.map((item, i) => {
         const placed = layout.items[i]!;
         const button = this.button({
@@ -1704,7 +1713,8 @@ export abstract class PixelScene extends Phaser.Scene {
     const layer = this.overStaff();
     const corner = (r: Rect, label: string, icon: Bitmap, onClick: () => void): PixelButton =>
       this.buttonOn(layer, { ...rectCentre(r), label, icon, iconOnly: true, onClick });
-    const back = this.hasBack ? corner(corners.back, t('ui.back'), ICONS.quit, () => (this.backAction ?? (() => this.back()))()) : null;
+    const look = CORNER_LOOKS[this.cornerSymbol()];
+    const back = this.hasBack ? corner(corners.back, t(look.label), look.icon, () => (this.backAction ?? (() => this.back()))()) : null;
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     this.drawAutoPlay(layer, corners.settings);

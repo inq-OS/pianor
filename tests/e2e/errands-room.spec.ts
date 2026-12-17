@@ -271,7 +271,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // the room's corner door closes it too, and asks nothing else
     await clickDesk(page);
     await expect.poll(async () => (await desk()).closeUp).not.toBeNull();
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(async () => (await desk()).closeUp).toBeNull();
     expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { leaveOpen: boolean }).leaveOpen)).toBe(false);
     await write(null);
@@ -381,7 +381,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(() => errandState(page, list)).toEqual(['ticked', 'open']);
     await expect.poll(desk).toMatchObject({ open: [{ state: 'ticked' }, { state: 'open' }] });
     // the corner door closes the sheet: the desk stays, its ticked box seen
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(async () => (await room(page)).sheet).toBe(false);
     expect(await desk()).not.toBeNull();
     expect(await leaveOpen()).toBe(false);
@@ -396,13 +396,13 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // the list on the desk opens the sheet again, the corner door closes it and then the desk, asking nothing
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'List from home'));
     await expect.poll(async () => (await room(page)).sheet).toBe(true);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(async () => (await room(page)).sheet).toBe(false);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(desk).toBeNull();
     expect(await leaveOpen()).toBe(false);
     // back in the room the corner door asks before the player list, as always
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(leaveOpen).toBe(true);
     expectNoErrors(errors);
   });
