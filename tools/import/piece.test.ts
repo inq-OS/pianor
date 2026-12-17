@@ -132,4 +132,18 @@ describe('what piece:import refuses (ft_Y_04.AC13)', () => {
     expect(run({ file: FIXTURE, beginner: true, lh: 'p1' }).text).toBe('Not imported: a beginner arrangement takes its left hand from --chords, not from --lh.');
     expect(run({ file: FIXTURE, beginner: true, chords: 'H7' }).text).toContain('Not imported: cannot read the chord H7.');
   });
+
+  it('ft_1_58.AC10 --bars keeps only the bars asked for, counted from 1, after the chords of the whole score are laid', () => {
+    const whole = run({ file: FIXTURE, beginner: true, chords: 'C | G | C | G', id: 'hands-beginner' });
+    const cut = run({ file: FIXTURE, beginner: true, chords: 'C | G | C | G', id: 'hands-head', bars: '2-3' });
+    expect(cut.ok).toBe(true);
+    expect(cut.text).toContain(': 2 bars,');
+    const meta = (r: typeof cut) => JSON.parse([...r.files.entries()].find(([path]) => path.endsWith('piece.meta.json'))![1]);
+    expect(meta(cut).title).toBe(meta(whole).title);
+    // the cut's first bar has the whole score's second chord: G in the bass
+    const abc = [...cut.files.entries()].find(([path]) => path.endsWith('piece.abc'))![1];
+    expect(abc).toMatch(/V:LH[\s\S]*G,/);
+    expect(run({ file: FIXTURE, bars: '3-9' }).text).toBe('Not imported: --bars 3-9 is not first-last inside the score\'s 4 bars.');
+    expect(run({ file: FIXTURE, bars: 'two' }).text).toBe('Not imported: --bars two is not first-last inside the score\'s 4 bars.');
+  });
 });

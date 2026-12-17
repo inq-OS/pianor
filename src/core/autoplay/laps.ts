@@ -71,7 +71,8 @@ export function sweepLaps(sections: readonly { id: string; chart: Chart }[], opt
       rows.push({ mode, grade, clean: played === 0 ? 0 : clean / played, percent: players === 0 ? 0 : reached / players });
     }
   }
-  for (const mode of modes) {
+  // a worker of the check may get no section at all: no grade played, so there is no order to hold
+  for (const mode of sections.length > 0 ? modes : []) {
     const own = rows.filter((r) => r.mode === mode);
     for (let i = 1; i < own.length; i++) {
       const [below, above] = [own[i - 1]!, own[i]!];
