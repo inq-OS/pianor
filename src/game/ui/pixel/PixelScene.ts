@@ -28,6 +28,9 @@ import { DESK_PALETTE, paintBeam, paintDesk } from './paint/desk';
 import { paintedOnce } from './paintedOnce';
 import { CARD_PALETTE, RIBBON_TAIL, paintCard, paintRibbon } from './paint/card';
 import { PARCHMENT_SCROLL_PALETTE, PARCHMENT_SHADOW, paintParchmentScroll, parchmentScrollFrame } from './paint/parchmentScroll';
+import { onTable, type Table } from '../../../core/layout/table';
+import type { SkyPhase } from '../../../core/sky/skyPhase';
+import { mapPaperPalette, MAP_PAPER_SHADOW, MAP_SHADOW, paintMapPaper } from './paint/mapPaper';
 import { BOOK_PALETTE, PAGE_TURN, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
 import { RULING_PALETTE, inkField, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
@@ -578,6 +581,33 @@ export abstract class PixelScene extends Phaser.Scene {
     // the shadow first, over the scenery, so the scenery shows dimly through it; then the scroll itself
     this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, r, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
     return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
+  }
+
+  /**
+   * The room's one map's paper (`paint/mapPaper.ts`, ft_1_62) lying on the table in the screen box `box` (layout cells), its
+   * foot running off with no edge, in the room's light at `phase`, its shadow on the room under it; returns the paper and its
+   * shadow, so a pull-out can move them together. Call it before what is written on it.
+   */
+  protected mapPaper(box: Rect, phase: SkyPhase): { paper: PixelImage; shadow: PixelImage } {
+    const x = box.x * ART_DETAIL, y = box.y * ART_DETAIL;
+    const painted = paintMapPaper(box);
+    const shadow = this.fineImage(x + MAP_PAPER_SHADOW.dx, y + MAP_PAPER_SHADOW.dy, painted.shadow, MAP_SHADOW.palette).setAlpha(MAP_SHADOW.alpha);
+    return { paper: this.fineImage(x, y, painted.picture, mapPaperPalette(phase)), shadow };
+  }
+
+  /**
+   * Words written on the room's one map lying on `table` (ft_1_62): upright, so they read, written smaller where the paper
+   * lies further off. They stand taller than the flat rows they are written on, so one end is held: with `hang` their top is
+   * carried through the plane from the flat point (`x`, `y`) and they hang down from it (words under a mark); without, the
+   * foot of a line whose top is at `y` is carried and they stand up from it (a title over marks). `x` is their left, or
+   * their middle with `centre`.
+   */
+  protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean } = {}): SceneText {
+    const held = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT);
+    const text = this.label(0, 0, value, color, { shadow: false, sharp: true }).setScale(held.scale);
+    const width = this.textWidth(value, true) * held.scale;
+    text.setPosition(opts.centre ? Math.round(held.x - width / 2) : held.x, opts.hang ? held.y : held.y - LINE_HEIGHT * held.scale);
+    return text;
   }
 
   /** Lettered texts waiting for their picture, painted one a frame (`lettering`); each says whether it painted. */

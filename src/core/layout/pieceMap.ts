@@ -6,7 +6,7 @@ import type { Rect } from './rect';
  */
 
 /** The strip's gate marks: their size, the gap between two, the room round them, the title's row, the gap to the screen's foot. */
-export const STRIP = { gate: 14, gap: 8, pad: 5, title: 9, foot: 3, minWidth: 60, maxWidth: 130 } as const;
+export const STRIP = { gate: 14, gap: 8, pad: 5, title: 9, foot: 3, minWidth: 60, maxWidth: 130, paper: 3, paperTop: 7 } as const;
 
 export interface StripLayout {
   /** The whole strip: a press here that is not on the lit gate pulls the map out. */
@@ -20,7 +20,7 @@ export interface StripLayout {
 /**
  * The strip at the room's foot for `gates` gate marks under a title `titleWidth` cells wide, centred under the rug on a
  * `screen` of layout cells (rule 5): as narrow as the title and the gates allow and never wider than `STRIP.maxWidth`, so
- * the room's sides (the books, the bed, the stove, the door) stay free; a longer title is cut. `AX-3 provisional:` the sizes, until the painter makes it a table (TODO(painter, R2) in ft_1_62).
+ * the room's sides (the books, the bed, the stove, the door) stay free; a longer title is cut. `AX-3 provisional:` the sizes. The paper round it is `stripPaper`, laid flat on the table (`table.ts`).
  */
 export function stripLayout(screen: { w: number; h: number }, gates: number, titleWidth = 0): StripLayout {
   const row = gates * STRIP.gate + Math.max(0, gates - 1) * STRIP.gap;
@@ -36,6 +36,31 @@ export function stripLayout(screen: { w: number; h: number }, gates: number, tit
     title: { x: box.x + STRIP.pad, y: box.y + STRIP.pad - 2, w: w - 2 * STRIP.pad, h: STRIP.title },
     gates: Array.from({ length: gates }, (_, i) => ({ x: first + i * (STRIP.gate + gap), y: gateTop, w: STRIP.gate, h: STRIP.gate })),
   };
+}
+
+/**
+ * The flat paper the strip is written on (the tucked map, ft_1_62): `STRIP.paper` cells wider than the strip on each side and
+ * `STRIP.paperTop` over it (the title stands upright on the paper lying flat, so it needs more room over it), its foot running
+ * off the bottom of `screen`, so the map lies tucked half off the screen.
+ */
+export function stripPaper(strip: StripLayout, screen: { w: number; h: number }): Rect {
+  const { box } = strip;
+  const y = box.y - STRIP.paperTop;
+  return { x: box.x - STRIP.paper, y, w: box.w + 2 * STRIP.paper, h: screen.h - y };
+}
+
+/**
+ * The map pulled out over the room (the maintainer's two states, ft_1_62): from the books at the left to the pile of sheets
+ * at the right, over the rug, its foot running off the screen's bottom: its flat plan, in cells of a 320 by 180 screen,
+ * centred on others; laid on the table (`table.ts`) it is drawn on fewer rows. `head` is the room over the top row: the
+ * words there stand upright on the flat paper.
+ */
+export const ROOM_MAP = { w: 246, h: 97, edge: 5, head: 13, swing: 4 } as const;
+
+/** Where the pulled-out map's paper lies on `screen`. */
+export function roomMapPaper(screen: { w: number; h: number }): Rect {
+  const h = Math.min(ROOM_MAP.h, screen.h);
+  return { x: Math.floor((screen.w - ROOM_MAP.w) / 2), y: screen.h - h, w: ROOM_MAP.w, h };
 }
 
 /** The map's gates, the rows of words under a gate, the prize row's places, the swap button. */
@@ -75,6 +100,37 @@ export function mapLayout(screen: { w: number; h: number }, top: number, left: n
       const cy = middle + (i % 2 === 0 ? swing / 2 : -swing / 2);
       const gate = { x: cx - MAP.gate / 2, y: cy - MAP.gate / 2, w: MAP.gate, h: MAP.gate };
       // the words start below the next gate's ring (`gateMark`), which stands out round the gate
+      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate + 6, w: slot - 4, h: MAP.under } };
+    }),
+  };
+}
+
+/**
+ * The map pulled out on its `paper` over the room (rule 6): the title at the top left, then the swap and the prize row at the
+ * top right, and the gates across the paper's lower part in order on a path that swings a little up and down, each with its
+ * words under it. Kept low, so the room shows over it (`ROOM_MAP`).
+ */
+export function roomMapLayout(paper: Rect, gates: number): MapLayout {
+  const top = paper.y + ROOM_MAP.head, right = paper.x + paper.w - ROOM_MAP.edge - 3;
+  const prizeWidth = gates * MAP.prize + Math.max(0, gates - 1) * MAP.prizeGap;
+  const prizeX = right - prizeWidth;
+  const prizes = Array.from({ length: gates }, (_, i) => ({ x: prizeX + i * (MAP.prize + MAP.prizeGap), y: top, w: MAP.prize, h: MAP.prize }));
+  const swap = { x: prizeX - 6 - MAP.swap.w, y: top - 2, w: MAP.swap.w, h: MAP.swap.h };
+  const left = paper.x + ROOM_MAP.edge + 5;
+  const title = { x: left, y: top, w: Math.max(0, swap.x - 6 - left), h: MAP.prize };
+  const swing = gates > 1 ? ROOM_MAP.swing : 0;
+  const bandTop = Math.max(title.y + title.h, swap.y + swap.h) + 4;
+  // the gates' middle row: as low as lets the words under the swung-down gate end on the paper, never so high that the
+  // swung-up gate meets the top row
+  const middle = Math.max(bandTop + MAP.gate / 2 + swing / 2, paper.y + paper.h - MAP.gate / 2 - 6 - MAP.under - swing / 2);
+  const inner = paper.w - 2 * (ROOM_MAP.edge + 5);
+  const slot = inner / Math.max(1, gates);
+  return {
+    title, prizes, swap,
+    gates: Array.from({ length: gates }, (_, i) => {
+      const cx = Math.round(left + slot * (i + 0.5));
+      const cy = middle + (i % 2 === 0 ? swing / 2 : -swing / 2);
+      const gate = { x: cx - MAP.gate / 2, y: cy - MAP.gate / 2, w: MAP.gate, h: MAP.gate };
       return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate + 6, w: slot - 4, h: MAP.under } };
     }),
   };

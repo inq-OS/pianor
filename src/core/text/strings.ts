@@ -1313,6 +1313,7 @@ export const strings = {
   'pieceMap.swap': 'Another piece',
   'pieceMap.open': 'The piece\'s map',
   'pieceMap.empty': 'Pick a piece to learn',
+  'pieceMap.roll': 'Roll the map up',
   'learnStats.title': '{title}: learning',
   'learnStats.titleTempo': '{title}: own tempo {bpm}',
   'learnStats.measure.bpm': 'Tempo',
