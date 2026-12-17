@@ -144,7 +144,7 @@ async function startGame(): Promise<void> {
     store: createSystemConfigStore(store), channel: autoplay ? { announce: () => undefined, listen: () => undefined, close: () => undefined } : browserConfigChannel(),
     onSaved: (config) => postConfigBackup(exportSystemConfig(config)),
     onAsk: (revertAt) => showTrialPrompt(revertAt, {
-      title: t('systemTrial.title'), revert: t('systemTrial.revert', { seconds: '{seconds}' }), more: t('systemTrial.more'), save: t('systemTrial.save'),
+      title: t('systemTrial.title'), revert: t('systemTrial.revert', { seconds: '{seconds}' }), more: t('systemTrial.more'),
     }, { font: STAFF_FONT, back: css(C.night), ink: css(C.cream), accent: css(C.orangeLight) }, (answer) => void systemConfig.answer(answer)),
   });
   await systemConfig.start();
