@@ -25,10 +25,14 @@ export interface AmbienceSet {
 export const SILENCE: AmbienceSet = { wind: 0, windIndoors: 0, surf: 0, gullsPerMinute: 0, fire: null };
 
 /** The screens that have sounds of their own, by scene key; every other screen is silent. */
-export type AmbientPlace = 'knoll' | 'room';
+export type AmbientPlace = 'lantern' | 'knoll' | 'room';
 
-/** The place a scene key sounds as: the room is the `profile` screen; null for a screen with no sounds (all play screens). */
+/**
+ * The place a scene key sounds as: the main menu (`profiles`) is its picture, the lighthouse's lantern high over Keri; the
+ * room is the `profile` screen; null for a screen with no sounds (all play screens).
+ */
 export function ambientPlace(sceneKey: string): AmbientPlace | null {
+  if (sceneKey === 'profiles') return 'lantern';
   if (sceneKey === 'knoll') return 'knoll';
   if (sceneKey === 'profile') return 'room';
   return null;
@@ -39,11 +43,21 @@ export function ambientPlace(sceneKey: string): AmbientPlace | null {
 const OPEN_WIND: readonly number[] = [0.15, 0.4, 0.7, 1];
 /** The far sea from the knoll at each wind: barely there on a calm day. */
 const FAR_SURF: readonly number[] = [0.2, 0.35, 0.55, 0.8];
+/** Up at the lantern the wind blows harder than down on the knoll at every wind of the day. */
+const HIGH_WIND: readonly number[] = [0.3, 0.55, 0.85, 1];
+/** The sea far down below the lantern: fainter than from the knoll. */
+const SEA_BELOW: readonly number[] = [0.1, 0.2, 0.35, 0.55];
+/** A few gulls far below the lantern by day and in the half light, fewer in a storm. */
+const GULLS_BELOW_PER_MINUTE: readonly number[] = [2, 3, 2, 1];
 /** Gulls call by day and in the half light, as they fly in the picture (ft_1_19), fewer in a storm. */
 const GULLS_PER_MINUTE: readonly number[] = [4, 5, 4, 2];
 
 /** What place `place` sounds like at this wind and hour. */
 export function ambienceOf(place: AmbientPlace, wind: Wind, phase: SkyPhase): AmbienceSet {
+  if (place === 'lantern') {
+    // high in the open air: wind, the sea far below, a gull now and then; no fire
+    return { ...SILENCE, wind: HIGH_WIND[wind]!, surf: SEA_BELOW[wind]!, gullsPerMinute: phase === 'night' ? 0 : GULLS_BELOW_PER_MINUTE[wind]! };
+  }
   if (place === 'room') {
     // the stove always; the weather outside only once it blows
     return { ...SILENCE, fire: 'stove', windIndoors: wind < 2 ? 0 : wind === 2 ? 0.35 : 0.7 };
