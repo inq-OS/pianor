@@ -160,6 +160,12 @@ export class RoadScene extends PixelScene {
       this.redraw();
       return;
     }
+    // a piece on the road opens its stages on the piece map (d329, ft_1_62), the piece taken in hand; Back returns here
+    if (node.kind === 'piece' && node.ref !== undefined && contextOf(this).pieces.find(node.ref) !== undefined) {
+      const { profiles } = contextOf(this);
+      void profiles.holdPiece(node.ref).then(() => { if (this.scene.isActive()) startScene(this, 'pieceMap', { from: 'road' }); });
+      return;
+    }
     openRoadNode(this, node, 'road', this.roadData?.roads[this.plan]?.plan);
   }
 
