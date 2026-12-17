@@ -1,6 +1,6 @@
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import type { Rect } from '../../../../core/layout/rect';
-import { offTable, PAPER_FOOT, paperOnTable, tableOf } from '../../../../core/layout/table';
+import { offTable, onTable, PAPER_FOOT, paperOnTable, tableOf } from '../../../../core/layout/table';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
@@ -75,17 +75,46 @@ export function paintMapPaper(flat: Rect): MapPaper {
   const width = drawn.w * ART_DETAIL, height = drawn.h * ART_DETAIL;
   const picture = createBitmap(width, height);
   const shadow = createBitmap(width, height);
+  const curl = curlOf(fw, flat.h * ART_DETAIL);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const at = offTable(table, drawn.x + (x + 0.5) / ART_DETAIL, drawn.y + (y + 0.5) / ART_DETAIL);
       const u = Math.floor((at.x - flat.x) * ART_DETAIL), v = Math.floor((at.y - flat.y) * ART_DETAIL);
       if (u < 0 || u >= fw || v < 0 || v >= fh) continue;
+      if (u + v < curl.line) continue;
       const place = sheet.pixels[v * fw + u]!;
       if (desk.has(place)) continue;
-      picture.pixels[y * width + x] = place;
+      // the roll above throws a soft shade on the sheet just in from where it lifts
+      const under = (u + v - curl.line) * Math.SQRT1_2;
+      picture.pixels[y * width + x] = under < curl.radius * 1.6 ? shade(place, Math.round(4 * (1 - under / (curl.radius * 1.6)) + ((x + y) % 2) * 0.5)) : place;
       shadow.pixels[y * width + x] = 1;
     }
   }
+  // the curled corner: which pixel of the picture each face of it took (1 its top, 2 its underside), then a dark rim round it
+  const faces = new Uint8Array(width * height);
+  curlCorner(sheet, curl, (u, v, lift, place, face) => {
+    // a point of the sheet at (u, v) on the flat plan, raised `lift` fine pixels off the table: where it is seen
+    const seen = onTable(table, flat.x + u / ART_DETAIL, flat.y + v / ART_DETAIL);
+    const x = Math.floor((seen.x - drawn.x) * ART_DETAIL), y = Math.floor((seen.y - drawn.y) * ART_DETAIL - lift * seen.scale * CURL.rise);
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    picture.pixels[y * width + x] = place;
+    shadow.pixels[y * width + x] = 1;
+    faces[y * width + x] = face;
+  });
+  const rim = picture.pixels.slice();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const face = faces[y * width + x]!;
+      if (face === 0) continue;
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => {
+        const nx = x + dx!, ny = y + dy!;
+        return nx < 0 || ny < 0 || nx >= width || ny >= height ? -1 : ny * width + nx;
+      });
+      if (near.some((i) => i < 0 || picture.pixels[i] === 0)) rim[y * width + x] = SKIN_FIRST + 6;
+      if ((globalThis as { debugCurl?: boolean }).debugCurl) rim[y * width + x] = face === 1 ? 2 : SKIN_LAST;
+    }
+  }
+  picture.pixels.set(rim);
   const paper = { picture, shadow, palette: MAP_PAPER_PALETTE };
   painted.set(key, paper);
   return paper;
@@ -103,8 +132,81 @@ function shade(place: number, steps: number): number {
 }
 
 /**
+ * The far left corner of the sheet curls up off the table, as old paper that was rolled does, and shows its underside to
+ * the eye: the corner beyond the line `u + v = line` (fine pixels of the flat sheet, from its top left) is lifted and
+ * rolled back toward the sheet's middle round a radius `radius`.
+ */
+interface Curl {
+  line: number;
+  radius: number;
+}
+/** How big the curl is: the share of the shown sheet's height its line cuts off the corner, how far round it rolls, and how much of a lift the slant shows. */
+export const CURL = { reach: 0.32, roll: 2.7, rise: 1 } as const;
+
+function curlOf(width: number, seen: number): Curl {
+  const line = Math.round(Math.min(width, seen) * CURL.reach);
+  return { line, radius: line / Math.SQRT2 / CURL.roll };
+}
+
+/**
+ * Lay the curled corner's pixels: each point of the corner is carried round the roll and handed to `put` with its place
+ * on the flat plan, its lift off the table, the place it is painted with and its face (1 the top, 2 the underside). They
+ * come from the back of the roll to its front, so the nearer part covers the farther.
+ */
+function curlCorner(sheet: Bitmap, curl: Curl, put: (u: number, v: number, lift: number, place: number, face: 1 | 2) => void): void {
+  const { width: w, pixels } = sheet;
+  const desk = new Set(PARCHMENT_RUNS.desk);
+  const out = -Math.SQRT1_2; // the corner's way out, (out, out), from the line
+  const run = SKIN_LAST - SKIN_FIRST;
+  const points: { u: number; v: number; lift: number; place: number; angle: number; face: 1 | 2 }[] = [];
+  const step = 0.5;
+  for (let v = 0; v < curl.line; v += step) {
+    for (let u = 0; u + v < curl.line; u += step) {
+      const place = pixels[Math.floor(v) * w + Math.floor(u)]!;
+      if (place === 0 || desk.has(place)) continue;
+      const s = (curl.line - (u + v)) * Math.SQRT1_2; // how far past the line, along the sheet
+      const angle = s / curl.radius;
+      const along = curl.radius * Math.sin(angle), lift = curl.radius * (1 - Math.cos(angle));
+      // the line's point the corner leaves the table at, and where the point is carried round the roll
+      const bu = u - s * out, bv = v - s * out;
+      const at = { u: bu + along * out, v: bv + along * out };
+      const dither = (Math.floor(u) + Math.floor(v)) % 2;
+      if (angle < Math.PI / 2) {
+        // the top face while it rises: turned toward the eye and the lamp, lighter the more it stands up
+        points.push({ ...at, lift, place: shade(place, -Math.round((angle / (Math.PI / 2)) * 3) - dither), angle, face: 1 });
+      } else {
+        // the underside: a clean pale skin, lightest where it faces straight up, a darker torn rim at the tip
+        const facing = Math.max(0, -Math.cos(angle));
+        const rimmed = place - SKIN_FIRST < run * 0.55;
+        const value = 0.55 + 0.2 * facing - (rimmed ? 0.18 : 0);
+        points.push({ ...at, lift, place: SKIN_FIRST + Math.max(0, Math.min(run, Math.round(run * value) - dither)), angle, face: 2 });
+      }
+    }
+  }
+  points.sort((a, b) => a.angle - b.angle);
+  for (const p of points) put(p.u, p.v, p.lift, p.place, p.face);
+}
+
+/** The skin's tooth, under the inks: a rough grain of single pixels a step or two off its tone, and short fibres along the sheet. */
+function roughen(sheet: Bitmap): void {
+  const { width: w, height: h, pixels } = sheet;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const place = pixels[i]!;
+      if (place < SKIN_FIRST || place > SKIN_LAST) continue;
+      const grain = hash2(x, y, 31);
+      const fibre = hash2(Math.floor(x / 6), y, 32) < 0.035 && hash2(Math.floor((x + 3) / 6), y, 33) < 0.5;
+      if (grain < 0.07 || fibre) pixels[i] = shade(place, grain < 0.025 ? 3 : 2);
+      else if (grain > 0.95) pixels[i] = shade(place, -2);
+    }
+  }
+}
+
+/**
  * How the sheet is drawn on as an old sea chart, in the skin's own darker tones and two faded inks, so it reads as a map
  * and never as a blank sheet, while the marks written on it stay the darkest and boldest things on it (AX-0):
+ * - tooth: the skin a little rough, a scatter of single pixels and short fibres a step or two off its tone;
  * - folds: the sheet was kept folded in three across and two down; each crease a dark line with a light one beside it;
  * - rhumb lines: sixteen faint dotted lines running out from the compass across the whole sheet, as the old charts draw;
  * - the compass rose (on the big sheet only): a ring and an eight-pointed star, each point half dark and half light, the north point red;
@@ -124,6 +226,8 @@ function drawAsMap(sheet: Bitmap, seen: number): void {
     const i = at(Math.round(x), Math.round(y));
     if (paper(i)) pixels[i] = place;
   };
+
+  roughen(sheet);
 
   // the compass: on the big sheet low at the left, beside the first mark; the small one shows too little of itself to
   // hold a rose, so only its rhumb lines fan in from past its lower right corner

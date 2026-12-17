@@ -53,9 +53,9 @@ export function stripPaper(strip: StripLayout, screen: { w: number; h: number })
  * The map pulled out over the room (the maintainer's two states, ft_1_62): from the books at the left to the pile of sheets
  * at the right, over the rug, its foot running off the screen's bottom: its flat plan, in cells of a 320 by 180 screen,
  * centred on others; laid on the table (`table.ts`) it is drawn on fewer rows. `head` is the room over the top row: the
- * words there stand upright on the flat paper.
+ * words there stand upright on the flat paper. `curl` keeps the title clear of the curled-up far left corner (`paint/mapPaper.ts`).
  */
-export const ROOM_MAP = { w: 246, h: 97, edge: 5, head: 13, swing: 4 } as const;
+export const ROOM_MAP = { w: 246, h: 97, edge: 5, head: 13, swing: 4, curl: 14 } as const;
 
 /** Where the pulled-out map's paper lies on `screen`. */
 export function roomMapPaper(screen: { w: number; h: number }): Rect {
@@ -116,7 +116,7 @@ export function roomMapLayout(paper: Rect, gates: number): MapLayout {
   const prizeX = right - prizeWidth;
   const prizes = Array.from({ length: gates }, (_, i) => ({ x: prizeX + i * (MAP.prize + MAP.prizeGap), y: top, w: MAP.prize, h: MAP.prize }));
   const swap = { x: prizeX - 6 - MAP.swap.w, y: top - 2, w: MAP.swap.w, h: MAP.swap.h };
-  const left = paper.x + ROOM_MAP.edge + 5;
+  const left = paper.x + ROOM_MAP.edge + ROOM_MAP.curl;
   const title = { x: left, y: top, w: Math.max(0, swap.x - 6 - left), h: MAP.prize };
   const swing = gates > 1 ? ROOM_MAP.swing : 0;
   const bandTop = Math.max(title.y + title.h, swap.y + swap.h) + 4;
