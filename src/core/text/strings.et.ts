@@ -1291,6 +1291,7 @@ export const stringsEt: Record<StringKey, string> = {
   'pieceMap.swap': 'Teine lugu',
   'pieceMap.open': 'Loo kaart',
   'pieceMap.empty': 'Vali lugu, mida õppida',
+  'pieceMap.roll': 'Rulli kaart kokku',
   'learnStats.title': '{title}: õppimine',
   'learnStats.titleTempo': '{title}: oma tempo {bpm}',
   'learnStats.measure.bpm': 'Tempo',
