@@ -1,4 +1,6 @@
 import { EFFECTS } from '../core/sound/effects';
+import { fullAccess } from './fullAccess';
+import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
@@ -580,7 +582,7 @@ export class PracticeScene extends PixelScene {
     if (data.chart) {
       this.fullChart = data.chart;
     } else {
-      const piece = contextOf(this).pieces.find(data.chartId ?? '');
+      const piece = this.pieceToPlay(data.chartId ?? '');
       if (!piece) throw new Error(`Unknown piece: ${data.chartId}`);
       this.fullChart = piece.chart;
     }
@@ -677,6 +679,12 @@ export class PracticeScene extends PixelScene {
    * piece picked at the piano that is not a character's (the piano is a sandbox, rule 14), or for a piece that is learned
    * (or, unless Kiur was asked, was played well before learning came, `LearnSession.open`).
    */
+  /** The piece a start names; a superuser also plays a draft from the book's Drafts bookmark before approving it (ft_0_11 rule 5). */
+  private pieceToPlay(chartId: string): Piece | undefined {
+    const { pieces } = contextOf(this);
+    return pieces.find(chartId) ?? (fullAccess(this) ? pieces.draft(chartId) : undefined);
+  }
+
   private openLearning(data: PracticeData): LearnSession | PulseSession | null {
     const context = contextOf(this);
     // the intro's learn stage learns the lesson's bars bar by bar, kept only for the intro (ft_1_31.AC8)

@@ -53,7 +53,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d059](saves.md#d059) | Every attempt stores per-note timing scores in `noteTimings` (v12) and the ids of the helps in force in `helps` (v13) | core_01, core_07 |
 | [d063](workflow.md#d063) | Static analysis: `npm run analyze` runs type-aware ESLint, knip and jscpd in CI |  |
 | [d064](saves.md#d064) | Save migration steps write frozen literals, never today's defaults |  |
-| [d065](stack.md#d065) | Flags and the piece catalogue reach scenes through `GameContext`; a production build ships approved pieces only |  |
+| [d065](stack.md#d065) | Flags and the piece catalogue reach scenes through `GameContext`; a production build offers approved pieces only |  |
 | [d066](notation.md#d066) | Piece styles are a closed list in `content/pieces/styles.json` and a `styles` field in the meta file | core_05 |
 | [d068](stack.md#d068) | Pianor is never hosted: it runs locally, every third-party part is FOSS-licensed, laptops are the target | ft_0_14 |
 | [d069](saves.md#d069) | One shared save-format bump per round: the first pull request to land owns the version | core_04 |

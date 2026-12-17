@@ -38,16 +38,15 @@ function withE2E<T>(value: string | undefined, run: () => T): T {
 }
 
 describe('virtual:pieces', () => {
-  it('a production build leaves out the drafts and lists their ids', () => {
+  it('ft_0_11.AC4 a production build carries the drafts too, marked as drafts, for a superuser to approve in the book', () => {
     // the end-to-end tests' own pieces hold drafts, whatever the game's pieces are
     const dev = withE2E('1', () => loadVirtualPieces('serve'));
     const build = withE2E('1', () => loadVirtualPieces('build'));
     const drafts = dev.pieces.filter((p) => p.meta.status !== 'approved').map((p) => p.meta.id);
     expect(drafts.length).toBeGreaterThan(0);
-    expect(dev.omittedIds).toEqual([]);
-    expect(build.pieces.every((p) => p.meta.status === 'approved')).toBe(true);
-    expect(build.omittedIds.sort()).toEqual(drafts.sort());
-    expect(build.pieces.length + build.omittedIds.length).toBe(dev.pieces.length);
+    expect(build.omittedIds).toEqual([]);
+    expect(build.pieces.filter((p) => p.meta.status !== 'approved').map((p) => p.meta.id).sort()).toEqual(drafts.sort());
+    expect(build.pieces.length).toBe(dev.pieces.length);
   });
 
   it('a build in mode development (the end-to-end tests\' bundle) keeps the drafts, as the dev server does', () => {
@@ -83,14 +82,14 @@ describe('the preview tool\'s requests on the preview server', () => {
     }
   };
 
-  it('are answered only for the end-to-end tests, so a student\'s own build (start:local) can never change a piece', () => {
-    expect(handlers(undefined)).toHaveLength(0);
+  it('ft_0_11.AC4 are answered by start:local too, so an approval in the book is written into the piece', () => {
+    expect(handlers(undefined)).toHaveLength(1);
     expect(handlers('1')).toHaveLength(1);
   });
 });
 
 describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
-  it('ft_Y_04.AC14 gives the private pieces that compile, without the level limits; a draft only to the dev server; a taken id left out', () => {
+  it('ft_Y_04.AC14 gives the private pieces that compile, without the level limits; drafts too; a taken id left out', () => {
     const root = mkdtempSync(join(tmpdir(), 'pianor-private-'));
     const piece = (id: string, abc: string, status = 'draft') => {
       mkdirSync(join(root, id));
@@ -126,7 +125,7 @@ describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
     expect(warnings.filter((w) => /\[(no-cadence|identical-bars|repeated-bars|fingering-unchecked|difficulty)\]/.test(w))).toEqual([]);
     expect(warnings.some((w) => /piece advice warnings?: `npm run piece:lint` lists them/.test(w))).toBe(true);
     expect(build.pieces.map((p) => p.meta.id)).toContain('wish-chords');
-    expect(build.omittedIds).toContain('wish-draft');
+    expect(build.pieces.map((p) => p.meta.id)).toContain('wish-draft');
     rmSync(root, { recursive: true, force: true });
   });
 });

@@ -5,6 +5,7 @@ import { hasErrors, formatDiagnostic } from '../../src/core/piece/diagnostics.ts
 import { checkPieceFolder, listPieceFolders } from './folder.ts';
 import { loadLevelsFile } from './levels.ts';
 import { readStatus, withStatus, type PieceStatus } from '../../src/core/piece/status.ts';
+import { unlimitedLevels } from '../../src/core/piece/levelsTable.ts';
 
 /** What the preview page needs of one piece folder: the text of both files. */
 export interface PieceSource {
@@ -27,6 +28,8 @@ export interface PreviewPaths {
   levelsPath: string;
   /** Folders of learned models, private first (`private/models`, then `content/models`). */
   modelsDirs?: string[];
+  /** This machine's own pieces (`private/pieces`): approved in the game too, checked without the level limits as the game loads them (ft_0_11 rule 5). */
+  privateDir?: string | null;
 }
 
 const readOrEmpty = (path: string): string => {
@@ -68,8 +71,11 @@ const PIECE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
  * one place that writes the status, and it checks the piece itself. Approving needs a piece that compiles and passes the
  * linter for its level with no error (warnings are for the human to have read); sending a piece back to draft always works.
  */
-export function changePieceStatus(piecesDir: string, levelsPath: string, id: string, status: PieceStatus): StatusResult {
+export function changePieceStatus(sharedDir: string, levelsPath: string, id: string, status: PieceStatus, privateDir: string | null = null): StatusResult {
   if (!PIECE_ID.test(id)) return { ok: false, code: 400, message: `"${id}" is not a piece id (lowercase words joined by dashes)` };
+  // a shared piece first, as the game loads them; else this machine's own, held to no level limits
+  const own = !listPieceFolders(sharedDir).includes(id) && privateDir !== null && existsSync(privateDir) && listPieceFolders(privateDir).includes(id);
+  const piecesDir = own ? privateDir! : sharedDir;
   if (!listPieceFolders(piecesDir).includes(id)) return { ok: false, code: 404, message: `there is no piece "${id}"` };
 
   let warnings = 0;
@@ -77,8 +83,9 @@ export function changePieceStatus(piecesDir: string, levelsPath: string, id: str
     const loaded = loadLevelsFile(levelsPath);
     const problems = loaded.diagnostics;
     if (hasErrors(problems)) return { ok: false, code: 422, message: `the level table has errors, so the piece cannot be checked: ${problems.map(formatDiagnostic).join('; ')}` };
-    const check = checkPieceFolder(piecesDir, id, loaded.levels);
-    if (!check.ok) {
+    const check = checkPieceFolder(piecesDir, id, own ? unlimitedLevels(loaded.levels) : loaded.levels);
+    const blocking = own ? !check.compiled?.chart : !check.ok;
+    if (blocking) {
       const errors = check.diagnostics.filter((d) => d.severity === 'error');
       return { ok: false, code: 422, message: `${errors.length} error(s), so it cannot be approved: ${errors.slice(0, 3).map(formatDiagnostic).join('; ')}` };
     }
@@ -118,15 +125,18 @@ function readBody(req: IncomingMessage): Promise<string | null> {
 }
 
 /**
- * The preview tool's two requests, for the Vite dev server (never the production build): `GET /__pianor/pieces` and
- * `POST /__pianor/status`, mounted at the root of the server. The write needs a JSON body and, when the browser names an origin, the same host as the
+ * The preview tool's two requests, `GET /__pianor/pieces` and `POST /__pianor/status`, and the game's `POST /__pianor/approve`
+ * (the same write, always answered 200 with its result: ft_0_11 rule 5), mounted at the root of the dev server and of
+ * `start:local`'s preview server. The write needs a JSON body and, when the browser names an origin, the same host as the
  * page, so another website open in the same browser cannot approve pieces. Anything else goes on to the next handler.
  */
 export function previewHandler(paths: PreviewPaths): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
   return (req, res, next) => {
     const route = (req.url ?? '').split('?')[0];
     const isPieces = route === '/__pianor/pieces';
-    const isStatus = route === '/__pianor/status';
+    // the game's own write (ft_0_11 rule 5) answers 200 with the result, so a refusal (a piece of the tests' own) is no page error
+    const fromGame = route === '/__pianor/approve';
+    const isStatus = route === '/__pianor/status' || fromGame;
     if (!isPieces && !isStatus) return next();
 
     if (isPieces) {
@@ -157,8 +167,8 @@ export function previewHandler(paths: PreviewPaths): (req: IncomingMessage, res:
       if (typeof parsed.id !== 'string' || (parsed.status !== 'draft' && parsed.status !== 'approved')) {
         return send(res, 400, { ok: false, message: 'send { "id": string, "status": "draft" | "approved" }' });
       }
-      const result = changePieceStatus(paths.piecesDir, paths.levelsPath, parsed.id, parsed.status);
-      return send(res, result.ok ? 200 : result.code, result);
+      const result = changePieceStatus(paths.piecesDir, paths.levelsPath, parsed.id, parsed.status, paths.privateDir ?? null);
+      return send(res, result.ok || fromGame ? 200 : result.code, result);
     });
   };
 }

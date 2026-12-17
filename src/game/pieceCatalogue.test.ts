@@ -36,6 +36,19 @@ describe('PieceCatalogue', () => {
     expect(production.find('approved-tune')?.chart.id).toBe('approved-tune');
   });
 
+  it('ft_0_11.AC4 lists the drafts for the Drafts bookmark, finds one to play, and offers a draft approved on this device to every player', () => {
+    let approved = new Set<string>();
+    const production = catalogue({ showDrafts: false, approved: () => approved });
+    expect(ids(production.drafts())).toEqual(['draft-tune']);
+    expect(production.find('draft-tune')).toBeUndefined();
+    expect(production.draft('draft-tune')?.chart.id).toBe('draft-tune');
+    approved = new Set(['draft-tune']);
+    production.refresh();
+    expect(ids(production.list())).toEqual(['approved-tune', 'draft-tune']);
+    expect(production.find('draft-tune')?.status).toBe('approved');
+    expect(production.drafts()).toEqual([]);
+  });
+
   it('still reserves the ids of the pieces the build left out, and those of the dev samples', () => {
     const production = catalogue({ files: [file('approved-tune', 'approved')], omittedIds: ['draft-tune'], devCharts: [] });
     expect(production.bundledIds().sort()).toEqual(['approved-tune', 'draft-tune']);

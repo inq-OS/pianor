@@ -14,9 +14,9 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
 /**
  * Makes `import pieces from "virtual:pieces"` give the game every piece in `content/pieces/`, compiled from ABC and
  * checked by the linter against its level, as `{ meta, chart }`. A piece with any compile or lint error is left out and
- * reported (and fails a production build). A production build also leaves out the drafts, which it never shows,
- * and exports their ids as `omittedIds` so a piece written in the editor cannot take one; the dev server gives every piece
- * and the game decides whether drafts show.
+ * reported (and fails a production build). Every build carries the drafts too: the game offers them only on the dev server,
+ * and to a superuser under the book's Drafts bookmark, where they are approved (ft_0_11 rule 5). `omittedIds` stays
+ * for the ids a build leaves out (none today).
  * The pieces of the gitignored `private/pieces/` (imported scores, ft_Y_04 slice 2) come too, on this machine only: like an
  * own piece they are checked without the level limits on chords, accidentals and keys, and kept when they compile, their
  * lint problems only reported, never failing a build; one with the id of a piece above is left out.
@@ -30,8 +30,8 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
   // the end-to-end tests run without it, so a machine's own pieces never change what they see
   const ownDir = privateDir === null ? null : resolve(privateDir);
   const levelsFile = resolve(levelsPath);
-  // a production build carries the approved pieces only and fails on a piece with an error; a build in mode development (the end-to-end tests' bundle,
-  // playwright.config.ts) keeps the drafts and only warns, as the dev server does
+  // a production build fails on a piece with an error; a build in mode development (the end-to-end tests' bundle,
+  // playwright.config.ts) only warns, as the dev server does
   let approvedOnly = false;
 
   const collect = (): { pieces: unknown[]; omittedIds: string[]; diagnostics: Diagnostic[] } => {
@@ -45,10 +45,6 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       const check = checkPieceFolder(dir, folder, levels);
       diagnostics.push(...check.diagnostics);
       if (check.ok && check.compiled?.chart && check.compiled.meta) {
-        if (approvedOnly && check.compiled.meta.status !== 'approved') {
-          omittedIds.push(check.compiled.meta.id);
-          continue;
-        }
         pieces.push({ meta: check.compiled.meta, chart: check.compiled.chart, ...(check.difficulty ? { difficulty: shownPoints(check.compiled.meta.difficulty, check.difficulty) } : {}) });
       }
     }
@@ -59,10 +55,6 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       const check = checkPieceFolder(testDir!, folder, levels);
       diagnostics.push(...check.diagnostics.map((d) => ({ ...d, file: `${E2E_PIECES}/${d.file}` })));
       if (!check.ok || !check.compiled?.chart || !check.compiled.meta) continue;
-      if (approvedOnly && check.compiled.meta.status !== 'approved') {
-        omittedIds.push(check.compiled.meta.id);
-        continue;
-      }
       pieces.push({ meta: check.compiled.meta, chart: check.compiled.chart });
     }
     const taken = new Set([...listPieceFolders(dir), ...(testDir === null ? [] : listPieceFolders(testDir))]);
@@ -79,16 +71,12 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
         diagnostics.push({ severity: 'warning', file: `${privateDir}/${folder}`, message: `left out: content/pieces has a piece "${meta.id}" too` });
         continue;
       }
-      if (approvedOnly && meta.status !== 'approved') {
-        omittedIds.push(meta.id);
-        continue;
-      }
       pieces.push({ meta, chart, ...(check.difficulty ? { difficulty: shownPoints(meta.difficulty, check.difficulty) } : {}) });
     }
     return { pieces, omittedIds, diagnostics };
   };
 
-  const preview = () => previewHandler({ piecesDir: dir, levelsPath: levelsFile, modelsDirs: [resolve('private/models'), resolve('content/models')] });
+  const preview = () => previewHandler({ piecesDir: dir, levelsPath: levelsFile, modelsDirs: [resolve('private/models'), resolve('content/models')], privateDir: ownDir });
 
   return {
     name: 'pianor-pieces',
@@ -115,9 +103,9 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       return `export default ${JSON.stringify(pieces)};\nexport const omittedIds = ${JSON.stringify(omittedIds)};`;
     },
     configurePreviewServer(server) {
-      // the end-to-end tests play a bundle on the preview server (playwright.config.ts) and test these requests there; a
-      // student's own build (start:local) never answers them, so nothing can change a piece's status there
-      if (process.env['PIANOR_E2E'] === '1') server.middlewares.use(preview());
+      // the end-to-end tests play a bundle on the preview server (playwright.config.ts), and `npm run start:local` serves the
+      // game from it: a superuser's approval in the book is written into the piece's meta file there (ft_0_11 rule 5)
+      server.middlewares.use(preview());
     },
     configureServer(server) {
       // The preview tool's two requests (piece list, approve or send back to draft). Dev server only (and the end-to-end
