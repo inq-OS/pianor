@@ -6,7 +6,8 @@ import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
 import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
-import { inkStages, type StagePlace } from './mapStages';
+import { inkFrame, inkTerrain, type Clear } from './mapDecor';
+import { inkStages, STAGE_INK, type StagePlace } from './mapStages';
 
 /**
  * The paper of the room's one map (ft_1_62, ft_1_45): the torn sheet the staff is read on (`parchment.ts`, d119), not a new
@@ -55,6 +56,8 @@ export interface StageOnMap {
   readonly x: number;
   readonly y: number;
   readonly totem: boolean;
+  /** A layer not built yet, sketched in faint. */
+  readonly ahead?: boolean;
 }
 
 export interface MapPaper {
@@ -71,14 +74,15 @@ export interface MapPaper {
  * drawn on as a map (`drawAsMap`), and each pixel of the box takes the sheet's pixel its flat point lands on, so the torn
  * edges, the folds and the compass lie flat and turned with the paper.
  */
-export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = []): MapPaper {
-  const key = `${flat.x},${flat.y},${flat.w},${flat.h}:${stages.map((s) => `${s.x},${s.y},${s.totem ? 1 : 0}`).join(';')}`;
+export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = []): MapPaper {
+  const key = `${flat.x},${flat.y},${flat.w},${flat.h}:${stages.map((s) => `${s.x},${s.y},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
   const done = painted.get(key);
   if (done) return done;
   const table = tableOf(flat), drawn = paperOnTable(flat);
   const fw = flat.w * ART_DETAIL, fh = Math.ceil((flat.h + PAPER_FOOT) * ART_DETAIL);
   const sheet = paintParchment({ width: fw, height: fh, desk: { left: MAP_PAPER_EDGE.side, right: MAP_PAPER_EDGE.side, top: MAP_PAPER_EDGE.top, bottom: 0 }, turn: 0 });
-  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL, totem: st.totem })));
+  const fine = (r: Rect): Rect => ({ x: (r.x - flat.x) * ART_DETAIL, y: (r.y - flat.y) * ART_DETAIL, w: r.w * ART_DETAIL, h: r.h * ART_DETAIL });
+  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL, totem: st.totem, ahead: st.ahead === true })), clear.map(fine));
   const desk = new Set(PARCHMENT_RUNS.desk);
   const width = drawn.w * ART_DETAIL, height = drawn.h * ART_DETAIL;
   const picture = createBitmap(width, height);
@@ -211,6 +215,23 @@ function roughen(sheet: Bitmap): void {
   }
 }
 
+/** Where the compass rose lies on the big sheet, in shares of its width and its shown height: low at the right, under the stages still ahead. */
+const COMPASS = { x: 0.82, y: 0.72 } as const;
+
+/** The room the stages take on the sheet, kept clear of the terrain: each hill and its landmark, and the trail between them. */
+function stageRoom(stages: readonly StagePlace[]): Clear[] {
+  const rooms: Clear[] = stages.map((s) => {
+    const half = s.ahead ? STAGE_INK.hill * 0.6 : STAGE_INK.hill, tall = s.ahead ? 30 : 62;
+    return { x: s.x - half - 6, y: s.y + STAGE_INK.foot - STAGE_INK.rise - tall, w: 2 * half + 12, h: STAGE_INK.rise + tall + 6 };
+  });
+  stages.slice(1).forEach((b, i) => {
+    const a = stages[i]!;
+    const y = Math.min(a.y, b.y) + STAGE_INK.foot - 3 - STAGE_INK.zig - 6;
+    rooms.push({ x: a.x, y, w: b.x - a.x, h: Math.abs(b.y - a.y) + 2 * STAGE_INK.zig + 14 });
+  });
+  return rooms;
+}
+
 /**
  * How the sheet is drawn on as an old sea chart, in the skin's own darker tones and two faded inks, so it reads as a map
  * and never as a blank sheet, while the marks written on it stay the darkest and boldest things on it (AX-0):
@@ -221,7 +242,7 @@ function roughen(sheet: Bitmap): void {
  * - a ring left by a mug, part of a round.
  * `seen` is how many of the sheet's rows (fine pixels) show above the screen's foot.
  */
-function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[]): void {
+function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], clear: readonly Clear[]): void {
   const { width: w, pixels } = sheet;
   const h = Math.min(sheet.height, Math.round(seen));
   const at = (x: number, y: number): number => (x >= 0 && y >= 0 && x < w && y < sheet.height ? y * w + x : -1);
@@ -240,8 +261,8 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[]): 
   // the compass: on the big sheet low at the left, beside the first mark; the small one shows too little of itself to
   // hold a rose, so only its rhumb lines fan in from past its lower right corner
   const big = w > 360;
-  const r = big ? Math.round(h * 0.2) : 0;
-  const cx = big ? Math.round(w * 0.1) : Math.round(w * 1.05), cy = big ? Math.round(h * 0.66) : h;
+  const r = big ? Math.round(h * 0.18) : 0;
+  const cx = big ? Math.round(w * COMPASS.x) : Math.round(w * 1.05), cy = big ? Math.round(h * COMPASS.y) : h;
 
   // rhumb lines first, under everything: every second pixel, two tones darker, from the compass's ring outward
   const reach = Math.hypot(w, h);
@@ -265,7 +286,7 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[]): 
   }
 
   // a mug's ring on the lower middle panel, part of a round
-  const mx = Math.round(w * (big ? 0.62 : 0.6)), my = Math.round(h * 0.68), mr = Math.max(6, Math.round(h * (big ? 0.11 : 0.16)));
+  const mx = Math.round(w * (big ? 0.58 : 0.6)), my = Math.round(h * (big ? 0.88 : 0.68)), mr = Math.max(6, Math.round(h * (big ? 0.11 : 0.16)));
   for (let k = 0; k < 220; k++) {
     const a = (k / 220) * Math.PI * 2;
     if (a > 4.4 && a < 5.3) continue;
@@ -274,9 +295,18 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[]): 
     if (wide) darken(mx + Math.cos(a) * (mr + 1), my + Math.sin(a) * (mr + 1), 3);
   }
 
+  if (big) {
+    // the ornaments and the terrain, kept off the marks written over the sheet, the stages, their trail and the compass
+    inkFrame({ ink, darken }, INK, w, h, clear);
+    inkTerrain({ ink, darken }, INK, w, h, [...clear, ...stageRoom(stages), { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }]);
+  }
   inkStages({ ink, darken }, INK, stages);
 
-  if (!big) return;
+  if (big) inkCompass(ink, cx, cy, r);
+}
+
+/** The compass rose at (`cx`, `cy`), `r` round: two rings, then an eight-pointed star over them, each point half dark and half light, the north point red. */
+function inkCompass(ink: (x: number, y: number, place: number) => void, cx: number, cy: number, r: number): void {
   // the compass rose: two rings, then the star over them
   for (let k = 0; k < 360; k++) {
     const a = (k / 360) * Math.PI * 2;
