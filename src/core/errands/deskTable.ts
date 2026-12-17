@@ -1,5 +1,5 @@
 /**
- * The child's task table on the desk (ft_Y_17.AC37): each task of the open list by its name, with its box to tick from the
+ * the student's list of tasks on the desk (ft_Y_17.AC37): each task of the open list by its name, with its box to tick from the
  * desk; a task split into steps shows its steps under it once opened, and its own box is grey while a step is still to do
  * (it is ticked only through its steps). A press on a box asks first: a second press on the same box ticks or unticks it.
  * Pure; the room draws it.

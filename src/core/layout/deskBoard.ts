@@ -37,7 +37,7 @@ export interface DeskBoardLayout {
   readonly card: Rect;
   readonly slip: Rect;
   /** Per errand of the open list: its picture and its tick box beside it, and between them the cell a snippet's goal is written in (ft_Y_21). */
-  /** Each row of the task table: the task's picture, its box, a snippet's goal and the task's name (ft_Y_17.AC37). */
+  /** Each row of the list of tasks: the task's picture, its box, a snippet's goal and the task's name (ft_Y_17.AC37). */
   readonly errands: readonly { readonly picture: Rect; readonly box: Rect; readonly goal: Rect; readonly name: Rect }[];
   /** The clock standing on the desk: its round face fills the square (ft_Y_17.AC31). */
   readonly clock: Rect;
