@@ -367,9 +367,11 @@ export interface ErrandDraft {
  * The list that takes over the student's screen (the parent's pick per list): delivered, marked so, and with an errand or
  * step still open or sent back. Once every one is ticked or confirmed the screen is free again.
  */
-export function takeoverList(book: ErrandBook, player: string): ErrandList | undefined {
+export function takeoverList(book: ErrandBook, player: string, now?: number): ErrandList | undefined {
   const list = openListOf(book, player);
   if (!list?.takeover || list.state !== 'delivered') return undefined;
+  // a timed block lifts the moment its time is over, before the book says so (ft_Y_17.AC38)
+  if (list.block && list.clock && now !== undefined && now >= list.clock.start + list.clock.minutes * 60_000) return undefined;
   // a block holds until the parent confirms the press (ft_Y_17.AC38); any other list until its errands are ticked
   const undone = (x: { state: ErrandState }) => (list.block ? x.state !== 'confirmed' : x.state === 'open' || x.state === 'sent-back');
   return list.errands.some((e) => (e.steps && e.steps.length > 0 ? e.steps.some(undone) : undone(e))) ? list : undefined;

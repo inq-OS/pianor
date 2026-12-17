@@ -49,6 +49,18 @@ describe('block the game (ft_Y_17.AC38)', () => {
     expect(takeoverList(lapseLists(book, at + 30 * 60_000), 'p1')).toBeUndefined();
   });
 
+  it('ft_Y_17.AC38 a timed block lifts in the game when its minutes are up, before the book is closed', () => {
+    const book = ok(deliverList(ok(sendList(base, blockList({ id: 'b1', player: 'p1', text: 'Sleep time', minutes: 30, now: at }))), 'b1'));
+    expect(takeoverList(book, 'p1', at + 29 * 60_000)?.id).toBe('b1');
+    expect(takeoverList(book, 'p1', at + 30 * 60_000)).toBeUndefined();
+  });
+
+  it('ft_Y_17.AC38 a pressed block that waits for the parent still ends by its time', () => {
+    let book = ok(deliverList(ok(sendList(base, blockList({ id: 'b1', player: 'p1', text: 'Brush teeth', button: 'Done', minutes: 15, now: at }))), 'b1'));
+    book = ok(tickErrand(book, 'b1', 'e1'));
+    expect(lapseLists(book, at + 15 * 60_000).lists[0]!.state).toBe('withdrawn');
+  });
+
   it('ft_Y_17.AC38 keeps its words to what the list holds, and a change of the list keeps it a block', () => {
     const long = blockList({ id: 'b1', player: 'p1', text: 'x'.repeat(200), button: 'y'.repeat(200) });
     const book = ok(sendList(base, long));
