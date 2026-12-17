@@ -53,7 +53,8 @@ export function stripPaper(strip: StripLayout, screen: { w: number; h: number })
  * The map pulled out over the room (the maintainer's two states, ft_1_62): from the books at the left to the pile of sheets
  * at the right, over the rug, its foot running off the screen's bottom: its flat plan, in cells of a 320 by 180 screen,
  * centred on others; laid on the table (`table.ts`) it is drawn on fewer rows. `head` is the room over the top row: the
- * words there stand upright on the flat paper. `curl` keeps the title clear of the curled-up far left corner (`paint/mapPaper.ts`); `lower` sets the stages that much
+ * words there stand upright on the flat paper. `curl` keeps the title clear of the curled-up far left corner
+ * (`paint/mapPaper.ts`); `lower` sets the stages that much
  * lower, their words nearer the foot, so the totem standing on a stage stays clear of the title.
  */
 export const ROOM_MAP = { w: 246, h: 97, edge: 5, head: 13, swing: 4, curl: 14, lower: 4 } as const;
