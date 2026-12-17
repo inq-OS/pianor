@@ -270,7 +270,7 @@ class RoomPainter {
     this.ink = outlines(this.layers);
     for (const g of this.layers.group) this.sizes.set(g, (this.sizes.get(g) ?? 0) + 1);
     const extras = SHADES.map((_, i) => BASE_COUNT + i);
-    this.indoors = new Reducer(this.palette, [...BASE_ALLOWED, ...extras]);
+    this.indoors = new Reducer(this.palette, [...BASE_ALLOWED, ...extras], true);
     const pane = (wall: 'back' | 'left', piece: typeof ROOM.windowSide) => projectBounds(camera, pieceCorners(wall, piece));
     this.panes = { side: pane('left', ROOM.windowSide), left: pane('back', ROOM.windowLeft), right: pane('back', ROOM.windowRight) };
     this.view = this.viewOf(0);

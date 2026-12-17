@@ -134,11 +134,12 @@ class Walker:
         if k == 'note':
             d = durval(node.dur) * st['scale']
             if node.rest == 'skip':
-                return t + (0 if st['grace'] else d)
+                return t + d
             s.seq += 1
             ev = dict(id=s.seq, t=t, dur=d, kind=node.rest or 'note', voice=st['voice'], staff=st['staff'],
                       pitches=[] if node.rest else [(p.step, p.alter, p.oct, p.force, p.caut) for p in node.pitches],
-                      written=node.dur, scale=st['scale'], tie=node.tie, tiestop=set(), grace=None, tup=[])
+                      written=node.dur, scale=st['scale'], tie=node.tie, tiestop=set(), grace=None, tup=[],
+                      marks=list(getattr(node, 'marks', [])))
             if st['grace']:
                 ev['grace'] = st['grace'][0]; ev['t'] = st['grace'][1]; ev['gpos'] = t; ev['dur'] = 0
                 ev['gdur'] = d
@@ -151,9 +152,10 @@ class Walker:
                 ev['tie'] = bool(s.pending[v]); ev['tieset'] = set(s.pending[v])
             if ev['kind'] in ('rest', 'mrest') and not st['grace']:
                 pass
-            if st.get('dyn'): return t + (0 if st['grace'] else d)
+            # a grace group's notes follow each other on its own clock (gpos), which starts at 0 and never moves the music
+            if st.get('dyn'): return t + d
             s.events.append(ev)
-            return t + (0 if st['grace'] else d)
+            return t + d
         if k == 'seq':
             for it in node.items: t = s.walk(it, t, st)
             return t
@@ -629,6 +631,7 @@ def note_xml(e, vn, chord, D, accs, ms, me, tsig):
                     p['tie'] = e['tie'] if i == len(parts) - 1 else True
                     p['tieset'] = e.get('tieset', mids) if i == len(parts) - 1 else mids
                     p['tup'] = e['tup'] if i == 0 else []
+                    p['marks'] = e.get('marks', []) if i == 0 else []
                 out.extend(note_xml(p, vn, chord, D, accs if i == 0 else {}, ms, me, tsig))
                 t += val * scale
             return out
@@ -668,6 +671,13 @@ def note_xml(e, vn, chord, D, accs, ms, me, tsig):
         if pi == 0 and not chord:
             for ty, fac2 in e['tup']:
                 nots.append(f'<tuplet type="{ty}" bracket="yes"/>')
+        if pi == 0 and not chord and p is not None and e.get('marks'):
+            # a chord's marks go on its first note, as MusicXML writes them
+            arts = [m for m in e['marks'] if m in ('staccato', 'accent', 'strong-accent', 'staccatissimo', 'tenuto')]
+            orns = [m for m in e['marks'] if m in ('trill-mark', 'mordent', 'inverted-mordent', 'turn')]
+            if arts: nots.append('<articulations>' + ''.join(f'<{m}/>' for m in dict.fromkeys(arts)) + '</articulations>')
+            if orns: nots.append('<ornaments>' + ''.join(f'<{m}/>' for m in dict.fromkeys(orns)) + '</ornaments>')
+            if 'fermata' in e['marks']: nots.append('<fermata/>')
         if nots: x.append('<notations>' + ''.join(nots) + '</notations>')
         x.append('</note>')
         res.append(''.join(x))

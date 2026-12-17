@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import type { Chart } from '../core/chart';
-import { groupsOf, offeredPieces, piecesUnderBookmark, piecesThatAreOn, type Piece } from './pieceList';
+import { composersOf, groupsOf, offeredPieces, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Piece } from './pieceList';
 
 const chart = (id: string, title = id): Chart => ({ ...chartWith([{ tick: 0, dur: 1920, midi: 60 }]), id, title });
 
@@ -103,5 +103,24 @@ describe('the piece book filter (ft_1_12.AC10)', () => {
     expect(ids('own')).toEqual(['mine', 'mine-taught']);
     expect(ids('curriculum')).toEqual(['taught', 'mine-taught']);
     expect(ids('character')).toEqual(['phrase']);
+  });
+});
+
+describe('the book filtered by composer (ft_1_12.AC15)', () => {
+  const pieces = [
+    piece('a', { composer: 'Carl Czerny' }),
+    piece('b'),
+    piece('c', { composer: 'J. S. Bach' }),
+    piece('d', { composer: 'Carl Czerny' }),
+    piece('e', { composer: 'Friedrich Burgmüller' }),
+  ];
+
+  it('ft_1_12.AC15 lists each composer once, by surname', () => {
+    expect(composersOf(pieces)).toEqual(['J. S. Bach', 'Friedrich Burgmüller', 'Carl Czerny']);
+  });
+
+  it('ft_1_12.AC15 keeps only the chosen composer\'s pieces, in their order, and every piece with no composer chosen', () => {
+    expect(piecesByComposer(pieces, 'Carl Czerny').map((p) => p.chart.id)).toEqual(['a', 'd']);
+    expect(piecesByComposer(pieces, null).map((p) => p.chart.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
 });

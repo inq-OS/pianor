@@ -7,7 +7,7 @@ import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
 import { drawPieceInfo } from './menu/PieceInfoCard';
-import { BOOKMARKS, groupsOf, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, composersOf, groupsOf, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -23,6 +23,7 @@ import { dayString } from '../io/teacher/teacherDesk';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
+import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { PixelBar, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
@@ -30,7 +31,7 @@ import { STAR_FULL } from './ui/pixel/sprites';
 import { GRADE_STARS } from '../core/scoring/stars';
 import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
-import { clipToWidth, wholeIfCut } from '../core/text/clip';
+import { clipToWidth, titleLines } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
@@ -132,6 +133,10 @@ const ORDER_ICON: Readonly<Record<BookOrder, Bitmap>> = {
   book: TOOL_ICONS.orderBook, achieved: TOOL_ICONS.orderAchieved, deadline: TOOL_ICONS.orderDeadline, difficulty: TOOL_ICONS.steps, title: TOOL_ICONS.orderTitle, recent: TOOL_ICONS.orderRecent,
 };
 const ORDER_CELL = { w: 26, h: 20 } as const;
+/** A choice of the composer filter (ft_1_12.AC15): a line wide enough for a composer's surname. AX-3 provisional: TODO(R2) in ft_1_12. */
+const COMPOSER_CELL = { w: 70, h: 13 } as const;
+/** The chip of the composer the book is filtered to, at the top of the left page (ft_1_12.AC15): its height. */
+const CHIP = { h: 11 } as const;
 /** While an order choice is under the pointer, the cards it would move are drawn this faint (d286). */
 const PREVIEW_FADE = 0.12;
 
@@ -174,8 +179,13 @@ const LEVEL_GAP = 10;
 /** The five grade stars on a card, one pixel apart. */
 /** The stacked grade's width: three stars one pixel apart (the two under them sit within). */
 const GRADE_WIDTH = 3 * (STAR_FULL.width + 1) - 1;
-/** The two rows of the stacked grade, from a card's top: the lower row half a star lower, overlapping like rings. */
-const STAR_ROWS_AT = [14, 19] as const;
+/** The two rows of the stacked grade at the title line's outer end, from a card's top: the lower row half a star lower, overlapping like rings. */
+const STAR_ROWS_AT = [1, 6] as const;
+/**
+ * The composer's name on a card's second line (ft_1_12.AC14): its letters this size, their top `at` below the card's top
+ * (centred on the small buttons), in faded ink. AX-3 provisional: TODO(R2) in ft_1_12.
+ */
+const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
 /** An armed hide (ft_1_02c.AC8) goes back to rest after this long without its second press. */
 const HIDE_ARMED_MS = 4000;
 /** A card whose hide is armed is drawn this faint, its title struck through: what the second press will do. */
@@ -245,6 +255,10 @@ export class MenuScene extends PixelScene {
   protected bookmark: Bookmark = 'all';
   /** The order the book's pieces are read in (ft_1_12.AC11): this visit of the game only, not saved (AX-3 provisional). */
   protected order: BookOrder = 'book';
+  /** The composer the book is filtered to, or null for every piece (ft_1_12.AC15): this visit of the game only, as the order. */
+  protected composer: string | null = null;
+  /** The composers of the pieces that are on, for the composer filter's choices. */
+  private composers: string[] = [];
   /** The pieces in the book as drawn (under the bookmark, in the order), and each card on this page with its place among them. */
   private shown: Piece[] = [];
   private slots: { index: number; card: PixelButton; id: string }[] = [];
@@ -402,6 +416,53 @@ export class MenuScene extends PixelScene {
   }
 
   /**
+   * The composer the book is filtered to, at the top of the left page (ft_1_12.AC15): the quill, then a chip with a cross and
+   * the surname, drawn in ink; a press on it shows every composer again.
+   */
+  private composerChip(composer: string, x: number, y: number): void {
+    // the quill in the book's ink, as the small signs on the cards
+    const art = recolor(TOOL_ICONS.composer, { [C.white]: C.umberDark });
+    const quill = new PixelImage(this, x, y + Math.floor((CHIP.h - art.height) / 2), art).setName('composerChipQuill');
+    this.root.add(quill);
+    const name = composer.split(' ').at(-1) ?? composer;
+    const width = this.textWidth(name) + TOOL_ICONS.close.width + 14;
+    const chip = this.own(new PixelButton(this, this.root, {
+      x: x + TOOL_ICONS.composer.width + 3 + width / 2, y: y + CHIP.h / 2, width, height: CHIP.h, label: name, tooltip: t('menu.composer.all'), keepCase: true,
+      icon: TOOL_ICONS.close, look: 'ink', inkBox: true, sharp: true, align: 'left',
+      onClick: this.orGoOn(() => {
+        this.composer = null;
+        this.page = 0;
+        this.armedHide = null;
+        this.redraw();
+      }),
+    }));
+    chip.attach(quill);
+    this.composerChipButton = chip;
+  }
+
+  /** The composer chip on the page while the book is filtered (ft_1_12.AC15), or null; the tests press it. */
+  private composerChipButton: PixelButton | null = null;
+
+  /** The composer filter's choices (ft_1_12.AC15): every composer (the open book's picture), then each composer by name; the one in use lit. */
+  private composerItems(): MenuItem[] {
+    const pick = (composer: string | null) => () => {
+      this.composer = composer;
+      this.page = 0;
+      this.armedHide = null;
+      this.redraw();
+    };
+    return [
+      { label: t('menu.composer.all'), tooltip: t('menu.composer.all'), icon: TOOL_ICONS.bookOpen, active: this.composer === null, onPick: pick(null) },
+      // by surname, so every name stands at one size; two of one surname keep their whole names; the whole name in the tooltip
+      ...this.composers.map((name) => {
+        const surname = name.split(' ').at(-1) ?? name;
+        const shared = this.composers.filter((other) => other.split(' ').at(-1) === surname).length > 1;
+        return { label: shared ? name : surname, tooltip: name, keepCase: true, active: name === this.composer, onPick: pick(name) };
+      }),
+    ];
+  }
+
+  /**
    * Shows what an order would do before it is picked (d286, ft_1_12.AC11): the cards on this page fade, and over each is
    * written faintly in red the title that order would put there. `null` takes the preview away.
    */
@@ -446,6 +507,22 @@ export class MenuScene extends PixelScene {
     if (this.forKiur === 'tug') this.learnInstead(x, line.y + line.height + 6);
   }
 
+  /**
+   * The pieces the book lists: the own ones in the piece maker; else those that are on, under the bookmark, of the composer
+   * chosen (ft_1_12.AC15). The composers of the pieces that are on are kept for the composer's choices.
+   */
+  private listed(offered: readonly Piece[]): Piece[] {
+    if (this.maker) {
+      this.composers = [];
+      return offered.filter((p) => p.own);
+    }
+    const shelved = piecesThatAreOn(offered, contextOf(this).profiles.hiddenPieces);
+    this.composers = composersOf(shelved);
+    // a composer chosen earlier whose pieces are all gone now (turned off) filters nothing
+    if (this.composer !== null && !this.composers.includes(this.composer)) this.composer = null;
+    return piecesByComposer(piecesUnderBookmark(shelved, (p) => this.groups(p), this.bookmark), this.composer);
+  }
+
   /** The pieces in the order chosen (ft_1_12.AC11). */
   private ordered(pieces: readonly Piece[]): Piece[] {
     const { profiles } = contextOf(this);
@@ -467,11 +544,16 @@ export class MenuScene extends PixelScene {
       label: t('menu.order'), tooltip: t(`menu.order.${this.order}`), icon: TOOL_ICONS.order, iconOnly: true, onClick: () => undefined,
       menu: { items: () => this.orderItems(), cell: ORDER_CELL, columns: BOOK_ORDERS.length },
     };
+    // the composer filter (ft_1_12.AC15), when any piece has a composer: its choices are the names, every composer first
+    const composer: ToolbarItem[] = this.composers.length === 0 ? [] : [{
+      label: t('menu.composer'), tooltip: this.composer ?? t('menu.composer.all'), icon: TOOL_ICONS.composer, iconOnly: true, onClick: () => undefined,
+      menu: { items: () => this.composerItems(), cell: COMPOSER_CELL, columns: 1 },
+    }];
     const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.forKiur ? { forKiur: this.forKiur } : {} }) };
     const songs: ToolbarItem[] = this.forKiur === null && contextOf(this).songs.list().length > 0
       ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, onClick: () => startScene(this, 'songs') }]
       : [];
-    return [order, all, ...songs];
+    return [order, ...composer, all, ...songs];
   }
 
   /** The tools bookmark's drawn things, raised over the cards once these are drawn (the pointer reaches the topmost). */
@@ -529,8 +611,9 @@ export class MenuScene extends PixelScene {
     };
     // the closed ribbon's own picture and press area: the drawer's handle, which stays where it was
     const handle = this.own(new PixelButton(this, this.root, {
-      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
-      picture: ribbonPicture(TOOL_ICONS.more, TAB.shut, TAB.h), onClick: () => draw(!out), onHover: hover('handle'),
+      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: this.composer ?? t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
+      // while the book is filtered to a composer the closed ribbon shows the quill, so the missing pieces are never a mystery (ft_1_12.AC15)
+      picture: ribbonPicture(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut, TAB.h), onClick: () => draw(!out), onHover: hover('handle'),
     }));
     handle.attach(silk);
     // the silk first, so the handle's picture lies on it
@@ -593,6 +676,7 @@ export class MenuScene extends PixelScene {
     this.hideButtons.clear();
     this.pinButtons.clear();
     this.bookmarkButtons.clear();
+    this.composerChipButton = null;
     this.pieceButtons = [];
     this.slots = [];
     this.shown = [];
@@ -606,7 +690,7 @@ export class MenuScene extends PixelScene {
     // One list (ft_1_12): a card plays its piece, an own piece's pencil opens it in the editor. The piece maker (main
     // menu, no player) lists only own pieces, and a card opens the editor, so nothing is played (and saved) from it.
     const editable = context.flags.editor;
-    const listed = this.maker ? offered.filter((p) => p.own) : piecesUnderBookmark(piecesThatAreOn(offered, profiles.hiddenPieces), (p) => this.groups(p), this.bookmark);
+    const listed = this.listed(offered);
     // picking for Kiur's tug: only the pieces that may be tugged, the learned ones (ft_1_32 rule 15; all with learning off)
     const tuggable = (p: Piece) => !context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings);
     const on = this.ordered(this.forKiur === 'tug' ? listed.filter(tuggable) : listed);
@@ -642,11 +726,13 @@ export class MenuScene extends PixelScene {
     const bookRows = this.bookGrid(book);
     const { margin, columnGap } = bookRows;
     const shift = this.maker ? 0 : LEFT_SHIFT;
-    // Kiur's book: its title at the top of the left page, the pieces under it
-    const kiurRoom = this.forKiur === null ? 0 : KIUR_TITLE_ROOM;
+    // Kiur's book: its title at the top of the left page, the pieces under it; under it the composer the book is filtered to (ft_1_12.AC15)
+    const kiurTitle = this.forKiur === null ? 0 : KIUR_TITLE_ROOM;
+    const kiurRoom = kiurTitle + (this.composer === null ? 0 : KIUR_TITLE_ROOM);
     this.inkWriting = true;
     this.forKiurTitle(margin + shift, bookRows.top - 4 + KIUR_TITLE_TOP, width / 2 - margin - shift - columnGap / 2);
     this.inkWriting = false;
+    if (this.composer !== null) this.composerChip(this.composer, margin + shift + 6, bookRows.top - 4 + KIUR_TITLE_TOP + kiurTitle);
     if (pieces.length === 0) {
       this.emptyPage(margin + shift + 6, top + kiurRoom, width / 2 - margin - shift - columnGap / 2 - 6);
       this.raiseTools();
@@ -922,10 +1008,12 @@ export class MenuScene extends PixelScene {
   }
 
   /**
-   * One piece: its title and, once played, its own level (ft_1_13) under it, with its stars and small buttons. At the outer
-   * end of the title's line its groups' signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in
-   * its colour, and the teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or,
-   * finished, the hat in its medal's colours (ft_1_26.AC8), then its clef prizes. No piece is locked (ft_1_13.AC3).
+   * One piece: its title (on two smaller lines when it is long, ft_1_12.AC14) with, at the outer end of its line, its groups'
+   * signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in its colour, and the
+   * teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or, finished, the hat in its
+   * medal's colours (ft_1_26.AC8), then its clef prizes and, outermost, its stars. On the line under it the composer in faded
+   * ink, and the small buttons toward the outer edge. Once played, its own level (ft_1_13) after the title. No piece is
+   * locked (ft_1_13.AC3).
    */
   private card(piece: Piece, x: number, y: number, width: number, record: PieceRecord | null, mirrored = false): PixelButton {
     // laid out as on the right page, then mirrored about the card's middle on the left page: a thing at x, w wide
@@ -934,12 +1022,12 @@ export class MenuScene extends PixelScene {
     const left = cardLeft;
     const top = y - this.cardRow / 4 - CARD_HEIGHT / 4;
     const line = CARD_HEIGHT / 2;
-    // the small buttons in a row on the second line, one button's width past the stars; `at` is a place's centre
-    const firstButton = left + 6 + GRADE_WIDTH + INFO_SIZE + INFO_SIZE / 2;
-    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
     const lineEnd = left + width - 5;
-    // written in the book: the title on the first line with its signs at the line's outer end, the line under it the stars and the
-    // piece's level; the title is what plays the piece
+    // the small buttons in a row on the second line, out to the card's outer edge, so the composer has the line's start; `at` is a place's centre
+    const buttonsEnd = Math.min(lineEnd, this.outerEnd(left, width, mirrored) - 1);
+    const firstButton = buttonsEnd - (4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2);
+    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
+    // written in the book: the title on the first line with its signs and stars at the line's outer end; the title is what plays the piece
     const mark = this.maker ? undefined : this.curriculumMarks.get(piece.chart.id);
     const teacher = CHARACTER_PIECES.get(piece.chart.id);
     const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
@@ -951,21 +1039,22 @@ export class MenuScene extends PixelScene {
       ...(teacher !== undefined ? [BUBBLE.width] : []),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
+      GRADE_WIDTH,
     ];
-    // the signs at the title line's outer end, clear of the turned corner; a title too long for the room before them is cut on one line
+    // the signs at the title line's outer end, clear of the turned corner; the title has the room before them
     const signsStart = lineEnd - 6 - signs.reduce((a, b) => a + b + SIGN_GAP, 0) + SIGN_GAP;
-    // with no signs the title has its line to the end; a title too long for that is cut too. Either way it stops at the small
-    // buttons' outer edge, so every title keeps the margin the buttons keep and none runs onto the page's edge
-    const buttonsEnd = firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2;
-    const lineRoomEnd = signs.length === 0 ? lineEnd : signsStart - 4;
-    const room = Math.min(lineRoomEnd, buttonsEnd) - (left + 6);
-    const title = clipToWidth(pieceTitle(piece.chart), room, (text) => this.textWidth(text));
-    const titleEnd = left + 6 + this.textWidth(title);
-    const buttonWidth = (signs.length === 0 ? lineEnd : signsStart - 2) - left;
+    const lineRoomEnd = signsStart - 4;
+    const room = lineRoomEnd - (left + 6);
+    // a title too long for its line is written smaller on two lines, and cut on the second only when that is not enough (ft_1_12.AC14)
+    const whole = pieceTitle(piece.chart);
+    const fitted = titleLines(whole, room, (text) => this.textWidth(text), { height: line, cap: CAP_HEIGHT, line: LINE_HEIGHT });
+    const titleEnd = left + 6 + Math.max(...fitted.lines.map((l) => this.textWidth(l))) * fitted.scale;
+    const buttonWidth = signsStart - 2 - left;
     // a cut title ends in an ellipsis; the whole title is in its tooltip
+    const cut = fitted.lines.join(' ') !== whole;
     const button = this.button({
-      x: flip(left + buttonWidth / 2), y: top + CARD_HEIGHT / 4, width: buttonWidth, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
-      ...wholeIfCut(title, pieceTitle(piece.chart)),
+      x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
+      ...(cut ? { tooltip: whole } : {}),
       onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
         else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
@@ -974,7 +1063,7 @@ export class MenuScene extends PixelScene {
         else startScene(this, 'practice', { chartId: piece.chart.id });
       }),
     });
-    // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes at the line's end
+    // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes, the stars at the line's end
     let cursor = signsStart;
     const signImages: (PixelImage | SceneText)[] = [];
     const sign = (bitmap: Bitmap, name: string): PixelImage => {
@@ -1000,25 +1089,37 @@ export class MenuScene extends PixelScene {
       const image = sign(p.bitmap, p.name);
       if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
     });
+    const stars = this.gradeStars(record?.bestGrade ?? 0, flip(cursor, GRADE_WIDTH), top);
     const { info, stats } = this.cardButtons(piece, button, at, mirrored);
-    // past the small buttons, else at the title line's outer end, well apart from the title so it never reads as part of it
-    const outer = this.outerEnd(left, width, mirrored);
-    const levelPlaces = [
-      { x: firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2 + 4, y: top + 20, limit: outer },
-      // the title stops at the small buttons' edge, but the short level may stand at the line's own end, before the signs
-      { x: titleEnd + LEVEL_GAP, y: top + 4, limit: Math.min(lineRoomEnd, outer), end: true },
-    ];
-    if (record) this.pieceLevel(button, record, flip, levelPlaces);
-    // the five-star grade of the best play, stacked like interlocking rings: three over two, the two set in between (ft_1_12 rule 7)
-    const grade = record?.bestGrade ?? 0;
-    const starsAt = flip(left + 6, GRADE_WIDTH);
-    const earned = [
-      ...pixelStars(this, this.root, starsAt, top + STAR_ROWS_AT[0], Math.min(grade, 3), { gap: 1, ink: true, total: 3 }),
-      ...pixelStars(this, this.root, starsAt + Math.ceil((STAR_FULL.width + 1) / 2), top + STAR_ROWS_AT[1], Math.max(0, grade - 3), { gap: 1, ink: true, total: GRADE_STARS - 3 }),
-    ];
-    button.attach(...earned, ...signImages);
+    // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs
+    if (record) this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }]);
+    const composer = piece.composer === undefined ? [] : [this.composerLine(piece.composer, { left, top, room: firstButton - INFO_SIZE / 2 - 4 - (left + 6), flip })];
+    button.attach(...stars, ...signImages, ...composer);
     this.fadeIfArmed(piece.chart.id, button, info, stats);
     return button;
+  }
+
+  /** The five-star grade of the best play at `x` on a card's title line, stacked like interlocking rings: three over two, the two set in between (ft_1_12 rule 7). */
+  private gradeStars(grade: number, x: number, top: number): PixelImage[] {
+    return [
+      ...pixelStars(this, this.root, x, top + STAR_ROWS_AT[0], Math.min(grade, 3), { gap: 1, ink: true, total: 3 }),
+      ...pixelStars(this, this.root, x + Math.ceil((STAR_FULL.width + 1) / 2), top + STAR_ROWS_AT[1], Math.max(0, grade - 3), { gap: 1, ink: true, total: GRADE_STARS - 3 }),
+    ];
+  }
+
+  /**
+   * The composer's name under a piece's title, where the stars stood before (ft_1_12.AC14): small, in faded ink, lined up
+   * with the title (to the spine on the left page), in the `room` before the small buttons: the whole name, else the
+   * surname, else the surname cut with an ellipsis.
+   */
+  private composerLine(name: string, card: { left: number; top: number; room: number; flip: (x: number, w?: number) => number }): SceneText {
+    const { left, top, room, flip } = card;
+    const measure = (text: string) => this.textWidth(text);
+    const surname = name.split(' ').at(-1) ?? name;
+    const shown = [name, surname].find((n) => measure(n) * COMPOSER.scale <= room) ?? clipToWidth(surname, room / COMPOSER.scale, measure);
+    const text = this.label(0, top + COMPOSER.at, shown, COMPOSER.ink).setScale(COMPOSER.scale).setName('composer');
+    text.x = Math.round(flip(left + 6, text.width * COMPOSER.scale));
+    return text;
   }
 
   /** Where a card's free room ends toward the page's outer edge (laid out as on the right page): clear of the left page's bookmarks. */

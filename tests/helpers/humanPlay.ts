@@ -6,6 +6,7 @@
 import { tickToMs, type Chart } from '../../src/core/chart';
 import { buildSteps } from '../../src/core/judge/steps';
 import type { NoteEvent } from '../../src/core/judge/types';
+import { REPEAT_SHARE } from '../../src/core/judge/wait';
 
 export interface HumanStyle {
   /** The left hand's keys this much later (negative: earlier), ms. */
@@ -32,16 +33,23 @@ export function seeded(seed: number): () => number {
 export function humanPerformance(chart: Chart, style: HumanStyle, random: () => number): NoteEvent[] {
   const handOf = (i: number) => chart.tracks.find((t) => t.id === chart.notes[i]!.track)?.hand ?? 'RH';
   const presses: { midi: number; on: number; off: number }[] = [];
-  for (const step of buildSteps(chart)) {
-    const at = tickToMs(chart.tempoMap, step.tick, chart.ppq);
+  const steps = buildSteps(chart);
+  const ms = (tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq);
+  steps.forEach((step, s) => {
+    const at = ms(step.tick);
+    // as the auto-player's `humanKeys` (d349): no press strays more than a third of the gap to its neighbouring steps, since a
+    // person who plays the notes right plays them in order, so at speed (Chopin's four against three) the hands come closer
+    const gap = Math.min(s > 0 ? at - ms(steps[s - 1]!.tick) : Infinity, s + 1 < steps.length ? ms(steps[s + 1]!.tick) - at : Infinity);
+    // and no closer, so a fast repeated key still comes `REPEAT_SHARE` of its gap after the last press (Wait mode's double-press guard)
+    const cap = (v: number) => Math.sign(v) * Math.min(Math.abs(v), Math.min(1 / 3, (1 - REPEAT_SHARE) / 2) * gap);
     const order = [...step.noteIndices].sort(() => random() - 0.5);
     order.forEach((i, k) => {
       const note = chart.notes[i]!;
-      const end = tickToMs(chart.tempoMap, note.tick + note.dur, chart.ppq);
-      const on = at + (handOf(i) === 'LH' ? style.lagLhMs : 0) + (random() * 2 - 1) * style.jitterMs + k * style.rollMs;
+      const end = ms(note.tick + note.dur);
+      const on = at + cap((handOf(i) === 'LH' ? style.lagLhMs : 0) + (random() * 2 - 1) * style.jitterMs + k * style.rollMs);
       presses.push({ midi: note.midi, on, off: Math.max(on + 30, end + style.legatoMs) });
     });
-  }
+  });
   presses.sort((a, b) => a.on - b.on);
   // a key goes up before it is pressed again
   presses.forEach((p, i) => {

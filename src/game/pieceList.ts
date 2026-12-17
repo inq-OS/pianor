@@ -10,6 +10,8 @@ export interface Piece {
   /** Where it stands in the list, before the curriculum level (`offeredPieces` sorts by it); it locks nothing. */
   unlockLevel: number;
   source: string;
+  /** The composer's name from the meta file, written under the title in the book (ft_1_12.AC14). */
+  composer?: string;
   /** Style ids from the meta file (the closed list of `content/pieces/styles.json`). */
   styles?: readonly string[];
   /** Free technique and provenance words from the meta file. */
@@ -75,6 +77,18 @@ export function groupsOf(piece: Piece, curriculum: ReadonlySet<string>, characte
 /** A bookmark of the piece book (ft_1_12.AC10): every piece, or one group's. */
 export type Bookmark = 'all' | PieceGroup;
 export const BOOKMARKS: readonly Bookmark[] = ['all', ...PIECE_GROUPS];
+
+/** The composers of `pieces`, each once, by surname (the last word of the name) and then by the whole name (ft_1_12.AC15). */
+export function composersOf(pieces: readonly Piece[]): string[] {
+  const surname = (name: string) => name.split(' ').at(-1) ?? name;
+  const names = [...new Set(pieces.flatMap((p) => (p.composer === undefined ? [] : [p.composer])))];
+  return names.sort((a, b) => surname(a).localeCompare(surname(b)) || a.localeCompare(b));
+}
+
+/** The pieces of one composer, or every piece when `composer` is null (the book's composer filter, ft_1_12.AC15). */
+export function piecesByComposer(pieces: readonly Piece[], composer: string | null): Piece[] {
+  return composer === null ? [...pieces] : pieces.filter((p) => p.composer === composer);
+}
 
 /** The pieces the book shows at a bookmark: every piece at `all`, else the pieces in that group (a piece may be in two). */
 export function piecesUnderBookmark(pieces: readonly Piece[], groups: (piece: Piece) => readonly PieceGroup[], mark: Bookmark): Piece[] {

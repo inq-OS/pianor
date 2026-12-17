@@ -22,3 +22,7 @@ Index: [FEATURES.md](FEATURES.md). A human reviews and approves the pieces.
 - **ft_0_11.AC1** The human can review and approve pieces without running the full game.
 - **ft_0_11.AC2** Unapproved pieces are hidden from the game outside dev mode.
 - **ft_0_11.AC3** The maintainer can look at, listen to and approve a draft piece from a phone, and a piece that changed after it was looked at is never approved by that pick.
+
+## TODO
+
+- TODO(R2): drafts are approved in the game, never through `npm run dev`: a Drafts bookmark in the piece book (ft_1_12 rule 10), shown only to a superuser profile (full access, ft_Y_20), holds every draft piece, private ones too; a draft's card plays it like any piece and carries Approve and Not yet; Approve writes `"status": "approved"` and the student has the piece at once. The controls wait on the maintainer's look at a sketch (d282).

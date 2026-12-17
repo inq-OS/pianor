@@ -1019,6 +1019,43 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test("ft_1_12.AC14 a title too long for its line is written smaller on two lines inside its card, with the composer in faded ink under it", async ({ page }) => {
+    const errors = await openGame(page);
+    await waitForScene(page, 'menu');
+    // the first piece of the book gets a long title and a composer (synthetic: the first pages hold our own pieces, which have none)
+    const long = 'Two-part Invention No. 8 in F major, BWV 779';
+    await page.evaluate((title) => {
+      const context = window.__game.registry.get('context');
+      const menu = window.__game.scene.getScene('menu') as unknown as { slots: { id: string }[]; scene: { restart(): void } };
+      const piece = context.pieces.list().find((p: { chart: { id: string } }) => p.chart.id === menu.slots[0]!.id);
+      piece.chart.title = title;
+      piece.chart.titles = undefined;
+      piece.composer = 'J. S. Bach';
+      menu.scene.restart();
+    }, long);
+    await waitForScene(page, 'menu');
+    const card = await page.evaluate((title) => {
+      const menu = window.__game.scene.getScene('menu') as unknown as {
+        pieceButtons: { labelText: string; rect: { x: number; y: number; width: number; height: number }; textLines(): { x: number; y: number; width: number; height: number }[] }[];
+        root: { list: { name: string; text?: string; y: number }[] };
+      };
+      const button = menu.pieceButtons.find((b) => b.labelText === title)!;
+      const composer = menu.root.list.find((o) => o.name === 'composer' && o.text === 'J. S. Bach');
+      return { lines: button.textLines(), rect: button.rect, composerY: composer?.y ?? null };
+    }, long);
+    expect(card.lines).toHaveLength(2);
+    for (const line of card.lines) {
+      // smaller than a full line's letters, and inside the title's field
+      expect(line.height).toBeLessThan(9);
+      expect(line.x).toBeGreaterThanOrEqual(card.rect.x);
+      expect(line.x + line.width).toBeLessThanOrEqual(card.rect.x + card.rect.width + 0.5);
+    }
+    // the composer stands under the title's last line
+    expect(card.composerY).not.toBeNull();
+    expect(card.composerY!).toBeGreaterThanOrEqual(card.lines[1]!.y + card.lines[1]!.height - 1);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_12.AC13 the pin puts a piece first in the book, the latest pin before an earlier one, and a second press lets it go', async ({ page }) => {
     const errors = await openGame(page);
     const before = await allMenuTitles(page);
@@ -1102,6 +1139,38 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expect(await page.evaluate(() => window.__game.scene.getScene('menu').order as string)).toBe('book');
     await clickButton(page, 'menu', choice);
     await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(title);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_12.AC15 the composer button in the tools bookmark filters the book to one composer, named on a chip at the top of the page; every composer, or a press on the chip, brings all back', async ({ page }) => {
+    const errors = await openGame(page);
+    await waitForScene(page, 'menu');
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { shown: { composer?: string }[] }).shown.map((p) => p.composer ?? null));
+    const everyPiece = await shown();
+    expect(everyPiece.filter((c) => c === 'Carl Czerny').length).toBeGreaterThan(0);
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    // the choices: every composer (a picture), then the composers by surname, the whole name in the tooltip
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
+    await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);
+    expect(await page.evaluate(() => window.__game.scene.getScene('menu').composer as string | null)).toBe('Carl Czerny');
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'All composers'));
+    await expect.poll(() => shown()).toEqual(everyPiece);
+    // the chip at the top of the left page names the composer; a press on it shows every piece again
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
+    await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);
+    const chip = await page.evaluate(() => {
+      const b = (window.__game.scene.getScene('menu') as unknown as { composerChipButton: { labelText: string; screenCenter(): { x: number; y: number } } | null }).composerChipButton;
+      if (!b) return null;
+      const c = b.screenCenter();
+      const canvas = document.querySelector('canvas')!;
+      const r = canvas.getBoundingClientRect();
+      return { label: b.labelText, x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+    });
+    expect(chip?.label).toBe('Czerny');
+    await page.mouse.click(chip!.x, chip!.y);
+    await expect.poll(() => shown()).toEqual(everyPiece);
     expectNoErrors(errors);
   });
 

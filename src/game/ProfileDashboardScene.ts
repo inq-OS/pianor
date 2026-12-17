@@ -2,7 +2,7 @@ import { firstPrintedBar } from '../core/chart';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { isStringKey as isTextKey, strings, t, type StringKey as TextKey } from '../core/text/strings';
-import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
+import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -22,7 +22,7 @@ import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { type Overlay } from './ui/pixel/pack';
 import { stripArt } from './ui/pixel/keri/stripArt';
-import { blit, createBitmap, type Bitmap } from './ui/pixel/bitmap';
+import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { currentLook } from './ui/pixel/sky/skyLooks';
 import { flameAt, glowAt } from './ui/pixel/flicker';
 import { dustIn } from './ui/pixel/motes';
@@ -50,7 +50,9 @@ import { deskBoardLayout, NOTICES, type DeskBoardLayout } from '../core/layout/d
 import { weekWanted, withWeek } from '../core/errands/week';
 import { waitingAsks, withPieceChoices } from '../core/errands/lessons';
 import { practiceMinutesOn, weekOf } from '../core/progression/practiceTime';
-import { ERRAND_PICTURES, snippetPicture, tickBox as paintedTickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
+import { ERRAND_PICTURES, playBox, snippetPicture, tickBox, type ErrandId, type TickState } from './ui/pixel/errandArt';
+import { hallwayFrames, VISITOR_IDS, type VisitorId } from './ui/pixel/actors/visitors';
+import { lensPlace } from './ui/pixel/paint/painter';
 import { rankBadge } from './ui/pixel/rankArt';
 import { notebookSheet, PAGE_FROM } from './ui/pixel/notebookArt';
 import { wandererPlay } from '../core/island/castToday';
@@ -58,7 +60,7 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { SHEET, carrierBox, carrierLabel, clockPicture, delivererHead, errandCoinPicture, goalPlate, playBox, prizeLabel, tickBox, tokenPicture, withHome } from './room/errandsArt';
+import { CARRIER_BOB, SHEET, carrierBox, carrierLabel, clockPicture, delivererHead, errandCoinPicture, goalPlate, hallwayPoses, prizeLabel, tickState, tokenPicture, withHome } from './room/errandsArt';
 import { callDeliverer, clockOf, lapseLists, offersFor, treatOf } from '../core/errands/offers';
 import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
 import { assignedReminder } from '../core/island/kiur';
@@ -589,17 +591,19 @@ export class ProfileDashboardScene extends PixelScene {
     // lid is normally closed and opens on hover): its frames breathe with the fire as the room's do, and all are clear
     // until the object wakes
     const woken = new Set<RoomObject>();
+    // the door stands open while a visitor waits in the hallway behind it (ft_Y_17.AC3)
+    const held = (thing: RoomObject): boolean => thing === 'door' && this.waitingVisitor() !== null;
     const second = Object.fromEntries(ROOM_OBJECTS.map((thing) => {
       const frames = this.laid(picture.awake[thing], at, palette);
-      frames.forEach((frame, i) => frame.setAlpha(0).setName(`awake:${thing}:${i}`));
-      this.blend(frames, glow, () => (woken.has(thing) ? 1 : 0));
+      frames.forEach((frame, i) => frame.setAlpha(held(thing) ? 1 : 0).setName(`awake:${thing}:${i}`));
+      this.blend(frames, glow, () => (woken.has(thing) || held(thing) ? 1 : 0));
       return [thing, frames];
     })) as Record<RoomObject, PixelImage[]>;
     // the fire's light sets each look's opacity while the room moves; with reduced motion the object's one look is shown as it is
     const wake = (thing: RoomObject) => (over: boolean) => {
       if (over) woken.add(thing);
       else woken.delete(thing);
-      second[thing].forEach((frame) => frame.setAlpha(over ? 1 : 0));
+      second[thing].forEach((frame) => frame.setAlpha(over || held(thing) ? 1 : 0));
     };
     // the flames jump from drawing to drawing in no set order (`flicker.ts`)
     this.flames(this.laid(picture.flames, at, palette), seed);
@@ -672,7 +676,7 @@ export class ProfileDashboardScene extends PixelScene {
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
-    this.carrierButtons = !teacher && !this.introStage ? this.carrier(at, plan.objects.door) : [];
+    this.carrierButtons = !teacher && !this.introStage ? this.carrier(at, plan.objects.door, picture.hall) : [];
     const kiurFrame = picture.kiur.frames[0]!;
     this.spots = {
       piano: box(plan.objects.piano), door: box(plan.objects.door), stand: box(plan.objects.easel), shield,
@@ -1397,7 +1401,14 @@ export class ProfileDashboardScene extends PixelScene {
    * The carrier in the doorway (ft_Y_17.AC3): a placeholder box on the door's foot, as the teacher's is, until its look is
    * painted (TODO(painter, R3) in ft_Y_17); it stays while it says its last line. Returns the ask board's buttons.
    */
-  private carrier(at: Rect, door: Rect): PixelButton[] {
+  /** The painted visitor waiting at the door now (its line said, or its call open), or null: Kiur and a wanderer have no hallway figure yet. */
+  private waitingVisitor(): VisitorId | null {
+    const said = this.carrierLine;
+    const who = this.doorCall()?.carrier ?? (said && !byPhone(said.carrier, this.doorCarriers) ? said.carrier : undefined);
+    return who?.kind === 'visitor' && (VISITOR_IDS as readonly string[]).includes(who.id) ? (who.id as VisitorId) : null;
+  }
+
+  private carrier(at: Rect, door: Rect, hall: Overlay): PixelButton[] {
     // a carrier calling by phone says its line from the telephone and stands nowhere (ft_Y_17.AC19)
     const said = this.carrierLine;
     if (said && byPhone(said.carrier, this.doorCarriers) && this.phoneTop && !this.sheetOpen) {
@@ -1408,9 +1419,20 @@ export class ProfileDashboardScene extends PixelScene {
     const call = this.doorCall();
     const who = call?.carrier ?? (said && !byPhone(said.carrier, this.doorCarriers) ? said.carrier : undefined);
     if (!who) return [];
-    const figure = doorwayFigure(door);
-    const r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
-    this.root.add(new PixelImage(this, r.x, r.y, carrierBox(who, r.w, r.h)).setName('carrier'));
+    const visitor = this.waitingVisitor();
+    let r: Rect;
+    if (visitor && this.look) {
+      // the painted visitor in the hallway behind the open door, cut to the doorway, bobbing a little (`CARRIER_BOB`)
+      const spot = hallSpot(roomCamera()), feet = lensPlace(spot.x, spot.y);
+      const { poses, box } = hallwayPoses(hallwayFrames(visitor, this.look.phase)[0]!, feet, hall);
+      const images = poses.map((p, i) => this.fineImage(at.x * ART_DETAIL + p.x, at.y * ART_DETAIL + p.y, p.art).setName(i === 0 ? 'carrier' : 'carrier:bob'));
+      this.cycle(images, CARRIER_BOB.ms);
+      r = { x: at.x + Math.floor(box.x / ART_DETAIL), y: at.y + Math.floor(box.y / ART_DETAIL), w: Math.ceil(box.w / ART_DETAIL), h: Math.ceil(box.h / ART_DETAIL) };
+    } else {
+      const figure = doorwayFigure(door);
+      r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
+      this.root.add(new PixelImage(this, r.x, r.y, carrierBox(who, r.w, r.h)).setName('carrier'));
+    }
     if (call) this.button({ ...rectCentre(r), label: carrierLabel(who), tooltip: carrierLabel(who), picture: createBitmap(r.w, r.h), onClick: () => void this.pressCarrier() });
     const line = this.carrierLine;
     if (!line || this.sheetOpen) return [];
@@ -1467,7 +1489,7 @@ export class ProfileDashboardScene extends PixelScene {
     const x = at.x + Math.floor((at.w - words.width) / 2), y = at.y + Math.max(this.cornerStrip.rows + 4, Math.floor(at.h / 4));
     this.root.add(new PixelImage(this, x, y, words).setName('cashInQuestion'));
     return this.askBoard(at, y + words.height, ask.at, 'cashIn', [
-      { word: t('errands.cashIn.ask'), fine: null, coarse: ask.picture, pick: () => void this.askCashIn() },
+      { word: t('errands.cashIn.ask'), fine: ask.picture, coarse: null, pick: () => void this.askCashIn() },
       { word: t('wanderer.notNow'), fine: null, coarse: ICONS.quit, pick: () => this.closeCashIn() },
     ]);
   }
@@ -1582,7 +1604,7 @@ export class ProfileDashboardScene extends PixelScene {
       if (e.colour !== undefined) centred(cell.picture, repeatTile(e.colour, cell.picture.w * ART_DETAIL + 6), `desk:colour:${i}:${e.colour}`);
       centred(cell.picture, e.picture === 'snippet' ? snippetPicture() : (ERRAND_PICTURES[e.picture as ErrandId] ?? ERRAND_PICTURES.other)(), `desk:errand:${i}`);
       if (e.snippet && e.progress) this.deskGoal(e.snippet, e.progress, cell.goal, i);
-      centred(cell.box, paintedTickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
+      centred(cell.box, tickBox(state[e.state] ?? 'open'), `desk:box:${i}:${e.state}`);
     });
     // the clock with the day's repeating errands on its dial (ft_Y_17.AC31), its quarters numbered; the level beside it
     centred(l.clock, clockFace(l.clock.w * ART_DETAIL, board.clock.minute, board.marks), `desk:clock:${board.marks.map((m) => `${m.minute}${m.done ? '+' : '-'}${m.colour}`).join(',')}`);
@@ -1674,17 +1696,17 @@ export class ProfileDashboardScene extends PixelScene {
     const free = kept.errandCoins - kept.coinsAsked;
     if (free > 0) {
       const coins = t('errands.backpack.coins', { n: free });
-      items.push({ label: coins, tooltip: coins, icon: errandCoinPicture(), onClick: () => this.openCashIn({ kind: 'errand-coins' }, withHome(errandCoinPicture()), t('errands.cashIn.askCoins', { n: free })) });
+      items.push({ label: coins, tooltip: coins, icon: errandCoinPicture(free), fineIcon: true, onClick: () => this.openCashIn({ kind: 'errand-coins' }, withHome(errandCoinPicture(free), ART_DETAIL), t('errands.cashIn.askCoins', { n: free })) });
     }
     if (kept.coinsAsked > 0) {
       const coins = t('errands.backpack.coins', { n: kept.coinsAsked });
-      items.push({ label: t('errands.backpack.waiting', { item: coins }), tooltip: t('errands.backpack.waiting', { item: coins }), icon: withHome(errandCoinPicture()), disabled: true, onClick: () => undefined });
+      items.push({ label: t('errands.backpack.waiting', { item: coins }), tooltip: t('errands.backpack.waiting', { item: coins }), icon: withHome(errandCoinPicture(kept.coinsAsked), ART_DETAIL), fineIcon: true, disabled: true, onClick: () => undefined });
     }
     for (const token of kept.tokens) {
       const name = t(`errands.token.${token.token}` as TextKey);
       items.push(token.asked
-        ? { label: t('errands.backpack.waiting', { item: name }), tooltip: t('errands.backpack.waiting', { item: name }), icon: withHome(tokenPicture(token.token)), disabled: true, onClick: () => undefined }
-        : { label: name, tooltip: name, icon: tokenPicture(token.token), onClick: () => this.openCashIn({ kind: 'token', list: token.list }, withHome(tokenPicture(token.token)), t('errands.cashIn.askToken', { token: name })) });
+        ? { label: t('errands.backpack.waiting', { item: name }), tooltip: t('errands.backpack.waiting', { item: name }), icon: withHome(tokenPicture(token.token), ART_DETAIL), fineIcon: true, disabled: true, onClick: () => undefined }
+        : { label: name, tooltip: name, icon: tokenPicture(token.token), fineIcon: true, onClick: () => this.openCashIn({ kind: 'token', list: token.list }, withHome(tokenPicture(token.token), ART_DETAIL), t('errands.cashIn.askToken', { token: name })) });
     }
     return items;
   }
@@ -1763,7 +1785,7 @@ export class ProfileDashboardScene extends PixelScene {
       }
       if (mission) {
         const row = createBitmap(w - SHEET.pad * 2, SHEET.box);
-        blit(row, playBox(e.state), row.width - SHEET.box, 0);
+        this.sheetBox(playBox(tickState(e.state)), x + w - SHEET.pad - SHEET.box, top).setName(`errandPlay:${e.id}:${e.state}`);
         const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
         return [this.button({
           x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
@@ -1779,7 +1801,7 @@ export class ProfileDashboardScene extends PixelScene {
       // an errand split into steps is not pressed itself: until it is done it shows how many of its steps are, as a count
       // and not a box, so it does not look pressable (ft_Y_17.AC23)
       if (e.steps) {
-        if (e.state === 'confirmed') this.root.add(new PixelImage(this, x + w - SHEET.pad - SHEET.box, top, tickBox(e.state)).setName(`errandBox:${e.id}:${e.state}`));
+        if (e.state === 'confirmed') this.sheetBox(tickBox('confirmed'), x + w - SHEET.pad - SHEET.box, top).setName(`errandBox:${e.id}:${e.state}`);
         else this.label(0, top + 1, `${e.steps.filter((p) => p.state === 'confirmed').length}/${e.steps.length}`, C.ink, { shadow: false }).setName(`errandBox:${e.id}:${e.state}`).centerAt(x + w - SHEET.pad - SHEET.box / 2);
         return [];
       }
@@ -1819,11 +1841,16 @@ export class ProfileDashboardScene extends PixelScene {
     const untickable = item.state === 'ticked' || (item.state === 'confirmed' && item.tick === 'free');
     const toggle = locked ? null : untickable ? untickErrand : item.state === 'confirmed' ? null : tickErrand;
     const row = createBitmap(width, SHEET.box);
-    blit(row, tickBox(item.state, locked && item.state !== 'confirmed'), row.width - SHEET.box, 0);
+    this.sheetBox(tickBox(tickState(item.state), locked), left + width - SHEET.box, top);
     return this.button({
       x: left + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: words, picture: row, disabled: toggle === null,
       onClick: () => { if (toggle) void this.changeErrands((b) => toggle(b, listId, errandId, stepId)); },
     });
+  }
+
+  /** A painted tick or play box (28 fine pixels) laid in a row's box cell, its top left at (x, y) in layout cells. */
+  private sheetBox(box: Bitmap, x: number, y: number): PixelImage {
+    return this.fineImage(x * ART_DETAIL, y * ART_DETAIL, box);
   }
 
   /** The errands as the room shows them now, for the tests and the demo. */

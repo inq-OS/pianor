@@ -24,4 +24,8 @@ describe('the looped section sweep (ft_1_57 rule 9, core_03.AC5)', () => {
   it('ft_1_57.AC10 a ramp too short to reach the target is no finding for the clean grade', () => {
     expect(sweepLaps(sections, { runs: 1, seed: 1, laps: 2 }).findings.filter((f) => f.grades.includes(5))).toEqual([]);
   });
+
+  it('ft_1_57.AC10 a worker given no section finds nothing, so a check of fewer pieces than workers stays clean', () => {
+    expect(sweepLaps([], { runs: 1, seed: 1, laps: 6 }).findings).toEqual([]);
+  });
 });

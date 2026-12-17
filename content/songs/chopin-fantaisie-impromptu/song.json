@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "id": "chopin-fantaisie-impromptu",
+  "title": "Fantaisie-Impromptu",
+  "titles": {
+    "et": "Fantaisie-Impromptu"
+  },
+  "status": "draft",
+  "source": "Frédéric Chopin, Fantaisie-Impromptu in C-sharp minor, Op. 66 (1834, published 1855), public domain; imported note for note from the Mutopia Project edition (public domain, after the Scholtz edition), corrected where the Scholtz print (IMSLP 86687) differs",
+  "license": "public-domain",
+  "bpm": 168,
+  "key": {
+    "fifths": 4,
+    "mode": "minor"
+  },
+  "meter": {
+    "num": 2,
+    "den": 2
+  },
+  "nodes": [
+    {
+      "kind": "group",
+      "id": "allegro",
+      "name": "Allegro agitato",
+      "nodes": [
+        {
+          "kind": "piece",
+          "id": "intro",
+          "piece": "chopin-fantaisie-impromptu-intro",
+          "name": "Intro",
+          "labels": [
+            "intro"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "theme-1",
+          "piece": "chopin-fantaisie-impromptu-theme-1",
+          "name": "Theme 1",
+          "labels": [
+            "verse"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "waves",
+          "piece": "chopin-fantaisie-impromptu-waves",
+          "name": "Waves",
+          "labels": [
+            "etude"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "theme-2",
+          "piece": "chopin-fantaisie-impromptu-theme-2",
+          "name": "Theme 2",
+          "labels": [
+            "verse"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "runs",
+          "piece": "chopin-fantaisie-impromptu-runs",
+          "name": "Runs and octaves",
+          "labels": [
+            "etude"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "moderato",
+      "name": "Largo, Moderato cantabile",
+      "bpm": 90,
+      "key": {
+        "fifths": -5,
+        "mode": "major"
+      },
+      "nodes": [
+        {
+          "kind": "piece",
+          "id": "song-1",
+          "piece": "chopin-fantaisie-impromptu-song-1",
+          "name": "Song 1",
+          "labels": [
+            "bridge"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "song-2",
+          "piece": "chopin-fantaisie-impromptu-song-2",
+          "name": "Song 2",
+          "labels": [
+            "bridge"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "song-3",
+          "piece": "chopin-fantaisie-impromptu-song-3",
+          "name": "Song 3",
+          "labels": [
+            "bridge"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "song-4",
+          "piece": "chopin-fantaisie-impromptu-song-4",
+          "name": "Song 4",
+          "labels": [
+            "bridge"
+          ]
+        }
+      ],
+      "meter": {
+        "num": 4,
+        "den": 4
+      }
+    },
+    {
+      "kind": "group",
+      "id": "presto",
+      "name": "Presto",
+      "nodes": [
+        {
+          "kind": "link",
+          "id": "theme-1-again",
+          "to": "theme-1",
+          "name": "Theme 1"
+        },
+        {
+          "kind": "link",
+          "id": "waves-again",
+          "to": "waves",
+          "name": "Waves"
+        },
+        {
+          "kind": "link",
+          "id": "theme-2-again",
+          "to": "theme-2",
+          "name": "Theme 2"
+        },
+        {
+          "kind": "link",
+          "id": "runs-again",
+          "to": "runs",
+          "name": "Runs and octaves"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "coda",
+      "name": "Coda",
+      "nodes": [
+        {
+          "kind": "piece",
+          "id": "coda-1",
+          "piece": "chopin-fantaisie-impromptu-coda-1",
+          "name": "Coda 1",
+          "labels": [
+            "outro"
+          ]
+        },
+        {
+          "kind": "piece",
+          "id": "coda-2",
+          "piece": "chopin-fantaisie-impromptu-coda-2",
+          "name": "Coda 2",
+          "labels": [
+            "outro"
+          ]
+        }
+      ]
+    }
+  ]
+}

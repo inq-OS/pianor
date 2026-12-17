@@ -40,7 +40,7 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - An accidental applies to its note until the end of the bar, and to every later note at that staff position in the same bar. A key signature applies to every bar until it changes.
 - An accidental is drawn to the left of its notehead, and the bar gives its note the room the accidental needs, so the spacing grows by the accidental's width and nothing collides (`staff.ts`, `accidentalRoomAt`).
 - Chords (a simplified stacking, after Gould, section 0): the highest accidental of a chord sits in the column nearest the heads, then the lowest in the next, then the others alternately inwards, one column each, each taking the nearest column in which it overlaps none of the accidentals already there (`accidentalColumns` in `staff.ts`). A column is 1.2 staff spaces wide. Accidentals of a chord keep to the left of its leftmost head.
-- Single sharps, flats and naturals are drawn; double sharps and flats are still refused. Source of the rule: `core_09.AC5` (`docs/features/core_09-notation-growth.md`).
+- Sharps, flats, naturals, double sharps (a small x) and double flats (two flats) are drawn. Source of the rule: `core_09.AC5` and `core_09.AC83` (`docs/features/core_09-notation-growth.md`).
 
 ## 5. Key signatures
 
@@ -50,6 +50,7 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - A key signature is drawn after the clef on every staff. It changes only at a bar line. A natural sign cancels it for that staff position until the end of the bar, like any other accidental (section 4).
 - Drawn since `core_09.AC5`: the key signature sits after the clef, at the positions above, and the time signature and the first note move right by its width.
 - A key change (`core_09.AC57`): a double bar line closes the bar before it; inside a line, the bar starts with a natural for each sign of the old key that the new key drops (every one when sharps turn to flats or back), then the new signature, and its notes move right past them. A line that starts in the new key shows it after the clef, and every line keeps the room of the widest signature of the piece. A change of mode alone draws nothing. `AX-3 provisional:` the cancelling naturals are always drawn, and no courtesy signature closes the line before a change at a line start.
+- Bar lines (`core_09.AC82`): the end of the piece is a thin line and a thick one (half a staff space) with a clear gap (0.3 of a space), the thick one on the line's end; a repeat sign is a thick line, a thin one and two dots per staff facing the repeated bars, and stands instead of the plain or final bar line where it falls; an end and a start on one bar line share the thick line. A bar line the Tempo playhead has passed turns grey in its own shape.
 
 ## 6. Grand staff
 

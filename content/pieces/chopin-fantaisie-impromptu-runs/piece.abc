@@ -1,0 +1,15 @@
+X:1
+T:Fantaisie-Impromptu: Runs and octaves
+M:2/2
+L:1/8
+Q:1/4=168
+K:C#m
+V:RH clef=treble
+V:LH clef=bass
+% Bars 5 to 8 (printed bars 37 to 40): notes below C2 and above C7 are moved by an octave onto the 61 keys; the left hand's three treble-clef octaves of bar 5 are written on the upper staff (a staff cannot change its clef inside yet).
+V:RH
+g/2 a/2 g/2 ^^f/2 g/2 !>!e'/2 d'/2 =d'/2 c'/2 =c'/2 b/2 ^a/2 =a/2 g/2 =g/2 ^f/2 | e/2 f/2 e/2 d/2 e/2 !>!e'/2 d'/2 =d'/2 c'/2 =c'/2 b/2 ^a/2 =a/2 g/2 =g/2 f/2 | g/2 z/2 !>!g'/2 =g'/2 f'/2 ^e'/2 =e'/2 d'/2 =d'/2 c'/2 =c'/2 b/2 ^a/2 =a/2 g/2 =g/2 | f/2 ^e/2 =e/2 d/2 =d/2 c/2 =c/2 B/2 ^A/2 =A/2 G/2 =G/2 F/2 E/2 D/2 C/2 |
+.G, z !>!a'/2 g'/2 e'/2 e'/2 !>!f'/2 e'/2 c'/2 c'/2 !>!d'/2 c'/2 g'/2 g/2 & z2 [Ee]2 [Cc]2 [G,G]2 | a/2 g/2 e'/2 e/2 f/2 e/2 c'/2 c/2 d/2 c/2 g/2 G/2 A/2 G/2 e/2 E/2 | F/2 E/2 c/2 C/2 D/2 C/2 G/2 G,/2 D/2 C/2 G/2 G,/2 D/2 C/2 A/2 A,/2 | D/2 C/2 G/2 G,/2 D/2 C/2 ^^F/2 ^^F,/2 D/2 C/2 G/2 G,/2 D/2 ^B,/2 G/2 G,/2 |]
+V:LH
+(3C, G, C (3E C G, (3D, G, ^B, (3F B, G, | (3C, G, C (3E C G, (3F, C D (3A D C | [G,CEG] z3 [^^F,CEA]2 z2 | Z |
+.G,, z6 z | [E,E]2 [C,C]2 [G,,G,]2 [E,,E,]2 | [C,,C,]2 G,,2 G,,2 A,,2 | G,,2 ^^F,,2 G,,4 |]

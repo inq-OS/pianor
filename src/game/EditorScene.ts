@@ -462,6 +462,8 @@ export class EditorScene extends PixelScene {
 
   /** A song's blank part: the bars its song gave it, kept when it is saved (ft_1_02a.AC18); 0 for any other piece. */
   private partBars = 0;
+  /** The click sounds while a take runs (ft_1_02f.AC9); off, the take still snaps to the piece's tempo. Kept on this device. */
+  private takeClick = true;
   /**
    * The take being played (ft_1_02f): the piece before it, the bar it starts on, when its first bar line sounded and at what
    * tempo, the keys so far (each with its down and up tick) and the grid step last written, so the staff is drawn again only
@@ -516,6 +518,7 @@ export class EditorScene extends PixelScene {
     this.writeMode = writeModeOf(this.storedPrefs());
     this.takeGrid = takeGridOf(this.storedPrefs());
     this.askOnNew = this.storedPrefs().askOnNew !== false;
+    this.takeClick = this.storedPrefs().takeClick !== false;
     this.take = null;
     this.vim = this.loadVimPref() ? VIM_START : null;
     this.vimLast = null;
@@ -2503,7 +2506,7 @@ export class EditorScene extends PixelScene {
     take.changed = true;
   }
 
-  /** The take starts at `atMs`: the bar after the last written one is its first, and the click counts from the key. */
+  /** The take starts at `atMs`: the bar after the last written one is its first, and the click (when on) counts from the key. */
   private startTake(atMs: number): void {
     this.flushEntry();
     this.disarm();
@@ -2514,7 +2517,7 @@ export class EditorScene extends PixelScene {
     const beatTicks = beatQuarters(meter) * PPQ;
     // a pick-up bar starts part-way through a whole bar: its clicks are the bar's last beats
     const offset = startBar === 0 && base.pickup ? barTicks(base) - pickupTicks(base) : 0;
-    contextOf(this).audio.metronome.start({ bpm, beatsPerBar: pulsesPerBar(meter), beatQuarters: beatQuarters(meter), startAtMs: atMs, firstBeat: Math.round(offset / beatTicks) });
+    if (this.takeClick) contextOf(this).audio.metronome.start({ bpm, beatsPerBar: pulsesPerBar(meter), beatQuarters: beatQuarters(meter), startAtMs: atMs, firstBeat: Math.round(offset / beatTicks) });
     this.take = { base, startBar, startMs: atMs, bpm, keys: [], step: -1, changed: true };
     this.showListen(true);
     this.say(t('editor.take.on'), MESSAGE_MS);
@@ -2594,6 +2597,12 @@ export class EditorScene extends PixelScene {
     this.savePrefs();
   }
 
+  /** The click while a take runs, on or off (ft_1_02f.AC9); a take running keeps its click as it started. Kept on this device. */
+  private toggleTakeClick(): void {
+    this.takeClick = !this.takeClick;
+    this.savePrefs();
+  }
+
   /** The write mode in use, for its picture and the lit choice. */
   private writeModeItem(): (typeof WRITE_MODES)[number] {
     return WRITE_MODES.find((m) => m.mode === this.writeMode) ?? WRITE_MODES[1]!;
@@ -2601,7 +2610,7 @@ export class EditorScene extends PixelScene {
 
   /**
    * The write menu: the three modes as pictures (a speaker, the tap, the click), then the mode's own choices as notes: the note
-   * a short tap writes in step, the grid of a take in time. Each pick keeps the ring open (d282), so the choices follow.
+   * a short tap writes in step, the grid of a take in time and its click on or off. Each pick keeps the ring open (d282), so the choices follow.
    */
   private writeItems(): MenuItem[] {
     const modes: MenuItem[] = WRITE_MODES.map((m) => ({ label: t(m.label), icon: TOOL_ICONS[m.icon], tooltip: t(m.label), active: m.mode === this.writeMode, stay: true, onPick: () => this.setWriteMode(m.mode) }));
@@ -2617,7 +2626,7 @@ export class EditorScene extends PixelScene {
       return [...modes, ...TAKE_GRIDS.map((grid) => ({
         label: t(`editor.write.grid.${grid}`), icon: this.lengthPicture(grid, 'note'), fineIcon: true, tooltip: t(`editor.write.grid.${grid}`),
         active: grid === this.takeGrid, stay: true, onPick: () => this.setTakeGrid(grid),
-      }))];
+      })), { label: t('editor.write.click'), icon: TOOL_ICONS.clickSound, tooltip: t('editor.write.click'), active: this.takeClick, stay: true, onPick: () => this.toggleTakeClick() }];
     }
     return modes;
   }
@@ -2713,7 +2722,7 @@ export class EditorScene extends PixelScene {
     try {
       window.localStorage.setItem(ENTRY_PREFS_KEY, serializeEntryPrefs({
         ...DEFAULT_ENTRY_PREFS, shortTapEighth: this.shortTapEighth, vimKeys: this.vim !== null, followPointer: this.followOn,
-        writeMode: this.writeMode, takeGrid: this.takeGrid, askOnNew: this.askOnNew,
+        writeMode: this.writeMode, takeGrid: this.takeGrid, askOnNew: this.askOnNew, takeClick: this.takeClick,
       }));
     } catch {
       // storage is blocked: the setting holds for this visit only
@@ -3924,7 +3933,7 @@ export class EditorScene extends PixelScene {
       ...(!piano || this.piece.hands !== 'both' ? [] : [{ label: t(STAFF_LABEL[this.staffMode]), icon: TOOL_ICONS.staff, tooltip: t('editor.staff.tip'), shortcut: EDITOR_KEYS.staff.label, onClick: () => undefined, menu: { items: () => this.staffItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 3 } }]),
       ...(!piano ? [] : [{
         label: t(this.writeModeItem().label), icon: TOOL_ICONS[this.writeModeItem().icon], tooltip: t('editor.write.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
-        menu: { items: () => this.writeItems(), cell: ITEM_MENU_CELL, columns: 5 } }]),
+        menu: { items: () => this.writeItems(), cell: ITEM_MENU_CELL, columns: 7 } }]),
       { label: t(this.followOn ? 'editor.follow.on' : 'editor.follow.off'), icon: this.followOn ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, tooltip: t('editor.follow.tip'), onClick: () => undefined, menu: { items: () => this.followItems(), cell: ITEM_MENU_CELL, columns: 2 } },
     ];
   }

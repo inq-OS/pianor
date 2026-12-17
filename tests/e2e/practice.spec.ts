@@ -1,4 +1,4 @@
-// Covers ft_0_09.AC1, ft_1_12.AC12.
+// Covers ft_0_09.AC1, ft_0_09.AC7, ft_1_12.AC12.
 import { expect, test } from './fixtures';
 import {
   LITTLE_STEPS, activeScenes, allMenuTitles, clickButton, clickToolbar, expectNoErrors, isPieceLabel, lastButton, menuButton, menuLabels, openGame, openPiece, playWithKeys, playWithVirtualPiano, results, sceneButton, sceneTexts, showMenuPageWith, toScoreScreen, turnMenuPage, waitForScene, bandAction, sceneWords } from './helpers';
@@ -92,6 +92,26 @@ test.describe('menu', () => {
     await waitForScene(page, 'practice');
     await page.waitForFunction((f) => window.__game.loop.frame >= f + 10, await page.evaluate(() => window.__game.loop.frame));
     expect(await activeScenes(page)).toEqual(['practice']);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('the piece\'s title over the staff', () => {
+  test('ft_0_09.AC7 the strip shows the title, and Kiur\'s bubble hides it while it says something', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    await expect.poll(() => sceneTexts(page, 'practice')).toContain('Little Steps');
+    await page.evaluate(() => window.__game.scene.getScene('practice').playSession.say('Hello'));
+    await expect.poll(() => sceneTexts(page, 'practice')).not.toContain('Little Steps');
+    await page.evaluate(() => window.__game.scene.getScene('practice').playSession.say(''));
+    await expect.poll(() => sceneTexts(page, 'practice')).toContain('Little Steps');
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_09.AC7 a piece whose meta file names its composer shows the composer under the title', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Progres, Op. 100 No. 6');
+    await expect.poll(() => sceneTexts(page, 'practice')).toEqual(expect.arrayContaining(['Progres, Op. 100 No. 6', 'Friedrich Burgmüller']));
     expectNoErrors(errors);
   });
 });

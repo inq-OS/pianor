@@ -1,0 +1,15 @@
+X:1
+T:Fantaisie-Impromptu: Theme 2
+M:2/2
+L:1/8
+Q:1/4=168
+K:C#m
+V:RH clef=treble
+V:LH clef=bass
+% Bars 6 to 8 (printed bars 30 to 32): the left hand's treble-clef notes stay in the bass clef, on ledger lines.
+V:RH
+z/2 G/2 A/2 G/2 ^^F/2 G/2 c/2 e/2 d/2 c/2 d/2 c/2 ^B/2 c/2 e/2 g/2 | z/2 G/2 A/2 G/2 ^^F/2 G/2 c/2 e/2 d/2 c/2 d/2 c/2 ^B/2 c/2 e/2 g/2 | z/2 A/2 c/2 d/2 f/2 a/2 c'/2 d'/2 b'/2 a'/2 g'/2 f'/2 e'/2 d'/2 f'/2 c'/2 | ^b/2 d'/2 a/2 g/2 f/2 a/2 e/2 d/2 f/2 c/2 ^B/2 d/2 A/2 G/2 =B/2 A/2- |
+A/2 G/2 A/2 G/2 ^^F/2 G/2 c/2 e/2 d/2 c/2 d/2 c/2 ^B/2 c/2 e/2 g/2 | e/2 d/2 e/2 d/2 ^^c/2 d/2 f/2 a/2 f/2 ^e/2 f/2 e/2 ^^d/2 e/2 g/2 c'/2 | z/2 c/2 =d/2 c/2 ^B/2 c/2 f/2 a/2 f/2 ^e/2 f/2 e/2 ^^d/2 e/2 g/2 c'/2 | g/2 f/2 g/2 f/2 ^e/2 f/2 a/2 c'/2 a/2 g/2 a/2 g/2 ^^f/2 g/2 ^b/2 d'/2 |]
+V:LH
+(3C, G, C (3E C G, (3E, G, C (3E C G, | (3C, G, C (3E C G, (3E, G, C (3E C G, | (3D, A, C (3F C A, (3F, C D (3A D C | (3G,, D, F, (3^B, F, D, (3G,, D, F, (3B, F, D, |
+(3C, G, C (3E C G, (3E, G, C (3E C G, | (3F, C D (3A D C (3G, C ^E (3B E C | (3A, C F (3A F C (3G, C ^E (3B E C | (3A, C F (3A F C (3^B,, F, G, (3D G, F, |]
