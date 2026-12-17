@@ -10,7 +10,8 @@ export interface TrialWords {
   /** With `{seconds}` for the countdown. */
   revert: string;
   more: string;
-  save: string;
+  /** Left out where the question is not the grown-up's to save (the game, ft_1_63 rule 9): Save stays on the System config page. */
+  save?: string;
 }
 
 export interface TrialPromptLook {
@@ -60,7 +61,7 @@ export function showTrialPrompt(revertAt: number | null, words: TrialWords, look
   };
   const revert = button(words.revert, 'revert');
   button(words.more, 'more');
-  button(words.save, 'save');
+  if (words.save !== undefined) button(words.save, 'save');
   const tick = () => {
     const seconds = Math.max(0, Math.ceil((revertAt - now()) / 1000));
     revert.textContent = words.revert.replace('{seconds}', String(seconds));
