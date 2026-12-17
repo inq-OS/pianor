@@ -30,13 +30,18 @@ export interface OpenBook {
   style: 'exercise' | 'classical';
 }
 
-/** The books open files are taken for: each is numbered alike in every edition, so a number names one piece. */
+/**
+ * The books open files are taken for: each is numbered alike in every edition, so a number names one piece. Beyer's
+ * numbers differ between editions, so its work names the edition the typed pieces and its number index follow.
+ */
 export const OPEN_BOOKS: Readonly<Record<string, OpenBook>> = {
+  'beyer-op101': { short: 'Beyer, Op. 101', work: 'Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt)', style: 'exercise' },
   'burgmuller-op100': { short: 'Burgmüller, Op. 100', work: 'Friedrich Burgmüller, 25 Études faciles et progressives Op. 100', style: 'classical' },
   'czerny-op599': { short: 'Czerny, Op. 599', work: 'Carl Czerny, Op. 599', style: 'exercise' },
   'czerny-op840': { short: 'Czerny, Op. 840', work: 'Carl Czerny, 50 Melodische Übungsstücke Op. 840', style: 'exercise' },
   'czerny-op821': { short: 'Czerny, Op. 821', work: 'Carl Czerny, 160 kurze Übungen Op. 821', style: 'exercise' },
   'duvernoy-op176': { short: 'Duvernoy, Op. 176', work: 'Jean-Baptiste Duvernoy, École primaire Op. 176', style: 'exercise' },
+  'gurlitt-op82': { short: 'Gurlitt, Op. 82', work: 'Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82', style: 'exercise' },
   'lemoine-op37': { short: 'Lemoine, Op. 37', work: 'Henry Lemoine, Études enfantines Op. 37', style: 'exercise' },
   'schumann-op68': { short: 'Schumann, Op. 68', work: 'Robert Schumann, Album für die Jugend Op. 68', style: 'classical' },
 };

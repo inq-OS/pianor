@@ -41,7 +41,7 @@ const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scor
  * name. The settings' pictures with every choice.
  */
 const SWITCHED: readonly Bitmap[] = [
-  ICONS.quit, ICONS.settings, ICONS.admin, ICONS.freePlay, ICONS.ear,
+  ICONS.quit, ICONS.back, ICONS.map, ICONS.settings, ICONS.admin, ICONS.freePlay, ICONS.ear,
   TOOL_ICONS.close, TOOL_ICONS.tick, TOOL_ICONS.pieces, TOOL_ICONS.learn, TOOL_ICONS.sound, TOOL_ICONS.more, TOOL_ICONS.save,
   ACCIDENTAL_ICONS.sharp, ACCIDENTAL_ICONS.flat, ACCIDENTAL_ICONS.natural,
   ...Array.from({ length: 15 }, (_, i) => signatureIcon(i - 7)),

@@ -586,6 +586,7 @@ test.describe('songs made of pieces', () => {
     await waitForScene(page, 'song');
     await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
     await pressInBubble(page, 'song', 'Add');
+    await expect.poll(() => lastButton(page, 'song', 'A piece of mine')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'song', await lastButton(page, 'song', 'A piece of mine'));
     await expect.poll(() => lastButton(page, 'song', 'Drums')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'song', await lastButton(page, 'song', 'Drums'));
@@ -598,6 +599,8 @@ test.describe('songs made of pieces', () => {
     // a new piece from the song page's Add is saved straight to its place, with no question
     await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
     await pressInBubble(page, 'song', 'Add');
+    // the Add choices come a frame or more after the press: on a slow machine they are not there yet
+    await expect.poll(() => lastButton(page, 'song', 'New piece')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'song', await lastButton(page, 'song', 'New piece'));
     await writeAndSave('Flute');
     await expect.poll(() => inSongs()).toBe(2);

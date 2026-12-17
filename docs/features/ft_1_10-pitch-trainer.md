@@ -52,6 +52,13 @@ Release R2. The note-name trainer (ft_0_17) asks "which key is this note on the 
 - **ft_1_10.AC13** A step button on the toolbar (stairs with the step's number, as the note trainer's; the note length beside it is an hourglass with "1 s") opens every row of the ear levels table as a number to pick, the row in use lit and the row the ear level earned marked with a small gold pip; each one's tooltip says one note or two. Any row can be chosen, up or down, at any ear level, and a new question starts from it. Each visit starts on the row the ear level earned; choosing that row follows the level again. Points and the ear level count the same on every step. The rule is `earStepOf` and `chooseEarStep` in `src/core/trainer/earTrainer.ts`.
 - **ft_1_10.AC14** A question found with no wrong key pays the player 1 XP, the next one in a row 2, and so on up to 10; a question with a wrong key pays 1 XP halved for each wrong key (a half, a quarter, ...), through the trainer XP's buffer (ft_0_10.AC8), and the run starts again at 1; the run is kept for the visit; XP earned stays (d343). The ear points of AC4 are unchanged. Leaving shows the session's summary (ft_0_10.AC7).
 
+- **ft_1_10.AC15** A pen button on the toolbar opens the **session box** over the trainer: a small keyboard C3 to C6 to tick the notes (the piano's own keys tick them too; the last note cannot be unticked), under it the **intervals** of the note touched last, as two rows, 12 down and 12 up with `1` for the note alone, each lit when it is trained from that note (`earSession.ts`). Start saves the session in the profile (`settings.earSession`, optional, d069.3: no version bump) and plays it for the visit; Steps goes back to the step rows; Esc changes nothing. A note with intervals asks only those (list `1` to ask the note alone too); a note with none is asked alone. Choosing a step leaves the session.
+- **ft_1_10.AC16** **Growth.** With it on, the set starts with the first two notes ticked and one more joins after N questions found with no wrong key (N from 1 to 50, a stepper, default 5), counted for the whole visit; `n/m` on the top card says how many of the notes are in. With it off every ticked note is in from the start. The rule is `activeCount`.
+- **ft_1_10.AC17** **Interval quiz.** With the quiz on, a found interval (two notes) asks its number, 2 to 8 by size (a third is 3 whether major or minor; the tritone takes 4 or 5), answered by the keys 2 to 8 (the digit row and the pad) or by pressing the number shown in the row under the stars. An answer key never goes on to the next question, before or after the answer; any other key (a piano key too) skips the quiz and goes on, with no penalty and nothing kept. A right first answer pays 25 ear points on top (`QUIZ_POINTS`); a wrong one pays nothing and takes nothing, and the right number lights. The computer keyboard's note keys that are digits do not count as notes while the quiz is open. Rules: `earKeyAction`, `quizRight`, `intervalNumber`.
+- **ft_1_10.AC18** With the quiz off, a session can **show the interval** (its short name and way, `+M3`) with the answer.
+- **ft_1_10.AC19** **Numbers.** A button on the toolbar opens the ear numbers: each note, each interval over every first note, and for the interval chosen how it went from each first note, with asks, share missed and the median time, and the quiz's share missed, over the last 7 or 30 days or all (`earStats.ts`, read from the practice record, items `ear:`, `eari:60:up4` and `eaq:up4`; the drill's kind stays `ear`).
+- **ft_1_10.AC20** **Given first note.** In a session an interval's first note is given by default: it sounds, its name stands by the slots, and it counts as found, so only the second note is to find (relative pitch, AX-0: finding both asks for absolute pitch). A toggle in the box turns it off.
+
 ## AX-3 provisional choices
 
 - AX-3 provisional: what an ear level changes; chose a content table of mode and keys, because it is one data file and harder levels mean more keys and two notes (AX-1).
@@ -65,9 +72,12 @@ Release R2. The note-name trainer (ft_0_17) asks "which key is this note on the 
 - AX-3 provisional: the question sounds with the game's sampled piano; the EZ-220's own voice and other timbres are later.
 - AX-3 provisional: whether the round's stars show while the question is open; chose yes, dimming at each miss, because with no hint text a miss must still be seen at once (AX-2.1, objective feedback) and each miss dims one star, as it happens.
 
+- AX-3 provisional: "correct guesses" for growth means found with no wrong key (objective, AX-2.1); N defaults to 5 (AX-1); the quiz names the size by number only, so a major and a minor third are one answer (the student has no theory yet); the quiz bonus is 25 points; growth counts over the visit and a session is not kept between visits (its settings are).
+- IDEA(Later): the quiz naming the quality too (major, minor, perfect); preset sessions for a teacher to hand out; the session box limited to a teacher's switch for a young player; a session's growth kept between visits.
+
 ## Not in scope (later, see the brainstorm)
 
-Chords (X + Y + ... sounded together), LOOM-style tunes to repeat, intervals, singing into a microphone, wrong-note detective in a known piece.
+Chords (X + Y + ... sounded together), LOOM-style tunes to repeat, singing into a microphone, wrong-note detective in a known piece.
 
 **Human:** whether a young student hears the laptop speakers' notes well; whether the level table is too slow or fast (playtest).
 
@@ -76,5 +86,6 @@ Chords (X + Y + ... sounded together), LOOM-style tunes to repeat, intervals, si
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R3): the levels of `content/trainer/ear-levels.json` become the first levels of the ear ladder, one new thing a level (d355, [pillars.md](../architect/pillars.md) section 5).
+- TODO(painter, R2): the session box: ticked keys and chosen intervals are lit by outline and gold only (the toggles carry a tick); a number-only interval look for young players, bigger chips and steppers, and an icon for the box button apart from the ear-with-arrow one (ergonomics review).
 - TODO(R2): confirm the AX-3 provisional choices of the step (same points on an easier step, kept for the visit only) and the level card's two seconds.
 - NEEDS-HUMAN: the visual check of the room and the trainer screen on the laptop (the screenshot baselines need making again after the room change), and a native speaker's check of the Estonian strings.

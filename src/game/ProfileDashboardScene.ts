@@ -16,6 +16,7 @@ import { playerStats } from '../core/progression/playerStats';
 import { skillChart, type SkillChart } from '../core/progression/skillChart';
 import { playerLevel } from '../core/concepts';
 import { ladderDots, skillChartView, symbolBitmap } from './ui/pixel/skillArt';
+import type { CornerSymbol } from './ui/pixel/cornerArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -36,7 +37,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
-import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
+import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
@@ -77,6 +78,7 @@ import { tugGate } from '../core/exchange/tugGate';
 import { playResultsFromLog } from '../core/curriculum/fromLog';
 import { TUG_RULES } from './adventure/scenesData';
 import { TugView } from './adventure/tugView';
+import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import type { PieceStatus } from '../core/curriculum/play';
@@ -108,6 +110,9 @@ import { INTRO } from './intro/introContent';
 import { sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
+import { stripLayout } from '../core/layout/pieceMap';
+import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { emptyStripPicture, PAPER, pieceStripPicture } from './ui/sharp/pieceMapShapes';
 
 const KIUR_RULES = parseKiurRules(kiurRulesJson);
 const PRESENCE_RULES = parsePresenceRules(presenceRulesJson);
@@ -188,6 +193,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  * ft_1_20.AC15); the shield gets a contour instead (ft_1_20.AC14). The picture is a low band; the strip under it is kept free for the verb buttons and the inventory to come.
  * Placement is `core/layout/room.ts`.
  */
+/** How far the lit gate's press reaches round its mark on the room's strip, in layout cells (ft_1_62 rule 5; d293). */
+const STRIP_GATE_SLOP = 2;
 /** How long the ringing telephone shows each look of its shaken bells (ft_1_34). */
 const RING_MS = 120;
 /** How often the telephone's ring for a new errand plays its next notes: a press stops it within this (ft_Y_17.AC18). */
@@ -238,6 +245,8 @@ export class ProfileDashboardScene extends PixelScene {
   private settling = false;
   /** Kiur's practice tug over the room (ft_1_21.AC14), and the layer it draws on. */
   private tug: TugView | null = null;
+  /** A list that takes over being handed over (ft_Y_17.AC35), so a read meanwhile does not hand it over twice. */
+  private handingOver = false;
   private tugLayer: Phaser.GameObjects.Container | null = null;
   /** The piece picked for Kiur the trainer on the way here (`RoomData.kiurTug`), until his tug on it opens. */
   private kiurPiece: string | null = null;
@@ -310,6 +319,8 @@ export class ProfileDashboardScene extends PixelScene {
   /** The desk's close-up, the student's board (ft_Y_17 step 6): what it shows while open, else null. */
   private deskBoard: StudentBoard | null = null;
   private deskButtons: PixelButton[] = [];
+  /** The piece in hand at the room's foot (ft_1_62 rule 5): null with none, undefined until it is read on this visit. */
+  private held: HeldPiece | null | undefined = undefined;
 
   constructor() {
     super('profile');
@@ -323,6 +334,11 @@ export class ProfileDashboardScene extends PixelScene {
     this.introNext = data?.intro ?? null;
     const errand = data?.errand ?? null;
     this.errandBack = errand !== null && errand.since !== this.errandHeardSince ? errand : null;
+  }
+
+  /** The room's corner is the door: it leaves the room for the main menu, after its question (ft_1_20 rule 3). */
+  protected override cornerSymbol(): CornerSymbol {
+    return 'door';
   }
 
   protected override back(): void {
@@ -436,6 +452,11 @@ export class ProfileDashboardScene extends PixelScene {
     this.curriculum = null;
     this.worldSaves = false;
     this.road = null;
+    this.held = undefined;
+    void readPieceInHand(contextOf(this)).then((held) => {
+      this.held = held;
+      if (this.sys.isActive()) this.redraw();
+    });
     this.tug = null;
     this.talk = null;
     this.checkupPiece = null;
@@ -631,7 +652,7 @@ export class ProfileDashboardScene extends PixelScene {
     for (const thing of ROOM_OBJECTS) {
       const { target, label } = OBJECTS[thing];
       const r = box(plan.objects[thing]);
-      this.button({ ...rectCentre(r), label: label(), picture: createBitmap(r.w, r.h), onHover: wake(thing), onClick: () => (target === 'stand' ? this.showStand(true) : startScene(this, target)) });
+      this.button({ ...rectCentre(r), label: label(), picture: createBitmap(r.w, r.h), onHover: wake(thing), onClick: () => (target === 'stand' ? this.showStand(true) : startScene(this, this.pianoOpens(target))) });
     }
     // the shield opens the player's card; under the band alone the player's name is written into it (ft_1_20.AC13)
     const shield = { x: at.x + Math.floor(plan.shield.x / ART_DETAIL), y: at.y + Math.floor(plan.shield.y / ART_DETAIL), w: Math.ceil(plan.shield.w / ART_DETAIL), h: Math.ceil(plan.shield.h / ART_DETAIL) };
@@ -647,6 +668,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
     this.roadChart(shield);
+    this.pieceStrip();
     const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -681,6 +703,46 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
+   * The piece in hand at the room's foot (ft_1_62 rule 5): a flat strip over the floor with the piece's title and its gates in
+   * small, in the application look (d338). A press on the lit gate starts its layer for the piece and comes back here; any
+   * other press on the strip pulls the piece's map out. With no piece in hand an empty sheet that opens Kiur's Learn book.
+   * Not during the first-run intro, which leads the student through the room its own way. Plain: TODO(painter, R2) in ft_1_62.
+   */
+  private pieceStrip(): void {
+    if (this.held === undefined || this.introStage) return;
+    const screen = { w: this.px.width, h: this.mainRows };
+    const held = this.held;
+    if (held === null) {
+      const { box } = stripLayout(screen, 1);
+      this.root.add(new SharpImage(this, box.x, box.y, emptyStripPicture(box), new Map(), this.root.scaleX).setName('pieceStrip'));
+      const label = t('pieceMap.empty');
+      this.button({ ...rectCentre(box), label, tooltip: label, picture: createBitmap(box.w, box.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn' }) });
+      return;
+    }
+    const gates = gatesOf(contextOf(this), held.chart);
+    const whole = pieceTitle(held.chart);
+    const width = (text: string) => this.textWidth(text, true);
+    const layout = stripLayout(screen, gates.length, width(whole));
+    // one line: a title too long for the widest strip is cut, and its whole in the strip's tooltip
+    const title = clipToWidth(whole, layout.title.w, width);
+    this.root.add(new SharpImage(this, layout.box.x, layout.box.y, pieceStripPicture(layout, gates), new Map(), this.root.scaleX).setName('pieceStrip'));
+    this.label(layout.title.x, layout.title.y, title, PAPER.ink, { shadow: false, sharp: true }).setName('pieceStripTitle');
+    const open = t('pieceMap.open');
+    const strip = this.button({ ...rectCentre(layout.box), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(layout.box.w, layout.box.h), onClick: () => startScene(this, 'pieceMap') });
+    // the lit gate over the strip: one press for the daily grind
+    const next = gates.findIndex((g) => g.next);
+    const at = layout.gates[next];
+    if (next < 0 || !at) return;
+    const gate = gates[next]!;
+    const name = t(LAYER_NAME[gate.layer]);
+    // a little larger than its mark, for a young student's finger (d293), and the first stop of the keyboard on the strip
+    const hit = { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP };
+    const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
+    this.buttons.splice(this.buttons.indexOf(play), 1);
+    this.buttons.splice(this.buttons.indexOf(strip), 0, play);
+  }
+
+  /**
    * The intro's skip button (the intro needs a skip button) in the top right corner, over
    * the teacher's talk and the tug, which take every press on the screen under it; Kiur's spotlight has its own.
    */
@@ -704,6 +766,11 @@ export class ProfileDashboardScene extends PixelScene {
   /** Now on the room's clock. */
   private now(): Date {
     return new Date(this.opened.at + Date.now() - this.opened.real);
+  }
+
+  /** A young player the teacher starts on the colour row plays it at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
+  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourRow' {
+    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourRow' : target;
   }
 
   /**
@@ -1027,7 +1094,9 @@ export class ProfileDashboardScene extends PixelScene {
   /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
   private async readErrands(visit: number): Promise<void> {
     const read = await contextOf(this).teacher.home.readBook();
-    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || read.rev === this.errandRev) return;
+    // an unchanged book is read again only while a list that takes over waits to be handed over (after a tug, a failed write)
+    const pending = this.errandBook ? takeoverWaiting(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
+    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || (read.rev === this.errandRev && !pending)) return;
     const before = this.errandShown();
     // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
     for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
@@ -1052,6 +1121,12 @@ export class ProfileDashboardScene extends PixelScene {
       this.errandBack = null;
       this.errandHeardSince = back.since;
       await this.hearErrandPlay(back, visit);
+      return;
+    }
+    // a list that takes over is handed over at once, with no ring to answer (ft_Y_17.AC35); a tug ends first
+    const waiting = takeoverWaiting(read.book, contextOf(this).profiles.profile.id);
+    if (waiting && !this.tug) {
+      void this.handOverTakeover(waiting.id, visit);
       return;
     }
     if (ring) {
@@ -1240,6 +1315,25 @@ export class ProfileDashboardScene extends PixelScene {
     await this.openDesk();
     // the list lies open on the desk: its words and its boxes to tick, the first thing the student sees
     if (this.deskBoard) this.showSheet(true);
+  }
+
+  /**
+   * A list that takes over the screen, handed over the moment the room reads it (ft_Y_17.AC35): into the backpack with no play
+   * and no ring to answer, the desk open with its sheet, which stays until every errand is ticked (AC33).
+   */
+  private async handOverTakeover(listId: string, visit: number): Promise<void> {
+    if (this.handingOver) return;
+    this.handingOver = true;
+    try {
+      this.stopErrandRing();
+      if (!(await this.changeErrands((b) => deliverList(b, listId), visit))) return;
+      if (!this.sys.isActive() || visit !== this.worldVisit) return;
+      contextOf(this).soundEffects?.play('carrierArrives');
+      await this.openDesk();
+      if (this.deskBoard) this.showSheet(true);
+    } finally {
+      this.handingOver = false;
+    }
   }
 
   /** What a carrier owes beside the list: the parent's line once, or the prize (ft_Y_17.AC4, AC5), at the door or on the telephone. */
@@ -2033,6 +2127,8 @@ export class ProfileDashboardScene extends PixelScene {
       rules: trainerRules(TUG_RULES),
       place: { area: { w: this.px.width, h: this.mainRows }, head: this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 } },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
+      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
+      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
     }, {
       playing: () => undefined,
       ended: () => {
@@ -2082,6 +2178,8 @@ export class ProfileDashboardScene extends PixelScene {
       rules: trainerRules(TUG_RULES),
       place: { area: { w: this.px.width, h: this.mainRows }, head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
+      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
+      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
       playing: () => undefined,

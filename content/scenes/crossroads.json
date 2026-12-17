@@ -29,5 +29,42 @@
       "facing": "left"
     }
   ],
-  "exits": []
+  "exits": [
+    {
+      "id": "to-house",
+      "area": {
+        "x": 170,
+        "y": 300,
+        "w": 160,
+        "h": 60
+      },
+      "to": "room",
+      "name": "map.house",
+      "arrow": "down"
+    },
+    {
+      "id": "to-docks",
+      "area": {
+        "x": 0,
+        "y": 130,
+        "w": 50,
+        "h": 170
+      },
+      "to": "docks",
+      "name": "map.scene.docks",
+      "arrow": "left"
+    },
+    {
+      "id": "to-knoll",
+      "area": {
+        "x": 580,
+        "y": 190,
+        "w": 60,
+        "h": 110
+      },
+      "to": "knoll",
+      "name": "map.scene.knoll",
+      "arrow": "right"
+    }
+  ]
 }

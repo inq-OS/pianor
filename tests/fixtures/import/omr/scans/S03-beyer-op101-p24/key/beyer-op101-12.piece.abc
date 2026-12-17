@@ -1,0 +1,12 @@
+X:1
+T:Beyer, Op. 101 No. 12
+M:4/4
+L:1/4
+Q:1/4=88
+K:C
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!1!c !2!d !3!e !4!f | !5!g f e d | c d e f | g f e d | c d e f | g f e d | !3!e !1!c !3!e !2!d | c4 |]
+V:LH
+!5!C4 | !1!G4 | C4 | G4 | C4 | G4 | C2 G2 | C4 |]

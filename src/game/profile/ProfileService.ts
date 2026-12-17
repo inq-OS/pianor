@@ -1,8 +1,11 @@
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
+import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
+import type { YoungPlayer } from '../../core/young/youngPlayer';
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
+import { earSessionSchema, type EarSession } from '../../core/trainer/earSession';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
@@ -374,6 +377,18 @@ export class ProfileService {
     return this.updateSetting('earTrainer', earTrainerSettingsSchema, change);
   }
 
+  /** The active player's saved custom ear session (ft_1_10.AC15); null with none. */
+  get earSession(): EarSession | null {
+    return this.active.settings.earSession ?? null;
+  }
+
+  /** Save the custom ear session, or null to drop it (the trainer goes back to its steps). */
+  async updateEarSession(session: EarSession | null): Promise<boolean> {
+    const value = session === null ? undefined : earSessionSchema.parse(session);
+    this.active = { ...this.active, settings: { ...this.active.settings, earSession: value } };
+    return this.persist();
+  }
+
   /** The active player's key-light hints (ft_Y_06): on or off, and after how many wrong presses. */
   get keyLights(): KeyLightSettings {
     return this.active.settings.keyLights;
@@ -420,6 +435,30 @@ export class ProfileService {
     return this.updateSetting('keyLights', keyLightSettingsSchema, change);
   }
 
+  /**
+   * Switch any player's key light on or off and save (ft_1_61 rule 2: marking a player young switches their light on once;
+   * the player can switch it off again). The active player is changed in memory too; false when the save failed or the
+   * player cannot be read.
+   */
+  async setKeyLightsOf(id: string, enabled: boolean): Promise<boolean> {
+    if (id === this.active.id) return this.updateKeyLights({ enabled });
+    const base = await this.loadOk(id);
+    if (!base) return false;
+    const keyLights = keyLightSettingsSchema.parse({ ...base.settings.keyLights, enabled });
+    return this.options.repository.save({ ...base, settings: { ...base.settings, keyLights } }).then(() => true).catch(() => false);
+  }
+
+  /** The active young player's key-light wait as it grew (ft_1_61 rule 4), or the teacher's start. */
+  lightWaitOf(young: YoungPlayer): LightWait {
+    return lightWaitOf(this.active.lightWait, young);
+  }
+
+  /** Keep the active young player's grown wait and save (ft_1_61 rule 4); false when the save failed. */
+  async keepLightWait(wait: LightWait): Promise<boolean> {
+    this.active = { ...this.active, lightWait: { startS: wait.startS, waitS: wait.waitS, recent: wait.recent } };
+    return this.persist();
+  }
+
   /** Change the active player's letter naming (B or H, ft_0_17.AC4) and save; like `updateStaffGap`. */
   async updateNoteNaming(noteNaming: NoteNaming): Promise<boolean> {
     const value = profileSettingsSchema.shape.noteNaming.parse(noteNaming);
@@ -439,6 +478,25 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** A player's learning settings (the teacher's Learn help page, ft_1_64 rule 10); null when the save cannot be read. */
+  async learnSettingsOf(id: string): Promise<LearnSettings | null> {
+    if (id === this.active.id) return this.learnSettings;
+    const base = await this.loadOk(id).catch(() => null);
+    return base ? base.settings.learn ?? DEFAULT_LEARN_SETTINGS : null;
+  }
+
+  /** Change a player's learning settings and save (the active one's as `updateLearnSettings`); false when it failed. */
+  async setLearnSettingsOf(id: string, learn: LearnSettings): Promise<boolean> {
+    const parsed = learnSettingsSchema.parse(learn);
+    if (id === this.active.id) {
+      this.active = { ...this.active, settings: { ...this.active.settings, learn: parsed } };
+      return this.persist();
+    }
+    const base = await this.loadOk(id).catch(() => null);
+    if (!base) return false;
+    return this.options.repository.save({ ...base, settings: { ...base.settings, learn: parsed } }).then(() => true).catch(() => false);
+  }
+
   /** The active player's learning records by piece id (ft_1_32), read only: First sight finds the piece being learned (d335). */
   get learningRecords(): Readonly<Record<string, LearnProgress>> {
     return this.active.learning ?? {};
@@ -447,6 +505,18 @@ export class ProfileService {
   /** Where the active player is in learning a piece (ft_1_32); a piece never started is at its start. */
   learnProgressOf(pieceId: string): LearnProgress {
     return this.active.learning?.[pieceId] ?? START_PROGRESS;
+  }
+
+  /** The piece the active player last opened in learning, the piece in hand (ft_1_62 rule 1); undefined before any. */
+  get chosenInHand(): string | undefined {
+    return this.active.inHand;
+  }
+
+  /** Make `pieceId` the active player's piece in hand and save (ft_1_62 rule 1); nothing is written when it already is. */
+  async holdPiece(pieceId: string): Promise<boolean> {
+    if (this.active.inHand === pieceId) return true;
+    this.active = { ...this.active, inHand: pieceId };
+    return this.persist();
   }
 
   /** Keep where the active player is in learning a piece, and save; false when the save failed (it still holds for this session). */

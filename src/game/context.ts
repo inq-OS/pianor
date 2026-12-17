@@ -59,6 +59,8 @@ export interface GameFlags {
   pageBase: string;
   /** The first-run intro (`?intro=`, ft_1_31): `auto` for a new player, `force` always, `off` never. */
   intro: 'auto' | 'force' | 'off';
+  /** A new piece in the piece maker may open with its new piece card (ft_1_02f.AC8); off with `?newcard=0` (dev). Absent reads as on. */
+  newPieceCard?: boolean;
 }
 
 /** The on-screen keyboard switch (ft_Y_12, d088, d099): the page owns the keyboard, the settings screen's toolbar shows it. */
@@ -71,6 +73,8 @@ export interface KeyboardSwitch {
   enabled(): boolean;
   /** Called after every change of `shown`; returns the unsubscribe. */
   onChange(listener: () => void): () => void;
+  /** Coloured stickers on the on-screen keys (a young player's note colours, ft_1_61), CSS colours by MIDI number; null takes them off. */
+  setKeyColours(colours: ReadonlyMap<number, string> | null): void;
 }
 
 /** What scenes get from the composition root (`src/main.ts`): interfaces only, never implementations. */

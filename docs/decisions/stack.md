@@ -116,3 +116,11 @@ Check: `tools/home/protocol.test.ts` "ft_Y_17.AC2 the home port serves nothing o
 An editor of boxes, links, text and strokes is far simpler on the page than in Phaser, and the core layouts keep it showing what the game shows. Both libraries are MIT and small; tldraw (not a free licence), JointJS (MPL) and elkjs (EPL) are left out by d026.
 
 Check: untestable: no studio yet; ft_1_43.AC2 tests the preview against the lesson screen when slice 1 is built.
+
+## d368
+
+**The rules' numbers are listed on the System config page by a sweep of the code, and the tunable ones are fields of rules objects that the page's saved values overwrite once when a page starts, kept per computer in `pianor-admin/system-config`.** Features: ft_1_63, core_23, core_01.
+
+Like a calibration table loaded from flash at boot: the code keeps the defaults, the record (schema version 1) keeps only what differs, and `applyTunables` writes it into the objects before any rule runs, skipping a value that is unknown, not a number or out of bounds. A tunable's field is read at call time and never copied into another constant at load, so every rule sees the value without passing it down. The sweep lists every exported capitals constant of numbers in `src/core` and `src/io` read-only, so nothing has to be added to a list for the page to show it; making one tunable is a `fieldsOf` block in `src/core/system/tunables.ts` with bounds, a note and read-only context. The keyboard's delay (`MIDI_LATENCY.lateMs`, 0 by default) is taken off real MIDI keys at the input. Because a tuned value is costly to lose, every save keeps the record it replaces in the browser and a copy on disk through the game's own server, and the record exports and imports as a file. A change is first tried live in the running game (the tabs hear it on a `BroadcastChannel`) and saved only on an answer; unanswered after 15 minutes and 60 seconds it reverts, so a wrong value is never kept by accident.
+
+Check: `src/core/system/system.test.ts` "ft_1_63.AC1 writes stored values in at start, reports the ones it refuses, and keeps the rest at the code value"

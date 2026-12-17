@@ -9,8 +9,8 @@ describe('what the pictures are painted from', () => {
   it('every file the painters import is in the sources the caches are keyed on, so none can leave a painting stale', () => {
     // the build's painter and the art tools' pictures (the same files esbuild bundles from them); the
     // build's cache keys on vite-keri.ts itself, and the list of sources only says where to look
-    const files = paintedFrom(['tools/vite-keri.ts', 'tools/art/pictures.ts']);
-    const keyed = [...PAINT_SOURCES, ...PAINT_FILES, 'tools/vite-keri.ts', 'tools/art/paintSources.ts'];
+    const files = paintedFrom(['tools/keri-painters.ts', 'tools/art/pictures.ts']);
+    const keyed = [...PAINT_SOURCES, ...PAINT_FILES, 'tools/keri-painters.ts', 'tools/vite-keri-worker.ts', 'tools/art/paintSources.ts'];
     expect(files.length).toBeGreaterThan(50);
     expect(files).toContain('src/game/ui/pixel/keri/roomPicture.ts');
     expect(files.filter((file) => !inSources(file, keyed))).toEqual([]);

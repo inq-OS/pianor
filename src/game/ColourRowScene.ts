@@ -1,0 +1,258 @@
+import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
+import { showKeyStickers } from './young/keyStickers';
+import { colourRowLayout } from '../core/layout/colourRow';
+import { countMark } from '../core/text/marks';
+import { displayText } from '../core/text/language';
+import { t } from '../core/text/strings';
+import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
+import { RowPlay, tuneClean, type RowSummary } from '../core/young/rowPlay';
+import { rowTunesFor, type RowTune } from '../core/young/rowTunes';
+import { lightSettingsFor, rowColoursOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { contextOf } from './context';
+import { keyLightsOnDevice } from './keyLightsOnDevice';
+import { watchKeyBash } from './practice/bashDoor';
+import { startScene } from './scenes';
+import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { ColourRowView, type DotMark } from './ui/young/ColourRowView';
+import { giveLightKeepsake } from './young/lightKeepsake';
+
+/** The row's sheet starts this many layout cells under the main area's top, and leaves as many at its foot. */
+const SHEET_TOP = 6;
+const SHEET_FOOT = 4;
+/** After a tune ends a key starts the next one, but not the key that ended it (ms of wall time). */
+const AGAIN_PAUSE_MS = 1000;
+
+/**
+ * The colour row (ft_1_61 slice 3): the very youngest student's first stage, before the staff. A short passage of a real piece
+ * is a row of coloured dots (a colour per letter, letters and shapes as the teacher sets them), played left to right in Wait
+ * mode at the student's own pace; while the key of a dot is held its bubble fills, full once held for the note's length. A
+ * tick goes under each dot played right at first try; a wrong key shows its colour crossed out and is waited past (no lives,
+ * d312: no words). The awaited key lights as for every young player, after the wait (rule 2), and the wait grows the same way
+ * (rule 4). A tune played clean moves on to the next; otherwise the same again; the toolbar always offers both. The rules are
+ * `core/young/rowTunes.ts`, `rowPlay.ts` and `hold.ts`.
+ */
+export class ColourRowScene extends PixelScene {
+  /** A screen of the application layer (d338). */
+  protected override sharpText = true;
+  protected override keyboardNavigation = false;
+  protected override autoPlayHere = true;
+
+  private young: YoungPlayer | undefined = undefined;
+  private lightWait: LightWait | undefined = undefined;
+  private tunes: RowTune[] = [];
+  private tuneAt = 0;
+  private play: RowPlay | null = null;
+  private keyLight: KeyLightPlay = startKeyLightPlay();
+  /** The light was offered on the awaited dot (on, seen): its time to the key counts for the growing wait. */
+  private offered = false;
+  private overAtMs: number | null = null;
+  /** The tune's result, taken once when it ends. */
+  private result: RowSummary | null = null;
+  private rowView: ColourRowView | null = null;
+  private playerRead = 0;
+  private leaving = false;
+  private unsubscribe: (() => void) | null = null;
+  private waitCounted = false;
+
+  constructor() {
+    super('colourRow');
+  }
+
+  /** The tune played now, for the tests. */
+  get tune(): RowTune | null {
+    return this.play?.tune ?? null;
+  }
+
+  /** What the row shows now (the marks under the page's dots and how full each is), for the tests. */
+  get shown(): { marks: DotMark[]; fills: number[]; texts: string[] } {
+    return { marks: this.rowView?.marks ?? [], fills: this.rowView?.fillsShown ?? [], texts: this.rowView?.textsShown ?? [] };
+  }
+
+  /** A wrong key is shown crossed out over the awaited dot, for the tests. */
+  get wrongShown(): boolean {
+    return this.play?.wrong !== null && this.play?.wrong !== undefined;
+  }
+
+  override create(): void {
+    this.leaving = false;
+    this.play = null;
+    this.tunes = [];
+    this.tuneAt = 0;
+    this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    this.events.once('shutdown', () => {
+      contextOf(this).awaited?.(null);
+      contextOf(this).lights.setLitKeys([]);
+      this.stopListening();
+      this.keepWait();
+      showKeyStickers(contextOf(this), null);
+    });
+    watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
+    this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.length === 0) this.nextIfOver();
+    });
+    super.create();
+    this.readPlayer();
+  }
+
+  /** The teacher's young settings for this player, then the tunes they allow; a player not young plays at the defaults. */
+  private readPlayer(): void {
+    const { profiles } = contextOf(this);
+    const player = profiles.profile.id;
+    const visit = ++this.playerRead;
+    void profiles.curriculumOf(player).catch(() => null).then((curriculum) => {
+      if (visit !== this.playerRead || !this.scene.isActive()) return;
+      this.young = curriculum?.young;
+      // the on-screen keys wear the row's colours, whatever the teacher set for the staff (ft_1_61 rule 10)
+      showKeyStickers(contextOf(this), this.young?.colours ?? 'classroom');
+      this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
+      const pieces = contextOf(this).pieces.list().filter((p) => p.status === 'approved');
+      this.tunes = rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young));
+      this.startTune();
+    });
+  }
+
+  protected override back(): void {
+    this.leave();
+  }
+
+  protected override clear(): void {
+    this.rowView?.destroy();
+    this.rowView = null;
+  }
+
+  protected draw(): void {
+    this.sky();
+    const play = this.play;
+    if (!play) return;
+    const { scale } = this.px;
+    const top = this.mainTop + SHEET_TOP * scale;
+    const height = Math.max(1, (this.mainRows - SHEET_TOP - SHEET_FOOT) * scale);
+    const sheet = { x: 0, y: top, width: this.scale.width, height };
+    const now = performance.now();
+    const focus = play.awaiting ?? play.tune.dots.length - 1;
+    const layout = colourRowLayout(play.tune.dots.length, focus, { x: sheet.width * 0.04, y: top, width: sheet.width * 0.92, height });
+    this.rowView = new ColourRowView(this, layout, play.tune.dots, { set: this.young?.colours ?? 'classroom', letters: !this.young || youngHelpOn(this.young, 'letters') }, sheet);
+    this.showRow(now);
+    if (this.result !== null) {
+      const { right, full, notes } = this.result;
+      this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * 0.82);
+    }
+    // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
+    const at = play.awaiting;
+    contextOf(this).awaited?.(at === null ? null : { keys: [play.tune.dots[at]!.midi], id: `${play.tune.id}:${this.tuneAt}:${at}` });
+  }
+
+  /** The page's fills and marks now. */
+  private showRow(now: number): void {
+    const play = this.play;
+    if (!play || !this.rowView) return;
+    const focus = play.awaiting ?? play.tune.dots.length - 1;
+    const per = colourRowLayout(play.tune.dots.length, focus, { x: 0, y: 0, width: 1, height: 1 });
+    const page = Array.from({ length: per.count }, (_, i) => per.first + i);
+    const marks: DotMark[] = page.map((i) => (i === play.awaiting ? 'await' : play.rightAtFirst(i) === true ? 'tick' : play.rightAtFirst(i) === false ? 'ring' : null));
+    this.rowView.show(page.map((i) => play.fill(i, now)), marks, play.wrong ?? undefined);
+  }
+
+  override update(): void {
+    const play = this.play;
+    if (!play || this.leaving) return;
+    const now = performance.now();
+    this.showRow(now);
+    this.lightKey(now);
+    if (this.overAtMs === null && play.finished(now)) this.finish(now);
+  }
+
+  /** The awaited key lit as the player's light settings say (a young player's after the wait alone, rule 2), where it can be seen. */
+  private lightKey(now: number): void {
+    const context = contextOf(this);
+    const play = this.play;
+    const at = play?.awaiting ?? null;
+    if (!play || at === null || !keyLightsOnDevice(context)) { context.lights.setLitKeys([]); this.offered = false; return; }
+    const settings = lightSettingsFor(context.profiles.keyLights, this.young, this.lightWait ? lightWaitSeconds(this.lightWait) : undefined);
+    const seen = context.keyboardSwitch.shown() || context.lights.onDevice?.() === true;
+    this.offered = seen && settings.enabled;
+    this.keyLight = keyLightAwaited(this.keyLight, at, play.awaitedSinceMs);
+    const lit = this.offered && keyLitNow(this.keyLight, settings, at, now);
+    context.lights.setLitKeys(lit ? [play.tune.dots[at]!.midi] : []);
+  }
+
+  /** A new tune (the current one again, or the next): the arrow on the first dot. */
+  private startTune(): void {
+    this.stopListening();
+    this.overAtMs = null;
+    this.result = null;
+    const tune = this.tunes[this.tuneAt % Math.max(1, this.tunes.length)];
+    this.play = tune ? new RowPlay(tune, !this.young || youngHelpOn(this.young, 'holds'), performance.now()) : null;
+    this.keyLight = startKeyLightPlay();
+    this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
+      if (!this.scene.isActive() || !this.play) return;
+      const now = performance.now();
+      const on = event.kind === 'on' && event.velocity > 0;
+      if (!on) { this.play.release(event.midi, now); return; }
+      if (this.overAtMs !== null) { this.nextIfOver(); return; }
+      const offered = this.offered;
+      const result = this.play.press(event.midi, now);
+      if (result.verdict === 'wrong') this.keyLight = keyLightAfterEvent(this.keyLight, { type: 'NoteJudged', verdict: 'wrong', stepIndex: result.dot });
+      if (result.verdict === 'right' && offered) this.countWait(result.reachMs);
+      if (result.verdict !== 'ignored') this.redraw();
+    });
+    this.redraw();
+  }
+
+  /** A young player's awaited dot that offered the light counts for the growing wait (rule 4), by the teacher's switches. */
+  private countWait(reachMs: number | null): void {
+    if (!this.young || !this.lightWait) return;
+    const step = youngWaitNote(this.young, this.lightWait, reachMs);
+    if (!youngHelpOn(this.young, 'grows')) return;
+    this.lightWait = step.wait;
+    this.waitCounted = true;
+    if (step.keepsake) void giveLightKeepsake(contextOf(this));
+  }
+
+  private keepWait(): void {
+    if (this.waitCounted && this.lightWait) void contextOf(this).profiles.keepLightWait(this.lightWait);
+    this.waitCounted = false;
+  }
+
+  private finish(now: number): void {
+    this.overAtMs = now;
+    this.result = this.play?.summary(now) ?? null;
+    contextOf(this).lights.setLitKeys([]);
+    this.keepWait();
+    this.redraw();
+  }
+
+  /** After a tune: a clean one (every dot right at first try, every bubble full) moves on; otherwise the same again. */
+  private nextIfOver(): void {
+    const play = this.play;
+    if (!play || this.overAtMs === null || this.result === null || performance.now() - this.overAtMs < AGAIN_PAUSE_MS) return;
+    if (tuneClean(this.result)) this.tuneAt += 1;
+    this.startTune();
+  }
+
+  /** The same tune again, or the next one, at any time: nothing locks (levels never lock). */
+  protected override toolbarItems(): ToolbarItem[] {
+    if (!this.play) return [];
+    return [
+      { label: displayText(t('young.row.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('young.row.again'), onClick: () => this.startTune() },
+      { label: displayText(t('young.row.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.row.next'), main: this.overAtMs !== null, onClick: () => { this.tuneAt += 1; this.startTune(); } },
+    ];
+  }
+
+  protected override bandActions(): ToolbarItem[] {
+    return this.toolbarItems();
+  }
+
+  private stopListening(): void {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+  }
+
+  private leave(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.stopListening();
+    startScene(this, 'profile');
+  }
+}

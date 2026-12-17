@@ -4,6 +4,9 @@ import { EZ220_HIGH, EZ220_LOW } from '../ez220';
 import type { KeyboardInput, KeyboardStatus, KeyLightOutput, Unsubscribe } from '../keyboard';
 import { keyboardLayout, midiName } from './keyboardLayout';
 
+/** How much of a key's height its sticker takes, from the foot. */
+const STICKER = '24%';
+
 export interface OnScreenKeyboardOptions {
   low?: number;
   high?: number;
@@ -29,6 +32,8 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
   private readonly now: () => number;
   private readonly velocity: number;
   private lit = new Set<number>();
+  /** A coloured sticker at the foot of some keys (a young player's note colours, ft_1_61 rule 10), by MIDI number. */
+  private stickers: ReadonlyMap<number, string> = new Map();
   private disposed = false;
 
   constructor(parent: HTMLElement, options: OnScreenKeyboardOptions = {}) {
@@ -132,6 +137,12 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     this.notes.emit({ kind, midi, velocity: kind === 'on' ? this.velocity : 0, timeMs: this.now(), source: 'on-screen' });
   }
 
+  /** Put a coloured sticker at the foot of each key given (CSS colours by MIDI number), or take them all off with null. */
+  setKeyColours(colours: ReadonlyMap<number, string> | null): void {
+    this.stickers = colours ?? new Map();
+    for (const midi of this.keyEls.keys()) this.paint(midi);
+  }
+
   private paint(midi: number): void {
     const el = this.keyEls.get(midi);
     if (!el) return;
@@ -140,6 +151,10 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     const lit = this.lit.has(midi);
     el.setAttribute('data-lit', String(lit));
     el.setAttribute('data-down', String(down));
-    el.style.background = down ? '#6aa8ff' : lit ? '#ffd23f' : black ? '#111' : '#fdfdfd';
+    const base = down ? '#6aa8ff' : lit ? '#ffd23f' : black ? '#111' : '#fdfdfd';
+    const sticker = this.stickers.get(midi);
+    el.setAttribute('data-colour', sticker ?? '');
+    // the sticker stays while the key is lit or held, so the key keeps its colour
+    el.style.background = sticker ? `linear-gradient(to top, ${sticker} 0 ${STICKER}, ${base} ${STICKER})` : base;
   }
 }

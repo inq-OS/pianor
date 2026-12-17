@@ -1,0 +1,55 @@
+<score-partwise version="4.0">
+<!-- Beyer Op. 101 No. 57, PDF page 42, measures 1, 8, 9, 10 (same numbers as printed). Both systems are on page 42. Next number: No. 58, page 43, index y 50.
+Printed truth, 3/4 throughout. Bar 1: RH G4/8 B4/8 D5/2; LH G3/4 B3/4 D4/4. Bar 8: RH G4/2.; LH G3/8 B3/8 D4/8 B3/8 G3/4. Bar 9: RH G4/8 C5/8 E5/2; LH G3/4 C4/4 E4/4. Bar 10: RH G4/8 B4/8 D5/2; LH G3/4 B3/4 D4/4.
+The print has no time signature at bar 9. The LH bass clef there is right. Measures 1 and 10 are also misread (first two RH eighths as quarters with an extra G5; m1 LH a false dot); only the 4/4 in m9 is this case. -->
+<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+<part id="P1">
+<measure number="1" width="172">
+<print><system-layout><system-margins><left-margin>151</left-margin><right-margin>83</right-margin></system-margins><top-system-distance>1279</top-system-distance></system-layout><staff-layout number="2"><staff-distance>48</staff-distance></staff-layout><measure-numbering>system</measure-numbering></print>
+<attributes><divisions>2</divisions><time><beats>3</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>G</sign><line>2</line></clef><staff-details print-object="yes"/></attributes>
+<direction placement="below"><direction-type><dynamics default-y="-65" relative-x="-9"><f/></dynamics></direction-type><staff>1</staff><sound dynamics="100"/></direction>
+<note default-x="70"><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="90"><pitch><step>B</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="89"><chord/><pitch><step>G</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<forward><duration>3</duration><voice>2</voice><staff>1</staff></forward>
+<note default-x="117"><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>2</voice><type>half</type><staff>1</staff></note>
+<backup><duration>7</duration></backup>
+<note default-x="72"><pitch><step>G</step><octave>3</octave></pitch><duration>3</duration><voice>5</voice><type>quarter</type><dot/><staff>2</staff></note>
+<note default-x="118"><pitch><step>B</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+<note default-x="146"><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+</measure>
+<measure number="8" width="142">
+<note default-x="13"><pitch><step>G</step><octave>4</octave></pitch><duration>6</duration><voice>1</voice><type>half</type><dot/><staff>1</staff></note>
+<backup><duration>6</duration></backup>
+<note default-x="13"><pitch><step>G</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="32"><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="52"><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="70"><pitch><step>B</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
+<note default-x="92"><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+</measure>
+<measure number="9" width="173">
+<print new-system="yes"><system-layout><system-margins><left-margin>90</left-margin><right-margin>84</right-margin></system-margins><system-distance>80</system-distance></system-layout><staff-layout number="2"><staff-distance>50</staff-distance></staff-layout></print>
+<attributes><time><beats>4</beats><beat-type>4</beat-type></time><clef number="2"><sign>F</sign><line>4</line></clef><staff-details print-object="yes"/></attributes>
+<note default-x="65"><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="86"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type><staff>1</staff></note>
+<note default-x="110"><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>half</type><staff>1</staff></note>
+<backup><duration>6</duration></backup>
+<note default-x="66"><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+<note default-x="110"><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+<note default-x="144"><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+</measure>
+<measure number="10" width="132">
+<note default-x="14"><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="37"><pitch><step>B</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note default-x="36"><chord/><pitch><step>G</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<backup><duration>4</duration></backup>
+<forward><duration>2</duration><voice>2</voice><staff>1</staff></forward>
+<note default-x="66"><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>2</voice><type>half</type><staff>1</staff></note>
+<backup><duration>6</duration></backup>
+<note default-x="14"><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+<note default-x="64"><pitch><step>B</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+<note default-x="96"><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><voice>5</voice><type>quarter</type><staff>2</staff></note>
+</measure>
+</part>
+</score-partwise>

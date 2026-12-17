@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openSettings, letGameRun, openBubbleFromMore, openGame, openPiece, playWithVirtualPiano, pieceXp, pressPracticeButton as press, sceneTexts, toScoreScreen, useOneLine, waitForScene, bandAction, sceneWords } from './helpers';
+import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openSettings, letGameRun, openBubbleFromMore, openGame, openPiece, playWithVirtualPiano, pieceXp, pressPracticeButton as press, sceneButton, sceneTexts, toScoreScreen, useOneLine, waitForScene, bandAction, sceneWords } from './helpers';
 
 /** The practice screen's tools strip: the metronome click, the tempo percent, and a section to practise. */
 
@@ -57,7 +57,10 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await openPiece(page, 'Little Steps');
     expect(await sceneWords(page, 'practice')).toEqual(expect.arrayContaining(['-', '100%', '+']));
     expect(await openBubbleFromMore(page, 'practice')).toBe(true);
-    expect(await buttonNames(page)).toEqual(expect.arrayContaining(['Click [Shift+M]', 'Section [Shift+R]'])); // the metronome and A | -> | B
+    expect(await buttonNames(page)).toContain('Section [Shift+R]'); // A | -> | B in the bubble
+    await page.keyboard.press('Escape');
+    // the metronome is a preference: on the settings bar's Beat (ft_1_20.AC31)
+    expect(await sceneButton(page, 'practice', 'Click [Shift+M]')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 
@@ -103,6 +106,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await expect.poll(running).toBe(true);
     await press(page, 'Click');
     await expect.poll(running).toBe(false);
+    await page.keyboard.press('Escape'); // closes the Beat column
     await page.keyboard.press('Escape');
     await waitForScene(page, 'menu');
     expect(await running()).toBe(false); // leaving stops it
@@ -355,12 +359,13 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expectNoErrors(errors);
   });
 
-  test('a bubble opened with Shift+F10 shows the key of every option that has one: the section, the click, note names and fingers', async ({ page }) => {
+  test('a bubble opened with Shift+F10 shows the key of every option that has one: the section; the preferences are on the settings bar', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     await page.keyboard.press('Shift+F10');
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').menuOpen as boolean)).toBe(true);
-    expect(await sceneTexts(page, 'practice')).toEqual(expect.arrayContaining(['⇧R', '⇧M', 'A', 'F']));
+    expect(await sceneTexts(page, 'practice')).toContain('⇧R');
+    expect(await sceneTexts(page, 'practice')).not.toContain('⇧M');
     await page.keyboard.press('Escape');
     expectNoErrors(errors);
   });
@@ -485,6 +490,8 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints)).toEqual({ noteNames: true, fingers: false });
     await page.keyboard.press('KeyF');
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints)).toEqual({ noteNames: true, fingers: true });
+    // the hints are on the settings bar's Hints (ft_1_20.AC31)
+    expect(await sceneButton(page, 'practice', 'Note names [A]')).toBeGreaterThanOrEqual(0);
     expect(await buttonNames(page)).toEqual(expect.arrayContaining(['Note names [A]', 'Fingers [F]']));
     // the note names button is a note, and shows a name beside it once names are on
     const namesIcon = () => page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { options: { label: string; icon?: { width: number } } }[]).find((b) => b.options.label === 'Note names')!.options.icon!.width);
@@ -883,7 +890,9 @@ test.describe('start from a tapped bar', () => {
       const keys = mode === 'tempo' && pressed[0] === 67 && pressed[1] === 67 ? pressed.slice(1) : pressed;
       expect(keys.length).toBeGreaterThanOrEqual(12);
       expect(keys).toEqual(keys.map((_, i) => section[i % section.length]));
-      // the last bar alone, one step: each lap is a new step to play
+      // the last bar alone, one step: each lap is a new step to play. The player is stopped while the section is chosen: playing on, it
+      // ends a pass of the whole piece and the score screen takes the buttons away between finding the Section button and pressing it
+      await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
       await press(page, 'Whole piece');
       await expect.poll(() => chartId(page)).toBe('little-steps');
       await press(page, 'Section');
@@ -891,7 +900,7 @@ test.describe('start from a tapped bar', () => {
       await tapBar(page, 3);
       await expect.poll(() => chartId(page)).toBe('little-steps#bars-4-4');
       const from = await lap(page);
-      await page.evaluate(() => { (window as unknown as { __autoKeys: number[] }).__autoKeys.length = 0; });
+      await autoPlayer(page, 5, mode);
       await expect.poll(() => lap(page), { timeout: 60_000 }).toBeGreaterThanOrEqual(from + 2);
       // only the bar's one note, once a lap (a start key may come first in Tempo mode)
       const last = await autoKeys();

@@ -65,17 +65,17 @@ Check: `tools/docs/completeness.test.ts` "makes a done feature 100, and 100 only
 
 **Static analysis: `npm run analyze` runs type-aware ESLint, knip and jscpd in CI.** Features: none.
 
-It runs in the CI `check` job, not the Stop hook (jscpd fails above 1%); `lint` limits complexity to 30 and nesting depth to 5 in `src/` and `tools/`. Detail in `docs/architecture/static-analysis.md`.
+It runs in the CI `static checks` job, not the Stop hook (jscpd fails above 1%); `lint` limits complexity to 30 and nesting depth to 5 in `src/` and `tools/`. Detail in `docs/architecture/static-analysis.md`.
 
 Check: `eslint.config.js` "complexity: ['error', 30], 'max-depth': ['error', 5]"; `.jscpd.json` "threshold"
 
 ## d090
 
-**CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or weekly.** Features: none.
+**CI runs on GitHub's hosted runners: `static checks`, `unit tests` and `art rules` side by side on every pull request push, with `check` as the required gate over the first two; the browser jobs on a label or nightly on main.** Features: none.
 
-`check` (Ubuntu, Node 24: typecheck, lint, tests with coverage, `docs:check`, `analyze`, `piece:build`, `piece:lint`, build; the changes and docs-touched steps folded in) and `art rules` run on every pull request push, and a new push cancels the run; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` (exclusions in `docs/testing.md` section 5). A push to `main` runs only the privacy workflow (d165); `check` runs on `main` daily, everything weekly and by hand; Dependabot runs weekly for npm (two groups), monthly for Actions.
+`static checks` (Ubuntu, Node 24: typecheck, lint, `docs:check`, `analyze`, the scan tests, `piece:build`, `piece:lint`, build; the changes and docs-touched steps folded in), `unit tests` (the same runner: tests with coverage) and `art rules` run side by side on every pull request push, and `check`, the required check, passes only when `static checks` and `unit tests` both passed; a new push cancels the run; e2e runs only with the `ci:e2e` label and the screenshot job only with `ci:visual` (d289). `npm run test:coverage` fails below 90% of lines, branches, functions or statements in `src/core`, `src/io` and `tools/` (exclusions in `docs/testing.md` section 5). A push to `main` runs only the privacy workflow (d165); everything runs on `main` every night and by hand, and a red nightly run is fixed first, ahead of other work; Dependabot runs weekly for npm (two groups), monthly for Actions.
 
-Check: `tools/ci/workflows.test.ts` "runs check and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"; `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
+Check: `tools/ci/workflows.test.ts` "runs the static checks, unit tests and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main"; `tools/ci/workflows.test.ts` "the required check job is green only when the static checks and the unit tests, run side by side, both passed"; `tools/ci/workflows.test.ts` "runs the browser tests only on a label, by hand or on the schedule"; `tools/ci/workflows.test.ts` "runs everything on main every night"; `vite.config.ts` "thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 }"
 
 ## d116
 
@@ -159,9 +159,9 @@ Check: untestable: an ownership and work-style rule, checked by the reviewer on 
 
 ## d262
 
-**Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the maintainer's approval of that draft.** Features: none.
+**A draft tune is approved by a reviewer agent after the checks pass, since the maintainer does not judge music; other content drafts (a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the approval.** Features: ft_1_59.
 
-The pick is recorded (for a piece, its `status` becomes `approved` and the pull request names the board); the preview tool (d025) stays the other way to approve, and an agent never approves on its own. For a tune the pick judges only how it sounds, so a draft that sounds ugly or broken is refused there; its difficulty is the estimator's (d138), and the pick says nothing about it. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
+A tune (a piece, a character's tune, a book number) is approved when it passes the linter and the auto-player's play-through, whole and hand by hand, and then a reviewer agent reading its notes marks it fine (a tune a beginner can read and would play again, not ugly or broken); its `status` becomes `approved` and the pull request names the review. Whether its notes play and judge right is the auto-player's and the linter's; its difficulty is the estimator's (d138), and the review says nothing about it. The maintainer may still refuse any tune, by ear on the pick board or in the preview tool (d025), and a refusal stands over the agent's approval. For a name or a picture the pick is recorded and the pull request names the board. Draft tunes, a character's too, never play in the student build: a production build holds approved pieces only.
 
 Check: untestable: how drafts are offered; the build side is held by d025
 

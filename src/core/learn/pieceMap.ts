@@ -1,0 +1,101 @@
+import type { Chart } from '../chart';
+import type { BarPlay } from '../progression/practiceLog';
+import { learnPlan, learnUnits } from './plan';
+import { goldenBars, learnHands, learnRewards, learnStepBars, type LearnProgress, type LearnSettings, type Medal } from './progress';
+import { pieceClef } from './route';
+import { baselineBpm } from './tempo';
+
+/**
+ * The piece map (ft_1_62): the Learn layers of one piece as gates, and which piece is in hand. Pure: the room's strip and
+ * the map screen only draw what this gives.
+ */
+
+/** A Learn layer: one skill of the piece trained on its own, with its prize (ft_1_32's TODO on layers, ft_1_62 rule 2). */
+export interface LearnLayer {
+  readonly id: LayerId;
+  /** What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369); the later ones are to come. */
+  readonly prize: 'clef' | 'timeSignature' | null;
+  /** Whether the game has the layer yet: only a built layer gives a gate, so the map never shows a dead gate. */
+  readonly built: boolean;
+}
+
+export type LayerId = 'notes' | 'pulse' | 'touch' | 'home' | 'ear' | 'readAhead' | 'hands';
+
+/** The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes and Pulse (ft_1_64). */
+export const LEARN_LAYERS: readonly LearnLayer[] = [
+  { id: 'notes', prize: 'clef', built: true },
+  { id: 'pulse', prize: 'timeSignature', built: true },
+  { id: 'touch', prize: null, built: false },
+  { id: 'home', prize: null, built: false },
+  { id: 'ear', prize: null, built: false },
+  { id: 'readAhead', prize: null, built: false },
+  { id: 'hands', prize: null, built: false },
+];
+
+/** The layers that give gates, in order. */
+export function builtLayers(layers: readonly LearnLayer[] = LEARN_LAYERS): LearnLayer[] {
+  return layers.filter((l) => l.built);
+}
+
+/** One of a layer's own measured numbers (rule 4): bars secured of the piece's bars, the student's own tempo, or the spread. */
+export type GateNumber =
+  | { readonly kind: 'bars'; readonly done: number; readonly of: number }
+  | { readonly kind: 'tempo'; readonly bpm: number }
+  /** Pulse (ft_1_64 rule 14): the spread of the latest counted run, percent of a beat. */
+  | { readonly kind: 'spread'; readonly percent: number };
+
+/** Where a piece stands in one layer: its medal once won, whether it was begun, its numbers. */
+export interface LayerStatus {
+  readonly medal: Medal | null;
+  readonly started: boolean;
+  readonly numbers: readonly GateNumber[];
+}
+
+export type GateState = 'won' | 'started' | 'ahead';
+
+/** A gate of the map (rule 3): its layer, its number among the built ones, its state, and whether it is the next one. */
+export interface Gate {
+  readonly layer: LayerId;
+  readonly prize: LearnLayer['prize'];
+  /** 1 for the first built layer, and on. */
+  readonly n: number;
+  readonly state: GateState;
+  readonly medal: Medal | null;
+  /** The suggested gate: the first in order not won (`AX-3 provisional`, ft_1_62 rule 3); none once all are won. */
+  readonly next: boolean;
+  readonly numbers: readonly GateNumber[];
+}
+
+/** The gates of a piece from each layer's status (rule 3): never a lock, only a state and the next one lit. */
+export function pieceGates(status: (layer: LayerId) => LayerStatus, layers: readonly LearnLayer[] = LEARN_LAYERS): Gate[] {
+  const built = builtLayers(layers).map((layer) => ({ layer, s: status(layer.id) }));
+  const next = built.findIndex(({ s }) => s.medal === null);
+  return built.map(({ layer, s }, i) => ({
+    layer: layer.id, prize: layer.prize, n: i + 1, medal: s.medal, numbers: s.numbers, next: i === next,
+    state: s.medal !== null ? 'won' : s.started ? 'started' : 'ahead',
+  }));
+}
+
+/**
+ * The Notes layer of a piece (ft_1_32, ft_1_62 rule 4): won with the clef's medal; its numbers the bars secured (units with
+ * their quarter in the prize column, or merged into their chunk's note) of the piece's bars, and the piece's own tempo
+ * once a measured run counted.
+ */
+export function notesStatus(piece: Chart, kept: LearnProgress, settings: LearnSettings, practice: readonly BarPlay[]): LayerStatus {
+  const plan = learnPlan(piece, learnStepBars(kept, settings), learnHands(kept, settings));
+  const rewards = learnRewards(plan, kept, piece, goldenBars(practice, piece.id, kept.learnedAt ?? null));
+  const done = rewards.chunks.reduce((sum, c) => sum + (c.merged ? c.units : c.quarters.length), 0);
+  const bpm = baselineBpm(kept.bpm ?? []);
+  const numbers: GateNumber[] = [{ kind: 'bars', done, of: learnUnits(piece).length }, ...(bpm === null ? [] : [{ kind: 'tempo' as const, bpm }])];
+  return { medal: pieceClef(piece, kept, settings, practice), started: kept.lastDay !== null, numbers };
+}
+
+/**
+ * The piece in hand (ft_1_62 rule 1): the student's last chosen piece, else the teacher's week piece, else none; a piece the
+ * library no longer has is as none. `AX-3 provisional:` the student's own choice wins over a newer week piece.
+ */
+export function pieceInHand(input: { chosen?: string | undefined; week?: string | undefined; has: (id: string) => boolean }): { piece: string; from: 'chosen' | 'week' } | null {
+  if (input.chosen !== undefined && input.has(input.chosen)) return { piece: input.chosen, from: 'chosen' };
+  if (input.week !== undefined && input.has(input.week)) return { piece: input.week, from: 'week' };
+  return null;
+}

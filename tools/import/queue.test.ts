@@ -3,6 +3,9 @@ import { emptyPiece } from '../../src/core/editor/model';
 import type { SheetResult } from './photo';
 import { MAX_ROWS, SheetQueue, type QueueIo } from './queue';
 
+/** Paths written with forward slashes on every system, so the test reads the same on Windows. */
+const slash = (path: string | null) => path?.replaceAll('\\', '/') ?? null;
+
 /** A pretend laptop: files and the queue file in memory, and a reading that answers as told. */
 function fakeIo(answer: (path: string, title: string) => SheetResult | Promise<SheetResult> = (_p, title) => read(title, [])) {
   const state = { saved: null as string | null, asides: [] as string[], files: new Map<string, Uint8Array>(), reads: [] as string[], free: true, audiveris: true };
@@ -12,10 +15,10 @@ function fakeIo(answer: (path: string, title: string) => SheetResult | Promise<S
       state.saved = text;
     },
     setAside: (text) => void state.asides.push(text),
-    exists: (path) => [...state.files.keys()].some((f) => f.startsWith(`${path}/`)),
-    writeFile: (path, bytes) => state.files.set(path, bytes),
+    exists: (path) => [...state.files.keys()].some((f) => f.startsWith(`${slash(path)}/`)),
+    writeFile: (path, bytes) => state.files.set(slash(path)!, bytes),
     read: async (path, title) => {
-      state.reads.push(path);
+      state.reads.push(slash(path)!);
       return answer(path, title);
     },
     free: (kind) => state.free && (kind === 'score' || state.audiveris),
@@ -106,7 +109,7 @@ describe('the manager\'s queue (ft_Y_19)', () => {
     expect(queue.pieceFileOf(queue.rows()[0]!)).toBeNull();
     expect(queue.setOut('q-1', { kind: 'own', id: 'own-x' })).toBe(false);
     await queue.pump();
-    expect(queue.pieceFileOf(queue.rows()[0]!)).toBe('out/q-1/own-x.pianor-piece.json');
+    expect(slash(queue.pieceFileOf(queue.rows()[0]!))).toBe('out/q-1/own-x.pianor-piece.json');
     expect(queue.setOut('q-1', { kind: 'own', id: 'own-x' })).toBe(true);
     expect(new SheetQueue(io).rows()[0]?.out).toEqual({ kind: 'own', id: 'own-x' });
     expect(state.saved).toContain('"out"');
@@ -139,7 +142,7 @@ describe('the manager\'s queue (ft_Y_19)', () => {
     const row = { id: 'q-1', name: 'a.jpg', path: '/etc/passwd.jpg', title: 'a', kind: 'image', state: 'waiting' };
     state.saved = JSON.stringify({ schemaVersion: 1, next: 2, rows: [row] });
     const queue = new SheetQueue(io);
-    expect(queue.fileOf(queue.rows()[0]!)).toBe('in/q-1/a.jpg');
+    expect(slash(queue.fileOf(queue.rows()[0]!))).toBe('in/q-1/a.jpg');
     await queue.pump();
     expect(state.reads).toEqual(['in/q-1/a.jpg']);
   });

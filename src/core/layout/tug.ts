@@ -85,6 +85,22 @@ export function ragPlace(board: TugBoard, standing: number): Point {
   return { x, y: ropeTop(board, x) };
 }
 
+/**
+ * The live pull (ft_1_21.AC35): how far the rag leans from its place while the student plays a phrase, in board cells.
+ * Each note right first try leans it toward the student (left, below 0), each wrong key toward the character; at most
+ * `RAG_LEAN` of a step either way, so it never reaches the next place: the phrase as a whole still moves the standing (AC5).
+ * Drawn only, it decides nothing.
+ */
+export function ragNudge(board: TugBoard, played: { readonly right: number; readonly wrong: number; readonly notes: number }): number {
+  if (played.notes <= 0) return 0;
+  const step = board.places[1]! - board.places[0]!;
+  const lean = Math.max(-1, Math.min(1, (played.wrong - played.right) / played.notes));
+  return Math.round(lean * step * RAG_LEAN);
+}
+
+/** The most the live pull leans the rag, as a share of a step (ft_1_21.AC35). AX-3 provisional. */
+export const RAG_LEAN = 0.4;
+
 /** Which kind of chalk mark a place gets: the middle (where it starts), an end (where it is decided) or a step. */
 export function chalkOf(board: TugBoard, index: number): 'middle' | 'end' | 'step' {
   const last = board.places.length - 1;

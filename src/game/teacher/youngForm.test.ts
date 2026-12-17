@@ -1,0 +1,93 @@
+// Covers ft_1_61.AC1 (the teacher marks a player young and sets the wait before the key lights).
+import { describe, expect, it } from 'vitest';
+import type { Curriculum } from '../../core/curriculum/curriculum';
+import { curriculumDocument } from '../../core/save/documents';
+import { LIGHT_AFTER_SECONDS } from '../../core/young/youngPlayer';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, youngOf } from './youngForm';
+
+const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
+
+describe('the young-player page (ft_1_61 slice 1)', () => {
+  it('ft_1_61.AC1 marking a player young starts at a 5 second wait; not young leaves the field out', () => {
+    const young = setYoung(plain, true);
+    expect(youngOf(young)).toEqual({ lightAfterS: 5 });
+    expect('young' in setYoung(young, false)).toBe(false);
+    expect(setYoung(plain, false)).toBe(plain);
+  });
+
+  it('ft_1_61.AC1 the wait steps through its choices and holds at the ends', () => {
+    let c = setYoung(plain, true);
+    c = stepLightAfter(c, 1);
+    expect(youngOf(c)?.lightAfterS).toBe(8);
+    for (let i = 0; i < 9; i++) c = stepLightAfter(c, 1);
+    expect(youngOf(c)?.lightAfterS).toBe(LIGHT_AFTER_SECONDS[LIGHT_AFTER_SECONDS.length - 1]);
+    expect(canStepLightAfter(c, 1)).toBe(false);
+    for (let i = 0; i < 9; i++) c = stepLightAfter(c, -1);
+    expect(youngOf(c)?.lightAfterS).toBe(LIGHT_AFTER_SECONDS[0]);
+    expect(canStepLightAfter(c, -1)).toBe(false);
+    expect(stepLightAfter(plain, 1)).toBe(plain);
+  });
+
+  it('the page knows what is not saved, and when saving switches the light on', () => {
+    const young = setYoung(plain, true);
+    expect(youngChanged(plain, young)).toBe(true);
+    expect(youngChanged(young, { ...young })).toBe(false);
+    expect(becomesYoung(plain, young)).toBe(true);
+    expect(becomesYoung(young, stepLightAfter(young, 1))).toBe(false);
+  });
+
+});
+
+describe('the young-player page switches each help (ft_1_61.AC6)', () => {
+  const base: Curriculum = { base: 85, pieces: [], calendar: [], young: { lightAfterS: 5 } };
+  it('ft_1_61.AC6 off is kept as false, on leaves it out; nothing changes for a player not young', () => {
+    const off = setHelp(base, 'ring', false);
+    expect(off.young).toEqual({ lightAfterS: 5, ring: false });
+    expect(youngChanged(base, off)).toBe(true);
+    expect(setHelp(off, 'ring', true).young).toEqual({ lightAfterS: 5 });
+    const notYoung: Curriculum = { base: 85, pieces: [], calendar: [] };
+    expect(setHelp(notYoung, 'grows', false)).toBe(notYoung);
+  });
+});
+
+describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
+  it('ft_1_61.AC8 the stage, the colour set, the letters and the holds are each the teacher\'s, the defaults left out of the save', () => {
+    let c = setYoung(plain, true);
+    c = setStage(c, 'row');
+    c = setColours(c, 'blind');
+    c = setHelp(c, 'letters', false);
+    c = setHelp(c, 'holds', false);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, stage: 'row', colours: 'blind', letters: false, holds: false });
+    // saved and read back unchanged: the curriculum's schema keeps every field (no version step, d069.3)
+    const withRow = stepRowColours(c, 1);
+    expect(curriculumDocument.parse(curriculumDocument.serialize(withRow))).toEqual(withRow);
+    c = setStage(setColours(setHelp(setHelp(c, 'letters', true), 'holds', true), 'classroom'), 'staff');
+    expect(youngOf(c)).toEqual({ lightAfterS: 5 });
+  });
+
+  it('ft_1_61.AC10 the colour staff and the tint are each the teacher\'s, saved and read back unchanged', () => {
+    const c = setHelp(setHelp(setYoung(plain, true), 'staffColours', false), 'tint', false);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, staffColours: false, tint: false });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
+    expect(youngOf(setHelp(setHelp(c, 'staffColours', true), 'tint', true))).toEqual({ lightAfterS: 5 });
+  });
+
+  it('ft_1_61.AC8 the colours of a tune step from 2 to 7, 3 to start, held at the ends', () => {
+    let c = setYoung(plain, true);
+    expect(canStepRowColours(c, -1)).toBe(true);
+    c = stepRowColours(c, -1);
+    expect(youngOf(c)?.rowColours).toBe(2);
+    expect(canStepRowColours(c, -1)).toBe(false);
+    for (let i = 0; i < 9; i++) c = stepRowColours(c, 1);
+    expect(youngOf(c)?.rowColours).toBe(7);
+    c = stepRowColours(stepRowColours(stepRowColours(stepRowColours(c, -1), -1), -1), -1);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5 });
+    expect(stepRowColours(plain, 1)).toBe(plain);
+    expect(setStage(plain, 'row')).toBe(plain);
+  });
+
+  it('ft_1_61.AC8 the colour lines show on every device; the light\'s lines only where keys light', () => {
+    expect(youngLines(false)).toEqual(['young', 'stage', 'colours', 'staffColours', 'tint', 'letters', 'holds', 'rowColours']);
+    expect(youngLines(true)).toEqual(['young', 'stage', 'colours', 'staffColours', 'tint', 'letters', 'holds', 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes']);
+  });
+});

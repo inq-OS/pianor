@@ -5,6 +5,7 @@ import type { Chart } from '../chart';
 import { LEARN_HANDS, LEARN_RULES, learnUnits, oneHandOnly, type LearnHands, type LearnStep, type LearnStepKind, type LearnStepSize } from './plan';
 import { TEMPO_RULES, type RunTempo } from './tempo';
 import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane';
+import { pulseProgressSchema, type PulseProgress } from './pulse';
 
 /**
  * Where a player is in learning one piece (ft_1_32.AC2), and what that has earned (AC4). Pure. Saved per player and piece
@@ -65,6 +66,8 @@ export interface LearnProgress {
    * learned again, and the clef never goes lower than it. Absent: the piece was never learned again.
    */
   clef?: Medal;
+  /** Where the piece stands in Learn's second layer, Pulse (ft_1_64 rule 13). Absent before its first run; no version bump (d069.3). */
+  pulse?: PulseProgress;
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -133,6 +136,7 @@ export const learnProgressSchema = z.object({
   handsApart: z.boolean().exactOptional(),
   hands: z.enum(LEARN_HANDS as [LearnHands, ...LearnHands[]]).exactOptional(),
   clef: medalSchema.exactOptional(),
+  pulse: pulseProgressSchema.exactOptional(),
 });
 
 /**
@@ -180,6 +184,11 @@ export const learnSettingsSchema = z.object({
    * so the pace measured is the student's own (ft_1_32 rule 8). An optional field, no version bump (d069.3).
    */
   paceClick: z.boolean().optional(),
+  /**
+   * The help click of Learn's Pulse layer (ft_1_64 rule 10) after uneven runs of a step: the teacher's switch per player.
+   * Absent or true: on. An optional field, no version bump (d069.3).
+   */
+  pulseHelp: z.boolean().optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */
@@ -202,6 +211,11 @@ export function learnBeatLanes(settings: LearnSettings): LaneLook[] {
 /** Whether a learning run clicks at the student's own pace: only when the player turned it on (core_13.AC6). */
 export function learnPaceClick(settings: LearnSettings): boolean {
   return settings.paceClick === true;
+}
+
+/** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */
+export function learnPulseHelp(settings: LearnSettings): boolean {
+  return settings.pulseHelp !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;
@@ -483,6 +497,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.bpm ? { bpm: progress.bpm } : {}), ...(progress.tests ? { tests: progress.tests } : {}),
     // a piece learned before and being learned again stays learned, with its clef (ft_1_32.AC24)
     ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
+    // the Pulse layer is its own: starting Notes over keeps it (ft_1_64)
+    ...(progress.pulse ? { pulse: progress.pulse } : {}),
   };
 }
 

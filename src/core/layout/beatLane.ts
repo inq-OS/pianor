@@ -198,6 +198,22 @@ export function clickWaveTick(bar: { startTick: number; endTick: number } | null
 /** The colours of a played note's dot against the student's own pace (core_13.AC5): green in step, orange a little off, red far off. */
 export const PACE_COLOURS = { even: 0x1f9d55, near: 0xff7a00, far: SCORE_COLOURS.missed } as const;
 
+/** A played key's colour on its dot; a Pulse run's (ft_1_64 rule 12) also has a short arrow early or late. */
+export type LaneMark = Pick<PaceMark, 'side' | 'far'> & { arrow?: boolean };
+
+/**
+ * The short arrow beside a played key's dot in a Pulse run (ft_1_64 rule 12): a small triangle pointing back for early and on
+ * for late, just past the dot at `x, y` of radius `r`; none for a key in time or a mark without an arrow.
+ */
+export function laneArrow(mark: LaneMark, x: number, y: number, r: number): { x: number; y: number }[] | null {
+  if (!mark.arrow || mark.side === 'even') return null;
+  const dir = mark.side === 'early' ? -1 : 1;
+  // as tall as the dot and a little more, so a young player sees which way it points
+  const base = x + dir * 1.3 * r;
+  const tip = base + dir * 2 * r;
+  return [{ x: base, y: y - 1.2 * r }, { x: tip, y }, { x: base, y: y + 1.2 * r }];
+}
+
 export function paceColour(mark: Pick<PaceMark, 'side' | 'far'>): number {
   if (mark.side === 'even') return PACE_COLOURS.even;
   return mark.far ? PACE_COLOURS.far : PACE_COLOURS.near;

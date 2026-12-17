@@ -1,4 +1,4 @@
-// Covers ft_1_02b.AC1, ft_1_02b.AC2.
+// Covers ft_1_02b.AC1, ft_1_02b.AC2, ft_1_02b.AC9.
 // Export and import through OwnPieces and its store; the piece file format alone is tested in src/core/editor/pieceFile.test.ts.
 import { describe, expect, it } from 'vitest';
 import { emptyPiece, placeNote, type EditorPiece } from '../../src/core/editor/model';
@@ -77,5 +77,17 @@ describe('own pieces moved between devices as files', () => {
     const two = await OwnPieces.load(new MemoryStore(), NOW);
     expect(await two.importFile(empty)).toMatchObject({ ok: false, reason: 'empty' });
     expect(two.list()).toEqual([]);
+  });
+
+  it('ft_1_02b.AC9 a deleted own piece is gone after a reload, and Undo puts it back under its own id', async () => {
+    const store = new MemoryStore();
+    const own = await OwnPieces.load(store, NOW);
+    await own.save(song(), { author: 'Mia' });
+    const kept = own.get('own-little-climb')!;
+    await own.remove('own-little-climb');
+    expect(own.pieces()).toEqual([]);
+    expect((await OwnPieces.load(store, NOW)).list()).toEqual([]);
+    expect(await own.save(kept.piece, { newId: kept.id, author: kept.author })).toMatchObject({ ok: true, id: 'own-little-climb' });
+    expect((await OwnPieces.load(store, NOW)).list().map((r) => r.id)).toEqual(['own-little-climb']);
   });
 });

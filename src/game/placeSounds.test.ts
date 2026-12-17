@@ -24,6 +24,17 @@ describe('which place sounds play (ft_1_40)', () => {
     expect(played).toEqual([ambienceOf('knoll', 1, 'day'), SILENCE, ambienceOf('room', 1, 'day')]);
   });
 
+  it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
+    const played: AmbienceSet[] = [];
+    const tunes: (string | null)[] = [];
+    const music = { play: (hour: (() => string) | null) => tunes.push(hour ? hour() : null), setLevel: () => undefined };
+    const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
+    sounds.enter('profiles');
+    sounds.enter('profile');
+    expect(played).toEqual([ambienceOf('lantern', 1, 'day'), ambienceOf('room', 1, 'day')]);
+    expect(tunes).toEqual(['day', 'day']);
+  });
+
   it('ft_1_40.AC3 a tug silences the knoll, and its end brings it back', () => {
     const { sounds, levels } = setup();
     sounds.enter('knoll');

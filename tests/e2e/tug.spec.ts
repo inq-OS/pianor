@@ -3,7 +3,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
 
-interface TugView { who: 'character' | 'student' | null; turn: number; standing: number; outcome?: 'won' | 'lost' | 'left'; saying: string | null; page: number; closing: boolean; level: number; mode: 'wait' | 'tempo'; nudging: boolean }
+interface TugView { who: 'character' | 'student' | null; turn: number; standing: number; outcome?: 'won' | 'lost' | 'left'; saying: string | null; page: number; closing: boolean; level: number; mode: 'wait' | 'tempo'; nudging: boolean; staff: { turns: number[]; notes: number } | null; live: { right: number; wrong: number } }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
 
 const knoll = 'knoll';
@@ -31,8 +31,9 @@ const studentKeys = (page: Page, where: 'knoll' | 'profile', play: Play) =>
   page.evaluate(({ where, play }) => {
     const scene = window.__game.scene.getScene(where) as unknown as { tugPhrase?: { notes: { midi: number }[] } | null; tug?: { studentPhrase: { notes: { midi: number }[] } | null } | null };
     const phrase = where === 'knoll' ? scene.tugPhrase : scene.tug?.studentPhrase;
-    // a neighbour key is a semitone up, another letter a major third up, `wrong` C#4 for every note
-    return (phrase?.notes ?? []).map((n) => (play === 'phrase' ? n.midi : play === 'neighbour' ? n.midi + 1 : play === 'letter' ? n.midi + 4 : 61));
+    // a neighbour key is a semitone up, another letter a major third up, `wrong` C#4 for every note; the cursor waits on a
+    // wrong key (ft_1_21.AC34), so each wrong key is followed by the right one and the phrase still ends
+    return (phrase?.notes ?? []).flatMap((n) => (play === 'phrase' ? [n.midi] : [play === 'neighbour' ? n.midi + 1 : play === 'letter' ? n.midi + 4 : 61, n.midi]));
   }, { where, play });
 
 /** Puuvaim's level 2 piece (Greensleeves): its bars' notes, the pick-up first. */
@@ -178,7 +179,7 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await round(page, PHRASE);
     // the fact on it is gone: his next phrase plays
     await expect.poll(async () => (await tug(page))?.saying).toBeNull();
-    await clickButton(page, knoll, await sceneButton(page, knoll, 'Back'));
+    await clickButton(page, knoll, await sceneButton(page, knoll, 'Map of Keri'));
     await expect.poll(() => tug(page)).toBeNull();
     expect(await activeScenes(page)).toContain(knoll);
     expect((await world(page)).met['puuvaim']!.tugs).toMatchObject({ won: 0, lost: 0 });
@@ -192,6 +193,31 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     expect((await round(page, 'letter')).saying).toMatch(/^0\/6 {2}\S+✓ \S+✗ [▲▼]$/);
     await page.keyboard.press('Escape');
     await expect.poll(() => tug(page)).toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_21.AC33 the phrases are read on the staff; ft_1_21.AC34 a wrong key waits on the same note; ft_1_21.AC35 each note shows as it is played', async ({ page }) => {
+    const errors = await openTug(page);
+    // the character's phrase and the student's next one are on the staff together while he plays
+    await expect.poll(async () => (await tug(page))?.staff?.turns).toEqual([0, 1]);
+    await endPhrase(page);
+    await expect.poll(async () => (await tug(page))?.who).toBe('student');
+    expect((await tug(page))!.staff).toMatchObject({ turns: [0, 1] });
+    const keys = await studentKeys(page, knoll, PHRASE);
+    // a wrong key: the turn stays the student's, nothing is said, and the cursor waits for the right key
+    await playWithVirtualPiano(page, [61]);
+    await expect.poll(async () => (await tug(page))?.live).toEqual({ right: 0, wrong: 1 });
+    expect(await tug(page)).toMatchObject({ who: 'student', saying: null });
+    // the notes after the first step count right first try as they are played, while the phrase goes on
+    await playWithVirtualPiano(page, keys.slice(0, -1));
+    await expect.poll(async () => (await tug(page))?.live.right ?? 0).toBeGreaterThan(0);
+    expect(await tug(page)).toMatchObject({ who: 'student', saying: null, live: { wrong: 1 } });
+    await playWithVirtualPiano(page, keys.slice(-1));
+    // the wrong key cost its step's notes only: every note was still played and counted
+    await expect.poll(async () => (await tug(page))?.saying ?? null).toMatch(new RegExp(`^[1-9]\\d*/${keys.length}`));
+    expect((await tug(page))!.saying).not.toMatch(new RegExp(`^${keys.length}/`));
+    // the phrase decided the step: the rag stands straight again
+    expect((await tug(page))!.live).toEqual({ right: 0, wrong: 0 });
     expectNoErrors(errors);
   });
 
@@ -272,9 +298,15 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await practise(page, 3, true, LEVEL_2, 'tempo');
     await pickTug(page);
     await expect.poll(async () => (await tug(page))?.mode).toBe('tempo');
-    await expect.poll(async () => (await tug(page))?.saying ?? null, { timeout: 30_000 }).toBe('♩5/5');
-    expect((await tug(page))!.standing).toBe(1);
-    await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
+    // the phrase's score shows for a moment only: a slow machine's poll can miss it while the player plays on to the tug's end, so
+    // the page looks every frame and stops the player at the first score
+    const first = await page.waitForFunction((k) => {
+      const view = (window.__game.scene.getScene(k) as unknown as { tugState: TugView | null }).tugState;
+      if (!view?.saying?.startsWith('♩')) return null;
+      window.__game.registry.get('context').autoPlay.setGrade(null);
+      return { saying: view.saying, standing: view.standing };
+    }, knoll, { polling: 'raf', timeout: 30_000 });
+    expect(await first.jsonValue()).toEqual({ saying: '♩5/5', standing: 1 });
     await page.keyboard.press('Escape');
     await expect.poll(() => tug(page)).toBeNull();
     expectNoErrors(errors);

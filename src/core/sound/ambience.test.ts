@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_AMBIENCE_VOLUME, NOTE_HUSH_LEVEL, SILENCE, ambienceGain, ambienceOf, ambientPlace, nextAmbienceVolume } from './ambience';
 
 describe('place sounds (ft_1_40)', () => {
-  it('ft_1_40.AC1 only the knoll and the room have sounds; every play screen is silent', () => {
+  it('ft_1_40.AC1 only the main menu, the knoll and the room have sounds; every play screen is silent', () => {
+    expect(ambientPlace('profiles')).toBe('lantern');
     expect(ambientPlace('knoll')).toBe('knoll');
     expect(ambientPlace('profile')).toBe('room');
     for (const key of ['practice', 'results', 'editor', 'menu', 'keriMap', 'crossroads', 'noteTrainer', 'settings']) expect(ambientPlace(key)).toBeNull();
@@ -21,6 +22,16 @@ describe('place sounds (ft_1_40)', () => {
   it('ft_1_40.AC2 the knoll reads the day\'s wind: a stormier day blows and breaks louder', () => {
     expect(ambienceOf('knoll', 3, 'day').wind).toBeGreaterThan(ambienceOf('knoll', 0, 'day').wind);
     expect(ambienceOf('knoll', 3, 'day').surf).toBeGreaterThan(ambienceOf('knoll', 0, 'day').surf);
+  });
+
+  it('ft_1_40.AC2 the main menu\'s lantern is high in the wind: more wind than the knoll, the sea further below, no fire, no gulls at night', () => {
+    for (const wind of [0, 1, 2] as const) expect(ambienceOf('lantern', wind, 'day').wind).toBeGreaterThan(ambienceOf('knoll', wind, 'day').wind);
+    expect(ambienceOf('lantern', 1, 'day').surf).toBeGreaterThan(0);
+    expect(ambienceOf('lantern', 1, 'day').surf).toBeLessThan(ambienceOf('knoll', 1, 'day').surf);
+    expect(ambienceOf('lantern', 3, 'day').surf).toBeGreaterThan(ambienceOf('lantern', 0, 'day').surf);
+    expect(ambienceOf('lantern', 1, 'day').fire).toBeNull();
+    expect(ambienceOf('lantern', 1, 'day').windIndoors).toBe(0);
+    expect(ambienceOf('lantern', 1, 'night').gullsPerMinute).toBe(0);
   });
 
   it('ft_1_40.AC2 the room has its stove, and the wind outside only once it blows', () => {

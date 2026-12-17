@@ -1,6 +1,7 @@
 import type { DayString } from '../contracts';
 import { dayNumber, theilSen } from '../curriculum/evaluate';
 import type { LearnTest } from './progress';
+import type { PulseTest } from './pulse';
 
 /**
  * The statistics of learning one piece (ft_1_32.AC9), from the records its measured runs left (`LearnProgress.tests`). Pure.
@@ -12,8 +13,8 @@ import type { LearnTest } from './progress';
 export const MEASURES = ['bpm', 'sd', 'mad', 'drift', 'halts', 'hands'] as const;
 export type Measure = (typeof MEASURES)[number];
 
-/** Which runs: every measured run, or one kind of test. */
-export const KIND_FILTERS = ['all', 'confirm', 'join', 'whole'] as const;
+/** Which runs: every measured run, or one kind of test, of Notes; or the runs of the Pulse layer (ft_1_64 rule 13). */
+export const KIND_FILTERS = ['all', 'confirm', 'join', 'whole', 'pulse'] as const;
 export type KindFilter = (typeof KIND_FILTERS)[number];
 
 /** From when: every run kept, the last seven days, or today's. */
@@ -33,7 +34,20 @@ const DAYS_BACK: Record<DayFilter, number> = { all: Number.POSITIVE_INFINITY, we
 /** The runs the filter lets through, in order. A record kept before the kind was written passes only "all". */
 export function filterTests(tests: readonly LearnTest[], filter: Pick<StatsFilter, 'kind' | 'days'>, today: DayString): LearnTest[] {
   const from = dayNumber(today) - DAYS_BACK[filter.days];
-  return tests.filter((test) => (filter.kind === 'all' || test.kind === filter.kind) && dayNumber(test.day) >= from);
+  const any = filter.kind === 'all' || filter.kind === 'pulse';
+  return tests.filter((test) => (any || test.kind === filter.kind) && dayNumber(test.day) >= from);
+}
+
+/**
+ * The runs a filter draws from: Notes' measured runs, or with `pulse` the Pulse layer's, read as Notes' are (ft_1_64 rule
+ * 13): the spread of their deviations as the spread, the stops as halts, a run that counted as steady, and each bar's largest
+ * deviation as its bar.
+ */
+export function statsTests(progress: { tests?: readonly LearnTest[]; pulse?: { tests?: readonly PulseTest[] } }, kind: KindFilter): LearnTest[] {
+  if (kind !== 'pulse') return [...(progress.tests ?? [])];
+  return (progress.pulse?.tests ?? []).map((p) => ({
+    day: p.day, step: p.step, bpm: p.bpm, sd: p.spread, mad: p.spread, drift: p.drift, halts: p.stops, steady: p.counts, kind: p.kind, firstBar: p.firstBar, bars: [...p.bars],
+  }));
 }
 
 export interface SeriesPoint {

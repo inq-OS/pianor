@@ -12,12 +12,15 @@ Add an entry before adding any dependency: what it is for, licence, and why the 
 | vite | ^8.3.3 (dev) | MIT | Dev server and bundler |
 | vitest | ^5.0.3 (dev) | MIT | Unit, golden and replay tests |
 | @vitest/coverage-v8 | ^5.0.3 (dev) | MIT | Coverage report and 90% gate on src/core and tools/ |
+| @vitest/coverage-istanbul | ^5.1.2 (dev) | MIT | The per-test coverage of the weekly test audit (`docs/testing.md` section 12): Istanbul keeps its counters in the test's own process, where a setup file can zero and read them around each test; V8's cannot be read per test |
+| @stryker-mutator/core, @stryker-mutator/vitest-runner | ^10.1.1 (dev) | Apache-2.0 | Mutation testing in the weekly test audit (`docs/testing.md` section 12): which small injected bugs each test catches, so overlapping tests and missing checks are found by evidence. Vitest has none; checked against a hand-applied mutant under Vitest 5 |
 | eslint, @eslint/js, typescript-eslint, globals (dev) | see package.json | MIT / BSD-2-Clause | Lint and import-boundary rules |
 | knip | ^6.41.0 (dev) | ISC | `npm run analyze:unused`: unused files, exports and packages (d063) |
 | jscpd | ^5.4.1 (dev) | MIT | `npm run analyze:dupes`: copy-paste detection (d063) |
 | fast-check | ^4.10.2 (dev) | MIT | Property tests for tick math, staff positions and schema round-trips (added in ft_0_02) |
 | @playwright/test | ^1.63.0 (dev) | Apache-2.0 | End-to-end and screenshot tests in a real Chromium (added in ft_0_09b). Downloads browsers to `%LOCALAPPDATA%\ms-playwright` (about 700 MB with the headless shell and ffmpeg) |
 | tsx | ^4.23.15 (dev) | MIT | Runs the `tools/` scripts |
+| esbuild | ^0.28.2 (dev) | MIT | Already in the tree under tsx and Vite's tools; `tools/vite-keri.ts` bundles and tree-shakes each picture's painting code to key its cache on what that picture really uses, so an unrelated edit to a shared file repaints nothing |
 | @types/node (dev) | see package.json | MIT | Types for tools and config |
 | remark, remark-frontmatter, remark-validate-links, vfile | ^15, ^5, ^13, ^6 (dev) | MIT | `docs:check` (d041): a real markdown syntax tree, and the check that links point at files and headings that exist. Used through their API from `tools/docs/` (no CLI) |
 | jpeg-js | ^0.4.4 (dev) | BSD-3-Clause | Decodes a phone photo of a sheet for the photo cleaning of `npm run piece:photo` (ft_Y_04 slice 3, `tools/import/clean.ts`); Node has no image decoder, and ImageMagick would be a second program to install |

@@ -17,21 +17,49 @@ const job = (name: string, id: string): string => block(block(`\n${file(name)}`,
 const triggers = (name: string): string => block(`\n${file(name)}`, 'on', 0);
 
 describe('the CI workflows (d042, d090)', () => {
-  it('runs check and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main', () => {
+  it('runs the static checks, unit tests and art rules on Ubuntu with Node 24 on every pull request push, never on a push to main', () => {
     expect(triggers('ci.yml')).toMatch(/pull_request:[\s\S]*workflow_dispatch:[\s\S]*schedule:/);
     expect(triggers('ci.yml')).not.toMatch(/\n {2}push:/);
-    for (const id of ['check', 'art']) {
+    for (const id of ['static', 'unit', 'art']) {
       expect(job('ci.yml', id)).toContain('runs-on: ubuntu-latest');
       expect(job('ci.yml', id)).toContain('node-version: 24');
     }
-    expect(job('ci.yml', 'check')).toContain('npm ci --ignore-scripts');
+    for (const id of ['static', 'unit']) expect(job('ci.yml', id)).toContain('npm ci --ignore-scripts');
+  });
+
+  it('the required check job is green only when the static checks and the unit tests, run side by side, both passed', () => {
+    const check = job('ci.yml', 'check');
+    expect(check).toContain('name: check');
+    expect(check).toContain('needs: [static, unit]');
+    expect(check).toContain("if: ${{ always() && !github.event.pull_request.draft }}");
+    expect(check).toContain('RESULTS: ${{ join(needs.*.result, \' \') }}');
+    expect(check).toContain('[ "$r" = success ] || exit 1');
+    for (const id of ['static', 'unit']) expect(job('ci.yml', id)).not.toContain('needs:');
+  });
+
+  it('the gate fails when either job failed, was cancelled or skipped', () => {
+    const gate = /run: \|\n([\s\S]*)$/.exec(job('ci.yml', 'check'))?.[1] ?? '';
+    const run = (results: string): number => spawnSync('bash', ['-e', '-c', gate.replace(/^ {10}/gm, '')], { env: { ...process.env, RESULTS: results }, encoding: 'utf8' }).status ?? -1;
+    expect(run('success success')).toBe(0);
+    for (const results of ['success failure', 'failure success', 'cancelled success', 'success skipped']) expect(run(results)).toBe(1);
   });
 
   it('ft_0_00.AC2 runs typecheck, lint, tests, piece build and lint, build and end-to-end in CI', () => {
-    const check = job('ci.yml', 'check');
-    for (const step of ['npm run typecheck', 'npm run lint', 'npm run test:coverage', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
+    const check = job('ci.yml', 'static');
+    for (const step of ['npm run typecheck', 'npm run lint', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
+    expect(job('ci.yml', 'unit')).toContain('npm run test:coverage');
     expect(job('ci.yml', 'art')).toContain('npm run test:art');
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
+  });
+
+  it('ft_Y_04.AC36 the scan cleaner tests run in the static checks job without coverage, which made them sixteen times slower', () => {
+    expect(job('ci.yml', 'static')).toContain('npm run test:scans');
+    const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
+    for (const file of ['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']) {
+      expect(scripts['test:coverage']).toContain(`--exclude ${file}`);
+      expect(scripts['test:scans']).toContain(file);
+    }
+    expect(scripts['check:ci']).toContain('npm run test:scans');
   });
 
   it('ft_1_57.AC19 the auto-player job plays the check and writes the grades beside the base to the job summary', () => {
@@ -42,8 +70,8 @@ describe('the CI workflows (d042, d090)', () => {
   });
 
   it('checks the branch name of every pull request opened, and git checks it before every push', () => {
-    expect(job('ci.yml', 'check')).toContain('tools/ci/branch-name-cli.ts');
-    expect(job('ci.yml', 'check')).toContain('BRANCH: ${{ github.head_ref }}');
+    expect(job('ci.yml', 'static')).toContain('tools/ci/branch-name-cli.ts');
+    expect(job('ci.yml', 'static')).toContain('BRANCH: ${{ github.head_ref }}');
     expect(readFileSync('.githooks/pre-push', 'utf8')).toMatch(/branch-name-cli\.ts "\$\{remote_ref#refs\/heads\/\}" \|\| exit 1/);
   });
 
@@ -59,6 +87,31 @@ describe('the CI workflows (d042, d090)', () => {
   it('runs the browser tests only on a label, by hand or on the schedule', () => {
     expect(file('ci.yml')).toContain("e2e: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:e2e') }}");
     expect(file('ci.yml')).toContain("visual: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:visual') }}");
+  });
+
+  it('runs everything on main every night (d090): one schedule, daily, which the browser jobs and the fresh painting follow', () => {
+    const ci = file('ci.yml');
+    const crons = [...ci.matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
+    expect(crons).toEqual(['0 2 * * *']);
+    expect(ci).toContain("github.event.schedule == '0 2 * * *'");
+    expect(ci).not.toContain("'0 3 * * 1'");
+  });
+});
+
+describe('the weekly test audit (docs/testing.md section 12)', () => {
+  it('runs on its schedule and by hand, never on a pull request or a push, and mutates the areas the tool names', () => {
+    const on = triggers('test-audit.yml');
+    expect(on).toMatch(/schedule:[\s\S]*workflow_dispatch:/);
+    expect(on).not.toMatch(/pull_request|\n {2}push:/);
+    expect(job('test-audit.yml', 'areas')).toContain('tools/test-audit/mutants-cli.ts --list');
+    expect(job('test-audit.yml', 'mutants')).toContain('npm run test:audit:mutants -- ${{ matrix.area }}');
+    expect(job('test-audit.yml', 'coverage')).toContain('npm run test:audit:coverage');
+  });
+
+  it('commits its report only to the reports branch, never to main', () => {
+    const report = job('test-audit.yml', 'report');
+    expect(report).toContain('git push origin HEAD:refs/heads/test-audit-reports');
+    expect(report.match(/git push[^\n]*/g)).toEqual(['git push origin HEAD:refs/heads/test-audit-reports']);
   });
 });
 
@@ -134,5 +187,20 @@ describe('the privacy hooks (d165)', () => {
     expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts.prepare).toContain('core.hooksPath .githooks');
     expect(readFileSync('.githooks/pre-commit', 'utf8')).toContain('privacy-cli.ts --staged || exit 1');
     expect(readFileSync('.githooks/commit-msg', 'utf8')).toContain('privacy-cli.ts --message "$1" || exit 1');
+  });
+});
+
+describe('the machine reader on real scans in the cloud (ft_Y_04.AC51)', () => {
+  it('installs Audiveris on the runner and reads the committed scans with the scan floor tool', () => {
+    const text = file('audiveris.yml');
+    expect(text).toContain('Audiveris/audiveris');
+    expect(text).toContain('tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor 90');
+    expect(triggers('audiveris.yml')).toContain('schedule');
+  });
+
+  it("ft_Y_04.AC55 reads the importer's real cases again from their pictures, on a change to them too", () => {
+    const text = file('audiveris.yml');
+    expect(text).toContain('tools/import/real-cases-cli.ts --out');
+    expect(text).toContain("'tests/fixtures/musicxml/real/**'");
   });
 });

@@ -66,6 +66,21 @@ test.describe('the player room', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_20.AC30 the top left corner shows where Back goes: the door in the room, the arrow on the map, the map on the knoll', async ({ page }) => {
+    const errors = await toRoom(page);
+    const corner = (key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { toolbarButtons: { back: { options: { label: string } } | null } }).toolbarButtons.back?.options.label ?? null, key);
+    expect(await corner('profile')).toBe('Change player');
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    expect(await corner('keriMap')).toBe('Back');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+    await waitForScene(page, 'knoll');
+    expect(await corner('knoll')).toBe('Map of Keri');
+    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Map of Keri'));
+    await waitForScene(page, 'keriMap');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_19.AC2 ft_1_19.AC5 the crossroads is open on the map: pressed, its grass, sea and clouds move and Back returns to the map', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
@@ -291,8 +306,8 @@ test.describe('the player room', () => {
     // with no strip (nothing pinned, ft_1_20.AC22) the tall picture fills the screen's main rows (d111)
     expect(picture.y).toBe(Math.floor((height - picture.h) / 2));
     // piano, door, stand, the shield, which opens the player's card (ft_1_20.AC13), Kiur the trainer (ft_1_21.AC14) and
-    // the telephone on the round table (ft_1_34); the window is no button since d117
-    expect(buttons).toHaveLength(6);
+    // the telephone on the round table (ft_1_34), and the piece in hand at the room's foot (ft_1_62); the window is no button since d117
+    expect(buttons).toHaveLength(7);
     for (const b of buttons) {
       expect(b.x).toBeGreaterThanOrEqual(picture.x);
       expect(b.y).toBeGreaterThanOrEqual(picture.y);
@@ -397,7 +412,7 @@ test.describe('the player room', () => {
   test('ft_1_08.AC11 the stand opens a panel over the room, not darkened, with one picture per trainer whose names are not written; the keyboard reaches only them', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:sight', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'First sight', 'Lessons'] });
+    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Lessons'] });
     // still the room, with no text under the pictures
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((x) => x.scene.key))).toContain('profile');
     const texts = await sceneTexts(page, 'profile');
@@ -718,11 +733,11 @@ test.describe('the way out of the room, and what the room and the map say', () =
       await letGameRun(page, 3);
     }
     expect(await running(page)).toEqual(['profile']);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(() => sceneTexts(page, 'profile')).toContain('Change player?');
     await page.keyboard.press('Escape');
     await expect.poll(() => sceneTexts(page, 'profile')).not.toContain('Change player?');
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(() => sceneButton(page, 'profile', 'No')).toBeGreaterThanOrEqual(0);
     // No on the left, Yes on the right as the quieter card, and the keyboard starts on No
     const answers = await page.evaluate(() => {
@@ -737,7 +752,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'No'));
     await expect.poll(() => sceneTexts(page, 'profile')).not.toContain('Change player?');
     expect(await running(page)).toEqual(['profile']);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Back'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Change player'));
     await expect.poll(() => sceneButton(page, 'profile', 'Yes')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Yes'));
     await waitForScene(page, 'profiles');
@@ -782,9 +797,10 @@ test.describe('the way out of the room, and what the room and the map say', () =
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
-    // on the deadline day Kiur's reminder, then the teacher's line: a press on the bare floor goes on to hers
+    // on the deadline day Kiur's reminder, then the teacher's line: a press on the rug goes on to hers (the floor in front of
+    // it holds the piece in hand, ft_1_62, which is pressed as the room's objects are)
     expect((await roomTalk(page))!.who).toBe('kiur');
-    await page.mouse.click(Math.round(page.viewportSize()!.width / 2), Math.round(page.viewportSize()!.height * 0.85));
+    await page.mouse.click(Math.round(page.viewportSize()!.width / 2), Math.round(page.viewportSize()!.height * 0.7));
     await expect.poll(async () => (await roomTalk(page))?.who).toBe('teacher');
     // the door above the teacher, who stands in its foot
     const door = await sceneButton(page, 'profile', 'Door');
@@ -877,7 +893,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
       }
       return [...seen];
     };
-    expect(await reached('profile')).toEqual(expect.arrayContaining(['Back', 'Kiur', 'Piano', 'Your card', 'Exercises', 'Telephone', 'Door', 'Backpack', 'Settings']));
+    expect(await reached('profile')).toEqual(expect.arrayContaining(['Change player', 'Kiur', 'Piano', 'Your card', 'Exercises', 'Telephone', 'Door', 'Backpack', 'Settings']));
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
     expect(await reached('keriMap')).toEqual(expect.arrayContaining(['Back', "Warden's house", 'Grassy knoll', 'Crossroads', 'Backpack', 'Settings']));

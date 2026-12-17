@@ -2,18 +2,23 @@ import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
 import {
   EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earQuestionXp, earLevelOf, earRowFor, earStepOf, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
-  startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion,
+  startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion, type EarRow,
 } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
+import {
+  QUIZ_POINTS, activeCount, intervalNumber, pickSessionQuestion, questionSemitones, quizAnswerOf, quizApplies, quizRight, sessionQuestions, type EarSession,
+} from '../core/trainer/earSession';
 import { createQueue, drillItems, dueCount, ItemTally, nextInDrill, type DrillQueue, type PracticeRecord } from '../core/trainer/practiceRecord';
-import { earItem, earNotesOf } from '../core/trainer/trainerItems';
+import { earItem, earNotesOf, earPairItem, intervalLabel, quizItem } from '../core/trainer/trainerItems';
 import { dayString } from '../io/teacher/teacherDesk';
 import type { XpPay } from '../core/progression/trainerReward';
 import { earAnswerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
-import { missMark, type Miss } from '../core/text/marks';
+import { MARK, missMark, type Miss } from '../core/text/marks';
 import { MS_PER_SECOND } from '../core/chart';
+import { midiToSpelling } from '../core/chart/pitch';
+import { noteLabel, type NoteNaming } from '../core/text/noteName';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { contextOf } from './context';
 import { RoundEvidence } from './trainerEvidence';
@@ -69,7 +74,17 @@ const REPEAT_CHECK_MS = 250;
  */
 const keyClock = () => performance.now();
 /** Keys that are never pressed alone on purpose: they do not continue (ft_1_10.AC11). */
+/** A note event this soon after a quiz answer key is the same key (the computer keyboard piano uses the digits). */
+const ANSWER_KEY_MS = 40;
+/** How long a note met while the quiz is open waits to see whether its key is an answer key (the two events may come in either order). */
+const ANSWER_KEY_WAIT_MS = 15;
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Escape', 'Tab']);
+
+/** A note's name with its octave, as the trainer names it (C4 is middle C). */
+const noteName = (midi: number, naming: NoteNaming): string => {
+  const spelling = midiToSpelling(midi);
+  return `${noteLabel(spelling, naming)}${spelling.octave}`;
+};
 
 const table = loadEarLevels(earLevelsJson).levels;
 
@@ -144,6 +159,18 @@ export class EarTrainerScene extends PixelScene {
   private drill: DrillQueue<string> | null = null;
   /** A drill being made: a second press while the record is read makes none. */
   private drillPending = false;
+  /** The custom session being played (ft_1_10.AC15), kept for the visit; null on the steps. */
+  private session: EarSession | null = null;
+  /** The questions of the session found with no wrong key, this visit: the growth counts them (AC16). */
+  private good = 0;
+  /** The interval quiz of the question just found (AC17): none asked, waiting for its number, or answered. */
+  private quiz: 'off' | 'open' | 'answered' = 'off';
+  /** The number the student named, and whether it was right; null while none. */
+  private quizGiven: { number: number; right: boolean } | null = null;
+  /** Until when a note event from a computer key that is also a quiz answer is not a key press, on `keyClock`. */
+  private answerKeyUntil = 0;
+  /** The quiz's number buttons, for tests. */
+  quizShown: number[] = [];
 
   constructor() {
     super('earTrainer');
@@ -169,12 +196,23 @@ export class EarTrainerScene extends PixelScene {
     // every piano key (the EZ-220, the on-screen keys, the computer keyboard's note keys) comes here
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while an overlay is open over the trainer (Kiur at the door)
-      if (event.kind === 'on' && event.velocity > 0 && this.scene.isActive()) this.onKey(event.midi);
+      if (event.kind !== 'on' || event.velocity <= 0 || !this.scene.isActive()) return;
+      // a digit key that answers the quiz is also a piano key on the computer keyboard: it is the quiz's, not a note (AC17). The
+      // two events of one key may come in either order, so a note met while the quiz is open waits a moment for the digit's
+      if (this.quiz === 'open') {
+        const at = keyClock();
+        window.setTimeout(() => {
+          if (at >= this.answerKeyUntil && this.scene.isActive()) this.onKey(event.midi);
+        }, ANSWER_KEY_WAIT_MS);
+      } else if (keyClock() >= this.answerKeyUntil) this.onKey(event.midi);
     });
     // any other computer key (Space, Enter, ...) can only continue; a note key also arrives above, and is ignored there
     this.onWindowKey((e) => {
       // a key on an overlay over the trainer (Kiur at the door) is the overlay's
-      if (!e.repeat && !MODIFIER_KEYS.has(e.key) && this.scene.isActive()) this.onKey(null);
+      if (e.repeat || MODIFIER_KEYS.has(e.key) || !this.scene.isActive()) return;
+      const answer = this.quiz !== 'off' ? quizAnswerOf(e.key) : null;
+      if (answer !== null) this.answerKeyUntil = keyClock() + ANSWER_KEY_MS;
+      this.onKey(null, answer);
     });
     // a click or touch on the screen (not on a button) goes on too, for a mouse or a tablet without the on-screen keys
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -218,7 +256,12 @@ export class EarTrainerScene extends PixelScene {
     return earStepOf(this.level, this.chosenStep, table.length);
   }
 
-  private get row() {
+  private get row(): EarRow {
+    if (this.session) {
+      const keys = [...new Set(this.session.notes.flatMap((n) => [n.midi, ...(n.intervals.length > 0 ? n.intervals : [0]).map((i) => n.midi + i)]))]
+        .filter((k) => k >= 36 && k <= 96);
+      return { mode: sessionQuestions(this.session, 1e9).some((q) => q.length > 1) ? 'two' : 'single', keys };
+    }
     return earRowFor(table, this.step);
   }
 
@@ -236,6 +279,8 @@ export class EarTrainerScene extends PixelScene {
         label: displayText(t('theory.step', { n: this.step })), value: String(this.step), icon: TOOL_ICONS.steps, tooltip: t('ear.stepTip'), onClick: () => undefined,
         menu: { items: () => this.stepItems(), cell: STEP_CELL, columns: table.length },
       },
+      { label: displayText(t('ear.sessionTip')), icon: ICONS.maker, tooltip: t('ear.sessionTip'), active: this.session !== null, onClick: () => void this.openSession() },
+      { label: displayText(t('ear.statsTip')), icon: TOOL_ICONS.timePanel, tooltip: t('ear.statsTip'), onClick: () => void openOverlay(this, 'earStats') },
       // the ear drill, with the cards due today (the ones left while it runs), once the drill holds a note or an interval (ft_1_51 rule 5)
       ...(this.hasDrill() ? [{
         label: t('theory.drill'), value: String(this.drill ? this.drill.queue.length : dueCount(this.book!, 'ear', new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill,
@@ -290,8 +335,22 @@ export class EarTrainerScene extends PixelScene {
     }));
   }
 
+  /** The custom session's box (ft_1_10.AC15): Start plays the saved session, Steps goes back to the rows. */
+  private async openSession(): Promise<void> {
+    const outcome = await openOverlay(this, 'earSession', { session: this.session ?? contextOf(this).profiles.earSession });
+    if (outcome === 'start') {
+      this.session = contextOf(this).profiles.earSession;
+      this.good = 0;
+      this.nextQuestion();
+    } else if (outcome === 'steps' && this.session !== null) {
+      this.session = null;
+      this.nextQuestion();
+    }
+  }
+
   /** A new step starts a new question from its row; the earned row follows the level again. */
   private chooseStep(step: number): void {
+    this.session = null;
     this.chosenStep = chooseEarStep(step, this.level, table.length);
     this.nextQuestion();
   }
@@ -333,12 +392,22 @@ export class EarTrainerScene extends PixelScene {
       paid.setPosition(Math.round((width - starsWidth) / 2) - paid.displayWidth - 6, paid.y);
     }
     // a two-note question: one slot per note under the stars, filled as each is found, with no name (the answer comes after)
-    this.shownSlots = this.notes.length > 1 ? this.notes.map((_, i) => i < this.question.index) : [];
+    this.shownSlots = this.notes.length > 1 && !(this.question.done && this.quiz !== 'off') ? this.notes.map((_, i) => i < this.question.index) : [];
     const slotsWidth = this.shownSlots.length * (SLOT_EMPTY.width + SLOT_GAP) - SLOT_GAP;
     this.shownSlots.forEach((found, i) => {
       this.root.add(new PixelImage(this, Math.round((width - slotsWidth) / 2) + i * (SLOT_EMPTY.width + SLOT_GAP), SLOTS_Y, found ? SLOT_FOUND : SLOT_EMPTY));
     });
+    // a given first note: its name stands left of the slots, for the student to hear the second one from (ft_1_10.AC20)
+    if (this.session?.rootGiven && this.notes.length === 2 && !this.question.done) {
+      const given = this.label(0, SLOTS_Y, noteName(this.notes[0]!, contextOf(this).profiles.noteNaming), C.white);
+      given.setPosition(Math.round((width - slotsWidth) / 2) - given.displayWidth - 4, given.y);
+    }
 
+    // a growing session: the notes in the set of those picked, `3/5` (AC16)
+    if (this.session?.grow.on) {
+      const note = this.label(0, LEVEL_Y, `${activeCount(this.session, this.good)}/${this.session.notes.length}`, C.white);
+      note.setPosition(this.titleX(MARGIN), LEVEL_Y + 12);
+    }
     this.inkWriting = false;
     // a wrong octave as a chip of marks, big on paper under the stars (d312)
     this.missShown = this.wrongOctave ? missMark(this.wrongOctave, contextOf(this).profiles.noteNaming) : null;
@@ -347,6 +416,8 @@ export class EarTrainerScene extends PixelScene {
       if (this.markTip !== null) this.markTipAt(width / 2, chip.y + chip.height + 2, this.markTip);
     }
 
+    this.quizShown = [];
+    if (this.question.done && this.session) this.drawInterval(width);
     if (this.question.done) this.drawAnswer(rows);
     if (this.time.now < this.levelUpUntil) this.drawLevelUp(Math.round((width + starsWidth) / 2));
   }
@@ -371,6 +442,34 @@ export class EarTrainerScene extends PixelScene {
     this.levelUpCard.add([text, ...stars]);
   }
 
+  /**
+   * A found interval, in a session (ft_1_10.AC17, AC18): with the quiz on, the numbers to name it by, 2 to 8, as buttons (the
+   * keys 2 to 8 do the same), the right one gold once answered; with it off, the interval's name when the session shows it.
+   */
+  private drawInterval(width: number): void {
+    const semitones = questionSemitones(this.notes);
+    if (semitones === null || !this.session) return;
+    if (this.quiz === 'off') {
+      if (!this.session.showInterval) return;
+      this.inkWriting = true;
+      const text = this.label(0, SLOTS_Y, intervalLabel(semitones), C.white);
+      text.setPosition(Math.round((width - text.displayWidth) / 2), text.y);
+      this.inkWriting = false;
+      return;
+    }
+    const numbers = [2, 3, 4, 5, 6, 7, 8];
+    const size = 14;
+    const gap = 2;
+    const left = Math.round((width - (numbers.length * (size + gap) - gap)) / 2);
+    const rightNumber = intervalNumber(semitones);
+    this.quizShown = numbers;
+    numbers.forEach((n, i) => {
+      const b = this.button({ x: left + i * (size + gap) + size / 2, y: SLOTS_Y + 4, width: size, height: 10, label: this.quizGiven && !this.quizGiven.right && this.quizGiven.number === n ? `${MARK.wrong}${n}` : this.quizGiven?.right && this.quizGiven.number === n ? `${MARK.right}${n}` : String(n), look: 'tab', sharp: true, tooltip: t('ear.session.quizTip'), onClick: () => this.answerQuiz(n) });
+      // answered: the right number lit; a wrong one the student named stays dark
+      b.setActive(this.quiz === 'answered' && (n === rightNumber || (Math.abs(semitones) === 6 && n === 5)) );
+    });
+  }
+
   /** The answer on the staff, the note names on the notes, after the question is found (ft_1_10.AC7). */
   private drawAnswer(rows: number): void {
     const { scale } = this.px;
@@ -390,8 +489,10 @@ export class EarTrainerScene extends PixelScene {
     const previous = this.notes.length > 0 ? this.notes : null;
     // in a drill its head is asked, an interval from a key of the step; else the step's own question
     const head = this.drill?.queue[0];
-    this.notes = (head !== undefined ? earNotesOf(head, this.row.keys, `${this.seed}-${this.questionNumber}`) : null) ?? pickQuestion(this.seed, this.questionNumber, this.row, previous);
-    this.question = startQuestion(this.notes);
+    this.notes = (head !== undefined ? earNotesOf(head, this.row.keys, `${this.seed}-${this.questionNumber}`) : null) ?? (this.session ? pickSessionQuestion(this.seed, this.questionNumber, this.session, this.good, previous) : pickQuestion(this.seed, this.questionNumber, this.row, previous));
+    this.question = startQuestion(this.notes, this.session?.rootGiven && this.notes.length === 2 ? 1 : 0);
+    this.quiz = 'off';
+    this.quizGiven = null;
     this.levelUp = false;
     this.levelUpUntil = 0;
     this.wrongOctave = null;
@@ -402,7 +503,8 @@ export class EarTrainerScene extends PixelScene {
     this.evidence?.keep();
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'ear', mode: this.row.mode }, this.soundsAtMs);
     // the answer time runs from the last note's sound (ft_1_51 rule 1)
-    this.asked.show(earItem(this.notes), this.soundsAtMs + (this.notes.length - 1) * this.seconds * MS_PER_SECOND);
+    const pair = earPairItem(this.notes);
+    this.asked.show(earItem(this.notes), this.soundsAtMs + (this.notes.length - 1) * this.seconds * MS_PER_SECOND, pair === null ? [] : [pair]);
     this.play(pauseMs);
     this.redraw();
   }
@@ -432,9 +534,10 @@ export class EarTrainerScene extends PixelScene {
    * One key, a piano key (`midi`) or another computer key (null). The rule decides: it answers an open question, continues
    * after a found one, or is ignored; the key that continued is never an answer in the next round (ft_1_10.AC11).
    */
-  private onKey(midi: number | null): void {
-    const action = earKeyAction({ done: this.question.done, doneAtMs: this.doneAtMs, soundsAtMs: this.soundsAtMs }, keyClock());
-    if (action === 'continue') this.nextQuestion(EAR_NEXT_PAUSE_MS);
+  private onKey(midi: number | null, answerKey: number | null = null): void {
+    const action = earKeyAction({ done: this.question.done, doneAtMs: this.doneAtMs, soundsAtMs: this.soundsAtMs, quiz: this.quiz }, keyClock(), answerKey !== null);
+    if (action === 'quiz' && answerKey !== null) this.answerQuiz(answerKey);
+    else if (action === 'continue') this.nextQuestion(EAR_NEXT_PAUSE_MS);
     else if (action === 'answer' && midi !== null) this.press(midi);
   }
 
@@ -509,12 +612,30 @@ export class EarTrainerScene extends PixelScene {
       this.streak = paid.streak;
       this.earned = this.pay(paid.xp, earItem(this.notes));
       this.keeper.session.right(this.earned);
+      if (result.question.misses === 0) this.good += 1;
+      if (this.session && quizApplies(this.session, this.notes)) this.quiz = 'open';
       this.levelUp = this.level > before;
       if (this.levelUp) {
         this.levelUpUntil = this.time.now + LEVEL_UP_MS;
         this.time.delayedCall(LEVEL_UP_MS, () => this.redraw());
       }
     }
+    this.redraw();
+  }
+
+  /**
+   * The student names the found interval's number (ft_1_10.AC17). A first answer right pays a few more ear points; a wrong one
+   * pays nothing and takes nothing, and shows the right number. The answer counts in the record by interval, not as a miss of the question.
+   */
+  private answerQuiz(number: number): void {
+    const semitones = questionSemitones(this.notes);
+    if (this.quiz !== 'open' || semitones === null) return;
+    const right = quizRight(semitones, number);
+    this.quiz = 'answered';
+    this.quizGiven = { number, right };
+    const { profiles } = contextOf(this);
+    void profiles.keepAnswers([{ item: quizItem(semitones), firstTry: right }], false);
+    if (right) void this.watchSave(`profile:${profiles.profile.id}`, profiles.addEarPoints(QUIZ_POINTS));
     this.redraw();
   }
 

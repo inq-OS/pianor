@@ -321,3 +321,48 @@ export function lessonKeys(): Bitmap {
   pen(6, 6, C.white);
   return bitmap;
 }
+
+/**
+ * The touch trainer (ft_1_60): a card of paper with a bit of staff, three notes on it with their stems down, a dot over each
+ * head and one slur over the dots: portato as it is written. AX-3 provisional: a first sketch from shapes; the painter draws
+ * the real one (TODO(painter, R2) in ft_1_60).
+ */
+export function touchSlur(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 6; y < 44; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 9 ? C.white : C.cream);
+  // three staff lines
+  for (const ly of [28, 33, 38]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  const heads = [{ cx: 17, cy: 33 }, { cx: 32, cy: 28 }, { cx: 47, cy: 33 }];
+  for (const { cx, cy } of heads) {
+    for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 4; x <= cx + 4; x++) if (within(x, y, cx, cy, 3.8, 2.6)) pen(x, y, C.ink);
+    // the stem down from the head's left, the dot over the head
+    for (let y = cy; y <= cy + 9; y++) pen(cx - 3, y, C.ink);
+    for (let y = cy - 6; y <= cy - 5; y++) for (let x = cx - 1; x <= cx; x++) pen(x, y, C.ink);
+  }
+  // the slur over the dots, from the first note to the last
+  for (let x = 13; x <= 51; x++) {
+    const t = (x - 32) / 19;
+    const y = Math.round(23 - 9 * (1 - t * t));
+    pen(x, y, C.ink);
+    pen(x, y + 1, C.ink);
+  }
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c === C.dim ? C.dim : C.ink));
+  return bitmap;
+}
+
+/** The colour row (ft_1_61 slice 3): three fat coloured dots on a line on a card, red, gold and green, each with its glint. */
+export function colourDots(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 8; y < 42; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 11 ? C.white : C.cream);
+  for (let x = 6; x < 58; x++) pen(x, 26, C.dim);
+  const dots = [{ cx: 15, fill: C.red }, { cx: 32, fill: C.gold }, { cx: 49, fill: C.leaf }];
+  for (const { cx, fill } of dots) {
+    for (let y = 18; y <= 34; y++) for (let x = cx - 8; x <= cx + 8; x++) if (within(x, y, cx, 26, 7.6, 7.6)) pen(x, y, fill);
+    pen(cx - 3, 22, C.white);
+    pen(cx - 2, 22, C.white);
+    pen(cx - 3, 23, C.white);
+  }
+  const dark: Record<number, number> = { [C.red]: C.redDark, [C.gold]: C.goldDark, [C.leaf]: C.leafDark, [C.cream]: C.brownLight, [C.white]: C.brownLight };
+  rimmed(bitmap, (c) => dark[c] ?? c);
+  return bitmap;
+}

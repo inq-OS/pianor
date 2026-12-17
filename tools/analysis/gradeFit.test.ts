@@ -72,7 +72,7 @@ describe('fitting the points above Beginner to graded pieces (core_08.AC12)', ()
     const works = [
       { id: 'a', composer: 'X', henle: 1, movements: [[4, 60, 1]] },
       { id: 'b', composer: 'Y', henle: 5, movements: [[16, 120, 2], [16, 160, 3]] },
-      { id: 'c', composer: 'Z', henle: 9, movements: [[32, 200, 4]] },
+      { id: 'c', composer: 'Z', henle: 9, movements: [[32, 900, 4]] },
       { id: 'd', composer: 'Z', henle: 3, movements: [] },
     ];
     const index: Record<string, unknown> = {};

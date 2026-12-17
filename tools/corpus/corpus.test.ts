@@ -59,4 +59,12 @@ describe('the corpus of old books as folders (core_08.AC23)', () => {
     expect(forBooks.every((l) => Object.keys(l.fingerings).length === 0)).toBe(true);
     expect(forBooks.map((l) => l.level)).toEqual(levels.map((l) => l.level));
   });
+
+  it('core_08.AC23 lets a book go above the 61 keys where a level reaches their end, and nowhere else', () => {
+    const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curriculum/levels.json'));
+    const high = (from: typeof levels) => from.map((l) => l.range.high);
+    expect(high(levels)).toContain(96);
+    expect(high(corpusLevels(levels))).toEqual(high(levels).map((h) => (h === 96 ? 108 : h)));
+    expect(corpusLevels(levels).map((l) => l.range.low)).toEqual(levels.map((l) => l.range.low));
+  });
 });

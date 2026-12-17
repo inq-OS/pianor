@@ -20,6 +20,13 @@ describe('the sweep on written elements (ft_1_57 rule 9)', () => {
     expect(report.findings.filter((f) => f.kind === 'stray')).toEqual([]);
   });
 
+  it('ft_1_57.AC8 counts a press of an open trill key as no stray: the judge keeps a sign\'s keys open while the next right keys are its own (d306)', () => {
+    // a trill on c, then d a whole bar on and on: a slip onto c while a later d is awaited is let be, and the check agrees
+    const chart = piece(['X:1', 'M:4/4', 'L:1/4', 'Q:1/4=90', 'K:C', ...Array(4).fill('!trill!c4 | d4 | d4 | d4 |')].join('\n'), ['RH']);
+    const report = sweep([{ id: 'trill', chart }], { runs: 20, seed: 1, modes: ['wait'] });
+    expect(report.findings.filter((f) => f.kind === 'stray')).toEqual([]);
+  });
+
   it('ft_1_57.AC8 judges speed per hand: a dotted rhythm against triplets leaves 40 ticks between the hands, and the clean grade still plays it clean in Tempo mode', () => {
     const rh = Array(8).fill('c3/2 d/2 e3/2 f/2 |').join(' ');
     const lh = Array(8).fill('(3C,E,G, (3C,E,G, |').join(' ');

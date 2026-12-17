@@ -1,24 +1,25 @@
 name: CI
 
 # Agents already run `npm run check:ci` and `npm run test:e2e:affected` before
-# they push, so CI here is the second opinion; the browser jobs run on a label, by hand, or in the weekly run (d090).
+# they push, so CI here is the second opinion; the browser jobs run on a label, by hand, or in the nightly run on main (d090).
 # Steps use only npm scripts and Node tools, so they run on any machine alike.
-#   - every pull request push: the check job and the art rules job
+#   - every pull request push: the static checks and unit tests jobs side by side (the check job is their gate), and the
+#     art rules job
 #   - label `ci:e2e` on a pull request: also the Linux end-to-end tests of the affected areas (browser-tests.yml)
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
 #   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
 #   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
-#   - weekly (Monday) and a manual run: everything, every area (no push to main runs CI: the pull request was checked,
-#     and the weekly run checks main; a daily run only repeated the pull request's result and cost minutes)
+#   - nightly on main and a manual run: everything, every area (no push to main runs CI; pull requests run the browser
+#     tests only with a label, so the nightly run is what catches a merge that broke one; a red one is fixed first)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   schedule:
-    - cron: '0 3 * * 1' # the weekly full run
+    - cron: '0 2 * * *' # the nightly full run on main (d090): a red one is fixed first the next morning
 
 # A new push to the same pull request replaces the run in progress. The event and the schedule are in the group, so the
-# daily and weekly runs do not cancel each other.
+# nightly run and a manual run do not cancel each other.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ github.event.schedule }}
   cancel-in-progress: true
@@ -28,9 +29,25 @@ permissions:
   pull-requests: read # the docs-touched step reads the current description
 
 jobs:
-  # Everything that needs no browser. On a docs-only change only the docs steps run. Skipped on a draft pull request.
+  # The required check: green only when the static checks and the unit tests both passed. The two run side by side, so a
+  # pull request waits for the longer of them, not their sum (d090). Skipped on a draft pull request, like the jobs it needs.
   check:
     name: check
+    needs: [static, unit]
+    if: ${{ always() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Static checks and unit tests passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "static and unit: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+
+  # Everything that needs no browser, apart from the unit tests. On a docs-only change only the docs steps run.
+  static:
+    name: static checks
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -63,9 +80,12 @@ jobs:
       - name: Static analysis (type-aware lint, unused code, duplication; docs/architecture/static-analysis.md)
         if: env.CODE == 'true'
         run: npm run analyze
-      - name: Unit and property tests, with the coverage gate on src/core and tools (the art rules run in their own job)
+      # The scan cleaner's pixel loops on real and drawn pages: about 20 seconds as they are, near five minutes under coverage,
+      # which they barely add to (tools/import/clean.ts is covered by its own tests), so they run here without it, beside the
+      # unit tests rather than after them.
+      - name: Scan cleaner on real and drawn pages (without coverage)
         if: env.CODE == 'true'
-        run: npm run test:coverage
+        run: npm run test:scans
       - name: Docs check (the private list is checked in privacy.yml)
         run: npm run docs:check
       - name: Docs touched with the change (a pull request that changes src/core, tools or the curriculum)
@@ -84,8 +104,32 @@ jobs:
         if: env.CODE == 'true'
         run: npx vite build
 
-  # The art rules' test paints every picture at every hour (tools/art/pictureRules.test.ts). Under coverage it took most
-  # of the check job's 15 minutes, so it runs here without coverage, beside the check job. Skipped like the check job.
+  # The unit and property tests with the coverage gate, the longest step, in a job of their own beside the static checks.
+  unit:
+    name: unit tests
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the code step compares with the base branch
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Did code change? (a docs-only pull request skips the tests)
+        env:
+          PR_BASE: ${{ github.base_ref }}
+        run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
+      - run: npm ci --ignore-scripts
+        if: env.CODE == 'true'
+      - name: Unit and property tests, with the coverage gate on src/core and tools (the art rules run in their own job)
+        if: env.CODE == 'true'
+        run: npm run test:coverage
+
+  # The art rules' test paints every picture at every hour (tools/art/pictureRules.test.ts). Under coverage it takes
+  # several times as long, so it runs here without coverage, beside the unit tests. Skipped like them.
   art:
     name: art rules
     if: ${{ !github.event.pull_request.draft }}
@@ -99,33 +143,33 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Did code change? (a docs-only pull request skips the painting)
+      - name: Did a picture's code change? (only then the pictures are painted)
         env:
           PR_BASE: ${{ github.base_ref }}
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
       - run: npm ci
-        if: env.CODE == 'true'
+        if: env.ART == 'true'
       # The pictures painted for the checks are kept between runs, keyed on the painters' code (tools/test/paintCache.ts
       # holds the real key and repaints on a miss): a pull request that leaves the painters alone reads them. `npm ci`
       # clears node_modules, so they live outside it.
       - name: Restore the paintings of earlier runs
-        if: env.CODE == 'true'
+        if: env.ART == 'true'
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/pianor-paint
           key: pianor-paint-${{ hashFiles('src/game/ui/pixel/**', 'src/core/layout/**', 'src/core/sky/**', 'src/core/world/**', 'src/game/room/**', 'content/world/keri.json', 'tools/art/pictures.ts', 'tools/test/paintCache.ts', 'package-lock.json') }}
           restore-keys: pianor-paint-
       - name: Every painted picture against the art rules (d111 point 21)
-        if: env.CODE == 'true'
+        if: env.ART == 'true'
         env:
-          # The weekly and manual runs paint everything afresh, so a key that misses an input shows.
+          # The nightly and manual runs paint everything afresh, so a key that misses an input shows.
           PIANOR_PAINT_CACHE_DIR: ${{ runner.temp }}/pianor-paint
-          PIANOR_PAINT_CACHE: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 3 * * 1') && '0' || '1' }}
+          PIANOR_PAINT_CACHE: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 2 * * *') && '0' || '1' }}
         run: npm run test:art
 
   # The auto-player's check (ft_1_57 rule 9, d349): every bundled and corpus piece imported as the game would, then played
   # whole, each hand alone and every learning step, by players of every grade in Wait and Tempo mode. A stall, a key the
-  # judge let through or a step the clean player fails is a rules bug. Beside the check job, skipped like it.
+  # judge let through or a step the clean player fails is a rules bug. Beside the unit tests, skipped like them.
   music:
     name: auto-player check
     if: ${{ !github.event.pull_request.draft }}
@@ -139,19 +183,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Did code change? (a docs-only pull request skips the play)
+      - name: Did the music rules change? (only then the play runs)
         env:
           PR_BASE: ${{ github.base_ref }}
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
       - run: npm ci --ignore-scripts
-        if: env.CODE == 'true'
+        if: env.MUSIC == 'true'
       - run: npm run autoplay:check
-        if: env.CODE == 'true'
+        if: env.MUSIC == 'true'
       # The change report (ft_1_57.AC19): the grades' accuracy, finished share and XP on the base beside this branch, in the
       # job summary, so a change in how the game judges or pays shows even when nothing fails. The base runs from its own
       # worktree with this checkout's packages; a base whose sweep has no --json yet gives the branch alone.
       - name: Auto-player grades beside the base (job summary)
-        if: env.CODE == 'true' && github.event_name == 'pull_request'
+        if: env.MUSIC == 'true' && github.event_name == 'pull_request'
         # a report, never a gate: a step that cannot sweep the base or the branch leaves the job green
         continue-on-error: true
         env:
@@ -163,12 +207,12 @@ jobs:
           (cd /tmp/base && npx tsx tools/analysis/autoplay-sweep-cli.ts --runs 10 --json /tmp/grades-base.json > /dev/null) || true
           npx tsx tools/analysis/grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"
 
-  # The browser jobs (browser-tests.yml): on a push to a pull request with a ci: label, and in the weekly and manual runs.
+  # The browser jobs (browser-tests.yml): on a push to a pull request with a ci: label, and in the nightly and manual runs.
   # Adding the label to a pull request starts them from pr-events.yml.
   browser:
     name: browser
     if: >-
-      github.event_name == 'workflow_dispatch' || github.event.schedule == '0 3 * * 1' ||
+      github.event_name == 'workflow_dispatch' || github.event.schedule == '0 2 * * *' ||
       contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
       contains(github.event.pull_request.labels.*.name, 'ci:visual')
     uses: ./.github/workflows/browser-tests.yml

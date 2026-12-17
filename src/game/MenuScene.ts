@@ -16,13 +16,14 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { clefPrize } from './practice/rewardNotes';
+import { clefPrize, signaturePrize } from './practice/rewardNotes';
 import { CHARACTER_INK } from './ui/pixel/talkArt';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { dayString } from '../io/teacher/teacherDesk';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
+import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { PixelBar, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
@@ -30,7 +31,7 @@ import { STAR_FULL } from './ui/pixel/sprites';
 import { GRADE_STARS } from '../core/scoring/stars';
 import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
-import { clipToWidth, wholeIfCut } from '../core/text/clip';
+import { clipToWidth, titleLines } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
@@ -40,7 +41,7 @@ import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
 import { learnBook } from './ui/pixel/standArt';
 import { CLEF_FLIGHT, clefDrop, type Box } from '../core/layout/clefFlight';
-import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
+import { clefSpaceFor, drawMedalClef, drawMedalSignature, signatureSpaceFor } from './practice/prizeGlyphs';
 import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
@@ -52,10 +53,11 @@ export const MAKER_KEY = 'maker';
 
 /**
  * `forKiur`: the piece picked goes to Kiur, not to the piano: `learn` opens it to be learned bar by bar (ft_1_32 rule 14),
- * `tug` takes it to the room for his tug (ft_1_21.AC14).
+ * `tug` takes it to the room for his tug (ft_1_21.AC14), `hand` makes it the piece in hand and goes back to its map (the
+ * piece map's swap, ft_1_62 rule 8).
  */
 export interface MenuData {
-  forKiur?: 'learn' | 'tug';
+  forKiur?: 'learn' | 'tug' | 'hand';
   /** A piece just learned: its clef drops onto its card (ft_1_32.AC22). */
   clefFlight?: ClefFlight;
 }
@@ -69,7 +71,9 @@ export interface ClefFlight {
   before: LearnMedal | null;
   after: LearnMedal;
   from: Box;
-  then?: KeriScreen | 'profile';
+  then?: KeriScreen | 'profile' | 'pieceMap';
+  /** Pulse won (ft_1_64 rule 9): the piece's own time signature comes instead of the clef, onto its own sign; the medals are its. */
+  signature?: { num: number; den: number };
 }
 
 const CARD_HEIGHT = 32;
@@ -171,8 +175,13 @@ const LEVEL_GAP = 10;
 /** The five grade stars on a card, one pixel apart. */
 /** The stacked grade's width: three stars one pixel apart (the two under them sit within). */
 const GRADE_WIDTH = 3 * (STAR_FULL.width + 1) - 1;
-/** The two rows of the stacked grade, from a card's top: the lower row half a star lower, overlapping like rings. */
-const STAR_ROWS_AT = [14, 19] as const;
+/** The two rows of the stacked grade at the title line's outer end, from a card's top: the lower row half a star lower, overlapping like rings. */
+const STAR_ROWS_AT = [1, 6] as const;
+/**
+ * The composer's name on a card's second line (ft_1_12.AC14): its letters this size, their top `at` below the card's top
+ * (centred on the small buttons), in faded ink. AX-3 provisional: TODO(R2) in ft_1_12.
+ */
+const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
 /** An armed hide (ft_1_02c.AC8) goes back to rest after this long without its second press. */
 const HIDE_ARMED_MS = 4000;
 /** A card whose hide is armed is drawn this faint, its title struck through: what the second press will do. */
@@ -195,7 +204,7 @@ export class MenuScene extends PixelScene {
   private flightSign: PixelImage | null = null;
   private flyer: Phaser.GameObjects.Graphics | null = null;
   /** Where the screen goes on after the clef lands (a character, or the room where Kiur waits); Back goes there at once. */
-  private goOnTo: KeriScreen | 'profile' | null = null;
+  private goOnTo: KeriScreen | 'profile' | 'pieceMap' | null = null;
   /** The piece whose info card is open, if any. */
   private infoId: string | null = null;
   /** The small "i" button of each card on this page, by piece id (not in `buttons`: they are not piece cards). */
@@ -223,12 +232,12 @@ export class MenuScene extends PixelScene {
    */
   private forKiurTitle(x: number, y: number, width: number): void {
     if (this.forKiur === null) return;
-    const title = this.label(x, y, t(this.forKiur === 'tug' ? 'menu.forKiurTug' : 'menu.forKiurLearn'), C.gold, { maxWidth: width, sharp: false }).setName('forKiur');
+    const title = this.label(x, y, t(this.forKiur === 'tug' ? 'menu.forKiurTug' : this.forKiur === 'hand' ? 'menu.forHand' : 'menu.forKiurLearn'), C.gold, { maxWidth: width, sharp: false }).setName('forKiur');
     if (this.inkWriting) title.x = Math.round(x + (width - title.width) / 2);
   }
 
   /** Picking for Kiur (`MenuData.forKiur`): a piece picked is learned with him, or taken to the room for his tug. */
-  private forKiur: 'learn' | 'tug' | null = null;
+  private forKiur: 'learn' | 'tug' | 'hand' | null = null;
   /** The title line of each piece on this page (and New piece), in reading order: what the wheel moves along. */
   private pieceButtons: PixelButton[] = [];
   /** How the list was cut into pages, as last drawn: the wheel and Page Up / Page Down turn its pages. */
@@ -309,7 +318,20 @@ export class MenuScene extends PixelScene {
       this.redraw();
       return;
     }
-    startScene(this, this.maker ? 'profiles' : 'profile');
+    // the piece map's swap: Back returns to the map with the piece in hand as it was (ft_1_62 rule 8); with none chosen, to
+    // the room, so the map never opens the book again
+    const { profiles, pieces } = contextOf(this);
+    const chosen = profiles.chosenInHand;
+    const toMap = this.forKiur === 'hand' && chosen !== undefined && pieces.find(chosen) !== undefined;
+    startScene(this, this.maker ? 'profiles' : toMap ? 'pieceMap' : 'profile');
+  }
+
+  /** The piece picked for the piece map's swap becomes the piece in hand, and the map comes back with it (ft_1_62 rule 8). */
+  private takeInHand(pieceId: string): void {
+    const { profiles } = contextOf(this);
+    void this.watchSave(`profile:${profiles.profile.id}`, profiles.holdPiece(pieceId)).then(() => {
+      if (this.scene.isActive()) startScene(this, 'pieceMap');
+    });
   }
 
   constructor() {
@@ -703,16 +725,24 @@ export class MenuScene extends PixelScene {
     }
     // drawn as the practice screen drew it, over the book, then on landing the book's own small clef
     const k = this.root.scaleX;
-    const bitmap = clefPrize(flight.after);
+    const bitmap = this.flightPrize(flight);
     const to = { x: this.root.x + sign.x * k, y: this.root.y + sign.y * k, w: bitmap.width * k, h: bitmap.height * k };
     const { start, end } = clefDrop(flight.from, to);
-    const flyer = drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h)).setName('clefFlight').setDepth(10);
+    const sig = flight.signature;
+    const flyer = (sig
+      ? drawMedalSignature(this, sig.num, sig.den, flight.after, { x: start.x, y: start.y }, signatureSpaceFor(flight.from.h))
+      : drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h))).setName('clefFlight').setDepth(10);
     this.flyer = flyer;
     if (!motionAllowed()) {
       this.landFlight();
       return;
     }
     this.tweens.add({ targets: flyer, x: end.x, y: end.y, scale: end.scale, delay: CLEF_FLIGHT.waitMs, duration: CLEF_FLIGHT.dropMs, ease: 'Quad.easeIn', onComplete: () => this.landFlight() });
+  }
+
+  /** The small sign a flight lands as: the book's clef, or the piece's time signature for Pulse. */
+  private flightPrize(flight: ClefFlight): Bitmap {
+    return flight.signature ? signaturePrize(flight.signature.num, flight.signature.den, flight.after) : clefPrize(flight.after);
   }
 
   /** The clef is on its card: the sign shows its new medal, and the screen goes on to the character or the room. */
@@ -725,7 +755,7 @@ export class MenuScene extends PixelScene {
       this.flyer = null;
     }
     this.flight = null;
-    this.flightSign?.setBitmap(clefPrize(flight.after)).setName(`clefPrize:${flight.after}`);
+    this.flightSign?.setBitmap(this.flightPrize(flight)).setName(`${flight.signature ? 'signaturePrize' : 'clefPrize'}:${flight.after}`);
     if (this.goOnTo) this.time.delayedCall(CLEF_FLIGHT.afterMs, () => this.goOn());
   }
 
@@ -824,14 +854,20 @@ export class MenuScene extends PixelScene {
    * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
    * placeholder before; none in the piece maker or with learning off.
    */
-  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string }[] {
+  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'signature' | 'clef' }[] {
     const context = contextOf(this);
     if (this.maker || !context.flags.learn) return [];
     const profiles = context.profiles;
-    // the piece whose clef is coming shows the clef it had until the new one lands
+    // the piece whose prize is coming shows the one it had until the new one lands
     const coming = this.flight?.chartId === piece.chart.id ? this.flight : null;
-    const medal = coming ? coming.before : pieceClef(piece.chart, profiles.learnProgressOf(piece.chart.id), profiles.learnSettings, profiles.practiceFor(piece.chart.id));
-    return [{ bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}` }];
+    const kept = profiles.learnProgressOf(piece.chart.id);
+    const medal = coming && !coming.signature ? coming.before : pieceClef(piece.chart, kept, profiles.learnSettings, profiles.practiceFor(piece.chart.id));
+    const clef = { bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}`, kind: 'clef' as const };
+    // Pulse's time signature before the clef once Pulse was played on the piece (ft_1_64 rule 9): its outline, then its medal
+    const meter = piece.chart.meterMap[0];
+    if (!kept.pulse || !meter) return [clef];
+    const sig = coming?.signature ? coming.before : kept.pulse.signature ?? null;
+    return [{ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' as const }, clef];
   }
 
   private showInfo(id: string | null): void {
@@ -892,10 +928,12 @@ export class MenuScene extends PixelScene {
   }
 
   /**
-   * One piece: its title and, once played, its own level (ft_1_13) under it, with its stars and small buttons. At the outer
-   * end of the title's line its groups' signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in
-   * its colour, and the teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or,
-   * finished, the hat in its medal's colours (ft_1_26.AC8), then its clef prizes. No piece is locked (ft_1_13.AC3).
+   * One piece: its title (on two smaller lines when it is long, ft_1_12.AC14) with, at the outer end of its line, its groups'
+   * signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in its colour, and the
+   * teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or, finished, the hat in its
+   * medal's colours (ft_1_26.AC8), then its clef prizes and, outermost, its stars. On the line under it the composer in faded
+   * ink, and the small buttons toward the outer edge. Once played, its own level (ft_1_13) after the title. No piece is
+   * locked (ft_1_13.AC3).
    */
   private card(piece: Piece, x: number, y: number, width: number, record: PieceRecord | null, mirrored = false): PixelButton {
     // laid out as on the right page, then mirrored about the card's middle on the left page: a thing at x, w wide
@@ -904,12 +942,12 @@ export class MenuScene extends PixelScene {
     const left = cardLeft;
     const top = y - this.cardRow / 4 - CARD_HEIGHT / 4;
     const line = CARD_HEIGHT / 2;
-    // the small buttons in a row on the second line, one button's width past the stars; `at` is a place's centre
-    const firstButton = left + 6 + GRADE_WIDTH + INFO_SIZE + INFO_SIZE / 2;
-    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
     const lineEnd = left + width - 5;
-    // written in the book: the title on the first line with its signs at the line's outer end, the line under it the stars and the
-    // piece's level; the title is what plays the piece
+    // the small buttons in a row on the second line, out to the card's outer edge, so the composer has the line's start; `at` is a place's centre
+    const buttonsEnd = Math.min(lineEnd, this.outerEnd(left, width, mirrored) - 1);
+    const firstButton = buttonsEnd - (4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2);
+    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
+    // written in the book: the title on the first line with its signs and stars at the line's outer end; the title is what plays the piece
     const mark = this.maker ? undefined : this.curriculumMarks.get(piece.chart.id);
     const teacher = CHARACTER_PIECES.get(piece.chart.id);
     const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
@@ -921,29 +959,31 @@ export class MenuScene extends PixelScene {
       ...(teacher !== undefined ? [BUBBLE.width] : []),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
+      GRADE_WIDTH,
     ];
-    // the signs at the title line's outer end, clear of the turned corner; a title too long for the room before them is cut on one line
+    // the signs at the title line's outer end, clear of the turned corner; the title has the room before them
     const signsStart = lineEnd - 6 - signs.reduce((a, b) => a + b + SIGN_GAP, 0) + SIGN_GAP;
-    // with no signs the title has its line to the end; a title too long for that is cut too. Either way it stops at the small
-    // buttons' outer edge, so every title keeps the margin the buttons keep and none runs onto the page's edge
-    const buttonsEnd = firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2;
-    const lineRoomEnd = signs.length === 0 ? lineEnd : signsStart - 4;
-    const room = Math.min(lineRoomEnd, buttonsEnd) - (left + 6);
-    const title = clipToWidth(pieceTitle(piece.chart), room, (text) => this.textWidth(text));
-    const titleEnd = left + 6 + this.textWidth(title);
-    const buttonWidth = (signs.length === 0 ? lineEnd : signsStart - 2) - left;
+    const lineRoomEnd = signsStart - 4;
+    const room = lineRoomEnd - (left + 6);
+    // a title too long for its line is written smaller on two lines, and cut on the second only when that is not enough (ft_1_12.AC14)
+    const whole = pieceTitle(piece.chart);
+    const fitted = titleLines(whole, room, (text) => this.textWidth(text), { height: line, cap: CAP_HEIGHT, line: LINE_HEIGHT });
+    const titleEnd = left + 6 + Math.max(...fitted.lines.map((l) => this.textWidth(l))) * fitted.scale;
+    const buttonWidth = signsStart - 2 - left;
     // a cut title ends in an ellipsis; the whole title is in its tooltip
+    const cut = fitted.lines.join(' ') !== whole;
     const button = this.button({
-      x: flip(left + buttonWidth / 2), y: top + CARD_HEIGHT / 4, width: buttonWidth, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
-      ...wholeIfCut(title, pieceTitle(piece.chart)),
+      x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
+      ...(cut ? { tooltip: whole } : {}),
       onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
         else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
         else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, learn: true });
+        else if (this.forKiur === 'hand') this.takeInHand(piece.chart.id);
         else startScene(this, 'practice', { chartId: piece.chart.id });
       }),
     });
-    // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes at the line's end
+    // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes, the stars at the line's end
     let cursor = signsStart;
     const signImages: (PixelImage | SceneText)[] = [];
     const sign = (bitmap: Bitmap, name: string): PixelImage => {
@@ -967,27 +1007,39 @@ export class MenuScene extends PixelScene {
     if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
     prizes.forEach((p) => {
       const image = sign(p.bitmap, p.name);
-      if (this.flight?.chartId === piece.chart.id) this.flightSign = image;
+      if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
     });
+    const stars = this.gradeStars(record?.bestGrade ?? 0, flip(cursor, GRADE_WIDTH), top);
     const { info, stats } = this.cardButtons(piece, button, at, mirrored);
-    // past the small buttons, else at the title line's outer end, well apart from the title so it never reads as part of it
-    const outer = this.outerEnd(left, width, mirrored);
-    const levelPlaces = [
-      { x: firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2 + 4, y: top + 20, limit: outer },
-      // the title stops at the small buttons' edge, but the short level may stand at the line's own end, before the signs
-      { x: titleEnd + LEVEL_GAP, y: top + 4, limit: Math.min(lineRoomEnd, outer), end: true },
-    ];
-    if (record) this.pieceLevel(button, record, flip, levelPlaces);
-    // the five-star grade of the best play, stacked like interlocking rings: three over two, the two set in between (ft_1_12 rule 7)
-    const grade = record?.bestGrade ?? 0;
-    const starsAt = flip(left + 6, GRADE_WIDTH);
-    const earned = [
-      ...pixelStars(this, this.root, starsAt, top + STAR_ROWS_AT[0], Math.min(grade, 3), { gap: 1, ink: true, total: 3 }),
-      ...pixelStars(this, this.root, starsAt + Math.ceil((STAR_FULL.width + 1) / 2), top + STAR_ROWS_AT[1], Math.max(0, grade - 3), { gap: 1, ink: true, total: GRADE_STARS - 3 }),
-    ];
-    button.attach(...earned, ...signImages);
+    // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs
+    if (record) this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }]);
+    const composer = piece.composer === undefined ? [] : [this.composerLine(piece.composer, { left, top, room: firstButton - INFO_SIZE / 2 - 4 - (left + 6), flip })];
+    button.attach(...stars, ...signImages, ...composer);
     this.fadeIfArmed(piece.chart.id, button, info, stats);
     return button;
+  }
+
+  /** The five-star grade of the best play at `x` on a card's title line, stacked like interlocking rings: three over two, the two set in between (ft_1_12 rule 7). */
+  private gradeStars(grade: number, x: number, top: number): PixelImage[] {
+    return [
+      ...pixelStars(this, this.root, x, top + STAR_ROWS_AT[0], Math.min(grade, 3), { gap: 1, ink: true, total: 3 }),
+      ...pixelStars(this, this.root, x + Math.ceil((STAR_FULL.width + 1) / 2), top + STAR_ROWS_AT[1], Math.max(0, grade - 3), { gap: 1, ink: true, total: GRADE_STARS - 3 }),
+    ];
+  }
+
+  /**
+   * The composer's name under a piece's title, where the stars stood before (ft_1_12.AC14): small, in faded ink, lined up
+   * with the title (to the spine on the left page), in the `room` before the small buttons: the whole name, else the
+   * surname, else the surname cut with an ellipsis.
+   */
+  private composerLine(name: string, card: { left: number; top: number; room: number; flip: (x: number, w?: number) => number }): SceneText {
+    const { left, top, room, flip } = card;
+    const measure = (text: string) => this.textWidth(text);
+    const surname = name.split(' ').at(-1) ?? name;
+    const shown = [name, surname].find((n) => measure(n) * COMPOSER.scale <= room) ?? clipToWidth(surname, room / COMPOSER.scale, measure);
+    const text = this.label(0, top + COMPOSER.at, shown, COMPOSER.ink).setScale(COMPOSER.scale).setName('composer');
+    text.x = Math.round(flip(left + 6, text.width * COMPOSER.scale));
+    return text;
   }
 
   /** Where a card's free room ends toward the page's outer edge (laid out as on the right page): clear of the left page's bookmarks. */

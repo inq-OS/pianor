@@ -6,7 +6,7 @@ import { MAX_PLAYERS } from '../core/progression/playerNames';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { clipToWidth } from '../core/text/clip';
 import { t } from '../core/text/strings';
-import { adminEntry, powerUserEntry, teacherEntry } from './adminGuard';
+import { openAdmin, openTeacher, powerUserEntry } from './adminGuard';
 import { fullAccess } from './fullAccess';
 import { contextOf } from './context';
 import { MAKER_KEY } from './MenuScene';
@@ -117,7 +117,7 @@ export class ProfilesScene extends PixelScene {
     if (notice) {
       // in the sky right of the scroll, past the reach of its curl
       const x = rectRight(layout.sheet) + SCROLL_REACH + NO_SAVE_GAP;
-      this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: layout.door.x - x - NO_SAVE_GAP, sharp: true });
+      this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: this.px.width - x - NO_SAVE_GAP, sharp: true });
     }
     // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
     // the scroll holds the pictures at its head and every line a device may fill, whoever is written on it
@@ -162,17 +162,17 @@ export class ProfilesScene extends PixelScene {
     // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
     if (layout.piano) thing(layout.piano, scrollPiano(), t('menu.pieceMaker'), () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); });
     // the academic hat: the teacher's screen, behind her own password (ft_1_26.AC1, d140, d145)
-    thing(layout.hat, scrollHat(), t('teacher.open'), () => startScene(this, teacherEntry(this)));
+    thing(layout.hat, scrollHat(), t('teacher.open'), () => openTeacher(this));
     const gear: PixelButton = thing(layout.gear, scrollGear(), t('menu.creditsAdmin'), () =>
       this.openMenu(gear, [
         { label: t('menu.creditsButton'), onPick: () => startScene(this, 'credits') },
         // straight in while the admin features are open (30 minutes after the password, ft_1_07.AC8)
-        { label: t('admin.open'), onPick: () => startScene(this, adminEntry(this)) },
+        { label: t('admin.open'), onPick: () => openAdmin(this) },
         // the errand manager, only for the active player while a power user, behind their own password (ft_Y_20.AC6)
         ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this), { back: 'profiles' }) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
     );
-    // the door in the top right corner leaves the game (the server stops, the window closes); if the window would not close,
+    // the door in the top left corner leaves the game (the server stops, the window closes); if the window would not close,
     // a goodbye picture says so. AX-3 provisional: no "are you sure" (nothing is lost, the game starts again with a double-click).
     this.button({ ...rectCentre(layout.door), label: t('menu.leaveGame'), icon: ICONS.quit, iconOnly: true, onClick: () => void contextOf(this).leave().then(() => startScene(this, 'goodbye')) });
   }

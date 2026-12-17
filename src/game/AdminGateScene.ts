@@ -1,8 +1,9 @@
+import { leaveFor } from './adminGuard';
 import { contextOf } from './context';
 import { PasswordGateScene } from './PasswordGateScene';
 import { startScene } from './scenes';
 
-/** The gate to the admin page; the password is the admin's (`core/admin/adminRecord`). Back returns to the main menu. */
+/** The gate to the admin page; the password is the admin's (`core/admin/adminRecord`). Back returns to the screen admin was opened from (the main menu or a player's settings). */
 export class AdminGateScene extends PasswordGateScene {
   protected readonly titleKey = 'adminGate.title';
   protected readonly hintKey = 'adminGate.hint';
@@ -20,6 +21,6 @@ export class AdminGateScene extends PasswordGateScene {
   }
 
   protected override back(): void {
-    startScene(this, 'profiles');
+    leaveFor(this, 'admin');
   }
 }

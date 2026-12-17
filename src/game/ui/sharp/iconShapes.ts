@@ -70,6 +70,25 @@ function door(): SharpIcon {
   ]);
 }
 
+/** An arrow pointing left, white with an ink line: one step back (ft_1_20 rule 3). */
+function back(): SharpIcon {
+  const arrow = [pt(0.9, 4.5), pt(4.6, 0.8), pt(4.6, 3.3), pt(10.4, 3.3), pt(10.4, 5.7), pt(4.6, 5.7), pt(4.6, 8.2)];
+  return icon(11, 9, [loop(arrow, 1.2, K), polygon(arrow, W)]);
+}
+
+/** A folded map: cream panels, two folds, a path of dots to a red cross (ft_1_20 rule 3). */
+function map(): SharpIcon {
+  return icon(12, 9, [
+    rect(0, 0, 12, 9, K, 0.6),
+    rect(1, 1, 10, 7, C.cream, 0.3),
+    line([pt(4.5, 1), pt(4.5, 8)], 1, C.brown, 'butt'),
+    line([pt(8.5, 1), pt(8.5, 8)], 1, C.brown, 'butt'),
+    ...[[2.5, 6.5], [3.5, 5.5], [6.5, 4.5], [7.5, 3.5]].map(([x, y]) => ellipse(x!, y!, 0.5, 0.5, { fill: C.dim })),
+    line([pt(8.6, 2.1), pt(10.4, 3.9)], 0.9, C.red, 'butt'),
+    line([pt(10.4, 2.1), pt(8.6, 3.9)], 0.9, C.red, 'butt'),
+  ]);
+}
+
 /** An ear: the rim a thick curve, cream with an ink line, round to the lobe, and the curl inside it in ink. */
 function ear(): SharpIcon {
   const rim = smoothPath([pt(1.7, 4), pt(2.3, 2.3), pt(4.1, 1.3), pt(6.1, 1.35), pt(7.4, 2.7), pt(7.3, 4.5), pt(6.3, 5.8), pt(5.7, 7.1), pt(4.9, 8.3), pt(3.4, 8.75)], 6);
@@ -79,6 +98,8 @@ function ear(): SharpIcon {
 
 export const ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'icon.quit': door,
+  'icon.back': back,
+  'icon.map': map,
   'icon.settings': gear,
   'icon.admin': key,
   'icon.freePlay': keyboard,

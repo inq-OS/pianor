@@ -1,0 +1,36 @@
+{
+ "note": "public-domain scans of old prints (IMSLP) with their typed answer keys",
+ "items": [
+  {
+   "id": "S03-beyer-op101-p24",
+   "answer_key": [
+    "scans/S03-beyer-op101-p24/key/beyer-op101-12.piece.abc",
+    "scans/S03-beyer-op101-p24/key/beyer-op101-13.piece.abc",
+    "scans/S03-beyer-op101-p24/key/beyer-op101-14.piece.abc",
+    "scans/S03-beyer-op101-p24/key/beyer-op101-15.piece.abc"
+   ]
+  },
+  {
+   "id": "S05-beyer-op101-p29",
+   "answer_key": [
+    "scans/S05-beyer-op101-p29/key/beyer-op101-29.piece.abc",
+    "scans/S05-beyer-op101-p29/key/beyer-op101-30.piece.abc",
+    "scans/S05-beyer-op101-p29/key/beyer-op101-31.piece.abc"
+   ]
+  },
+  {
+   "id": "S06-czerny599-schirmer-p7",
+   "answer_key": [
+    "scans/S06-czerny599-schirmer-p7/key/czerny-op599-13.piece.abc",
+    "scans/S06-czerny599-schirmer-p7/key/czerny-op599-14.piece.abc"
+   ]
+  },
+  {
+   "id": "S07-czerny599-schirmer-p11",
+   "answer_key": [
+    "scans/S07-czerny599-schirmer-p11/key/czerny-op599-19.piece.abc",
+    "scans/S07-czerny599-schirmer-p11/key/czerny-op599-20.piece.abc"
+   ]
+  }
+ ]
+}

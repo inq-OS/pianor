@@ -1,0 +1,86 @@
+// Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
+// ft_1_61.AC9 (each bubble fills while its key is held).
+import { describe, expect, it } from 'vitest';
+import { RowPlay, tuneClean } from './rowPlay';
+import type { RowTune } from './rowTunes';
+
+const tune: RowTune = {
+  id: 't@0', piece: 't', bar: 0, colours: 3,
+  dots: [{ letter: 'C', midi: 60, beats: 1 }, { letter: 'D', midi: 62, beats: 2 }, { letter: 'E', midi: 64, beats: 1 }],
+};
+const rules = { beatMs: 1000, fullAt: 0.8 };
+
+describe('playing the colour row (ft_1_61)', () => {
+  it('ft_1_61.AC7 the dot\'s colour in any octave is right; the time to it counts from the dot being awaited', () => {
+    const play = new RowPlay(tune, true, 1000, rules);
+    expect(play.press(48, 1800)).toEqual({ verdict: 'right', dot: 0, reachMs: 800 });
+    expect(play.awaiting).toBe(1);
+    expect(play.press(74, 2300)).toEqual({ verdict: 'right', dot: 1, reachMs: 500 });
+  });
+
+  it('ft_1_61.AC7 a wrong key is shown and waited past; the dot then keeps no time and is not right at first try', () => {
+    const play = new RowPlay(tune, true, 0, rules);
+    expect(play.press(62, 100).verdict).toBe('wrong');
+    expect(play.wrong).toEqual({ letter: 'D' });
+    expect(play.press(61, 150).verdict).toBe('wrong');
+    expect(play.wrong).toEqual({ letter: null });
+    expect(play.awaiting).toBe(0);
+    expect(play.press(60, 400)).toEqual({ verdict: 'right', dot: 0, reachMs: null });
+    expect(play.wrong).toBeNull();
+    expect(play.rightAtFirst(0)).toBe(false);
+  });
+
+  it('ft_1_61.AC9 each bubble fills while its key is held, by its own length; let go early it stays short', () => {
+    const play = new RowPlay(tune, true, 0, rules);
+    play.press(60, 0);
+    expect(play.fill(0, 400)).toBeCloseTo(0.5);
+    play.release(60, 1000);
+    expect(play.holdOf(0, 1000)).toBe('full');
+    play.press(62, 1000);
+    // a two-beat dot fills half as fast
+    expect(play.fill(1, 1800)).toBeCloseTo(0.5);
+    play.release(62, 1800);
+    expect(play.holdOf(1, 5000)).toBe('short');
+    expect(play.fill(1, 5000)).toBeCloseTo(0.5);
+  });
+
+  it('ft_1_61.AC9 the tune is over once every dot is played and the last one\'s hold is known; its summary counts them', () => {
+    const play = new RowPlay(tune, true, 0, rules);
+    play.press(60, 0); play.release(60, 900);
+    play.press(65, 1000);
+    play.press(62, 1100); play.release(62, 3100);
+    play.press(64, 3200);
+    expect(play.finished(3300)).toBe(false);
+    play.release(64, 3400);
+    expect(play.finished(3400)).toBe(true);
+    expect(play.summary(3400)).toEqual({ right: 2, full: 2, notes: 3 });
+    expect(play.press(60, 4000).verdict).toBe('ignored');
+  });
+
+  it('ft_1_61.AC9 with the holds off every played bubble is full and the tune is over with its last key', () => {
+    const play = new RowPlay(tune, false, 0, rules);
+    play.press(60, 0);
+    expect(play.fill(0, 1)).toBe(1);
+    play.press(62, 10); play.press(64, 20);
+    expect(play.finished(20)).toBe(true);
+    expect(play.summary(20)).toEqual({ right: 3, full: null, notes: 3 });
+  });
+
+  it('a repeated letter needs the key again: the second dot holds from its own press', () => {
+    const again: RowTune = { ...tune, dots: [{ letter: 'C', midi: 60, beats: 1 }, { letter: 'C', midi: 60, beats: 1 }] };
+    const play = new RowPlay(again, true, 0, rules);
+    play.press(60, 0); play.release(60, 1000);
+    play.press(60, 1200);
+    expect(play.fill(1, 1600)).toBeCloseTo(0.5);
+    play.release(60, 1500);
+    expect(play.holdOf(0, 2000)).toBe('full');
+    expect(play.holdOf(1, 2000)).toBe('short');
+  });
+
+  it('ft_1_61.AC7 a tune is clean when every dot was right at first try and every asked bubble full', () => {
+    expect(tuneClean({ right: 3, full: 3, notes: 3 })).toBe(true);
+    expect(tuneClean({ right: 3, full: null, notes: 3 })).toBe(true);
+    expect(tuneClean({ right: 2, full: 3, notes: 3 })).toBe(false);
+    expect(tuneClean({ right: 3, full: 2, notes: 3 })).toBe(false);
+  });
+});

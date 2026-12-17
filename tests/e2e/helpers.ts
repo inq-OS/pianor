@@ -81,6 +81,8 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   if (!E2E_GPU && !params.has('loop')) params.set('loop', 'timer');
   // every page starts with a new player, who would get the first-run intro (ft_1_31): only its own tests ask for it
   if (!params.has('intro')) params.set('intro', '0');
+  // a new piece opens on a bare staff, without the new piece card (ft_1_02f.AC8): only its own tests ask for it
+  if (!params.has('newcard')) params.set('newcard', '0');
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
   if (!params.has('players')) params.set('players', 'test');
   await page.goto(`/?${params.toString()}`);
@@ -153,6 +155,9 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   );
   const found = await find();
   if (found >= 0) return found;
+  // the preferences are on the settings bar (ft_1_20.AC31): open each of its buttons in turn
+  const set = await inSettings(page, sceneKey, label);
+  if (set >= 0) return set;
   const opened = await openBubbleFromMore(page, sceneKey);
   if (!opened) return -1;
   const inRing = await find();
@@ -182,8 +187,8 @@ async function inGroups(page: Page, key: string, label: string): Promise<number>
   return -1;
 }
 
-/** The names of the bubble's group slots (d282): the practice ring's rare tools, its staff's look and how a piece is learned. */
-const BUBBLE_GROUPS = ['Tools', 'Staff', 'Learning'];
+/** The names of the bubble's group slots (d282): the practice ring's rare tools. */
+const BUBBLE_GROUPS = ['Tools'];
 
 /** The index of the last button with this word, label or tooltip on a scene (an open menu's choices come after the screen's buttons), or -1. */
 export function lastButton(page: Page, sceneKey: string, label: string): Promise<number> {
@@ -216,7 +221,13 @@ export async function openBubbleFromMore(page: Page, sceneKey: string): Promise<
   );
   if (more < 0) return false;
   await clickButton(page, sceneKey, more);
-  return bubbleOpen(page, sceneKey);
+  // the bubble opens a frame or more after the press: on a slow machine it is not there yet
+  const until = Date.now() + 5_000;
+  while (!(await bubbleOpen(page, sceneKey))) {
+    if (Date.now() > until) return false;
+    await page.waitForTimeout(50);
+  }
+  return true;
 }
 
 /** Open the scene's bubble from More when it is shut (ft_1_20, d282). */
@@ -243,7 +254,49 @@ export async function reachButton(page: Page, key: string, label: string): Promi
   await closeBubble(page, key);
   const again = await lastButton(page, key, label);
   if (again >= 0) return again;
+  const set = await inSettings(page, key, label);
+  if (set >= 0) return set;
   return (await openBubbleFromMore(page, key)) ? inGroups(page, key, label) : -1;
+}
+
+/** Which of the settings bar's buttons stands open (ft_1_20.AC31), by its place on the bar, or null. */
+export function settingOpen(page: Page, sceneKey: string): Promise<number | null> {
+  return page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { settingIsOpen: number | null }).settingIsOpen, sceneKey);
+}
+
+/** The settings bar's buttons on scene `key` (ft_1_20.AC31), as indices in `buttons`, left to right. */
+export function settingButtons(page: Page, key: string): Promise<number[]> {
+  return page.evaluate((k) => {
+    const scene = window.__game.scene.getScene(k) as unknown as { buttons: unknown[]; settingCells: { button: unknown }[] };
+    return scene.settingCells.map((c) => scene.buttons.indexOf(c.button));
+  }, key);
+}
+
+/**
+ * The index of `label` among the choices of the settings bar's buttons (ft_1_20.AC31), opening each in turn as a player
+ * would; the last opened is closed with Esc when none has it. -1 when none has it.
+ */
+async function inSettings(page: Page, key: string, label: string): Promise<number> {
+  // another menu open (a strip cell's choices) is left as it is: a press on the bar would only close it
+  const otherMenu = await page.evaluate((k) => { const s = window.__game.scene.getScene(k) as unknown as { menuOpen: boolean; settingIsOpen: number | null }; return s.menuOpen && s.settingIsOpen === null; }, key);
+  if (otherMenu) return -1;
+  // a column left open is closed first, so a press on its button opens rather than steps or closes it
+  if ((await settingOpen(page, key)) !== null) {
+    await page.keyboard.press('Escape');
+    await expect.poll(() => settingOpen(page, key)).toBeNull();
+  }
+  const count = (await settingButtons(page, key)).length;
+  for (let i = 0; i < count; i++) {
+    const cell = (await settingButtons(page, key))[i]!;
+    if (cell < 0) continue;
+    await clickButton(page, key, cell);
+    await expect.poll(() => settingOpen(page, key)).toBe(i);
+    const inside = await lastButton(page, key, label);
+    if (inside >= 0) return inside;
+    await page.keyboard.press('Escape');
+    await expect.poll(() => settingOpen(page, key)).toBeNull();
+  }
+  return -1;
 }
 
 /** Whether the scene's bubble is open (ft_1_20, d282). */
@@ -280,7 +333,7 @@ export async function leaveRoom(page: Page): Promise<void> {
   // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
   // read the corner shows no Back: Escape closes it, then Back asks
   for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
-    const back = await sceneButton(page, 'profile', 'Back');
+    const back = await sceneButton(page, 'profile', 'Change player');
     if (back >= 0) await clickButton(page, 'profile', back);
     else await page.keyboard.press('Escape');
     await expect.poll(() => sceneButton(page, 'profile', 'Yes'), { timeout: 2000 }).toBeGreaterThanOrEqual(0).catch(() => undefined);
@@ -433,6 +486,8 @@ export function buttonPoint(page: Page, sceneKey: string, index: number): Promis
   return page.evaluate(
     ({ key, i }) => {
       const scene = window.__game.scene.getScene(key);
+      // a missing button says so (a label not found gives -1; a screen drawn again meanwhile can have fewer buttons)
+      if (!scene.buttons[i]) throw new Error(`no button ${i} on ${key}: ${scene.buttons.length} buttons`);
       const center = scene.buttons[i].screenCenter() as { x: number; y: number };
       const canvas = document.querySelector('canvas')!;
       const rect = canvas.getBoundingClientRect();
@@ -688,9 +743,11 @@ export async function openPiece(page: Page, title: string): Promise<void> {
 
 /** The menu's labels as `menuLabels`, but a title cut with an ellipsis comes whole from its tooltip (`wholeIfCut`). */
 async function wholeMenuLabels(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { tooltip?: string; picture?: unknown } }[]).map((b) => {
+  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[]).map((b) => {
     // a picture alone (the book's tools bookmark) carries no title
     const shown = b.options.picture ? '' : b.objects[1]?.text ?? '';
+    // a piece's title fitted to its card (on two lines, or cut, ft_1_12.AC14) keeps the whole title as its label
+    if (b.options.fitted !== undefined && shown !== '') return b.options.label;
     return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
   }));
 }

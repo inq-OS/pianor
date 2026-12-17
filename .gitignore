@@ -19,3 +19,8 @@ test-logs/
 /release/
 __pycache__/
 
+# play logs written by the game's own server (tools/vite-logs.ts, ft_Y_27 rule 9)
+/logs/
+
+# StrykerJS sandboxes of the weekly test audit (docs/testing.md section 12)
+.stryker-tmp/

@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
+import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, letGameRun, openBubble, openGame, pressInBubble, sceneButton, waitForScene } from './helpers';
 
 /**
  * The bubble and the strip in place of the band (ft_1_20, d282) on practice and the piece maker: the strip holds the most
@@ -24,11 +24,14 @@ const practice = (page: Page) =>
     return { names: s.hints.noteNames, fingers: s.hints.fingers, rows: s.mainRows };
   });
 
+/** Whether practice is waiting for the first bar of a section (the bubble's Section picked). */
+const picking = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { picking: string | null }).picking);
+
 const stripLabels = (page: Page, key: string) =>
   page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { toolbarButtons: { items: { options: { label: string } }[] } }).toolbarButtons.items.map((b) => b.options.label), key);
 
 test.describe('the bubble and the strip (ft_1_20, d282)', () => {
-  test('ft_1_20.AC22 practice draws no band: the strip holds Listen to faster, Focus and More, the staff every row above it, and the bubble the rest', async ({ page }) => {
+  test('ft_1_20.AC22 practice draws no band: the strip holds Listen to faster, Focus and More, the staff every row above it, and the bubble what is done with the piece', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
     await startScene(page, 'practice', { chartId: 'little-steps' });
     await waitForScene(page, 'practice');
@@ -40,22 +43,14 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     const staff = await artPoint(page, 'practice', 160, 80);
     await page.mouse.click(staff.x, staff.y, { button: 'right' });
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
-    // a worn option switches and leaves the bubble open, so several can be set in a row
-    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Note names'));
-    await expect.poll(async () => (await practice(page)).names).toBe(true);
-    expect(await bubbleOpen(page, 'practice')).toBe(true);
-    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Fingers'));
-    await expect.poll(async () => (await practice(page)).fingers).toBe(true);
-    // Esc closes it; the worn options that are on stand lit in the strip right of More
+    // it holds what is done with the piece; the hints are on the settings bar (ft_1_20.AC31)
+    expect(await lastButton(page, 'practice', 'Section [Shift+R]')).toBeGreaterThanOrEqual(0);
+    expect(await lastButton(page, 'practice', 'Note names')).toBe(-1);
+    // Esc closes it
     await page.keyboard.press('Escape');
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expect(await activeScene(page)).toBe('practice');
-    // the strip keeps its cells; the two that are on stand as small lit pictures beside More
     expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
-    expect(await lastButton(page, 'practice', 'Fingers')).toBeGreaterThanOrEqual(0);
-    // a press on a lit one beside More turns it off
-    await clickButton(page, 'practice', await lastButton(page, 'practice', 'Note names'));
-    await expect.poll(async () => (await practice(page)).names).toBe(false);
     expectNoErrors(errors);
   });
 
@@ -95,19 +90,17 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
       const s = window.__game.scene.getScene('practice') as unknown as { focusedButton?: { options: { label: string } } };
       return s.focusedButton?.options.label ?? null;
     });
-    // the first slot is the section; clockwise from it the beat dots (core_13 rule 10), then the click
+    // the first slot is the section; clockwise from it the circle of fifths, then the tools
     expect(await focused()).toBe('Section');
     await page.keyboard.press('ArrowRight');
-    expect(await focused()).toBe('Beat dots');
+    expect(await focused()).toBe('Circle of fifths');
     await page.keyboard.press('ArrowRight');
-    expect(await focused()).toBe('Click');
+    expect(await focused()).toBe('Tools');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowLeft');
-    expect(await focused()).toBe('Fingers');
+    expect(await focused()).toBe('Section');
     await page.keyboard.press('Enter');
-    await expect.poll(async () => (await practice(page)).fingers).toBe(true);
-    await page.keyboard.press('Escape');
+    await expect.poll(() => picking(page)).toBe('first');
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expect(await activeScene(page)).toBe('practice');
     expectNoErrors(errors);
@@ -228,11 +221,11 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await startScene(page, 'practice', { chartId: 'little-steps' });
     await waitForScene(page, 'practice');
     await openBubble(page, 'practice');
-    const point = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Note names'));
+    const point = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Section'));
     await page.mouse.click(point.x, point.y, { button: 'right' });
     await page.mouse.click(point.x, point.y, { button: 'middle' });
     await page.waitForTimeout(200);
-    expect((await practice(page)).names).toBe(false);
+    expect(await picking(page)).toBeNull();
     expectNoErrors(errors);
   });
 
@@ -241,15 +234,15 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await startScene(page, 'practice', { chartId: 'little-steps' });
     await waitForScene(page, 'practice');
     await openBubble(page, 'practice');
-    const from = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Fingers'));
-    const to = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Note names'));
+    const from = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Section'));
+    const to = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Circle of fifths'));
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(200);
-    const p = await practice(page);
-    expect({ names: p.names, fingers: p.fingers }).toEqual({ names: false, fingers: false });
+    expect(await picking(page)).toBeNull();
+    expect(await activeScene(page)).toBe('practice');
     expectNoErrors(errors);
   });
 
@@ -259,10 +252,9 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await waitForScene(page, 'practice');
     await page.keyboard.press('Shift+F10');
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
-    await page.keyboard.press('ArrowLeft');
-    expect(await focusedLabel(page)).toBe('Fingers');
+    expect(await focusedLabel(page)).toBe('Section');
     await page.keyboard.press('Space');
-    await expect.poll(async () => (await practice(page)).fingers).toBe(true);
+    await expect.poll(() => picking(page)).toBe('first');
     expect(await restarted(page)).toBe(false);
     expectNoErrors(errors);
   });
@@ -273,16 +265,6 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await waitForScene(page, 'practice');
     // nothing had the focus: none after Esc
     await page.keyboard.press('Shift+F10');
-    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
-    await page.keyboard.press('Escape');
-    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
-    expect(await focusedLabel(page)).toBeNull();
-    // a worn option switched with Enter, then Esc: still none
-    await page.keyboard.press('Shift+F10');
-    await page.keyboard.press('ArrowLeft');
-    expect(await focusedLabel(page)).toBe('Fingers');
-    await page.keyboard.press('Enter');
-    await expect.poll(async () => (await practice(page)).fingers).toBe(true);
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
     await page.keyboard.press('Escape');
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
@@ -397,13 +379,14 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', points: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
     await touch('touchStart', [{ ...a, id: 0 }]);
     await touch('touchStart', [{ ...a, id: 0 }, { ...b, id: 1 }]);
-    await page.waitForTimeout(100);
+    // the game reads touches once a frame: on a slow machine 100 ms can be less than a frame, so each step waits for frames too
+    await letGameRun(page, 2, 100);
     if (options.slide) {
       await touch('touchMove', [{ x: options.slideOne ? a.x : a.x - options.slide, y: a.y, id: 0 }, { x: b.x + options.slide, y: b.y, id: 1 }]);
-      await page.waitForTimeout(100);
+      await letGameRun(page, 2, 100);
     }
     await touch('touchEnd', []);
-    await page.waitForTimeout(100);
+    await letGameRun(page, 2, 100);
   }
 
   test('ft_1_20.AC25 two fingers tapped together on the staff open the bubble at once, midway between them, and their lift picks nothing', async ({ page }) => {
@@ -477,9 +460,9 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
     const pressed = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { buttons: { down: boolean; options: { label: string } }[] }).buttons.filter((b) => b.down).map((b) => b.options.label));
     expect(await pressed()).toEqual([]);
-    const names = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Note names'));
-    await page.touchscreen.tap(names.x, names.y);
-    await expect.poll(async () => (await practice(page)).names).toBe(true);
+    const option = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Section'));
+    await page.touchscreen.tap(option.x, option.y);
+    await expect.poll(() => picking(page)).toBe('first');
     await page.waitForTimeout(200);
     expect(await pressed()).toEqual([]);
     expect(await section(page)).toBeNull();
@@ -551,9 +534,9 @@ test.describe('the bubble on a phone (ft_1_20.AC22)', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(400);
     expect(await bubbleOpen(page, 'practice')).toBe(true);
-    const names = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Note names'));
-    await page.touchscreen.tap(names.x, names.y);
-    await expect.poll(async () => (await practice(page)).names).toBe(true);
+    const option = await buttonPoint(page, 'practice', await lastButton(page, 'practice', 'Section'));
+    await page.touchscreen.tap(option.x, option.y);
+    await expect.poll(() => picking(page)).toBe('first');
     expectNoErrors(errors);
   });
 

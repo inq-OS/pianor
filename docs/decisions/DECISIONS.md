@@ -68,14 +68,14 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d086](art.md#d086) | Estonian text is drawn in small capitals, with Õ Ä Ö Ü Š Ž inside the capital height | ft_0_18 |
 | [d087](game.md#d087) | Every letter name the student sees follows the player's note naming: H for B natural, B for B flat | core_09, ft_0_17, ft_0_18, ft_1_02 |
 | [d088](game.md#d088) | Every screen has one frame of main area and keyboard drawn by PixelScene; the toolbar is kept only on the teacher's screens and overlays | ft_Y_12, ft_0_16, ft_1_20 |
-| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `check` and `art rules` on every pull request push, the browser jobs on a label or weekly |  |
+| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `static checks`, `unit tests` and `art rules` side by side on every pull request push, with `check` as the required gate over the first two; the browser jobs on a label or nightly on main |  |
 | [d092](saves.md#d092) | Profile v16 adds the practice log, one list of per-bar plays | core_10 |
 | [d093](play.md#d093) | Tempo mode grades how long each note is held | core_01 |
 | [d095](game.md#d095) | The tug plays the student's piece; a character sets only the level | ft_1_21 |
 | [d097](art.md#d097) | The sky follows the sun over Keri, computed offline; looks are layers | ft_1_14, ft_Y_14 |
 | [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen only | ft_Y_12, ft_0_16 |
-| [d100](play.md#d100) | The tug is played from memory with no staff, harder at each level | ft_1_21, core_01 |
+| [d100](play.md#d100) | The tug is read from the staff, harder at each level | ft_1_21, core_01 |
 | [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
@@ -152,7 +152,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d244](saves.md#d244) | Saves belong to the browser and the address the game is served from, so each address keeps its own players; a player moves between them only by the admin page's export and import, and missing players are first a question of address | ft_1_07, core_11 |
 | [d247](game.md#d247) | Characters on Keri carry names from folklore, and asking one who it is is a short lesson of its own; the teacher alone keeps the generic name Õpetaja | ft_1_21, ft_1_22 |
 | [d254](art.md#d254) | No scene paints a woodpile, the knoll has no ledge face, and the north docks' lookout has no legs | ft_1_19 |
-| [d262](workflow.md#d262) | Content drafts (a tune, a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the maintainer's approval of that draft |  |
+| [d262](workflow.md#d262) | A draft tune is approved by a reviewer agent after the checks pass, since the maintainer does not judge music; other content drafts (a name, a picture) go to the maintainer on a tap-to-play pick board, and the option picked is the approval | ft_1_59 |
 | [d263](game.md#d263) | The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line | ft_1_22 |
 | [d269](notation.md#d269) | Repeats and their first and second endings stay written once in the chart and are unrolled for playing, so the student reads the repeat sign and the endings' brackets | core_09, core_03, core_10 |
 | [d277](game.md#d277) | A device holds at most eight players, each with a unique name; a new instance of the game starts with none, the first screen asks for the first player's name, and players are only ever added by the person | ft_1_07 |
@@ -188,7 +188,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d315](stack.md#d315) | The phone pages of the home port (errands, the teacher's phone) are for the household on the home network only, the teacher's phone is the parent's for now, and their security model is a must: every control in `docs/home-network-security.md` has a test or a human check before the feature counts as done | ft_Y_17, ft_Y_18, ft_Y_19 |
 | [d316](game.md#d316) | Every player may set their own password or PIN, kept in one per-device record outside every profile; the admin resets it | ft_1_07 |
 | [d317](game.md#d317) | A power user is a player the admin marked who has their own password on; only then do they see every closed and in-development part of the game and run the errand manager | ft_Y_20, ft_1_19, ft_Y_17 |
-| [d318](game.md#d318) | A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
+| [d318](game.md#d318) | A snippet mission is written on the laptop's teacher screen, or as a piece to practice on the parent's page (phone and desk), as an errand of a list with its carrier and prize; once sent the parent's page shows its goal and progress, and confirms it or sends it back | ft_Y_21, ft_Y_17, ft_1_26 |
 | [d319](game.md#d319) | How loud the game's sounds are is a player's own preference, set on the settings book's Sound page, not with how a piece is learned | ft_1_40 |
 | [d320](art.md#d320) | A picture may match its reference as closely as it needs, a single element up to about 95 of 100, and painted places stand at least at 70 of 100 on MI2's quirk, never realistic; only the reference files and their pixels stay out | ft_1_18, ft_1_19, ft_1_24 |
 | [d321](art.md#d321) | A few names and titles are set in a display lettering of our own, smooth rather than pixel and painted with depth, in two sets of one broad-pen lettering; the game's name is drawn by hand | ft_1_07, ft_1_08, ft_1_20 |
@@ -210,9 +210,9 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d341](play.md#d341) | An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys) | ft_Y_25, ft_0_06 |
 | [d342](game.md#d342) | The admin's character dashboard sets each character's defaults for every player of the device; a player's teacher's cast lies over them field by field | ft_1_50, ft_1_37, ft_Y_26 |
 | [d343](game.md#d343) | Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale, the size of a chord and the speed of a change; every session ends in a summary | ft_0_10, ft_0_17, ft_1_10, ft_1_29 |
-| [d344](play.md#d344) | The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none until the maintainer decides | ft_Y_27, core_01 |
+| [d344](play.md#d344) | The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none unless the maintainer sets it on the System config page (d368) | ft_Y_27, core_01, ft_1_63 |
 | [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
-| [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player | ft_Y_17, ft_1_42 |
+| [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player, or lets that one list take over the screen, which then comes at once | ft_Y_17, ft_1_42 |
 | [d347](game.md#d347) | Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack | ft_Y_17 |
 | [d348](play.md#d348) | The metronome is a setting on the admin page with three values: browser click (default), keyboard follows the game, game follows the keyboard; the game-led one is built first | core_02, core_01 |
 | [d349](workflow.md#d349) | A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges | ft_0_08 |
@@ -232,4 +232,8 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
 | [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |
 | [d365](game.md#d365) | Jazz comes in as our own building blocks and public-domain tunes; a tune public in the EU but protected in the US, and anything read from transcribed solos, stays on the player's computer | ft_1_58 |
+| [d366](game.md#d366) | A teacher can mark a player young: the awaited key then lights after a wait the teacher sets, never sooner for wrong keys, in every practice run; every further help for young players fades by what the student played and ends on the plain staff | ft_1_61, ft_Y_06 |
+| [d367](play.md#d367) | Key touch reaches the rules as one number, `loudness` 0 to 1 on every MIDI press, mapped from the raw velocity through the keyboard model's range and then the player's own measured range; no rule reads the raw velocity | core_23, ft_1_60 |
+| [d368](stack.md#d368) | The rules' numbers are listed on the System config page by a sweep of the code, and the tunable ones are fields of rules objects that the page's saved values overwrite once when a page starts, kept per computer in `pianor-admin/system-config` | ft_1_63, core_23, core_01 |
+| [d369](game.md#d369) | Learn's Pulse layer trains playing in time at the student's own pace, with no click; its medal is how steady the run was, and its prizes are rests and the piece's own time signature | ft_1_64, ft_1_62 |
 <!-- /docs:index -->

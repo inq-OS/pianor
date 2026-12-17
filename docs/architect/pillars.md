@@ -61,6 +61,16 @@ AX-0 holds in every pillar: each one is reading and playing from the staff, and 
 
 The engine (chart, judge, play modes, staff, clock, audio, MIDI: `src/core/chart`, `judge`, `transport`, `layout`, `scoring`, `src/io/`), saves (core_11), XP and the player level (ft_0_10, ft_1_13, d343), evidence (core_14), Kiur (AX-4), the bubble and the backpack (ft_1_20), text and languages (ft_0_18), and the grown-ups' tools: admin, power users, errands from home (ft_Y_17, ft_Y_20). Errands use the adventure's carriers but are not music, so they belong to no pillar and never ring over play (d346).
 
+### 2.6 Three places (planned)
+
+The maintainer's plan for where the pillars live, so the student always knows where to go:
+
+- **The warden's room** (the sandbox): the piano and piece book, the trainers as boxed minigames for a few free minutes, free practice, errands, one-off missions, the student's own dashboards, and the piece in hand at the room's foot (ft_1_62), which opens that piece's map: one gate per Learn layer, each opening that layer for the piece ([ft_1_32](../features/ft_1_32-learn-a-piece-bar-by-bar.md) TODO on layers).
+- **The planning room** (the teacher): the road, every piece of the teacher's plan as its own map, Kiur's due cards, the teacher's review. TODO(R2): a new painted interior; waits on the maintainer's confirmation and its place in the warden's house (KERI-TODO); until it exists the road stays on the room's wall and the room's strip carries the piece in hand.
+- **The map** (characters and adventure): Keri, its scenes, visitors and close-ups.
+
+The piece in hand and its map: [ft_1_62](../features/ft_1_62-piece-map.md), first as a flat strip at the room's foot (a trial; the painter makes it a table after the student has used it).
+
 ## 3. What the pillars share
 
 | Shared | Written by | Read by |

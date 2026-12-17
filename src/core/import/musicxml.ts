@@ -16,6 +16,7 @@ import { isDynamic } from '../chart/dynamics.ts';
 import { sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
 import type { ZipEntry } from './zip.ts';
+import { placeBar, type BarSign, type BarStaff, type Span } from './barPlacer.ts';
 
 /**
  * Where the printed score breaks and marks its sections, by bar (0-based, as the chart's bars), from the first part: the bars
@@ -28,6 +29,47 @@ export interface ScoreMarks {
   readonly sectionEnds: number[];
   /** Bars whose first part prints a time signature, a restated one too: in a book a number starts so (core_08 rule 22). */
   readonly meterShown?: number[];
+  /**
+   * Bars whose printed measure number skips one or more after the one before (5 after 3): the reader lost a measure
+   * there (Audiveris keeps the numbers of what it read, Czerny Op. 599 Nos 69 and 97). Numbers that are not plain
+   * integers (an implicit `X8`) are passed over (ft_Y_04.AC46).
+   */
+  readonly numberGaps?: number[];
+  /**
+   * Bars where an 8va or 8vb sign starts, on any staff. Audiveris writes the sign but not how far its line reaches:
+   * the notes up to its early stop are at the height they sound and the rest an octave off (ft_Y_04.AC50).
+   */
+  readonly octaveShifts?: number[];
+  /**
+   * Bars where a one-staff part that starts late in the movement comes in while the piano part only rests: a further
+   * item of the print glued on (Beyer Op. 101 No. 64 and the right-hand exercise line on the next page; ft_Y_04.AC54).
+   */
+  readonly lateParts?: number[];
+  /**
+   * Bars that start a system whose measures' widths fall short of the system's width by more than `SHORT_SYSTEM`: the
+   * reader left a measure out and numbered on (Audiveris drops a measure it found only whole notes in, or none: Beyer
+   * Op. 101 Nos 70 and 71). Read from the widths and margins the reader writes; a score without them has none (ft_Y_04.AC60).
+   */
+  readonly shortSystems?: number[];
+  /**
+   * Bars no wider than `COURTESY_KEY` that end a system before one opening with a new key: the courtesy key printed at
+   * a system's end, read as a bar of its own (Beyer Op. 101 Nos 80 and 81, ft_Y_04.AC62).
+   */
+  readonly courtesyBars?: number[];
+  /**
+   * Bars that end with a final barline (light-heavy, with no repeat sign or ending): where a number of a book ends, also
+   * where the reader missed the next number's time signature (Gurlitt Op. 82 Nos 37 and 40, core_08 rule 22).
+   */
+  readonly finalBars?: number[];
+  /**
+   * Bars where the reader gives the piano's staves different keys, or a key to one staff only: the print has one key for
+   * both (Beyer Op. 101 Nos 81, 82 and 83, where a hand's notes took the wrong sharps or flats, ft_Y_04.AC61).
+   */
+  readonly staffKeys?: number[];
+  /** Bars where a lost dot was put back though a lost rest would explain the bar as well (ft_Y_04.AC68). */
+  readonly guessedDots?: number[];
+  /** Bars the reader starts a new printed page at (`pageStarts` also counts the movement's first bar, wherever it is). */
+  readonly newPages?: number[];
   readonly rehearsals: { bar: number; text: string }[];
 }
 
@@ -55,6 +97,18 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   largo: 50,
   grave: 40,
 };
+/**
+ * `AX-3 provisional:` how far (tenths of a staff space, 10 to a space) a system's measures may fall short of its width.
+ * Measured on Audiveris's readings of Beyer Op. 101 pages 40-43, 50 and 51: whole systems agree within 4; the two
+ * that lost a measure fall short by 76 and 84, the narrowest printed measure being about 60.
+ */
+export const SHORT_SYSTEM = 20;
+/**
+ * `AX-3 provisional:` the room a courtesy key takes at a system's end, in tenths, which the reader leaves out of the
+ * measures' widths or reads as a bar of its own. Measured on Audiveris's reading of Beyer Op. 101 page 56: a change to
+ * one sharp left its system 40 short, another became a bar 39 wide.
+ */
+export const COURTESY_KEY = 50;
 /** MusicXML's own default when a score names no tempo. */
 export const DEFAULT_BPM = 120;
 
@@ -84,6 +138,19 @@ interface RawNote extends Pitch {
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
+  /** Dotted, with a 3:2 (or 6:4) time modification and no tuplet sign: the reader's way of losing the dot (`dotTuplets`). */
+  dotShrunk?: boolean;
+  /** Where the head sits and the stem ends, in tenths up from the staff's top line, and which way the stem goes (`fingerHeads`). */
+  headY?: number;
+  stem?: { y: number; up: boolean };
+  print?: Printed;
+}
+/** A sign as printed: its place across its measure in tenths, and the length its type shows, its dot apart (`misplacedBars`). */
+interface Printed {
+  x: number;
+  base: number;
+  dotted: boolean;
+  timed: boolean;
 }
 interface RawGrace extends Pitch {
   slash: boolean;
@@ -96,6 +163,11 @@ interface RawRest {
   measure: number;
   start: number;
   end: number;
+  /** A whole-measure rest (`<rest measure="yes"/>`): printed, or Audiveris's filler where a part is not in a system. */
+  whole?: boolean;
+  /** Written with one dot (`falseRestDots` may take it off). */
+  dotted?: boolean;
+  print?: Printed;
 }
 interface Mark<T> {
   measure: number;
@@ -152,6 +224,22 @@ function articulationsOf(el: XmlElement): Articulation[] {
   return [...marks];
 }
 
+/** A dotted note with a 3:2 (or 6:4) time modification and no tuplet sign: the modification takes the dot away (`dotTuplets`). */
+function dotShrunkOf(el: XmlElement): { dotShrunk?: true } {
+  const ratio = (num(childAt(el, 'time-modification', 'actual-notes')) ?? 0) / (num(childAt(el, 'time-modification', 'normal-notes')) ?? 1);
+  const shrunk = ratio === 1.5 && childrenOf(el, 'dot').length === 1 && !childrenOf(el, 'notations').some((n) => childrenOf(n, 'tuplet').length > 0);
+  return shrunk ? { dotShrunk: true } : {};
+}
+
+/** A sign's place and printed length, where the score gives both; more than one dot is left to the other mends. */
+function printedOf(el: XmlElement): { print?: Printed } {
+  const x = Number(el.attrs['default-x'] ?? NaN);
+  const quarters = TYPE_QUARTERS[textOf(child(el, 'type'))];
+  const dots = childrenOf(el, 'dot').length;
+  if (!Number.isFinite(x) || quarters === undefined || dots > 1) return {};
+  return { print: { x, base: quarters * PPQ, dotted: dots === 1, timed: child(el, 'time-modification') !== undefined } };
+}
+
 /** A chord's marks are every note's (core_09.AC79): MusicXML prints them on one note of the chord, mostly the first. */
 function chordMarks(r: ScoreReader): void {
   const chords = new Map<string, RawNote[]>();
@@ -186,17 +274,39 @@ class ScoreReader {
   readonly pageStarts = new Set<number>([0]);
   readonly systemStarts = new Set<number>([0]);
   readonly sectionEnds = new Set<number>();
+  readonly finalBars = new Set<number>();
   readonly meterShown = new Set<number>();
+  readonly numberGaps = new Set<number>();
+  readonly lateParts = new Set<number>();
+  readonly newPages = new Set<number>();
+  readonly octaveShifts = new Set<number>();
+  readonly shortSystems = new Set<number>();
+  readonly courtesyBars = new Set<number>();
+  readonly staffKeys = new Set<number>();
+  readonly guessedDots = new Set<number>();
+  /** Each system of the first part read whole: its first measure, its measures' widths, and how far they fall short. */
+  private readonly systems: { first: number; widths: number[]; shortfall: number }[] = [];
+  /** The page's width less its margins, in tenths, when the score gives it; then each system's start, width and measures. */
+  pageSpan: number | undefined;
+  private system: { first: number; margins: number | undefined; widths: (number | undefined)[] } | undefined;
+  private margins: number | undefined;
+  private lastNumber: number | undefined;
   readonly rehearsals: { bar: number; text: string }[] = [];
   readonly clefs = new Map<string, 'treble' | 'bass'>();
   readonly trackOrder: string[] = [];
   readonly staves = new Map<number, number>();
+  /** Each staff's clef where the reading has got to (`clefs` keeps the first). */
+  readonly clefNow = new Map<string, 'treble' | 'bass'>();
+  /** Each measure's printed width in tenths, where the first part gives it. */
+  readonly widths = new Map<number, number>();
   /** Content length per measure, in ticks, over every part. */
   readonly contentLength: number[];
   readonly implicit: boolean[];
 
   // the place being read
   private part = 0;
+  /** The part whose layout, measure numbers, keys, meters and barlines are read: the piano part (see `leadPart`). */
+  lead = 0;
   private measure = 0;
   private divisions = 1;
   private cursor = 0;
@@ -222,14 +332,70 @@ class ScoreReader {
     return Math.round(exact);
   }
 
-  readPart(part: XmlElement, index: number): void {
+  readPart(part: XmlElement, index: number, offset = 0): void {
     this.part = index;
     this.divisions = 1;
-    childrenOf(part, 'measure').forEach((measure, m) => this.readMeasure(measure, m));
+    // Audiveris writes <divisions>0</divisions> when a quarter is half a division (whole and half notes only: Czerny
+    // Op. 599 Nos 1 to 4); the note types still say the lengths, so the unit is taken from them (ft_Y_04.AC47)
+    if (num(childAt(childrenOf(part, 'measure')[0], 'attributes', 'divisions')) === 0) {
+      const unit = divisionsByTypes(part);
+      if (unit !== undefined) {
+        this.divisions = unit;
+        this.warn.add('divisions of 0 read from the note types');
+      }
+    }
+    childrenOf(part, 'measure').forEach((measure, m) => this.readMeasure(measure, m + offset));
+  }
+
+  /**
+   * The system read so far is checked: its measures' widths should fill the page's width less the page's and the
+   * system's margins; a shortfall is a measure the reader left out (ft_Y_04.AC60).
+   */
+  closeSystem(): void {
+    const sys = this.system;
+    this.system = undefined;
+    if (!sys || this.pageSpan === undefined || sys.margins === undefined || sys.widths.length === 0 || sys.widths.some((w) => w === undefined)) return;
+    const widths = sys.widths as number[];
+    this.systems.push({ first: sys.first, widths, shortfall: this.pageSpan - sys.margins - widths.reduce((a, w) => a + w, 0) });
+  }
+
+  /**
+   * Once the first part is read: a system before one that opens with a new key may fall short by a courtesy key more,
+   * and a sliver of a bar ending it is that courtesy key read as a bar (ft_Y_04.AC60, ft_Y_04.AC62).
+   */
+  judgeSystems(): void {
+    // each page is drawn to its own scale, and the score's page width is the first page's: on a later page printed
+    // smaller or larger every system falls short (or over) alike, so the page's fullest system is the measure there,
+    // when the page has two systems or more (Gurlitt Op. 82 page 3, Kalmus reprint, each system short by about 40)
+    const pages = [...this.pageStarts].sort((a, b) => a - b);
+    const pageOf = (first: number) => pages.filter((p) => p <= first).length;
+    const base = new Map<number, number>();
+    for (const page of new Set(this.systems.map((sys) => pageOf(sys.first)))) {
+      const onPage = this.systems.filter((sys) => pageOf(sys.first) === page);
+      // the first page is the one the width was taken from: it is measured against it
+      if (page > 1 && onPage.length >= 2) base.set(page, Math.min(...onPage.map((sys) => sys.shortfall)));
+    }
+    this.systems.forEach((sys, i) => {
+      const shortfall = sys.shortfall - Math.max(0, base.get(pageOf(sys.first)) ?? 0);
+      const next = this.systems[i + 1];
+      const keyAt = next ? this.keys.find((k) => k.measure === next.first) : undefined;
+      const before = [...this.keys].reverse().find((k) => next !== undefined && k.measure < next.first);
+      const courtesy = keyAt !== undefined && (before === undefined || before.value.fifths !== keyAt.value.fifths || before.value.mode !== keyAt.value.mode);
+      const last = sys.first + sys.widths.length - 1;
+      if (courtesy && sys.widths.length > 1 && sys.widths.at(-1)! <= COURTESY_KEY) this.courtesyBars.add(last);
+      // a system that ends a page before a new key cannot know it, and stays short: a lost measure can be as narrow
+      // as a courtesy key (Beyer Op. 101 page 49 lost one 56 wide before a double bar), so only a key seen excuses it
+      if (shortfall > SHORT_SYSTEM + (courtesy ? COURTESY_KEY : 0)) this.shortSystems.add(sys.first);
+    });
   }
 
   private readMeasure(measure: XmlElement, m: number): void {
     this.measure = m;
+    if (this.part === this.lead) {
+      const number = /^\d+$/.test(measure.attrs.number ?? '') ? Number(measure.attrs.number) : undefined;
+      if (number !== undefined && this.lastNumber !== undefined && number > this.lastNumber + 1) this.numberGaps.add(m);
+      if (number !== undefined) this.lastNumber = number;
+    }
     if (measure.attrs.implicit === 'yes') this.implicit[m] = true;
     this.cursor = 0;
     this.lastStart = 0;
@@ -243,6 +409,12 @@ class ScoreReader {
       else if (el.name === 'note') this.readNote(el);
     }
     this.contentLength[m] = Math.max(this.contentLength[m]!, this.reach);
+    if (this.part === this.lead) {
+      this.system ??= { first: m, margins: this.margins, widths: [] };
+      const width = Number(measure.attrs.width);
+      this.system.widths.push(measure.attrs.width !== undefined && Number.isFinite(width) ? width : undefined);
+      if (width > 0) this.widths.set(this.measure, width);
+    }
     for (const left of this.pending.values()) if (left.length > 0) this.warn.add('grace notes before a rest or at the end of a measure left out');
     this.pending.clear();
   }
@@ -258,8 +430,15 @@ class ScoreReader {
     const staves = num(child(el, 'staves'));
     if (staves !== undefined) this.staves.set(this.part, Math.max(this.staves.get(this.part) ?? 1, staves));
     for (const clef of childrenOf(el, 'clef')) this.readClef(clef);
-    if (this.part !== 0) return; // keys and meters come from the first part
-    const key = childrenOf(el, 'key').find((k) => (k.attrs.number ?? '1') === '1');
+    if (this.part !== this.lead) return; // keys and meters come from the lead part
+    const keys = childrenOf(el, 'key');
+    // a key for one staff (`number`) while the print gives both the same: a hand's notes took the wrong accidentals
+    if (keys.some((k) => k.attrs.number !== undefined)) {
+      const by = new Set(keys.map((k) => `${k.attrs.number ?? 'all'}:${textOf(child(k, 'fifths'))}`));
+      const values = new Set(keys.map((k) => textOf(child(k, 'fifths'))));
+      if (values.size > 1 || (!keys.some((k) => k.attrs.number === undefined) && by.size < (this.staves.get(this.lead) ?? 1))) this.staffKeys.add(this.measure);
+    }
+    const key = keys.find((k) => (k.attrs.number ?? '1') === '1');
     const fifths = num(child(key, 'fifths'));
     if (fifths !== undefined) this.keys.push({ measure: this.measure, at: this.place(this.cursor), value: { fifths: Math.max(-7, Math.min(7, Math.round(fifths))), mode: textOf(child(key, 'mode')) === 'minor' ? 'minor' : 'major' } });
     else if (key) this.warn.add('keys without fifths (non-traditional keys) read as C');
@@ -276,6 +455,7 @@ class ScoreReader {
     if (sign === 'C') this.warn.add('C clefs read as treble');
     const track = `${this.part}:${clef.attrs.number ?? '1'}`;
     const first = this.clefs.get(track);
+    this.clefNow.set(track, kind);
     if (first === undefined) this.clefs.set(track, kind);
     else if (first !== kind) this.warn.add('clef changes inside a staff not kept (the staff keeps its first clef)');
   }
@@ -310,8 +490,10 @@ class ScoreReader {
     const track = `${this.part}:${textOf(child(el, 'staff')) || '1'}`;
     for (const type of childrenOf(el, 'direction-type')) {
       for (const marks of childrenOf(type, 'dynamics')) this.addDynamics(marks, track, at);
+      const shift = child(type, 'octave-shift')?.attrs.type;
+      if (shift === 'up' || shift === 'down') this.octaveShifts.add(this.measure);
       const rehearsal = textOf(child(type, 'rehearsal')).trim();
-      if (rehearsal && this.part === 0 && !this.rehearsals.some((r) => r.bar === this.measure)) this.rehearsals.push({ bar: this.measure, text: rehearsal });
+      if (rehearsal && this.part === this.lead && !this.rehearsals.some((r) => r.bar === this.measure)) this.rehearsals.push({ bar: this.measure, text: rehearsal });
       const metronome = child(type, 'metronome');
       const perMinute = num(child(metronome, 'per-minute'));
       const unit = BEAT_UNITS[textOf(child(metronome, 'beat-unit'))];
@@ -325,23 +507,42 @@ class ScoreReader {
 
   /** A page or system break (Audiveris writes one where each printed page and system starts). */
   private readPrint(el: XmlElement): void {
-    if (this.part !== 0) return;
+    if (this.part !== this.lead) return;
+    const margins = childAt(el, 'system-layout', 'system-margins');
+    const left = num(child(margins, 'left-margin'));
+    const right = num(child(margins, 'right-margin'));
+    if (left !== undefined && right !== undefined) this.margins = left + right;
+    if (el.attrs['new-page'] === 'yes' || el.attrs['new-system'] === 'yes') {
+      this.closeSystem();
+      this.system = { first: this.measure, margins: this.margins, widths: [] };
+    } else if (this.system?.first === this.measure) this.system.margins = this.margins;
     if (el.attrs['new-page'] === 'yes') this.pageStarts.add(this.measure);
+    if (el.attrs['new-page'] === 'yes') this.newPages.add(this.measure);
     if (el.attrs['new-page'] === 'yes' || el.attrs['new-system'] === 'yes') this.systemStarts.add(this.measure);
   }
 
   private readBarline(el: XmlElement): void {
     const direction = child(el, 'repeat')?.attrs.direction;
-    if (this.part === 0) {
+    if (this.part === this.lead) {
       const style = textOf(child(el, 'bar-style'));
       const sectionLine = direction !== undefined || style === 'light-light' || style === 'light-heavy' || style === 'heavy-light' || style === 'heavy-heavy';
       // a line at a measure's left end closes the section before it
       const after = (el.attrs.location ?? 'right') === 'left' ? this.measure - 1 : this.measure;
       if (sectionLine && after >= 0) this.sectionEnds.add(after);
+      if (style === 'light-heavy' && direction === undefined && !child(el, 'ending') && (el.attrs.location ?? 'right') === 'right') this.finalBars.add(this.measure);
     }
     if (direction === 'forward') this.repeatStarts.push(this.measure);
     if (direction === 'backward') this.repeatEnds.push(this.measure);
     if (child(el, 'ending')) this.endings = true;
+  }
+
+  /** Where a note's head sits and its stem ends, in tenths up from its staff's top line (`fingerHeads`). */
+  private headAndStem(el: XmlElement, pitch: Pitch, track: string): Pick<RawNote, 'headY' | 'stem'> {
+    const headY = (pitch.octave * 7 + STEPS.indexOf(pitch.step) - ((this.clefNow.get(track) ?? 'treble') === 'bass' ? 26 : 38)) * 5;
+    const stem = child(el, 'stem');
+    const y = Number(stem?.attrs['default-y'] ?? NaN);
+    const way = textOf(stem);
+    return Number.isFinite(y) && (way === 'up' || way === 'down') ? { headY, stem: { y, up: way === 'up' } } : { headY };
   }
 
   private readNote(el: XmlElement): void {
@@ -364,7 +565,7 @@ class ScoreReader {
     if (child(el, 'cue') || to <= from) return this.dropGraces(voiceKey);
     if (!isChord) this.readTupletMember(el, track, xmlVoice, from, to);
     if (child(el, 'rest')) {
-      if (!isChord) this.rests.push({ track, xmlVoice, measure: this.measure, start: from, end: to });
+      if (!isChord) this.rests.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...(child(el, 'rest')!.attrs.measure === 'yes' ? { whole: true } : {}), ...(childrenOf(el, 'dot').length === 1 ? { dotted: true } : {}), ...printedOf(el) });
       return this.dropGraces(voiceKey);
     }
     const pitch = readPitch(child(el, 'pitch'), this.warn);
@@ -381,7 +582,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...this.headAndStem(el, pitch, track), ...printedOf(el), ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -458,6 +659,315 @@ class ScoreReader {
     if (before.length > 1) this.warn.add('runs of several grace notes kept as their last one');
     this.graces.push({ ...before[before.length - 1]!, main: this.notes.length - 1 });
   }
+}
+
+/**
+ * A dotted note the reader gave a 3:2 time modification with no tuplet sign (Audiveris on Beyer Op. 101 No. 64 bar 2:
+ * a dotted quarter written as a dotted quarter "6 in the time of 4", so it lasts a plain quarter and the bar is an
+ * eighth short): the note gets its dot's length back and what follows it in its voice moves on, when the voice then
+ * fills its bar exactly and it is the only such note (or chord) there (ft_Y_04.AC57).
+ */
+function dotTuplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const touched = new Set<number>();
+  const marked = r.notes.filter((x) => x.dotShrunk);
+  for (const x of marked) delete x.dotShrunk;
+  for (const n of marked) {
+    const voice = [...r.notes, ...r.rests].filter((x) => x.measure === n.measure && x.track === n.track && x.xmlVoice === n.xmlVoice);
+    const shrunk = marked.filter((x) => x.measure === n.measure && x.track === n.track && x.xmlVoice === n.xmlVoice);
+    const meter = meterAt(n.measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const extra = (n.end - n.start) / 2;
+    const end = Math.max(...voice.map((x) => x.end));
+    if (new Set(shrunk.map((x) => x.start)).size !== 1 || end + extra !== full || !Number.isInteger(extra)) continue;
+    const { start, end: was } = n;
+    for (const x of voice) {
+      if (x.start > start) {
+        x.start += extra;
+        x.end += extra;
+      } else if (x.start === start && 'step' in x && x.end === was) x.end += extra;
+    }
+    delete n.timed;
+    touched.add(n.measure);
+  }
+  if (touched.size === 0) return;
+  r.warn.add(`a dotted note read as a tuplet of one got its dot back (${touched.size})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
+ * A dot read as a note head (Audiveris on the Gurlitt Op. 82 scan: a dotted half on a line, its dot in the space above,
+ * read as a chord of two halves a step apart, the bar a quarter short): in a voice that ends short of a full bar by
+ * `gap`, a closing chord of just two notes a step apart, each as long as twice the gap, loses its upper note and its
+ * lower note takes the dot, when its staff ends short beside a staff that fills the bar. Two notes a step apart that
+ * leave the bar short by exactly the dot are the dot's own mark; a printed second fills its bar (ft_Y_04.AC64).
+ */
+function dotAsNote(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) {
+    if (r.implicit[x.measure]) continue;
+    const key = `${x.measure}|${x.track}|${x.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), x]);
+  }
+  const height = (n: RawNote) => n.octave * 7 + STEPS.indexOf(n.step);
+  const drop: { kept: RawNote; dot: RawNote }[] = [];
+  for (const items of voices.values()) {
+    const { measure, track } = items[0]!;
+    const meter = meterAt(measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const end = Math.max(...items.map((x) => x.end));
+    const gap = full - end;
+    const inBar = [...r.notes, ...r.rests].filter((x) => x.measure === measure);
+    const staffEnd = Math.max(...inBar.filter((x) => x.track === track).map((x) => x.end));
+    if (gap <= 0 || staffEnd === full || Math.max(0, ...inBar.filter((x) => x.track !== track).map((x) => x.end)) !== full) continue;
+    const closing = items.filter((x) => x.end === end);
+    if (closing.length !== 2 || !closing.every((x): x is RawNote => 'step' in x && !x.timed && x.end - x.start === 2 * gap && x.start === closing[0]!.start)) continue;
+    const [a, b] = closing.sort((x, y) => height(x) - height(y));
+    if (height(b!) - height(a!) !== 1) continue;
+    a!.end += gap;
+    drop.push({ kept: a!, dot: b! });
+  }
+  if (drop.length === 0) return;
+  for (const { kept, dot } of drop) {
+    const i = r.notes.indexOf(dot);
+    const keep = r.notes.indexOf(kept);
+    // slurs and grace notes point at notes by place: one on the dropped note goes to the note that keeps the dot
+    const moved = (k: number) => (k === i ? keep : k) - ((k === i ? keep : k) > i ? 1 : 0);
+    for (const s of r.slurs) {
+      s.start = moved(s.start);
+      s.end = moved(s.end);
+    }
+    for (const g of r.graces) g.main = moved(g.main);
+    r.notes.splice(i, 1);
+  }
+  r.warn.add(`a dot read as a second note head put back as the dot (${drop.length})`);
+  for (const m of new Set(drop.map((d) => d.dot.measure))) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
+ * `AX-3 provisional:` how near (tenths of a staff space) a chord's outermost head on the stem's side may come to the
+ * stem's end before it is taken for a mark the reader read as a note head. Measured on Audiveris's readings of Gurlitt
+ * Op. 82 pages 2-11: 300 printed chords reach 25 or more (most 30 to 39); the fingering digits read as heads, 14 or less.
+ */
+const FINGER_GAP = 20;
+
+/**
+ * A fingering digit read as a note head (Audiveris on the Gurlitt Op. 82 scan: the 4 under a left-hand D3 read as an F2,
+ * sounding with it): a chord whose head nearest the stem's end lies less than `FINGER_GAP` from it, where a printed
+ * stem reaches some three spaces past its last head, loses that head when the stem then reaches far enough past the
+ * rest (ft_Y_04.AC67). A digit beside the head away from the stem (over a right hand's stem-down note) cannot be told so.
+ */
+function fingerHeads(r: ScoreReader): void {
+  const chords = new Map<string, RawNote[]>();
+  for (const n of r.notes) {
+    if (n.stem === undefined || n.headY === undefined) continue;
+    const key = `${n.measure}|${n.track}|${n.xmlVoice}|${n.start}|${n.end}|${n.stem.y}|${n.stem.up}`;
+    chords.set(key, [...(chords.get(key) ?? []), n]);
+  }
+  const reach = (heads: readonly RawNote[], stem: { y: number; up: boolean }) => (stem.up ? stem.y - Math.max(...heads.map((h) => h.headY!)) : Math.min(...heads.map((h) => h.headY!)) - stem.y);
+  const drop: { ghost: RawNote; kept: RawNote }[] = [];
+  for (const heads of chords.values()) {
+    if (heads.length < 2) continue;
+    const stem = heads[0]!.stem!;
+    if (reach(heads, stem) >= FINGER_GAP) continue;
+    const sorted = [...heads].sort((a, b) => a.headY! - b.headY!);
+    const outer = stem.up ? sorted.at(-1)! : sorted[0]!;
+    const rest = heads.filter((h) => h !== outer);
+    if (sorted.filter((h) => h.headY === outer.headY).length > 1 || reach(rest, stem) < FINGER_GAP + 5) continue;
+    drop.push({ ghost: outer, kept: rest[0]! });
+  }
+  if (drop.length === 0) return;
+  for (const { ghost, kept } of drop) {
+    const i = r.notes.indexOf(ghost);
+    const keep = r.notes.indexOf(kept);
+    // slurs and grace notes point at notes by place: one on the dropped head goes to a head the chord keeps
+    const moved = (k: number) => (k === i ? keep : k) - ((k === i ? keep : k) > i ? 1 : 0);
+    for (const sl of r.slurs) {
+      sl.start = moved(sl.start);
+      sl.end = moved(sl.end);
+    }
+    for (const g of r.graces) g.main = moved(g.main);
+    r.notes.splice(i, 1);
+  }
+  r.warn.add(`fingering digits read as note heads at a stem's end left out (${drop.length})`);
+}
+
+/**
+ * A dot the reader lost (Audiveris on the Beyer Op. 101 scan: a dotted half read as a half, the quarter after it too
+ * early, the bar a quarter short): in a voice that ends short of a full bar by `gap`, a note (or chord) as long as twice
+ * the gap is dotted and what follows it in the voice moves on by the gap, when that note is the only one that fits and
+ * every start it moves then meets a start in another staff that fills the bar, where as read one did not. A voice whose last note alone could take the dot is left
+ * as it is: a lost dot and a lost rest look alike there (ft_Y_04.AC49).
+ */
+function lostDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) {
+    if (r.implicit[x.measure]) continue;
+    const key = `${x.measure}|${x.track}|${x.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), x]);
+  }
+  const touched = new Set<number>();
+  for (const items of voices.values()) {
+    const { measure, track, xmlVoice } = items[0]!;
+    const meter = meterAt(measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const gap = full - Math.max(...items.map((x) => x.end));
+    const inBar = [...r.notes, ...r.rests].filter((x) => x.measure === measure);
+    // only a staff left short beside a staff that fills the bar: a bar every staff leaves short is printed short (a
+    // pick-up's other half), and a voice that ends early beside a full voice of its own staff is written so
+    const staffEnd = Math.max(...inBar.filter((x) => x.track === track).map((x) => x.end));
+    if (gap <= 0 || staffEnd === full || Math.max(0, ...inBar.filter((x) => x.track !== track).map((x) => x.end)) !== full) continue;
+    const others = new Set(r.notes.filter((n) => n.measure === measure && n.track !== track).map((n) => n.start));
+    // the moved starts must all meet the other staff, and as read at least one must not: against a staff that starts a
+    // note on every beat, a lost dot and a lost closing rest look alike
+    const fits = [...new Set(items.filter((x): x is RawNote => 'step' in x && !x.timed && x.end - x.start === 2 * gap).map((n) => n.start))].filter((at) => {
+      const later = items.filter((x) => x.start > at);
+      return later.length > 0 && later.every((x) => others.has(x.start + gap)) && later.some((x) => !others.has(x.start));
+    });
+    if (fits.length !== 1) continue;
+    const at = fits[0]!;
+    for (const x of items) {
+      if (x.start === at && 'step' in x) x.end += gap;
+      else if (x.start > at) {
+        x.start += gap;
+        x.end += gap;
+      }
+    }
+    for (const t of r.tuplets) if (t.track === track && t.xmlVoice === xmlVoice && t.measure === measure && t.start > at) {
+      t.start += gap;
+      t.last += gap;
+    }
+    // a dynamic at a moved note's place moves with it
+    const movedFrom = new Set(items.filter((x) => x.start > at).map((x) => x.start - gap));
+    for (const d of r.dynamics) if (d.track === track && d.measure === measure && movedFrom.has(d.at)) d.at += gap;
+    touched.add(measure);
+  }
+  if (touched.size === 0) return;
+  r.warn.add(`a dot the reader lost put back where it fills the bar and meets the other staff (${touched.size})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
+}
+
+/**
+ * Bars whose rhythm does not fit, timed again from where their signs stand (`barPlacer.ts`, ft_Y_04.AC68): a bar of the
+ * piano part where a staff's notes and rests do not follow each other to the bar's end. A hole a lost rest (or a lost
+ * note) left stays a hole, so a book import still holds the number; only starts, dots and triplets are put right. A bar
+ * both hands leave short alike at a section's edge is a pick-up or its other half, and stays as printed. A dot put back
+ * where a lost rest would explain the bar as well is named in `guessedDots`.
+ */
+function misplacedBars(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  let count = 0;
+  const byBar = new Map<number, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) byBar.set(x.measure, [...(byBar.get(x.measure) ?? []), x]);
+  for (const [m, all] of byBar) {
+    if (r.implicit[m]) continue;
+    const meter = meterAt(m);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const played = all.filter((x) => !('whole' in x && x.whole));
+    const parts = new Set(played.map((x) => x.track.split(':')[0]));
+    if (played.length === 0 || parts.size !== 1 || played.some((x) => !x.print)) continue;
+    const staves = [...new Set(played.map((x) => x.track))].map((track) => staffOf(played.filter((x) => x.track === track), full));
+    if (staves.length > 2 || staves.every((s) => s?.fits) || staves.some((s) => !s)) continue;
+    const ends = new Set(played.map((x) => x.track).map((t) => Math.max(...played.filter((x) => x.track === t).map((x) => x.end))));
+    const edge = m === 0 || m === r.measureCount - 1 || r.meterShown.has(m) || r.meterShown.has(m - 1) || r.sectionEnds.has(m) || r.sectionEnds.has(m - 1);
+    if (edge && ends.size === 1 && [...ends][0]! < full) continue;
+    const placed = placeBar(staves.map((s) => s!.staff), full, PPQ, r.widths.get(m));
+    if (!placed) continue;
+    staves.forEach((s, k) => moveStaff(r, m, s!.groups, placed.spans[k]!));
+    if (placed.guessed) r.guessedDots.add(m);
+    // a filler rest reached as far as the bar was too long: it lasts the bar, and one beside notes of its staff goes
+    const fillers = r.rests.filter((x) => x.measure === m && x.whole && x.end > full);
+    for (const x of fillers) {
+      if (played.some((p) => p.track === x.track)) r.rests.splice(r.rests.indexOf(x), 1);
+      else Object.assign(x, { start: 0, end: full });
+    }
+    r.contentLength[m] = full;
+    count++;
+  }
+  if (count > 0) r.warn.add(`bars timed again from where their signs stand (${count})`);
+}
+
+/** A staff's signs in print order, chords whole; undefined when it is written in voices that do not fill the bar as read. */
+function staffOf(items: (RawNote | RawRest)[], full: number): { staff: BarStaff; groups: (RawNote | RawRest)[][]; fits: boolean } | undefined {
+  const chords = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of items) {
+    const key = `${x.xmlVoice}|${x.start}|${x.end}|${'step' in x}`;
+    chords.set(key, [...(chords.get(key) ?? []), x]);
+  }
+  const groups = [...chords.values()].sort((a, b) => placeOf(a) - placeOf(b) || a[0]!.start - b[0]!.start);
+  const signs = groups.map((g): BarSign => {
+    const { base, dotted, timed } = g[0]!.print!;
+    const beam = (g[0] as RawNote).beam;
+    return { x: placeOf(g), base, dotted, timed, rest: !('step' in g[0]!), ...(beam !== undefined ? { beam } : {}) };
+  });
+  const spans = groups.map((g) => ({ start: g[0]!.start, end: g[0]!.end }));
+  if (fillsInLine(spans, full)) return { staff: { signs, fixed: spans }, groups, fits: true };
+  // two signs on one place: voices; taken as read when every voice reaches the bar's end, else not to be told
+  if (signs.some((s, i) => i > 0 && s.x - signs[i - 1]!.x < 8)) {
+    const voices = [...new Set(items.map((x) => x.xmlVoice))];
+    const whole = items.every((x) => x.end <= full) && voices.some((v) => fillsInLine(spans.filter((_, i) => groups[i]![0]!.xmlVoice === v), full));
+    return whole ? { staff: { signs, fixed: spans }, groups, fits: true } : undefined;
+  }
+  return { staff: { signs }, groups, fits: false };
+}
+
+/** Whether signs follow each other from the bar's start to its end. */
+const fillsInLine = (spans: readonly Span[], full: number): boolean => spans.every((s, i) => s.start === (spans[i - 1]?.end ?? 0)) && spans.at(-1)?.end === full;
+
+const placeOf = (chord: readonly (RawNote | RawRest)[]): number => Math.min(...chord.map((x) => x.print!.x));
+
+/** Puts a staff's signs at their new places in one voice; its dynamics move with the sign they stood at, and triplets are told by their lengths. */
+function moveStaff(r: ScoreReader, m: number, groups: readonly (RawNote | RawRest)[][], spans: readonly Span[]): void {
+  const { track, xmlVoice } = groups[0]![0]!;
+  if (groups.every((g, i) => g[0]!.start === spans[i]!.start && g[0]!.end === spans[i]!.end)) return;
+  const moved = new Map<number, number>();
+  groups.forEach((g, i) => {
+    if (!moved.has(g[0]!.start)) moved.set(g[0]!.start, spans[i]!.start);
+  });
+  for (const d of r.dynamics) if (d.track === track && d.measure === m) d.at = moved.get(d.at) ?? d.at;
+  const kept = r.tuplets.filter((t) => t.track !== track || t.measure !== m);
+  r.tuplets.splice(0, r.tuplets.length, ...kept);
+  groups.forEach((g, i) => {
+    for (const x of g) {
+      x.start = spans[i]!.start;
+      x.end = spans[i]!.end;
+      x.xmlVoice = xmlVoice;
+    }
+  });
+}
+
+/**
+ * A dot the reader put on a voice's closing rest (Audiveris on the Beyer Op. 101 scan reads the dots of a repeat sign, or
+ * a speck, as the last rest's dot: Nos 66 and 67): the dot is taken off when the voice then ends exactly where it must,
+ * at the bar's end where the dot made it run past, or, in a bar printed short, where every voice of the other staves
+ * ends, which as read it passed by exactly the dot (ft_Y_04.AC53).
+ */
+function falseRestDots(r: ScoreReader, meterAt: (m: number) => Meter): void {
+  const voices = new Map<string, (RawNote | RawRest)[]>();
+  for (const x of [...r.notes, ...r.rests]) {
+    const key = `${x.measure}|${x.track}|${x.xmlVoice}`;
+    voices.set(key, [...(voices.get(key) ?? []), x]);
+  }
+  const touched = new Set<number>();
+  for (const items of voices.values()) {
+    const { measure, track } = items[0]!;
+    const end = Math.max(...items.map((x) => x.end));
+    const last = r.rests.find((x) => items.includes(x) && x.end === end && x.dotted);
+    if (!last || items.some((x) => x !== last && x.end > last.start)) continue;
+    const dot = (last.end - last.start) / 3;
+    if (!Number.isInteger(dot) || dot <= 0) continue;
+    const meter = meterAt(measure);
+    const full = (meter.num * 4 * PPQ) / meter.den;
+    const otherEnds = new Set([...r.notes, ...r.rests].filter((x) => x.measure === measure && x.track !== track).map((x) => x.end));
+    const otherEnd = Math.max(0, ...otherEnds);
+    const pastBar = end > full && end - dot === full;
+    const pastShortBar = end <= full && otherEnd > 0 && otherEnd < full && end - dot === otherEnd;
+    if (!pastBar && !pastShortBar) continue;
+    last.end -= dot;
+    delete last.dotted;
+    touched.add(measure);
+  }
+  if (touched.size === 0) return;
+  r.warn.add(`a dot on a closing rest taken off where the bar is too long by exactly that dot (${touched.size})`);
+  for (const m of touched) r.contentLength[m] = Math.max(0, ...[...r.notes, ...r.rests].filter((x) => x.measure === m).map((x) => x.end));
 }
 
 /**
@@ -680,6 +1190,30 @@ function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over
 }
 
 /**
+ * A tie onto a note that carries a staccato, accent or fermata is a slur the reader took for a tie (portato: two notes
+ * of one pitch under a slur, each with a dot; Audiveris writes a tie, Czerny Op. 599 Nos 76 and 77). The game never
+ * marks a tie's second note, so the tie becomes a slur and both notes are played (ft_Y_04.AC45).
+ */
+function portatoTies(r: ScoreReader): void {
+  let count = 0;
+  // one slur per place, however many notes of a chord were tied there
+  const slurred = new Set<string>();
+  r.notes.forEach((n, i) => {
+    if (!n.tie) return;
+    const atBarEnd = n.end >= r.contentLength[n.measure]!;
+    const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
+    if (j < 0 || !r.notes[j]!.marks?.length) return;
+    n.tie = false;
+    const to = r.notes[j]!;
+    const place = `${n.track}|${n.xmlVoice}|${n.measure}:${n.start}|${to.measure}:${to.start}`;
+    if (!slurred.has(place)) r.slurs.push({ start: i, end: j });
+    slurred.add(place);
+    count++;
+  });
+  if (count > 0) r.warn.add(`ties onto a note with a staccato, accent or fermata read as slurs (${count})`);
+}
+
+/**
  * An empty measure a reader put between the end of one repeat and the start of the next (Audiveris writes one at a
  * printed `:||:`: Czerny Op. 599 Nos 45, 46 and 49) is taken out: a measure with no notes and no rests in any part, a
  * repeat ending at or just before it and one starting at or just after it. What it carried (a time signature, a page
@@ -705,11 +1239,14 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
-  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.sectionEnds, toEnd]] as const) {
+  for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.shortSystems, to], [r.courtesyBars, to], [r.staffKeys, to], [r.sectionEnds, toEnd], [r.finalBars, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
     for (const m of next) set.add(m);
   }
+  const widths = [...r.widths].filter(([m]) => !dropped.includes(m)).map(([m, w]) => [to(m), w] as const);
+  r.widths.clear();
+  for (const [m, w] of widths) r.widths.set(m, w);
   for (const m of [...dropped].reverse()) {
     r.contentLength.splice(m, 1);
     r.implicit.splice(m, 1);
@@ -733,6 +1270,121 @@ function layBars(r: ScoreReader): { bars: Chart['bars']; meterAt: (m: number) =>
     tick += length;
   }
   return { bars, meterAt };
+}
+
+/** A whole note's length in quarters, and the others'. */
+const TYPE_QUARTERS: Readonly<Record<string, number>> = { breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125, '64th': 0.0625 };
+
+/**
+ * The divisions per quarter a part's notes imply: for each note with a type and no tuplet, its duration over its
+ * written length in quarters, the most common such value. Undefined when no note says.
+ */
+export function divisionsByTypes(part: XmlElement): number | undefined {
+  const counts = new Map<number, number>();
+  for (const measure of childrenOf(part, 'measure')) {
+    for (const note of childrenOf(measure, 'note')) {
+      const quarters = TYPE_QUARTERS[textOf(child(note, 'type'))];
+      const duration = num(child(note, 'duration'));
+      if (quarters === undefined || !duration || child(note, 'grace') || child(note, 'time-modification')) continue;
+      const dots = childrenOf(note, 'dot').length;
+      const unit = duration / (quarters * (2 - 0.5 ** dots));
+      counts.set(unit, (counts.get(unit) ?? 0) + 1);
+    }
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+/**
+ * Where each part's first measure stands among the longest part's: parts are laid side by side by position, but a part
+ * whose measure numbers start later (Audiveris on Beyer Op. 101 No. 64: a one-staff part holding only measures 17 to
+ * 25, the line printed after the number) starts at the longest part's measure of that number, when every number of the
+ * part then matches the longest part's there (ft_Y_04.AC54).
+ */
+function partOffsets(parts: readonly XmlElement[]): number[] {
+  const numbers = parts.map((p) => childrenOf(p, 'measure').map((m) => m.attrs.number ?? ''));
+  const longest = numbers.reduce((best, ns) => (ns.length > best.length ? ns : best), [] as string[]);
+  return numbers.map((ns) => {
+    if (ns === longest || ns.length === 0 || ns[0] === longest[0]) return 0;
+    const at = longest.indexOf(ns[0]!);
+    return at > 0 && ns.every((n, i) => longest[at + i] === n) ? at : 0;
+  });
+}
+
+/**
+ * A one-staff part that starts late and plays only where the piano part rests whole measures (Beyer Op. 101 No. 64:
+ * the next page's right-hand exercise line, read as a part of its own beside the piano part's fillers) is put into the
+ * piano part's staff of its clef, and the bar it comes in is named a seam (`lateParts`) where a book cuts its numbers.
+ */
+function latePart(r: ScoreReader, offsets: readonly number[]): void {
+  const partOf = (track: string) => Number(track.split(':')[0]);
+  const parts = [...new Set(r.trackOrder.map(partOf))];
+  const piano = parts.filter((p) => (r.staves.get(p) ?? 1) === 2);
+  if (piano.length !== 1) return;
+  const pianoPart = piano[0]!;
+  for (const p of parts) {
+    const from = offsets[p] ?? 0;
+    if (from === 0 || (r.staves.get(p) ?? 1) !== 1) continue;
+    const measures = new Set([...r.notes, ...r.rests].filter((x) => partOf(x.track) === p).map((x) => x.measure));
+    const pianoPlays = r.notes.some((n) => partOf(n.track) === pianoPart && measures.has(n.measure)) || r.rests.some((x) => partOf(x.track) === pianoPart && !x.whole && measures.has(x.measure));
+    if (pianoPlays || [...measures].some((m) => m < from)) continue;
+    const staff = r.clefs.get(`${p}:1`) === 'bass' ? 2 : 1;
+    const into = `${pianoPart}:${staff}`;
+    r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(x.track === into && x.whole && measures.has(x.measure))));
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics]) for (const x of list) if (partOf(x.track) === p) x.track = into;
+    r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
+    r.lateParts.add(from);
+    r.warn.add('a part that starts late, where the piano part rests, put into the piano part');
+  }
+}
+
+/**
+ * A system whose two staves the reader took for two one-staff parts, while the piano part around it sat out with
+ * whole-measure fillers (Audiveris on Beyer Op. 101 No. 60: "2 parts along 3 systems"), is put back into the piano
+ * part: the first one-staff part is its upper staff, the second its lower. Only where the piano part is absent from
+ * the whole system and exactly two one-staff parts play there; a part left with nothing but fillers is dropped.
+ */
+function joinSplitSystems(r: ScoreReader): void {
+  const partOf = (track: string) => Number(track.split(':')[0]);
+  const parts = [...new Set(r.trackOrder.map(partOf))];
+  const piano = parts.filter((p) => (r.staves.get(p) ?? 1) === 2);
+  const single = parts.filter((p) => (r.staves.get(p) ?? 1) === 1);
+  if (piano.length !== 1 || single.length < 2) return;
+  const pianoPart = piano[0]!;
+  const starts = [...r.systemStarts].sort((a, b) => a - b);
+  const systems = starts.map((s, i) => [s, (starts[i + 1] ?? r.measureCount) - 1] as const);
+  const inside = (m: number, [from, to]: readonly [number, number]) => m >= from && m <= to;
+  // a part plays in a system when it has a note there, or a rest that is not a whole-measure one
+  const plays = (p: number, sys: readonly [number, number]) =>
+    r.notes.some((n) => partOf(n.track) === p && inside(n.measure, sys)) || r.rests.some((x) => partOf(x.track) === p && !x.whole && inside(x.measure, sys));
+  let joined = 0;
+  for (const sys of systems) {
+    if (plays(pianoPart, sys)) continue;
+    const there = single.filter((p) => plays(p, sys));
+    if (there.length !== 2) continue;
+    const staffOf = new Map([[there[0]!, 1], [there[1]!, 2]]);
+    const move = (x: { track: string; measure: number }) => {
+      const staff = staffOf.get(partOf(x.track));
+      if (staff !== undefined && inside(x.measure, sys)) x.track = `${pianoPart}:${staff}`;
+    };
+    // the piano part's fillers go; the two parts' notes and rests take its staves
+    r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(partOf(x.track) === pianoPart && inside(x.measure, sys))));
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics]) list.forEach(move);
+    joined++;
+  }
+  if (joined === 0) return;
+  // a one-staff part left with only fillers is no part
+  for (const p of single) {
+    if (r.notes.some((n) => partOf(n.track) === p) || r.rests.some((x) => partOf(x.track) === p && !x.whole)) continue;
+    r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => partOf(x.track) !== p));
+    r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
+  }
+  r.warn.add(`a system read as two one-staff parts joined into the piano part (${joined})`);
+}
+
+/** Whether every staff read belongs to one two-staff part (after `joinSplitSystems`): its tracks are then the hands. */
+function onePianoPart(r: ScoreReader): boolean {
+  const part = r.trackOrder[0]?.split(':')[0];
+  return part !== undefined && (r.staves.get(Number(part)) ?? 1) === 2 && r.trackOrder.every((t) => t === `${part}:1` || t === `${part}:2`);
 }
 
 /** One track per staff that has notes or rests, hands from staves and clefs. */
@@ -831,7 +1483,35 @@ function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, s
   }
 }
 
+/** The reading's marks, each set of bars in order. */
+function scoreMarks(r: ScoreReader): ScoreMarks {
+  const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
+  return { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), ...(r.guessedDots.size > 0 ? { guessedDots: sorted(r.guessedDots) } : {}), ...(r.numberGaps.size > 0 ? { numberGaps: sorted(r.numberGaps) } : {}), ...(r.octaveShifts.size > 0 ? { octaveShifts: sorted(r.octaveShifts) } : {}), ...(r.lateParts.size > 0 ? { lateParts: sorted(r.lateParts) } : {}), ...(r.newPages.size > 0 ? { newPages: sorted(r.newPages) } : {}), ...(r.shortSystems.size > 0 ? { shortSystems: sorted(r.shortSystems) } : {}), ...(r.courtesyBars.size > 0 ? { courtesyBars: sorted(r.courtesyBars) } : {}), ...(r.staffKeys.size > 0 ? { staffKeys: sorted(r.staffKeys) } : {}), ...(r.finalBars.size > 0 ? { finalBars: sorted(r.finalBars) } : {}), rehearsals: r.rehearsals };
+}
+
+/** The page's width less its margins, in tenths, when the score's layout gives them (ft_Y_04.AC60). */
+function pageSpanOf(root: XmlElement): number | undefined {
+  const layout = childAt(root, 'defaults', 'page-layout');
+  const pageWidth = num(child(layout, 'page-width'));
+  const allMargins = layout ? childrenOf(layout, 'page-margins') : [];
+  const pageMargins = allMargins.find((m) => (m.attrs.type ?? 'both') === 'both') ?? allMargins[0];
+  const left = num(child(pageMargins, 'left-margin'));
+  const right = num(child(pageMargins, 'right-margin'));
+  return pageWidth !== undefined && left !== undefined && right !== undefined ? pageWidth - left - right : undefined;
+}
+
 /** Read a MusicXML document's text as a chart named `id`. */
+/**
+ * The part the score's layout is read from: the first with two staves (the piano), else the first. Audiveris can put
+ * one-staff parts before the piano part, kept hidden where they are empty (Gurlitt Op. 82 pages 12-16: two "Voice"
+ * parts that hold only one system); their barlines are plain where the piano part has its final barlines, so reading
+ * the layout from the first part lost where numbers end.
+ */
+function leadPart(parts: readonly XmlElement[]): number {
+  const piano = parts.findIndex((part) => childrenOf(part, 'measure').some((m) => childrenOf(m, 'attributes').some((a) => (num(child(a, 'staves')) ?? 1) >= 2)));
+  return piano >= 0 ? piano : 0;
+}
+
 export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   let root: XmlElement;
   try {
@@ -842,22 +1522,43 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   if (root.name === 'score-timewise') return { ok: false, reason: 'a score-timewise file: save it as score-partwise (the usual MusicXML)' };
   if (root.name !== 'score-partwise') return { ok: false, reason: `not a MusicXML score (the root is <${root.name}>)` };
   const parts = childrenOf(root, 'part');
-  const measureCount = parts.reduce((most, p) => Math.max(most, childrenOf(p, 'measure').length), 0);
+  const offsets = partOffsets(parts);
+  const measureCount = parts.reduce((most, p, i) => Math.max(most, offsets[i]! + childrenOf(p, 'measure').length), 0);
   if (measureCount === 0) return { ok: false, reason: 'the score has no measures' };
 
   const r = new ScoreReader(measureCount);
-  parts.forEach((part, p) => r.readPart(part, p));
+  r.pageSpan = pageSpanOf(root);
+  r.lead = leadPart(parts);
+  // the lead part first, so its layout is known when the others are read; each keeps its own index
+  for (const p of [r.lead, ...[...parts.keys()].filter((i) => i !== r.lead)]) {
+    r.readPart(parts[p]!, p, offsets[p]);
+    if (p === r.lead) {
+      r.closeSystem();
+      r.judgeSystems();
+    }
+  }
+  // tracks in part order, as the parts stand in the score
+  r.trackOrder.sort((a, b) => Number(a.split(':')[0]) - Number(b.split(':')[0]));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
+  latePart(r, offsets);
+  joinSplitSystems(r);
   chordMarks(r);
+  portatoTies(r);
   emptyRepeatSeams(r);
   const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
+  falseRestDots(r, meterOfMeasure);
   lateHand(r, meterOfMeasure);
   chainedTriplets(r, meterOfMeasure);
   unmarkedTriplets(r, meterOfMeasure);
+  dotTuplets(r, meterOfMeasure);
+  fingerHeads(r);
+  dotAsNote(r, meterOfMeasure);
+  lostDots(r, meterOfMeasure);
+  misplacedBars(r, meterOfMeasure);
   const { bars, meterAt } = layBars(r);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
-  const { tracks, ids } = makeTracks(r, parts.length === 1 && (r.staves.get(0) ?? 1) === 2 && r.trackOrder.every((t) => t === '0:1' || t === '0:2'));
+  const { tracks, ids } = makeTracks(r, onePianoPart(r));
   const voiceIds = new Map<string, number>();
   const voiceOf = (track: string, xmlVoice: string): number => {
     const key = `${track}/${xmlVoice}`;
@@ -907,7 +1608,13 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   const slurs = chartSlurs(r, notes);
   const tuplets: NonNullable<Chart['tuplets']> = r.tuplets
     .filter((t) => ids.has(t.track))
-    .map((t) => ({ track: ids.get(t.track)!, voice: voiceOf(t.track, t.xmlVoice), startTick: at({ measure: t.measure, at: t.start }), endTick: at({ measure: t.measure, at: t.last }), actual: t.actual, normal: t.normal }));
+    .map((t) => ({ track: ids.get(t.track)!, voice: voiceOf(t.track, t.xmlVoice), startTick: at({ measure: t.measure, at: t.start }), endTick: at({ measure: t.measure, at: t.last }), actual: t.actual, normal: t.normal }))
+    // a tuplet mark over one onset (a reader's lone triplet note, Czerny Op. 599 No. 63) is no group: the note keeps its length unmarked
+    .filter((t) => {
+      if (t.endTick > t.startTick) return true;
+      r.warn.add('a tuplet mark over one note left unmarked');
+      return false;
+    });
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   applyDynamics(r, notes, ids, at);
   const repeats = readRepeats(r);
@@ -927,7 +1634,9 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     ),
     keyMap: changeMap(
       r.keys.map((mk) => ({ tick: at(mk), value: mk.value })),
-      r.keys[0]?.value ?? { fifths: 0, mode: 'major' },
+      // no key signature before the first one written is C: a key first written later is a change there (Beyer Op. 101
+      // No. 56, where the reader put a flat on the second system only, ft_Y_04.AC58), not the key from the start
+      r.keys.find((k) => at(k) === 0)?.value ?? { fifths: 0, mode: 'major' },
       (a, b) => a.fifths === b.fifths && a.mode === b.mode,
     ),
     tracks,
@@ -946,8 +1655,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     const issue = parsed.error.issues[0]!;
     return { ok: false, reason: `the reading broke a chart rule: ${issue.message} at ${issue.path.join('.')}` };
   }
-  const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
-  const marks = { pageStarts: sorted(r.pageStarts), systemStarts: sorted(r.systemStarts), sectionEnds: sorted(r.sectionEnds), meterShown: sorted(r.meterShown), rehearsals: r.rehearsals };
+  const marks = scoreMarks(r);
   const names = new Map((child(root, 'part-list')?.children ?? []).filter((c): c is XmlElement => typeof c !== 'string' && c.name === 'score-part').map((sp) => [sp.attrs.id, textOf(child(sp, 'part-name')).trim()]));
   const partNames: Record<string, string> = {};
   for (const [key, id] of ids) {

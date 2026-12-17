@@ -18,7 +18,7 @@ Export a piece from the editor as a file and import it on another device (part o
 3. **In the game:** `OwnPieces.exportFile` and `importFile` (an import is always a new own piece with a free id, never a replacement); `src/io/files/textFiles.ts` holds the download and file picker (the only DOM code), reached through the `files` interface of the game context (`src/io/files.ts`). The editor has Export and Import next to Save. Export saves first when there are changes. Import leaves the piece being written alone and says "Added ... to your pieces."
 4. The ABC and meta inside a file are read and checked but not used: the receiving device writes its own from the editor piece when it saves, so editing the ABC by hand has no effect.
 5. Tests: `tools/piece/license.test.ts`, `src/core/editor/pieceFile.test.ts` (property), `tests/editor/ownPieceFiles.test.ts`, `tests/e2e/editor.spec.ts`.
-6. Not built: the dev server saving into and loading from `private/pieces/<id>/` (with the guards of the preview tool's endpoint), deleting an own piece, a picker for pieces on a phone. Not verified: download and import on a real tablet; the `editor-1366x768` baseline needs regenerating (the top bar changed).
+6. Not built: the dev server saving into and loading from `private/pieces/<id>/` (with the guards of the preview tool's endpoint), a picker for pieces on a phone. Not verified: download and import on a real tablet; the `editor-1366x768` baseline needs regenerating (the top bar changed).
 
 ## Acceptance criteria
 
@@ -27,4 +27,4 @@ Export a piece from the editor as a file and import it on another device (part o
 - **ft_1_02b.AC3** The licence rule warns for `NaN` in `content/pieces/` and not in `private/pieces/`; every other licence is judged as before.
 - **ft_1_02b.AC4** In the editor, Export downloads the piece as a file and Import adds the piece in a chosen file as a new own piece (end-to-end test).
 - **ft_1_02b.AC5** (not built) A piece saved from the dev server lands in `private/pieces/<id>/` and nowhere else.
-
+- **ft_1_02b.AC9** Deleting an own piece: in the catalogue (Settings, Pieces) an own piece's card shows a bin only to a superuser (full access, ft_Y_20); a tap asks on the card with a tick and a cross, the tick deletes, and Undo on the notice line puts the piece back until the screen is left. Every other player hides a piece with its On/Off tap. A piece inside a song is deleted from the song page, not here.

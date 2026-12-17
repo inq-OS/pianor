@@ -2,7 +2,7 @@ import type { Chart } from './schema.ts';
 import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 import { ornamentNotes } from './ornaments.ts';
-import { markedVelocity, soundingTicks } from './articulations.ts';
+import { ARTICULATION_PLAYBACK, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
 import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -30,6 +30,20 @@ export interface PlaybackOptions {
   velocity?: number;
   /** 1 is the chart tempo, 0.5 half speed. Default 1. */
   tempoScale?: number;
+  /**
+   * One touch asked of every note (ft_1_60.AC13, practice's Touch): each note sounds as if marked so, whatever its own marks
+   * say: a staccato or portato share of its length, or all of it for tenuto and legato.
+   */
+  touch?: 'staccatissimo' | 'staccato' | 'portato' | 'tenuto' | 'legato';
+}
+
+/** The share of its length a note sounds under a touch asked of every note (also the touch trainer's target point, `touchTarget`). */
+export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number {
+  // AX-3 provisional: a staccatissimo half a staccato (no piece or switch asks it yet)
+  if (touch === 'staccatissimo') return ARTICULATION_PLAYBACK.staccatoShare / 2;
+  if (touch === 'staccato') return ARTICULATION_PLAYBACK.staccatoShare;
+  if (touch === 'portato') return ARTICULATION_PLAYBACK.portatoShare;
+  return 1;
 }
 
 /**
@@ -37,8 +51,8 @@ export interface PlaybackOptions {
  * Used to play a piece back (the preview tool now, accompaniment and demos later); it has no rules of its own.
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
- * A staccato note sounds `STACCATO_SHARE` of its written length (a slur does not hold it on) and an accented note
- * `ACCENT_VELOCITY` louder (core_09.AC79). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;
@@ -46,6 +60,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   const links = tieLinks(chart, heard);
   const candidates = chart.notes.flatMap((note, index) => (heard.has(note.track) ? [{ note, index }] : []));
   const holds = slurHolds(chart);
+  const portato = portatoNotes(chart);
   const ornamentOf = new Map((chart.ornaments ?? []).map((o) => [`${o.track}/${o.voice}/${o.tick}`, o]));
 
   // a swing piece's second eighths sound late (core_09.AC80): every tick goes where it is heard
@@ -58,8 +73,10 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
       const last = chart.notes[noteIndexes.at(-1)!]!;
       // the marks are written on the first note of a tie
       const marks = note.articulations;
-      const endTick = marks?.includes('staccato')
-        ? last.tick + soundingTicks(last.dur, marks)
+      const endTick = options.touch
+        ? last.tick + Math.max(1, Math.round(last.dur * touchShare(options.touch)))
+        : marks?.includes('staccato')
+        ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
       const loud = markedVelocity(velocity, marks);
       const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };

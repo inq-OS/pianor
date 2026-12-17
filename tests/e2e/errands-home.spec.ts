@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -35,6 +35,12 @@ const words = async (page: Page) => (await sceneTexts(page, 'teacherHome')).join
 
 /** A name for the laptop that is not a loopback one: the page there keeps what a phone keeps (on the laptop it keeps nothing, SEC-11). */
 const PHONE_HOST = 'pianor-phone.test';
+
+/** Opens the rarely used settings under a parent's page's list (the ⋯ More of the lean start, ft_Y_17.AC32), unless open. */
+async function openMore(parentPage: Page): Promise<void> {
+  const more = parentPage.getByRole('button', { name: 'More', exact: true });
+  if ((await more.getAttribute('aria-pressed')) !== 'true') await more.click();
+}
 
 /** A phone's browser of its own: its calls to `PHONE_HOST` go to the home port on this machine, as the home Wi-Fi would take them. */
 async function phone(browser: Browser, port: number): Promise<BrowserContext> {
@@ -366,11 +372,15 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const [mine, theirs] = [await phone(browser, port), await phone(browser, port)];
     const one = await mine.newPage();
     await one.goto(`http://${PHONE_HOST}:${port}/?lang=en#k=${first}`);
+    // the sharing is among the rarely used, behind ⋯, which starts open only for a player with a repeating list: which player the
+    // new phone opens on depends on the players earlier tests left in the book, so it is opened here
+    await openMore(one);
     await expect(one.getByRole('button', { name: 'Share the coin check' })).toBeVisible();
     const other = await theirs.newPage();
     await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#k=${second}`);
     const lacking = other.getByText('No coin check on this phone yet');
     await expect(lacking).toBeVisible();
+    await openMore(other);
     await expect(other.getByRole('button', { name: 'Share the coin check' })).toHaveCount(0);
     await other.screenshot({ path: 'test-results/errands-phone-record-missing.png' });
     await one.getByRole('button', { name: 'Share the coin check' }).click();
@@ -380,6 +390,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // (it started the record), never that key itself
     const shared = Buffer.from(hkdfSync('sha256', Buffer.from(first, 'hex'), 'pianor-home', 'ledger-1', 32)).toString('hex');
     await other.goto(`http://${PHONE_HOST}:${port}/?lang=en#r=${shared}`);
+    await openMore(other);
     await expect(other.getByRole('button', { name: 'Share the coin check' })).toBeVisible();
     await expect(lacking).toHaveCount(0);
     expect(new URL(other.url()).hash).toBe('');
@@ -543,6 +554,69 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.close();
     expectNoErrors(errors);
   });
+  test("ft_Y_17.AC35 ft_Y_17.AC36 on the parent's page a list that takes over the screen carries a piece to practice, its bars and goal shown before it is sent", async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    const player = 'e2e-piece';
+    type Book = { players: { id: string }[]; lists: { player: string; state: string; takeover?: boolean; errands: { picture?: string; snippet?: Record<string, unknown> }[] }[]; pieces?: { id: string; title: string; bars?: number; bpm?: number }[] };
+    // the pieces the game offers, each with its bars and its own tempo
+    await expect.poll(() => page.evaluate(async () => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? ((read.book as Book).pieces ?? []).filter((p) => p.bars !== undefined && p.bpm !== undefined).length : 0;
+    })).toBeGreaterThan(3);
+    const offered = await page.evaluate(async (player) => {
+      const { teacher } = window.__game.registry.get('context');
+      // the test server's file outlives a run: this player's lists of an earlier run go
+      await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Pia' }], lists: book.lists.filter((l) => l.player !== player) } }));
+      const read = await teacher.home.readBook();
+      return ((read.book as Book).pieces ?? []).find((p) => (p.bars ?? 0) >= 4 && p.bpm !== undefined)!;
+    }, player);
+    const list = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.find((l) => l.player === player && l.state !== 'withdrawn') ?? null : null;
+    }, player);
+
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Pia' }).click();
+    await parent.getByRole('button', { name: '+ New list' }).click();
+    await parent.getByLabel('A few words').fill('Make the bed');
+    await parent.getByRole('button', { name: '+ ♪ Piece to practice' }).click();
+    await parent.getByRole('searchbox').fill(offered.title.slice(0, 6));
+    await parent.locator('.choices button', { hasText: offered.title }).first().click();
+    // the whole piece at its own tempo to start; then bars 2 to 3, the right hand, the goal 5 faster and 4 runs
+    await expect(parent.getByText(`1-${offered.bars}  ♩${Math.max(20, offered.bpm! - 20)} → ♩${offered.bpm}  ✓×3`)).toBeVisible();
+    await parent.locator('.bars button', { hasText: /^2$/ }).click();
+    await parent.locator('.bars button', { hasText: /^3$/ }).click();
+    await parent.getByRole('button', { name: 'Right' }).click();
+    const steppers = parent.locator('.card .stepper');
+    await steppers.nth(0).getByRole('button', { name: '+' }).click();
+    await steppers.nth(1).getByRole('button', { name: '+' }).click();
+    const goal = offered.bpm! + 5;
+    await expect(parent.getByText(`2-3  ♩${goal - 20} → ♩${goal}  ✓×4`)).toBeVisible();
+    // AC35: the list takes over the screen, asked by a second press
+    const lock = parent.getByRole('checkbox', { name: '📌 Nothing else to play until this list is done' });
+    await lock.click();
+    await lock.click();
+    await expect(lock).toHaveAttribute('aria-checked', 'true');
+    await parent.screenshot({ path: 'test-results/errands-phone-piece-form.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByText(`2-3 R  ♩${goal - 20} → ♩${goal}  ✓×4`)).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-piece-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Send' }).click();
+    await expect.poll(list).toMatchObject({
+      state: 'sent', takeover: true,
+      errands: [{}, { picture: 'snippet', snippet: { piece: offered.id, from: 2, to: 3, goalBpm: goal, startBpm: goal - 20, stepBpm: 5, goalLaps: 4, hand: 'right' } }],
+    });
+    expectNoErrors(errors);
+  });
+
   test("ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 ft_Y_17.AC30 on the parent's page: pictures without words, more errands for the open list, steps and who may tick, lists that repeat", async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
@@ -573,15 +647,21 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Yen' }).click();
     await parent.getByRole('button', { name: '+ New list' }).click();
-    // ft_Y_17.AC21: the pictures carry no words; one is attached, and pressed again it comes off; words alone are enough
-    const bed = parent.getByRole('button', { name: 'Bed', exact: true });
+    // ft_Y_17.AC21: the pictures carry no words; one is attached, and pressed again it comes off; words alone are enough.
+    // The pictures open from the errand's picture frame (lean start); a picture picked closes them, its frame showing it
+    const frame = parent.locator('.picbtn').first();
+    await frame.click();
+    const bed = parent.locator('.grid.pictures').getByRole('button', { name: 'Bed', exact: true });
     await expect(bed).toHaveText(/^\S+$/u);
     await bed.click();
+    await expect(frame).toHaveAttribute('aria-label', 'Bed');
+    await frame.click();
     await expect(bed).toHaveAttribute('aria-pressed', 'true');
     await bed.click();
-    await expect(bed).toHaveAttribute('aria-pressed', 'false');
+    await expect(frame).toHaveAttribute('aria-label', 'Picture');
     await parent.getByLabel('A few words').fill('Tidy up');
-    // ft_Y_17.AC23: split into steps, each with its own rule of who ticks
+    // ft_Y_17.AC23: split into steps, each with its own rule of who ticks (under the errand's ⋯)
+    await parent.getByRole('button', { name: 'More: who ticks, steps, a line from the carrier' }).click();
     await parent.getByRole('button', { name: '+ Split into steps' }).click();
     await parent.getByRole('button', { name: '+ Add a step' }).click();
     await parent.getByRole('textbox', { name: 'Step 1' }).fill('Toys');
@@ -596,6 +676,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // ft_Y_17.AC24: more errands for the open list, the others staying as they are
     await parent.getByRole('button', { name: '+ More errands' }).click();
     await parent.getByLabel('A few words').fill('Feed the cat');
+    await parent.getByRole('button', { name: 'More: who ticks, steps, a line from the carrier' }).last().click();
     await parent.getByRole('radio', { name: 'the tick counts' }).click();
     await parent.getByRole('button', { name: 'Preview' }).click();
     await expect(parent.getByText('new', { exact: true })).toBeVisible();
@@ -611,8 +692,13 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => list()).toBeNull();
     // ft_Y_17.AC25 ft_Y_17.AC26: a deliverer offered with its errands, a time limit, grace and auto-reject, previewed first
+    // the deliverers open from the 🛵 under the list (lean start)
+    const courier = parent.getByRole('button', { name: 'Deliverers your child can call' });
+    if ((await courier.getAttribute('aria-pressed')) !== 'true') await courier.click();
     await parent.getByRole('button', { name: 'Offer', exact: true }).first().click();
     await parent.getByLabel('A few words').fill('Hoover the hall');
+    // the time limit opens from its ⏱ (lean start)
+    await parent.getByRole('button', { name: 'Time limit' }).click();
     await parent.getByRole('button', { name: '30 min' }).click();
     await parent.getByRole('button', { name: '2 × 10 min' }).click();
     await parent.getByRole('button', { name: 'It closes by itself' }).click();
@@ -631,6 +717,8 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(offers).toEqual([]);
     // ft_Y_17.AC30: a list that repeats at a time on chosen weekdays, previewed first, then stopped (asked first)
+    // repeating lists are among the rarely used, behind the ⋯ under the list (lean start)
+    await openMore(parent);
     await parent.getByRole('button', { name: '+ New repeating list' }).click();
     await parent.getByLabel('A few words').fill('Water the plants');
     await parent.getByLabel('Time').fill('18:30');
@@ -645,7 +733,8 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       const read = await window.__game.registry.get('context').teacher.home.readBook();
       return read.ok ? (read.book as { schedules?: { player: string }[] }).schedules?.filter((r) => r.player === player) ?? [] : null;
     }, player);
-    await expect.poll(repeating).toEqual([{ id: expect.any(String), player, errands: [{ words: 'Water the plants' }], carrier: { kind: 'kiur' }, prize: { kind: 'game-coins', count: 3 }, at: 18 * 60 + 30, days: [0, 1, 2, 3, 4], colour: 0, by: { owner: expect.any(String), name: expect.any(String) } }]);
+    // no reward unless one is chosen (ft_Y_17.AC32)
+    await expect.poll(repeating).toEqual([{ id: expect.any(String), player, errands: [{ words: 'Water the plants' }], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, at: 18 * 60 + 30, days: [0, 1, 2, 3, 4], colour: 0, by: { owner: expect.any(String), name: expect.any(String) } }]);
     await parent.screenshot({ path: 'test-results/errands-phone-repeats.png', fullPage: true });
     await parent.getByRole('button', { name: 'Stop', exact: true }).click();
     await parent.getByRole('button', { name: 'Yes' }).click();
@@ -711,6 +800,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(deskPage.getByText('The desk changes no coins yet.', { exact: false })).toBeVisible();
     const before = (await read())!.coinCents;
     const other = before === 100 ? '1.50 €' : '1.00 €';
+    await openMore(deskPage);
     await deskPage.getByRole('button', { name: other }).click();
     await deskPage.getByRole('button', { name: 'Yes' }).click();
     await expect(deskPage.getByText('Not saved: the desk changes coins only', { exact: false })).toBeVisible();
@@ -720,6 +810,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const mine = await phoneContext.newPage();
     await mine.goto(`http://${PHONE_HOST}:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await mine.getByRole('button', { name: 'Dee' }).click();
+    await openMore(mine);
     await mine.getByRole('button', { name: 'Let the desk change coins' }).click();
     await expect(mine.getByText('could then give themselves coins without you seeing it', { exact: false })).toBeVisible();
     await mine.getByRole('button', { name: 'Yes' }).click();
@@ -729,6 +820,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await deskPage.reload();
     await deskPage.getByRole('button', { name: 'Dee' }).click();
     await expect(deskPage.getByText('The desk changes no coins yet.', { exact: false })).toHaveCount(0);
+    await openMore(deskPage);
     await deskPage.getByRole('button', { name: other }).click();
     await deskPage.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => (await read())?.coinCents).not.toBe(before);
@@ -736,6 +828,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await mine.getByRole('button', { name: 'Dee' }).click();
     await expect(mine.locator('.mismatch')).toHaveCount(0);
     // and stopped from the phone, the desk changes none again
+    await openMore(mine);
     await mine.getByRole('button', { name: 'Stop coins on the desk' }).click();
     await mine.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => (await read())?.desk).toBeNull();

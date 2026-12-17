@@ -3,7 +3,7 @@ import { blit, createBitmap, recolor, toRgba, type Bitmap } from './bitmap';
 import { FOCUS_RING, barBitmap, focusRingBitmap, inkBarBitmap, inkStar, labelOverflow, panelBitmap, tinted, trayBitmap, type BarColors, type PanelKind, type TrayKind } from './frames';
 import { bagPatch, BUBBLE_ALPHA, choicePatch, goldChip, CHOICE_SIZE, OPTION_PLATE, OPTION_SIZE, optionFocus, optionPlate, plateColours, stripCell, wornInk, type PlateLook } from './bubbleArt';
 import { C, PALETTE } from './palette';
-import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, sharpButtonLabel, TAIL, type TextOptions } from './font';
+import { drawnText, letterBoxOf, LINE_GAP, LINE_HEIGHT, renderText, sharpButtonLabel, sharpMeasure, TAIL, type TextOptions } from './font';
 import { MASCOT, STAR_EMPTY, STAR_FULL, type MascotFrame } from './sprites';
 import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
@@ -57,8 +57,13 @@ export class PixelImage extends Phaser.GameObjects.Image {
     scene.add.existing(this);
   }
 
-  /** Show another bitmap (of any size) in place of this one, coloured by `palette` (the base palette when not given). */
+  /**
+   * Show another bitmap (of any size) in place of this one, coloured by `palette` (the base palette when not given). An
+   * image already destroyed with its screen keeps nothing: a hover that ends as the screen closes (the focus ring leaving
+   * a page corner while the book turns its page) changes nothing.
+   */
   setBitmap(bitmap: Bitmap, palette?: readonly number[]): this {
+    if (!this.scene) return this;
     const old = this.textureKey;
     const key = makeTexture(this.scene, bitmap, palette);
     this.setTexture(key);
@@ -227,6 +232,11 @@ export interface PixelButtonOptions {
   align?: 'center' | 'left' | 'right';
   /** Width available to the label in art pixels; the panel width less a margin by default. */
   labelWidth?: number;
+  /**
+   * The label as already fitted to its field (a piece's title on its book card, `titleLines`, ft_1_12.AC14): these lines
+   * at this scale, in place of `plateLabel`'s fit. `label` stays the whole text, for tests and screen readers.
+   */
+  fitted?: { lines: readonly string[]; scale: number };
   /** A locked button looks dim and does nothing. */
   disabled?: boolean;
   /** A small picture at the left of the label (ft_1_08, `iconArt.ts`); with `iconOnly` the picture alone, centred, for a button too small for its text. */
@@ -403,6 +413,13 @@ export class PixelButton {
     this.labelScale = big;
     this.maxLabelWidth = Math.floor((this.options.labelWidth ?? this.box.width - 8 - this.iconRoom()) / big);
     if (!this.options.sharp || this.options.iconOnly || this.options.picture || this.options.ownLabel) return text;
+    const fitted = this.options.fitted;
+    if (fitted && text === this.options.label) {
+      this.labelScale = big * fitted.scale;
+      // the lines are broken already: wide enough that they are never broken again
+      this.maxLabelWidth = Math.ceil(Math.max(...fitted.lines.map((line) => sharpMeasure(line)))) + 8;
+      return fitted.lines.join('\n');
+    }
     const fit = sharpButtonLabel(text, this.box, { ...(this.options.labelWidth === undefined ? {} : { labelWidth: this.options.labelWidth }), iconRoom: this.iconRoom(), big: big === 2, sublabel: this.options.sublabel !== undefined });
     if (fit.scale < 1) {
       this.labelScale = big * fit.scale;
@@ -537,6 +554,8 @@ export class PixelButton {
   setLabel(text: string): void {
     // an icon-only button shows its label as its tooltip: keep that up to date too
     this.options.label = text;
+    // a label fitted beforehand was fitted for the text it replaces
+    delete this.options.fitted;
     const shown = this.fitLabel(text);
     this.label.setOptions(this.labelStyle());
     this.label.setText(shown).setScale(this.labelScale);

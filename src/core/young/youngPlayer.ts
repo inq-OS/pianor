@@ -1,0 +1,83 @@
+/**
+ * The young player (ft_1_61): a player the teacher marks young, for a child who plays for the joy of it before reading the
+ * staff is trained. Kept as the optional field `young` of the player's curriculum document (d069.3: absent, not young), so
+ * the teacher sets each child apart. Slice 1: the key light comes after a wait (ft_Y_06 rule 12) and a young player's
+ * teaching runs offer it; then the colour row and the colour staff. Pure: the screens read it.
+ */
+import type { KeyLightSettings } from '../judge/keyLightHint';
+import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
+
+export interface YoungPlayer {
+  /** Seconds the awaited note waits before its key lights (ft_Y_06 rule 12), one of `LIGHT_AFTER_SECONDS`. */
+  readonly lightAfterS: number;
+  /** The wait grows as the student beats the light (rule 4); `false` keeps it at `lightAfterS`. Absent: on. */
+  readonly grows?: false;
+  /** A ring by the awaited note fills while the light waits (rule 6); `false` shows none. Absent: on. */
+  readonly ring?: false;
+  /** The lamps on the score screen and the keepsake when the light goes off (rule 6); `false` shows neither. Absent: on. */
+  readonly prizes?: false;
+  /** The stage the student plays at (rule 7): `row`, the colour row; absent, the staff. */
+  readonly stage?: YoungStage;
+  /** The colour set (rule 7): `blind`, the colour-blind set with a shape for each colour; absent, the classroom rainbow. */
+  readonly colours?: 'blind';
+  /** The letter in each coloured note (rule 7); `false` shows none. Absent: on. */
+  readonly letters?: false;
+  /** A note's bubble fills while its key is held (rule 8); `false` shows the bubbles full and judges no holding. Absent: on. */
+  readonly holds?: false;
+  /** How many colours a tune of the colour row may use (rule 9), one of `ROW_COLOURS`; absent, `ROW_COLOURS_DEFAULT`. */
+  readonly rowColours?: number;
+  /** The staff's notes are coloured bubbles (rule 10); `false` shows the plain staff. Absent: on. */
+  readonly staffColours?: false;
+  /** The staff's lines and spaces are tinted in their notes' colours (rule 10); `false` leaves them plain. Absent: on. */
+  readonly tint?: false;
+}
+
+/** The stages a young player can start at (rule 7); the colour staff, the lengths and the fading come in later slices. */
+export type YoungStage = 'row' | 'staff';
+export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
+export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
+
+/** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint';
+/** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
+export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'holds'];
+
+/** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. TODO(R2) in ft_1_61. */
+export const ROW_COLOURS: readonly number[] = [2, 3, 4, 5, 6, 7];
+export const ROW_COLOURS_DEFAULT = 3;
+export const rowColoursOf = (young: YoungPlayer | undefined): number => young?.rowColours ?? ROW_COLOURS_DEFAULT;
+
+/** Whether a help is on for this young player (absent reads as on). */
+export const youngHelpOn = (young: YoungPlayer, help: YoungSwitch): boolean => young[help] !== false;
+
+/** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. TODO(R2) in ft_1_61. */
+export const YOUNG_DEFAULTS: YoungPlayer = { lightAfterS: 5 };
+
+/** The waits the teacher's page steps through, in seconds. */
+export const LIGHT_AFTER_SECONDS: readonly number[] = [3, 5, 8, 10, 15];
+
+/** The next wait on the teacher's page: the next longer choice, round to the shortest after the longest (or from a value not listed). */
+export function nextLightAfter(now: number): number {
+  const at = LIGHT_AFTER_SECONDS.indexOf(now);
+  return LIGHT_AFTER_SECONDS[at < 0 || at === LIGHT_AFTER_SECONDS.length - 1 ? 0 : at + 1]!;
+}
+
+/**
+ * The light settings a run uses: the player's own; for a young player the young wait alone, as wrong presses never bring
+ * the light sooner (ft_1_61 rule 2: pressing wrong keys is no shortcut to it, AX-1); `waitS` the wait as it grew (rule 4,
+ * `lightWaitSeconds`), never once the light is off.
+ */
+export function lightSettingsFor(own: KeyLightSettings, young: YoungPlayer | undefined, waitS?: number): KeyLightSettings {
+  return young === undefined ? own : { enabled: own.enabled, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: waitS ?? young.lightAfterS };
+}
+
+/**
+ * The teacher's key-light policy as a young player's teaching runs read it: offered (`allow`), with every other line of hers
+ * (characters, level, pieces, sanctuary) still narrowing it, so a piece she denied stays dark (ft_1_61.AC2).
+ */
+export function youngLightPolicy(policy: TeacherKeyLights | undefined, young: YoungPlayer): TeacherKeyLights;
+export function youngLightPolicy(policy: TeacherKeyLights | undefined, young: YoungPlayer | undefined): TeacherKeyLights | undefined;
+export function youngLightPolicy(policy: TeacherKeyLights | undefined, young: YoungPlayer | undefined): TeacherKeyLights | undefined {
+  return young === undefined ? policy : { ...policy, allow: true };
+}

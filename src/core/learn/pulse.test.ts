@@ -1,0 +1,356 @@
+// Covers ft_1_64.AC1, ft_1_64.AC2, ft_1_64.AC3, ft_1_64.AC4, ft_1_64.AC5, ft_1_64.AC6, ft_1_64.AC8, ft_1_64.AC9.
+import { describe, expect, it } from 'vitest';
+import { chartWith } from '../../../tests/helpers/charts';
+import { chartSchema, type Chart } from '../chart';
+import { buildSteps } from '../judge/steps';
+import type { JudgeEvent } from '../judge/types';
+import { WaitMode } from '../judge/wait';
+import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, relearn, START_PROGRESS, startOver, type LearnTest } from './progress';
+import { applyTunables } from '../system/tunables';
+import {
+  afterPulseRun, bandOf, currentPulseRun, pulsePrizeFocus, notesSpread, PULSE_FOLLOW, PULSE_RULES, pulseHelpDue, pulsePlan, pulseProgressSchema, pulseRewards, pulseRun,
+  pulseSitDown, pulseStartBpm, pulseStatus, pulseWon, START_PULSE, type PulseProgress, type PulseRun,
+} from './pulse';
+
+/** `bars` bars of four quarter notes, C D E F, at 120 BPM as written. */
+const quarters = (bars: number): Chart =>
+  chartWith(Array.from({ length: bars * 4 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65][i % 4]! })));
+
+/** The keys of `chart` played right, every step at `times[i]` (ms); `wrong` presses a wrong key just before a step. */
+function played(chart: Chart, times: readonly number[], wrong: { step: number; atMs: number }[] = []): JudgeEvent[] {
+  const mode = new WaitMode(chart);
+  return buildSteps(chart).flatMap((step, i) => [
+    ...wrong.filter((w) => w.step === i).flatMap((w) => mode.handle({ kind: 'on', midi: 100, velocity: 80, timeMs: w.atMs, source: 'test' })),
+    ...step.noteIndices.flatMap((n) => mode.handle({ kind: 'on', midi: chart.notes[n]!.midi, velocity: 80, timeMs: times[i]!, source: 'test' })),
+  ]);
+}
+
+/** Each step's time played exactly at `quarterMs` a quarter, from 1000 ms. */
+const steady = (chart: Chart, quarterMs: number): number[] => buildSteps(chart).map((s) => 1000 + (s.tick / 480) * quarterMs);
+
+describe('a note in time (ft_1_64 rule 5)', () => {
+  it('ft_1_64.AC1 a constant delay on every key changes no deviation', () => {
+    const chart = quarters(2);
+    const times = steady(chart, 600).map((t, i) => t + (i === 5 ? 90 : 0));
+    const a = pulseRun(chart, played(chart, times), 100);
+    const b = pulseRun(chart, played(chart, times.map((t) => t + 85)), 100);
+    expect(b.notes.map((n) => n.deviation)).toEqual(a.notes.map((n) => n.deviation));
+    expect(a.notes[5]!.deviation).toBeCloseTo(0.15, 2); // 90 ms late on a beat of 600 ms
+  });
+
+  it('ft_1_64.AC1 measures the gap less its written length, in shares of the beat', () => {
+    // an eighth 30 ms short at a 600 ms beat is 5% of a beat early, not 10% of its own gap
+    const chart = chartWith([{ tick: 0, dur: 240, midi: 60 }, { tick: 240, dur: 240, midi: 62 }, { tick: 480, dur: 480, midi: 64 }, { tick: 960, dur: 480, midi: 65 }, { tick: 1440, dur: 480, midi: 67 }]);
+    const times = [1000, 1300, 1570, 2170, 2770];
+    const run = pulseRun(chart, played(chart, times), 100);
+    expect(run.notes[2]!.deviation).toBeCloseTo(-0.05, 2);
+  });
+
+  it('ft_1_64.AC1 is in time within the band or the floor in ms, whichever is wider', () => {
+    expect(bandOf(0.09, 600)).toBe('gold');
+    expect(bandOf(0.12, 600)).toBe('silver');
+    expect(bandOf(-0.19, 600)).toBe('bronze');
+    expect(bandOf(0.21, 600)).toBe('out');
+    // at a fast beat of 120 ms, 25% of a beat is 30 ms: within the floor, so gold
+    expect(bandOf(0.25, 120)).toBe('gold');
+    expect(bandOf(0.3, 120)).toBe('out');
+  });
+});
+
+describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
+  it('ft_1_64.AC2 marks only the bar with a late note uneven; the run\'s first note is not judged', () => {
+    const chart = quarters(3);
+    const times = steady(chart, 500).map((t, i) => t + (i === 6 ? 150 : 0));
+    const run = pulseRun(chart, played(chart, times), 120);
+    expect(run.notes[0]!.band).toBeNull();
+    expect(run.bars.map((b) => b?.even)).toEqual([true, false, true]);
+    expect(run.counts).toBe(false);
+  });
+
+  it('ft_1_64.AC2 makes a stop of three times the note\'s length uneven, and does not follow it', () => {
+    const chart = quarters(3);
+    const times = steady(chart, 500).map((t, i) => t + (i >= 5 ? 1200 : 0));
+    const run = pulseRun(chart, played(chart, times), 120);
+    expect(run.notes[5]!.band).toBe('stop');
+    expect(run.bars.map((b) => b?.even)).toEqual([true, false, true]);
+    expect(run.notes.slice(6).every((n) => n.band === 'gold')).toBe(true);
+  });
+
+  it('ft_1_64.AC2 does not judge the gap after a fermata', () => {
+    const plain = chartWith(Array.from({ length: 8 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + i })));
+    const chart = chartSchema.parse({ ...plain, notes: plain.notes.map((n, i) => (i === 3 ? { ...n, articulations: ['fermata'] } : n)) });
+    const times = steady(chart, 500).map((t, i) => t + (i >= 4 ? 900 : 0));
+    const run = pulseRun(chart, played(chart, times), 120);
+    expect(run.notes[4]!.band).toBeNull();
+    expect(run.counts).toBe(true);
+  });
+
+  it('ft_1_64.AC3 counts a clean, even run with its tightest band as the medal', () => {
+    const chart = quarters(2);
+    const gold = pulseRun(chart, played(chart, steady(chart, 500)), 120);
+    expect(gold).toMatchObject({ counts: true, medal: 'gold', complete: true, clean: true });
+    const silver = pulseRun(chart, played(chart, steady(chart, 500).map((t, i) => t + (i === 6 ? 60 : 0))), 120);
+    expect(silver).toMatchObject({ counts: true, medal: 'silver' });
+  });
+
+  it('ft_1_64.AC3 does not count a run with a wrong key, though every bar is measured', () => {
+    const chart = quarters(2);
+    const times = steady(chart, 500);
+    const run = pulseRun(chart, played(chart, times, [{ step: 6, atMs: times[6]! - 10 }]), 120);
+    expect(run.clean).toBe(false);
+    expect(run.counts).toBe(false);
+    expect(run.bars[0]?.even).toBe(true);
+    expect(run.bars[1]?.even).toBe(false);
+  });
+
+  it('ft_1_64.AC3 does not count a run that drifts more than the limit, even when the clock follows every note', () => {
+    const chart = quarters(4);
+    // each beat 1% shorter than the one before: the clock follows within the band, the tempo rises about 16%
+    let at = 1000;
+    const times = buildSteps(chart).map((_, i) => (at += i === 0 ? 0 : 500 * 0.99 ** i));
+    const run = pulseRun(chart, played(chart, times), 120);
+    expect(run.bars.every((b) => b?.even)).toBe(true);
+    expect(run.drift).toBeGreaterThan(PULSE_RULES.driftMax);
+    expect(run.counts).toBe(false);
+  });
+
+  it('ft_1_64.AC6 locks onto a steady pace 30% above the start and has every note in time', () => {
+    const chart = quarters(4);
+    const run = pulseRun(chart, played(chart, steady(chart, 600 / 1.3)), 100);
+    expect(run.notes.slice(1).every((n) => n.band === 'gold')).toBe(true);
+    expect(run.counts).toBe(true);
+  });
+
+  it('ft_1_64.AC6 locks onto a pace of half notes within the lock-on gaps, though its first bar has one gap', () => {
+    const chart = chartWith(Array.from({ length: 8 }, (_, i) => ({ tick: i * 960, dur: 960, midi: 60 + i })));
+    const run = pulseRun(chart, played(chart, steady(chart, 600 / 1.3)), 100);
+    expect(run.counts).toBe(true);
+    expect(PULSE_FOLLOW.lockGaps).toBeGreaterThan(1);
+  });
+
+  it('starts from the first gap played when there is no pace to start from', () => {
+    const chart = quarters(2);
+    const run = pulseRun(chart, played(chart, steady(chart, 700)), null);
+    expect(run).toMatchObject({ counts: true, medal: 'gold' });
+    expect(run.bpm).toBe(86);
+  });
+
+  it('leaves the notes of the lock-on pending until the clock has locked on', () => {
+    const chart = quarters(2);
+    const times = steady(chart, 500).slice(0, 3);
+    const events = played(chart, steady(chart, 500)).filter((e) => e.timeMs <= times[2]!);
+    const run = pulseRun(chart, events, 120);
+    expect(run.notes.slice(1).map((n) => n.band)).toEqual(['pending', 'pending']);
+    expect(run.complete).toBe(false);
+  });
+});
+
+/** A run of `step`'s bars cut from `piece`, played at a steady pace, with `late` steps moved ms later. */
+function runOf(piece: Chart, plan: ReturnType<typeof pulsePlan>, progress: PulseProgress, late: Record<number, number> = {}): PulseRun {
+  const step = currentPulseRun(plan, progress).step;
+  const first = piece.bars[step.firstBar]!.startTick;
+  const end = piece.bars[step.lastBar]!.endTick;
+  const chart = chartWith(piece.notes.filter((n) => n.tick >= first && n.tick < end).map((n) => ({ tick: n.tick - first, dur: n.dur, midi: n.midi })));
+  return pulseRun(chart, played(chart, steady(chart, 500).map((t, i) => t + (late[i] ?? 0))), 120);
+}
+
+const play = (piece: Chart, plan: ReturnType<typeof pulsePlan>, progress: PulseProgress, late: Record<number, number> = {}, helped = false): PulseProgress =>
+  afterPulseRun(plan, progress, runOf(piece, plan, progress, late), '2000-01-05', { helped });
+
+describe('the Pulse steps (ft_1_64 rule 2)', () => {
+  it('ft_1_64.AC4 are Notes\' plan without growing steps, ending with the whole piece counted twice', () => {
+    const plan = pulsePlan(quarters(16));
+    expect(plan.map((s) => [s.kind, s.firstBar, s.lastBar, s.runs])).toEqual([
+      ['confirm', 0, 3, 1], ['confirm', 4, 7, 1], ['join', 0, 7, 1], ['confirm', 8, 11, 1], ['confirm', 12, 15, 1], ['join', 8, 15, 1], ['whole', 0, 15, PULSE_RULES.wholeRuns],
+    ]);
+    expect(plan.every((s) => s.hand === undefined)).toBe(true);
+  });
+
+  it('ft_1_64.AC4 has only whole runs for a piece of one chunk', () => {
+    expect(pulsePlan(quarters(3)).map((s) => [s.kind, s.firstBar, s.lastBar, s.runs])).toEqual([['whole', 0, 2, PULSE_RULES.wholeRuns]]);
+  });
+
+  it('moves on when a step counts, asks it again when not, and keeps playing the whole piece once won', () => {
+    const piece = quarters(8);
+    const plan = pulsePlan(piece);
+    let p = play(piece, plan, START_PULSE, { 3: 200 });
+    expect(p.step).toBe(0);
+    expect(p.uneven).toBe(1);
+    p = play(piece, plan, p);
+    expect(p).toMatchObject({ step: 1, uneven: 0 });
+    for (let i = 0; i < 4; i++) p = play(piece, plan, p);
+    expect(pulseWon(plan, p)).toBe(true);
+    expect(currentPulseRun(plan, p).step.kind).toBe('whole');
+  });
+
+  it('asks the last counted step once on a later day before the next', () => {
+    const piece = quarters(8);
+    const plan = pulsePlan(piece);
+    const p = pulseSitDown(plan, play(piece, plan, START_PULSE), '2000-01-06');
+    expect(currentPulseRun(plan, p)).toMatchObject({ kind: 'recall', firstBar: 0, lastBar: 3 });
+    const uneven = play(piece, plan, p, { 2: 250 });
+    expect(uneven.recall).toBe(true);
+    const done = play(piece, plan, p);
+    expect(done).toMatchObject({ recall: false, step: 1 });
+  });
+});
+
+describe('the Pulse prizes (ft_1_64 rule 9)', () => {
+  const piece = quarters(8);
+  const plan = pulsePlan(piece);
+
+  it('ft_1_64.AC5 lights the prizes a run is for: its bars\' rests, its chunk\'s rest when the step is that chunk, the time signature on a whole run', () => {
+    const big = quarters(16);
+    const steps = pulsePlan(big);
+    const none = pulseRewards(big, steps, START_PULSE);
+    // a chunk's own step: its four bars and its rest
+    expect(pulsePrizeFocus(steps[1]!, none)).toEqual({ chunk: 1, units: [0, 1, 2, 3], chunks: [1], signature: false });
+    // a join: the quarter rests of its first chunk with a bar still to paint, no chunk rest
+    expect(pulsePrizeFocus(steps[2]!, none)).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [], signature: false });
+    const firstPainted = { ...none, units: none.units.map((m, u) => (u < 4 ? 'gold' as const : m)) };
+    expect(pulsePrizeFocus(steps[2]!, firstPainted).chunk).toBe(1);
+    // the whole piece: the time signature
+    expect(pulsePrizeFocus(steps.at(-1)!, none)).toMatchObject({ chunk: 0, chunks: [], signature: true });
+    // a piece of one chunk: its whole runs are its chunk's step too
+    const small = quarters(4);
+    const one = pulsePlan(small);
+    expect(pulsePrizeFocus(one[0]!, pulseRewards(small, one, START_PULSE))).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [0], signature: true });
+  });
+
+  it('ft_1_64.AC5 paints a bar\'s rest the first time it is even, in the band its notes met, also in a run that does not count', () => {
+    const p = play(piece, plan, START_PULSE, { 6: 60 });
+    const rewards = pulseRewards(piece, plan, p);
+    expect(rewards.units.slice(0, 4)).toEqual(['gold', 'silver', 'gold', 'gold']);
+    expect(rewards.chunks[0]).toEqual({ units: 4, rest: 'whole', medal: 'silver' });
+  });
+
+  it('ft_1_64.AC5 paints the even bars of a run that does not count', () => {
+    const p = play(piece, plan, START_PULSE, { 3: 200 });
+    expect(p.step).toBe(0);
+    expect(pulseRewards(piece, plan, p).units.slice(0, 4)).toEqual([null, null, 'gold', 'gold']);
+    expect(pulseRewards(piece, plan, p).chunks[0]!.medal).toBeNull();
+  });
+
+  it('ft_1_64.AC5 raises a rest by a steadier later run, and never lowers one', () => {
+    let p = play(piece, plan, START_PULSE, { 6: 60 });
+    expect(pulseRewards(piece, plan, p).units[1]).toBe('silver');
+    p = pulseSitDown(plan, p, '2000-01-06');
+    p = play(piece, plan, p);
+    expect(pulseRewards(piece, plan, p).units[1]).toBe('gold');
+    expect(pulseRewards(piece, plan, p).chunks[0]!.medal).toBe('gold');
+    p = pulseSitDown(plan, { ...p, lastDay: '2000-01-06' }, '2000-01-07');
+    p = play(piece, plan, p, { 6: 90 });
+    expect(pulseRewards(piece, plan, p).units[1]).toBe('gold');
+  });
+
+  it('ft_1_64.AC5 paints the piece\'s own time signature when the whole piece counted twice, in the lower medal', () => {
+    let p: PulseProgress = { ...START_PULSE, step: 2 };
+    p = play(piece, plan, p, { 6: 60 });
+    expect(pulseRewards(piece, plan, p).signature).toEqual({ num: 4, den: 4, medal: null });
+    p = play(piece, plan, p, { 30: 220 });
+    expect(p.step).toBe(2); // an uneven whole run does not count, and the counted one stays
+    p = play(piece, plan, p);
+    expect(pulseRewards(piece, plan, p).signature).toEqual({ num: 4, den: 4, medal: 'silver' });
+    p = play(piece, plan, p);
+    expect(pulseRewards(piece, plan, p).signature.medal).toBe('gold');
+  });
+
+  it('ft_1_64.AC5 gives a 3/4 piece its own 3/4, never the common time', () => {
+    const waltz = chartWith(Array.from({ length: 12 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 5) })), { meterMap: [{ tick: 0, num: 3, den: 4 }] });
+    expect(pulseRewards(waltz, pulsePlan(waltz), START_PULSE).signature).toEqual({ num: 3, den: 4, medal: null });
+  });
+});
+
+describe('help when stuck (ft_1_64 rule 10)', () => {
+  const piece = quarters(8);
+  const plan = pulsePlan(piece);
+
+  it('ft_1_64.AC9 is due after the set number of uneven runs of a step, unless the teacher switched it off', () => {
+    let p = START_PULSE;
+    for (let i = 0; i < PULSE_RULES.helpAfter; i++) {
+      expect(pulseHelpDue(p, true)).toBe(false);
+      p = play(piece, plan, p, { 5: 250 });
+    }
+    expect(pulseHelpDue(p, true)).toBe(true);
+    expect(pulseHelpDue(p, false)).toBe(false);
+  });
+
+  it('ft_1_64.AC9 counts a helped run at bronze at most', () => {
+    const p = play(piece, plan, START_PULSE, {}, true);
+    expect(p.step).toBe(1);
+    expect(pulseRewards(piece, plan, p).chunks[0]!.medal).toBe('bronze');
+    expect(pulseRewards(piece, plan, p).units.slice(0, 4)).toEqual(['bronze', 'bronze', 'bronze', 'bronze']);
+  });
+});
+
+describe('the Pulse gate (ft_1_64 rule 14)', () => {
+  const piece = quarters(8);
+  const plan = pulsePlan(piece);
+
+  it('ft_1_64.AC8 shows the bars even of the piece\'s bars and the latest counted spread, and the medal once won', () => {
+    expect(pulseStatus(piece, START_PULSE)).toEqual({ medal: null, started: false, numbers: [{ kind: 'bars', done: 0, of: 8 }] });
+    let p = play(piece, plan, START_PULSE, { 5: 40 });
+    const s = pulseStatus(piece, p);
+    expect(s.started).toBe(true);
+    expect(s.numbers[0]).toEqual({ kind: 'bars', done: 4, of: 8 });
+    expect(s.numbers[1]).toMatchObject({ kind: 'spread' });
+    for (let i = 0; i < 5; i++) p = play(piece, plan, p);
+    expect(pulseStatus(piece, p).medal).toBe('gold');
+  });
+
+  it('starts the clock at the last counted Pulse pace, else the Notes baseline, else none', () => {
+    expect(pulseStartBpm(START_PULSE, [])).toBeNull();
+    expect(pulseStartBpm(START_PULSE, [70, 80, 90])).toBe(80);
+    expect(pulseStartBpm({ ...START_PULSE, bpm: 104 }, [70, 80, 90])).toBe(104);
+  });
+});
+
+describe('what is kept (ft_1_64 rule 13)', () => {
+  it('rides on the piece\'s learning progress as an optional field, and a progress kept before it still loads', () => {
+    const piece = quarters(8);
+    const plan = pulsePlan(piece);
+    const p = play(piece, plan, START_PULSE);
+    expect(pulseProgressSchema.parse(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    expect(learnProgressSchema.parse({ ...START_PROGRESS, pulse: p }).pulse).toEqual(p);
+    expect(learnProgressSchema.parse(START_PROGRESS).pulse).toBeUndefined();
+    expect(p.tests).toHaveLength(1);
+    expect(p.tests![0]).toMatchObject({ step: 0, kind: 'confirm', firstBar: 0, counts: true, medal: 'gold' });
+  });
+
+  it('keeps the Pulse progress when Notes starts over or is learned again', () => {
+    const pulse = { ...START_PULSE, step: 2, signature: 'silver' as const };
+    const notes = { ...START_PROGRESS, step: 5, lastDay: '2000-01-04', pulse };
+    expect(startOver(notes, DEFAULT_LEARN_SETTINGS, '2000-01-05').pulse).toEqual(pulse);
+    expect(relearn(notes, 'gold', DEFAULT_LEARN_SETTINGS, '2000-01-05').pulse).toEqual(pulse);
+  });
+
+  it('records a recall run under the step it played, and keeps nothing of a run left before its end', () => {
+    const piece = quarters(8);
+    const plan = pulsePlan(piece);
+    const recall = pulseSitDown(plan, play(piece, plan, START_PULSE), '2000-01-06');
+    expect(play(piece, plan, recall).tests!.at(-1)).toMatchObject({ step: 0, kind: 'confirm' });
+    const left = { ...runOf(piece, plan, recall), complete: false };
+    expect(afterPulseRun(plan, recall, left, '2000-01-06')).toEqual(recall);
+  });
+});
+
+describe('the Pulse numbers on the System config page (ft_1_64 rule 16)', () => {
+  it('keeps the bands rising from gold to bronze, and a tried band counts at the next note', () => {
+    try {
+      expect(applyTunables({ 'learn.pulse.bandSilver': 0.25 }).refused).toEqual([{ id: 'learn.pulse.bandSilver', reason: 'out-of-order' }]);
+      expect(applyTunables({ 'learn.pulse.bandBronze': 0.3 }).applied).toEqual(['learn.pulse.bandBronze']);
+      expect(bandOf(0.25, 600)).toBe('bronze');
+      expect(applyTunables({ 'learn.pulseFollow.lockGaps': 5 }).applied).toEqual(['learn.pulseFollow.lockGaps']);
+      expect(PULSE_FOLLOW.lockGaps).toBe(5);
+    } finally {
+      applyTunables({});
+    }
+    expect(bandOf(0.25, 600)).toBe('out');
+  });
+
+  it('reads each player\'s own Notes spread, from the steady measured runs over all pieces', () => {
+    const test = (mad: number, steady = true): LearnTest => ({ day: '2000-01-05', step: 3, bpm: 80, sd: mad + 4, mad, drift: 0, halts: 0, steady });
+    expect(notesSpread([])).toBeNull();
+    expect(notesSpread([{ tests: [test(8), test(30, false), test(12)] }, {}, { tests: [test(20)] }])).toEqual({ percent: 12, runs: 3 });
+  });
+});

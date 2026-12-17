@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0.3 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0.3">
+<!-- Beyer Op. 101 No. 86 (Prima), C. F. Peters (rev. Ruthardt), IMSLP 81208 scan, page 61, the crop of the real case beyer-101-86-lost-8va as Audiveris 5.11.0 read it again in the cloud job: three movements, the first of two one-staff parts, both in the treble clef, and no piano part. Kept whole but for stems, beams, notations, directions and positions. -->
+<identification>
+<encoding>
+<software>Audiveris 5.11.0</software>
+<supports type="yes" element="print" attribute="new-system" value="yes"></supports>
+<supports type="yes" element="print" attribute="new-page" value="yes"></supports>
+<supports type="yes" element="accidental"></supports>
+<supports type="yes" element="beam"></supports>
+<supports type="yes" element="stem"></supports>
+<software>ProxyMusic 4.0.3</software>
+</encoding>
+</identification>
+<part-list>
+<score-part id="P1">
+<part-name>Voice</part-name>
+<part-abbreviation>Voice</part-abbreviation>
+<score-instrument id="P1-I1">
+<instrument-name>Voice Oohs</instrument-name>
+</score-instrument>
+<midi-instrument id="P1-I1">
+<midi-channel>1</midi-channel>
+<midi-program>54</midi-program>
+<volume>78</volume>
+</midi-instrument>
+</score-part>
+<score-part id="P2">
+<part-name>Voice</part-name>
+<part-abbreviation>Voice</part-abbreviation>
+<score-instrument id="P2-I1">
+<instrument-name>Voice Oohs</instrument-name>
+</score-instrument>
+<midi-instrument id="P2-I1">
+<midi-channel>2</midi-channel>
+<midi-program>54</midi-program>
+<volume>78</volume>
+</midi-instrument>
+</score-part>
+</part-list>
+<!--= = = = = = = = = = = = = = = = = = = = = = = = = = = = =-->
+<part id="P1">
+<!--=======================================================-->
+<measure number="1" width="852">
+<print>
+<system-layout>
+<system-margins>
+<left-margin>86</left-margin>
+<right-margin>30</right-margin>
+</system-margins>
+<top-system-distance>59</top-system-distance>
+</system-layout>
+<measure-numbering>system</measure-numbering>
+</print>
+<attributes>
+<divisions>8</divisions>
+<time symbol="common">
+<beats>4</beats>
+<beat-type>4</beat-type>
+</time>
+<clef>
+<sign>G</sign>
+<line>2</line>
+</clef>
+<staff-details print-object="yes"></staff-details>
+</attributes>
+<note>
+<pitch>
+<step>C</step>
+<octave>5</octave>
+</pitch>
+<duration>32</duration>
+<voice>1</voice>
+<type>whole</type>
+</note>
+<backup>
+<duration>32</duration>
+</backup>
+</measure>
+<!--=======================================================-->
+<measure number="2" width="152">
+<note>
+<pitch>
+<step>C</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>D</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>E</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>F</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>G</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>F</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>E</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>D</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+</measure>
+<!--=======================================================-->
+<measure number="3">
+<print new-system="yes"></print>
+<attributes>
+<staff-details print-object="no"></staff-details>
+</attributes>
+<note>
+<rest measure="yes"></rest>
+<duration>32</duration>
+<voice>1</voice>
+</note>
+</measure>
+</part>
+<!--= = = = = = = = = = = = = = = = = = = = = = = = = = = = =-->
+<part id="P2">
+<!--=======================================================-->
+<measure number="1" width="834">
+<print>
+<system-layout>
+<system-margins>
+<left-margin>86</left-margin>
+<right-margin>30</right-margin>
+</system-margins>
+<top-system-distance>59</top-system-distance>
+</system-layout>
+<staff-layout number="1">
+<staff-distance>57</staff-distance>
+</staff-layout>
+<measure-numbering>none</measure-numbering>
+</print>
+<attributes>
+<divisions>8</divisions>
+<time symbol="common">
+<beats>4</beats>
+<beat-type>4</beat-type>
+</time>
+<clef>
+<sign>G</sign>
+<line>2</line>
+</clef>
+<staff-details print-object="yes"></staff-details>
+</attributes>
+<note>
+<pitch>
+<step>C</step>
+<octave>5</octave>
+</pitch>
+<duration>32</duration>
+<voice>1</voice>
+<type>whole</type>
+</note>
+<backup>
+<duration>32</duration>
+</backup>
+</measure>
+<!--=======================================================-->
+<measure number="2" width="149">
+<note>
+<pitch>
+<step>C</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>D</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>E</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>F</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>G</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>F</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>E</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+<note>
+<pitch>
+<step>D</step>
+<octave>5</octave>
+</pitch>
+<duration>4</duration>
+<voice>1</voice>
+<type>eighth</type>
+</note>
+</measure>
+<!--=======================================================-->
+<measure number="3" width="1061">
+<print new-system="yes">
+<system-layout>
+<system-margins>
+<left-margin>30</left-margin>
+<right-margin>28</right-margin>
+</system-margins>
+<system-distance>66</system-distance>
+</system-layout>
+</print>
+<attributes>
+<staff-details print-object="yes"></staff-details>
+</attributes>
+<note>
+<pitch>
+<step>F</step>
+<octave>5</octave>
+</pitch>
+<duration>8</duration>
+<voice>1</voice>
+<type>quarter</type>
+</note>
+<note>
+<pitch>
+<step>D</step>
+<octave>5</octave>
+</pitch>
+<duration>8</duration>
+<voice>1</voice>
+<type>quarter</type>
+</note>
+<note>
+<pitch>
+<step>E</step>
+<octave>5</octave>
+</pitch>
+<duration>8</duration>
+<voice>1</voice>
+<type>quarter</type>
+</note>
+<note>
+<pitch>
+<step>D</step>
+<octave>5</octave>
+</pitch>
+<duration>8</duration>
+<voice>1</voice>
+<type>quarter</type>
+</note>
+<backup>
+<duration>32</duration>
+</backup>
+</measure>
+</part>
+</score-partwise>

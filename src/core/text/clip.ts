@@ -78,3 +78,51 @@ export function plateLabel(text: string, width: number, rows: number, measure: (
   // a label too short to cut (a lone ? on a small square) stays whole at the smallest scale: never nothing
   return { text: Array.from(cut).length > 1 ? cut : text, scale };
 }
+
+/**
+ * The scales a piece's title on its book card may be written at, largest first, before its second line is cut
+ * (ft_1_12.AC14): one small size, so the book has only two (an ergonomics review found three sizes on a page restless);
+ * two lines of it and the composer's line fit the card's title field. AX-3 provisional: TODO(R2) in ft_1_12.
+ */
+export const TITLE_SCALES: readonly number[] = [0.6];
+
+/** `text` broken at the one space that makes its longer line the shortest: two lines of even length, never a lone last word. */
+function balanced(text: string, measure: (text: string) => number): string[] {
+  const words = text.split(' ');
+  let best = [text];
+  let bestWidth = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    const widest = Math.max(...lines.map(measure));
+    if (widest < bestWidth) [best, bestWidth] = [lines, widest];
+  }
+  return best;
+}
+
+/** A title field's height, and the letters' cap height and line pitch at full size, in `measure`'s unit (`titleLines`). */
+export interface TitleField {
+  height: number;
+  cap: number;
+  line: number;
+}
+
+/**
+ * A piece's title in a field `width` wide and `field.height` high (ft_1_12.AC14): as it is while it fits on one line at full
+ * size; else at the largest of `scales` where it wraps onto at most two lines that fit the field (one line if it fits
+ * there); else at the smallest scale, its first line as wrapped and the rest cut onto the second with `CUT_MARK` (all of it
+ * cut on one line when two lines do not fit the field). `lines` are the lines to write, `scale` the letters' size.
+ */
+export function titleLines(text: string, width: number, measure: (text: string) => number, field: TitleField, scales: readonly number[] = TITLE_SCALES): { lines: string[]; scale: number } {
+  const tall = (rows: number, scale: number) => (field.cap + (rows - 1) * field.line) * scale <= field.height;
+  if (measure(text) <= width) return { lines: [text], scale: 1 };
+  for (const scale of scales) {
+    const lines = wrapToWidth(text, width / scale, measure);
+    if (lines.length <= 2 && tall(lines.length, scale) && lines.every((line) => measure(line) <= width / scale)) return { lines: lines.length === 2 ? balanced(text, measure) : lines, scale };
+  }
+  const scale = scales[scales.length - 1] ?? 1;
+  const room = width / scale;
+  const [first = '', ...rest] = wrapToWidth(text, room, measure);
+  // a first word wider than the field, or a field too low for two lines, is cut on one line
+  if (measure(first) > room || !tall(2, scale)) return { lines: [clipToWidth(text, room, measure)], scale };
+  return { lines: [first, clipToWidth(rest.join(' '), room, measure)], scale };
+}
