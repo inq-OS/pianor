@@ -781,6 +781,17 @@ export abstract class PixelScene extends Phaser.Scene {
     return field;
   }
 
+  /** Lays a page element (a see-through field) over a box of layout cells, wherever the canvas sits on the page. */
+  protected placeOver(el: HTMLElement, x: number, y: number, w: number, h: number): void {
+    const rect = this.game.canvas.getBoundingClientRect();
+    const zoom = rect.width / this.scale.width;
+    const at = (v: number, origin: number) => (origin + v * this.px.scale) * zoom;
+    el.style.left = `${rect.left + window.scrollX + at(x, this.root.x)}px`;
+    el.style.top = `${rect.top + window.scrollY + at(y, this.root.y)}px`;
+    el.style.width = `${w * this.px.scale * zoom}px`;
+    el.style.height = `${h * this.px.scale * zoom}px`;
+  }
+
   /** A ribbon (`paint/card.ts`) under a title, `rect` the title's box in layout cells: the ribbon reaches past it on both sides. */
   protected ribbon(rect: Rect): PixelImage {
     const w = (rect.w + 16) * ART_DETAIL, h = (rect.h + 6) * ART_DETAIL;

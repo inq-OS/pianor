@@ -4,7 +4,7 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import { REGISTER } from '../core/layout/register';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
-import { STAFF_FONT } from './ui/staff/staffFont';
+import { openSecretField, typingInto } from './ui/secretField';
 
 const MARGIN = 12;
 const TITLE_Y = 6;
@@ -71,52 +71,25 @@ export abstract class PasswordGateScene extends PixelScene {
 
   /** The field, focused at once so a computer's keys go there too; where the page cannot take the focus, a press gives it. */
   private makeField(): void {
-    const field = document.createElement('input');
-    field.type = 'password';
-    field.id = PASSWORD_INPUT_ID;
+    const field = openSecretField(this, {
+      id: PASSWORD_INPUT_ID,
+      label: this.title(),
+      onInput: (value) => {
+        this.typed = value.slice(0, MAX_LENGTH);
+        this.wrong = false;
+        this.redraw();
+      },
+      relayout: () => this.redraw(),
+    });
     field.maxLength = MAX_LENGTH;
-    field.autocomplete = 'off';
-    field.spellcheck = false;
-    field.setAttribute('autocapitalize', 'off');
-    field.setAttribute('autocorrect', 'off');
     field.setAttribute('enterkeyhint', 'go');
-    field.setAttribute('aria-label', this.title());
-    // see-through: the game draws the box and the stars; 16px so a phone or tablet does not zoom in on focus
-    field.style.cssText = `position:absolute;opacity:0;border:0;padding:0;margin:0;font:16px ${STAFF_FONT};background:transparent;color:transparent;caret-color:transparent;z-index:5`;
-    field.addEventListener('input', () => {
-      this.typed = field.value.slice(0, MAX_LENGTH);
-      this.wrong = false;
-      this.redraw();
-    });
-    document.body.append(field);
     this.field = field;
-    field.focus({ preventScroll: true });
-    const canvas = this.game.canvas;
-    const focusField = () => { if (document.activeElement !== field) field.focus({ preventScroll: true }); };
-    canvas.addEventListener('pointerdown', focusField);
-    const replace = () => this.redraw();
-    window.addEventListener('resize', replace);
-    window.visualViewport?.addEventListener('resize', replace);
-    this.events.once('shutdown', () => {
-      window.removeEventListener('resize', replace);
-      window.visualViewport?.removeEventListener('resize', replace);
-      canvas.removeEventListener('pointerdown', focusField);
-      field.remove();
-      if (this.field === field) this.field = null;
-    });
+    this.events.once('shutdown', () => { if (this.field === field) this.field = null; });
   }
 
-  /** The field laid over the drawn box (`ruledField` at x, top, w wide), wherever the canvas sits on the page. */
+  /** The field laid over the drawn box (`ruledField` at x, top, w wide). */
   private placeField(x: number, top: number, w: number): void {
-    const field = this.field;
-    if (!field) return;
-    const rect = this.game.canvas.getBoundingClientRect();
-    const zoom = rect.width / this.scale.width;
-    const at = (v: number, origin: number) => (origin + v * this.px.scale) * zoom;
-    field.style.left = `${rect.left + window.scrollX + at(x - 3, this.root.x)}px`;
-    field.style.top = `${rect.top + window.scrollY + at(top - 1, this.root.y)}px`;
-    field.style.width = `${w * this.px.scale * zoom}px`;
-    field.style.height = `${(REGISTER.row - 2) * this.px.scale * zoom}px`;
+    if (this.field) this.placeOver(this.field, x - 3, top - 1, w, REGISTER.row - 2);
   }
 
   protected draw(): void {
@@ -169,7 +142,7 @@ export abstract class PasswordGateScene extends PixelScene {
   private key(event: KeyboardEvent): void {
     // with the field focused its own typing writes the password (a tablet's keyboard sends no key names): a printable key
     // and Backspace go no further, so the computer-key piano plays no note
-    if (this.field && document.activeElement === this.field && (event.key.length === 1 || event.key === 'Backspace')) {
+    if (typingInto(this.field, event)) {
       event.stopImmediatePropagation();
       return;
     }
