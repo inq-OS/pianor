@@ -652,6 +652,37 @@ export function setBars(piece: EditorPiece, bars: number): EditorPiece {
   return settleSlurs(withRests({ ...shaped, bars: count, notes: piece.notes.filter(fits) }, placedRests(piece).filter(fits)));
 }
 
+/**
+ * The bars follow the writing (ft_1_02a.AC18): one free bar after the last bar that holds a note, a placed rest or a
+ * repeat's end, never fewer than `floor` (one line, BARS_MIN; a song's blank part its song's bars), never more than
+ * MAX_BARS. Only empty bars at the end come or go, so nothing written is lost. The same piece when it already fits.
+ */
+export function fitBars(piece: EditorPiece, floor = BARS_MIN): EditorPiece {
+  const target = Math.min(MAX_BARS, Math.max(floor, lastWrittenBar(piece) + 2));
+  return target === piece.bars ? piece : setBars(piece, target);
+}
+
+/**
+ * The piece as it is kept and played (ft_1_02a.AC18): without the empty bars after its last written one, never fewer than
+ * `keep` (a song's blank part keeps its song's bars). Where a pick-up's short last bar could not hold what the last
+ * written bar holds, the piece stays as it is: nothing written is lost.
+ */
+export function trimBars(piece: EditorPiece, keep = 1): EditorPiece {
+  const last = lastWrittenBar(piece);
+  const target = Math.min(piece.bars, Math.max(keep, last + 1, piece.pickup ? 2 : 1));
+  if (target === piece.bars) return piece;
+  const out = setBars(piece, target);
+  return out.notes.length === piece.notes.length && placedRests(out).length === placedRests(piece).length ? out : piece;
+}
+
+/** The last bar that holds a note, a placed rest or a repeat's end; -1 for none. */
+function lastWrittenBar(piece: EditorPiece): number {
+  let last = -1;
+  for (const e of [...piece.notes, ...placedRests(piece)]) last = Math.max(last, e.bar);
+  for (const r of piece.repeats ?? []) last = Math.max(last, r.endBar);
+  return last;
+}
+
 /** The piece with no pick-up field (a piece from before has none). */
 function withoutPickup(piece: EditorPiece): EditorPiece {
   const rest = { ...piece };
@@ -721,16 +752,6 @@ export function withSlurs(piece: EditorPiece, slurs: EditorSlur[]): EditorPiece 
 /** The piece with its slurs fitted to the notes it has now, after notes or bars went (core_09.AC30, `fittedSlurs`). */
 export function settleSlurs(piece: EditorPiece): EditorPiece {
   return withSlurs(piece, fittedSlurs(piece));
-}
-
-/**
- * One press of a bar button: up by BARS_STEP (clamped to MAX_BARS), or down by BARS_STEP but never below BARS_MIN.
- * A press that cannot move the piece in its direction returns the same piece, so the screen can skip it.
- */
-export function stepBars(piece: EditorPiece, direction: 1 | -1): EditorPiece {
-  const target = direction > 0 ? Math.min(MAX_BARS, piece.bars + BARS_STEP) : Math.max(BARS_MIN, piece.bars - BARS_STEP);
-  if ((target - piece.bars) * direction <= 0) return piece;
-  return setBars(piece, target);
 }
 
 /**

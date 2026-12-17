@@ -2,9 +2,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  BARS_DEFAULT, BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, BARS_STEP, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepBars, stepChord, stepPitch,
+  BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepChord, stepPitch,
   type EditorLength, type EditorNote, type EditorPiece, type Edit, type NoteRef, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setKey, placeRest, removeRest, lengthenRest, shortenRest, slotsFor, editorPieceSchema, type PlacedRest, type RestLength,
-  setFinger, restLengthFor,
+  setFinger, restLengthFor, fitBars, trimBars,
 } from './model';
 import { canRedo, canUndo, push, redo, startHistory, undo } from './history';
 import { toAbc } from './abc';
@@ -212,30 +212,10 @@ describe('the shape of the piece', () => {
     expect(setBars(p, 99).bars).toBe(32);
   });
 
-  it('the bar buttons move in steps of four, never below four bars, and a new piece starts at eight', () => {
-    expect(BARS_STEP).toBe(4);
+  it('a piece holds four bars at the fewest; taking bars away drops the notes in the bars that go', () => {
     expect(BARS_MIN).toBe(4);
-    expect(BARS_DEFAULT).toBe(8);
-    expect(emptyPiece({ title: 'New', hands: 'both', beats: 4, bars: BARS_DEFAULT }).bars).toBe(8);
-    const eight = piece({ bars: 8 });
-    expect(stepBars(eight, 1).bars).toBe(12);
-    expect(stepBars(eight, -1).bars).toBe(4);
-    const four = stepBars(eight, -1);
-    expect(stepBars(four, -1)).toBe(four);
-  });
-
-  it('a press at the limit returns the same piece, and the top limit is the maximum', () => {
-    const atMin = piece({ bars: BARS_MIN });
-    expect(stepBars(atMin, -1)).toBe(atMin);
-    expect(stepBars(piece({ bars: 3 }), -1).bars).toBe(3);
-    const full = piece({ bars: MAX_BARS });
-    expect(stepBars(full, 1)).toBe(full);
-    expect(stepBars(piece({ bars: 30 }), 1).bars).toBe(MAX_BARS);
-  });
-
-  it('taking bars away drops the notes in the bars that go', () => {
     const p = ok(placeNote(piece({ bars: 8 }), note({ bar: 6 })));
-    expect(stepBars(p, -1)).toMatchObject({ bars: 4, notes: [] });
+    expect(setBars(p, 4)).toMatchObject({ bars: 4, notes: [] });
   });
 
   it('an own piece saved for one hand opens on both staves with every note and rest kept', () => {
@@ -789,5 +769,69 @@ describe('Alt + Enter on a note', () => {
     expect(half.ok && half.piece.notes.find((n) => n.start === 0)!.length).toBe('half');
     const full = { ...base, notes: [at(0, 'whole')] };
     expect(longestFit(full, { hand: 'RH', bar: 0, start: 0, step: 'C', octave: 4 }).ok).toBe(false);
+  });
+});
+
+describe('the bars follow the writing (ft_1_02a.AC18)', () => {
+  const wide = (bars: number, over: Partial<EditorPiece> = {}) => piece({ bars, ...over });
+
+  it('ft_1_02a.AC18 an empty piece is one line of bars, never fewer', () => {
+    expect(fitBars(wide(8)).bars).toBe(BARS_MIN);
+    expect(fitBars(wide(1)).bars).toBe(BARS_MIN);
+  });
+
+  it('ft_1_02a.AC18 one free bar always follows the last written bar, and empty bars past it go', () => {
+    const p = ok(placeNote(wide(8), note({ bar: 5 })));
+    expect(fitBars(p).bars).toBe(7);
+    expect(fitBars(p).notes).toEqual(p.notes);
+    const q = ok(placeNote(wide(4), note({ bar: 3 })));
+    expect(fitBars(q).bars).toBe(5);
+    const once = fitBars(q);
+    expect(fitBars(once)).toBe(once);
+  });
+
+  it('ft_1_02a.AC18 a placed rest and a repeat count as written', () => {
+    const rest = ok(placeRest(wide(10), { hand: 'RH', bar: 6, start: 0, length: 'quarter' }));
+    expect(fitBars(rest).bars).toBe(8);
+    expect(fitBars(wide(10, { repeats: [{ startBar: 0, endBar: 7 }] })).bars).toBe(9);
+  });
+
+  it('ft_1_02a.AC18 a floor of its own (a song part sized by its song) keeps that many bars', () => {
+    expect(fitBars(wide(6), 6).bars).toBe(6);
+    expect(fitBars(ok(placeNote(wide(6), note({ bar: 5 }))), 6).bars).toBe(7);
+  });
+
+  it('ft_1_02a.AC18 at the most bars a piece has, the last written bar is the last bar', () => {
+    const p = ok(placeNote(wide(MAX_BARS), note({ bar: MAX_BARS - 1 })));
+    expect(fitBars(p).bars).toBe(MAX_BARS);
+  });
+
+  it('ft_1_02a.AC18 with a pick-up the free bar is the short last bar, and nothing written is lost', () => {
+    const p = ok(placeNote(wide(8, { pickup: 1 }), note({ bar: 4, start: 0, length: 'whole' })));
+    const fitted = fitBars(p);
+    expect(fitted.bars).toBe(6);
+    expect(fitted.notes).toEqual(p.notes);
+    expect(fitted.pickup).toBe(1);
+  });
+});
+
+describe('a piece is kept without its free bars (ft_1_02a.AC18)', () => {
+  it('ft_1_02a.AC18 a saved piece ends at its last written bar', () => {
+    const p = fitBars(ok(placeNote(piece({ bars: 8 }), note({ bar: 2 }))));
+    expect(trimBars(p).bars).toBe(3);
+    expect(trimBars(fitBars(trimBars(p)))).toEqual(trimBars(p));
+    expect(trimBars(piece({ bars: 8, repeats: [{ startBar: 0, endBar: 4 }] })).bars).toBe(5);
+  });
+
+  it('ft_1_02a.AC18 a song part keeps the bars its song gave it', () => {
+    expect(trimBars(ok(placeNote(piece({ bars: 8 }), note({ bar: 1 }))), 6).bars).toBe(6);
+  });
+
+  it('ft_1_02a.AC18 with a pick-up the bars stay where cutting them would lose a note', () => {
+    const full = ok(placeNote(piece({ bars: 6, pickup: 1 }), note({ bar: 3, length: 'whole' })));
+    expect(trimBars(full)).toBe(full);
+    const short = ok(placeNote(piece({ bars: 6, pickup: 1 }), note({ bar: 3, length: 'quarter' })));
+    expect(trimBars(short).bars).toBe(4);
+    expect(trimBars(short).notes).toEqual(short.notes);
   });
 });

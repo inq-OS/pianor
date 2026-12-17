@@ -739,8 +739,6 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.bpm': '{bpm} BPM',
   'editor.entry.note.tip': 'Noodid: klõps noodijoonestikul kirjutab noodi. Ratas või vajutus valib vältuse',
   'editor.entry.rest.tip': 'Pausid: klõps noodijoonestikul kirjutab pausi. Ratas või vajutus valib vältuse',
-  'editor.bars.more': 'Neli takti juurde',
-  'editor.bars.fewer': 'Neli takti vähem (neisse kirjutatu kaob; Tühista toob tagasi)',
   'editor.meter.tip': 'Taktimõõt: 2/4, 3/4, 4/4 või A, kus esimene kirjutatud takt selle määrab. Kirjutatud loo noodid jaotatakse uutesse taktidesse, enne võtmist näed tulemust',
   'editor.meter.try.take': 'Võta see taktimõõt',
   'editor.meter.try.drop': 'Jäta vana taktimõõt',

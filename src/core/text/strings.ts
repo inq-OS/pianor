@@ -756,8 +756,6 @@ export const strings = {
   'editor.bpm': '{bpm} BPM',
   'editor.entry.note.tip': 'Notes: a click on the staff writes one. The wheel or a press chooses the length',
   'editor.entry.rest.tip': 'Rests: a click on the staff writes one. The wheel or a press chooses the length',
-  'editor.bars.more': 'Four bars more',
-  'editor.bars.fewer': 'Four bars fewer (what is written in them goes; Undo brings it back)',
   'editor.meter.tip': 'The time: 2/4, 3/4, 4/4, or A, where the first bar written sets it. A written piece is re-barred, shown before it is taken',
   'editor.meter.try.take': 'Take this time',
   'editor.meter.try.drop': 'Keep the old time',
