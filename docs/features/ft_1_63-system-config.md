@@ -63,8 +63,7 @@ the game runs on.
    `fieldsOf` block in `tunables.ts` once its constants are a rules object), content tables
    (`content/curriculum/*.json`) on the page, the timing lab's proposal applied by one press.
 
-- TODO(R2): ergonomics sweep: a broken or other-version record reads as empty with nothing said (`parseSystemConfig`, the store's `read`); the page should name that it started from the defaults.
-- TODO(R2): ergonomics sweep: Save says nothing when the disk copy (rule 8) was not written (the release zip, or a failed post: `postConfigBackup` swallows it); Save should say which copies it wrote.
+- TODO(R2): ergonomics sweep: the trial's box (rule 9) opens over the game too (`showTrialPrompt`, wired in `main.ts`), so the student at the screen can press Save or Revert on the grown-up's trial; `AX-3 provisional` fix: the game's box only reverts or waits, and Save stays on the page.
 
 ## Acceptance criteria
 

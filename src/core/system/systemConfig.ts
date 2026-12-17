@@ -42,6 +42,16 @@ export function serializeSystemConfig(config: SystemConfig): string {
   return JSON.stringify({ schemaVersion: SYSTEM_CONFIG_SCHEMA_VERSION, values: config.values, touch: config.touch });
 }
 
+/** Whether a stored record can be read as it is: nothing stored is fine (the defaults), a broken or other-version one is not. */
+export function systemConfigReadable(raw: string | null): boolean {
+  if (raw === null) return true;
+  try {
+    return stored.safeParse(JSON.parse(raw)).success;
+  } catch {
+    return false;
+  }
+}
+
 /** Reads the stored record; never throws. */
 export function parseSystemConfig(raw: string | null): SystemConfig {
   if (raw === null) return { values: {}, touch: {} };
