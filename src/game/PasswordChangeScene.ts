@@ -4,6 +4,7 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import { REGISTER } from '../core/layout/register';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { openSecretField, typingInto } from './ui/secretField';
 
 const MARGIN = 12;
 const TITLE_Y = 6;
@@ -17,6 +18,8 @@ const BUTTON_WIDTH = 120;
 const MAX_LENGTH = 32;
 /** A box to write a password in, in the register (layout cells). */
 const FIELD_WIDTH = 110;
+/** The see-through field a tablet's keyboard types into, over the box being written in (read by the tests). */
+export const PASSWORD_CHANGE_INPUT_ID = 'password-change-field';
 
 /**
  * Change a password (the teacher's own, d140): the old password, then the new one twice. Tab moves to the next box, Enter saves
@@ -33,6 +36,11 @@ export abstract class PasswordChangeScene extends PixelScene {
   private active = 0;
   private status = '';
   private saving = false;
+  /**
+   * One see-through password field over the box being written in: a tap on the screen focuses it and brings up a tablet's or
+   * phone's own keyboard; it holds the active box's text, and Enter on that keyboard moves to the next box.
+   */
+  private field: HTMLInputElement | null = null;
 
   /** The lock whose password is changed, and the heading. */
   protected abstract lock(): PasswordLock;
@@ -79,9 +87,35 @@ export abstract class PasswordChangeScene extends PixelScene {
   }
 
   override create(): void {
+    // the field first, so the first drawing lays it over the box
+    this.makeField();
     super.create();
     this.onWindowKey((event) => this.key(event));
     this.guard();
+  }
+
+  private makeField(): void {
+    const field = openSecretField(this, {
+      id: PASSWORD_CHANGE_INPUT_ID,
+      label: t(this.titleKey),
+      onInput: (value) => {
+        this.fields[this.active] = value.slice(0, MAX_LENGTH);
+        this.redraw();
+      },
+      relayout: () => this.redraw(),
+    });
+    field.maxLength = MAX_LENGTH;
+    this.field = field;
+    this.events.once('shutdown', () => { if (this.field === field) this.field = null; });
+  }
+
+  /** The field holds the active box's text and lies over it, `w` wide at layout cells x, y, `h` high. */
+  private placeField(x: number, y: number, w: number, h: number): void {
+    const field = this.field;
+    if (!field) return;
+    if (field.value !== this.fields[this.active]) field.value = this.fields[this.active]!;
+    field.setAttribute('enterkeyhint', this.active < 2 ? 'next' : 'done');
+    this.placeOver(field, x, y, w, h);
   }
 
   protected draw(): void {
@@ -97,6 +131,7 @@ export abstract class PasswordChangeScene extends PixelScene {
     LABEL_KEYS.forEach((key, i) => {
       if (i < this.first()) return;
       this.label(MARGIN, FIELD_Y[i - this.first()]!, `${t(key)} ${'*'.repeat(this.fields[i]!.length)}`, i === this.active ? C.white : C.dim, { maxWidth: w });
+      if (i === this.active) this.placeField(MARGIN, FIELD_Y[i - this.first()]!, w, REGISTER.row - 2);
     });
     if (this.status) this.label(MARGIN, STATUS_Y, this.status, C.dim, { maxWidth: w });
     if (!this.bandShown) this.extra().forEach((item, i) => this.button({ x: MARGIN + BUTTON_WIDTH / 2 + i * (BUTTON_WIDTH + MARGIN), y: BUTTON_Y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, ...item }));
@@ -118,12 +153,19 @@ export abstract class PasswordChangeScene extends PixelScene {
       const at = line(title + 2 * (i - this.first()));
       this.label(left.x, at, t(key), C.umberDark, { maxWidth: left.w });
       this.ruledField(left.x, at + REGISTER.row, Math.min(left.w, FIELD_WIDTH), '*'.repeat(this.fields[i]!.length), i === this.active);
+      if (i === this.active) this.placeField(left.x - 3, at + REGISTER.row - 1, Math.min(left.w, FIELD_WIDTH), REGISTER.row - 2);
     });
     if (this.status) this.ruledText(right, line(hint + 1), this.status, C.redDark);
   }
 
   /** Printable keys go to the active box; Tab moves on; Backspace deletes; Enter goes on or saves; Esc goes back. */
   private key(event: KeyboardEvent): void {
+    // with the field focused its own typing writes the active box (a tablet's keyboard sends no key names): a printable key
+    // and Backspace go no further, so the computer-key piano plays no note
+    if (typingInto(this.field, event)) {
+      event.stopImmediatePropagation();
+      return;
+    }
     if (event.key === 'Escape') return this.back();
     if (event.key === 'Tab') {
       event.preventDefault();

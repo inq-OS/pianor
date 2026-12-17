@@ -51,6 +51,30 @@ test.describe('a player\'s own password', () => {
     expectNoErrors(errors);
   });
 
+  test('a phone\'s or tablet\'s own keyboard sets a password: one see-through field over the box being written in, Enter moves on', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await pick(page, 'TUVI');
+    await waitForScene(page, 'profile');
+    await toPasswordScreen(page, 'My password: none');
+    const field = page.locator('#password-change-field');
+    await expect(field).toHaveAttribute('type', 'password');
+    // a page in a frame cannot take the focus at once: a press on the screen gives it to the field
+    await page.evaluate(() => (document.getElementById('password-change-field') as HTMLInputElement).blur());
+    const canvas = (await page.locator('canvas').boundingBox())!;
+    await page.mouse.click(canvas.x + canvas.width * 0.5, canvas.y + canvas.height * 0.8);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('password-change-field');
+    // a soft keyboard writes text, not key names; its Enter moves to the next box, which starts empty
+    await field.fill('4711');
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveValue('');
+    await field.fill('4711');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'settings');
+    await expect.poll(() => sceneButton(page, 'settings', 'My password: on')).toBeGreaterThanOrEqual(0);
+    await expect(field).toHaveCount(0);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_07.AC12 a player removes their password only with it, and then opens with no question', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await pick(page, 'TUVI');
