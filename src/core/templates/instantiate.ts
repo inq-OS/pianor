@@ -1028,7 +1028,17 @@ export function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): 
 }
 
 /** What the drawn notes break: a key signature none of them uses, a tune that stands still, or a tune check. */
-function notesProblem(drawn: Draw, allowed: Allowed): string | null {
+/** AX-3 provisional (ft_1_58 rule 4): the cool ballad's tune stays within an octave and a half, an eleventh: ten letter steps. */
+const COOL_SPAN = 10;
+
+/** The letter steps from the tune's lowest note to its highest. */
+function spanOf(drawn: Draw): number {
+  const notes = drawn.bars.flatMap((b) => b.pitches.filter((p): p is number => p !== null));
+  return Math.max(...notes) - Math.min(...notes);
+}
+
+function notesProblem(drawn: Draw, allowed: Allowed, style?: StyleName): string | null {
+  if (style === 'cool' && spanOf(drawn) > COOL_SPAN) return 'wider than the cool style\'s eleventh';
   // a tied note is one note to the ear
   const notes = drawn.bars.flatMap((b) => {
     const slots = placedSlots(b);
@@ -1137,7 +1147,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse(drawn);
       continue;
     }
-    const tune = notesProblem(drawn, allowed);
+    const tune = notesProblem(drawn, allowed, request.style);
     if (tune) {
       refuse(tune);
       continue;
