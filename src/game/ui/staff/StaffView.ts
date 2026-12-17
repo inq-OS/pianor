@@ -30,7 +30,7 @@ import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
 import { C } from '../pixel/palette';
 import { PixelImage } from '../pixel/PixelObjects';
 import { motionAllowed } from '../../motion';
-import { followScroll, lineInSight, lineTop, pageScroll, scrollRange, type ScrollFollow } from '../../../core/layout/sheetScroll';
+import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
 import { markPlace, noteBubbles, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
 import type { ColourLook } from '../../../core/young/colours';
@@ -377,6 +377,8 @@ export class StaffView {
   onPageShown: ((page: number) => void) | null = null;
   /** The window onto a staff laid out as one strip (`layout.scroll`, ft_0_16 rule 10); null for a staff of pages. */
   private readonly strip: StaffStrip | null;
+  /** The lines of a strip that are drawn: those near its window (`drawnLines`); null for a staff of pages. */
+  private drawn: DrawnLines | null;
   /** When the strip follows the play (ft_0_16 rule 11). */
   private follow: ScrollFollow = { mode: 'hidden' };
   /** Until when (scene time) a scroll by hand holds the sheet against the playhead. */
@@ -408,7 +410,8 @@ export class StaffView {
     this.sheet = addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
     // the window ends where the torn edges begin, so no line scrolls out over the desk
     const { top: edgeTop, bottom: edgeBottom } = this.sheet.edges;
-    this.strip = layout.scroll ? new StaffStrip(scene, origin, { x: origin.x, y: origin.y + edgeTop, width: layout.width, height: Math.max(1, layout.scroll.view - edgeTop - edgeBottom) }, scrollRange(layout).max, (y) => this.onScrolled?.(y)) : null;
+    this.strip = layout.scroll ? new StaffStrip(scene, origin, { x: origin.x, y: origin.y + edgeTop, width: layout.width, height: Math.max(1, layout.scroll.view - edgeTop - edgeBottom) }, scrollRange(layout).max, (y) => this.stripMoved(y)) : null;
+    this.drawn = layout.scroll ? drawnLines(layout, 0) : null;
     const layers = {} as Record<StaffLayer, Phaser.GameObjects.Graphics>;
     for (const layer of STAFF_LAYERS) layers[layer] = this.own(scene.add.graphics());
     this.paperBg = layers.paper;
@@ -1201,7 +1204,22 @@ export class StaffView {
   }
 
   private onPage(system: number): boolean {
+    if (this.drawn) return system >= this.drawn.first && system <= this.drawn.last;
     return this.layout.systems[system]?.page === this.page;
+  }
+
+  /** The strip's window moved: near the edge of the lines drawn, the lines around it are drawn instead. */
+  private stripMoved(y: number): void {
+    if (this.drawn && this.notesGfx && linesNeedDrawing(this.layout, y, this.drawn)) {
+      this.drawn = drawnLines(this.layout, y);
+      this.drawStaff();
+      this.drawDuration();
+      this.drawLane(true);
+      this.setHints(this.hints);
+      this.drawNotes();
+      this.drawPlayhead();
+    }
+    this.onScrolled?.(y);
   }
 
   destroy(): void {

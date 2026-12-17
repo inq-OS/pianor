@@ -181,7 +181,7 @@ test.describe('songs made of pieces', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_36.AC9 the whole Fantaisie-Impromptu opens and closes without making a text for every one of its notes', async ({ page }) => {
+  test('ft_1_36.AC9 the whole Fantaisie-Impromptu opens, plays and closes without making a text for every note or drawing every line each frame', async ({ page }) => {
     // it froze the game on opening and on Back: four texts were made for each of its 2,000 notes, each its own canvas
     const errors = await openGame(page);
     await openSongPage(page, 'Fantaisie-Impromptu');
@@ -193,6 +193,23 @@ test.describe('songs made of pieces', () => {
     });
     expect(counts.notes).toBeGreaterThan(2000);
     expect(counts.texts).toBeLessThan(counts.notes / 4);
+    // its strip of lines draws those near the window, not all of them every frame (it ran at 15 frames a second)
+    const drawing = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { children: { list: { type: string; commandBuffer?: unknown[] }[] }; playSession: { staffView: { layout: { systems: unknown[] }; strip: { max: number; jumpTo(y: number): void } | null; drawn: { first: number; last: number } | null } } };
+      const view = scene.playSession.staffView;
+      return { lines: view.layout.systems.length, drawn: view.drawn, commands: scene.children.list.reduce((sum, o) => sum + (o.type === 'Graphics' ? o.commandBuffer!.length : 0), 0) };
+    });
+    const atStart = await drawing();
+    expect(atStart.lines).toBeGreaterThan(100);
+    expect(atStart.commands).toBeLessThan(120_000);
+    // scrolled to the end, the last lines are drawn in their turn
+    await page.evaluate(() => {
+      const view = (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { strip: { max: number; jumpTo(y: number): void } } } }).playSession.staffView;
+      view.strip.jumpTo(view.strip.max);
+    });
+    const atEnd = await drawing();
+    expect(atEnd.drawn!.last).toBe(atEnd.lines - 1);
+    expect(atEnd.commands).toBeLessThan(120_000);
     await page.keyboard.press('Escape');
     await waitForScene(page, 'song');
     expectNoErrors(errors);

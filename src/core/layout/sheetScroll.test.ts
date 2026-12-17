@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
-import { followScroll, lineAtTop, pageScroll, scrollRange, type ScrollFollow } from './sheetScroll';
+import { drawnLines, followScroll, lineAtTop, lineInSight, lineTop, linesNeedDrawing, pageScroll, scrollRange, type ScrollFollow } from './sheetScroll';
 import { layoutStaff, type StaffLayout } from './staff';
 
 /** One quarter-note melody of `bars` bars in 4/4 on the right hand. */
@@ -115,5 +115,33 @@ describe('ft_0_16.AC14 the page buttons and keys on the strip', () => {
     expect(lineAtTop(sheet, half)).toBe(0);
     expect(lineAtTop(sheet, pageScroll(sheet, half, 1))).toBe(2);
     expect(pageScroll(sheet, half, -1)).toBe(0);
+  });
+});
+
+describe('ft_0_16.AC13 a long strip draws only the lines near its window', () => {
+  // a whole concert piece on one strip drew all its 50 lines every frame and ran at 15 frames a second
+  it('draws a window and a window\'s worth of lines on each side, and every line of a short strip', () => {
+    const long = strip(200);
+    const near = drawnLines(long, 0);
+    expect(near.first).toBe(0);
+    expect(near.last).toBeLessThan(long.systems.length - 1);
+    const middle = lineTop(long, 50);
+    const there = drawnLines(long, middle);
+    expect(there.first).toBeLessThan(50);
+    expect(there.last).toBeGreaterThan(50);
+    for (let line = 0; line < long.systems.length; line++) {
+      if (lineInSight(long, middle, line)) expect(line >= there.first && line <= there.last).toBe(true);
+    }
+    const short = strip(8);
+    expect(drawnLines(short, 0)).toEqual({ first: 0, last: short.systems.length - 1 });
+  });
+
+  it('asks for new lines only once the window comes near the edge of those drawn', () => {
+    const long = strip(200);
+    const drawn = drawnLines(long, lineTop(long, 50));
+    expect(linesNeedDrawing(long, lineTop(long, 50), drawn)).toBe(false);
+    expect(linesNeedDrawing(long, lineTop(long, 51), drawn)).toBe(false);
+    expect(linesNeedDrawing(long, lineTop(long, drawn.last), drawn)).toBe(true);
+    expect(linesNeedDrawing(long, lineTop(long, Math.max(0, drawn.first - 1)), drawn)).toBe(true);
   });
 });
