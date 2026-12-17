@@ -159,6 +159,8 @@ export const errandListSchema = z.strictObject({
    * the student presses (none: nothing to press, only the parent unblocks). It holds the screen until it is confirmed.
    */
   block: z.exactOptional(z.strictObject({ button: z.exactOptional(parentText(24)) })),
+  /** The highest errand number this list ever gave, once one was removed, so a new errand never takes a removed one's id (ft_Y_17.AC39). */
+  lastId: z.exactOptional(z.number().int().nonnegative().max(100_000)),
 });
 export type ErrandList = z.infer<typeof errandListSchema>;
 
@@ -655,7 +657,7 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
     if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
     const kept = change.errands.flatMap((e) => (e.keep === undefined ? [] : [e.keep]));
     if (new Set(kept).size !== kept.length || kept.some((id) => !list.errands.some((e) => e.id === id))) return 'bad-list';
-    let next = Math.max(0, ...list.errands.map((e) => Number(e.id.slice(1)) || 0));
+    let next = lastErrandNumber(list);
     const errands = change.errands.map(({ keep, ...e }) => {
       const old = list.errands.find((o) => o.id === keep);
       if (!old) return newErrand(e, `e${++next}`) as Errand;
@@ -688,7 +690,9 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
     const state = list.state === 'delivered' && errands.length > 0 && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state;
     const plain: Record<string, unknown> = { ...list };
     delete plain['takeover'];
-    const parsed = errandListSchema.safeParse({ ...plain, carrier: change.carrier, prize: change.prize, errands, state, ...(change.takeover ? { takeover: true } : {}) });
+    // a dropped errand's number stays given (ft_Y_17.AC39)
+    const given = next > Math.max(0, ...errands.map((e) => Number(e.id.slice(1)) || 0)) ? { lastId: next } : {};
+    const parsed = errandListSchema.safeParse({ ...plain, carrier: change.carrier, prize: change.prize, errands, state, ...given, ...(change.takeover ? { takeover: true } : {}) });
     return parsed.success ? parsed.data : 'bad-list';
   });
 }
@@ -698,6 +702,11 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
  * they are. An errand's last step goes only with its errand; the list's last errand takes the list back; a list whose
  * errands left are all confirmed is complete.
  */
+/** The highest errand number the list gave, removed ones included: the next errand's id comes after it. */
+function lastErrandNumber(list: ErrandList): number {
+  return Math.max(list.lastId ?? 0, ...list.errands.map((e) => Number(e.id.slice(1)) || 0));
+}
+
 export function removeErrand(book: ErrandBook, listId: string, errandId: string, stepId?: string): Step {
   return withList(book, listId, (list) => {
     if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
@@ -712,7 +721,7 @@ export function removeErrand(book: ErrandBook, listId: string, errandId: string,
     }
     if (errands.length === 0) return { ...list, state: 'withdrawn' };
     const state = list.state === 'delivered' && errands.every((e) => e.state === 'confirmed') ? 'complete' : list.state;
-    return { ...list, errands, state };
+    return { ...list, errands, state, lastId: lastErrandNumber(list) };
   });
 }
 
@@ -724,7 +733,7 @@ export function addErrands(book: ErrandBook, listId: string, errands: readonly E
   if (errands.length === 0) return refuse('bad-list');
   return withList(book, listId, (list) => {
     if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
-    let next = Math.max(0, ...list.errands.map((e) => Number(e.id.slice(1)) || 0));
+    let next = lastErrandNumber(list);
     const parsed = errandListSchema.safeParse({ ...list, errands: [...list.errands, ...errands.map((e) => newErrand(e, `e${++next}`))] });
     return parsed.success ? parsed.data : 'bad-list';
   });

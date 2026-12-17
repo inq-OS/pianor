@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { confirmErrand, deliverList, emptyBook, removeErrand, sendList, setPlayers, tickErrand, type ErrandBook, type Step } from './errands';
+import { addErrands, changeList, confirmErrand, deliverList, emptyBook, removeErrand, sendList, setPlayers, tickErrand, type ErrandBook, type Step } from './errands';
 
 function ok(step: Step): ErrandBook {
   if (!step.ok) throw new Error(`refused: ${step.why}`);
@@ -54,5 +54,17 @@ describe('the parent removes one errand or step of the open list with ✕ (ft_Y_
     expect(removeErrand(sent, 'l1', 'e9')).toEqual({ ok: false, why: 'no-errand' });
     const back = ok(removeErrand(ok(removeErrand(ok(removeErrand(sent, 'l1', 'e3')), 'l1', 'e2')), 'l1', 'e1'));
     expect(removeErrand(back, 'l1', 'e1')).toEqual({ ok: false, why: 'wrong-state' });
+  });
+
+  it('ft_Y_17.AC39 a new errand never takes a removed one\'s id, added or by a change of the list', () => {
+    const book = ok(removeErrand(ok(deliverList(sent, 'l1')), 'l1', 'e3'));
+    expect(ok(addErrands(book, 'l1', [{ words: 'new' }])).lists[0]!.errands.map((e) => e.id)).toEqual(['e1', 'e2', 'e4']);
+    const changed = ok(changeList(book, 'l1', { carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands: [{ keep: 'e1', words: 'bed' }, { words: 'new' }] }));
+    expect(changed.lists[0]!.errands.map((e) => e.id)).toEqual(['e1', 'e4']);
+  });
+
+  it('ft_Y_17.AC39 an errand dropped by a change of the list keeps its id given too', () => {
+    const book = ok(changeList(ok(deliverList(sent, 'l1')), 'l1', { carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands: [{ keep: 'e1', words: 'bed' }, { keep: 'e2', words: 'dishes' }] }));
+    expect(ok(addErrands(book, 'l1', [{ words: 'new' }])).lists[0]!.errands.map((e) => e.id)).toEqual(['e1', 'e2', 'e4']);
   });
 });
