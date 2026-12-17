@@ -14,6 +14,7 @@ import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
 import { dotLook, laneArrow, laneLift, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
+import { barShapes } from '../../../core/layout/barlines';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
@@ -1154,9 +1155,7 @@ export class StaffView {
       const end = line.system === head.system ? Math.min(line.x2, head.x) : line.x2;
       if (end > line.x1) g.lineBetween(line.x1, line.y, end, line.y);
     }
-    for (const bar of this.layout.barlines) {
-      if (this.onPage(bar.system) && this.isPast(bar.system, bar.x)) g.lineBetween(bar.x, bar.y1, bar.x, bar.y2);
-    }
+    this.drawBarShapes(g, PAST_GREY, true);
     this.refreshPastNotes();
   }
 
@@ -1370,6 +1369,16 @@ export class StaffView {
     return Math.max(1.5, this.layout.staffSpace * 0.08);
   }
 
+  /** The bar lines and repeat signs on this page in their shapes (`barShapes`), in `colour`; `past` keeps those the playhead has passed. */
+  private drawBarShapes(g: Phaser.GameObjects.Graphics, colour: number, past = false): void {
+    const { layout } = this;
+    const shown = (item: { system: number; x: number }) => this.onPage(item.system) && (!past || this.isPast(item.system, item.x));
+    const shapes = barShapes(layout.barlines, layout.repeatSigns ?? [], layout.staffSpace, this.lineWidth());
+    for (const line of shapes.strokes.filter(shown)) g.lineStyle(line.width, colour, 1).lineBetween(line.x, line.y1, line.x, line.y2);
+    g.fillStyle(colour, 1);
+    for (const dot of shapes.dots.filter(shown)) g.fillCircle(dot.x, dot.y, dot.r);
+  }
+
   private drawStaff(): void {
     const g = this.paper;
     const { layout, theme } = this;
@@ -1392,26 +1401,7 @@ export class StaffView {
     g.lineStyle(this.staffLineWidth(), theme.ink, 1);
     for (const line of here(layout.staffLines)) g.lineBetween(line.x1, line.y, line.x2, line.y);
     this.drawFolds();
-    for (const bar of here(layout.barlines)) {
-      if (bar.kind === 'final') {
-        g.lineStyle(this.lineWidth(), theme.ink, 1).lineBetween(bar.x - S * 0.35, bar.y1, bar.x - S * 0.35, bar.y2);
-        g.lineStyle(S * 0.3, theme.ink, 1).lineBetween(bar.x - S * 0.1, bar.y1, bar.x - S * 0.1, bar.y2);
-      } else if (bar.kind === 'double') {
-        // two thin lines before a key change (core_09.AC57)
-        g.lineStyle(this.lineWidth(), theme.ink, 1).lineBetween(bar.x - S * 0.35, bar.y1, bar.x - S * 0.35, bar.y2);
-        g.lineBetween(bar.x, bar.y1, bar.x, bar.y2);
-      } else {
-        g.lineStyle(bar.kind === 'start' ? S * 0.12 : this.lineWidth(), theme.ink, 1).lineBetween(bar.x, bar.y1, bar.x, bar.y2);
-      }
-    }
-    for (const r of here(layout.repeatSigns ?? [])) {
-      // thin and thick lines with two dots per staff, facing the repeated bars (core_09.AC19)
-      const dir = r.side === 'start' ? 1 : -1;
-      g.lineStyle(S * 0.3, theme.ink, 1).lineBetween(r.x + dir * S * 0.1, r.y1, r.x + dir * S * 0.1, r.y2);
-      g.lineStyle(this.lineWidth(), theme.ink, 1).lineBetween(r.x + dir * S * 0.4, r.y1, r.x + dir * S * 0.4, r.y2);
-      g.fillStyle(theme.ink, 1);
-      for (const y of r.dotYs) g.fillCircle(r.x + dir * S * 0.75, y, S * 0.18);
-    }
+    this.drawBarShapes(g, theme.ink);
     this.drawEndings(g, here(layout.endings ?? []));
     for (const brace of here(layout.braces)) {
       const width = S * 1.1;
