@@ -1,8 +1,8 @@
-// Covers ft_1_24.AC1 and ft_1_24.AC4: a scene's hotspots and exits are pressed; a hotspot's look line is said
+// Covers ft_1_24.AC1, ft_1_24.AC4 and ft_1_24.AC9: a scene's hotspots and exits are pressed; a hotspot's look line is said
 // over it, an exit leaves to its place.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface Box { x: number; y: number; width: number; height: number }
 
@@ -60,11 +60,11 @@ test.describe('hotspots and exits in a scene (ft_1_24.AC1, ft_1_24.AC4)', () => 
     expectNoErrors(errors);
   });
 
-  test('ft_1_24.AC1 an exit leaves to the map (an exit added to the scene\'s data for the test; the scene files have none yet)', async ({ page }) => {
+  test('ft_1_24.AC1 an exit leaves to the map (an exit added to the scene\'s data for the test; no scene file leads to the map yet)', async ({ page }) => {
     const errors = await openKnoll(page);
     const left = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('knoll') as unknown as { sceneData: { exits: unknown[] }; leaveBy(id: string): boolean };
-      scene.sceneData.exits.push({ id: 'down-the-path', area: { x: 10, y: 150, w: 40, h: 20 }, to: 'map', name: 'scene.knoll.fire' });
+      scene.sceneData.exits.push({ id: 'down-the-path', area: { x: 10, y: 150, w: 40, h: 20 }, to: 'map', name: 'scene.knoll.fire', arrow: 'left' });
       try {
         return scene.leaveBy('down-the-path');
       } finally {
@@ -74,6 +74,38 @@ test.describe('hotspots and exits in a scene (ft_1_24.AC1, ft_1_24.AC4)', () => 
     expect(left).toBe(true);
     await waitForScene(page, 'keriMap');
     expect(await activeScenes(page)).not.toContain('knoll');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_24.AC9 the knoll\'s ways show their arrows as the visit opens, then only under the pointer; the way down the hill leads to the crossroads', async ({ page }) => {
+    const errors = await openKnoll(page);
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { shownArrows: string[] }).shownArrows);
+    // the first moments show every way, then none while the pointer is elsewhere (EXIT_HINT_MS)
+    await page.mouse.move(640, 100);
+    await expect.poll(shown, { timeout: 10_000 }).toEqual([]);
+    const way = await sceneButton(page, 'knoll', 'Crossroads');
+    expect(way).toBeGreaterThanOrEqual(0);
+    expect(await sceneButton(page, 'knoll', 'Warden\'s house')).toBeGreaterThanOrEqual(0);
+    const point = await buttonPoint(page, 'knoll', way);
+    await page.mouse.move(point.x, point.y);
+    await expect.poll(shown).toEqual(['to-crossroads']);
+    await clickButton(page, 'knoll', way);
+    await waitForScene(page, 'crossroads');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_24.AC9 the crossroads show no way to the docks while the docks are closed (d113)', async ({ page }) => {
+    const errors = await openKnoll(page);
+    await page.evaluate(() => {
+      window.__game.scene.stop('knoll');
+      window.__game.scene.start('crossroads');
+    });
+    await waitForScene(page, 'crossroads');
+    await letGameRun(page, 3, 50);
+    const labels = await page.evaluate(() => (window.__game.scene.getScene('crossroads').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+    expect(labels).not.toContain('The jetty');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as { leaveBy(id: string): boolean }).leaveBy('to-docks'))).toBe(false);
+    expect(await sceneButton(page, 'crossroads', 'Grassy knoll')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 });

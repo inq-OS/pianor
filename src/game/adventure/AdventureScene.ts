@@ -44,7 +44,9 @@ import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
-import { visitable } from '../visit/islandVisit';
+import { shownExits, visitable } from '../visit/islandVisit';
+import { exitArrowAt } from '../../core/layout/exitArrow';
+import { EXIT_ARROWS } from '../ui/pixel/exitArrowArt';
 import { WORDED_GAP, standPanel } from '../../core/layout/standPanel';
 import { panelBitmap } from '../ui/pixel/frames';
 import { learnBook } from '../ui/pixel/standArt';
@@ -148,6 +150,14 @@ export class AdventureScene extends PixelScene {
   private looking: string | null = null;
   private lookTimer: Phaser.Time.TimerEvent | null = null;
   private lookImage: PixelImage | null = null;
+  /** The arrows of the ways out, by exit id: each shows while the pointer or the focus is on its way, or always on a touch screen. */
+  private exitArrows = new Map<string, PixelImage>();
+  /** A touch was seen on this device: touch has no hover, so the ways' arrows show all the time from then on. */
+  private touchSeen = false;
+  /** The ways the pointer or the focus is on now. */
+  private overWays = new Set<string>();
+  /** True for the first moments of a visit: every way's arrow shows once, so a child sees where the paths go without hovering. */
+  private hintingWays = false;
   /** The figures of the characters in the scene, by id: which of their states shows (they talk while their line shows). */
   private readonly figures = new Map<string, (state: ActorState) => void>();
   /** The head each character's lines are said over, by id, while it stands here (`talkTo`). */
@@ -247,6 +257,19 @@ export class AdventureScene extends PixelScene {
       e.stopImmediatePropagation();
     });
     if (this.visiting) watchVisit(this, this.sceneData.id);
+    // touch has no hover: from the first touch on, every way's arrow shows (ft_1_24.AC9)
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (!p.wasTouch || this.touchSeen) return;
+      this.touchSeen = true;
+      this.showArrows();
+    });
+    // the ways' arrows show for a moment as the visit opens (ft_1_24.AC9; AX-3 provisional: EXIT_HINT_MS)
+    this.overWays.clear();
+    this.hintingWays = true;
+    this.time.delayedCall(EXIT_HINT_MS, () => {
+      this.hintingWays = false;
+      this.showArrows();
+    });
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; });
     this.scripted = null;
@@ -553,7 +576,44 @@ export class AdventureScene extends PixelScene {
       const box = boxOf(spot.area);
       pressArea(box, lineText(spot.name), () => this.lookAt(spot.id));
     }
-    for (const exit of this.sceneData.exits) pressArea(boxOf(exit.area), lineText(exit.name), () => this.leaveBy(exit.id));
+    this.exitArrows.clear();
+    for (const exit of this.ways()) {
+      const box = boxOf(exit.area), art = EXIT_ARROWS[exit.arrow];
+      const at = exitArrowAt(box, exit.arrow, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN);
+      const arrow = new PixelImage(this, Math.round(at.x), Math.round(at.y), art).setName(`exitArrow-${exit.id}`).setVisible(this.arrowsAlways());
+      this.root.add(arrow);
+      this.exitArrows.set(exit.id, arrow);
+      this.button({
+        ...rectCentre(box), label: lineText(exit.name), picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))),
+        onClick: () => this.leaveBy(exit.id),
+        onHover: (over) => {
+          if (over) this.overWays.add(exit.id);
+          else this.overWays.delete(exit.id);
+          this.showArrows();
+        },
+      });
+    }
+  }
+
+  /** Each way's arrow shows while the pointer or the focus is on it, or all of them while `arrowsAlways`. */
+  private showArrows(): void {
+    const always = this.arrowsAlways();
+    this.exitArrows.forEach((arrow, id) => arrow.setVisible(always || this.overWays.has(id)));
+  }
+
+  /** The ways out shown now: none while the screensaver visits (any input goes back to the room), none to a closed scene (d113). */
+  private ways(): SceneData['exits'] {
+    return this.visiting ? [] : shownExits(this, this.sceneData.exits);
+  }
+
+  /** Whether the ways' arrows show without a pointer over them: as the visit opens, on a screen with no hover, or once a touch was seen. */
+  private arrowsAlways(): boolean {
+    return this.hintingWays || this.touchSeen || (typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches === true);
+  }
+
+  /** The ways out whose arrow shows now, by exit id: for the tests. */
+  get shownArrows(): string[] {
+    return [...this.exitArrows].filter(([, arrow]) => arrow.visible).map(([id]) => id);
   }
 
   /** The line of the hotspot looked at, over its spot. */
@@ -591,9 +651,9 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
-  /** Leave by exit `id` (ft_1_24.AC1): to its scene, or `map` and `room`, the two places every scene leads to. */
+  /** Leave by exit `id` (ft_1_24.AC1, AC9): to its scene, or `map` and `room`, the two places every scene leads to; never by a way not shown. */
   leaveBy(id: string): boolean {
-    const exit = this.sceneData.exits.find((e) => e.id === id);
+    const exit = this.ways().find((e) => e.id === id);
     if (!exit || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
     if (exit.to === 'map') startScene(this, 'keriMap');
     else if (exit.to === 'room') startScene(this, 'profile');
@@ -1566,6 +1626,11 @@ function boxOf(def: ActorDef): Bitmap {
 }
 
 /** A scene file's area (fine pixels) as a box on the screen's art pixels, the picture drawn at `origin`. */
+/** How far in from the picture's edge an exit's arrow stands, in art pixels. */
+const EXIT_ARROW_MARGIN = 3;
+/** How long every way's arrow shows as a visit opens, before only hover, focus or touch shows it (AX-3 provisional). */
+const EXIT_HINT_MS = 3000;
+
 function areaBox(origin: { x: number; y: number }, area: Rect): Rect {
   return { x: (origin.x + area.x) / ART_DETAIL, y: (origin.y + area.y) / ART_DETAIL, w: area.w / ART_DETAIL, h: area.h / ART_DETAIL };
 }

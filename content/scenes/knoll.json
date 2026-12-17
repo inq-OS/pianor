@@ -47,5 +47,30 @@
       "facing": "right"
     }
   ],
-  "exits": []
+  "exits": [
+    {
+      "id": "to-house",
+      "area": {
+        "x": 520,
+        "y": 280,
+        "w": 120,
+        "h": 80
+      },
+      "to": "room",
+      "name": "map.house",
+      "arrow": "down-right"
+    },
+    {
+      "id": "to-crossroads",
+      "area": {
+        "x": 190,
+        "y": 300,
+        "w": 140,
+        "h": 60
+      },
+      "to": "crossroads",
+      "name": "map.scene.crossroads",
+      "arrow": "down"
+    }
+  ]
 }
