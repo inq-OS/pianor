@@ -15,9 +15,13 @@ export const ACCIDENTAL_BOX = {
   sharp: { width: 1.1, up: 1.4, down: 1.4 },
   flat: { width: 0.9, up: 1.7, down: 0.6 },
   natural: { width: 0.8, up: 1.5, down: 1.5 },
+  // core_09.AC82: the double sharp is a small x at the head's height, the double flat two flats side by side
+  doubleSharp: { width: 0.9, up: 0.45, down: 0.45 },
+  doubleFlat: { width: 1.6, up: 1.7, down: 0.6 },
 } as const;
 export type AccidentalKind = keyof typeof ACCIDENTAL_BOX;
-export const accidentalKind = (alter: number): AccidentalKind => (alter > 0 ? 'sharp' : alter < 0 ? 'flat' : 'natural');
+export const accidentalKind = (alter: number): AccidentalKind =>
+  alter >= 2 ? 'doubleSharp' : alter <= -2 ? 'doubleFlat' : alter > 0 ? 'sharp' : alter < 0 ? 'flat' : 'natural';
 
 /** Where a key signature puts its accidentals (docs/notation.md section 5), in the order of the sharps and of the flats. */
 const KEY_PLACES: Record<Clef, { sharp: readonly string[]; flat: readonly string[] }> = {

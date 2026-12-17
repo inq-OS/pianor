@@ -106,6 +106,20 @@ export const ACCIDENTAL_STROKES: Record<AccidentalKind, readonly AccidentalStrok
     { points: [{ x: 0.22, y: -0.6 }, { x: 0.22, y: 1.5 }], width: 0.12 },
     { points: [{ x: -0.4, y: -0.1 }, { x: 0.4, y: -0.45 }], width: 0.22 },
     { points: [{ x: -0.4, y: 0.45 }, { x: 0.4, y: 0.1 }], width: 0.22 },
+  ],  // core_09.AC82: the double sharp's x with thick ends, the double flat two flats
+  doubleSharp: [
+    { points: [{ x: -0.38, y: -0.38 }, { x: 0.38, y: 0.38 }], width: 0.12 },
+    { points: [{ x: -0.38, y: 0.38 }, { x: 0.38, y: -0.38 }], width: 0.12 },
+    { points: [{ x: -0.42, y: -0.32 }, { x: -0.32, y: -0.42 }], width: 0.2 },
+    { points: [{ x: 0.32, y: -0.42 }, { x: 0.42, y: -0.32 }], width: 0.2 },
+    { points: [{ x: -0.42, y: 0.32 }, { x: -0.32, y: 0.42 }], width: 0.2 },
+    { points: [{ x: 0.32, y: 0.42 }, { x: 0.42, y: 0.32 }], width: 0.2 },
+  ],
+  doubleFlat: [
+    { points: [{ x: -0.6, y: -1.7 }, { x: -0.6, y: 0.5 }], width: 0.13 },
+    { points: smoothPath([{ x: -0.6, y: 0.5 }, { x: -0.15, y: 0.35 }, { x: 0.01, y: -0.05 }, { x: -0.03, y: -0.35 }, { x: -0.27, y: -0.45 }, { x: -0.6, y: -0.2 }], 6), width: 0.13 },
+    { points: [{ x: 0.1, y: -1.7 }, { x: 0.1, y: 0.5 }], width: 0.13 },
+    { points: smoothPath([{ x: 0.1, y: 0.5 }, { x: 0.55, y: 0.35 }, { x: 0.71, y: -0.05 }, { x: 0.67, y: -0.35 }, { x: 0.43, y: -0.45 }, { x: 0.1, y: -0.2 }], 6), width: 0.13 },
   ],
 };
 
