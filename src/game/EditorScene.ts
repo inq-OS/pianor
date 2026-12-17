@@ -41,7 +41,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, BPM_MAX, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, stepBars,
+  BARS_DEFAULT, BPM_MAX, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
 } from '../core/editor/model';
@@ -222,6 +222,7 @@ interface Session {
   length: EditorLength;
   meterAuto: boolean;
   fix: EditorFix | null;
+  partBars: number;
 }
 
 /**
@@ -443,13 +444,24 @@ export class EditorScene extends PixelScene {
   /** With the band: whether the page buttons over the staff were drawn (only while the piece has more than one page). */
   private pageButtonsDrawn = false;
   /** Where the bar buttons after the last bar were drawn, to draw them again when it moves. */
-  private barEndKey = '';
   private shortTapButton: PixelButton | null = null;
   /** What a played key does, and the grid of a take (ft_1_02f.AC1, AC3), kept on this device. */
   private writeMode: WriteMode = 'step';
   private takeGrid: TakeGrid = 'eighth';
   /** The new piece card is asked on a new piece (ft_1_02f.AC8), kept on this device. */
   private askOnNew = true;
+  /** The fewest bars the piece shows (ft_1_02a.AC18): one line, or a song's blank part as long as its song made it. */
+  private barFloor(): number {
+    return Math.max(BARS_MIN, this.partBars);
+  }
+
+  /** The piece as it is saved and tried (ft_1_02a.AC18): without its free bar and the empty bars before it. */
+  private keptPiece(piece = this.piece): EditorPiece {
+    return trimBars(piece, Math.max(1, this.partBars));
+  }
+
+  /** A song's blank part: the bars its song gave it, kept when it is saved (ft_1_02a.AC18); 0 for any other piece. */
+  private partBars = 0;
   /** The click sounds while a take runs (ft_1_02f.AC9); off, the take still snaps to the piece's tempo. Kept on this device. */
   private takeClick = true;
   /**
@@ -511,7 +523,7 @@ export class EditorScene extends PixelScene {
     this.vim = this.loadVimPref() ? VIM_START : null;
     this.vimLast = null;
     if (back) {
-      ({ id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix } = back);
+      ({ id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix, partBars: this.partBars } = back);
       this.fixFresh = false;
       this.newCard = false;
       this.message = '';
@@ -526,9 +538,12 @@ export class EditorScene extends PixelScene {
     const first = this.fix?.bars[0];
     if (first !== undefined) this.follow = first - 1;
     // always both staves; an own piece saved for one hand opens with its notes on that hand's staff
-    const opened = record ? onBothStaves(record.piece) : null;
+    // the bars follow the writing (ft_1_02a.AC18): a piece opens with one free bar after its last written one
+    this.partBars = 0;
+    const opened = record ? fitBars(onBothStaves(record.piece)) : null;
     this.saved = opened;
-    this.history = startHistory(opened ?? (data.song ? this.blankPiece(data.song) : null) ?? emptyPiece({ title: t('editor.untitled'), hands: 'both', beats: 4, bars: BARS_DEFAULT }));
+    const blank = data.song ? this.blankPiece(data.song) : null;
+    this.history = startHistory(opened ?? fitBars(blank ?? emptyPiece({ title: t('editor.untitled'), hands: 'both', beats: 4, bars: BARS_MIN }), this.barFloor()));
     this.length = 'quarter';
     this.meterAuto = false;
     this.autoAt.set(this.history.present, false);
@@ -1377,7 +1392,7 @@ export class EditorScene extends PixelScene {
     const out = moveOnGrowing(this.piece, c, this.length);
     if (out.piece !== this.piece) {
       if (written) {
-        this.history = amend(this.history, out.piece);
+        this.history = amend(this.history, fitBars(out.piece, this.barFloor()));
         this.autoAt.set(this.history.present, this.meterAuto);
         this.resync();
       } else this.change(out.piece);
@@ -1933,7 +1948,7 @@ export class EditorScene extends PixelScene {
     // any other edit (an item pressed) ends the repeat's pick, so later clicks write again
     if (this.repeatPick) this.disarm();
     if ((this.arcFrom && !findNote(edit.piece, this.arcFrom)) || (this.graceFor && !findNote(edit.piece, this.graceFor))) this.disarm();
-    this.history = push(this.history, edit.piece);
+    this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
     this.autoAt.set(this.history.present, this.meterAuto);
     this.resync();
     this.selected = select && findNote(this.piece, select) ? select : null;
@@ -1945,11 +1960,6 @@ export class EditorScene extends PixelScene {
 
   private change(next: EditorPiece): void {
     this.apply({ ok: true, piece: next }, null);
-  }
-
-  private stepBars(direction: 1 | -1): void {
-    const next = stepBars(this.piece, direction);
-    if (next !== this.piece) this.change(next);
   }
 
   /**
@@ -1968,7 +1978,7 @@ export class EditorScene extends PixelScene {
     this.stopTake();
     this.player?.stop();
     this.flushEntry();
-    EditorScene.returning = { id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix };
+    EditorScene.returning = { id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix, partBars: this.partBars };
   }
 
   protected override beforeSettings(): void {
@@ -2661,7 +2671,9 @@ export class EditorScene extends PixelScene {
   /** The working piece becomes the present of history, when it differs from it. */
   private flushEntry(): void {
     if (this.entryState.piece === this.history.present) return;
-    this.history = push(this.history, this.entryState.piece);
+    this.history = push(this.history, fitBars(this.entryState.piece, this.barFloor()));
+    // the entry goes on in the fitted piece (its free bar), and an unchanged one is never pushed again
+    this.entryState = { ...this.entryState, piece: this.history.present };
     this.autoAt.set(this.history.present, this.meterAuto);
   }
 
@@ -3151,6 +3163,8 @@ export class EditorScene extends PixelScene {
       values = { bpm: row.bpm.value, key: row.key.value, meter: row.meter.value };
       title = `${song.title}: ${row.name}`;
       bars = row.bars;
+      // a blank part is as long as its song made it: its bars stay, the free bar comes after them
+      this.partBars = bars;
     } else {
       values = valuesAt(song, rows, place.at);
     }
@@ -3222,7 +3236,7 @@ export class EditorScene extends PixelScene {
 
   private dirty(): boolean {
     const now = this.piece;
-    if (this.saved) return JSON.stringify(now) !== JSON.stringify(this.saved);
+    if (this.saved) return JSON.stringify(this.keptPiece(now)) !== JSON.stringify(this.keptPiece(this.saved));
     return now.notes.length > 0;
   }
 
@@ -3269,7 +3283,8 @@ export class EditorScene extends PixelScene {
   private tryIt(): void {
     if (!this.chart || this.chart.notes.length === 0) return this.say(t('editor.empty'), MESSAGE_MS);
     this.stash();
-    startScene(this, 'practice', { chart: this.chart, preview: true, returnTo: 'editor' });
+    // tried as it is kept: without the free bar (ft_1_02a.AC18)
+    startScene(this, 'practice', { chart: toChart(this.keptPiece(), { id: this.id ?? DRAFT_ID }), preview: true, returnTo: 'editor' });
   }
 
   /**
@@ -3339,7 +3354,8 @@ export class EditorScene extends PixelScene {
   private async saveNow(): Promise<void> {
     const context = contextOf(this);
     // Keep the piece that is written: an edit made while the write is pending must still count as unsaved.
-    const piece = this.piece;
+    // It is kept without its free bar (ft_1_02a.AC18).
+    const piece = this.keptPiece();
     this.titleAsked = false;
     const result = await context.ownPieces.save(piece, { id: this.id ?? undefined, author: context.profiles.profile.name });
     if (!result.ok) return this.say(result.reason === 'empty' ? t('editor.empty') : t('editor.notDrawable'), MESSAGE_MS);
@@ -3563,17 +3579,6 @@ export class EditorScene extends PixelScene {
   }
 
   /** The room the staff is laid out in: the screen's width less the sheet's inset on both sides, and the staff's height. */
-  /** The centre of the bar buttons after the last bar, in art pixels over the main area; null while that bar is on another page. */
-  private barEnd(layout: StaffLayout): { x: number; y: number } | null {
-    const bar = layout.bars.at(-1);
-    const system = bar ? layout.systems[bar.system] : undefined;
-    if (!bar || !system || system.page !== this.page) return null;
-    const { scale, width } = this.px;
-    const x = Math.min(width - STEP_WIDTH / 2 - 1, Math.round((this.staffLeft + bar.x + bar.width) / scale + STEP_WIDTH / 2 + GROUP_GAP));
-    const y = Math.round((this.staffTop - this.mainTop + (system.topLineY + system.bottomLineY) / 2) / scale);
-    return { x, y };
-  }
-
   private staffViewport(): { width: number; height: number } {
     return { width: this.scale.width - 2 * this.staffLeft, height: this.staffHeight };
   }
@@ -3664,7 +3669,7 @@ export class EditorScene extends PixelScene {
     this.pickupText?.setText(pickupLabel(shown));
     this.meterText?.setText(this.meterLabel());
     // with the band, the page buttons over the staff are there only while the piece has more than one page
-    if (this.bandShown && ((this.layout.pageCount > 1) !== this.pageButtonsDrawn || this.barEndKey !== spotKey(this.barEnd(this.layout)))) {
+    if (this.bandShown && (this.layout.pageCount > 1) !== this.pageButtonsDrawn) {
       this.pageTurnPending = pageTurn;
       this.redraw();
       return;
@@ -4036,13 +4041,7 @@ export class EditorScene extends PixelScene {
     const shown = editorStaff(staffPiece, toChart(staffPiece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
     const pages = shown.pageCount;
     this.pageButtonsDrawn = pages > 1;
-    // after the last bar, on its page: + adds four bars, - takes four away (instead of the Piece panel)
-    const end = this.barEnd(shown);
-    this.barEndKey = spotKey(end);
-    if (end && this.panel === null) {
-      make({ x: end.x, y: end.y - BAR_BUTTON_HEIGHT / 2 - 1, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '+', tooltip: t('editor.bars.more'), onClick: () => this.stepBars(1) });
-      make({ x: end.x, y: end.y + BAR_BUTTON_HEIGHT / 2 + 1, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '-', tooltip: t('editor.bars.fewer'), onClick: () => this.stepBars(-1) });
-    }
+    // no bar buttons: the bars follow the writing, one free bar after the last written one (ft_1_02a.AC18)
     let titleRight = importAt - GROUP_GAP;
     if (this.pageButtonsDrawn) {
       // "page 2 of 3" between < and > (ft_1_02a.AC11), as wide as its widest number so the buttons stay put
@@ -4151,7 +4150,7 @@ export class EditorScene extends PixelScene {
     }
     this.meterAsk = null;
     this.meterAuto = false;
-    this.history = push(this.history, edit.piece);
+    this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
     this.autoAt.set(this.history.present, false);
     this.resync();
     this.redraw();
@@ -4485,11 +4484,10 @@ export class EditorScene extends PixelScene {
     const optionY = OPTIONS_ROW_Y;
     // the meter and the key are not here: a press on the staff's time signature or clef sets them
     const barsRow = row(BAR_EDGE, GROUP_GAP);
-    button(barsRow.take(STEP_WIDTH), optionY, STEP_WIDTH, '-', () => this.stepBars(-1));
+    // the bar count only shows: the bars follow the writing (ft_1_02a.AC18)
     const bars = this.sceneText(barsRow.next, optionY - TEXT_RISE, t('editor.bars', { bars: piece.bars }), { color: C.white, shadow: C.groove });
     this.root.add(bars);
     barsRow.take(bars.width);
-    button(barsRow.take(STEP_WIDTH), optionY, STEP_WIDTH, '+', () => this.stepBars(1));
     const tryAt = width - BAR_EDGE - ICON_BUTTON_WIDTH;
     const listenAt = tryAt - CHOICE_GAP - ICON_BUTTON_WIDTH;
     // Listen (the ear; a square to stop while it plays) and Try it (play): pictures, the words are the tooltips
@@ -4622,4 +4620,3 @@ function pickupLabel(piece: Pick<EditorPiece, 'pickup' | 'unit'>): string {
   return piece.pickup === undefined ? t('editor.pickup.none') : t('editor.pickup', { beats: piece.pickup, unit: piece.unit ?? 4 });
 }
 
-const spotKey = (spot: { x: number; y: number } | null): string => (spot ? `${spot.x},${spot.y}` : '');

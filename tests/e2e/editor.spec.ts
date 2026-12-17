@@ -1,4 +1,4 @@
-// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14.
+// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18.
 import { readFileSync } from 'node:fs';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { encode as encodePng } from 'fast-png';
@@ -107,12 +107,6 @@ const timeStep = (page: Page, group: 'meter' | 'pickup' | 'bpm', sign: '-' | '+'
   const tip = { meter: 'The time:', pickup: 'Pick-up:', bpm: 'Beats per minute' }[g];
   return buttons.findIndex((b) => b.options.label === s && (b.options.tooltip ?? '').startsWith(tip));
 }, [group, sign] as const);
-
-/** The + or - after the last bar: four bars more or fewer. */
-const barStep = (page: Page, sign: '-' | '+') => page.evaluate((s) => {
-  const buttons = window.__game.scene.getScene('editor').buttons as { options: { label: string; tooltip?: string } }[];
-  return buttons.findIndex((b) => b.options.label === s && (b.options.tooltip ?? '').startsWith('Four bars'));
-}, sign);
 
 /**
  * The index of a button with this label on the screen or in the bubble (ft_1_20, d282): first the bubble from More (the
@@ -251,11 +245,9 @@ test.describe('piece editor (preliminary)', () => {
     // up is the next time, as up is the longer length
     await page.mouse.wheel(0, -100);
     await expect.poll(piece).toEqual({ beats: 4, fifths: 0, mode: 'major' });
-    // a second press closes it, and the bar buttons after the last bar come back
-    expect(await barStep(page, '+')).toBe(-1);
+    // a second press closes it
     await pressSignature(page, 'time');
     await expect.poll(() => panelOf(page)).toBe(null);
-    expect(await barStep(page, '+')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 
@@ -448,10 +440,8 @@ test.describe('piece editor (preliminary)', () => {
         const screenRows = Math.floor(scene.scale.height / s);
         const staff = { top: (scene.staffTop - scene.mainTop) / s, bottom: (scene.staffTop - scene.mainTop + scene.staffHeight) / s };
         const name = (b: { objects: { text?: string }[] }, i: number) => b.objects.find((o) => o.text)?.text ?? `button ${i}`;
-        // the + and - after the last bar stand on the staff's line on purpose
-        const barStep = (b: { options: { tooltip?: string } }) => /^(Four bars|Neli takti)/.test(b.options.tooltip ?? '');
         const boxes: { name: string; box: Box }[] = [
-          ...scene.buttons.filter((b) => !barStep(b)).map((b, i) => ({ name: name(b, i), box: b.rect })),
+          ...scene.buttons.map((b, i) => ({ name: name(b, i), box: b.rect })),
           ...scene.root.list.filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text !== '').map((o) => ({ name: `"${o.text}"`, box: { x: o.x, y: o.y, width: o.width, height: o.height } })),
         ].filter((b) => b.box.y >= 0);
         const problems: string[] = [];
@@ -471,13 +461,32 @@ test.describe('piece editor (preliminary)', () => {
     });
   }
 
+  test('ft_1_02a.AC18 the bars follow the writing: one free bar after the last written one, no bar buttons, saved without it', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    const bars = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { piece: { bars: number } }).piece.bars);
+    const labels = () => page.evaluate(() => (window.__game.scene.getScene('editor').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+    expect(await bars()).toBe(4);
+    expect(await labels()).not.toContain('+');
+    // a note in the last bar brings a free bar after it; undo takes it away again
+    await clickNote(page, 3, 0, 'C');
+    await expect.poll(bars).toBe(5);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(bars).toBe(4);
+    await page.keyboard.press('Control+KeyY');
+    await page.fill('#editor-title', 'Free bar');
+    await clickButton(page, 'editor', await page.evaluate(() => (window.__game.scene.getScene('editor').buttons as { objects: { text?: string }[] }[]).findIndex((b) => b.objects.some((o) => o.text === 'Save'))));
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { saved: { bars: number } | null }).saved?.bars ?? null)).toBe(4);
+    expect(await bars()).toBe(5);
+    expectNoErrors(errors);
+  });
+
   test('writes a piece with real clicks and keys, saves it, and it is in the menu to play for XP', async ({ page }) => {
     test.slow(); // many clicks, then a whole piece
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
-    // a blank piece starts with 8 bars; this one is 4 bars long, so take one step of 4 off (the - after the last bar)
+    // a blank piece is one line of 4 bars; the piece is saved as long as what is written (ft_1_02a.AC18)
     await page.fill('#editor-title', 'Up and Down');
-    await clickButton(page, 'editor', await barStep(page, '-'));
 
     // C D E F | G2 F2 | E D C D | C4, with the length keys 4, 2 and 1 and the mouse, left to right: each note has the
     // selected length, and a click on the rest after a note starts where that rest starts
@@ -2919,16 +2928,16 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     });
     await page.keyboard.press('KeyP');
     const started = await listen();
-    expect(started.bars).toBeGreaterThanOrEqual(8);
+    expect(started.bars).toBeGreaterThanOrEqual(4);
     expect(started.playing).toBe(true);
-    // two quarters and the last one's ring, not eight bars
+    // two quarters and the last one's ring, not four bars
     expect(started.ms).toBeLessThan(3000);
     await expect.poll(async () => (await listen()).playing, { timeout: 5000 }).toBe(false);
     expect(await sceneWords(page, 'editor')).toContain('Listen');
     expectNoErrors(errors);
   });
 
-  test('ft_1_02d.AC17 Ctrl + Enter at the last place of the piece adds four empty bars and goes on, one undo step with the note', async ({ page }) => {
+  test('ft_1_02d.AC17 ft_1_02a.AC18 Ctrl + Enter at the last place of the piece goes on into a new free bar, one undo step with the note', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     const bars = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { piece: { bars: number } }).piece.bars);
@@ -2940,15 +2949,37 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.keyboard.press('Digit1');
     await page.keyboard.press('Control+Enter');
     expect(await notes(page)).toEqual([`${start - 1}:0:B:whole`]);
-    expect(await bars()).toBe(start + 4);
+    expect(await bars()).toBe(start + 1);
     expect((await keyState(page)).cursor).toBe(`RH:${start}:0:B4`);
     // the cursor is drawn on the page of the new bar
     await page.keyboard.press('Control+Enter');
     expect(await notes(page)).toEqual([`${start - 1}:0:B:whole`, `${start}:0:B:whole`]);
+    expect(await bars()).toBe(start + 2);
     await page.keyboard.press('Control+KeyZ');
     await page.keyboard.press('Control+KeyZ');
     expect(await notes(page)).toEqual([]);
     expect(await bars()).toBe(start);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02a.AC18 played keys go on into the free bar, each key one undo step', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    const state = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { piece: { bars: number }; history: { past: unknown[] } };
+      return { bars: scene.piece.bars, steps: scene.history.past.length };
+    });
+    await page.keyboard.press('ArrowRight');
+    await pressTimes(page, 'Control+ArrowRight', 3);
+    for (let i = 0; i < 5; i++) {
+      await tap(page, 72);
+      await page.waitForTimeout(400);
+    }
+    await expect.poll(() => notes(page)).toEqual(['3:0:C:quarter', '3:480:C:quarter', '3:960:C:quarter', '3:1440:C:quarter', '4:0:C:quarter']);
+    expect(await state()).toEqual({ bars: 6, steps: 5 });
+    await pressTimes(page, 'Control+KeyZ', 5);
+    expect(await notes(page)).toEqual([]);
+    expect(await state()).toEqual({ bars: 4, steps: 0 });
     expectNoErrors(errors);
   });
 

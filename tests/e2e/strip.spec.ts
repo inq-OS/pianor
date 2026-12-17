@@ -241,8 +241,7 @@ const staffAndStrays = (page: Page, key: string) =>
     return {
       strip,
       rows: scene.mainRows,
-      // the piece maker's + and - after the last bar stand on the staff's line on purpose
-      strays: scene.buttons.filter((b) => b.rect.y < scene.mainRows && b.rect.y + b.rect.height > strip && !/^(Four bars|Neli takti)/.test(b.options.tooltip ?? '')).map((b) => b.labelFit().label),
+      strays: scene.buttons.filter((b) => b.rect.y < scene.mainRows && b.rect.y + b.rect.height > strip).map((b) => b.labelFit().label),
       editorStaffRows: scene.staffHeight === undefined ? null : scene.staffHeight / scene.px.scale,
     };
   }, key);
