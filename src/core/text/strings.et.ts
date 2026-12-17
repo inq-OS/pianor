@@ -230,6 +230,8 @@ export const stringsEt: Record<StringKey, string> = {
   'menu.unpin': 'Tagasi oma kohale',
   'menu.allPieces': 'Kõik lood',
   'menu.order': 'Järjestus',
+  'menu.composer': 'Helilooja',
+  'menu.composer.all': 'Kõik heliloojad',
   'menu.order.book': 'Nagu loetelus',
   'menu.order.achieved': 'Enim tähti eespool',
   'menu.order.deadline': 'Lähim tähtaeg eespool',
