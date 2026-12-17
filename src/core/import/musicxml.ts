@@ -308,7 +308,7 @@ function chartOrnaments(r: ScoreReader, notes: Chart['notes'], keyMap: readonly 
     if (notes.some((o, j) => j !== i && o.track === main.track && o.voice === main.voice && o.tick === main.tick)) return r.warn.add('ornament signs on a chord left out');
     const spell = (dir: 1 | -1) => {
       const letter = neighbourLetter(main.spelling, dir);
-      const before = notes.filter((o) => o.track === main.track && o.bar === main.bar && o.tick < main.tick && o.spelling.step === letter.step && o.spelling.octave === letter.octave).pop();
+      const before = notes.filter((o) => o.track === main.track && o.bar === main.bar && o.tick < main.tick && o.spelling.step === letter.step && o.spelling.octave === letter.octave).sort((a, b) => a.tick - b.tick).pop();
       const spelling = { ...letter, alter: before ? before.spelling.alter : keyAlters(keyAt(keyMap, main.tick).fifths)[letter.step] };
       return { midi: spellingToMidi(spelling), spelling };
     };
