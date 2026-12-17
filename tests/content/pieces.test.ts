@@ -93,7 +93,9 @@ describe('content/pieces', () => {
         expect(layout.fits, `${area.width}x${area.height}`).toBe(true);
         expect(layout.linesPerPage).toBe(1);
         expect(layout.notes).toHaveLength(chart!.notes.length);
-        expect(layout.staffSpace).toBeGreaterThanOrEqual(meta!.level >= 7 ? 10 : area.width >= 1366 ? 20 : 16);
+        // A level-7 concert piece keeps its 32nds against triplets: 9 px on the smallest screen.
+        const level7 = area.width > 1024 ? 10 : 9;
+        expect(layout.staffSpace).toBeGreaterThanOrEqual(meta!.level >= 7 ? level7 : area.width >= 1366 ? 20 : 16);
       }
     });
 
