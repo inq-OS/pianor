@@ -25,4 +25,4 @@ Index: [FEATURES.md](FEATURES.md). A human reviews and approves the pieces.
 
 ## TODO
 
-- TODO(R2): drafts are approved in the game, never through `npm run dev`: a Drafts bookmark in the piece book (ft_1_12 rule 10), shown only while the admin screen is unlocked, holds every draft piece, private ones too; a draft's card plays it like any piece and carries Approve and Not yet; Approve writes `"status": "approved"` and the student has the piece at once. The controls wait on the maintainer's look at a sketch (d282).
+- TODO(R2): drafts are approved in the game, never through `npm run dev`: a Drafts bookmark in the piece book (ft_1_12 rule 10), shown only to a superuser profile (full access, ft_Y_20), holds every draft piece, private ones too; a draft's card plays it like any piece and carries Approve and Not yet; Approve writes `"status": "approved"` and the student has the piece at once. The controls wait on the maintainer's look at a sketch (d282).
