@@ -1,3 +1,5 @@
+import { EFFECTS } from '../core/sound/effects';
+import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -786,6 +788,8 @@ export class PracticeScene extends PixelScene {
   private keyLightPolicy: TeacherKeyLights | undefined = undefined;
   /** The teacher marked this player young (ft_1_61), read with her policy; absent until then and when she did not. */
   private young: YoungPlayer | undefined = undefined;
+  /** When the last shimmer of a young player's note sounded (ft_1_61 rule 11), so a chord sounds one. */
+  private shimmerAtMs: number | null = null;
   /** A young player's wait as it grew (ft_1_61 rule 4), read with the teacher's start; absent for any other player. */
   private lightWait: LightWait | undefined = undefined;
   /** This visit's notes that counted for the wait: their times to the right key, and the wait's changes, for the score screen. */
@@ -1518,8 +1522,18 @@ export class PracticeScene extends PixelScene {
     if (this.autoPlaying()) this.autoSinceLogged = this.autoPlayed = true;
     if (!this.preview) this.session = recordFreePlayNote(this.session, event, contextOf(this).audio.clock.nowMs());
     if (event.verdict === 'correct') this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs });
+    this.shimmer(event, state);
     this.playSession.feedback(event, state);
     this.lightMapPart(event.bar);
+  }
+
+  /** A young player's note right at first try sounds its shimmer (ft_1_61 rule 11), by the teacher's switch; a chord sounds one. */
+  private shimmer(event: NoteJudged, state: PlayState): void {
+    if (!this.young || this.preview || event.verdict !== 'correct' || !youngFeedbackOf(this.young).shimmer || !shinesOnStaff(event.verdict, event.noteIndex, state.retried)) return;
+    const now = performance.now();
+    if (!shimmerDue(this.shimmerAtMs, now)) return;
+    this.shimmerAtMs = now;
+    contextOf(this).soundEffects?.playNotes(EFFECTS[SHIMMER], 0, true);
   }
 
   /** Log the bars the judge has just finished (core_10); a failed save is reported, never shown to the student. */

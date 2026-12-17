@@ -72,3 +72,34 @@ export function letterStyle(letter: Letter, set: ColourSet, r: number): Phaser.T
   const light = ink === 0xffffff;
   return { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(r * 1.1)}px`, color: hex(ink), ...(light ? { stroke: hex(YOUNG_INK.ink), strokeThickness: Math.max(2, r * 0.14) } : {}) };
 }
+
+/** The light of a shine (ft_1_61 rule 11): a warm white burst and a gold halo, plain shapes of the application layer. */
+export const SHINE_INK = { burst: 0xfff4c2, halo: 0xffcf40, glint: 0xffffff } as const;
+
+/**
+ * A note's shine around its bubble at (`x`, `y`), radius `r`: while `phase` is under 1 a ring of light and rays grow out and
+ * fade; then (and from the start) a gold halo and a small glint stay, the colour language's tick. Null draws nothing.
+ */
+export function drawShine(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, phase: number | null): void {
+  if (phase === null) return;
+  if (phase < 1) {
+    const fade = 1 - phase;
+    g.lineStyle(Math.max(2, r * 0.22 * fade), SHINE_INK.burst, 0.9 * fade).strokeCircle(x, y, r * (1.15 + 0.7 * phase));
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      const from = r * (1.3 + 0.5 * phase);
+      const to = from + r * 0.45 * fade;
+      g.lineStyle(Math.max(1.5, r * 0.12), SHINE_INK.halo, fade).lineBetween(x + Math.cos(a) * from, y + Math.sin(a) * from, x + Math.cos(a) * to, y + Math.sin(a) * to);
+    }
+  }
+  g.lineStyle(Math.max(2, r * 0.14), SHINE_INK.halo, 0.85).strokeCircle(x, y, r * 1.12);
+  drawGlint(g, x + r * 0.55, y - r * 0.55, r * 0.34);
+}
+
+/** A small four-pointed star of light at (`x`, `y`), `s` from its centre to a point. */
+export function drawGlint(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const w = s * 0.28;
+  const points: Point[] = [[x, y - s], [x + w, y - w], [x + s, y], [x + w, y + w], [x, y + s], [x - w, y + w], [x - s, y], [x - w, y - w]];
+  fillShape(g, points, SHINE_INK.glint);
+  strokeShape(g, points, Math.max(1, s * 0.12), SHINE_INK.halo);
+}
