@@ -76,19 +76,19 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(odd.warnings.join()).toContain('times that are not whole ticks rounded');
   });
 
-  it('keeps one grace note before its main note and says what it left out', () => {
+  it('keeps the run of grace notes before its main note in playing order and says what it left out', () => {
     const grace = (step: string, slash = false) => `<note><grace${slash ? ' slash="yes"' : ''}/><pitch><step>${step}</step><octave>4</octave></pitch></note>`;
     const { chart, warnings } = read(
       score([`${attrs()}${grace('D', true)}${n('C', 4, 1)}${grace('E')}${grace('F')}${n('G', 4, 1)}${grace('A')}${n('A', 4, 1)}${grace('B')}${rest(1)}`, `${grace('C')}<note><grace/><chord/><pitch><step>E</step><octave>4</octave></pitch></note>${n('D', 4, 4)}${grace('F')}`]),
     );
     expect(chart.graces).toEqual([
       { track: 'p1s1', voice: 1, tick: 0, pitch: { midi: 62, spelling: { step: 'D', alter: 0, octave: 4 } }, slash: true },
+      { track: 'p1s1', voice: 1, tick: 480, pitch: { midi: 64, spelling: { step: 'E', alter: 0, octave: 4 } }, slash: false },
       { track: 'p1s1', voice: 1, tick: 480, pitch: { midi: 65, spelling: { step: 'F', alter: 0, octave: 4 } }, slash: false },
       { track: 'p1s1', voice: 1, tick: 1920, pitch: { midi: 60, spelling: { step: 'C', alter: 0, octave: 4 } }, slash: false },
     ]);
     expect(warnings).toEqual(
       expect.arrayContaining([
-        'runs of several grace notes kept as their last one',
         "grace notes on the main note's own pitch left out",
         'grace notes before a rest or at the end of a measure left out (2 times)',
         'grace-note chords kept as their first note',

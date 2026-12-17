@@ -277,15 +277,47 @@ const box = (out: Bitmap) => {
   paint(out, rect(x, y, x + w, y + h), C.duskDeep, (_u, _v, px, py) => (px === x + 1 || px === x + 2 || py === y + 1 || py === y + 2 ? C.duskDeep : px === x + 3 || py === y + 3 ? C.buff : C.buffLight));
 };
 
+/** A small iron padlock in the box: the student cannot tick this one yet (ft_Y_17.AC22). Its shackle, then its body, lit from the upper left. */
+function padlock(out: Bitmap): void {
+  paint(out, minus(ell(12, 13, 5, 5.5), ell(12, 13, 2.6, 3.2)), C.duskDeep, lit(C.duskDeep, C.duskDark, C.buffDark));
+  paint(out, rect(5, 13, 19, 25), C.duskDeep, lit(C.duskDark, C.umberDark, C.umber, 0.4));
+  paint(out, union(ell(12, 17.5, 1.6, 1.6), rect(11.5, 17.5, 12.5, 21.5)), undefined, C.duskDeep);
+  glint(out, 7, 15);
+}
+
+/**
+ * A snippet's box while it is still to play (ft_Y_21): the tick box with a play arrow in it, so the row reads as "press
+ * to play", not "press to tick"; sent back, the arrow with the orange turn over the corner. Once the goal ticks it, the
+ * tick box as any errand's.
+ */
+export function playBox(state: TickState): Bitmap {
+  if (state === 'ticked' || state === 'confirmed') return tickBox(state);
+  const out = createBitmap(TICK_BOX_SIZE, TICK_BOX_SIZE);
+  box(out);
+  paint(out, poly([[8, 9], [8, 25], [20, 17]]), C.duskDeep, lit(C.duskDark, C.orangeDark, C.orange, 0.5));
+  if (state === 'sentBack') sentBackArrow(out);
+  return out;
+}
+
+/** The orange arrow turning back over a box's top, its head pointing down into the box: it came back. */
+function sentBackArrow(out: Bitmap): void {
+  const arc: [number, number][] = [];
+  for (let a = -0.45; a <= Math.PI + 0.1; a += 0.15) arc.push([16 + Math.cos(a) * 9, 9.5 - Math.sin(a) * 7.5]);
+  paint(out, path(arc, 2), C.orangeDark, C.orange);
+  paint(out, poly([[0, 6.5], [14, 6.5], [7, 17]]), C.orangeDark, C.orangeLight);
+}
+
 /**
  * An errand's tick box in one of its states: `open` an empty box; `ticked` the student's pencil question mark, the tick
  * waiting for the parent (ft_Y_17.AC22); `confirmed` the
  * tick sealed with the parent's red wax seal over the box's corner; `sentBack` empty again, the rubbed-out tick still
- * faint in it and an orange arrow turning back over its corner, so the student sees it came back.
+ * faint in it and an orange arrow turning back over its corner, so the student sees it came back. `locked`, an open one
+ * the student cannot tick yet, holds a padlock.
  */
-export function tickBox(state: TickState): Bitmap {
+export function tickBox(state: TickState, locked = false): Bitmap {
   const out = createBitmap(TICK_BOX_SIZE, TICK_BOX_SIZE);
   box(out);
+  if (locked && state !== 'confirmed') padlock(out);
   if (state === 'confirmed') paint(out, path(TICK, 1.7), C.duskDeep, C.duskDark);
   if (state === 'ticked') {
     paint(out, path(QUESTION, 1.6), C.duskDeep, C.duskDark);
@@ -297,13 +329,7 @@ export function tickBox(state: TickState): Bitmap {
     paint(out, ell(20.5, 20.5, 3.8, 3.8), C.redDark, C.red);
     glint(out, 17, 17);
   }
-  if (state === 'sentBack') {
-    // a big arrow turning back over the box's top, its head pointing down into the box
-    const arc: [number, number][] = [];
-    for (let a = -0.45; a <= Math.PI + 0.1; a += 0.15) arc.push([16 + Math.cos(a) * 9, 9.5 - Math.sin(a) * 7.5]);
-    paint(out, path(arc, 2), C.orangeDark, C.orange);
-    paint(out, poly([[0, 6.5], [14, 6.5], [7, 17]]), C.orangeDark, C.orangeLight);
-  }
+  if (state === 'sentBack') sentBackArrow(out);
   return out;
 }
 

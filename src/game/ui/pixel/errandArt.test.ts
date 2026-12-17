@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { errandSheetLayout } from '../../../core/layout/errandSheet';
 import { inkBounds, inkCount } from './bitmap';
 import { ERRAND_PICTURES as CORE_ERRAND_PICTURES } from '../../../core/errands/errands';
-import { coinPicture, coinStacks, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, ERRAND_SIZE, errandSheet, snippetPicture, ticketPicture, TICK_BOX_SIZE, TICK_STATES, tickBox, TOKEN_IDS } from './errandArt';
+import { coinPicture, coinStacks, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, ERRAND_SIZE, errandSheet, snippetPicture, playBox, ticketPicture, TICK_BOX_SIZE, TICK_STATES, tickBox, TOKEN_IDS } from './errandArt';
 import { ITEM_SIZE } from './itemArt';
 import { C } from './palette';
 
@@ -74,7 +74,7 @@ describe('the pictures of errands from home (ft_Y_17)', () => {
   });
 
   it('shows the four states of a box apart: open empty, ticked, confirmed with its seal, sent back marked as come back', () => {
-    const boxes = TICK_STATES.map(tickBox);
+    const boxes = TICK_STATES.map((s) => tickBox(s));
     for (const b of boxes) expect([b.width, b.height]).toEqual([TICK_BOX_SIZE, TICK_BOX_SIZE]);
     expect(new Set(boxes.map((b) => key(b.pixels))).size).toBe(4);
     const [open, ticked, confirmed, sentBack] = boxes.map((b) => new Set(b.pixels));
@@ -85,6 +85,22 @@ describe('the pictures of errands from home (ft_Y_17)', () => {
     // sent back: empty of the pencil tick, its orange mark on the corner
     expect(sentBack!.has(C.duskDark)).toBe(false);
     expect(sentBack!.has(C.orange)).toBe(true);
+  });
+
+  it('ft_Y_17.AC22 a box the student cannot tick yet holds a padlock; a confirmed one never does', () => {
+    const open = tickBox('open'), locked = tickBox('open', true);
+    expect(key(locked.pixels)).not.toBe(key(open.pixels));
+    expect(new Set(locked.pixels).has(C.umber)).toBe(true);
+    expect(key(tickBox('confirmed', true).pixels)).toBe(key(tickBox('confirmed').pixels));
+  });
+
+  it('ft_Y_21 a snippet\'s box to play holds a play arrow, sent back the arrow turning back too, and once ticked is the tick box', () => {
+    const play = playBox('open');
+    expect([play.width, play.height]).toEqual([TICK_BOX_SIZE, TICK_BOX_SIZE]);
+    expect(new Set(play.pixels).has(C.orange)).toBe(true);
+    expect(key(play.pixels)).not.toBe(key(tickBox('open').pixels));
+    expect(key(playBox('sentBack').pixels)).not.toBe(key(play.pixels));
+    for (const s of ['ticked', 'confirmed'] as const) expect(key(playBox(s).pixels)).toBe(key(tickBox(s).pixels));
   });
 
   it('paints the opened list at its layout\'s size for every length of list', () => {

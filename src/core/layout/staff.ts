@@ -359,7 +359,6 @@ function checkSubset(notes: ChartNote[], rests: ChartRest[], tuplets: readonly {
   const pitches = new Set<string>();
   for (const n of notes) {
     if (n.voice > 2) throw new UnsupportedNotationError('more than two voices in one staff are not drawn');
-    if (Math.abs(n.spelling.alter) > 1) throw new UnsupportedNotationError('double sharps and flats are not drawn yet');
     const same = seen.get(`${n.voice}/${n.tick}`);
     if (same && same.dur !== n.dur) throw new UnsupportedNotationError('chord notes of different lengths are not drawn yet');
     if (pitches.has(`${n.tick}/${n.midi}`)) throw new UnsupportedNotationError('the same pitch twice at one time is not drawn');

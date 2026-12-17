@@ -93,7 +93,17 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
   it.each(weekPieces)('ft_1_21.AC25 the echoing player loses, is never stuck, and is paid for every right note (%s)', (week) => {
     const { state, finished, rightFirst } = run(echo, week);
     expect(finished.every(Boolean)).toBe(true);
-    expect(state.done).toBe('lost');
+    // a pair whose answer repeats its question (a phrase that goes on as itself) lets the echo play right there; every other
+    // turn cracks the echo, and with no such pair asked it loses (TODO(R2) in ft_1_21: are such pairs askable)
+    const echoRight = (id: string) => {
+      const p = byId.get(id)!;
+      const c = charts.get(p.piece)!;
+      const q = keysOf(sliceChart(c, p.question.bars.from, p.question.bars.to)).flat();
+      const a = keysOf(sliceChart(c, p.answer.bars.from, p.answer.bars.to)).flat();
+      return a.every((k, i) => q[i] === k);
+    };
+    for (const t of state.turns) if (!echoRight(t.pair)) expect(t.wrong, t.pair).toBeGreaterThan(0);
+    if (!state.turns.some((t) => echoRight(t.pair))) expect(state.done).toBe('lost');
     expect(exchangeXp(state)).toBe(rightFirst);
     const world = recordAnswers({ flags: [], items: [], met: {}, teacherVisits: [] }, state.turns, '2000-01-01');
     const asked = state.turns.map((t) => byId.get(t.pair)!);

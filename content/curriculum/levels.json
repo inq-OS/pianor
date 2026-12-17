@@ -155,7 +155,7 @@
       "voices": 2,
       "tuplets": true,
       "ornaments": true,
-      "bars": { "min": 4, "max": 64 },
+      "bars": { "min": 4, "max": 200 },
       "fingerings": {
         "RH": { "C4": 1, "D4": 2, "E4": 3, "F4": 4, "G4": 5 },
         "LH": { "C3": 5, "D3": 4, "E3": 3, "F3": 2, "G3": 1 }

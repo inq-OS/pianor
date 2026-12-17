@@ -1,0 +1,39 @@
+{
+  "id": "chopin-fantaisie-impromptu-theme-2",
+  "title": "Fantaisie-Impromptu: Theme 2",
+  "composer": "Frédéric Chopin",
+  "titles": {
+    "et": "Fantaisie-Impromptu: Teema 2"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "song-part"
+  ],
+  "source": "Frédéric Chopin, Fantaisie-Impromptu in C-sharp minor, Op. 66 (1834, published 1855), public domain; imported note for note from the Mutopia Project edition (public domain, after the Scholtz edition), read by tools/import/lilypond, checked against its MIDI file, and corrected where the Scholtz print (IMSLP 86687) differs; bars 25 to 32",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "lilypond",
+      "file": "chopin_fantaisie-impromptu.ly",
+      "bars": "25-32"
+    }
+  }
+}

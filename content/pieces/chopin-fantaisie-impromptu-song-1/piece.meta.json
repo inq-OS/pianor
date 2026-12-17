@@ -1,0 +1,46 @@
+{
+  "id": "chopin-fantaisie-impromptu-song-1",
+  "title": "Fantaisie-Impromptu: Song 1",
+  "composer": "Frédéric Chopin",
+  "titles": {
+    "et": "Fantaisie-Impromptu: Laul 1"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Phrase 2",
+      "bars": [
+        3,
+        10
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "song-part"
+  ],
+  "source": "Frédéric Chopin, Fantaisie-Impromptu in C-sharp minor, Op. 66 (1834, published 1855), public domain; imported note for note from the Mutopia Project edition (public domain, after the Scholtz edition), read by tools/import/lilypond, checked against its MIDI file, and corrected where the Scholtz print (IMSLP 86687) differs; bars 41 to 50",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "lilypond",
+      "file": "chopin_fantaisie-impromptu.ly",
+      "bars": "41-50"
+    }
+  }
+}
