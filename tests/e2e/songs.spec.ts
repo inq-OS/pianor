@@ -215,6 +215,29 @@ test.describe('songs made of pieces', () => {
     expectNoErrors(errors);
   });
 
+  test('core_01.AC8 Tempo score numbers stand over the notes of the lines a long strip scrolls to', async ({ page }) => {
+    // a strip draws only the lines near its window: the numbers of lines drawn after a scroll stayed hidden
+    const errors = await openGame(page);
+    await openSongPage(page, 'Fantaisie-Impromptu');
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Fantaisie-Impromptu'));
+    await waitForScene(page, 'practice');
+    const lastLine = await page.evaluate(() => {
+      type Note = { index: number; system: number };
+      const view = (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: {
+        layout: { notes: Note[]; systems: unknown[] }; strip: { max: number; jumpTo(y: number): void };
+        applyTimings(progress: string[], timings: unknown[], view: string): void; scoreTexts: { peek(slot: number): { visible: boolean; text: string } | undefined };
+      } } }).playSession.staffView;
+      const count = Math.max(...view.layout.notes.map((n) => n.index)) + 1;
+      view.applyTimings(Array.from({ length: count }, () => 'correct'), Array.from({ length: count }, () => ({ errorMs: 0, verdict: 'on-time', score: 97 })), 'number');
+      view.strip.jumpTo(view.strip.max);
+      const line = view.layout.systems.length - 1;
+      return view.layout.notes.flatMap((n, slot) => (n.system === line ? [view.scoreTexts.peek(slot)] : [])).map((t) => (t?.visible ? t.text : ''));
+    });
+    expect(lastLine.length).toBeGreaterThan(0);
+    expect(lastLine.every((t) => t === '97')).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_36.AC10 the song map shows the parts by their bars, frames the bars in sight and lights the part being played; a press moves the staff without starting play', async ({ page }) => {
     const errors = await openGame(page);
     await openSongPage(page);

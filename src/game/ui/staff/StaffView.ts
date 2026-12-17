@@ -338,6 +338,8 @@ export class StaffView {
   private readonly slurTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
   /** Tempo mode: the colour a played or missed note takes (null keeps the staff's colour). */
   private scoreColours: (number | null)[];
+  /** Tempo mode: the score number written over each note (by slot), or null; kept so a page turn or a strip's move shows the right ones. */
+  private scoreNumbers: (string | null)[] = [];
   private followsPlayhead = false;
   private playhead: Playhead | null = null;
   /** Tempo mode: how many notes the playhead has passed (they are drawn grey). */
@@ -488,6 +490,17 @@ export class StaffView {
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
     for (const v of this.veils) v.image.setVisible(this.onPage(v.system));
     for (const v of this.covers) v.image.setVisible(this.onPage(v.system));
+    this.showScoreNumbers();
+  }
+
+  /** The score numbers on the lines shown, each in place of its note's finger number; those elsewhere hidden. */
+  private showScoreNumbers(): void {
+    this.scoreNumbers.forEach((number, slot) => {
+      const n = this.layout.notes[slot];
+      if (!n) return;
+      this.scoreTexts.show(slot, number !== null && this.onPage(n.system))?.setText(number ?? '');
+      if (number !== null) this.fingerTexts.show(slot, false);
+    });
   }
 
   /** The bars drawn very faint (`veil`), as inclusive ranges (read by the tests). */
@@ -1138,10 +1151,9 @@ export class StaffView {
       const missed = progress[n.index] === 'missed';
       const timing = timings?.[n.index] ?? null;
       this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed);
-      const number = view === 'number' && (missed || timing !== null);
-      this.scoreTexts.show(slot, number && this.onPage(n.system))?.setText(missed ? '0' : timing ? String(timing.score) : '');
-      if (number) this.fingerTexts.show(slot, false);
+      this.scoreNumbers[slot] = view === 'number' && (missed || timing !== null) ? (missed ? '0' : String(timing!.score)) : null;
     });
+    this.showScoreNumbers();
     this.drawNotes();
   }
 
