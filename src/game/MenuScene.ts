@@ -23,6 +23,7 @@ import { dayString } from '../io/teacher/teacherDesk';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
+import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { PixelBar, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
@@ -30,7 +31,7 @@ import { STAR_FULL } from './ui/pixel/sprites';
 import { GRADE_STARS } from '../core/scoring/stars';
 import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
-import { clipToWidth, wholeIfCut } from '../core/text/clip';
+import { clipToWidth, titleLines } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
@@ -174,8 +175,13 @@ const LEVEL_GAP = 10;
 /** The five grade stars on a card, one pixel apart. */
 /** The stacked grade's width: three stars one pixel apart (the two under them sit within). */
 const GRADE_WIDTH = 3 * (STAR_FULL.width + 1) - 1;
-/** The two rows of the stacked grade, from a card's top: the lower row half a star lower, overlapping like rings. */
-const STAR_ROWS_AT = [14, 19] as const;
+/** The two rows of the stacked grade at the title line's outer end, from a card's top: the lower row half a star lower, overlapping like rings. */
+const STAR_ROWS_AT = [1, 6] as const;
+/**
+ * The composer's name on a card's second line (ft_1_12.AC14): its letters this size, their top `at` below the card's top
+ * (centred on the small buttons), in faded ink. AX-3 provisional: TODO(R2) in ft_1_12.
+ */
+const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
 /** An armed hide (ft_1_02c.AC8) goes back to rest after this long without its second press. */
 const HIDE_ARMED_MS = 4000;
 /** A card whose hide is armed is drawn this faint, its title struck through: what the second press will do. */
@@ -922,10 +928,12 @@ export class MenuScene extends PixelScene {
   }
 
   /**
-   * One piece: its title and, once played, its own level (ft_1_13) under it, with its stars and small buttons. At the outer
-   * end of the title's line its groups' signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in
-   * its colour, and the teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or,
-   * finished, the hat in its medal's colours (ft_1_26.AC8), then its clef prizes. No piece is locked (ft_1_13.AC3).
+   * One piece: its title (on two smaller lines when it is long, ft_1_12.AC14) with, at the outer end of its line, its groups'
+   * signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in its colour, and the
+   * teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or, finished, the hat in its
+   * medal's colours (ft_1_26.AC8), then its clef prizes and, outermost, its stars. On the line under it the composer in faded
+   * ink, and the small buttons toward the outer edge. Once played, its own level (ft_1_13) after the title. No piece is
+   * locked (ft_1_13.AC3).
    */
   private card(piece: Piece, x: number, y: number, width: number, record: PieceRecord | null, mirrored = false): PixelButton {
     // laid out as on the right page, then mirrored about the card's middle on the left page: a thing at x, w wide
@@ -934,12 +942,12 @@ export class MenuScene extends PixelScene {
     const left = cardLeft;
     const top = y - this.cardRow / 4 - CARD_HEIGHT / 4;
     const line = CARD_HEIGHT / 2;
-    // the small buttons in a row on the second line, one button's width past the stars; `at` is a place's centre
-    const firstButton = left + 6 + GRADE_WIDTH + INFO_SIZE + INFO_SIZE / 2;
-    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
     const lineEnd = left + width - 5;
-    // written in the book: the title on the first line with its signs at the line's outer end, the line under it the stars and the
-    // piece's level; the title is what plays the piece
+    // the small buttons in a row on the second line, out to the card's outer edge, so the composer has the line's start; `at` is a place's centre
+    const buttonsEnd = Math.min(lineEnd, this.outerEnd(left, width, mirrored) - 1);
+    const firstButton = buttonsEnd - (4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2);
+    const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
+    // written in the book: the title on the first line with its signs and stars at the line's outer end; the title is what plays the piece
     const mark = this.maker ? undefined : this.curriculumMarks.get(piece.chart.id);
     const teacher = CHARACTER_PIECES.get(piece.chart.id);
     const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
@@ -951,21 +959,22 @@ export class MenuScene extends PixelScene {
       ...(teacher !== undefined ? [BUBBLE.width] : []),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
+      GRADE_WIDTH,
     ];
-    // the signs at the title line's outer end, clear of the turned corner; a title too long for the room before them is cut on one line
+    // the signs at the title line's outer end, clear of the turned corner; the title has the room before them
     const signsStart = lineEnd - 6 - signs.reduce((a, b) => a + b + SIGN_GAP, 0) + SIGN_GAP;
-    // with no signs the title has its line to the end; a title too long for that is cut too. Either way it stops at the small
-    // buttons' outer edge, so every title keeps the margin the buttons keep and none runs onto the page's edge
-    const buttonsEnd = firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2;
-    const lineRoomEnd = signs.length === 0 ? lineEnd : signsStart - 4;
-    const room = Math.min(lineRoomEnd, buttonsEnd) - (left + 6);
-    const title = clipToWidth(pieceTitle(piece.chart), room, (text) => this.textWidth(text));
-    const titleEnd = left + 6 + this.textWidth(title);
-    const buttonWidth = (signs.length === 0 ? lineEnd : signsStart - 2) - left;
+    const lineRoomEnd = signsStart - 4;
+    const room = lineRoomEnd - (left + 6);
+    // a title too long for its line is written smaller on two lines, and cut on the second only when that is not enough (ft_1_12.AC14)
+    const whole = pieceTitle(piece.chart);
+    const fitted = titleLines(whole, room, (text) => this.textWidth(text), { height: line, cap: CAP_HEIGHT, line: LINE_HEIGHT });
+    const titleEnd = left + 6 + Math.max(...fitted.lines.map((l) => this.textWidth(l))) * fitted.scale;
+    const buttonWidth = signsStart - 2 - left;
     // a cut title ends in an ellipsis; the whole title is in its tooltip
+    const cut = fitted.lines.join(' ') !== whole;
     const button = this.button({
-      x: flip(left + buttonWidth / 2), y: top + CARD_HEIGHT / 4, width: buttonWidth, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
-      ...wholeIfCut(title, pieceTitle(piece.chart)),
+      x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
+      ...(cut ? { tooltip: whole } : {}),
       onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
         else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
@@ -974,7 +983,7 @@ export class MenuScene extends PixelScene {
         else startScene(this, 'practice', { chartId: piece.chart.id });
       }),
     });
-    // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes at the line's end
+    // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes, the stars at the line's end
     let cursor = signsStart;
     const signImages: (PixelImage | SceneText)[] = [];
     const sign = (bitmap: Bitmap, name: string): PixelImage => {
@@ -1000,25 +1009,37 @@ export class MenuScene extends PixelScene {
       const image = sign(p.bitmap, p.name);
       if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
     });
+    const stars = this.gradeStars(record?.bestGrade ?? 0, flip(cursor, GRADE_WIDTH), top);
     const { info, stats } = this.cardButtons(piece, button, at, mirrored);
-    // past the small buttons, else at the title line's outer end, well apart from the title so it never reads as part of it
-    const outer = this.outerEnd(left, width, mirrored);
-    const levelPlaces = [
-      { x: firstButton + 4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2 + 4, y: top + 20, limit: outer },
-      // the title stops at the small buttons' edge, but the short level may stand at the line's own end, before the signs
-      { x: titleEnd + LEVEL_GAP, y: top + 4, limit: Math.min(lineRoomEnd, outer), end: true },
-    ];
-    if (record) this.pieceLevel(button, record, flip, levelPlaces);
-    // the five-star grade of the best play, stacked like interlocking rings: three over two, the two set in between (ft_1_12 rule 7)
-    const grade = record?.bestGrade ?? 0;
-    const starsAt = flip(left + 6, GRADE_WIDTH);
-    const earned = [
-      ...pixelStars(this, this.root, starsAt, top + STAR_ROWS_AT[0], Math.min(grade, 3), { gap: 1, ink: true, total: 3 }),
-      ...pixelStars(this, this.root, starsAt + Math.ceil((STAR_FULL.width + 1) / 2), top + STAR_ROWS_AT[1], Math.max(0, grade - 3), { gap: 1, ink: true, total: GRADE_STARS - 3 }),
-    ];
-    button.attach(...earned, ...signImages);
+    // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs
+    if (record) this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }]);
+    const composer = piece.composer === undefined ? [] : [this.composerLine(piece.composer, { left, top, room: firstButton - INFO_SIZE / 2 - 4 - (left + 6), flip })];
+    button.attach(...stars, ...signImages, ...composer);
     this.fadeIfArmed(piece.chart.id, button, info, stats);
     return button;
+  }
+
+  /** The five-star grade of the best play at `x` on a card's title line, stacked like interlocking rings: three over two, the two set in between (ft_1_12 rule 7). */
+  private gradeStars(grade: number, x: number, top: number): PixelImage[] {
+    return [
+      ...pixelStars(this, this.root, x, top + STAR_ROWS_AT[0], Math.min(grade, 3), { gap: 1, ink: true, total: 3 }),
+      ...pixelStars(this, this.root, x + Math.ceil((STAR_FULL.width + 1) / 2), top + STAR_ROWS_AT[1], Math.max(0, grade - 3), { gap: 1, ink: true, total: GRADE_STARS - 3 }),
+    ];
+  }
+
+  /**
+   * The composer's name under a piece's title, where the stars stood before (ft_1_12.AC14): small, in faded ink, lined up
+   * with the title (to the spine on the left page), in the `room` before the small buttons: the whole name, else the
+   * surname, else the surname cut with an ellipsis.
+   */
+  private composerLine(name: string, card: { left: number; top: number; room: number; flip: (x: number, w?: number) => number }): SceneText {
+    const { left, top, room, flip } = card;
+    const measure = (text: string) => this.textWidth(text);
+    const surname = name.split(' ').at(-1) ?? name;
+    const shown = [name, surname].find((n) => measure(n) * COMPOSER.scale <= room) ?? clipToWidth(surname, room / COMPOSER.scale, measure);
+    const text = this.label(0, top + COMPOSER.at, shown, COMPOSER.ink).setScale(COMPOSER.scale).setName('composer');
+    text.x = Math.round(flip(left + 6, text.width * COMPOSER.scale));
+    return text;
   }
 
   /** Where a card's free room ends toward the page's outer edge (laid out as on the right page): clear of the left page's bookmarks. */

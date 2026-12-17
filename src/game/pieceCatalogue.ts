@@ -82,7 +82,7 @@ export class PieceCatalogue {
     const { files, showDrafts } = this.sources;
     const compiled: Piece[] = files.map(({ meta, chart, difficulty }) => ({
       chart, status: meta.status, level: meta.level, unlockLevel: meta.unlockLevel ?? meta.level, source: meta.source,
-      styles: meta.styles, tags: meta.tags, ...(difficulty === undefined ? {} : { difficulty }),
+      styles: meta.styles, tags: meta.tags, ...(meta.composer === undefined ? {} : { composer: meta.composer }), ...(difficulty === undefined ? {} : { difficulty }),
     }));
     const samples: Piece[] = showDrafts
       ? this.devSamples().map((chart) => ({ chart, status: 'draft' as const, level: chart.level, unlockLevel: chart.level, source: 'dev sample' }))
