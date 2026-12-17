@@ -708,6 +708,48 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_Y_17.AC35 a list that takes over, sent during a tug with Kiur, is handed over once the tug is over', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const player = await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const done = await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }], lists: book.lists.filter((l) => l.player !== player) } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return player;
+    });
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    await page.evaluate(() => {
+      const piece = window.__game.registry.get('context').pieces.list()[0].chart.id as string;
+      (window.__game.scene.getScene('profile') as unknown as { openPractice: (head: { x: number; y: number }, piece: string) => void }).openPractice({ x: 100, y: 40 }, piece);
+    });
+    const tug = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: unknown }).tug !== null);
+    expect(await tug()).toBe(true);
+    const id = `take-tug-${Date.now().toString(36)}`;
+    await page.evaluate(async ({ player, id }) => {
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: [...book.lists, {
+        id, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent', takeover: true,
+        errands: [{ id: 'e1', words: 'Make the bed', state: 'open', lineOwed: false }],
+      }] } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, { player, id });
+    const state = () => page.evaluate(async (id) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.find((l) => l.id === id)?.state : null;
+    }, id);
+    // the tug goes on: the list waits, sent
+    await letGameRun(page, 10, 6000);
+    expect(await state()).toBe('sent');
+    expect(await tug()).toBe(true);
+    // the tug is left, and the book has not changed since: the list is handed over and holds the room
+    await page.keyboard.press('Escape');
+    await expect.poll(state, { timeout: 20_000 }).toBe('delivered');
+    await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);

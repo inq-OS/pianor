@@ -1088,7 +1088,9 @@ export class ProfileDashboardScene extends PixelScene {
   /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
   private async readErrands(visit: number): Promise<void> {
     const read = await contextOf(this).teacher.home.readBook();
-    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || read.rev === this.errandRev) return;
+    // an unchanged book is read again only while a list that takes over waits to be handed over (after a tug, a failed write)
+    const pending = this.errandBook ? takeoverWaiting(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
+    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || (read.rev === this.errandRev && !pending)) return;
     const before = this.errandShown();
     // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
     for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
