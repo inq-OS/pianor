@@ -61,7 +61,7 @@ test('ft_1_02f.AC2 ft_1_02f.AC4 ft_1_02f.AC5 ft_1_02f.AC6 keys played in time ar
   expectNoErrors(errors);
 });
 
-test('ft_1_02f.AC1 sound only writes nothing, and Esc ends a take at once', async ({ page }) => {
+test('ft_1_02f.AC1 ft_1_02f.AC6 sound only writes nothing; editing keys wait while a take runs, and Esc ends it', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, shortTapEighth: false, writeMode: 'off' })), PREFS);
   const errors = await openGame(page);
   await newPiece(page);
@@ -74,8 +74,13 @@ test('ft_1_02f.AC1 sound only writes nothing, and Esc ends a take at once', asyn
   await newPiece(page);
   await page.evaluate(() => window.__virtualDevice!.press(60, 80));
   await expect.poll(() => editor(page, (s) => s.take !== null)).toBe(true);
+  // an editing key while the take runs is held back: the take goes on and nothing is undone
+  await page.keyboard.press('Control+KeyZ');
+  await page.keyboard.press('Delete');
+  expect(await editor(page, (s) => s.take !== null && s.history.past.length === 0)).toBe(true);
   await page.keyboard.press('Escape');
   await expect.poll(() => editor(page, (s) => s.take === null)).toBe(true);
   expect(await editor(page, (s) => s.history.present.notes.length)).toBeGreaterThan(0);
+  expect(await editor(page, (s) => s.history.past.length)).toBe(1);
   expectNoErrors(errors);
 });

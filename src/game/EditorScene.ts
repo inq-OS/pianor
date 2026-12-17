@@ -168,8 +168,6 @@ const WRITE_MODES: readonly { mode: WriteMode; icon: ToolIconId; label: StringKe
 const TAKE_GRIDS: readonly TakeGrid[] = ['quarter', 'eighth', 'sixteenth'];
 /** `AX-3 provisional:` a take stops by itself after this many whole bars with no key (ft_1_02f.AC6). */
 const TAKE_SILENT_BARS = 2;
-/** A click of Listen this soon after a press ended a take is that press's own release. */
-const PRESS_ENDS_TAKE_MS = 1000;
 /** The keys of the computer that end a take (ft_1_02f.AC6), from the ergonomics review: a stray key never ends one. */
 const TAKE_STOP_KEYS: readonly string[] = ['Escape', 'Space', 'Enter', 'NumpadEnter'];
 /** Room round a label inside its button, in art pixels: a label gets the button's width less 8, so this keeps it on one line. */
@@ -457,8 +455,8 @@ export class EditorScene extends PixelScene {
    * tempo, the keys so far (each with its down and up tick) and the grid step last written, so the staff is drawn again only
    * when the take has moved on a step or a key changed.
    */
-  /** When a press last ended a take: the strip's Stop it lands on starts nothing then. */
-  private takeEndedAtMs = -Infinity;
+  /** The pointer press (its down time) that ended a take: the strip's Stop it lands on starts nothing. */
+  private takeEndedBy: number | null = null;
   private take: { base: EditorPiece; startBar: number; startMs: number; bpm: number; keys: TakeKey[]; step: number; changed: boolean } | null = null;
   /** The piece the staff was last drawn with, so live growth redraws it only when the piece changed. */
   private drawnPiece: EditorPiece | null = null;
@@ -572,7 +570,7 @@ export class EditorScene extends PixelScene {
     this.onWindowKey(() => this.dismissCoveringMessage(true));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       // a press ends a take first and does only that (ft_1_02f.AC6): the button under it (Stop) acts on nothing more
-      if (this.take) this.takeEndedAtMs = this.nowMs();
+      this.takeEndedBy = this.take ? p.downTime : null;
       this.stopTake();
       // Phaser keeps a click on the canvas from moving the focus, so a click anywhere ends typing the title
       this.titleInput?.blur();
@@ -581,7 +579,11 @@ export class EditorScene extends PixelScene {
       // an armed pre-note takes the click's pitch first (core_09.AC35)
       if (!this.menuOpen && !this.overStaffControls(p) && !this.graceClick(p)) this.press(p);
     });
-    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => this.wheel(p, dy));
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      // the wheel ends a take and does only that (ft_1_02f.AC6)
+      if (this.take) return this.stopTake();
+      this.wheel(p, dy);
+    });
     // The editor's keys are read before the computer-keyboard piano (which treats 2 as a black key and marks the event
     // handled, so Phaser would never see it), and a key the editor uses is kept from playing a note too.
     this.onWindowKey((e) => this.key(e));
@@ -1960,6 +1962,7 @@ export class EditorScene extends PixelScene {
 
   /** The piece in progress, kept for when the editor opens again: after Try it, and after a visit to Settings. */
   private stash(): void {
+    this.stopTake();
     this.player?.stop();
     this.flushEntry();
     EditorScene.returning = { id: this.id, song: this.song, history: this.history, saved: this.saved, length: this.length, meterAuto: this.meterAuto, fix: this.fix };
@@ -2555,10 +2558,13 @@ export class EditorScene extends PixelScene {
     this.say(dropped.length > 0 ? t('editor.take.dropped', { count: dropped.length }) : t('editor.take.off'), MESSAGE_MS);
   }
 
-  /** Esc, Space or Enter end a take and do only that (ft_1_02f.AC6); a stray other key leaves it running. */
+  /**
+   * While a take runs the computer's keys edit nothing (ft_1_02f.AC6): Esc, Space or Enter end it, any other key is held back,
+   * so the piece the take writes into never changes under it. True when the key was the take's.
+   */
   private keyEndsTake(e: KeyboardEvent): boolean {
-    if (!this.take || !TAKE_STOP_KEYS.includes(e.code)) return false;
-    this.stopTake();
+    if (!this.take || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return false;
+    if (TAKE_STOP_KEYS.includes(e.code)) this.stopTake();
     e.preventDefault();
     e.stopPropagation();
     return true;
@@ -3092,6 +3098,8 @@ export class EditorScene extends PixelScene {
    * leave goes once the piece is saved; a save that asks for the title first leaves after it, as `:wq` does.
    */
   private leave(): void {
+    // a take running is written first, so leaving asks about it as about any other change
+    this.stopTake();
     if (!this.dirty()) return this.goBack();
     this.player?.stop();
     this.showListen(false);
@@ -3211,7 +3219,7 @@ export class EditorScene extends PixelScene {
 
   private listen(): void {
     if (this.take) return this.stopTake();
-    if (this.nowMs() - this.takeEndedAtMs < PRESS_ENDS_TAKE_MS) return;
+    if (this.takeEndedBy !== null && this.takeEndedBy === this.input.activePointer.downTime) return;
     if (!this.player) return;
     if (this.player.isPlaying) {
       this.player.stop();
