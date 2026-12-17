@@ -163,6 +163,18 @@ test('the learning is kept: the piece opens again on the step the player reached
   expectNoErrors(errors);
 });
 
+test('a piece left in Kiur\'s Learn goes back to Kiur\'s book, and another piece picked there is learned too', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await learnPiece(page, 'Little Steps');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'menu');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { forKiur: string | null }).forKiur)).toBe('learn');
+  await openPiece(page, 'Both Hands');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { learn?: boolean } }).startData.learn)).toBe(true);
+  expect((await shown(page)).first).toBe(0);
+  expectNoErrors(errors);
+});
+
 test('ft_1_32.AC11 a run that speeds up beyond the baseline tempo is stopped and asked again', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   // a piece begun earlier, whose confirmation play measured a slow 40 BPM
