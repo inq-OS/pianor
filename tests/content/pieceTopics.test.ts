@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import catalogJson from '../../content/lessons/catalog.json';
 import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
 import { loadPieceTopics, pieceBarTopics } from '../../src/core/knowledge/pieceTopics';
+import { tieLinks } from '../../src/core/chart/ties';
 import { catalogTopicIds, loadCatalog } from '../../src/core/lessons/catalog';
 import { checkPieceFolder, listPieceFolders } from '../../tools/piece/folder';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -20,7 +21,10 @@ describe('the bar topics of the real pieces (core_14 rule 2)', () => {
       if (!chart) throw new Error(`${folder} did not compile`);
       const bars = pieceBarTopics(chart, table);
       expect(bars, folder).toHaveLength(chart.bars.length);
-      const played = new Set(chart.notes.filter((n) => chart.tracks.find((t) => t.id === n.track)?.role === 'play').map((n) => n.bar));
+      const playTracks = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+      // A bar that only holds a note tied over from the bar before has nothing new to press.
+      const { continuations } = tieLinks(chart, playTracks);
+      const played = new Set(chart.notes.filter((n, i) => playTracks.has(n.track) && !continuations.has(i)).map((n) => n.bar));
       for (const bar of played) {
         expect(bars[bar], `${folder} bar ${bar}`).toContain('B1');
         expect(bars[bar]!.some((t) => t === 'B2' || t === 'B3'), `${folder} bar ${bar}`).toBe(true);

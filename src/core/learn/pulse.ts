@@ -96,6 +96,22 @@ const median = (values: readonly number[]): number => {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 };
 
+/**
+ * The middle of `values` by weight: a long gap played weighs as much as the short gaps it spans, since the keyboard's jitter
+ * is a smaller share of it; one hesitation still neither moves it far nor hides.
+ */
+const weightedMedian = (values: readonly { value: number; weight: number }[]): number => {
+  const sorted = [...values].sort((a, b) => a.value - b.value);
+  const half = sorted.reduce((sum, v) => sum + v.weight, 0) / 2;
+  let sum = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    sum += sorted[i]!.weight;
+    if (sum > half) return sorted[i]!.value;
+    if (sum === half && i + 1 < sorted.length) return (sorted[i]!.value + sorted[i + 1]!.value) / 2;
+  }
+  return sorted.at(-1)!.value;
+};
+
 /** The band of a deviation of `deviation` beats at a beat of `beatMs` (rule 5): the tightest it meets, the floor in ms the least. */
 export function bandOf(deviation: number, beatMs: number): Medal | 'out' {
   const ms = Math.abs(deviation) * beatMs;
@@ -170,7 +186,7 @@ class PulseClock {
   /** Its speed against that pace (1: as it started). */
   private rate = 1;
   private locked: number | null = null;
-  private readonly lockSpeeds: number[] = [];
+  private readonly lockSpeeds: { value: number; weight: number }[] = [];
   private readonly pending: Pending[] = [];
   /** Each gap followed: played ms per written ms. */
   readonly paces: { x: number; pace: number }[] = [];
@@ -200,17 +216,17 @@ class PulseClock {
       this.pending.push({ note: b, played, written, beat });
       b.band = 'pending';
       this.rate = followRate(this.rate, speed, { gain: PULSE_FOLLOW.lockGain, band: PULSE_FOLLOW.lockBand });
-      this.lockSpeeds.push(speed);
+      this.lockSpeeds.push({ value: speed, weight: written });
       return;
     }
     this.judge({ note: b, played, written, beat }, this.rate);
     this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, DEFAULT_FOLLOW_RULES);
   }
 
-  /** Locked on: the clock holds the middle of the lock-on's paces, so one hesitation in it neither moves it nor hides. */
+  /** Locked on: the clock holds the middle of the lock-on's paces, each weighed by its written length, so one hesitation in it neither moves it nor hides. */
   finish(): void {
     if (this.locked !== null || this.lockSpeeds.length === 0) return;
-    this.rate = Math.min(1 + PULSE_FOLLOW.lockBand, Math.max(1 - PULSE_FOLLOW.lockBand, median(this.lockSpeeds)));
+    this.rate = Math.min(1 + PULSE_FOLLOW.lockBand, Math.max(1 - PULSE_FOLLOW.lockBand, weightedMedian(this.lockSpeeds)));
     this.locked = this.rate;
     for (const p of this.pending.splice(0)) this.judge(p, this.rate);
   }

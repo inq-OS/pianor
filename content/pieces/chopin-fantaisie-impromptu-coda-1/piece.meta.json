@@ -1,0 +1,53 @@
+{
+  "id": "chopin-fantaisie-impromptu-coda-1",
+  "title": "Fantaisie-Impromptu: Coda 1",
+  "composer": "Frédéric Chopin",
+  "titles": {
+    "et": "Fantaisie-Impromptu: Kooda 1"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Phrase 2",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Phrase 3",
+      "bars": [
+        9,
+        10
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "song-part"
+  ],
+  "source": "Frédéric Chopin, Fantaisie-Impromptu in C-sharp minor, Op. 66 (1834, published 1855), public domain; imported note for note from the Mutopia Project edition (public domain, after the Scholtz edition), read by tools/import/lilypond, checked against its MIDI file, and corrected where the Scholtz print (IMSLP 86687) differs; bars 119 to 128",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "lilypond",
+      "file": "chopin_fantaisie-impromptu.ly",
+      "bars": "119-128"
+    }
+  }
+}

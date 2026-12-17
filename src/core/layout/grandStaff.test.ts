@@ -334,11 +334,10 @@ describe('what a grand staff refuses', () => {
   });
 
   it('unsupported notation on either hand, with the same message as for one staff', () => {
-    // a double sharp (C##3, midi 50) on the left hand: accidentals are drawn, double sharps are not (core_09.AC5)
+    // a third voice on the left hand: one staff draws two voices
     const chart = structuredClone(chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 0, dur: 1920, midi: 49, track: 'lh' }]));
-    chart.notes[1]!.spelling = { step: 'C', alter: 2, octave: 3 };
-    chart.notes[1]!.midi = 50;
-    expect(() => lay(chart)).toThrow(/double/i);
+    chart.notes[1]!.voice = 3;
+    expect(() => lay(chart)).toThrow(/more than two voices/i);
   });
 });
 

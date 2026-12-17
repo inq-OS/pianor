@@ -65,6 +65,15 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     expect(run.counts).toBe(false);
   });
 
+  it('ft_1_64.AC6 a piece that opens on a long held chord, played 30% fast with its next notes a little early, still counts', () => {
+    // as the Fantaisie-Impromptu's opening: the long gap sets the pace, not the two short ones after it
+    const held = chartFromAbc('C4- | C4 | C D E F | G A B c | c B A G | F E D C |');
+    const early = [0, 0, 40, 80];
+    const run = pulseRun(held, play(held, (ms, i) => ms / 1.3 - (early[i] ?? 0)), 80);
+    expect(run.bars.map((b) => b?.even)).toEqual([true, true, true, true, true, true]);
+    expect(run.counts).toBe(true);
+  });
+
   it('ft_1_64.AC3 a student who rushes or drags does not count', () => {
     for (const speedUp of [0.03, -0.03]) {
       let at = 0;

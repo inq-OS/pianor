@@ -432,9 +432,14 @@ class Parser:
         s.parse_postfix(n)
         return n
 
-    def parse_artic_after_dir(s):
+    def parse_artic_after_dir(s, n=None):
         x = s.peek()
-        if x.t == 'P' and x.v in '.->^+!_|': s.next(); return
+        if x.t == 'P' and x.v in '.->^+!_|':
+            s.next()
+            if n is not None and x.v in SHORT_MARKS: n.__dict__.setdefault('marks', []).append(SHORT_MARKS[x.v])
+            return
+        if x.t == 'CMD' and n is not None and x.v in NAMED_MARKS:
+            s.next(); n.__dict__.setdefault('marks', []).append(NAMED_MARKS[x.v]); return
         if x.t == 'NUM': s.next(); return
         if x.t == 'STR': s.next(); return
         if x.t == 'CMD': s.parse_postfix_cmd(); return
@@ -480,7 +485,7 @@ class Parser:
                 if x.v == '~': s.next(); n.tie = True; continue
                 if x.v in '()[]': s.next(); continue
                 if x.v in '-^_':
-                    s.next(); s.parse_artic_after_dir(); continue
+                    s.next(); s.parse_artic_after_dir(n); continue
                 if x.v == ':':
                     s.next()
                     if s.at('NUM'): s.next()
@@ -498,7 +503,10 @@ class Parser:
                     if v.kind in ('markup', 'str', 'scm'): s.next(); continue
                     if v.kind == 'noop' or (v.kind == 'seq' and not v.items): s.next(); continue
                     return
-                if c in POSTFIX_CMDS: s.next(); continue
+                if c in POSTFIX_CMDS:
+                    s.next()
+                    if c in NAMED_MARKS: n.__dict__.setdefault('marks', []).append(NAMED_MARKS[c])
+                    continue
                 return
             return
 
@@ -663,6 +671,13 @@ class Parser:
             return N('noop')
         s.warn(f'unknown command \\{c} at {x.pos} (no-op)')
         return N('noop')
+
+# Articulations and ornaments kept on the note, as their MusicXML element names: the shorthand after - ^ _ (-. -> -^ -! -| --)
+# and the named commands. LilyPond 2.10 wrote the staccatissimo -|, later versions -!.
+SHORT_MARKS = {'.': 'staccato', '>': 'accent', '^': 'strong-accent', '!': 'staccatissimo', '|': 'staccatissimo', '-': 'tenuto'}
+NAMED_MARKS = {'staccato': 'staccato', 'accent': 'accent', 'marcato': 'strong-accent', 'staccatissimo': 'staccatissimo',
+               'tenuto': 'tenuto', 'fermata': 'fermata', 'trill': 'trill-mark', 'prall': 'inverted-mordent',
+               'mordent': 'mordent', 'turn': 'turn'}
 
 POSTFIX_CMDS = set('''p pp ppp pppp f ff fff ffff mp mf fp sf sff sfz fz rfz sfp
  accent marcato staccato staccatissimo tenuto portato fermata shortfermata longfermata trill prall mordent turn

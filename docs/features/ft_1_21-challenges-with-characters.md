@@ -91,6 +91,8 @@ All AX-3 provisional (d129) until it has been playtested.
 
 ## TODO
 
+- TODO(R2): a pair whose answer repeats its question (Beyer Op. 101 No. 5 bars 1-8, Burgmüller La candeur bars 9-12) lets a player who echoes the question play the answer right; decide from the axioms whether such pairs are askable in the exchange (the echo test `tests/content/exchange.test.ts` allows them for now).
+
 - TODO(R2): a student phrase with no notes for the student (two bars of rest in the piece) ends at once and wins its step free (`onTimeShare` counts it whole); AX-1 asks that the tug skip or join such a phrase instead.
 - TODO(painter, R2): the exchange readout (AC32) is a plain table built without a sketch; its look when the painter has a free order.
 - TODO(R2): Kiur shows each later rule once, as its character first brings it (AC27).

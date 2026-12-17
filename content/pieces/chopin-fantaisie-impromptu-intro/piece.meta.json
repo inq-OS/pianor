@@ -1,0 +1,38 @@
+{
+  "id": "chopin-fantaisie-impromptu-intro",
+  "title": "Fantaisie-Impromptu: Intro",
+  "composer": "Frédéric Chopin",
+  "titles": {
+    "et": "Fantaisie-Impromptu: Sissejuhatus"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Phrase 1",
+      "bars": [
+        1,
+        4
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "song-part"
+  ],
+  "source": "Frédéric Chopin, Fantaisie-Impromptu in C-sharp minor, Op. 66 (1834, published 1855), public domain; imported note for note from the Mutopia Project edition (public domain, after the Scholtz edition), read by tools/import/lilypond, checked against its MIDI file, and corrected where the Scholtz print (IMSLP 86687) differs; bars 1 to 4",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "lilypond",
+      "file": "chopin_fantaisie-impromptu.ly",
+      "bars": "1-4"
+    }
+  }
+}
