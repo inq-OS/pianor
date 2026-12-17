@@ -22,10 +22,13 @@ class RecordingPiano implements PianoSound {
 function rig() {
   const timers = new FakeTimers();
   const piano = new RecordingPiano();
-  const clock: SongClock = { nowMs: () => timers.now, fromDomTime: (t) => t };
+  // the audio clock runs on while the main thread is held up: `stall` moves it ahead of the timers that wake the player
+  let held = 0;
+  const clock: SongClock = { nowMs: () => timers.now + held, fromDomTime: (t) => t };
   const player = new ChartPlayer(piano, clock, timers);
   const run = (ms: number) => timers.advance(ms);
-  return { timers, piano, player, run };
+  const stall = (ms: number) => { held += ms; };
+  return { timers, piano, player, run, stall, clock };
 }
 
 /** Quarter notes C D E F at 120 bpm: one every 500 ms. */
@@ -40,6 +43,24 @@ describe('ChartPlayer', () => {
     run(3000);
     expect(piano.ons.map((c) => [c.midi, c.at])).toEqual([[60, 200], [62, 700], [64, 1200], [65, 1700]]);
     expect(piano.ons.every((c) => c.velocity === 80)).toBe(true);
+  });
+
+  it('ft_1_12.AC9 after a long frame the piece waits and goes on: no note is sent after its own time, so none is lost', () => {
+    // a fast Chopin run went silent on a tablet: notes handed over after their own end started and stopped at once
+    const { piano, player, run, stall, clock } = rig();
+    const sentAt: number[] = [];
+    const noteOn = piano.noteOn.bind(piano);
+    piano.noteOn = (midi, velocity, atMs) => { sentAt.push(clock.nowMs()); noteOn(midi, velocity, atMs); };
+    player.start(steps(), 2000);
+    run(100);
+    stall(1500); // the main thread held up for 1.5 s, past the second and third notes
+    run(3000);
+    expect(piano.ons.map((c) => c.midi)).toEqual([60, 62, 64, 65]);
+    // each note is handed over before its own time on the audio clock, so it sounds whole
+    piano.ons.forEach((on, i) => expect(on.at!).toBeGreaterThanOrEqual(sentAt[i]!));
+    const gaps = piano.ons.slice(1).map((c, i) => c.at! - piano.ons[i]!.at!);
+    expect(gaps[1]).toBe(500);
+    expect(gaps[2]).toBe(500);
   });
 
   it('releases each note a little before the next one, so repeated notes sound again', () => {

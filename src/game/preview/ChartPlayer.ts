@@ -16,6 +16,8 @@ const LEAD_IN_MS = 200;
 /** How far ahead notes are handed to the sampler. Small, because the sampler counts scheduled notes as voices. */
 const LOOKAHEAD_MS = 300;
 const TICK_MS = 50;
+/** How soon before its time a note is handed over at the latest, so the audio thread gets it in time. */
+const SEND_MARGIN_MS = 20;
 
 /**
  * Plays a piece's notes on the song clock, a little ahead of time, so main-thread jitter never moves a note. A short
@@ -71,6 +73,11 @@ export class ChartPlayer {
   }
 
   private tick(): void {
+    // a long frame held the main thread past the next note's time: the piece waits there and goes on, as after a pause,
+    // since a note handed over after its time (a fast run's notes after their own end) would start and stop unheard
+    const due = this.notes[this.next];
+    const late = due ? this.clock.nowMs() + SEND_MARGIN_MS - (this.startAtMs + due.startMs) : 0;
+    if (late > 0) this.startAtMs += late;
     const elapsed = this.clock.nowMs() - this.startAtMs;
     while (this.next < this.notes.length && this.notes[this.next]!.startMs <= elapsed + LOOKAHEAD_MS) {
       const note = this.notes[this.next++]!;
