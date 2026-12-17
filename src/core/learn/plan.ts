@@ -180,7 +180,8 @@ function basePlan(chart: Chart, stepSize: LearnStepSize, mode: 'together' | 'bar
   const joined: LearnStep[] = [];
   for (const s of steps) {
     joined.push(s);
-    if (s.kind !== 'confirm') continue;
+    // a join comes after its chunk is confirmed by both hands, not after a hand alone (`line`)
+    if (s.kind !== 'confirm' || s.hand !== undefined) continue;
     const chunk = s.firstUnit / rules.chunkUnits;
     for (let size = 2; (chunk + 1) % size === 0; size *= 2) {
       const first = (chunk + 1 - size) * rules.chunkUnits;

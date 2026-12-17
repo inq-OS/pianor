@@ -170,6 +170,18 @@ describe('when the other hand comes in (ft_1_32 rule 13)', () => {
     expect(long.at(-1)).toBe('whole:1-8x3');
   });
 
+  it('ft_1_32.AC26 every line: a join comes once, after the chunk is confirmed by both hands', () => {
+    // the join of bars 1-8 was asked after the right hand alone confirmed bars 5-8, and again after each hand
+    const plan = show(learnPlan(twoHands(16), 1, 'line')).filter((s) => !s.startsWith('grow'));
+    expect(plan).toEqual([
+      'confirm:1-4 RH', 'confirm:1-4 LH', 'confirm:1-4',
+      'confirm:5-8 RH', 'confirm:5-8 LH', 'confirm:5-8', 'join:1-8',
+      'confirm:9-12 RH', 'confirm:9-12 LH', 'confirm:9-12',
+      'confirm:13-16 RH', 'confirm:13-16 LH', 'confirm:13-16', 'join:9-16',
+      'whole:1-16x3',
+    ]);
+  });
+
   it('ft_1_32.AC26 whole piece: the whole plan by the right hand, by the left, then by both', () => {
     const together = show(learnPlan(twoHands(8), 1, 'together'));
     const plan = show(learnPlan(twoHands(8), 1, 'piece'));
