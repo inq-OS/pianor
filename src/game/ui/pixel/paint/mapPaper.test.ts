@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { PAPER } from '../../sharp/pieceMapShapes';
 import { contrast } from './lab';
-import { MAP_PAPER_PALETTE, mapPaperPalette, paintMapPaper } from './mapPaper';
+import { ART_DETAIL } from '../../../../core/layout/frame';
+import { offTable, paperOnTable, tableOf } from '../../../../core/layout/table';
+import { CURL, MAP_PAPER_PALETTE, mapPaperPalette, paintMapPaper } from './mapPaper';
 import { PARCHMENT_RUNS } from './parchment';
 
 const flat = { x: 37, y: 83, w: 246, h: 97 };
@@ -16,6 +18,20 @@ describe('the room\'s one map\'s paper, laid flat as on a table (ft_1_62)', () =
     const desk = new Set(PARCHMENT_RUNS.desk);
     expect(pixels.some((p) => desk.has(p))).toBe(false);
     pixels.forEach((p, i) => expect(paper.shadow.pixels[i]).toBe(p === 0 ? 0 : 1));
+  });
+
+  it('curls its far left corner up off the table: paper is seen there, raised over where the flat corner would lie', () => {
+    const table = tableOf(flat), drawn = paperOnTable(flat);
+    const line = Math.round(Math.min(flat.w, flat.h) * ART_DETAIL * CURL.reach);
+    let raised = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width / 3; x++) {
+        if (pixels[y * width + x] === 0) continue;
+        const at = offTable(table, drawn.x + (x + 0.5) / ART_DETAIL, drawn.y + (y + 0.5) / ART_DETAIL);
+        if ((at.x - flat.x) * ART_DETAIL + (at.y - flat.y) * ART_DETAIL < line) raised++;
+      }
+    }
+    expect(raised).toBeGreaterThan(200);
   });
 
   it('narrows toward its far edge and runs off at its foot', () => {
