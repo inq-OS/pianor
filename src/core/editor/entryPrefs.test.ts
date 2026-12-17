@@ -83,4 +83,11 @@ describe('the piece maker entry preferences', () => {
     expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, askOnNew: false })).askOnNew).toBe(false);
     expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, askOnNew: true })).askOnNew).toBeUndefined();
   });
+
+  it('ft_1_02f.AC9 the click of a take is on unless turned off', () => {
+    expect(DEFAULT_ENTRY_PREFS.takeClick).toBeUndefined();
+    expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, takeClick: false })).takeClick).toBe(false);
+    expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, takeClick: true })).takeClick).toBeUndefined();
+    expect(parseEntryPrefs(JSON.stringify({ schemaVersion: ENTRY_PREFS_VERSION, shortTapEighth: false, takeClick: 'no', askOnNew: false })).askOnNew).toBe(false);
+  });
 });

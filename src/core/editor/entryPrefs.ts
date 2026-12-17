@@ -30,6 +30,8 @@ export interface EntryPrefs {
   readonly takeGrid?: TakeGrid;
   /** The new piece card asks title, time, key and tempo (ft_1_02f.AC8). Optional and additive: absent reads as on. */
   readonly askOnNew?: boolean;
+  /** The click sounds while a take runs (ft_1_02f.AC9). Optional and additive: absent reads as on. */
+  readonly takeClick?: boolean;
 }
 
 export type WriteMode = 'off' | 'step' | 'played';
@@ -54,7 +56,7 @@ export function serializeEntryPrefs(prefs: EntryPrefs): string {
   return JSON.stringify({
     schemaVersion: prefs.schemaVersion, shortTapEighth: prefs.shortTapEighth, ...(prefs.vimKeys ? { vimKeys: true } : {}), ...(prefs.followPointer ? { followPointer: true } : {}),
     ...(prefs.writeMode && prefs.writeMode !== 'step' ? { writeMode: prefs.writeMode } : {}), ...(prefs.takeGrid && prefs.takeGrid !== 'eighth' ? { takeGrid: prefs.takeGrid } : {}),
-    ...(prefs.askOnNew === false ? { askOnNew: false } : {}),
+    ...(prefs.askOnNew === false ? { askOnNew: false } : {}), ...(prefs.takeClick === false ? { takeClick: false } : {}),
   });
 }
 
@@ -71,13 +73,13 @@ export function parseEntryPrefs(text: string | null): EntryPrefs {
     return DEFAULT_ENTRY_PREFS;
   }
   if (typeof value !== 'object' || value === null) return DEFAULT_ENTRY_PREFS;
-  const { schemaVersion, shortTapEighth, vimKeys, followPointer, writeMode, takeGrid, askOnNew } = value as Record<string, unknown>;
+  const { schemaVersion, shortTapEighth, vimKeys, followPointer, writeMode, takeGrid, askOnNew, takeClick } = value as Record<string, unknown>;
   if (schemaVersion !== ENTRY_PREFS_VERSION || typeof shortTapEighth !== 'boolean') return DEFAULT_ENTRY_PREFS;
   // a mistyped optional field reads as its default and never spoils the settings beside it
   return {
     schemaVersion: ENTRY_PREFS_VERSION, shortTapEighth, ...(vimKeys === true ? { vimKeys: true } : {}), ...(followPointer === true ? { followPointer: true } : {}),
     ...(WRITE_MODES.includes(writeMode as WriteMode) && writeMode !== 'step' ? { writeMode: writeMode as WriteMode } : {}),
     ...(TAKE_GRIDS.includes(takeGrid as TakeGrid) && takeGrid !== 'eighth' ? { takeGrid: takeGrid as TakeGrid } : {}),
-    ...(askOnNew === false ? { askOnNew: false } : {}),
+    ...(askOnNew === false ? { askOnNew: false } : {}), ...(takeClick === false ? { takeClick: false } : {}),
   };
 }

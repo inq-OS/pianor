@@ -822,6 +822,7 @@ export const strings = {
   'editor.write.grid.quarter': 'Shortest note in time: quarter',
   'editor.write.grid.eighth': 'Shortest note in time: eighth',
   'editor.write.grid.sixteenth': 'Shortest note in time: sixteenth',
+  'editor.write.click': 'The click while you play in time',
   'editor.write.tip': 'What a played key does: only sound, write a note at the cursor (its length from the hold), or write in time with the click, snapped to a grid',
   'editor.take.on': 'Writing in time: Esc stops',
   'editor.take.off': 'Take written',
