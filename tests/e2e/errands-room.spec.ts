@@ -322,9 +322,11 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tidy up'));
     await expect.poll(async () => (await sceneTexts(page, 'profile')).join(' ')).toContain('Books');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('- Tidy up 0/2');
-    for (const step of ['Toys', 'Books']) {
+    for (const [step, after] of [['Toys', 'open,ticked,open'], ['Books', 'ticked,ticked,ticked']] as const) {
       await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
+      await expect.poll(names).toEqual(expect.arrayContaining([expect.stringMatching(/:asking$/u)]));
       await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
+      await expect.poll(states).toEqual(['ticked', after]);
     }
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-desk-task-table.png' });
