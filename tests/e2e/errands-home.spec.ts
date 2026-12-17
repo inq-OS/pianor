@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_17.AC39, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -654,6 +654,63 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expect((await list())?.errands[0]?.tick).toBeUndefined();
     // the open block on the page: its name, and how to lift it
     await expect(parent.getByRole('heading', { name: '⛔ Block the game' })).toBeVisible();
+    expectNoErrors(errors);
+  });
+
+  test("ft_Y_17.AC39 on the parent's page ✕ removes one errand or step of the open list after a question, and the last errand takes the list back", async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    const player = 'e2e-remove';
+    const id = `remove-${Date.now().toString(36)}`;
+    type Book = { players: { id: string }[]; lists: { id: string; player: string; state: string; errands: { id: string; words: string; steps?: { id: string }[] }[] }[] };
+    await page.evaluate(async ({ player, id }) => {
+      // the test server's file outlives a run: this player's lists of an earlier run go
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Cy' }],
+        lists: [...book.lists.filter((l) => l.player !== player), {
+          id, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered',
+          errands: [
+            { id: 'e1', words: 'Make the bed', state: 'open', lineOwed: false },
+            { id: 'e2', words: 'Tidy the room', state: 'open', lineOwed: false, steps: [{ id: 'p1', words: 'Toys', state: 'open' }, { id: 'p2', words: 'Floor', state: 'open' }] },
+          ],
+        }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, { player, id });
+    const list = () => page.evaluate(async (id) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.find((l) => l.id === id) ?? null : null;
+    }, id);
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Cy' }).click();
+    // ✕ asks first, the words struck through; Cancel leaves the errand
+    await parent.getByRole('button', { name: 'Remove Make the bed' }).click();
+    await expect(parent.locator('.ask')).toContainText('Remove “Make the bed” from the list?');
+    await expect(parent.locator('.words.struck')).toHaveText('Make the bed');
+    await parent.screenshot({ path: 'test-results/errands-phone-remove-ask.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Cancel' }).click();
+    expect((await list())?.errands.map((e) => e.id)).toEqual(['e1', 'e2']);
+    // a step goes alone; an errand's only step has no ✕
+    await parent.getByRole('button', { name: 'Remove Floor' }).click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await list())?.errands[1]?.steps?.map((s) => s.id)).toEqual(['p1']);
+    await expect(parent.getByRole('button', { name: 'Remove Toys' })).toHaveCount(0);
+    // an errand goes, the other stays
+    await parent.getByRole('button', { name: 'Remove Make the bed' }).click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await list())?.errands.map((e) => e.id)).toEqual(['e2']);
+    // the last errand: the question says the list is taken back, and it is
+    await parent.getByRole('button', { name: 'Remove Tidy the room' }).click();
+    await expect(parent.locator('.ask')).toContainText('the list is taken back');
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(async () => (await list())?.state).toBe('withdrawn');
     expectNoErrors(errors);
   });
 
