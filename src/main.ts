@@ -295,10 +295,10 @@ async function startGame(): Promise<void> {
   context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });
   // a new errand rings away from the room only when the parent let it ring over play (ft_Y_17.AC29)
   watchErrandsOverPlay(context, () => game.scene.isActive('profile'));
-  // a list the parent let take over the screen brings the room back, wherever the student is (ft_Y_17.AC33)
+  // a list the parent let take over the screen brings the room back, wherever the student is, from the moment it is sent (ft_Y_17.AC33, AC35)
   watchErrandTakeover(context, () => {
     const scene = game.scene.getScenes(true).find((s) => !isOpenOverlay(s.scene.key));
-    return scene ? { key: scene.scene.key, scene } : null;
+    return scene ? { key: scene.scene.key, scene, data: scene.sys.settings.data } : null;
   });
   game.events.once(Phaser.Core.Events.READY, () => {
     for (const scene of game.scene.scenes) {

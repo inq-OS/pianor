@@ -4,7 +4,7 @@ import { emptyBook, errandBookSchema, type ErrandBook, type Step } from '../../c
 import type { LessonAsk } from '../../core/errands/lessons';
 import { settlePhoneAsks, type PhoneLessonsDeps } from './phoneLessons';
 
-const chart = (id: string, title: string) => ({ chart: { id, title, bars: [{}, {}] } }) as unknown as { chart: never };
+const chart = (id: string, title: string) => ({ chart: { id, title, bars: [{}, {}], tempoMap: [{ tick: 0, bpm: 100 }] } }) as unknown as { chart: never };
 
 /** A pretend game: two players' curricula in memory, two pieces, and the home book. */
 function game(curricula: Record<string, Curriculum | null>, book: ErrandBook, saves = true) {
@@ -47,8 +47,8 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     expect(g.curricula.ott!.pieces).toEqual([{ piece: 'waltz', deadline: '1999-03-14', priority: 3 }]);
     expect(g.book().asks).toEqual([]);
     expect(g.book().weeks?.find((w) => w.player === 'ott')?.pieces.map((p) => [p.piece, p.priority])).toEqual([['waltz', 3]]);
-    // the pieces a teacher can give are offered to the phone
-    expect(g.book().pieces).toEqual([{ id: 'polka', title: 'Polka', bars: 2 }, { id: 'waltz', title: 'Waltz', bars: 2 }]);
+    // the pieces a teacher can give are offered to the phone, each with its bars and own tempo (ft_Y_17.AC36)
+    expect(g.book().pieces).toEqual([{ id: 'polka', title: 'Polka', bars: 2, bpm: 100 }, { id: 'waltz', title: 'Waltz', bars: 2, bpm: 100 }]);
     expect(errandBookSchema.safeParse(g.book()).success).toBe(true);
   });
 

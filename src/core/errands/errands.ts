@@ -369,6 +369,20 @@ export function takeoverList(book: ErrandBook, player: string): ErrandList | und
   return list.errands.some((e) => (e.steps && e.steps.length > 0 ? e.steps.some(undone) : undone(e))) ? list : undefined;
 }
 
+/**
+ * A list that takes over and still waits to be handed over (ft_Y_17.AC35): the parent's pick is the force over play for this
+ * list, so the game hands it over at once, wherever the student is, with no ring to answer.
+ */
+export function takeoverWaiting(book: ErrandBook, player: string): ErrandList | undefined {
+  const list = openListOf(book, player);
+  return list?.takeover && list.state === 'sent' ? list : undefined;
+}
+
+/** The list that holds the student's screen now: one waiting to be handed over, or a handed-over one not done. */
+export function takesOverScreen(book: ErrandBook, player: string): ErrandList | undefined {
+  return takeoverWaiting(book, player) ?? takeoverList(book, player);
+}
+
 /** What the parent's page sends: the errands without ids or states. */
 export interface ListDraft {
   readonly id: string;

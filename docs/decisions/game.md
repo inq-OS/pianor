@@ -455,11 +455,11 @@ Check: `src/core/admin/powerUsers.test.ts` "ft_Y_20.AC1 a marked player with no 
 
 ## d318
 
-**A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back.** Features: ft_Y_21, ft_Y_17, ft_1_26.
+**A snippet mission is written on the laptop's teacher screen, or as a piece to practice on the parent's page (phone and desk), as an errand of a list with its carrier and prize; once sent the parent's page shows its goal and progress, and confirms it or sends it back.** Features: ft_Y_21, ft_Y_17, ft_1_26.
 
-The bars are picked on the piece's own staff and previewed before Send (d286), so the home port serves no piece titles or bar counts (d315). A snippet is an errand under the `snippet` picture with its goal and progress; only its laps tick it, and the phone can keep or drop it but not make or change one.
+On the laptop the bars are picked on the piece's own staff; on the parent's page from the bar numbers of a piece the game offers in the home book (its title, bars and own tempo, as the teacher's helpers already use); both preview it before Send (d286). A snippet is an errand under the `snippet` picture with its goal and progress; only its laps tick it, and a change of a sent list keeps or drops one but makes or changes none.
 
-Check: `src/core/errands/snippetErrand.test.ts` "ft_Y_21.AC2 a change from the phone keeps a kept snippet as it is, and cannot make a new one"
+Check: `src/core/errands/snippetErrand.test.ts` "ft_Y_21.AC2 a change from the phone keeps a kept snippet as it is, and cannot make a new one"; `src/core/errands/pieceErrand.test.ts` "ft_Y_17.AC36 becomes a snippet mission of the picked bars, which ticks itself by its laps"
 
 ## d319
 
@@ -543,11 +543,11 @@ Check: `src/core/errands/deskAndOwners.test.ts` "ft_Y_17.AC27 a phone with the c
 
 ## d346
 
-**A new errand never rings while the student plays, unless a parent turns on ringing over play for that player.** Features: ft_Y_17, ft_1_42.
+**A new errand never rings while the student plays, unless a parent turns on ringing over play for that player, or lets that one list take over the screen, which then comes at once.** Features: ft_Y_17, ft_1_42.
 
-By default an errand that comes during a tug waits and the telephone rings when the tug ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play.
+By default an errand that comes during a tug waits and the telephone rings when the tug ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play. A list the parent lets take over the screen (ft_Y_17.AC33, AC35) is that parent's force for the one list: it is handed over at once wherever the student is, with no ring to answer, and waits only for the end of a tug.
 
-Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over"
+Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandTakeover.test.ts` "ft_Y_17.AC35 a list that takes over brings the room back as soon as it is sent, before anyone answers the telephone"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over"
 
 ## d347
 

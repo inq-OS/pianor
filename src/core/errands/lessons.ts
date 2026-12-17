@@ -16,7 +16,7 @@ const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 const pieceId = z.string().min(1).max(120);
 
 /** A piece the game offers the teacher (the same list as the teacher's Add on the laptop). */
-export const pieceChoiceSchema = z.strictObject({ id: pieceId, title: z.string().min(1).max(80), /** The piece's bars, so the phone can mark the bars of a helper (ft_1_55). */ bars: z.exactOptional(z.int().min(1).max(999)) });
+export const pieceChoiceSchema = z.strictObject({ id: pieceId, title: z.string().min(1).max(80), /** The piece's bars, so the phone can mark the bars of a helper (ft_1_55). */ bars: z.exactOptional(z.int().min(1).max(999)), /** The piece's own tempo in BPM, so the phone can start a piece to practise at it (ft_Y_17.AC36). */ bpm: z.exactOptional(z.int().min(20).max(300)) });
 export type PieceChoice = z.infer<typeof pieceChoiceSchema>;
 
 /** Why the game did not apply an ask: it lacks the piece, or the curriculum could not be read or saved. */
@@ -119,7 +119,7 @@ export function withPieceChoices<T extends Pick<ErrandBook, 'pieces'>>(book: T, 
   const clean = choices.slice(0, MAX_PIECE_CHOICES).flatMap((c) => {
     const id = c.id.slice(0, 120);
     if (!id) return [];
-    return [{ id, title: c.title.trim().slice(0, 80) || id.slice(0, 80), ...(c.bars === undefined ? {} : { bars: c.bars }) }];
+    return [{ id, title: c.title.trim().slice(0, 80) || id.slice(0, 80), ...(c.bars === undefined ? {} : { bars: c.bars }), ...(c.bpm === undefined ? {} : { bpm: c.bpm }) }];
   });
   if (JSON.stringify(clean) === JSON.stringify(book.pieces ?? [])) return book;
   return { ...book, pieces: clean };
