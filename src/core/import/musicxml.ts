@@ -11,7 +11,9 @@
  */
 import { PPQ } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
-import { chartSchema, type Chart, CHART_SCHEMA_VERSION } from '../chart/schema.ts';
+import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
+import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
+import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { isDynamic } from '../chart/dynamics.ts';
 import { sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
@@ -135,6 +137,8 @@ interface RawNote extends Pitch {
   finger?: number;
   /** Staccato, accent and fermata as printed on the note (core_09.AC79). */
   marks?: Articulation[];
+  /** Its ornament sign (core_09.AC60): the chart adds the neighbour notes, spelled in the key and the bar. */
+  ornament?: OrnamentKind;
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
@@ -156,6 +160,8 @@ interface RawGrace extends Pitch {
   slash: boolean;
   /** The main note it goes before, an index into the notes. */
   main: number;
+  /** Its place in the run of graces before that note, 0 first. */
+  order: number;
 }
 interface RawRest {
   track: string;
@@ -222,6 +228,96 @@ function articulationsOf(el: XmlElement): Articulation[] {
     }
   }
   return [...marks];
+}
+
+/** MusicXML's ornament elements as the chart's signs: `mordent` is the lower mordent, `inverted-mordent` the upper. */
+const ORNAMENT_ELEMENTS: Readonly<Record<string, OrnamentKind>> = { 'trill-mark': 'trill', mordent: 'lowerMordent', 'inverted-mordent': 'upperMordent', turn: 'turn' };
+
+/** A note's articulations and ornament sign, each only when it has one. */
+function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament'> {
+  const marks = articulationsOf(el);
+  const ornament = ornamentOf(el);
+  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}) };
+}
+
+/** The ornament sign of a note (core_09.AC60), the first when it has several. */
+function ornamentOf(el: XmlElement): OrnamentKind | undefined {
+  for (const notations of childrenOf(el, 'notations')) {
+    for (const group of childrenOf(notations, 'ornaments')) {
+      for (const mark of childrenOf(group)) if (ORNAMENT_ELEMENTS[mark.name]) return ORNAMENT_ELEMENTS[mark.name];
+    }
+  }
+  return undefined;
+}
+
+/** The chart's grace notes: each run before its note as one group in playing order (core_09.AC60), checked against the chord. */
+function chartGraces(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['graces']> {
+  // the chart's main note of a grace is the lowest note its voice starts at that tick
+  const lowest = new Map<string, number>();
+  for (const x of notes) {
+    const key = `${x.track}/${x.voice}/${x.tick}`;
+    lowest.set(key, Math.min(lowest.get(key) ?? Infinity, x.midi));
+  }
+  const graces: NonNullable<Chart['graces']> = [];
+  const runOf = new Map<string, number>();
+  for (const g of r.graces) {
+    const main = notes[g.main]!;
+    const spelling = { step: g.step, alter: g.alter, octave: g.octave };
+    const midi = spellingToMidi(spelling);
+    const key = `${main.track}/${main.voice}/${main.tick}`;
+    const group = graces.filter((o) => o.track === main.track && o.voice === main.voice && o.tick === main.tick);
+    const last = !r.graces.some((o) => o.main === g.main && o.order === g.order + 1);
+    // a run's later graces join its group; a grace of another run on the same note (a second voice's) is left out
+    if (group.length > 0 && (g.order === 0 || runOf.get(key) !== g.main)) r.warn.add('a second grace note on one note left out');
+    else if (last && midi === lowest.get(key)) r.warn.add("grace notes on the main note's own pitch left out");
+    else if (group.at(-1)?.pitch.midi === midi) r.warn.add('a grace note of the pitch of the grace before it left out');
+    else {
+      runOf.set(key, g.main);
+      graces.push({ track: main.track, voice: main.voice, tick: main.tick, pitch: { midi, spelling }, slash: g.slash });
+    }
+  }
+  return graces;
+}
+
+/** The key map of the reading, and the ornaments (`{ ornaments }` only when there are any), spelled in it. */
+function keysAndOrnaments(r: ScoreReader, notes: Chart['notes'], at: (mk: { measure: number; at: number }) => number) {
+  const keyMap = changeMap(
+    r.keys.map((mk) => ({ tick: at(mk), value: mk.value })),
+    // no key signature before the first one written is C: a key first written later is a change there (Beyer Op. 101
+    // No. 56, where the reader put a flat on the second system only, ft_Y_04.AC58), not the key from the start
+    r.keys.find((k) => at(k) === 0)?.value ?? { fifths: 0, mode: 'major' },
+    (a, b) => a.fifths === b.fifths && a.mode === b.mode,
+  );
+  const found = chartOrnaments(r, notes, keyMap);
+  return { keyMap, ornaments: found.length > 0 ? { ornaments: found } : {} };
+}
+
+/** The neighbour keys the ornaments sound. */
+const ornamentMidis = (ornaments: NonNullable<Chart['ornaments']>): number[] => ornaments.flatMap((o) => [o.upper?.midi, o.lower?.midi].filter((m): m is number => m !== undefined));
+
+/**
+ * The chart's ornaments of the read notes (core_09.AC60): each sign on a single note gets the neighbour notes it uses, a
+ * step above or below, spelled as the bar has it (the last note of that letter and octave before it in its staff, else
+ * the key). A sign on a chord, or one whose neighbour sounds no higher (lower) than its note, is left out and said.
+ */
+function chartOrnaments(r: ScoreReader, notes: Chart['notes'], keyMap: readonly (KeyEntry & { mode?: string })[]): NonNullable<Chart['ornaments']> {
+  const out: NonNullable<Chart['ornaments']> = [];
+  r.notes.forEach((raw, i) => {
+    if (!raw.ornament) return;
+    const main = notes[i]!;
+    if (notes.some((o, j) => j !== i && o.track === main.track && o.voice === main.voice && o.tick === main.tick)) return r.warn.add('ornament signs on a chord left out');
+    const spell = (dir: 1 | -1) => {
+      const letter = neighbourLetter(main.spelling, dir);
+      const before = notes.filter((o) => o.track === main.track && o.bar === main.bar && o.tick < main.tick && o.spelling.step === letter.step && o.spelling.octave === letter.octave).pop();
+      const spelling = { ...letter, alter: before ? before.spelling.alter : keyAlters(keyAt(keyMap, main.tick).fifths)[letter.step] };
+      return { midi: spellingToMidi(spelling), spelling };
+    };
+    const upper = usesUpper(raw.ornament) ? spell(1) : undefined;
+    const lower = usesLower(raw.ornament) ? spell(-1) : undefined;
+    if ((upper && upper.midi <= main.midi) || (lower && lower.midi >= main.midi)) return r.warn.add('ornament signs whose neighbour note is the same key left out');
+    out.push({ track: main.track, voice: main.voice, tick: main.tick, kind: raw.ornament, ...(upper ? { upper } : {}), ...(lower ? { lower } : {}) });
+  });
+  return out;
 }
 
 /** A dotted note with a 3:2 (or 6:4) time modification and no tuplet sign: the modification takes the dot away (`dotTuplets`). */
@@ -318,7 +414,8 @@ class ScoreReader {
   /** Tuplets read from `<time-modification>` (core_09.AC81), from the first member's start to the last's, in their measure. */
   readonly tuplets: { track: string; xmlVoice: string; measure: number; start: number; last: number; actual: number; normal: number }[] = [];
   /** The tuplet each voice has open: its ratio, its start, the written length so far and the shortest member's. */
-  private readonly openTuplet = new Map<string, { actual: number; normal: number; measure: number; start: number; last: number; written: number; shortest: number }>();
+  /** By part and voice, since a voice may cross to the other staff mid-tuplet; `crossed` when its members sit on two staves. */
+  private readonly openTuplet = new Map<string, { track: string; crossed: boolean; actual: number; normal: number; measure: number; start: number; last: number; written: number; shortest: number }>();
 
   constructor(public measureCount: number) {
     this.contentLength = new Array<number>(measureCount).fill(0);
@@ -574,7 +671,7 @@ class ScoreReader {
       return this.warn.add(child(el, 'unpitched') ? 'unpitched (percussion) notes left out' : 'notes with no readable pitch left out');
     }
     const finger = textOf(childAt(el, 'notations', 'technical', 'fingering')).match(/[1-5]/)?.[0];
-    const marks = articulationsOf(el);
+    const signs = signsOf(el);
     const tie = childrenOf(el, 'tie').some((t) => t.attrs.type === 'start');
     const beamMark = childrenOf(el, 'beam').find((b) => (b.attrs.number ?? '1') === '1');
     const beamText = textOf(beamMark);
@@ -582,7 +679,7 @@ class ScoreReader {
     const beam = beamText === '' ? undefined : this.openBeam.get(voiceKey);
     if (beamText === 'end') this.openBeam.delete(voiceKey);
     const timed = child(el, 'time-modification') !== undefined;
-    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...this.headAndStem(el, pitch, track), ...printedOf(el), ...(finger ? { finger: Number(finger) } : {}), ...(marks.length > 0 ? { marks } : {}), ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
+    this.notes.push({ track, xmlVoice, measure: this.measure, start: from, end: to, ...pitch, tie, ...this.headAndStem(el, pitch, track), ...printedOf(el), ...(finger ? { finger: Number(finger) } : {}), ...signs, ...(beam !== undefined ? { beam } : {}), ...(timed ? { timed } : {}), ...dotShrunkOf(el) });
     for (const notations of childrenOf(el, 'notations')) {
       for (const marks of childrenOf(notations, 'dynamics')) this.addDynamics(marks, track, from);
       for (const slur of childrenOf(notations, 'slur')) this.readSlur(slur, `${this.part}/${slur.attrs.number ?? '1'}`);
@@ -594,9 +691,12 @@ class ScoreReader {
    * A note or rest's place in a tuplet (core_09.AC81): `<time-modification>` gives its ratio; a tuplet ends at a
    * `<tuplet type="stop">`, or when its written length is `actual` times its shortest member's (five sixteenths of a 5:4, a
    * quarter and an eighth of a 3:2). A member of another ratio, or a note outside one, ends an open tuplet unclosed: left out.
+   * A tuplet whose voice crosses to the other staff (Chopin Op. 66 bar 44: the left hand's triplet reaching a note written
+   * on the upper staff) is split between the hands, so it is no mark of either: its notes keep their lengths, and the
+   * writer finds the plain triplets among them again.
    */
   private readTupletMember(el: XmlElement, track: string, xmlVoice: string, from: number, to: number): void {
-    const key = `${track}/${xmlVoice}`;
+    const key = `${this.part}/${xmlVoice}`;
     const mod = child(el, 'time-modification');
     const actual = num(child(mod, 'actual-notes'));
     const normal = num(child(mod, 'normal-notes'));
@@ -610,16 +710,18 @@ class ScoreReader {
     }
     if (!actual || !normal || actual === normal) return;
     if (!open) {
-      open = { actual, normal, measure: this.measure, start: from, last: from, written: 0, shortest: Infinity };
+      open = { track, crossed: false, actual, normal, measure: this.measure, start: from, last: from, written: 0, shortest: Infinity };
       this.openTuplet.set(key, open);
     }
+    if (track !== open.track) open.crossed = true;
     const written = ((to - from) * actual) / normal;
     open.last = from;
     open.written += written;
     open.shortest = Math.min(open.shortest, written);
     const stops = marks.some((t) => t.attrs.type === 'stop');
     if (stops || Math.abs(open.written - open.actual * open.shortest) < 1e-6) {
-      this.tuplets.push({ track, xmlVoice, measure: open.measure, start: open.start, last: open.last, actual, normal });
+      if (!open.crossed) this.tuplets.push({ track, xmlVoice, measure: open.measure, start: open.start, last: open.last, actual, normal });
+      else this.warn.add('a tuplet crossing between the staves left unmarked: its notes keep their lengths');
       this.openTuplet.delete(key);
     }
   }
@@ -651,13 +753,16 @@ class ScoreReader {
     this.pending.set(voiceKey, [...(this.pending.get(voiceKey) ?? []), { ...pitch, slash: grace.attrs.slash === 'yes' }]);
   }
 
-  /** The graces waiting in this voice go before the note just read: the chart keeps one, the nearest (checked against the chord when the chart is made). */
+  /**
+   * The graces waiting in this voice go before the note just read, as one group in playing order (core_09.AC60): at most
+   * `MAX_GRACE_GROUP`, the nearest kept (checked against the chord when the chart is made).
+   */
   private attachGraces(voiceKey: string): void {
     const before = this.pending.get(voiceKey);
     if (!before || before.length === 0) return;
     this.pending.delete(voiceKey);
-    if (before.length > 1) this.warn.add('runs of several grace notes kept as their last one');
-    this.graces.push({ ...before[before.length - 1]!, main: this.notes.length - 1 });
+    if (before.length > MAX_GRACE_GROUP) this.warn.add(`runs of more than ${MAX_GRACE_GROUP} grace notes kept as their last ${MAX_GRACE_GROUP}`);
+    before.slice(-MAX_GRACE_GROUP).forEach((g, order) => this.graces.push({ ...g, main: this.notes.length - 1, order }));
   }
 }
 
@@ -1586,21 +1691,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
     };
   });
-  // the chart's main note of a grace is the lowest note its voice starts at that tick
-  const lowest = new Map<string, number>();
-  for (const x of notes) {
-    const key = `${x.track}/${x.voice}/${x.tick}`;
-    lowest.set(key, Math.min(lowest.get(key) ?? Infinity, x.midi));
-  }
-  const graces: NonNullable<Chart['graces']> = [];
-  for (const g of r.graces) {
-    const main = notes[g.main]!;
-    const spelling = { step: g.step, alter: g.alter, octave: g.octave };
-    const midi = spellingToMidi(spelling);
-    if (graces.some((o) => o.track === main.track && o.voice === main.voice && o.tick === main.tick)) r.warn.add('a second grace note on one note left out');
-    else if (midi === lowest.get(`${main.track}/${main.voice}/${main.tick}`)) r.warn.add("grace notes on the main note's own pitch left out");
-    else graces.push({ track: main.track, voice: main.voice, tick: main.tick, pitch: { midi, spelling }, slash: g.slash });
-  }
+  const graces = chartGraces(r, notes);
   const rests: Chart['rests'] = r.rests
     .filter((x) => ids.has(x.track))
     .map((x) => ({ tick: at({ measure: x.measure, at: x.start }), dur: x.end - x.start, track: ids.get(x.track)!, voice: voiceOf(x.track, x.xmlVoice), bar: x.measure }));
@@ -1615,10 +1706,12 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       r.warn.add('a tuplet mark over one note left unmarked');
       return false;
     });
+  // before the notes are sorted: the ornaments find their notes by the reading's order
+  const { keyMap, ornaments } = keysAndOrnaments(r, notes, at);
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   applyDynamics(r, notes, ids, at);
   const repeats = readRepeats(r);
-  const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi)];
+  const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi), ...ornamentMidis(ornaments.ornaments ?? [])];
   const chart = {
     schemaVersion: CHART_SCHEMA_VERSION,
     id,
@@ -1632,13 +1725,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       meterAt(0),
       (a, b) => a.num === b.num && a.den === b.den,
     ),
-    keyMap: changeMap(
-      r.keys.map((mk) => ({ tick: at(mk), value: mk.value })),
-      // no key signature before the first one written is C: a key first written later is a change there (Beyer Op. 101
-      // No. 56, where the reader put a flat on the second system only, ft_Y_04.AC58), not the key from the start
-      r.keys.find((k) => at(k) === 0)?.value ?? { fifths: 0, mode: 'major' },
-      (a, b) => a.fifths === b.fifths && a.mode === b.mode,
-    ),
+    keyMap,
     tracks,
     notes,
     rests,
@@ -1648,6 +1735,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(tuplets.length > 0 ? { tuplets } : {}),
     ...(graces.length > 0 ? { graces } : {}),
+    ...ornaments,
     range: { low: midis.reduce((a, b) => Math.min(a, b)), high: midis.reduce((a, b) => Math.max(a, b)) },
   };
   const parsed = chartSchema.safeParse(chart);

@@ -89,4 +89,20 @@ describe('tools/import/lilypond/ly2xml.py on real Mutopia files', () => {
     expect(xml.match(/<measure /g)).toHaveLength(25);
     expect(xml.match(/<note[ >]/g)).toHaveLength(421);
   });
+  it('Chopin Fantaisie-Impromptu: a run of grace notes is written one after another, never as a chord', () => {
+    const xml = read('chopin-op66-fantaisie-impromptu');
+    expect(xml.match(/<measure /g)).toHaveLength(138);
+    // bar 49: the four graces C, D-flat, E-flat, D-flat before the F; once read as one grace chord
+    const bar49 = /<measure number="49">[\s\S]*?<\/measure>/.exec(xml)![0];
+    const graces = bar49.match(/<note><grace\/>(<chord\/>)?/g)!;
+    expect(graces).toHaveLength(4);
+    expect(graces.filter((g) => g.includes('<chord/>'))).toHaveLength(0);
+  });
+  it('Chopin Fantaisie-Impromptu: trills and accents are kept on their notes, once left out', () => {
+    const xml = read('chopin-op66-fantaisie-impromptu');
+    // the file writes \\trill ten times and -| twice in a part played twice; -> on notes of parts played twice and unfolded
+    expect(xml.match(/<trill-mark\/>/g)).toHaveLength(10);
+    expect(xml.match(/<staccatissimo\/>/g)).toHaveLength(4);
+    expect(xml.match(/<accent\/>/g)).toHaveLength(167);
+  });
 });
