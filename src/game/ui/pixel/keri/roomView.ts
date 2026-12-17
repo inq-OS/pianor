@@ -284,13 +284,16 @@ class View {
 
   /** The halo: a pale disc round the lit lantern, its edge scattered into the night as single pixels. */
   private halo(t: Tower, hy: number): void {
-    const hx = t.mid(hy), EMBERS = [[R.ember[3]!, R.ember[4]!], [R.ember[2]!, R.ember[2]!], [R.ember[1]!, R.ember[1]!]] as const;
+    // pale cream round the flame, a thin warm rim, then the sky's own pale cyan scattered at its edge, all round (MI2's halo
+    // over open sky: L* about 70, never a deep orange spatter; vocabulary/sky.md)
+    const sky = R.sky[R.sky.length - 1]!;
+    const hx = t.mid(hy), EMBERS = [[R.ember[5]!, R.ember[4]!], [R.ember[4]!, R.ember[3]!], [sky, sky]] as const;
     for (let dy = -17; dy <= 17; dy++) for (let dx = -17; dx <= 17; dx++) {
       const far = Math.hypot(dx, dy), x = Math.round(hx + dx), y = Math.round(hy + dy);
       if (far > 17 || t.body.has(y * this.size.w + x)) continue;
       const ring = far < 9 ? 0 : far < 12.5 ? 1 : 2;
       const keep = [0.92, 0.6, 0.5 * (1 - (far - 12.5) / 4.5)][ring]!;
-      if (hash2(x, y, 61) < keep) this.put(x, y, EMBERS[ring][hash2(x >> 1, y, 62) > 0.5 ? 1 : 0]);
+      if (hash2(x, y, 61) < keep) this.put(x, y, EMBERS[ring][hash2(x >> 1, y, 62) > (ring === 0 ? 0.7 : 0.5) ? 1 : 0]);
     }
   }
 

@@ -37,16 +37,16 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 | 4 | Layer 2 Pulse, its gate and prize: its own feature, [ft_1_64](ft_1_64-learn-pulse.md) (d369) | large |
 | 5 | The prize row on the piece book's cards; the same map read only for the teacher and a superuser (as ft_1_32 rule 10) | small |
 | 6+ | One slice per further layer: touch (with ft_1_60), ear (with ft_1_10), read ahead (First sight, ft_1_49), hands, home | medium to large each |
-| P0 | The painter turns the strip into a table across the room's curved foreground, after the student has used the strip | large (art) |
+| P0 | The painter paints the strip as a map tucked half off the screen's foot, and the full map pulled out over the room's lower middle | large (art) |
 
-- TODO(painter, R2): the table across the room's curved foreground that the strip becomes, with the books, the stool and the pile of sheets moved onto its ends; an art review before merge. Until then the strip is a plain panel (`pieceStripPicture` in `src/game/ui/sharp/pieceMapShapes.ts`).
-- TODO(painter, R2): the pull-out of the map (unrolling over the room) and the map sheet's paper and edge; it opens at once now.
+- TODO(painter, R2): the maintainer's two states: at rest the strip is a paper map tucked half off the bottom middle of the screen, showing just the piece's name and its gates; pressed, the map is pulled out into the open over the room's lower middle (from the books at the left to the pile of sheets at the right, over the rug), with the whole roadmap, its stats and trinkets; it may cover the books and the pile. An art review before merge.
+- TODO(painter, R2): the pull-out between the two states (the tucked map drawn up into the open) and the map sheet's paper and edge; it opens at once now.
 - TODO(painter, R2): the gate marks: won in gold, silver or bronze, started, ahead, the next one lit (a ring), on the map and small on the strip. All are plain shapes in `pieceMapShapes.ts`, the one view the painter swaps; the scenes only place them.
 - TODO(painter, R2): the prize row's symbols per layer: the clef and Pulse's time signature exist (`clefPrize`, `signaturePrize`); the later layers' prizes to come.
 - TODO(R2): the planning room picture that holds every school piece as its own map, after the maintainer confirms it and names its place in the warden's house (KERI-TODO).
 - TODO(R2): the ergonomics review's further points: a long title is cut on one line (its whole in the strip's tooltip and on the map; two lines would need a taller strip); the strip's own pressed and focus look as the corner buttons'; with many gates the lit one stays the largest mark; the week piece's mark on the swap (rule 1).
 - TODO(R2): ergonomics sweep: on the map a piece of more than 16 bars counts its learned bars as `3/24` (`gateNumbers` in `PieceMapScene.ts`), which reads as a time signature, the very thing the dots of `barPips` avoid; a filled bar or dots grouped by eight would keep it a count.
-- TODO(R2): after the student has used the strip for a while, ask the maintainer whether it stays, becomes the table, or moves to the rug.
+- The strip does not become a table: the maintainer chose the tucked and pulled-out map.
 
 ## Acceptance criteria
 

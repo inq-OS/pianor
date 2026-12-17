@@ -364,6 +364,8 @@ function doorLeaf(w: number, h: number): Material {
   return (d) => {
     base(d);
     if (d.face !== 4 && d.face !== 5) return;
+    // the leaf's broad faces keep a little light of their own, so the open door still reads by night beside the lantern
+    d.emit = 0.1;
     const u = d.u + w / 2, v = d.v + h / 2;
     const board = w / 5, seam = ((u % board) + board) % board;
     if (seam < Math.max(0.012, d.fine * 0.8)) { d.r *= 0.55; d.g *= 0.55; d.b *= 0.55; return; }
@@ -593,7 +595,7 @@ function piano(b: Builder, awake: boolean, lit: boolean): void {
     b.rod([c.x, 0.925, c.z], [c.x, c.y - 0.045, c.z], 0.026, 0.024, plain(colour(0xfaf2e2), 0.05), G.piano + 101);
     if (!lit) continue;
     b.rod([c.x, c.y - 0.045, c.z], [c.x, c.y - 0.03, c.z], 0.004, 0.004, plain(colour(0x2a1a14)), G.piano + 102);
-    const flame = b.blob([c.x, c.y + 0.01, c.z], [0.03, 0.06, 0.03], 0, (d) => { tint(d, colour(0xffb43c)); d.emit = 2.2; }, G.piano + 102);
+    const flame = b.blob([c.x, c.y + 0.01, c.z], [0.03, 0.06, 0.03], 0, (d) => { tint(d, colour(0xffb43c)); d.emit = 1.15; }, G.piano + 102);
     flame.shadow = false;
   }
   // two brass pedals
@@ -1218,11 +1220,11 @@ export interface ChartRoll { foot: readonly [number, number]; rim: readonly [num
  * through the wicker; none leans far toward the viewer, where its open end would stare out of the picture.
  */
 export const CHART_ROLLS: readonly ChartRoll[] = [
-  { foot: [-0.03, -0.01], rim: [-0.075, -0.03], len: 0.66, r: 0.034, paper: 0xf6e8bc },
-  { foot: [0.02, -0.03], rim: [0.02, -0.08], len: 0.74, r: 0.026, paper: 0xe9d7a2 },
-  { foot: [0.035, 0.01], rim: [0.085, 0.0], len: 0.56, r: 0.04, paper: 0xf2e2b4 },
-  { foot: [-0.01, 0.03], rim: [-0.03, 0.065], len: 0.47, r: 0.03, paper: 0xc9d3d6 },
-  { foot: [0.0, 0.0], rim: [0.035, 0.04], len: 0.6, r: 0.022, paper: 0xdcc890 },
+  { foot: [-0.03, -0.01], rim: [-0.075, -0.03], len: 0.66, r: 0.046, paper: 0xf6e8bc },
+  { foot: [0.02, -0.03], rim: [0.02, -0.08], len: 0.74, r: 0.036, paper: 0xe9d7a2 },
+  { foot: [0.035, 0.01], rim: [0.085, 0.0], len: 0.56, r: 0.045, paper: 0xf2e2b4 },
+  { foot: [-0.01, 0.03], rim: [-0.03, 0.065], len: 0.47, r: 0.04, paper: 0xc9d3d6 },
+  { foot: [0.0, 0.0], rim: [0.035, 0.04], len: 0.6, r: 0.032, paper: 0xdcc890 },
 ];
 
 /** The basket's shape: it stands on `y0`, bulges to `wide` at `belly` and draws in a little to its rim at `y1` (radii in metres). */
@@ -1344,8 +1346,8 @@ const NEAR_MOON = [0.75, 0.9, 1.6] as const;
 
 const HOURS: Record<SkyPhase, Hour> = {
   day: { ambient: [0.34, 0.3, 0.38], toSun: SUN_BY_DAY, sun: [1.2, 1.1, 0.9], windows: 0.9, tint: [1.12, 1.02, 0.84], lamps: 0, fire: false, pages: 0.22 },
-  dawn: { ambient: [0.27, 0.25, 0.4], toSun: towards(-1, 0.24, -0.42), sun: [1.2, 0.78, 0.72], windows: 0.42, tint: [0.92, 0.84, 1.2], lamps: 0.55, fire: false, pages: 0.2 },
-  dusk: { ambient: [0.27, 0.22, 0.32], toSun: towards(0.34, 0.2, -1), sun: [1.2, 0.74, 0.5], windows: 0.34, tint: [1.2, 0.98, 0.74], lamps: 0.9, fire: true, pages: 0.2 },
+  dawn: { ambient: [0.27, 0.25, 0.4], toSun: towards(-1, 0.24, -0.42), sun: [1.2, 0.78, 0.72], windows: 0.42, tint: [0.92, 0.84, 1.2], lamps: 0.45, fire: false, pages: 0.2 },
+  dusk: { ambient: [0.27, 0.22, 0.32], toSun: towards(0.34, 0.2, -1), sun: [1.05, 0.64, 0.44], windows: 0.34, tint: [1.2, 0.98, 0.74], lamps: 0.72, fire: true, pages: 0.2 },
   night: { ambient: [0.095, 0.105, 0.2], toSun: towards(0.34, 0.42, -1), sun: [0.3, 0.42, 0.7], windows: 0.13, tint: [0.92, 1.06, 1.34], lamps: 1, fire: true, pages: 0 },
 };
 
@@ -1411,7 +1413,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
   // the piano's candles: a small warm pool on the keys' lid, the music desk and the wall behind
   if (h.lamps > 0) for (const c of PIANO_CANDLES) {
     const at = leantPoint(LEANS.piano, c);
-    lamps.push({ x: at.x, y: at.y + 0.02, z: at.z + 0.03, far: false, r: 1.7 * h.lamps, g: 1.05 * h.lamps, b: 0.44 * h.lamps, reach: 1.2, size: 0.03, flickers: false });
+    lamps.push({ x: at.x, y: at.y + 0.02, z: at.z + 0.03, far: false, r: 2.1 * h.lamps, g: 1.28 * h.lamps, b: 0.46 * h.lamps, reach: 1.45, size: 0.03, flickers: false });
   }
   // what the daylight throws back from the room's near end onto the things that face the viewer: without it the piano,
   // between two bright windows, is a dark shape, and a painted room keeps its main thing readable
