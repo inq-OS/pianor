@@ -6,9 +6,9 @@ import { C } from '../pixel/palette';
 import { ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
- * The piece map's marks (ft_1_62, the application layer, d338): the gate marks and the path between them, as plain shapes,
- * drawn on the map's paper (`paint/mapPaper.ts`, the adventure layer). This file is the one view the painter swaps
- * (TODO(painter, R2) in ft_1_62: the gate marks); the scenes only place what it draws. Pure data, no Phaser, so a test reads it.
+ * The piece map's marks (ft_1_62, the application layer, d338): the gate marks and the path between them on the strip, and the
+ * stages' seals on the pulled-out map, whose trail and landmarks are inked on its paper (`paint/mapPaper.ts`, the adventure
+ * layer). The scenes only place what it draws. Pure data, no Phaser, so a test reads it.
  */
 
 /** A won gate in its medal's colour (d139's colours, as the road's). */
@@ -80,18 +80,43 @@ export function emptyStripPicture(box: Rect): SharpIcon {
 }
 
 /**
- * The map pulled out (rule 6) on its `paper`: the path, the gates, and an empty place in the prize row for each prize not won
- * (a won one is drawn by the scene in its medal), as big as the paper and placed on it.
+ * A stage's seal on the pulled-out map (look A, the maintainer's pick): its number in a small round seal at the shoulder of
+ * its inked landmark (`paint/mapStages.ts`), filled in its medal's colour once won, a gold rim once begun. On the next stage
+ * the player's totem stands in place of the landmark, a blue ring round its foot (the lit stage to press) and its seal small
+ * beside the ring.
  */
-export function pieceMapPicture(layout: MapLayout, gates: readonly Gate[], paper: Rect): SharpIcon {
+export function stageSeal(gate: Pick<Gate, 'n' | 'state' | 'medal' | 'next'>, box: Rect, foot: { x: number; y: number }): SharpPart[] {
+  const seal = (cx: number, cy: number, r: number): SharpPart[] => [
+    ellipse(cx, cy, r, r, { fill: gate.state === 'started' && gate.medal === null ? C.gold : PAPER.edge }),
+    ellipse(cx, cy, r * 0.8, r * 0.8, { fill: gate.medal !== null ? MEDAL_FILL[gate.medal] : PAPER.fill }),
+    text(String(gate.n), cx, cy - r * 0.62, r * 1.25, PAPER.ink),
+  ];
+  if (gate.next) {
+    // the ring round the totem's foot, and its number small beside it, so every stage keeps its number
+    const r = box.w * 0.34;
+    return [
+      ellipse(foot.x, foot.y, r, r, { stroke: NEXT.ring, width: Math.max(1.5, box.w / 11) }),
+      ellipse(foot.x, foot.y, r * 0.84, r * 0.84, { stroke: NEXT.fill, width: Math.max(1, box.w / 18) }),
+      ...seal(foot.x + r + box.w * 0.14, foot.y + box.w * 0.08, box.w * 0.16),
+    ];
+  }
+  // beside the landmark, clear of it: low at its right
+  return seal(box.x + box.w * 1.05, box.y + box.h * 0.5, box.w * 0.22);
+}
+
+/**
+ * The map pulled out (rule 6) on its `paper`: each stage's seal (the trail and the landmarks are inked on the paper itself),
+ * and an empty place in the prize row for each prize not won (a won one is drawn by the scene in its medal), as big as the
+ * paper and placed on it. `foot` is where the totem stands on a stage of `box`.
+ */
+export function pieceMapPicture(layout: MapLayout, gates: readonly Gate[], paper: Rect, foot: (box: Rect) => { x: number; y: number }): SharpIcon {
   const local = (r: Rect): Rect => ({ x: r.x - paper.x, y: r.y - paper.y, w: r.w, h: r.h });
   const boxes = layout.gates.map((g) => local(g.gate));
   const prizes = layout.prizes.map(local);
   return {
     width: paper.w, height: paper.h,
     parts: [
-      ...path(boxes, 2.5),
-      ...gates.flatMap((g, i) => (boxes[i] ? gateMark(g, boxes[i]) : [])),
+      ...gates.flatMap((g, i) => (boxes[i] ? stageSeal(g, boxes[i], foot(boxes[i])) : [])),
       // a prize still to win of a layer whose symbol is not drawn yet: an empty place (the clef's outline is the scene's)
       ...prizes.flatMap((p, i) => (gates[i] && gates[i].medal === null && gates[i].prize !== 'clef' ? [ellipse(p.x + p.w / 2, p.y + p.h / 2, p.w / 2 - 0.5, p.h / 2 - 0.5, { stroke: PAPER.ink, width: 1 })] : [])),
     ],

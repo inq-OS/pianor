@@ -6,6 +6,7 @@ import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
 import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
+import { inkStages, type StagePlace } from './mapStages';
 
 /**
  * The paper of the room's one map (ft_1_62, ft_1_45): the torn sheet the staff is read on (`parchment.ts`, d119), not a new
@@ -49,6 +50,13 @@ export function mapPaperPalette(phase: SkyPhase): readonly number[] {
   return MAP_PAPER_PALETTE.map((c) => (Math.round(((c >> 16) & 255) * r) << 16) | (Math.round(((c >> 8) & 255) * g) << 8) | Math.round((c & 255) * b));
 }
 
+/** A stage of the road on the map's flat plan (layout cells): the middle of its mark, and whether the player's totem stands there. */
+export interface StageOnMap {
+  readonly x: number;
+  readonly y: number;
+  readonly totem: boolean;
+}
+
 export interface MapPaper {
   /** The torn sheet in `PARCHMENT_PALETTE`, place 0 where the room shows. */
   picture: Bitmap;
@@ -63,14 +71,14 @@ export interface MapPaper {
  * drawn on as a map (`drawAsMap`), and each pixel of the box takes the sheet's pixel its flat point lands on, so the torn
  * edges, the folds and the compass lie flat and turned with the paper.
  */
-export function paintMapPaper(flat: Rect): MapPaper {
-  const key = `${flat.x},${flat.y},${flat.w},${flat.h}`;
+export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = []): MapPaper {
+  const key = `${flat.x},${flat.y},${flat.w},${flat.h}:${stages.map((s) => `${s.x},${s.y},${s.totem ? 1 : 0}`).join(';')}`;
   const done = painted.get(key);
   if (done) return done;
   const table = tableOf(flat), drawn = paperOnTable(flat);
   const fw = flat.w * ART_DETAIL, fh = Math.ceil((flat.h + PAPER_FOOT) * ART_DETAIL);
   const sheet = paintParchment({ width: fw, height: fh, desk: { left: MAP_PAPER_EDGE.side, right: MAP_PAPER_EDGE.side, top: MAP_PAPER_EDGE.top, bottom: 0 }, turn: 0 });
-  drawAsMap(sheet, flat.h * ART_DETAIL);
+  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL, totem: st.totem })));
   const desk = new Set(PARCHMENT_RUNS.desk);
   const width = drawn.w * ART_DETAIL, height = drawn.h * ART_DETAIL;
   const picture = createBitmap(width, height);
@@ -213,7 +221,7 @@ function roughen(sheet: Bitmap): void {
  * - a ring left by a mug, part of a round.
  * `seen` is how many of the sheet's rows (fine pixels) show above the screen's foot.
  */
-function drawAsMap(sheet: Bitmap, seen: number): void {
+function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[]): void {
   const { width: w, pixels } = sheet;
   const h = Math.min(sheet.height, Math.round(seen));
   const at = (x: number, y: number): number => (x >= 0 && y >= 0 && x < w && y < sheet.height ? y * w + x : -1);
@@ -265,6 +273,8 @@ function drawAsMap(sheet: Bitmap, seen: number): void {
     darken(mx + Math.cos(a) * mr, my + Math.sin(a) * mr, 4);
     if (wide) darken(mx + Math.cos(a) * (mr + 1), my + Math.sin(a) * (mr + 1), 3);
   }
+
+  inkStages({ ink, darken }, INK, stages);
 
   if (!big) return;
   // the compass rose: two rings, then the star over them

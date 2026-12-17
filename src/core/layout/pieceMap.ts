@@ -53,9 +53,10 @@ export function stripPaper(strip: StripLayout, screen: { w: number; h: number })
  * The map pulled out over the room (the maintainer's two states, ft_1_62): from the books at the left to the pile of sheets
  * at the right, over the rug, its foot running off the screen's bottom: its flat plan, in cells of a 320 by 180 screen,
  * centred on others; laid on the table (`table.ts`) it is drawn on fewer rows. `head` is the room over the top row: the
- * words there stand upright on the flat paper. `curl` keeps the title clear of the curled-up far left corner (`paint/mapPaper.ts`).
+ * words there stand upright on the flat paper. `curl` keeps the title clear of the curled-up far left corner (`paint/mapPaper.ts`); `lower` sets the stages that much
+ * lower, their words nearer the foot, so the totem standing on a stage stays clear of the title.
  */
-export const ROOM_MAP = { w: 246, h: 97, edge: 5, head: 13, swing: 4, curl: 14 } as const;
+export const ROOM_MAP = { w: 246, h: 97, edge: 5, head: 13, swing: 4, curl: 14, lower: 4 } as const;
 
 /** Where the pulled-out map's paper lies on `screen`. */
 export function roomMapPaper(screen: { w: number; h: number }): Rect {
@@ -122,7 +123,7 @@ export function roomMapLayout(paper: Rect, gates: number): MapLayout {
   const bandTop = Math.max(title.y + title.h, swap.y + swap.h) + 4;
   // the gates' middle row: as low as lets the words under the swung-down gate end on the paper, never so high that the
   // swung-up gate meets the top row
-  const middle = Math.max(bandTop + MAP.gate / 2 + swing / 2, paper.y + paper.h - MAP.gate / 2 - 6 - MAP.under - swing / 2);
+  const middle = Math.max(bandTop + MAP.gate / 2 + swing / 2, paper.y + paper.h - MAP.gate / 2 - (MAP.under - ROOM_MAP.lower) - swing / 2);
   const inner = paper.w - 2 * (ROOM_MAP.edge + 5);
   const slot = inner / Math.max(1, gates);
   return {
@@ -131,7 +132,8 @@ export function roomMapLayout(paper: Rect, gates: number): MapLayout {
       const cx = Math.round(left + slot * (i + 0.5));
       const cy = middle + (i % 2 === 0 ? swing / 2 : -swing / 2);
       const gate = { x: cx - MAP.gate / 2, y: cy - MAP.gate / 2, w: MAP.gate, h: MAP.gate };
-      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate + 6, w: slot - 4, h: MAP.under } };
+      // the words right under the stage: its hill's foot lies low in its box (`paint/mapStages.ts`)
+      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate, w: slot - 4, h: MAP.under - ROOM_MAP.lower } };
     }),
   };
 }
