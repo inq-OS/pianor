@@ -43,6 +43,7 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 - TODO(R2): a take at a slower tempo than the piece's (a percent, as in practice), the piece's tempo kept.
 - TODO(R2): the click's loudness while a take runs.
 - TODO(R2): ergonomics review: the settings bar shows the write mode's picture; a red dot on it while a take runs would tell a take from a test key at a glance.
+- TODO(R2): ergonomics review: the lit ring marks both one-of-a-set (mode, grid) and on/off (the click); an on/off cue of its own for the click's switch.
 - TODO(R2): ergonomics review: the mode's own choices (the tap's note, the grid) on a ring apart from the three modes, or tinted, so they do not read as more modes.
 - TODO(R2): ergonomics review: a mark that counts the two silent bars down before a take ends by itself.
 - IDEA(Later): the sustain pedal holds the notes it holds.
