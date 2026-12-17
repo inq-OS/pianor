@@ -1625,12 +1625,12 @@ function boxOf(def: ActorDef): Bitmap {
   return box;
 }
 
-/** A scene file's area (fine pixels) as a box on the screen's art pixels, the picture drawn at `origin`. */
 /** How far in from the picture's edge an exit's arrow stands, in art pixels. */
 const EXIT_ARROW_MARGIN = 3;
 /** How long every way's arrow shows as a visit opens, before only hover, focus or touch shows it (AX-3 provisional). */
 const EXIT_HINT_MS = 3000;
 
+/** A scene file's area (fine pixels) as a box on the screen's art pixels, the picture drawn at `origin`. */
 function areaBox(origin: { x: number; y: number }, area: Rect): Rect {
   return { x: (origin.x + area.x) / ART_DETAIL, y: (origin.y + area.y) / ART_DETAIL, w: area.w / ART_DETAIL, h: area.h / ART_DETAIL };
 }
