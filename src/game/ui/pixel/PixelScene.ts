@@ -28,7 +28,7 @@ import { DESK_PALETTE, paintBeam, paintDesk } from './paint/desk';
 import { paintedOnce } from './paintedOnce';
 import { CARD_PALETTE, RIBBON_TAIL, paintCard, paintRibbon } from './paint/card';
 import { PARCHMENT_SCROLL_PALETTE, PARCHMENT_SHADOW, paintParchmentScroll, parchmentScrollFrame } from './paint/parchmentScroll';
-import { onTable, type Table } from '../../../core/layout/table';
+import { angleOnTable, onTable, paperOnTable, type Table } from '../../../core/layout/table';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import { mapPaperPalette, MAP_PAPER_SHADOW, MAP_SHADOW, paintMapPaper } from './paint/mapPaper';
 import { BOOK_PALETTE, PAGE_TURN, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
@@ -584,29 +584,35 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The room's one map's paper (`paint/mapPaper.ts`, ft_1_62) lying on the table in the screen box `box` (layout cells), its
-   * foot running off with no edge, in the room's light at `phase`, its shadow on the room under it; returns the paper and its
-   * shadow, so a pull-out can move them together. Call it before what is written on it.
+   * The room's one map's paper (`paint/mapPaper.ts`, ft_1_62) of the flat plan `flat` (layout cells), laid turned on its
+   * table and drawn in `paperOnTable(flat)`, its foot running off with no edge, in the room's light at `phase`, its shadow on
+   * the room under it; returns the paper and its shadow, so a pull-out can move them together. Call it before what is
+   * written on it.
    */
-  protected mapPaper(box: Rect, phase: SkyPhase): { paper: PixelImage; shadow: PixelImage } {
+  protected mapPaper(flat: Rect, phase: SkyPhase): { paper: PixelImage; shadow: PixelImage } {
+    const box = paperOnTable(flat);
     const x = box.x * ART_DETAIL, y = box.y * ART_DETAIL;
-    const painted = paintMapPaper(box);
+    const painted = paintMapPaper(flat);
     const shadow = this.fineImage(x + MAP_PAPER_SHADOW.dx, y + MAP_PAPER_SHADOW.dy, painted.shadow, MAP_SHADOW.palette).setAlpha(MAP_SHADOW.alpha);
     return { paper: this.fineImage(x, y, painted.picture, mapPaperPalette(phase)), shadow };
   }
 
   /**
-   * Words written on the room's one map lying on `table` (ft_1_62): upright, so they read, written smaller where the paper
-   * lies further off. They stand taller than the flat rows they are written on, so one end is held: with `hang` their top is
-   * carried through the plane from the flat point (`x`, `y`) and they hang down from it (words under a mark); without, the
-   * foot of a line whose top is at `y` is carried and they stand up from it (a title over marks). `x` is their left, or
-   * their middle with `centre`.
+   * Words written on the room's one map lying on `table` (ft_1_62): written smaller where the paper lies further off and
+   * turned with the paper's rows there, never slanted with the table, so they read. They stand taller than the flat rows
+   * they are written on, so one end is held: with `hang` their top is carried through the plane from the flat point (`x`,
+   * `y`) and they hang down from it (words under a mark); without, the foot of a line whose top is at `y` is carried and
+   * they stand up from it (a title over marks). `x` is their left, or their middle with `centre`.
    */
   protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean } = {}): SceneText {
     const held = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT);
+    const angle = angleOnTable(table, x, y);
     const text = this.label(0, 0, value, color, { shadow: false, sharp: true }).setScale(held.scale);
-    const width = this.textWidth(value, true) * held.scale;
-    text.setPosition(opts.centre ? Math.round(held.x - width / 2) : held.x, opts.hang ? held.y : held.y - LINE_HEIGHT * held.scale);
+    const width = this.textWidth(value, true) * held.scale, height = LINE_HEIGHT * held.scale;
+    // the text turns about its top-left corner: carry the corner from the held point along the turned rows
+    const dx = opts.centre ? -width / 2 : 0, dy = opts.hang ? 0 : -height;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    text.setPosition(held.x + dx * c - dy * s, held.y + dx * s + dy * c).setRotation(angle);
     return text;
   }
 
