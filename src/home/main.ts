@@ -17,6 +17,7 @@ import {
 import { DELIVERERS, GRACE_PRESETS, TIME_PRESETS, clockOf, offersFor, removeOffer, setOffer, treatOf } from '../core/errands/offers';
 import { removeSchedule, setSchedule, todayOf } from '../core/errands/schedules';
 import { pieceErrand, pieceErrandStart, type PieceErrandPick } from '../core/errands/pieceErrand';
+import { BLOCK_RULES, blockList } from '../core/errands/block';
 import type { PieceChoice } from '../core/errands/lessons';
 import { SNIPPET_RULES } from '../core/errands/snippet';
 import { ledgerTroubles, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
@@ -234,6 +235,12 @@ interface RepeatDraft {
   previewing: boolean;
   missing: boolean;
 }
+
+/** The game being blocked (ft_Y_17.AC38): the text over the screen, the button's words, pre-confirmed, the minutes (null: until unblocked). */
+interface BlockDraft { text: string; button: string; confirmed: boolean; minutes: number | null; previewing: boolean }
+/** AX-3 provisional: the times a block may end by itself, in minutes, up to twelve hours for the night. */
+const BLOCK_TIMES = [15, 30, 60, 120, 240, 480, 720] as const;
+let blockDraft: BlockDraft | null = null;
 
 const state: { read: BookRead | null; player: string | null; draft: Draft | null; offer: OfferDraft | null; repeat: RepeatDraft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null; view: View; lessons: LessonState } = {
   read: null, player: null, draft: null, offer: null, repeat: null, pending: null, notice: '', photo: null, view: 'errands', lessons: { draft: null, picking: null },
@@ -476,7 +483,8 @@ function openStep(list: ErrandList, e: Errand, s: ErrandStep): HTMLElement {
 function openList(book: ErrandBook, list: ErrandList): HTMLElement {
   const stateKey: Record<string, StringKey> = { sent: 'home.list.sent', delivered: 'home.list.delivered', complete: 'home.list.complete' };
   return h('section', {},
-    h('h2', {}, t('home.list')),
+    h('h2', {}, list.block ? `⛔ ${t('home.block')}` : t('home.list')),
+    list.block !== undefined && h('p', { class: 'note' }, list.block.button ? `${t('home.block.button')}: ${list.block.button} · ${t('home.block.unblockHint')}` : t('home.block.onlyYou')),
     h('div', { class: 'row' }, pic(list.carrier.kind === 'kiur' ? 'kiur' : list.carrier.id), h('span', { class: 'grow' }, h('span', { class: 'what' }, `${t('home.new.carrier')}: `), carrierName(list.carrier)), h('span', { class: list.state === 'complete' ? 'done' : 'note' }, t(stateKey[list.state] ?? 'home.list.sent'))),
     h('div', { class: 'row' }, pic(prizePicture(list.prize)), h('span', { class: 'grow' }, h('span', { class: 'what' }, `${t('home.new.prize')}: `), prizeText(book, list.prize))),
     clockLine(list),
@@ -1402,6 +1410,9 @@ function errandParts(book: ErrandBook, player: string): Child[] {
     : list ? openList(book, list)
     : state.draft && !state.draft.editing && !state.draft.adding ? (state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft))
     : null;
+  // the block being written is the page's one task, while no list is open (ft_Y_17.AC38)
+  if (blockDraft && !list) return [blockSection(player, blockDraft)];
+  blockDraft = null;
   const lead = list || state.draft ? null : h('button', { class: 'primary wide', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`);
   // lean start: the errand, cash-ins asked, and one ⋯ for the rarely used (repeating lists, deliverers, ringing, coin value, sharing);
   // already open when the parent has set some of them up
@@ -1411,11 +1422,67 @@ function errandParts(book: ErrandBook, player: string): Child[] {
   return [first, cashIns(book, player), ...lean(book, player, shown, Boolean(quiet), lead)];
 }
 
+/**
+ * Block the game (ft_Y_17.AC38): the text laid over the student's screen, the button's words (empty: nothing to press, only
+ * the parent unblocks), the press confirmed before or not, and a time after which it ends by itself; shown as the screen
+ * will look before it is sent (d286).
+ */
+function blockSection(player: string, d: BlockDraft): HTMLElement {
+  const cancel = () => { blockDraft = null; render(); };
+  if (d.previewing) {
+    const send = () => {
+      void apply((b) => sendList(b, blockList({ id: newListId(), player, text: d.text, button: d.button, confirmed: d.confirmed, ...(d.minutes ? { minutes: d.minutes } : {}) }))).then((ok) => {
+        if (ok) blockDraft = null;
+        render();
+      });
+    };
+    const button = d.button.trim();
+    return h('section', {},
+      h('h2', {}, `⛔ ${t('home.block')}`),
+      // the student's screen as it will look: the words over it, and the button, or none
+      h('div', { class: 'blockPreview' },
+        h('p', { class: 'blockText' }, d.text.trim()),
+        button && h('span', { class: 'blockButton' }, button)),
+      h('p', { class: 'note' }, button ? t(d.confirmed ? 'home.block.freesAtOnce' : 'home.block.waitsForYou') : t('home.block.onlyYou')),
+      d.minutes !== null && h('p', { class: 'note' }, `⏱ ${t('home.block.endsAfter', { n: d.minutes })}`),
+      h('div', { class: 'bar sticky' },
+        h('button', { onclick: () => { d.previewing = false; render(); } }, t('home.new.edit')),
+        // red, apart from the main buttons' green, so a block is not sent by a mis-tap for Edit (ergonomics review)
+        h('button', { class: 'danger', onclick: send }, t('home.block.send'))));
+  }
+  const text = h('textarea', { rows: '3', maxlength: String(BLOCK_RULES.text), 'aria-label': t('home.block.text'), placeholder: t('home.block.text') });
+  text.value = d.text;
+  text.addEventListener('input', () => { d.text = text.value; });
+  const button = h('input', { type: 'text', maxlength: String(BLOCK_RULES.button), 'aria-label': t('home.block.button') });
+  button.value = d.button;
+  button.addEventListener('input', () => { d.button = button.value; });
+  // what the button's words decide (the press's choices, the hint) follows once the field is left
+  button.addEventListener('change', () => render());
+  const hasButton = d.button.trim() !== '';
+  return h('section', {},
+    h('h2', {}, `⛔ ${t('home.block')}`),
+    h('label', { class: 'what' }, t('home.block.text')), text,
+    h('label', { class: 'what' }, t('home.block.button')), button,
+    h('p', { class: 'note' }, hasButton ? t('home.block.buttonHint') : t('home.block.onlyYou')),
+    hasButton && h('div', { class: 'tabs scale' },
+      pick(t('home.block.waits'), !d.confirmed, () => { d.confirmed = false; render(); }),
+      pick(t('home.block.preConfirmed'), d.confirmed, () => { d.confirmed = true; render(); })),
+    h('h3', {}, `⏱ ${t('home.block.time')}`),
+    h('div', { class: 'tabs scale' },
+      pick(t('home.block.untilUnblocked'), d.minutes === null, () => { d.minutes = null; render(); }),
+      ...BLOCK_TIMES.map((m) => pick(m < 60 ? t('home.offer.minutes', { n: m }) : t('home.block.hours', { n: m / 60 }), d.minutes === m, () => { d.minutes = m; render(); }))),
+    h('div', { class: 'bar sticky' },
+      h('button', { onclick: cancel }, t('home.cancel')),
+      h('button', { class: 'primary', disabled: d.text.trim() === '', onclick: () => { d.previewing = true; render(); } }, t('home.new.preview'))));
+}
+
 /** The two buttons under the list (a courier, ⋯) and what each opens: the deliverers, then the rarely used settings. */
 function lean(book: ErrandBook, player: string, shown: boolean, quiet: boolean, lead: HTMLElement | null): Child[] {
   // the courier is offered the same lean way: one button, the deliverers behind it
   const courier = courierOpen ?? offersFor(book, player).length > 0;
-  return [!quiet && h('div', { class: 'bar' }, lead,
+  return [!quiet && !blockDraft && h('div', { class: 'bar' }, lead,
+    // block the game (ft_Y_17.AC38): only while no list is open
+    lead && h('button', { 'aria-label': t('home.block'), title: t('home.block'), onclick: () => { blockDraft = { text: '', button: t('home.block.buttonDefault'), confirmed: false, minutes: null, previewing: false }; render(); } }, '⛔'),
     h('button', { 'aria-pressed': String(courier), 'aria-label': t('home.offers'), title: t('home.offers'), onclick: () => { courierOpen = !courier; render(); } }, courier ? '🛵 ▴' : '🛵'),
     h('button', { 'aria-pressed': String(shown), 'aria-label': t('home.more'), title: t('home.more'), onclick: () => { moreOpen = !shown; render(); } }, shown ? '⋯ ▴' : '⋯')),
     ...((courier || state.offer) && !state.draft ? [offersSection(book, player)] : []),

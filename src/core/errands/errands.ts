@@ -154,6 +154,11 @@ export const errandListSchema = z.strictObject({
   takeover: z.exactOptional(z.literal(true)),
   /** A shared task sent to several players at once: the prize is handed over only when every list of the group is complete. */
   group: z.exactOptional(idSchema),
+  /**
+   * The game blocked (ft_Y_17.AC38): the list's one errand is the text laid over the screen, `button` the words on the button
+   * the student presses (none: nothing to press, only the parent unblocks). It holds the screen until it is confirmed.
+   */
+  block: z.exactOptional(z.strictObject({ button: z.exactOptional(parentText(24)) })),
 });
 export type ErrandList = z.infer<typeof errandListSchema>;
 
@@ -365,7 +370,8 @@ export interface ErrandDraft {
 export function takeoverList(book: ErrandBook, player: string): ErrandList | undefined {
   const list = openListOf(book, player);
   if (!list?.takeover || list.state !== 'delivered') return undefined;
-  const undone = (x: { state: ErrandState }) => x.state === 'open' || x.state === 'sent-back';
+  // a block holds until the parent confirms the press (ft_Y_17.AC38); any other list until its errands are ticked
+  const undone = (x: { state: ErrandState }) => (list.block ? x.state !== 'confirmed' : x.state === 'open' || x.state === 'sent-back');
   return list.errands.some((e) => (e.steps && e.steps.length > 0 ? e.steps.some(undone) : undone(e))) ? list : undefined;
 }
 
@@ -393,6 +399,10 @@ export interface ListDraft {
   readonly takeover?: boolean;
   /** Set on every list of a shared task. */
   readonly group?: string;
+  /** The game blocked (ft_Y_17.AC38): its button's words, none for nothing to press. */
+  readonly block?: { readonly button?: string };
+  /** A time after which the list closes by itself (`autoReject`), as a block may have. */
+  readonly clock?: { readonly start: number; readonly minutes: number; readonly autoReject: true };
   /** A snippet mission comes only from the teacher's screen on the laptop (ft_Y_21), never from the parent's page. */
   readonly errands: readonly ErrandDraft[];
 }
@@ -430,6 +440,7 @@ function newErrand(e: ErrandDraft, id: string): unknown {
 export function sendList(book: ErrandBook, draft: ListDraft): Step {
   const parsed = errandListSchema.safeParse({
     id: draft.id, player: draft.player, carrier: draft.carrier, prize: draft.prize, state: 'sent', ...(draft.takeover ? { takeover: true } : {}), ...(draft.group ? { group: draft.group } : {}),
+    ...(draft.block ? { block: draft.block } : {}), ...(draft.clock ? { clock: draft.clock } : {}),
     errands: draft.errands.map((e, i) => newErrand(e, `e${i + 1}`)),
   });
   if (!parsed.success) return refuse('bad-list');

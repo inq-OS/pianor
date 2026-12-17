@@ -587,3 +587,27 @@ export const ERRAND_ITEM_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'errand-coin': () => coinPicture('errand'),
   ...TOKEN_PICTURES,
 };
+
+/**
+ * A tick box that takes no press of its own (ft_Y_17.AC37): its paint in two greys, the darker for the darker half of its
+ * tones, so it reads as inactive (a task of steps with one still to do, a locked one).
+ */
+export function greyed(b: Bitmap): Bitmap {
+  const out = createBitmap(b.width, b.height);
+  const dark = new Set<number>([C.ink, C.night, C.panelDark, C.umberDeep, C.umberDark, C.duskDeep, C.duskDark, C.redDark, C.brownDark]);
+  for (let i = 0; i < b.pixels.length; i++) {
+    const p = b.pixels[i]!;
+    out.pixels[i] = p === C.clear ? C.clear : dark.has(p) ? C.lock : C.dim;
+  }
+  return out;
+}
+
+/** A tick box asking before it is ticked (ft_Y_17.AC37): a gold ring two fine pixels wide around its paint. */
+export function ringed(b: Bitmap): Bitmap {
+  const out = createBitmap(b.width, b.height);
+  out.pixels.set(b.pixels);
+  for (let y = 0; y < b.height; y++) {
+    for (let x = 0; x < b.width; x++) if (x < 2 || y < 2 || x >= b.width - 2 || y >= b.height - 2) out.pixels[y * b.width + x] = C.gold;
+  }
+  return out;
+}

@@ -45,6 +45,11 @@ describe('the desk\'s close-up (ft_Y_17 step 6)', () => {
       expect(l.panel).toEqual({ x: 0, y: 0, w: area.w, h: area.h });
       expect('close' in l).toBe(false);
       expect(l.errands).toHaveLength(8);
+      // ft_Y_17.AC37: a task's name of about a dozen letters fits between its picture and its box, on the sheet
+      for (const e of l.errands) {
+        expect(e.name.w).toBeGreaterThanOrEqual(66);
+        expect(onPaper(e.name, l.sheet) && !overlap(e.name, e.picture) && !overlap(e.name, e.box)).toBe(true);
+      }
       expect(l.days).toHaveLength(7);
     });
   }

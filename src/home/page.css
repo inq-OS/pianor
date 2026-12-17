@@ -185,3 +185,9 @@ p.me { margin-top: -0.5rem; font-weight: 600; }
 .bars { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
 .bars button { flex: 1; min-width: 52px; }
 .bars button[aria-pressed='true'], .scale button[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); background: #fff; }
+
+/* the game blocked (ft_Y_17.AC38): the student's screen as it will look, before it is sent */
+.blockPreview { background: #2a1d14; color: #f4e6c4; border-radius: 10px; padding: 24px 12px; text-align: center; margin: 8px 0; }
+.blockPreview .blockText { font-size: 1.4em; margin: 0 0 16px; white-space: pre-wrap; }
+.blockPreview .blockButton { display: inline-block; background: #e7c873; color: #2a1d14; border-radius: 8px; padding: 8px 20px; font-weight: bold; }
+section textarea { width: 100%; box-sizing: border-box; font: inherit; }
