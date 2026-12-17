@@ -641,7 +641,7 @@ Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 forty answers on t
 
 **The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield.** Features: ft_0_10, core_22.
 
-The card shows the level (the sum), then each ladder's symbol, a dot per level (gold reached, ringed the next one) and the level reached; XP, its bar and every XP milestone are called the rank. The sharp application look comes first; a painted tree in the room, a branch per concept and a leaf per level, is planned for the painter. Nothing locks: the rows show what was learned and what comes next.
+The card shows the level (the sum), then each ladder's symbol, a dot per level (gold reached, ringed the next one) and the level reached; XP, its bar and every XP milestone are called the rank. The sharp application look comes first; a painted tree on the player's card (the page the shield opens, not the room), a branch per concept and a leaf per level, is planned for the painter. Nothing locks: the rows show what was learned and what comes next.
 
 Check: `src/core/concepts/playerLevel.test.ts` "ft_0_10.AC13 the player level is the sum of the levels on every ladder"
 
