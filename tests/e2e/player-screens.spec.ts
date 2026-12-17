@@ -1142,6 +1142,23 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_12.AC15 the composer button in the tools bookmark filters the book to one composer, and every composer brings all back', async ({ page }) => {
+    const errors = await openGame(page);
+    await waitForScene(page, 'menu');
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { shown: { composer?: string }[] }).shown.map((p) => p.composer ?? null));
+    const everyPiece = await shown();
+    expect(everyPiece.filter((c) => c === 'Carl Czerny').length).toBeGreaterThan(0);
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    // the choices: every composer (a picture), then the composers by surname, the whole name in the tooltip
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
+    await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);
+    expect(await page.evaluate(() => window.__game.scene.getScene('menu').composer as string | null)).toBe('Carl Czerny');
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'All composers'));
+    await expect.poll(() => shown()).toEqual(everyPiece);
+    expectNoErrors(errors);
+  });
+
 });
 
 /** Drags over the cast page's week grid along weekday row `row` (Monday 0) from hour `from` to hour `to`, a cell at a time. */

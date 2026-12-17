@@ -7,7 +7,7 @@ import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
 import { drawPieceInfo } from './menu/PieceInfoCard';
-import { BOOKMARKS, groupsOf, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, composersOf, groupsOf, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -133,6 +133,8 @@ const ORDER_ICON: Readonly<Record<BookOrder, Bitmap>> = {
   book: TOOL_ICONS.orderBook, achieved: TOOL_ICONS.orderAchieved, deadline: TOOL_ICONS.orderDeadline, difficulty: TOOL_ICONS.steps, title: TOOL_ICONS.orderTitle, recent: TOOL_ICONS.orderRecent,
 };
 const ORDER_CELL = { w: 26, h: 20 } as const;
+/** A choice of the composer filter (ft_1_12.AC15): a line wide enough for a composer's surname. AX-3 provisional: TODO(R2) in ft_1_12. */
+const COMPOSER_CELL = { w: 70, h: 13 } as const;
 /** While an order choice is under the pointer, the cards it would move are drawn this faint (d286). */
 const PREVIEW_FADE = 0.12;
 
@@ -251,6 +253,10 @@ export class MenuScene extends PixelScene {
   protected bookmark: Bookmark = 'all';
   /** The order the book's pieces are read in (ft_1_12.AC11): this visit of the game only, not saved (AX-3 provisional). */
   protected order: BookOrder = 'book';
+  /** The composer the book is filtered to, or null for every piece (ft_1_12.AC15): this visit of the game only, as the order. */
+  protected composer: string | null = null;
+  /** The composers of the pieces that are on, for the composer filter's choices. */
+  private composers: string[] = [];
   /** The pieces in the book as drawn (under the bookmark, in the order), and each card on this page with its place among them. */
   private shown: Piece[] = [];
   private slots: { index: number; card: PixelButton; id: string }[] = [];
@@ -407,6 +413,25 @@ export class MenuScene extends PixelScene {
     }));
   }
 
+  /** The composer filter's choices (ft_1_12.AC15): every composer (the open book's picture), then each composer by name; the one in use lit. */
+  private composerItems(): MenuItem[] {
+    const pick = (composer: string | null) => () => {
+      this.composer = composer;
+      this.page = 0;
+      this.armedHide = null;
+      this.redraw();
+    };
+    return [
+      { label: t('menu.composer.all'), tooltip: t('menu.composer.all'), icon: TOOL_ICONS.bookOpen, active: this.composer === null, onPick: pick(null) },
+      // by surname, so every name stands at one size; two of one surname keep their whole names; the whole name in the tooltip
+      ...this.composers.map((name) => {
+        const surname = name.split(' ').at(-1) ?? name;
+        const shared = this.composers.filter((other) => other.split(' ').at(-1) === surname).length > 1;
+        return { label: shared ? name : surname, tooltip: name, keepCase: true, active: name === this.composer, onPick: pick(name) };
+      }),
+    ];
+  }
+
   /**
    * Shows what an order would do before it is picked (d286, ft_1_12.AC11): the cards on this page fade, and over each is
    * written faintly in red the title that order would put there. `null` takes the preview away.
@@ -452,6 +477,22 @@ export class MenuScene extends PixelScene {
     if (this.forKiur === 'tug') this.learnInstead(x, line.y + line.height + 6);
   }
 
+  /**
+   * The pieces the book lists: the own ones in the piece maker; else those that are on, under the bookmark, of the composer
+   * chosen (ft_1_12.AC15). The composers of the pieces that are on are kept for the composer's choices.
+   */
+  private listed(offered: readonly Piece[]): Piece[] {
+    if (this.maker) {
+      this.composers = [];
+      return offered.filter((p) => p.own);
+    }
+    const shelved = piecesThatAreOn(offered, contextOf(this).profiles.hiddenPieces);
+    this.composers = composersOf(shelved);
+    // a composer chosen earlier whose pieces are all gone now (turned off) filters nothing
+    if (this.composer !== null && !this.composers.includes(this.composer)) this.composer = null;
+    return piecesByComposer(piecesUnderBookmark(shelved, (p) => this.groups(p), this.bookmark), this.composer);
+  }
+
   /** The pieces in the order chosen (ft_1_12.AC11). */
   private ordered(pieces: readonly Piece[]): Piece[] {
     const { profiles } = contextOf(this);
@@ -473,11 +514,16 @@ export class MenuScene extends PixelScene {
       label: t('menu.order'), tooltip: t(`menu.order.${this.order}`), icon: TOOL_ICONS.order, iconOnly: true, onClick: () => undefined,
       menu: { items: () => this.orderItems(), cell: ORDER_CELL, columns: BOOK_ORDERS.length },
     };
+    // the composer filter (ft_1_12.AC15), when any piece has a composer: its choices are the names, every composer first
+    const composer: ToolbarItem[] = this.composers.length === 0 ? [] : [{
+      label: t('menu.composer'), tooltip: this.composer ?? t('menu.composer.all'), icon: TOOL_ICONS.composer, iconOnly: true, onClick: () => undefined,
+      menu: { items: () => this.composerItems(), cell: COMPOSER_CELL, columns: 1 },
+    }];
     const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.forKiur ? { forKiur: this.forKiur } : {} }) };
     const songs: ToolbarItem[] = this.forKiur === null && contextOf(this).songs.list().length > 0
       ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, onClick: () => startScene(this, 'songs') }]
       : [];
-    return [order, all, ...songs];
+    return [order, ...composer, all, ...songs];
   }
 
   /** The tools bookmark's drawn things, raised over the cards once these are drawn (the pointer reaches the topmost). */
@@ -535,8 +581,9 @@ export class MenuScene extends PixelScene {
     };
     // the closed ribbon's own picture and press area: the drawer's handle, which stays where it was
     const handle = this.own(new PixelButton(this, this.root, {
-      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
-      picture: ribbonPicture(TOOL_ICONS.more, TAB.shut, TAB.h), onClick: () => draw(!out), onHover: hover('handle'),
+      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: this.composer ?? t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
+      // while the book is filtered to a composer the closed ribbon shows the quill, so the missing pieces are never a mystery (ft_1_12.AC15)
+      picture: ribbonPicture(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut, TAB.h), onClick: () => draw(!out), onHover: hover('handle'),
     }));
     handle.attach(silk);
     // the silk first, so the handle's picture lies on it
@@ -612,7 +659,7 @@ export class MenuScene extends PixelScene {
     // One list (ft_1_12): a card plays its piece, an own piece's pencil opens it in the editor. The piece maker (main
     // menu, no player) lists only own pieces, and a card opens the editor, so nothing is played (and saved) from it.
     const editable = context.flags.editor;
-    const listed = this.maker ? offered.filter((p) => p.own) : piecesUnderBookmark(piecesThatAreOn(offered, profiles.hiddenPieces), (p) => this.groups(p), this.bookmark);
+    const listed = this.listed(offered);
     // picking for Kiur's tug: only the pieces that may be tugged, the learned ones (ft_1_32 rule 15; all with learning off)
     const tuggable = (p: Piece) => !context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings);
     const on = this.ordered(this.forKiur === 'tug' ? listed.filter(tuggable) : listed);

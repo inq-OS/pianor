@@ -245,6 +245,8 @@ export const strings = {
   'menu.unpin': 'Back to its place',
   'menu.allPieces': 'All pieces',
   'menu.order': 'Order',
+  'menu.composer': 'Composer',
+  'menu.composer.all': 'All composers',
   'menu.order.book': 'As listed',
   'menu.order.achieved': 'Most stars first',
   'menu.order.deadline': 'Nearest deadline first',
