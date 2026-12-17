@@ -63,4 +63,12 @@ describe('the teacher switches each help of a young player (ft_1_61.AC6)', () =>
     expect(youngHelpOn({ lightAfterS: 5, ring: false }, 'ring')).toBe(false);
     expect(youngHelpOn({ lightAfterS: 5, ring: false }, 'grows')).toBe(true);
   });
+
+  it('ft_1_61.AC12 notes first: holding a note\'s length and the marks start off and are switched on as a later step', () => {
+    expect(youngHelpOn(YOUNG_DEFAULTS, 'holds')).toBe(false);
+    expect(youngHelpOn({ lightAfterS: 5, holds: false }, 'holds')).toBe(false);
+    expect(youngHelpOn({ lightAfterS: 5, holds: true }, 'holds')).toBe(true);
+    expect(youngHelpOn(YOUNG_DEFAULTS, 'marks')).toBe(false);
+    expect(youngHelpOn(YOUNG_DEFAULTS, 'shine')).toBe(true);
+  });
 });

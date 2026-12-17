@@ -34,7 +34,8 @@ import { followScroll, lineInSight, lineTop, pageScroll, scrollRange, type Scrol
 import { StaffStrip } from './strip';
 import { markPlace, noteBubbles, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
 import type { ColourLook } from '../../../core/young/colours';
-import { crossOut, drawBubble, drawColourMark, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
+import { crossOut, drawBubble, drawColourMark, drawShine, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
+import { glowOf, SHINE_MS, type NoteGlow } from '../../../core/young/shine';
 
 /** A mark over the bars: a text in the staff's font, or a picture in the pixel font (d312). */
 type MarkObject = Phaser.GameObjects.Text | Phaser.GameObjects.Image;
@@ -159,6 +160,12 @@ const DURATION_GHOST_ALPHA = 0.28;
 const PLAYED_ALPHA = 0.55;
 /** A young player's wrong key shows its colour stronger, so the colour reads under its cross (ft_1_61 rule 10). */
 const COLOUR_PLAYED_ALPHA = 0.85;
+/** A wrong key of the colour staff without marks shows its colour this faintly (ft_1_61 rule 11). */
+const COLOUR_WRONG_FAINT = 0.6;
+/** The staff's bubbles are small: their shine is drawn this much bigger, to be seen at a glance (ft_1_61 rule 11). */
+const STAFF_SHINE_SCALE = 1.35;
+/** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` TODO(R2) in ft_1_61. */
+const FADED_SHARE = 0.7;
 /** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. TODO(R2) in ft_1_61. */
 const TINTED_LINE = 1.6;
 /** The played key's name and its octave mark are darker than its ghost head, so they read on the paper (d312). */
@@ -234,6 +241,10 @@ export class StaffView {
   private bubbleLetters: (Phaser.GameObjects.Text | null)[] = [];
   /** The marks drawn under the notes of the page shown, by slot (end-to-end tests). */
   private colourMarks: ColourMark[] = [];
+  /** How the notes of the page shown glow without marks (rule 11), by slot (end-to-end tests). */
+  private colourGlows: NoteGlow[] = [];
+  /** The slots that have shone, so each bursts once; cleared when the notes are pending again. */
+  private shoneSlots = new Set<number>();
   private readonly labels: Phaser.GameObjects.Text[] = [];
   /** The second label line of a chord named under its notes (core_09.AC59), by the same slot as `labels`; null where there is none. */
   private readonly nameLabels: (Phaser.GameObjects.Text | null)[] = [];
@@ -1585,16 +1596,19 @@ export class StaffView {
   }
 
   /** The colour staff as shown (end-to-end tests): the bubbles and letters on the page, the tints, and the marks by kind. */
-  get colourShown(): { bubbles: number; letters: string[]; tints: number; marks: Partial<Record<NonNullable<ColourMark>, number>> } | null {
+  get colourShown(): { bubbles: number; letters: string[]; tints: number; marks: Partial<Record<NonNullable<ColourMark>, number>>; glows: Partial<Record<NonNullable<NoteGlow>, number>> } | null {
     if (!this.colourLook) return null;
     const marks: Partial<Record<NonNullable<ColourMark>, number>> = {};
     for (const mark of this.colourMarks) if (mark) marks[mark] = (marks[mark] ?? 0) + 1;
+    const glows: Partial<Record<NonNullable<NoteGlow>, number>> = {};
+    for (const glow of this.colourGlows) if (glow) glows[glow] = (glows[glow] ?? 0) + 1;
     const here = this.bubbles.filter((b) => this.onPage(this.layout.notes[b.slot]!.system));
     return {
       bubbles: here.length,
       letters: this.bubbleLetters.filter((text) => text?.visible === true).map((text) => text!.text),
       tints: this.colourLook.tint ? this.tints.filter((b) => this.onPage(b.system)).length : 0,
       marks,
+      glows,
     };
   }
 
@@ -1605,11 +1619,48 @@ export class StaffView {
     if (n.accidental) this.drawAccidental(this.notesGfx, n.accidental.alter, n.accidental.x - bubble.r * 0.25, n.accidental.y, this.theme.ink);
     drawBubble(this.notesGfx, bubble.letter, look.set, bubble.x, bubble.y, bubble.r, this.cursors.has(n.index));
     // a wrong key shows as its own colour crossed out (`drawPlayed`); the awaited note keeps its colour and its arrow
-    const state = this.states[slot];
+    const state = this.states[slot] ?? 'pending';
+    if (!look.marks) {
+      this.drawGlow(slot, glowOf(state), bubble);
+      return;
+    }
     const mark: ColourMark = state === 'correct' ? 'tick' : state === 'retried' ? 'ring' : state === 'wrong' ? 'cross' : null;
     this.colourMarks[slot] = mark;
     const place = mark ? markPlace(this.layout, slot) : null;
     if (place) drawColourMark(this.notesGfx, mark, place.x, place.y, place.size);
+  }
+
+  /**
+   * A note of the colour staff in sounds and colours (ft_1_61 rule 11): right at first try it shines (a burst of light once,
+   * then a glint that stays), right after a wrong key it keeps its colour alone, missed its colour fades to the sheet.
+   */
+  private drawGlow(slot: number, glow: NoteGlow, bubble: NoteBubble): void {
+    this.colourGlows[slot] = glow;
+    if (glow === null) {
+      this.shoneSlots.delete(slot);
+      return;
+    }
+    if (glow === 'faded') {
+      // the sheet laid over the bubble: its colour has gone out, the outline stays
+      const look = this.colourLook!;
+      drawBubble(this.notesGfx, bubble.letter, look.set, bubble.x, bubble.y, bubble.r, false, 1);
+      this.notesGfx.fillStyle(this.theme.paper, FADED_SHARE).fillCircle(bubble.x, bubble.y, bubble.r * 1.05);
+      return;
+    }
+    if (glow !== 'shone' || !this.colourLook!.shine) return;
+    drawShine(this.notesGfx, bubble.x, bubble.y, bubble.r * STAFF_SHINE_SCALE, 1);
+    if (this.shoneSlots.has(slot)) return;
+    this.shoneSlots.add(slot);
+    this.burst(bubble);
+  }
+
+  /** The burst of a note that has just shone, drawn on its own and faded out, so the staff is not drawn again for it. */
+  private burst(bubble: NoteBubble): void {
+    const g = this.own(this.scene.add.graphics());
+    g.setPosition(this.origin.x + bubble.x, this.origin.y + bubble.y);
+    drawShine(g, 0, 0, bubble.r * STAFF_SHINE_SCALE, 0);
+    // the view may be gone before the burst is
+    this.scene.tweens.add({ targets: g, scale: 1.5, alpha: 0, duration: SHINE_MS, ease: 'Sine.easeOut', onComplete: () => { if (g.scene) g.destroy(); } });
   }
 
   /** The letters of the bubbles shown (the page, not hidden). */
@@ -1646,6 +1697,7 @@ export class StaffView {
     const cursored = new Set<string>();
     const shown = (index: number | null) => index === null || !this.hidden.has(index);
     this.colourMarks = [];
+    this.colourGlows = [];
     layout.notes.forEach((n: NoteGlyph, slot) => {
       if (!this.onPage(n.system) || !shown(n.index)) return;
       const color = this.noteColor(slot);
@@ -1774,8 +1826,9 @@ export class StaffView {
       const r = this.bubbles[0]?.r ?? mark.rx;
       g.lineStyle(this.lineWidth(), this.theme.ink, PLAYED_ALPHA);
       for (const ledger of mark.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
-      drawBubble(g, mark.spelling.step, this.colourLook.set, mark.x, mark.y, r, false, COLOUR_PLAYED_ALPHA);
-      crossOut(g, mark.x, mark.y, r * 0.95, Math.max(3, r * 0.2));
+      // without the marks, faint and not crossed (rule 11): what was played, no more
+      drawBubble(g, mark.spelling.step, this.colourLook.set, mark.x, mark.y, r, false, this.colourLook.marks ? COLOUR_PLAYED_ALPHA : COLOUR_WRONG_FAINT);
+      if (this.colourLook.marks) crossOut(g, mark.x, mark.y, r * 0.95, Math.max(3, r * 0.2));
       return;
     }
     const color = this.theme.wrong;

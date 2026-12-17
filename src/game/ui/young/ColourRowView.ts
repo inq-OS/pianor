@@ -3,7 +3,7 @@ import { clipBelow, fillLevel, shapePoints, type ColourRowLayout, type Point } f
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
 import { STAFF_FONT } from '../staff/staffFont';
-import { crossOut, drawColourMark, fillShape, hex, letterStyle, overGround, strokeShape, YOUNG_INK, type ColourMark } from './colourDraw';
+import { crossOut, drawColourMark, drawShine, fillShape, hex, letterStyle, overGround, strokeShape, YOUNG_INK, type ColourMark } from './colourDraw';
 
 /** The row's own colours, of the application layer (d338): a sheet, its line, the ink of marks and the awaited dot's box. */
 const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: YOUNG_INK.ink, box: 0xdcd3b8 } as const;
@@ -17,13 +17,19 @@ export type DotMark = Exclude<ColourMark, 'cross'>;
 export interface RowLook {
   readonly set: ColourSet;
   readonly letters: boolean;
+  /** Ticks and rings under the dots and a wrong key crossed out (rule 9); without them a wrong key shows its colour faintly (rule 11). */
+  readonly marks: boolean;
 }
 
+/** A wrong key's colour, shown faintly over the awaited dot when there are no marks (rule 11). */
+const WRONG_FAINT = 0.6;
+
 /**
- * The colour row drawn (ft_1_61 rule 9), in screen pixels like the staff: the dots of one page on a line, each a bubble of
- * its letter's colour (and shape, in the colour-blind set) that fills from the bottom while its key is held, a tick under
- * each dot played right at first try, the arrow under the awaited one and the wrong key's colour crossed out over it (d312:
- * symbols, no words). The places are `core/layout/colourRow.ts`; the view decides nothing.
+ * The colour row drawn (ft_1_61 rules 9 and 11), in screen pixels like the staff: the dots of one page on a line, each a
+ * bubble of its letter's colour (and shape, in the colour-blind set) that fills from the bottom while its key is held (or at
+ * once, notes first), a dot right at first try shining, the arrow under the awaited one and the wrong key's colour faint
+ * over it; with the teacher's marks on, a tick or a ring under each dot played and the wrong key crossed out (d312: symbols,
+ * no words). The places are `core/layout/colourRow.ts`; the view decides nothing.
  */
 export class ColourRowView {
   private readonly ground: Phaser.GameObjects.Graphics;
@@ -36,6 +42,8 @@ export class ColourRowView {
   /** What each dot of the page shows now, for the tests. */
   marks: DotMark[] = [];
   fillsShown: number[] = [];
+  /** Which dots of the page shine now (the burst or the glint that stays), for the tests. */
+  shining: boolean[] = [];
 
   constructor(private readonly scene: Phaser.Scene, private readonly layout: ColourRowLayout, private readonly dots: readonly RowDot[], private readonly look: RowLook, sheet: { x: number; y: number; width: number; height: number }) {
     this.ground = scene.add.graphics();
@@ -53,16 +61,18 @@ export class ColourRowView {
   }
 
   /**
-   * Draws the page: each dot's fill (0 to 1), its mark, and the wrong key's letter over the awaited dot (`null` for a black
-   * key; absent when none). Only what changed is drawn again.
+   * Draws the page: each dot's fill (0 to 1), its mark, its shine (`shinePhase`: null, not shone; under 1 the burst; 1 the
+   * glint that stays), and the wrong key's letter over the awaited dot (`null` for a black key; absent when none). Only what
+   * changed is drawn again.
    */
-  show(fills: readonly number[], marks: readonly DotMark[], wrong: { letter: Letter | null } | undefined): void {
-    const key = `${fills.map((f) => Math.round(f * 40)).join(',')}|${marks.join(',')}|${wrong ? wrong.letter ?? '#' : ''}`;
+  show(fills: readonly number[], marks: readonly DotMark[], wrong: { letter: Letter | null } | undefined, shine: readonly (number | null)[] = []): void {
+    const key = `${fills.map((f) => Math.round(f * 40)).join(',')}|${marks.join(',')}|${wrong ? wrong.letter ?? '#' : ''}|${shine.map((p) => (p === null ? '' : Math.round(p * 30))).join(',')}`;
     if (key === this.shown) return;
     const first = this.shown === '';
     this.shown = key;
     this.marks = [...marks];
     this.fillsShown = fills.map((f) => Math.round(f * 100) / 100);
+    this.shining = this.layout.dots.map((_, i) => (shine[i] ?? null) !== null);
     const { radius: r } = this.layout;
     this.fills.clear();
     this.front.clear();
@@ -79,6 +89,7 @@ export class ColourRowView {
       strokeShape(this.front, shapePoints(colour.shape, place.x, place.y, r * 0.9), r * 0.18, colour.fill);
       // the awaited dot's outline is thicker
       strokeShape(this.front, outline, mark === 'await' ? Math.max(3, r * 0.16) : Math.max(1.5, r * 0.08), ROW_INK.ink);
+      drawShine(this.front, place.x, place.y, r, shine[i] ?? null);
       this.drawMark(mark, place.x, this.layout.markY, r);
       if (first && this.look.letters) this.letter(dot.letter, place.x, place.y, r);
     });
@@ -98,16 +109,20 @@ export class ColourRowView {
     drawColourMark(g, mark, x, y, r * 0.42);
   }
 
-  /** The wrong key's colour, crossed out (a black key: the cross alone), over the awaited dot (d312). */
+  /** The wrong key's colour over the awaited dot: crossed out with the marks (a black key: the cross alone), else faint (rule 11). */
   private drawWrong(letter: Letter | null, x: number, y: number, s: number): void {
     const g = this.front;
+    const alpha = this.look.marks ? 1 : WRONG_FAINT;
     if (letter) {
       const c = noteColour(letter, this.look.set);
       const pts = shapePoints(c.shape, x, y, s);
-      fillShape(g, pts, c.fill);
-      strokeShape(g, pts, Math.max(1, s * 0.15), ROW_INK.ink);
+      fillShape(g, pts, c.fill, alpha);
+      strokeShape(g, pts, Math.max(1, s * 0.15), ROW_INK.ink, alpha);
+    } else if (!this.look.marks) {
+      // a black key: a faint dark dot, as the key looks
+      g.fillStyle(ROW_INK.ink, WRONG_FAINT).fillCircle(x, y, s * 0.7);
     }
-    crossOut(g, x, y, s * 1.2, Math.max(2, s * 0.3));
+    if (this.look.marks) crossOut(g, x, y, s * 1.2, Math.max(2, s * 0.3));
   }
 
   /** The result of a tune, under the row (d312): a tick and its count, a full bubble and its count (absent with the holds off). */
