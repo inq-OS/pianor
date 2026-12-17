@@ -92,7 +92,7 @@ test.describe('Puuvaim teaches his phrase in the knoll (ft_1_22.AC3)', () => {
     await expect.poll(async () => (await teach(page))?.who).toBe('character');
     await endPhrase(page);
     await expect.poll(async () => (await teach(page))?.who).toBe('student');
-    await clickButton(page, knoll, await sceneButton(page, knoll, 'Back'));
+    await clickButton(page, knoll, await sceneButton(page, knoll, 'Map of Keri'));
     await expect.poll(() => teach(page)).toBeNull();
     expect(await activeScenes(page)).toContain(knoll);
     expect(await taught(page)).toEqual([]);

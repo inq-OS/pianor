@@ -1352,6 +1352,8 @@ export const stringsEt: Record<StringKey, string> = {
   'demo.audio.help': 'Vajuta klahve (ekraanil või Z X C V B), et kuulda klaverit. Käivita metronoom ja jälgi lööki.',
 
   'ui.back': 'Tagasi',
+  'corner.door': 'Vaheta mängijat',
+  'corner.map': 'Keri kaart',
   'bubble.close': 'Sulge',
   'band.more': 'Veel',
   'band.backpack': 'Seljakott',

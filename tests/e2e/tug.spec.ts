@@ -179,7 +179,7 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await round(page, PHRASE);
     // the fact on it is gone: his next phrase plays
     await expect.poll(async () => (await tug(page))?.saying).toBeNull();
-    await clickButton(page, knoll, await sceneButton(page, knoll, 'Back'));
+    await clickButton(page, knoll, await sceneButton(page, knoll, 'Map of Keri'));
     await expect.poll(() => tug(page)).toBeNull();
     expect(await activeScenes(page)).toContain(knoll);
     expect((await world(page)).met['puuvaim']!.tugs).toMatchObject({ won: 0, lost: 0 });

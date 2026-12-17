@@ -21,6 +21,7 @@ import { C, PALETTE } from '../ui/pixel/palette';
 import { ICONS, NOTE } from '../ui/pixel/iconArt';
 import { PixelImage, PixelText, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '../ui/pixel/swimMotion';
+import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
 import { GUST_MS, cloudCourses, daySky, lookMs } from '../ui/pixel/windMotion';
@@ -175,6 +176,11 @@ export class AdventureScene extends PixelScene {
 
   constructor(private readonly sceneData: SceneData, private readonly life: SceneLife) {
     super(sceneData.id);
+  }
+
+  /** A place on Keri shows the map in its corner, where Back goes; a visit from the room goes back to the room (ft_1_20 rule 3). */
+  protected override cornerSymbol(): CornerSymbol {
+    return this.visiting ? 'back' : 'map';
   }
 
   protected override back(): void {
