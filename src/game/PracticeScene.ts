@@ -2096,7 +2096,7 @@ export class PracticeScene extends PixelScene {
    * The piece's title and composer over the staff, as a printed score heads its first page (ft_0_09 rule 12): the title
    * centred in the strip's room between Kiur and the page buttons, the composer smaller under it, ending where the title
    * ends; both cut to the room. A piece with no composer (folk, our own) shows the title alone, centred on the strip's
-   * height. AX-3 provisional: in the strip, where it costs the staff no room, rather than on the paper; TODO(R2) in ft_0_09.
+   * height. In the strip, not on the paper, where it costs the staff no room (the maintainer's choice).
    */
   private drawHeader(layer: Phaser.GameObjects.Container, left: number, right: number, rows: number): SceneText[] {
     const room = right - left;
