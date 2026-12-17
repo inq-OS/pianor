@@ -245,9 +245,9 @@ export class StaffView {
   private colourGlows: NoteGlow[] = [];
   /** The slots that have shone, so each bursts once; cleared when the notes are pending again. */
   private shoneSlots = new Set<number>();
-  private readonly labels: Phaser.GameObjects.Text[] = [];
+  private readonly labels: LazyTexts;
   /** The second label line of a chord named under its notes (core_09.AC59), by the same slot as `labels`; null where there is none. */
-  private readonly nameLabels: (Phaser.GameObjects.Text | null)[] = [];
+  private readonly nameLabels: LazyTexts;
   /** The note-name hint of each grace note (core_09.AC32), small, under its head; in the order of `layout.graces`. */
   private readonly graceLabels: Phaser.GameObjects.Text[] = [];
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
@@ -318,7 +318,7 @@ export class StaffView {
   private ornamentsDrawn: { index: number; x: number; y: number; kind: string }[] = [];
   private articulationsDrawn: { note: number; x: number; y: number; kind: string }[] = [];
   private swingDrawn = false;
-  private readonly fingerTexts: Phaser.GameObjects.Text[] = [];
+  private readonly fingerTexts: LazyTexts;
   /** Where the hand moves along the keyboard (ft_1_30.AC10): an arrow above the staff over the note, shown with the finger numbers. */
   private shifts: { x: number; y: number; direction: 'up' | 'down'; system: number; staff: number }[] = [];
   private shiftGfx: Phaser.GameObjects.Graphics | null = null;
@@ -331,7 +331,7 @@ export class StaffView {
   private touchMarks: readonly TouchMark[] = [];
   private touchGfx: Phaser.GameObjects.Graphics | null = null;
   /** Tempo mode: the score number of each note, drawn where the finger would be. */
-  private readonly scoreTexts: Phaser.GameObjects.Text[] = [];
+  private readonly scoreTexts: LazyTexts;
   /** Dynamic marks (core_09.AC15): the letters on the staff, and the word beside them while note names are on. */
   private readonly dynamicTexts: { mark: Phaser.GameObjects.Text; word: Phaser.GameObjects.Text; system: number; fits: boolean }[] = [];
   /** The word LEGATO above each slur (core_09.AC27), shown with the note names like a dynamic word. */
@@ -427,15 +427,18 @@ export class StaffView {
     const marked = layout.notes.filter((n) => n.dynamic !== null);
     const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: t(DYNAMIC_WORD_KEY[n.dynamic!.text]) })), layout.staffSpace);
     let markIndex = 0;
+    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize, color: theme.hint };
+    const at = (slot: number) => layout.notes[slot]!;
+    // a chord's name stands on a second line under its notes (core_09.AC59), one text per line so each sits on its own line
+    this.labels = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY, at(slot).label.split('\n')[0] ?? '', style).setOrigin(0.5)));
+    this.nameLabels = new LazyTexts((slot) => {
+      const name = at(slot).label.split('\n')[1];
+      return name === undefined ? null : this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: theme.chordName }).setOrigin(0.5));
+    });
+    // a finger sits beside its head, level with it; the text is set by setHints
+    this.fingerTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).fingerX, origin.y + at(slot).y, '', style).setOrigin(0.5)));
+    this.scoreTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).scoreY, '', { ...style, color: '#1b1b2f' }).setOrigin(0.5).setVisible(false)));
     for (const n of layout.notes) {
-      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize, color: theme.hint };
-      // a chord's name stands on a second line under its notes (core_09.AC59), one text per line so each sits on its own line
-      const [notes, name] = n.label.split('\n');
-      this.labels.push(this.own(scene.add.text(origin.x + n.column, origin.y + n.labelY, notes ?? '', style).setOrigin(0.5)));
-      this.nameLabels.push(name === undefined ? null : this.own(scene.add.text(origin.x + n.column, origin.y + n.labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: theme.chordName }).setOrigin(0.5)));
-      // a finger sits beside its head, level with it; the text is set by setHints
-      this.fingerTexts.push(this.own(scene.add.text(origin.x + n.fingerX, origin.y + n.y, '', style).setOrigin(0.5)));
-      this.scoreTexts.push(this.own(scene.add.text(origin.x + n.column, origin.y + n.scoreY, '', { ...style, color: '#1b1b2f' }).setOrigin(0.5).setVisible(false)));
       if (n.dynamic) {
         const mark = this.own(scene.add.text(origin.x + n.dynamic.x, origin.y + n.dynamic.y, n.dynamic.text, { ...style, fontStyle: 'bold italic' }).setOrigin(0.5));
         const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, t(DYNAMIC_WORD_KEY[n.dynamic.text]), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
@@ -462,11 +465,11 @@ export class StaffView {
     const names = hints.noteNames && this.colourLook?.letters !== true;
     this.layout.notes.forEach((n, slot) => {
       const shown = this.onPage(n.system);
-      this.labels[slot]!.setVisible(shown && names);
-      this.nameLabels[slot]?.setVisible(shown && names);
+      this.labels.show(slot, shown && names);
+      this.nameLabels.show(slot, shown && names);
       const digit = hints.chordFingers ? n.headFinger : n.finger;
-      this.fingerTexts[slot]!.setText(digit === null ? '' : String(digit));
-      this.fingerTexts[slot]!.setVisible(shown && hints.fingers);
+      const finger = shown && hints.fingers && digit !== null;
+      this.fingerTexts.show(slot, finger)?.setText(String(digit));
     });
     this.drawShifts();
     this.drawMarkers();
@@ -1073,7 +1076,7 @@ export class StaffView {
     this.drawNotes();
     this.drawPlayhead();
     if (!fade) return;
-    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
+    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
     this.scene.tweens.killTweensOf(targets);
     this.scene.tweens.add({ targets, alpha: { from: 0.2, to: 1 }, duration: PAGE_FADE_MS });
   }
@@ -1122,11 +1125,9 @@ export class StaffView {
       const missed = progress[n.index] === 'missed';
       const timing = timings?.[n.index] ?? null;
       this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed);
-      const text = this.scoreTexts[slot]!;
       const number = view === 'number' && (missed || timing !== null);
-      text.setText(missed ? '0' : timing ? String(timing.score) : '');
-      text.setVisible(number && this.onPage(n.system));
-      if (number) this.fingerTexts[slot]!.setVisible(false);
+      this.scoreTexts.show(slot, number && this.onPage(n.system))?.setText(missed ? '0' : timing ? String(timing.score) : '');
+      if (number) this.fingerTexts.show(slot, false);
     });
     this.drawNotes();
   }
@@ -1204,7 +1205,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels, ...this.nameLabels.filter((l) => l !== null), ...this.graceLabels, ...this.fingerTexts, ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts, ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();
@@ -1997,4 +1998,39 @@ function firstWindow(layout: StaffLayout): StaffLayout {
     ...layout, height: layout.scroll?.view ?? layout.height, systems: layout.systems.filter((s) => lines(s.index)),
     staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), braces: layout.braces.filter((b) => lines(b.system)),
   };
+}
+
+/**
+ * One text per note slot, made the first time it is shown: a concert piece has thousands of notes, and each Phaser text is a
+ * canvas and a texture of its own, so making every name, finger and score up front froze the game for seconds on opening.
+ */
+class LazyTexts {
+  private readonly texts = new Map<number, Phaser.GameObjects.Text>();
+
+  /** `make` returns null for a slot that has no such text (a note with no chord name). */
+  constructor(private readonly make: (slot: number) => Phaser.GameObjects.Text | null) {}
+
+  /** Shows the slot's text, making it if need be, and returns it; hides it if made and returns null when `on` is false. */
+  show(slot: number, on: boolean): Phaser.GameObjects.Text | null {
+    let text = this.texts.get(slot) ?? null;
+    if (!on) {
+      text?.setVisible(false);
+      return null;
+    }
+    if (!text) {
+      text = this.make(slot);
+      if (!text) return null;
+      this.texts.set(slot, text);
+    }
+    return text.setVisible(true);
+  }
+
+  /** The slot's text if it was made, for tests and the page's fade. */
+  peek(slot: number): Phaser.GameObjects.Text | null {
+    return this.texts.get(slot) ?? null;
+  }
+
+  made(): Phaser.GameObjects.Text[] {
+    return [...this.texts.values()];
+  }
 }

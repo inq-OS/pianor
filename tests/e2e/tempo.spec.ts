@@ -137,7 +137,7 @@ test.describe('tempo mode (slice c)', () => {
         const session = scene.playSession;
         const timing = session.controller.getState().timings[0];
         const slot = session.staffView.layout.notes.findIndex((n: { index: number }) => n.index === 0);
-        return { timing, colour: session.staffView.scoreColours[slot], number: session.staffView.scoreTexts[slot].text };
+        return { timing, colour: session.staffView.scoreColours[slot], number: session.staffView.scoreTexts.peek(slot)?.text ?? '' };
       };
       // the DOM time (performance.now) of a song time, as the autoplay scheduler maps it
       const domAt = (songMs: number) => { const now = performance.now(); return now + (songMs - clock.fromDomTime(now)); };

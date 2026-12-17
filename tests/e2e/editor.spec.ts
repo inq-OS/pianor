@@ -1722,8 +1722,8 @@ test.describe('fingers (ft_1_02d.AC4)', () => {
     const fingerOf = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { finger?: number }[] } } }).history.present.notes[0]?.finger ?? null);
     // the finger numbers the staff shows: the ones that are visible and not empty
     const drawn = () => page.evaluate(() => {
-      const view = (window.__game.scene.getScene('editor') as unknown as { staffView: { fingerTexts: { text: string; visible: boolean }[] } }).staffView;
-      return view.fingerTexts.filter((t) => t.visible && t.text !== '').map((t) => t.text);
+      const view = (window.__game.scene.getScene('editor') as unknown as { staffView: { layout: { notes: unknown[] }; fingerTexts: { peek(slot: number): { text: string; visible: boolean } | null } } }).staffView;
+      return view.layout.notes.map((_, i) => view.fingerTexts.peek(i)).filter((t) => t !== null && t.visible && t.text !== '').map((t) => t!).map((t) => t.text);
     });
     expect(await fingerOf()).toBeNull();
     expect(await drawn()).toEqual([]);
@@ -1749,8 +1749,8 @@ test.describe('fingers (ft_1_02d.AC4)', () => {
     await clickNote(page, 0, 0, 'E');
     const fingers = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { step: string; finger?: number }[] } } }).history.present.notes.map((n) => `${n.step}${n.finger ?? '-'}`).sort());
     const drawn = () => page.evaluate(() => {
-      const view = (window.__game.scene.getScene('editor') as unknown as { staffView: { fingerTexts: { text: string; visible: boolean }[] } }).staffView;
-      return view.fingerTexts.filter((t) => t.visible && t.text !== '').map((t) => t.text).sort();
+      const view = (window.__game.scene.getScene('editor') as unknown as { staffView: { layout: { notes: unknown[] }; fingerTexts: { peek(slot: number): { text: string; visible: boolean } | null } } }).staffView;
+      return view.layout.notes.map((_, i) => view.fingerTexts.peek(i)).filter((t) => t !== null && t.visible && t.text !== '').map((t) => t!).map((t) => t.text).sort();
     });
     await selectNote(page, 0, 0, 'C');
     await page.keyboard.press('KeyF');
