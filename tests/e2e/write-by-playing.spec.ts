@@ -1,4 +1,4 @@
-// Covers ft_1_02f.AC1, ft_1_02f.AC2, ft_1_02f.AC4, ft_1_02f.AC5, ft_1_02f.AC6, ft_1_02f.AC8.
+// Covers ft_1_02f.AC1, ft_1_02f.AC2, ft_1_02f.AC4, ft_1_02f.AC5, ft_1_02f.AC6, ft_1_02f.AC8, ft_1_02f.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, waitForScene } from './helpers';
@@ -82,5 +82,29 @@ test('ft_1_02f.AC1 ft_1_02f.AC6 sound only writes nothing; editing keys wait whi
   await expect.poll(() => editor(page, (s) => s.take === null)).toBe(true);
   expect(await editor(page, (s) => s.history.present.notes.length)).toBeGreaterThan(0);
   expect(await editor(page, (s) => s.history.past.length)).toBe(1);
+  expectNoErrors(errors);
+});
+
+test('ft_1_02f.AC9 with the click off a take is silent and still written on the grid', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, shortTapEighth: false, writeMode: 'played', takeGrid: 'quarter', takeClick: false })), PREFS);
+  const errors = await openGame(page);
+  await newPiece(page);
+  // the click's start is counted, so a take with the click off shows none
+  await page.evaluate(() => {
+    const metronome = (window.__game.registry.get('context') as { audio: { metronome: { start(...a: unknown[]): void } } }).audio.metronome;
+    const start = metronome.start.bind(metronome);
+    (window as unknown as { clicks: number }).clicks = 0;
+    metronome.start = (...a: unknown[]) => {
+      (window as unknown as { clicks: number }).clicks += 1;
+      start(...a);
+    };
+    window.__virtualDevice!.press(60, 80);
+    setTimeout(() => window.__virtualDevice!.release(60), 600);
+  });
+  await expect.poll(() => editor(page, (s) => s.take !== null)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => editor(page, (s) => s.take === null)).toBe(true);
+  expect(await editor(page, (s) => s.history.present.notes.map((n) => `${n.hand} ${n.bar}:${n.start} ${n.step}${n.octave}`))).toEqual(['RH 0:0 C4']);
+  expect(await page.evaluate(() => (window as unknown as { clicks: number }).clicks)).toBe(0);
   expectNoErrors(errors);
 });

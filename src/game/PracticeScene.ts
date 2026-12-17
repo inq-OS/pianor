@@ -1115,7 +1115,7 @@ export class PracticeScene extends PixelScene {
           .then(() => this.scene.restart({ ...this.startData, ...this.carry() }))
           .catch((error: unknown) => {
             console.error('starting the learning over failed', error);
-            goBackFrom(this, this.startData.fromSong);
+            this.backToLearnBook();
           });
       });
     });
@@ -1418,7 +1418,7 @@ export class PracticeScene extends PixelScene {
       // learning has no score screen: back to the pieces, or to the piece map it was opened from (ft_1_62 rule 7), once the
       // run's bars and a whole run's pass are kept
       const from = this.startData.learnFrom;
-      void allSettled([this.pendingPass, this.barsSaved]).then(() => (from ? startScene(this, from) : goBackFrom(this, this.startData.fromSong)));
+      void allSettled([this.pendingPass, this.barsSaved]).then(() => (from ? startScene(this, from) : this.backToLearnBook()));
       return;
     }
     if (this.startData.helper) {
@@ -3047,6 +3047,15 @@ export class PracticeScene extends PixelScene {
   }
 
   /** Leave the section for the whole piece; chips over the staff then show how the section went (laps, clean laps, tempo from and to). */
+  /**
+   * Learning left with no piece map or song behind it: back to Kiur's book, still for learning, so the next piece picked
+   * there is learned too (ft_1_32 rule 14), not played in full.
+   */
+  private backToLearnBook(): void {
+    if (this.startData.fromSong === undefined) startScene(this, 'menu', { forKiur: 'learn' });
+    else goBackFrom(this, this.startData.fromSong);
+  }
+
   private backToWhole(): void {
     this.stopMetronome();
     const log = this.startData.sectionLog;
