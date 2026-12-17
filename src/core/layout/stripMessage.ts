@@ -2,7 +2,8 @@
  * Where the piece maker's message stands (ft_1_02d.AC54): in the strip at the screen's foot, never over the staff. A short
  * message takes the strip's empty right side; a longer one grows to the left along the strip, over its buttons while it
  * shows (the strip has one line of room: at 320 art pixels its free right side holds about a third of the messages); only a
- * message longer than the whole strip wraps and rises from it. Art pixels.
+ * message longer than the whole strip wraps and rises from it. A settings bar at the right end (`bar`) may be covered for that
+ * moment too. Art pixels.
  */
 export interface StripMessageBox {
   x: number;
@@ -24,7 +25,7 @@ const FRAME_EXTRA = 4;
 /** The box keeps this far off the screen's sides. */
 const EDGE = 2;
 
-export function stripMessageBox(input: { textWidth: number; lineHeight: number; linesAt: (width: number) => number; free: { left: number; right: number; top: number; rows: number }; width: number }): StripMessageBox {
+export function stripMessageBox(input: { textWidth: number; lineHeight: number; linesAt: (width: number) => number; free: { left: number; right: number; top: number; rows: number; bar?: number }; width: number }): StripMessageBox {
   const { free, lineHeight } = input;
   const right = Math.min(free.right, input.width) - EDGE;
   const widest = right - EDGE;
@@ -34,5 +35,6 @@ export function stripMessageBox(input: { textWidth: number; lineHeight: number; 
   // the lines of the font have a gap under the last one that the box leaves out
   const h = Math.max(1, lines) * lineHeight + FRAME_EXTRA - 2;
   const y = h <= free.rows ? free.top + Math.floor((free.rows - h) / 2) : free.top + free.rows - h - 1;
-  return { x: right - w, y, w, h, covers: right - w < free.left || h > free.rows, textWidth };
+  // the settings bar's buttons at the right end (`bar`, its left edge, ft_1_20.AC30) count as buttons it covers
+  return { x: right - w, y, w, h, covers: right - w < free.left || h > free.rows || (free.bar !== undefined && right > free.bar), textWidth };
 }

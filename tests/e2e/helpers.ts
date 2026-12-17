@@ -275,6 +275,9 @@ export function settingButtons(page: Page, key: string): Promise<number[]> {
  * would; the last opened is closed with Esc when none has it. -1 when none has it.
  */
 async function inSettings(page: Page, key: string, label: string): Promise<number> {
+  // another menu open (a strip cell's choices) is left as it is: a press on the bar would only close it
+  const otherMenu = await page.evaluate((k) => { const s = window.__game.scene.getScene(k) as unknown as { menuOpen: boolean; settingIsOpen: number | null }; return s.menuOpen && s.settingIsOpen === null; }, key);
+  if (otherMenu) return -1;
   // a column left open is closed first, so a press on its button opens rather than steps or closes it
   if ((await settingOpen(page, key)) !== null) {
     await page.keyboard.press('Escape');

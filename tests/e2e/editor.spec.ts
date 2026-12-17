@@ -2842,15 +2842,15 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await expect.poll(ghostDrawn).toBeGreaterThan(0);
     await clickButton(page, 'editor', remove);
     expect(await page.evaluate(() => window.__game.scene.getScene('editor').history.present.repeats)).toBeUndefined();
-    // the short tap is for a piano: with none connected and no on-screen keyboard it is gone
-    expect(await bubbleAt(page, { bar: 2, start: 0, step: 'A', octave: 5 })).toContain('A short tap writes an eighth note (on) or a quarter note (off)');
-    await closeBubble(page, 'editor');
+    // the short tap is for a piano: on the settings bar (ft_1_20.AC30), gone with none connected and no on-screen keyboard
+    const settingTips = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { settingsItems(): { tooltip?: string }[] }).settingsItems().map((i) => i.tooltip ?? ''));
+    expect(await settingTips()).toContain('A short tap writes an eighth note (on) or a quarter note (off)');
     await page.evaluate(() => {
       const context = window.__game.registry.get('context') as { midi: unknown; keyboardSwitch: { shown(): boolean } };
       context.midi = null;
       context.keyboardSwitch.shown = () => false;
     });
-    expect(await bubbleAt(page, { bar: 2, start: 0, step: 'A', octave: 5 })).not.toContain('A short tap writes an eighth note (on) or a quarter note (off)');
+    expect(await settingTips()).not.toContain('A short tap writes an eighth note (on) or a quarter note (off)');
     expectNoErrors(errors);
   });
 });

@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, misplacedWriting, openBubbleFromMore, openGame, waitForScene } from './helpers';
+import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, misplacedWriting, openBubbleFromMore, openGame, sceneButton, waitForScene } from './helpers';
 
 /**
  * The frame of every screen but the teacher's (ft_1_20, d282): a slim strip of pinned actions at the foot only where a screen
@@ -248,7 +248,7 @@ const staffAndStrays = (page: Page, key: string) =>
   }, key);
 
 test.describe('the screens\' buttons in the strip and the bubble (ft_1_20.AC8)', () => {
-  test('ft_1_20.AC8 practice has no bars: its tools are strip cells and bubble options, and the staff gets the rest', async ({ page }) => {
+  test('ft_1_20.AC8 practice has no bars: its tools are strip cells, settings and bubble options, and the staff gets the rest', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
     await startScene(page, 'practice', { chartId: 'little-steps' });
     await waitForScene(page, 'practice');
@@ -265,11 +265,12 @@ test.describe('the screens\' buttons in the strip and the bubble (ft_1_20.AC8)',
     await expect.poll(async () => (await state()).percent).toBe(90);
     await press(page, 'practice', '90%');
     await expect.poll(async () => (await state()).percent).toBe(100);
-    // a worn option of the bubble lights while it is on, and the bubble stays open
-    await press(page, 'practice', 'Note names');
+    // the preferences are on the settings bar (ft_1_20.AC30): each opens above its button and stays open
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Note names'));
     await expect.poll(async () => (await state()).names).toBe(true);
-    await press(page, 'practice', 'Click');
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Click'));
     await expect.poll(async () => (await state()).click).toBe(true);
+    await page.keyboard.press('Escape');
     await press(page, 'practice', 'Listen');
     await expect.poll(async () => (await state()).listening).toBe(true);
     await press(page, 'practice', 'Stop');

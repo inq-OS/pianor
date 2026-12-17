@@ -70,7 +70,7 @@ import { CELL_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { MESSAGE_OVER_BUTTONS_MS, MESSAGE_PAD_X, stripMessageBox } from '../core/layout/stripMessage';
 import { ART_DETAIL } from '../core/layout/frame';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
-import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -405,7 +405,7 @@ export class EditorScene extends PixelScene {
   /** The time panel's three groups across the screen (art pixels), for the wheel over them. */
   private timeGroups: { from: number; to: number; step: (direction: 1 | -1) => void }[] = [];
   /** With the band: the message in the strip at the foot (ft_1_02d.AC54), drawn once the strip is (`afterFrame`). */
-  private messageBox: { image: PixelImage; text: SceneText; free: { left: number; right: number; top: number; rows: number } } | null = null;
+  private messageBox: { image: PixelImage; text: SceneText; free: StripFree } | null = null;
   /** The message said last stood over the strip's buttons and was taken away (its time ran out, or a press or key came, ft_1_02d.AC54). */
   private messageDismissed = false;
   private messageCoverTimer: Phaser.Time.TimerEvent | null = null;
@@ -3817,13 +3817,14 @@ export class EditorScene extends PixelScene {
   }
 
   /** What the piece maker says stands in the strip at the foot, never over the staff (ft_1_02d.AC54): made once the strip is drawn. */
-  protected override afterFrame(free: { left: number; right: number; top: number; rows: number } | null): void {
+  protected override afterFrame(free: StripFree | null): void {
     if (!this.bandShown || !free) return;
     const layer = this.overStaff();
     const image = new PixelImage(this, 0, 0, panelBitmap(5, 5, 'bubble')).setVisible(false);
     const text = this.sceneText(0, 0, '', { color: C.ink }).setVisible(false);
     layer.add([image, text]);
-    this.messageBox = { image, text, free };
+    // a message may stand over the settings bar for its moment (ft_1_20.AC30), so it keeps the strip's whole free width
+    this.messageBox = { image, text, free: free.wide !== undefined ? { ...free, right: free.wide } : free };
     this.updateStatus();
   }
 

@@ -53,6 +53,19 @@ import { fitLettering, keptLettering, letteredPicture, letteringKey, type Letter
 import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
 
+/**
+ * The strip's free stretch (art pixels): between its left group and the settings bar, or the main action where there is no
+ * bar; with a bar, `bar` is its left edge and `wide` where the stretch would end without it (ft_1_20.AC30).
+ */
+export interface StripFree {
+  left: number;
+  right: number;
+  top: number;
+  rows: number;
+  bar?: number;
+  wide?: number;
+}
+
 /** One of a screen's own buttons on the toolbar (d088): `iconOnly` when the bar is full, so give it an icon. */
 export interface ToolbarItem {
   label: string;
@@ -316,7 +329,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Where the strip's items are drawn (art pixels), for the wheel over an item with choices (ft_1_20.AC16); null without a strip. */
   private inventoryBand: { area: Rect; slots: { rect: Rect; item: ToolbarItem }[] } | null = null;
   /** The strip's free stretch between its left group (with the worn options) and its main action, in art pixels; null without a strip. */
-  private stripFree: { left: number; right: number; top: number; rows: number } | null = null;
+  private stripFree: StripFree | null = null;
   /** A long press on a touch screen that may open the bubble (ft_1_20, d282): where it began and its timer. */
   private longPress: { x: number; y: number; timer: Phaser.Time.TimerEvent; ring: Phaser.GameObjects.Graphics } | null = null;
   /** The bubble was just opened by a long press: the lift of that finger must not close it or pick anything. */
@@ -523,7 +536,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * pixels from the main area's top), so a screen can show a small reading there; nothing by default.
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected afterFrame(_free: { left: number; right: number; top: number; rows: number } | null): void {}
+  protected afterFrame(_free: StripFree | null): void {}
 
   /**
    * True while a screen writes on parchment (a card, a book): `label` writes in ink, with no
@@ -1840,7 +1853,7 @@ export abstract class PixelScene extends Phaser.Scene {
       this.stripOverflow.push(...settings.slice(bar.cells.length));
       if (bar.cells.length > 0) freeRight = bar.cells[0]!.x - 1;
     }
-    this.stripFree = { left: freeLeft, right: freeRight, top, rows };
+    this.stripFree = { left: freeLeft, right: freeRight, top, rows, ...(freeRight < mainLeft ? { bar: freeRight + 1, wide: mainLeft } : {}) };
     const items = actions.map((a) => made.get(a)).filter((b): b is PixelButton => b !== undefined);
     this.toolbarButtons = {
       ...this.toolbarButtons,

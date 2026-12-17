@@ -51,7 +51,7 @@ import { MASCOT_SIZE } from './ui/pixel/sprites';
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
 import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from './ui/pixel/playBars';
-import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
 import { TRAINER_TOUCHES } from '../core/trainer/touchTrainer';
 import type { PieceTouch } from '../core/trainer/touch';
@@ -2447,7 +2447,7 @@ export class PracticeScene extends PixelScene {
    * first line, the spread and the wobble on the second, small and dim, at the right end of the strip's free stretch, out
    * of the student's way. Nothing when the stretch is too narrow for it.
    */
-  protected override afterFrame(free: { left: number; right: number; top: number; rows: number } | null): void {
+  protected override afterFrame(free: StripFree | null): void {
     this.liveLabels = null;
     if (!free || !this.learn || !learnLiveTempo(contextOf(this).profiles.learnSettings)) return;
     // at half size, on the fine pixels (d110), the spread and the wobble each after its icon, their words in its tooltip
