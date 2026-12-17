@@ -16,6 +16,7 @@ An "Add piece" screen where anyone writes a piece by clicking on the staff, with
 - [ft_1_02c](ft_1_02c-pieces-on-and-off.md): turning pieces on and off, per player.
 - [ft_1_02d](ft_1_02d-editor-extras.md): dotted notes, entering notes from the piano, and the other editor extras.
 - [ft_1_02e](ft_1_02e-vim-keys.md): opt-in vim keys.
+- [ft_1_02f](ft_1_02f-write-by-playing.md): writing a piece by playing in time, and the new piece card.
 
 ## Rules
 

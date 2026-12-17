@@ -1,10 +1,10 @@
-// Covers ft_1_20.AC28, ft_1_20.AC30.
+// Covers ft_1_20.AC28, ft_1_20.AC31.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, lastButton, openBubble, openGame, settingButtons, settingOpen, waitForScene } from './helpers';
 
 /**
- * The preferences of a screen are on the settings bar at the right end of the strip (ft_1_20.AC30, d282, d323): a group's
+ * The preferences of a screen are on the settings bar at the right end of the strip (ft_1_20.AC31, d282, d323): a group's
  * settings open above its button as round options, each press moving one setting to its next value, saved as the value
  * Settings shows, the column left open; a setting with values steps to its next with a second press on its button. The
  * right-click bubble keeps what is done with the music.
@@ -41,7 +41,7 @@ const bubbleWords = (page: Page, key: string) =>
     return (scene.menu?.buttons ?? []).flatMap((b) => [b.options.label, b.options.tooltip ?? '']);
   }, key);
 
-test('ft_1_20.AC30 practice keeps its preferences on the settings bar and what is done with the piece in the bubble', async ({ page }) => {
+test('ft_1_20.AC31 practice keeps its preferences on the settings bar and what is done with the piece in the bubble', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual');
   await startScene(page, 'practice', { chartId: 'little-steps' });
   await waitForScene(page, 'practice');
@@ -90,7 +90,7 @@ test('ft_1_20.AC28 learning keeps how a piece is learned on the settings bar, ea
   expectNoErrors(errors);
 });
 
-test('ft_1_20.AC30 a setting with values opens them above its button, and a second press on it steps to the next', async ({ page }) => {
+test('ft_1_20.AC31 a setting with values opens them above its button, and a second press on it steps to the next', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual');
   await startScene(page, 'editor', {});
   await waitForScene(page, 'editor');

@@ -255,7 +255,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
@@ -295,10 +295,10 @@ async function startGame(): Promise<void> {
   context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });
   // a new errand rings away from the room only when the parent let it ring over play (ft_Y_17.AC29)
   watchErrandsOverPlay(context, () => game.scene.isActive('profile'));
-  // a list the parent let take over the screen brings the room back, wherever the student is (ft_Y_17.AC33)
+  // a list the parent let take over the screen brings the room back, wherever the student is, from the moment it is sent (ft_Y_17.AC33, AC35)
   watchErrandTakeover(context, () => {
     const scene = game.scene.getScenes(true).find((s) => !isOpenOverlay(s.scene.key));
-    return scene ? { key: scene.scene.key, scene } : null;
+    return scene ? { key: scene.scene.key, scene, data: scene.sys.settings.data } : null;
   });
   game.events.once(Phaser.Core.Events.READY, () => {
     for (const scene of game.scene.scenes) {

@@ -16,6 +16,7 @@ import { playerStats } from '../core/progression/playerStats';
 import { skillChart, type SkillChart } from '../core/progression/skillChart';
 import { playerLevel } from '../core/concepts';
 import { ladderDots, skillChartView, symbolBitmap } from './ui/pixel/skillArt';
+import type { CornerSymbol } from './ui/pixel/cornerArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -36,7 +37,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
-import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
+import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
@@ -244,6 +245,8 @@ export class ProfileDashboardScene extends PixelScene {
   private settling = false;
   /** Kiur's practice tug over the room (ft_1_21.AC14), and the layer it draws on. */
   private tug: TugView | null = null;
+  /** A list that takes over being handed over (ft_Y_17.AC35), so a read meanwhile does not hand it over twice. */
+  private handingOver = false;
   private tugLayer: Phaser.GameObjects.Container | null = null;
   /** The piece picked for Kiur the trainer on the way here (`RoomData.kiurTug`), until his tug on it opens. */
   private kiurPiece: string | null = null;
@@ -331,6 +334,11 @@ export class ProfileDashboardScene extends PixelScene {
     this.introNext = data?.intro ?? null;
     const errand = data?.errand ?? null;
     this.errandBack = errand !== null && errand.since !== this.errandHeardSince ? errand : null;
+  }
+
+  /** The room's corner is the door: it leaves the room for the main menu, after its question (ft_1_20 rule 3). */
+  protected override cornerSymbol(): CornerSymbol {
+    return 'door';
   }
 
   protected override back(): void {
@@ -1086,7 +1094,9 @@ export class ProfileDashboardScene extends PixelScene {
   /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
   private async readErrands(visit: number): Promise<void> {
     const read = await contextOf(this).teacher.home.readBook();
-    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || read.rev === this.errandRev) return;
+    // an unchanged book is read again only while a list that takes over waits to be handed over (after a tug, a failed write)
+    const pending = this.errandBook ? takeoverWaiting(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
+    if (visit !== this.worldVisit || !this.sys.isActive() || !read.ok || (read.rev === this.errandRev && !pending)) return;
     const before = this.errandShown();
     // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
     for (const cue of errandCues(this.errandBook, read.book, contextOf(this).profiles.profile.id)) contextOf(this).soundEffects?.play(cue);
@@ -1111,6 +1121,12 @@ export class ProfileDashboardScene extends PixelScene {
       this.errandBack = null;
       this.errandHeardSince = back.since;
       await this.hearErrandPlay(back, visit);
+      return;
+    }
+    // a list that takes over is handed over at once, with no ring to answer (ft_Y_17.AC35); a tug ends first
+    const waiting = takeoverWaiting(read.book, contextOf(this).profiles.profile.id);
+    if (waiting && !this.tug) {
+      void this.handOverTakeover(waiting.id, visit);
       return;
     }
     if (ring) {
@@ -1299,6 +1315,25 @@ export class ProfileDashboardScene extends PixelScene {
     await this.openDesk();
     // the list lies open on the desk: its words and its boxes to tick, the first thing the student sees
     if (this.deskBoard) this.showSheet(true);
+  }
+
+  /**
+   * A list that takes over the screen, handed over the moment the room reads it (ft_Y_17.AC35): into the backpack with no play
+   * and no ring to answer, the desk open with its sheet, which stays until every errand is ticked (AC33).
+   */
+  private async handOverTakeover(listId: string, visit: number): Promise<void> {
+    if (this.handingOver) return;
+    this.handingOver = true;
+    try {
+      this.stopErrandRing();
+      if (!(await this.changeErrands((b) => deliverList(b, listId), visit))) return;
+      if (!this.sys.isActive() || visit !== this.worldVisit) return;
+      contextOf(this).soundEffects?.play('carrierArrives');
+      await this.openDesk();
+      if (this.deskBoard) this.showSheet(true);
+    } finally {
+      this.handingOver = false;
+    }
   }
 
   /** What a carrier owes beside the list: the parent's line once, or the prize (ft_Y_17.AC4, AC5), at the door or on the telephone. */

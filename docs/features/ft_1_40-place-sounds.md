@@ -1,9 +1,9 @@
 ---
 id: "ft_1_40"
-title: "Place sounds: the quiet sounds of the knoll and the room"
-scope: "Light ambient sounds: wind, far waves and gulls made live in code, the fire one small free recording (CC0, about 200 KB); wind, far waves, gulls and embers on the knoll, the stove and the wind outside in the room; they follow the day's wind and the hour, fade between screens, step down under every note, fall silent in a tug or a teaching and on every play screen; one setting with four steps"
+title: "Place sounds: the quiet sounds of the main menu, the knoll and the room"
+scope: "Light ambient sounds: wind, far waves and gulls made live in code, the fire one small free recording (CC0, about 200 KB); the wind high round the lighthouse's lantern on the main menu, wind, far waves, gulls and embers on the knoll, the stove and the wind outside in the room; they follow the day's wind and the hour, fade between screens, step down under every note, fall silent in a tug or a teaching and on every play screen; one setting with four steps"
 effort: "medium"
-status: "built: the knoll and the room; the maintainer's ear on the sounds and their loudness is open"
+status: "built: the main menu, the knoll and the room; the maintainer's ear on the sounds and their loudness is open"
 completeness: 80
 depends_on: ["ft_0_07", "ft_1_14", "ft_1_19"]
 ---
@@ -17,8 +17,8 @@ The wind, the waves and the gulls are made by the game's code at start (`src/io/
 
 The levels, rates and the picture on the setting are AX-3 provisional and wait for the maintainer's ear.
 
-- **ft_1_40.AC1** The knoll and the room (`profile`) have sounds of their own; every other screen is silent, every play screen included. A change of screen fades one set out and the next in over two seconds; an overlay over a screen keeps the screen's sounds.
-- **ft_1_40.AC2** The knoll sounds of wind gusts, far waves, its embers crackling and, by day and in the half light as they fly in the picture (ft_1_19), gulls; the room of its stove behind the glass door and, on a windy day, the wind muffled through the walls. Both follow the day's wind (`windOfDay`, ft_1_14): a stormier day blows and breaks louder.
+- **ft_1_40.AC1** The main menu (`profiles`, its picture the lantern over Keri), the knoll and the room (`profile`) have sounds of their own, at the step of the player whose line carries the menu's star; every other screen is silent, every play screen included. A change of screen fades one set out and the next in over two seconds; an overlay over a screen keeps the screen's sounds.
+- **ft_1_40.AC2** The knoll sounds of wind gusts, far waves, its embers crackling and, by day and in the half light as they fly in the picture (ft_1_19), gulls; the room of its stove behind the glass door and, on a windy day, the wind muffled through the walls. The main menu sounds of its height: the wind louder than on the knoll, the sea fainter far below, by day and in the half light a gull now and then, and no fire. All three follow the day's wind (`windOfDay`, ft_1_14): a stormier day blows and breaks louder.
 - **ft_1_40.AC3** A tug or a teaching over the scene silences the place until it ends; any note played on the piano brings the sounds down to a quarter at once, and they creep back over three seconds once no note has been played for four.
 - **ft_1_40.AC4** One setting on the settings book's Sound page (the loudspeaker action in the strip, beside the Learning one, lit while its page shows), since the sound is a player's preference, not part of how a piece is learned: a picture of a gull over a wave with one to three sound arcs of one size (no arcs and struck out when off), starts at medium; each press goes one step quieter (medium, quiet, off) and from off round to louder, since a press is most often for less sound (ergonomics review); it is kept per player with no version bump (d069.3).
 - **ft_1_40.AC5** The wind, waves and gulls are made, not recorded: noise loops stay in range, a gull's call is under two seconds, and the events of a place never repeat in a fixed loop. The fire is the one recording, fetched the first time a fire plays; without it a place plays without its fire.
@@ -28,4 +28,5 @@ The levels, rates and the picture on the setting are AX-3 provisional and wait f
 
 - TODO(R2): AX-3 provisional: the levels of the place sounds (`src/core/sound/ambience.ts`, the mix in `AmbiencePlayer.ts`) and the setting's picture; settle them once the maintainer has heard them in the game (AC6).
 - NEEDS-HUMAN: listen to the place sounds on the laptop (AC6); previews of the first round are in the project's files (`ambient-sounds/`).
+- TODO(R2): AX-3 provisional: the main menu's wind, sea and gulls (`HIGH_WIND`, `SEA_BELOW`, `GULLS_BELOW_PER_MINUTE` in `src/core/sound/ambience.ts`); settle them once the maintainer has heard them (AC6).
 - IDEA: sounds for the other places as they open (the crossroads, the docks' water against the piers, the map's far sea), crickets on a summer night.

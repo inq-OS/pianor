@@ -1,0 +1,51 @@
+---
+id: "ft_1_02f"
+title: "Writing a piece by playing, and the new piece card"
+scope: "A choice of what a played key does in the piece maker (sound only, a step at the cursor, or in time with the click), a take that writes the keys as they are played onto both staves, snapped to a grid, and a card on a new piece that asks its title, time, pick-up, key and tempo at once"
+effort: "medium"
+status: "slice 1 built: the write choice, the take (first key starts it, the click, grid, chords, ties, live staff, auto stop, one undo step) and the new piece card in the time panel; open: a count-in, punch-in over written bars, the maintainer's try on the EZ-220"
+completeness: 55
+depends_on: ["ft_1_02d"]
+---
+# ft_1_02f: Writing a piece by playing, and the new piece card
+
+Part of ft_1_02. The author plays a piece on the keyboard and the piece maker writes it: a key at a time at the cursor (the step entry of [ft_1_02d](ft_1_02d-editor-extras.md) rule 7), or as it is played, in time with the click. A new piece first asks what a piece needs before its notes. Index: [FEATURES.md](FEATURES.md).
+
+## Rules
+
+1. **The write choice** (`WRITE_CHOICES` in `src/game/EditorScene.ts`): slot 4 of an empty place's bubble, offered while a piano can play (a MIDI keyboard or the on-screen keys). Sound only; step with a short tap a quarter or an eighth (ft_1_02d.AC10); in time on a grid of quarters, eighths or sixteenths. Kept per device in the entry preferences (`writeMode`, `takeGrid`, optional fields, no version bump; absent is step and the eighth). U still turns the short tap. `AX-3 provisional:` the menu's order and its three grids. TODO(R2): the bottom bar of preferences (the bubble split, ft_1_20) takes this choice when it lands.
+2. **A take** (`src/core/editor/recordTake.ts`, pure): in time, the first key starts it. It writes from the bar after the last bar that holds a note or a placed rest (`takeStartBar`), so a take never writes over what is written; the click starts with that key at the piece's tempo, its first beat on the key (a pick-up's clicks are a whole bar's last beats). Keys are timed on the song clock and turned into ticks (`takeTick`).
+3. **Snapping** (`writeTake`): a start and an end go to the nearest grid step, a note is at least one step; a key half a step or more before the take's first bar line is left out; keys of a hand that snap to one start are a chord as long as its longest key; a note ends where the next of its hand starts (a legato overlap is never two voices); a key from middle C up goes on the treble staff, below it on the bass staff, or all on the staff the staff option fixes (ft_1_02d.AC9). A run is cut at bar lines into tied notes and into the lengths the piece maker has, longest first. `AX-3 provisional:` all of this. The sustain pedal is not read.
+4. **Live.** After each grid step, or a key down or up, the take is written again from the piece before it, a held key up to now, and the staff drawn on the page of the bar being played, the keyboard cursor at the place played.
+5. **The end.** Two whole bars with no key (`TAKE_SILENT_BARS`, `AX-3 provisional`), Esc, Space or Enter, a press anywhere or the wheel, or Stop (the strip's Listen while a take runs) end it; the click stops; while it runs no other key of the computer edits anything (the piece under the take never changes); leaving the piece maker or Try it writes the take first; the whole take is one undo step; a key that could not be written is counted in the message. Changing the write choice ends a take.
+6. **Bars.** The piece grows four bars at a time as the take goes on, never past `MAX_BARS`; a key past the last bar is left out and counted.
+7. **The new piece card.** A new piece (not one opened, nor a song's blank part, which takes the song's values) opens with the time panel showing and the typing in the title field. The panel has two lines: the time and its pick-up; the key (`-` and `+` a step round the circle of fifths, the mode kept; the circle on the clef still picks any key) and the tempo; on the card also a pin (asked on every new piece, or not, kept per device as `askOnNew`, absent is on) and a tick that closes it. Enter in the title gives the keys to the panel: left and right choose the time, pick-up, key or tempo (`src/core/editor/timePanelKeys.ts`), up and down step it, digits type the time, pick-up or tempo, Enter or Esc close it. `AX-3 provisional:` the card is the time panel over the staff's foot, not a dialog of its own.
+8. Verified on the virtual device only (unit tests, a browser run with timed virtual keys).
+
+## Acceptance criteria
+
+- **ft_1_02f.AC1** What a played key does is one choice kept on the device: sound only, step (a short tap a quarter or an eighth) or in time on a quarter, eighth or sixteenth grid; a record from before reads as step and the eighth, a mistyped value as its default.
+- **ft_1_02f.AC2** In time, the first key starts a take on the bar after the last written bar, with the click at the piece's tempo from that key.
+- **ft_1_02f.AC3** A take snaps starts and ends to the grid, makes keys of a hand that start together a chord, cuts a note at the next of its hand, ties a note over a bar line, fills a pick-up bar first, puts keys on the staves by middle C (or the fixed staff), and the same keys always give the same piece.
+- **ft_1_02f.AC4** While a take runs, the staff shows what is played so far after every grid step, a held key up to now.
+- **ft_1_02f.AC5** The whole take is one undo step, and nothing written before its first bar changes.
+- **ft_1_02f.AC6** A take ends after two silent bars, on Esc, Space or Enter, a press, the wheel, or Stop, and no other key of the computer edits the piece while it runs, which the strip shows while it runs; the click stops with it; keys left out are counted in the message.
+- **ft_1_02f.AC7** A take adds bars four at a time up to the most a piece has, and counts the keys past it as left out.
+- **ft_1_02f.AC8** A new piece opens with the time panel showing the time, pick-up, key and tempo, and the typing in the title; the pin keeps it from being asked (per device), the tick or Enter closes it; a piece opened, or a song's blank part, opens without it.
+
+## TODO
+
+Work tags ([how-we-work.md](../how-we-work.md)).
+
+- TODO(R2): a count-in: one bar of clicks before the take, started from a record button, so a take can start on a rest or a pick-up without the first key setting the beat.
+- TODO(R2): punch-in: a take over the selected bars, replacing them, so one bar is played again without undoing the whole take.
+- TODO(R2): split a run by the beats of the meter (an off-beat start written as taught, eighth tied to quarter), not longest first.
+- TODO(R2): a take at a slower tempo than the piece's (a percent, as in practice), the piece's tempo kept.
+- TODO(R2): the click while a take runs on or off, and its loudness.
+- TODO(R2): ergonomics review: the write mode is not seen once the bubble closes; a mark on the strip (the click's picture, a red dot while a take runs) so a key meant as a test does not start a take unawares.
+- TODO(R2): ergonomics review: the mode's own choices (the tap's note, the grid) on a ring apart from the three modes, or tinted, so they do not read as more modes.
+- TODO(R2): ergonomics review: a mark that counts the two silent bars down before a take ends by itself.
+- IDEA(Later): the sustain pedal holds the notes it holds.
+- IDEA(Later): the key velocity of a take as dynamic marks (core_23).
+- IDEA(Later): two voices in one hand from overlapping keys, once the piece maker writes voices.
+- NEEDS-HUMAN: a take on the real EZ-220: whether the first key setting the beat feels right, the eighth grid for a beginner's playing, and the two silent bars.

@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -554,6 +554,69 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.close();
     expectNoErrors(errors);
   });
+  test("ft_Y_17.AC35 ft_Y_17.AC36 on the parent's page a list that takes over the screen carries a piece to practice, its bars and goal shown before it is sent", async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    const player = 'e2e-piece';
+    type Book = { players: { id: string }[]; lists: { player: string; state: string; takeover?: boolean; errands: { picture?: string; snippet?: Record<string, unknown> }[] }[]; pieces?: { id: string; title: string; bars?: number; bpm?: number }[] };
+    // the pieces the game offers, each with its bars and its own tempo
+    await expect.poll(() => page.evaluate(async () => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? ((read.book as Book).pieces ?? []).filter((p) => p.bars !== undefined && p.bpm !== undefined).length : 0;
+    })).toBeGreaterThan(3);
+    const offered = await page.evaluate(async (player) => {
+      const { teacher } = window.__game.registry.get('context');
+      // the test server's file outlives a run: this player's lists of an earlier run go
+      await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Pia' }], lists: book.lists.filter((l) => l.player !== player) } }));
+      const read = await teacher.home.readBook();
+      return ((read.book as Book).pieces ?? []).find((p) => (p.bars ?? 0) >= 4 && p.bpm !== undefined)!;
+    }, player);
+    const list = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? (read.book as Book).lists.find((l) => l.player === player && l.state !== 'withdrawn') ?? null : null;
+    }, player);
+
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Pia' }).click();
+    await parent.getByRole('button', { name: '+ New list' }).click();
+    await parent.getByLabel('A few words').fill('Make the bed');
+    await parent.getByRole('button', { name: '+ ♪ Piece to practice' }).click();
+    await parent.getByRole('searchbox').fill(offered.title.slice(0, 6));
+    await parent.locator('.choices button', { hasText: offered.title }).first().click();
+    // the whole piece at its own tempo to start; then bars 2 to 3, the right hand, the goal 5 faster and 4 runs
+    await expect(parent.getByText(`1-${offered.bars}  ♩${Math.max(20, offered.bpm! - 20)} → ♩${offered.bpm}  ✓×3`)).toBeVisible();
+    await parent.locator('.bars button', { hasText: /^2$/ }).click();
+    await parent.locator('.bars button', { hasText: /^3$/ }).click();
+    await parent.getByRole('button', { name: 'Right' }).click();
+    const steppers = parent.locator('.card .stepper');
+    await steppers.nth(0).getByRole('button', { name: '+' }).click();
+    await steppers.nth(1).getByRole('button', { name: '+' }).click();
+    const goal = offered.bpm! + 5;
+    await expect(parent.getByText(`2-3  ♩${goal - 20} → ♩${goal}  ✓×4`)).toBeVisible();
+    // AC35: the list takes over the screen, asked by a second press
+    const lock = parent.getByRole('checkbox', { name: '📌 Nothing else to play until this list is done' });
+    await lock.click();
+    await lock.click();
+    await expect(lock).toHaveAttribute('aria-checked', 'true');
+    await parent.screenshot({ path: 'test-results/errands-phone-piece-form.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await expect(parent.getByText(`2-3 R  ♩${goal - 20} → ♩${goal}  ✓×4`)).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-piece-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Send' }).click();
+    await expect.poll(list).toMatchObject({
+      state: 'sent', takeover: true,
+      errands: [{}, { picture: 'snippet', snippet: { piece: offered.id, from: 2, to: 3, goalBpm: goal, startBpm: goal - 20, stepBpm: 5, goalLaps: 4, hand: 'right' } }],
+    });
+    expectNoErrors(errors);
+  });
+
   test("ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 ft_Y_17.AC30 on the parent's page: pictures without words, more errands for the open list, steps and who may tick, lists that repeat", async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);

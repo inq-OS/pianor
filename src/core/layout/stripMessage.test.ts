@@ -40,7 +40,7 @@ describe('the message in the strip (ft_1_02d.AC54)', () => {
     expect(MESSAGE_OVER_BUTTONS_MS).toBeLessThanOrEqual(5000);
   });
 
-  it('ft_1_02d.AC54 ft_1_20.AC30 a message may stand over the settings bar at the right end, and then says it covers a button', () => {
+  it('ft_1_02d.AC54 ft_1_20.AC31 a message may stand over the settings bar at the right end, and then says it covers a button', () => {
     const free = { left: 120, right: 320, top: 163, rows: 17 };
     const clear = stripMessageBox({ textWidth: 60, lineHeight: 8, linesAt: () => 1, free: { ...free, bar: 262 }, width: 320 });
     expect(clear.covers).toBe(true);

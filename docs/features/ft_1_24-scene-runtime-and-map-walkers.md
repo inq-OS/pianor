@@ -3,8 +3,8 @@ id: "ft_1_24"
 title: "Scenes as data on a world base scene, actors, and characters walking the map"
 scope: "One data-driven adventure scene runs every painted place (picture per hour, hotspots, standing places, exits) on a world base scene with sprites instead of a full redraw; actors with states and facing; a small script interpreter for cut-scenes; pathfinding over the map of Keri's paths so characters and visitors walk between the landing, the houses and the scenes; loading per scene"
 effort: "large"
-status: "in progress (stage 1): AdventureScene runs the knoll, docks and crossroads from content/scenes; actors runtime, template character, per-scene loading and the script interpreter, hotspots and exits built; map walkers open"
-completeness: 40
+status: "in progress (stage 1): AdventureScene runs the knoll, docks and crossroads from content/scenes; actors runtime, template character, per-scene loading and the script interpreter, hotspots and exits built, the knoll and the crossroads lead to each other and the house by arrows at their edges; map walkers open"
+completeness: 44
 depends_on: ["ft_1_18", "ft_1_19", "ft_1_20"]
 ---
 # ft_1_24: Scenes as data on a world base scene, actors, and characters walking the map
@@ -32,11 +32,15 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - **ft_1_24.AC6** A script is a list of commands as data (walk to, face, say, wait, play a phrase, give, fade), stepped by a pure interpreter and executed by the scene; the teacher's boat arriving is the first script.
 - **ft_1_24.AC7** Pictures and actors load when a scene opens, not at start; the boot file loses the painted pictures (7 MB).
 - **ft_1_24.AC8** A dev overlay (`?walk=1`) shows the map's path graph, hotspots and standing places.
+- **ft_1_24.AC9** A scene leads to its neighbours by its own ways out: an exit is an area at the picture's edge where a path leaves, with an arrow the way the path goes (`arrow` in the scene file, `exitArrowAt`, `exitArrowArt.ts`). The arrow shows while the pointer or the keyboard focus is on the area, for every way as a visit opens, and all the time on a touch screen; its name bubble says where it leads, and one press goes there. A way to a closed scene is not shown until the maintainer opens that scene (d113; a power user sees it, `reachableExits`). AX-3 provisional: the areas, `EXIT_HINT_MS`, the arrow's size. Tests: `src/core/layout/exitArrow.test.ts`, `src/core/world/openScenes.test.ts`, `tests/e2e/hotspots.spec.ts`.
 
 ## Parts
 
-- Hotspots and exits: a scene's hotspots and exits are press areas over the picture (`AdventureScene.spots`, fine pixels in the scene file). Pressing a hotspot looks at it: the student says its `look` line over it in the student's colour (`spokenLine`, `lineSpot`), for its reading time or until it is pressed again; a character standing over a hotspot takes the press. Pressing an exit leaves to its scene, the map (`map`) or the room (`room`); the scene files' test checks every exit's target. The knoll has the first hotspot, its fire place (`scene.knoll.fire`). AX-3 provisional: every hotspot is looked at until ft_1_20's held items come; no exit in the scene files yet (where a path leaves a picture is the maintainer's to tell, KERI-TODO). Tests: `src/core/scene/content.test.ts`, `tests/e2e/hotspots.spec.ts`.
-  - KERI-TODO: where each scene's paths leave the picture, for its exits (the knoll, the docks, the crossroads).
+- Hotspots and exits: a scene's hotspots and exits are press areas over the picture (`AdventureScene.spots`, fine pixels in the scene file). Pressing a hotspot looks at it: the student says its `look` line over it in the student's colour (`spokenLine`, `lineSpot`), for its reading time or until it is pressed again; a character standing over a hotspot takes the press. Pressing an exit leaves to its scene, the map (`map`) or the room (`room`); the scene files' test checks every exit's target. The knoll has the first hotspot, its fire place (`scene.knoll.fire`). AX-3 provisional: every hotspot is looked at until ft_1_20's held items come. Tests: `src/core/scene/content.test.ts`, `tests/e2e/hotspots.spec.ts`.
+- The ways between scenes (AC9), as the maintainer set them:
+  - Knoll: the bottom right corner leads back to the house (the room); the bottom a little left of the middle leads to the crossroads.
+  - Crossroads: the path back toward the viewer leads to the house (the room); the far left leads to the docks (hidden while the docks are closed); the road ahead leads to the foot of the lighthouse and the road to the left to the sauna, both once painted (TODO(painter, R3): the lighthouse's foot and the sauna as scenes, each opened only once the maintainer confirms it). AX-3 provisional: the right edge leads back to the knoll, the way the knoll's lower left comes in.
+  - KERI-TODO: where the docks' paths leave its picture.
   - TODO(painter, R3): the template's small map version (a walker on the map of Keri), when the walkers on the map start.
 - TODO(R4): characters walking the map (held: it teaches nothing, AX-0): path graph from the world model, A*, walkers on the map, the overlay; the painter's small walking figures; who walks from `Presence`.
   - A walker is a dot on the map only while it goes between scenes, never while it stands in one; most walk the map's paths and pavement (`paths` in `content/world/keri.json`), some, like the fisherman, may walk along the coast (`coast`): a walker's way over the paths graph plus, for those, the coastline as more edges.

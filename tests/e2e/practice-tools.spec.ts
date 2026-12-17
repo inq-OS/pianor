@@ -59,7 +59,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expect(await openBubbleFromMore(page, 'practice')).toBe(true);
     expect(await buttonNames(page)).toContain('Section [Shift+R]'); // A | -> | B in the bubble
     await page.keyboard.press('Escape');
-    // the metronome is a preference: on the settings bar's Beat (ft_1_20.AC30)
+    // the metronome is a preference: on the settings bar's Beat (ft_1_20.AC31)
     expect(await sceneButton(page, 'practice', 'Click [Shift+M]')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
@@ -490,7 +490,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints)).toEqual({ noteNames: true, fingers: false });
     await page.keyboard.press('KeyF');
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints)).toEqual({ noteNames: true, fingers: true });
-    // the hints are on the settings bar's Hints (ft_1_20.AC30)
+    // the hints are on the settings bar's Hints (ft_1_20.AC31)
     expect(await sceneButton(page, 'practice', 'Note names [A]')).toBeGreaterThanOrEqual(0);
     expect(await buttonNames(page)).toEqual(expect.arrayContaining(['Note names [A]', 'Fingers [F]']));
     // the note names button is a note, and shows a name beside it once names are on

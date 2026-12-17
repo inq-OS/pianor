@@ -2192,7 +2192,7 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * The settings bar (ft_1_20.AC30, d282): the preferences of the play, at the right end of the strip, each a group whose
+   * The settings bar (ft_1_20.AC31, d282): the preferences of the play, at the right end of the strip, each a group whose
    * settings open above its button and step on with each press (d323). Beat: the click and the beat dots; Hints: note names,
    * fingers and the lit keys; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
    * A group is lit while any of its switches is on, so what is on stays in sight. `AX-3 provisional:` the groups and their order.
@@ -2209,7 +2209,7 @@ export class PracticeScene extends PixelScene {
     return [this.clickOn ? { ...beat, active: true } : beat, hints, staff];
   }
 
-  /** The hints a student switches while playing (ft_1_20.AC30): note names, fingers and, where the piano lights keys, the lit keys; the group is lit while one is on. */
+  /** The hints a student switches while playing (ft_1_20.AC31): note names, fingers and, where the piano lights keys, the lit keys; the group is lit while one is on. */
   private hintsGroup(): ToolbarItem {
     const enabled = contextOf(this).profiles.keyLights.enabled;
     const light: MenuItem | null = keyLightsOnDevice(contextOf(this)) && this.playSession.keyLightSwitchOffered
@@ -2233,7 +2233,7 @@ export class PracticeScene extends PixelScene {
   /**
    * The bubble (ft_1_20, d282), what is done with the piece, the same wherever it opens on this screen, each option in its
    * fixed slot: 0 the section (or the whole piece again), 1 the tempo ramp (a section only), 3 the circle of fifths, 4 the
-   * rare tools (the stats pane, Analyse). The preferences are on the settings bar (ft_1_20.AC30); the intro, learning and
+   * rare tools (the stats pane, Analyse). The preferences are on the settings bar (ft_1_20.AC31); the intro, learning and
    * the check-up have none here, so no bubble.
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {

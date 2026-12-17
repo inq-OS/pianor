@@ -117,7 +117,7 @@ test.describe('the beat lane (core_13)', () => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     await keysApart(page, [60], 0);
-    await press(page, 'Beat dots'); // on the settings bar's Beat (ft_1_20.AC30)
+    await press(page, 'Beat dots'); // on the settings bar's Beat (ft_1_20.AC31)
     await waitForScene(page, 'beat-lanes');
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key))).not.toContain('practice'); // paused under it
     await page.keyboard.press('Escape');

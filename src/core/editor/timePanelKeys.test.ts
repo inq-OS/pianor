@@ -21,26 +21,31 @@ describe('the time panel keys (ft_1_02d.AC21)', () => {
     expect(press(['Digit7']).actions).toEqual([{ kind: 'none' }]);
   });
 
-  it('ft_1_02d.AC21 left and right choose the time, pick-up or tempo, and up and down step the chosen one', () => {
-    const { state, actions } = press(['ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']);
+  it('ft_1_02f.AC8 the key is stepped, never typed', () => {
+    expect(press(['ArrowRight', 'ArrowRight', 'Digit3']).actions.at(-1)).toEqual({ kind: 'none' });
+  });
+
+  it('ft_1_02d.AC21 left and right choose the time, pick-up, key or tempo, and up and down step the chosen one', () => {
+    const { state, actions } = press(['ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']);
     expect(actions).toEqual([
-      { kind: 'none' }, { kind: 'step', group: 'pickup', direction: 1 }, { kind: 'none' }, { kind: 'step', group: 'bpm', direction: -1 },
-      { kind: 'none' }, { kind: 'none' }, { kind: 'none' }, { kind: 'none' },
+      { kind: 'none' }, { kind: 'step', group: 'pickup', direction: 1 }, { kind: 'none' }, { kind: 'step', group: 'key', direction: 1 },
+      { kind: 'none' }, { kind: 'step', group: 'bpm', direction: -1 },
+      { kind: 'none' }, { kind: 'none' }, { kind: 'none' }, { kind: 'none' }, { kind: 'none' },
     ]);
     expect(state.group).toBe('meter');
   });
 
   it('ft_1_02d.AC21 on the pick-up a digit is its beats; on the tempo digits are typed, set once no digit more fits', () => {
     expect(press(['ArrowRight', 'Digit1']).actions[1]).toEqual({ kind: 'pickup', beats: 1 });
-    const tempo = press(['ArrowRight', 'ArrowRight', 'Digit1', 'Digit2', 'Digit0']);
-    expect(tempo.actions.slice(2)).toEqual([{ kind: 'typed' }, { kind: 'typed' }, { kind: 'bpm', bpm: 120 }]);
+    const tempo = press(['ArrowRight', 'ArrowRight', 'ArrowRight', 'Digit1', 'Digit2', 'Digit0']);
+    expect(tempo.actions.slice(3)).toEqual([{ kind: 'typed' }, { kind: 'typed' }, { kind: 'bpm', bpm: 120 }]);
     expect(tempo.state.typed).toBe('');
     // 90 takes no third digit (900 is past the fastest tempo)
-    expect(press(['ArrowRight', 'ArrowRight', 'Digit9', 'Digit0']).actions.at(-1)).toEqual({ kind: 'bpm', bpm: 90 });
+    expect(press(['ArrowRight', 'ArrowRight', 'ArrowRight', 'Digit9', 'Digit0']).actions.at(-1)).toEqual({ kind: 'bpm', bpm: 90 });
   });
 
   it('ft_1_02d.AC21 Enter sets a tempo typed so far and closes the panel; Esc closes it and drops what was typed', () => {
-    const typed = press(['ArrowRight', 'ArrowRight', 'Digit4', 'Digit5']).state;
+    const typed = press(['ArrowRight', 'ArrowRight', 'ArrowRight', 'Digit4', 'Digit5']).state;
     expect(typed.typed).toBe('45');
     expect(timePanelKey(typed, 'Enter').action).toEqual({ kind: 'bpm', bpm: 45, close: true });
     expect(timePanelKey(typed, 'Escape')).toEqual({ state: { ...typed, typed: '' }, action: { kind: 'close' } });

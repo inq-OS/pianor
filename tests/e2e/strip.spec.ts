@@ -265,7 +265,7 @@ test.describe('the screens\' buttons in the strip and the bubble (ft_1_20.AC8)',
     await expect.poll(async () => (await state()).percent).toBe(90);
     await press(page, 'practice', '90%');
     await expect.poll(async () => (await state()).percent).toBe(100);
-    // the preferences are on the settings bar (ft_1_20.AC30): each opens above its button and stays open
+    // the preferences are on the settings bar (ft_1_20.AC31): each opens above its button and stays open
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Note names'));
     await expect.poll(async () => (await state()).names).toBe(true);
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Click'));

@@ -391,7 +391,7 @@ describe('the choices\' sausage drawn sharp (d338)', () => {
 });
 
 describe('the settings bar (ft_1_20, d282)', () => {
-  it('ft_1_20.AC30 stands at the right end of the strip, left to right in order, after the left group and never over it', () => {
+  it('ft_1_20.AC31 stands at the right end of the strip, left to right in order, after the left group and never over it', () => {
     const bar = settingsBar({ count: 3, left: 250, right: 318 });
     expect(bar.cells).toHaveLength(3);
     expect(bar.overflow).toBe(0);
@@ -401,14 +401,14 @@ describe('the settings bar (ft_1_20, d282)', () => {
     for (const cell of bar.cells) expect(cell.h).toBeGreaterThanOrEqual(15);
   });
 
-  it('ft_1_20.AC30 keeps the first settings that fit and says how many it had no room for', () => {
+  it('ft_1_20.AC31 keeps the first settings that fit and says how many it had no room for', () => {
     const bar = settingsBar({ count: 4, left: 250, right: 318 });
     expect(bar.cells).toHaveLength(3);
     expect(bar.overflow).toBe(1);
     expect(settingsBar({ count: 2, left: 310, right: 318 }).cells).toHaveLength(0);
   });
 
-  it('ft_1_20.AC30 opens the choices of a setting above its button as a column of round options, none touching, all on the screen', () => {
+  it('ft_1_20.AC31 opens the choices of a setting above its button as a column of round options, none touching, all on the screen', () => {
     const anchor = { x: 280, y: 165, w: 18, h: 15 };
     const screen = { x: 0, y: 17, w: 320, h: 146 };
     const column = settingsColumn({ anchor, count: 5, screen });
@@ -424,7 +424,7 @@ describe('the settings bar (ft_1_20, d282)', () => {
     }
   });
 
-  it('ft_1_20.AC30 a column taller than the screen goes on in a second column beside it, toward the room', () => {
+  it('ft_1_20.AC31 a column taller than the screen goes on in a second column beside it, toward the room', () => {
     const anchor = { x: 300, y: 165, w: 18, h: 15 };
     const screen = { x: 0, y: 17, w: 320, h: 100 };
     const column = settingsColumn({ anchor, count: 6, screen });
@@ -442,7 +442,7 @@ describe('the settings bar (ft_1_20, d282)', () => {
     }
   });
 
-  it('ft_1_20.AC30 pressing the button of a setting again picks its next choice that can be picked, round to the first', () => {
+  it('ft_1_20.AC31 pressing the button of a setting again picks its next choice that can be picked, round to the first', () => {
     const choices = [{ active: false }, { active: true }, { disabled: true }, { active: false }];
     expect(nextChoice(choices)).toBe(3);
     expect(nextChoice([{ active: false }, { active: true }])).toBe(0);

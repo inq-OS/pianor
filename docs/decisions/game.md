@@ -129,7 +129,7 @@ Check: `src/core/world/openScenes.test.ts` "ft_1_19.AC2 a scene not marked close
 
 **Actions and items share one model, and a painted place is used in its picture.** Features: ft_1_20, ft_0_13, ft_1_18, core_09.
 
-An action is a cell of the bubble or the strip (d282); a thing with a state or put somewhere is an item (the piece maker's lengths, rest, accidentals, ties, dynamics are held items put on a note by a click; a pure model in `src/core/`). There is no sentence line (an action names itself in a tooltip bubble, a screen's message is a Kiur speech bubble) and no verb-and-object grammar; Back and Settings are the door and the gear in the top corners, each a solid boxed button that looks the same on every screen; the player's name is on the room's rank shield. In a painted place (room, map, every scene) a thing is pressed in the picture only and shows a contour or second look under the pointer. The top toolbar stays in code behind one frame-layout flag (`BAND_KEEPS_TOOLBAR` in `src/core/layout/frame.ts`), off. The look is d118.
+An action is a cell of the bubble or the strip (d282); a thing with a state or put somewhere is an item (the piece maker's lengths, rest, accidentals, ties, dynamics are held items put on a note by a click; a pure model in `src/core/`). There is no sentence line (an action names itself in a tooltip bubble, a screen's message is a Kiur speech bubble) and no verb-and-object grammar; Back and Settings are in the top corners, each a solid boxed button in the same place on every screen, the gear always the gear and Back's picture showing where it goes (the door where it leaves the room or the game, the map on a Keri place, else the arrow, ft_1_20 rule 3); the player's name is on the room's rank shield. In a painted place (room, map, every scene) a thing is pressed in the picture only and shows a contour or second look under the pointer. The top toolbar stays in code behind one frame-layout flag (`BAND_KEEPS_TOOLBAR` in `src/core/layout/frame.ts`), off. The look is d118.
 
 Check: `src/core/layout/frame.test.ts` "ft_1_20.AC21 gives the main area 163 rows over a strip on the target screen and all 180 without one (d282)"
 
@@ -299,7 +299,7 @@ Check: `src/core/curriculum/phoneCall.test.ts` "ft_1_34.AC1 rings for a curricul
 
 The bubble is one ring of at most eight fixed slots (slot 0 up, then clockwise) with no second page: a screen with more actions groups the rare ones under one slot, and an option with choices or a group opens them on a second, outer ring round the bubble, centred on that option, so a student always knows where they are; a long press or the context-menu key opens it too. The strip is one row of 15-row cells along the foot (17 rows, none on a screen with nothing pinned) and ends with More, which opens the bubble, so nothing is reached by the right click alone; a word is never cut short. Preferences (how a screen looks and sounds) are not in the bubble: they stand on a settings bar at the strip's right end, each a main button whose choices open above it as round options; a group's option steps its setting and the column stays open, a single setting's button pressed again steps to its next value, and a group is lit while one of its switches is on. The bubble keeps what is done with the music. Only practice and the piece maker have a bubble; a screen whose actions fit the strip pins them all. Which action goes where is the table in ft_1_20, AX-3 provisional until the maintainer tunes it on the laptop.
 
-Check: `src/core/layout/bubble.test.ts` "ft_1_20.AC30 opens the choices of a setting above its button as a column of round options, none touching, all on the screen"; `src/core/layout/bubble.test.ts` "ft_1_20.AC19 an option keeps its slot whatever how many options the screen has, so the hand learns it"; `src/core/layout/bubble.test.ts` "ft_1_20.AC21 a screen with nothing pinned has no strip, and anything pinned takes one row of 15-row cells"; `src/core/layout/bubble.test.ts` "ft_1_20.AC18 never cuts a word: a word wider than a cell takes as many cells of the row as it needs"; `src/core/layout/bubble.test.ts` "ft_1_20.AC20 an option with choices opens them on an outer ring round the bubble, centred on that option, inside the screen"
+Check: `src/core/layout/bubble.test.ts` "ft_1_20.AC31 opens the choices of a setting above its button as a column of round options, none touching, all on the screen"; `src/core/layout/bubble.test.ts` "ft_1_20.AC19 an option keeps its slot whatever how many options the screen has, so the hand learns it"; `src/core/layout/bubble.test.ts` "ft_1_20.AC21 a screen with nothing pinned has no strip, and anything pinned takes one row of 15-row cells"; `src/core/layout/bubble.test.ts` "ft_1_20.AC18 never cuts a word: a word wider than a cell takes as many cells of the row as it needs"; `src/core/layout/bubble.test.ts` "ft_1_20.AC20 an option with choices opens them on an outer ring round the bubble, centred on that option, inside the screen"
 
 ## d286
 
@@ -455,11 +455,11 @@ Check: `src/core/admin/powerUsers.test.ts` "ft_Y_20.AC1 a marked player with no 
 
 ## d318
 
-**A snippet mission is written and sent on the laptop, from the teacher's screen, as an errand list of its own carrier and prize; the parent's page only shows its goal and progress, and confirms it or sends it back.** Features: ft_Y_21, ft_Y_17, ft_1_26.
+**A snippet mission is written on the laptop's teacher screen, or as a piece to practice on the parent's page (phone and desk), as an errand of a list with its carrier and prize; once sent the parent's page shows its goal and progress, and confirms it or sends it back.** Features: ft_Y_21, ft_Y_17, ft_1_26.
 
-The bars are picked on the piece's own staff and previewed before Send (d286), so the home port serves no piece titles or bar counts (d315). A snippet is an errand under the `snippet` picture with its goal and progress; only its laps tick it, and the phone can keep or drop it but not make or change one.
+On the laptop the bars are picked on the piece's own staff; on the parent's page from the bar numbers of a piece the game offers in the home book (its title, bars and own tempo, as the teacher's helpers already use); both preview it before Send (d286). A snippet is an errand under the `snippet` picture with its goal and progress; only its laps tick it, and a change of a sent list keeps or drops one but makes or changes none.
 
-Check: `src/core/errands/snippetErrand.test.ts` "ft_Y_21.AC2 a change from the phone keeps a kept snippet as it is, and cannot make a new one"
+Check: `src/core/errands/snippetErrand.test.ts` "ft_Y_21.AC2 a change from the phone keeps a kept snippet as it is, and cannot make a new one"; `src/core/errands/pieceErrand.test.ts` "ft_Y_17.AC36 becomes a snippet mission of the picked bars, which ticks itself by its laps"
 
 ## d319
 
@@ -543,11 +543,11 @@ Check: `src/core/errands/deskAndOwners.test.ts` "ft_Y_17.AC27 a phone with the c
 
 ## d346
 
-**A new errand never rings while the student plays, unless a parent turns on ringing over play for that player.** Features: ft_Y_17, ft_1_42.
+**A new errand never rings while the student plays, unless a parent turns on ringing over play for that player, or lets that one list take over the screen, which then comes at once.** Features: ft_Y_17, ft_1_42.
 
-By default an errand that comes during a tug waits and the telephone rings when the tug ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play.
+By default an errand that comes during a tug waits and the telephone rings when the tug ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play. A list the parent lets take over the screen (ft_Y_17.AC33, AC35) is that parent's force for the one list: it is handed over at once wherever the student is, with no ring to answer, and waits only for the end of a tug.
 
-Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over"
+Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandTakeover.test.ts` "ft_Y_17.AC35 a list that takes over brings the room back as soon as it is sent, before anyone answers the telephone"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over"
 
 ## d347
 

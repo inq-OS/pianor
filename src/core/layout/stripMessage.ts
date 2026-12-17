@@ -35,6 +35,6 @@ export function stripMessageBox(input: { textWidth: number; lineHeight: number; 
   // the lines of the font have a gap under the last one that the box leaves out
   const h = Math.max(1, lines) * lineHeight + FRAME_EXTRA - 2;
   const y = h <= free.rows ? free.top + Math.floor((free.rows - h) / 2) : free.top + free.rows - h - 1;
-  // the settings bar's buttons at the right end (`bar`, its left edge, ft_1_20.AC30) count as buttons it covers
+  // the settings bar's buttons at the right end (`bar`, its left edge, ft_1_20.AC31) count as buttons it covers
   return { x: right - w, y, w, h, covers: right - w < free.left || h > free.rows || (free.bar !== undefined && right > free.bar), textWidth };
 }

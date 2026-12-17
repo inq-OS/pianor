@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openScenes } from './openScenes';
+import { openScenes, reachableExits } from './openScenes';
 
 const SCENES = [{ id: 'knoll' }, { id: 'harbour' }, { id: 'spit' }];
 
@@ -28,5 +28,18 @@ describe('Keri as shipped', () => {
     const keri = loadWorld((await import('../../../content/world/keri.json')).default);
     expect(openScenes(keri.scenes ?? [])).toEqual(['knoll', 'crossroads']);
     expect(openScenes(keri.scenes ?? [], true)).toEqual(['knoll', 'docks', 'crossroads']);
+  });
+});
+
+describe('the ways out of a scene (ft_1_24 exits)', () => {
+  const exits = [{ to: 'room' }, { to: 'map' }, { to: 'crossroads' }, { to: 'docks' }];
+  const world = [{ id: 'knoll' }, { id: 'crossroads' }, { id: 'docks', closed: true }];
+
+  it('ft_1_24.AC9 a way to a closed scene is not shown until the maintainer opens it (d113); the room, the map and open scenes are', () => {
+    expect(reachableExits(exits, world).map((e) => e.to)).toEqual(['room', 'map', 'crossroads']);
+  });
+
+  it('ft_Y_20.AC4 a power user sees the way to a closed scene too', () => {
+    expect(reachableExits(exits, world, true).map((e) => e.to)).toEqual(['room', 'map', 'crossroads', 'docks']);
   });
 });

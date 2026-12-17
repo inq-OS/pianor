@@ -81,6 +81,8 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   if (!E2E_GPU && !params.has('loop')) params.set('loop', 'timer');
   // every page starts with a new player, who would get the first-run intro (ft_1_31): only its own tests ask for it
   if (!params.has('intro')) params.set('intro', '0');
+  // a new piece opens on a bare staff, without the new piece card (ft_1_02f.AC8): only its own tests ask for it
+  if (!params.has('newcard')) params.set('newcard', '0');
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
   if (!params.has('players')) params.set('players', 'test');
   await page.goto(`/?${params.toString()}`);
@@ -153,7 +155,7 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   );
   const found = await find();
   if (found >= 0) return found;
-  // the preferences are on the settings bar (ft_1_20.AC30): open each of its buttons in turn
+  // the preferences are on the settings bar (ft_1_20.AC31): open each of its buttons in turn
   const set = await inSettings(page, sceneKey, label);
   if (set >= 0) return set;
   const opened = await openBubbleFromMore(page, sceneKey);
@@ -257,12 +259,12 @@ export async function reachButton(page: Page, key: string, label: string): Promi
   return (await openBubbleFromMore(page, key)) ? inGroups(page, key, label) : -1;
 }
 
-/** Which of the settings bar's buttons stands open (ft_1_20.AC30), by its place on the bar, or null. */
+/** Which of the settings bar's buttons stands open (ft_1_20.AC31), by its place on the bar, or null. */
 export function settingOpen(page: Page, sceneKey: string): Promise<number | null> {
   return page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { settingIsOpen: number | null }).settingIsOpen, sceneKey);
 }
 
-/** The settings bar's buttons on scene `key` (ft_1_20.AC30), as indices in `buttons`, left to right. */
+/** The settings bar's buttons on scene `key` (ft_1_20.AC31), as indices in `buttons`, left to right. */
 export function settingButtons(page: Page, key: string): Promise<number[]> {
   return page.evaluate((k) => {
     const scene = window.__game.scene.getScene(k) as unknown as { buttons: unknown[]; settingCells: { button: unknown }[] };
@@ -271,7 +273,7 @@ export function settingButtons(page: Page, key: string): Promise<number[]> {
 }
 
 /**
- * The index of `label` among the choices of the settings bar's buttons (ft_1_20.AC30), opening each in turn as a player
+ * The index of `label` among the choices of the settings bar's buttons (ft_1_20.AC31), opening each in turn as a player
  * would; the last opened is closed with Esc when none has it. -1 when none has it.
  */
 async function inSettings(page: Page, key: string, label: string): Promise<number> {
@@ -331,7 +333,7 @@ export async function leaveRoom(page: Page): Promise<void> {
   // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
   // read the corner shows no Back: Escape closes it, then Back asks
   for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
-    const back = await sceneButton(page, 'profile', 'Back');
+    const back = await sceneButton(page, 'profile', 'Change player');
     if (back >= 0) await clickButton(page, 'profile', back);
     else await page.keyboard.press('Escape');
     await expect.poll(() => sceneButton(page, 'profile', 'Yes'), { timeout: 2000 }).toBeGreaterThanOrEqual(0).catch(() => undefined);

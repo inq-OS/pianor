@@ -359,7 +359,7 @@ export function sliderStep(fraction: number, range: { min: number; max: number; 
 }
 
 /**
- * The settings bar (ft_1_20.AC30, d282): a screen's preferences (how it looks and sounds, never an act on the music) stand
+ * The settings bar (ft_1_20.AC31, d282): a screen's preferences (how it looks and sounds, never an act on the music) stand
  * at the right end of the strip, each a main button `SETTING_CELL` wide, left to right in their order, ending at `right`
  * and never over the strip's left group (which ends at `left`). The first that fit are kept; `overflow` counts the rest.
  * AX-3 provisional: cells 18 x 15, two cells clear of the left group (TODO(R2) in ft_1_20).
@@ -379,7 +379,7 @@ export function settingsBar(input: { count: number; left: number; right: number 
 const COLUMN_STEP = OPTION + 2 * PLATE_REACH + 1;
 
 /**
- * A setting's choices (or a group's settings) above its button (ft_1_20.AC30): round options of the bubble's size in a
+ * A setting's choices (or a group's settings) above its button (ft_1_20.AC31): round options of the bubble's size in a
  * column, the first next to the button, then upward; a column taller than `screen` goes on in a second one beside it, on the
  * side with more room. Each box is kept with its plate inside `screen`.
  */
@@ -409,7 +409,7 @@ export function settingsColumn(input: { anchor: Rect; count: number; screen: Rec
 }
 
 /**
- * The choice a second press on a setting's button picks (ft_1_20.AC30): the next after the one in use that can be picked,
+ * The choice a second press on a setting's button picks (ft_1_20.AC31): the next after the one in use that can be picked,
  * round to the first; null where none is in use (a group of settings, whose own options each step themselves).
  */
 export function nextChoice(choices: readonly ({ active?: boolean; disabled?: boolean } | null)[]): number | null {

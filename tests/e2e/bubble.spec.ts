@@ -43,7 +43,7 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     const staff = await artPoint(page, 'practice', 160, 80);
     await page.mouse.click(staff.x, staff.y, { button: 'right' });
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
-    // it holds what is done with the piece; the hints are on the settings bar (ft_1_20.AC30)
+    // it holds what is done with the piece; the hints are on the settings bar (ft_1_20.AC31)
     expect(await lastButton(page, 'practice', 'Section [Shift+R]')).toBeGreaterThanOrEqual(0);
     expect(await lastButton(page, 'practice', 'Note names')).toBe(-1);
     // Esc closes it

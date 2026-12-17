@@ -10,6 +10,7 @@ import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
+import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
 import { settle } from '../../saveSign';
@@ -55,7 +56,7 @@ import { LetteringText } from '../lettering/LetteringText';
 
 /**
  * The strip's free stretch (art pixels): between its left group and the settings bar, or the main action where there is no
- * bar; with a bar, `bar` is its left edge and `wide` where the stretch would end without it (ft_1_20.AC30).
+ * bar; with a bar, `bar` is its left edge and `wide` where the stretch would end without it (ft_1_20.AC31).
  */
 export interface StripFree {
   left: number;
@@ -322,7 +323,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Pinned actions the strip had no room for: they go into the bubble's empty slots (ft_1_20.AC21). */
   private bubblePageNo = 0;
   private stripOverflow: ToolbarItem[] = [];
-  /** The settings bar's buttons as last drawn (ft_1_20.AC30), with their items and boxes in art pixels. */
+  /** The settings bar's buttons as last drawn (ft_1_20.AC31), with their items and boxes in art pixels. */
   private settingCells: { item: ToolbarItem; rect: Rect; button: PixelButton }[] = [];
   /** The setting whose choices stand open above its button (its place on the bar), so a second press on the button picks the next. */
   private settingOpen: number | null = null;
@@ -1331,6 +1332,14 @@ export abstract class PixelScene extends Phaser.Scene {
     return [];
   }
 
+  /**
+   * The picture on Back (ft_1_20 rule 3): where a press takes the student. The arrow (one step back) unless the screen says
+   * otherwise: the room's door, a Keri place's map.
+   */
+  protected cornerSymbol(): CornerSymbol {
+    return 'back';
+  }
+
   /** Whether the screen has somewhere to go back to: the toolbar's or the band's Back is shown. */
   private get hasBack(): boolean {
     return this.toolbarBack && (this.backAction !== null || this.back !== PixelScene.prototype.back);
@@ -1474,7 +1483,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const at = (r: Rect) => ({ ...rectCentre(r), y: top + r.y + r.h / 2 });
     if (player && layout.name && layout.rank && layout.xpBar) this.placePlayer(player, { name: layout.name, rank: layout.rank, xpBar: layout.xpBar, xpText: layout.xpText }, top);
     this.toolbarButtons = {
-      back: layout.back ? this.button({ ...at(layout.back), label: t('ui.back'), icon: ICONS.quit, iconOnly: true, onClick: () => (this.backAction ?? (() => this.back()))() }) : null,
+      back: layout.back ? this.button({ ...at(layout.back), label: t(CORNER_LOOKS[this.cornerSymbol()].label), icon: CORNER_LOOKS[this.cornerSymbol()].icon, iconOnly: true, onClick: () => (this.backAction ?? (() => this.back()))() }) : null,
       items: items.map((item, i) => {
         const placed = layout.items[i]!;
         const button = this.button({
@@ -1558,7 +1567,7 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The screen's preferences on the settings bar at the right end of the strip (ft_1_20.AC30, d282): how the screen looks
+   * The screen's preferences on the settings bar at the right end of the strip (ft_1_20.AC31, d282): how the screen looks
    * and sounds, never an act on the music (that is the bubble's). Each is a main button with `menu` choices, lit while
    * `active`: a press opens its choices above it as round options; a press on the button again picks its next choice, or
    * closes a group (whose options each step themselves, `stay`). None by default.
@@ -1732,7 +1741,8 @@ export abstract class PixelScene extends Phaser.Scene {
     const layer = this.overStaff();
     const corner = (r: Rect, label: string, icon: Bitmap, onClick: () => void): PixelButton =>
       this.buttonOn(layer, { ...rectCentre(r), label, icon, iconOnly: true, onClick });
-    const back = this.hasBack ? corner(corners.back, t('ui.back'), ICONS.quit, () => (this.backAction ?? (() => this.back()))()) : null;
+    const look = CORNER_LOOKS[this.cornerSymbol()];
+    const back = this.hasBack ? corner(corners.back, t(look.label), look.icon, () => (this.backAction ?? (() => this.back()))()) : null;
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     this.drawAutoPlay(layer, corners.settings);
@@ -1836,7 +1846,7 @@ export abstract class PixelScene extends Phaser.Scene {
       }
       freeLeft = Math.max(freeLeft, x);
     }
-    // the settings bar at the right end, left of the main action (ft_1_20.AC30): what has no room goes into the bubble
+    // the settings bar at the right end, left of the main action (ft_1_20.AC31): what has no room goes into the bubble
     const settings = this.settingsItems();
     this.settingCells = [];
     let freeRight = mainLeft;
@@ -2320,7 +2330,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * An opening item with a `menu` opens its choices from the button.
    */
   /**
-   * A press on a main button of the settings bar (ft_1_20.AC30): its choices open above it; pressed again while they are
+   * A press on a main button of the settings bar (ft_1_20.AC31): its choices open above it; pressed again while they are
    * open, it picks its next choice and they stay open on it, or, on a group of settings, closes them.
    */
   private pressSetting(index: number, keyboard = false): void {
@@ -2338,7 +2348,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.openSetting(index, keyboard);
   }
 
-  /** Opens the choices of the bar's setting `index` above its button, as round options in a column (ft_1_20.AC30). */
+  /** Opens the choices of the bar's setting `index` above its button, as round options in a column (ft_1_20.AC31). */
   private openSetting(index: number, keyboard = false): void {
     const cell = this.settingCells[index];
     const menu = cell?.item.menu;
@@ -2393,7 +2403,7 @@ export abstract class PixelScene extends Phaser.Scene {
     }
   }
 
-  /** Whether a setting's choices stand open above its button (ft_1_20.AC30): read by tests. */
+  /** Whether a setting's choices stand open above its button (ft_1_20.AC31): read by tests. */
   get settingIsOpen(): number | null {
     return this.settingOpen;
   }

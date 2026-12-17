@@ -31,9 +31,12 @@ export interface PhoneLessonsDeps {
   readonly now: Date;
 }
 
-/** The pieces the teacher's Add offers on the laptop, as the phone's picker lists them. */
+/** The pieces the teacher's Add offers on the laptop, as the phone's picker lists them, with their bars and own tempo. */
 export function pieceChoices(pieces: PhoneLessonsDeps['pieces']): PieceChoice[] {
-  return pieces.list().map((p) => ({ id: p.chart.id, title: pieceTitle(p.chart), bars: Math.min(999, Math.max(1, p.chart.bars.length)) }));
+  return pieces.list().map((p) => {
+    const bpm = p.chart.tempoMap[0]?.bpm;
+    return { id: p.chart.id, title: pieceTitle(p.chart), bars: Math.min(999, Math.max(1, p.chart.bars.length)), ...(bpm ? { bpm: Math.min(300, Math.max(20, Math.round(bpm))) } : {}) };
+  });
 }
 
 /** A player's week as the phone shows it (ft_Y_18.AC6), for any player of this computer; null when their level cannot be read. */
