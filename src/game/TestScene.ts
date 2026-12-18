@@ -2,7 +2,6 @@ import { lessonChart } from '../core/lessons/chart';
 import { passShare } from '../core/knowledge/assessment';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import type { StaffLayout } from '../core/layout/staffTypes';
 import { TestRun, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
@@ -30,8 +29,6 @@ let testsAsked = 0;
 const LINE_Y = 6;
 const STAFF_TOP = 22;
 const WRONG_FLASH_MS = 700;
-const QUESTION_FILL = 0xe3ecf7;
-const WRONG_FILL = 0xf4c7c3;
 const DOT: Record<TestDot, { mark: string; colour: number }> = {
   right: { mark: MARK.right, colour: C.green },
   miss: { mark: MARK.wrong, colour: C.red },
@@ -163,7 +160,7 @@ export class TestScene extends PixelScene {
     this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: left, y: top }, []);
     const given = now.item.shown.length;
     chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < given ? 'pending' : 'correct'));
-    this.drawQuestion(layout, top, left, performance.now() < this.wrongUntil);
+    this.drawAnswerSlot(layout, top, left, performance.now() < this.wrongUntil);
   }
 
   /** The first tries over the items, big in the middle, with a tick on the gate when it passes (d312: no words). */
@@ -194,26 +191,6 @@ export class TestScene extends PixelScene {
       const { mark, colour } = DOT[dot];
       this.label(right - (dots.length - i) * 9, LINE_Y, mark, colour).setName(`testDot${i}`);
     });
-  }
-
-  /** The "?" where the answer goes, after the notes on the staff (on the layer over the staff), as Kiur's asking draws it. */
-  private drawQuestion(layout: StaffLayout, top: number, left: number, wrong: boolean): void {
-    const last = layout.notes.at(-1);
-    if (!last) return;
-    const layer = this.overStaff();
-    const k = 1 / this.px.scale;
-    const S = layout.staffSpace * k;
-    const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
-    const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    const x = Math.round((last.x + left) * k + 3 * S), w = Math.round(2.4 * S);
-    const g = this.add.graphics();
-    layer.add(g);
-    g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
-    g.fillRect(x, y1, w, y2 - y1);
-    const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
-    mark.setScale(2);
-    mark.setPosition(Math.round(x + w / 2 - mark.width), Math.round((y1 + y2) / 2 - mark.height));
-    layer.add(mark);
   }
 
   /** Again, once the test is answered: a new draw of items, nothing lost (core_16.AC5). */
