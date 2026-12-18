@@ -1,9 +1,9 @@
-// Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5.
+// Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5, ft_1_65.AC7.
 // The book's three worksets (ft_1_65): a piece put into one from All with real clicks, the workset opened at its ribbon,
 // the piece taken out with its card's button, and the book opening at the workset used last on the next visit.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { allMenuTitles, expectNoErrors, openGame, openRoomPiano, waitForScene } from './helpers';
+import { allMenuTitles, bookTool, clickButton, expectNoErrors, openGame, openRoomPiano, sceneButton, waitForScene } from './helpers';
 
 type Button = { screenCenter(): { x: number; y: number } };
 type Menu = { hideButtons: Map<string, Button>; worksetChoices: Map<number, Button>; worksetButtons: Map<number, Button>; workset: number | null; slots: { id: string }[] };
@@ -89,5 +89,34 @@ test('ft_1_65.AC3 the book opens at the workset used last on the next visit, and
   await waitForScene(page, 'profile');
   await openRoomPiano(page);
   await expect.poll(async () => (await menu(page)).workset).toBeNull();
+  expectNoErrors(errors);
+});
+
+test('ft_1_65.AC7 a song\'s single part is put into a workset from its song page and is a card of its own there', async ({ page }) => {
+  const errors = await openGame(page);
+  await clickButton(page, 'menu', await bookTool(page, 'Songs'));
+  await waitForScene(page, 'songs');
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await waitForScene(page, 'song');
+  // the first part row with a piece of its own: the intro; its button opens the choices, 3 puts it in
+  await clickButton(page, 'song', await sceneButton(page, 'song', 'Put in a workset'));
+  await expect.poll(() => sceneButton(page, 'song', 'Put in workset 3')).toBeGreaterThanOrEqual(0);
+  await clickButton(page, 'song', await sceneButton(page, 'song', 'Put in workset 3'));
+  await expect.poll(() => inWorkset(page, 3)).toEqual(['morning-song-intro']);
+  await expect.poll(() => sceneButton(page, 'song', 'Take out of workset 3')).toBeGreaterThanOrEqual(0);
+  await shot(page, '5-song-part-in-workset-3');
+
+  // back in the book, workset 3 holds the intro as a card of its own
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'songs');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'menu');
+  await expect(async () => {
+    await press(page, 'worksetButtons', 3);
+    expect((await menu(page)).workset).toBe(3);
+  }).toPass({ timeout: 20_000 });
+  await waitForScene(page, 'menu');
+  expect((await menu(page)).ids).toEqual(['morning-song-intro']);
+  await shot(page, '6-workset-3-song-part');
   expectNoErrors(errors);
 });
