@@ -25,6 +25,7 @@ import { totemFoot, type StagePrize } from './ui/pixel/paint/mapStages';
 import type { StageOnMap } from './ui/pixel/paint/mapPaper';
 import type { LegendMark } from './ui/pixel/paint/mapDecor';
 import { INKS } from './ui/lettering/lettering';
+import { fitLettering, letteringWidth } from './ui/lettering/fit';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { PAPER } from './ui/sharp/pieceMapShapes';
@@ -33,7 +34,7 @@ import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
 const AHEAD = stagesAhead(builtLayers().length, LEARN_LAYERS.length);
 /** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
-const TITLE = { xHeight: 5.5, least: 4, baseline: 9 } as const;
+const TITLE = { xHeight: 5.5, least: 4, baseline: 12 } as const;
 /** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, a layer with no prize drawn yet a disc. */
 const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', none: 'disc' };
 
@@ -201,14 +202,22 @@ export class PieceMapScene extends PixelScene {
    * as the paper lies there and turned with its rows. The sharp words (`clipped`) where the lettering lacks a letter.
    */
   private mapTitle(table: Table, box: Rect, whole: string, clipped: string): void {
-    const foot = onTable(table, box.x, box.y + TITLE.baseline), angle = angleOnTable(table, box.x, box.y + TITLE.baseline);
-    const scale = foot.scale;
-    const lettered = this.lettering(0, 0, [whole], { set: 'front', ink: INKS.book, xHeight: TITLE.xHeight * scale, least: TITLE.least * scale, room: box.w * scale });
+    const y = box.y + TITLE.baseline;
+    const from = onTable(table, box.x, y), to = onTable(table, box.x + box.w, y), angle = angleOnTable(table, box.x, y);
+    const scale = from.scale, room = Math.hypot(to.x - from.x, to.y - from.y);
+    const opts = { set: 'front', xHeight: TITLE.xHeight * scale, least: TITLE.least * scale, room } as const;
+    const lettered = this.lettering(0, 0, [whole], { ...opts, ink: INKS.book });
     if (!lettered) {
       this.labelOnTable(table, box.x, box.y, clipped, PAPER.ink).setName('pieceMapTitle');
       return;
     }
-    lettered.setPosition(foot.x, foot.y).setRotation(angle).setName('pieceMapTitle');
+    // centred between the curled corner and the legend (the maintainer's call): its start moved along its line by half
+    // the room it leaves
+    const zoom = this.root.scaleX;
+    const fit = fitLettering(whole, { ...opts, xHeight: Math.max(1, Math.round(opts.xHeight * zoom)), least: Math.max(1, Math.round(opts.least * zoom)), room: room * zoom });
+    const width = fit ? letteringWidth(fit.text, { set: 'front', xHeight: fit.xHeight }) / zoom : room;
+    const lead = Math.max(0, (room - width) / 2);
+    lettered.setPosition(from.x + Math.cos(angle) * lead, from.y + Math.sin(angle) * lead).setRotation(angle).setName('pieceMapTitle');
   }
 
   /**

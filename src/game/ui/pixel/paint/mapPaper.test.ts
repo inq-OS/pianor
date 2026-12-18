@@ -5,7 +5,7 @@ import { contrast, lchOf } from './lab';
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import { offTable, paperOnTable, tableOf } from '../../../../core/layout/table';
 import { roomMapPaper, TUCKED, tuckedLayout } from '../../../../core/layout/pieceMap';
-import { CURL, MAP_PAPER_PALETTE, MEDAL_PAINT, mapPaperBox, mapPaperPalette, paintMapPaper } from './mapPaper';
+import { compassOf, CURL, MAP_PAPER_PALETTE, MEDAL_PAINT, mapPaperBox, mapPaperPalette, paintMapPaper } from './mapPaper';
 import { PARCHMENT_RUNS } from './parchment';
 
 const lightness = (hex: number): number => lchOf(hex).l;
@@ -123,3 +123,15 @@ describe('the tucked map\'s paper: the big sheet swung down about its curled cor
     expect(share(paper.picture.pixels)).toBeLessThan(share(paintMapPaper(flat).picture.pixels) * 0.8);
   });
 });
+
+describe('the big map\'s compass rose (ft_1_62 rule 6)', () => {
+  it('stands under the legend and its vines, inside the sheet', () => {
+    const box = { x: 600, y: 26, w: 120, h: 108 };
+    const { cx, cy, r } = compassOf(760, 220, box);
+    expect(cx).toBe(660);
+    expect(cy - r).toBeGreaterThan(box.y + box.h);
+    expect(cy + r).toBeLessThanOrEqual(220);
+    expect(r).toBeGreaterThan(10);
+  });
+});
+

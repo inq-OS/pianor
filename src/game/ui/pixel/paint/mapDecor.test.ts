@@ -1,6 +1,6 @@
 // Covers ft_1_62.AC7.
 import { describe, expect, it } from 'vitest';
-import { DECOR, inkFrame, inkLegend, inkTerrain, LEGEND_VINE } from './mapDecor';
+import { DECOR, frameLines, inkFrame, inkLegend, inkTerrain, LEGEND_VINE } from './mapDecor';
 
 const MEDAL = { light: 4, mid: 5, dark: 6 } as const;
 const INKS = { sepia: 1, light: 2, red: 3, medal: { gold: MEDAL, silver: MEDAL, bronze: MEDAL } } as const;
@@ -16,6 +16,11 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
   it('frames the sheet: a rule along its top and down both sides, a jewel in red on the top rule\'s middle', () => {
     const marks = inked((inker) => inkFrame(inker, INKS, W, SEEN));
     expect(marks.get(`${W / 2},${DECOR.inset}`)).toBe(INKS.sepia);
+    // the inner rule runs along the top as down the sides: every edge has both rules
+    const inner = frameLines(W);
+    expect(marks.get(`${W / 4},${inner.top}`)).toBe(INKS.sepia);
+    expect(marks.get(`${inner.left},${SEEN - 10}`)).toBe(INKS.sepia);
+    expect(marks.get(`${inner.right},${SEEN - 10}`)).toBe(INKS.sepia);
     expect(marks.get(`${DECOR.inset},${SEEN - 10}`)).toBe(INKS.sepia);
     expect(marks.get(`${W - 1 - DECOR.inset},${SEEN - 10}`)).toBe(INKS.sepia);
     expect([...marks.entries()].some(([k, p]) => p === INKS.red && Math.abs(Number(k.split(',')[0]) - W / 2) < 6)).toBe(true);

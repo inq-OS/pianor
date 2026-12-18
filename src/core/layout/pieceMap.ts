@@ -107,7 +107,7 @@ function tuckedReach(table: Table, flat: Rect, foot: number): number {
  * in from the paper's (inside the frame), or further in as keeps its foot `screen` cells in from the screen's right side;
  * the stages kept `gap` cells left of it.
  */
-export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, curl: 38, side: 40, swing: 22, under: 30, stages: 3, legend: { w: 60, row: 18, rows: 4, pad: 3, up: 0, side: 12, gap: 16, screen: 4 } } as const;
+export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, curl: 38, side: 40, swing: 22, under: 30, stages: 3, legend: { w: 60, row: 12, rows: 4, pad: 3, up: 0, side: 12, gap: 16, screen: 4 } } as const;
 
 /** How many places the road shows for layers not built yet, of `layers` in all with `built` of them built: up to `ROOM_MAP.stages`. */
 export function stagesAhead(built: number, layers: number): number {
