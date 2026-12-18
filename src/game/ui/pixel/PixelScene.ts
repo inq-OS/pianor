@@ -58,10 +58,6 @@ import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
 import type { StaffLayout } from '../../../core/layout/staffTypes';
 
-/**
- * The strip's free stretch (art pixels): between its left group and the settings bar, or the main action where there is no
- * bar; with a bar, `bar` is its left edge and `wide` where the stretch would end without it (ft_1_20.AC31).
- */
 /** The pale box behind the "?" where an answer goes, and the same box after a wrong key. */
 export const QUESTION_FILL = 0xe3ecf7;
 const WRONG_FILL = 0xf4c7c3;
@@ -77,6 +73,10 @@ export interface AnswerSlot {
   S: number;
 }
 
+/**
+ * The strip's free stretch (art pixels): between its left group and the settings bar, or the main action where there is no
+ * bar; with a bar, `bar` is its left edge and `wide` where the stretch would end without it (ft_1_20.AC31).
+ */
 export interface StripFree {
   left: number;
   right: number;
