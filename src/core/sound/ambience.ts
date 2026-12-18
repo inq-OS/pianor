@@ -38,6 +38,17 @@ export function ambientPlace(sceneKey: string): AmbientPlace | null {
   return null;
 }
 
+/**
+ * Screens the student browses without playing (the piece book, the road, the settings...): the place's sounds go on over
+ * them, and fade only when a screen for playing or practising opens (every other screen without a place).
+ */
+const BROWSING_SCREENS: ReadonlySet<string> = new Set(['lessonBook', 'pieces', 'pieceMap', 'road', 'settings', 'songs', 'credits', 'learn-stats', 'analyze', 'kiurAsks', 'name', 'beat-lanes']);
+
+/** Whether the sounds of the place before keep playing over screen `sceneKey`. */
+export function keepsPlaceSounds(sceneKey: string): boolean {
+  return BROWSING_SCREENS.has(sceneKey);
+}
+
 // AX-3 provisional: the levels below are the agent's and wait for the maintainer's ear (ft_1_40 AC6). TODO(R2) in ft_1_40
 /** The wind's loudness out in the open at each wind of the day (calm, breeze, wind, storm). */
 const OPEN_WIND: readonly number[] = [0.15, 0.4, 0.7, 1];
