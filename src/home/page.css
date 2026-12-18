@@ -117,12 +117,12 @@ img.sheet { display: block; width: 100%; max-height: 60vh; object-fit: contain; 
 .grid.pictures button { min-height: 48px; padding: 2px; }
 /* the page's folders (ft_Y_17.AC41): tabs in their own colours over the page; the one open joined to the page, which takes
    its shade; the subtabs inside in shades of the same colour */
-body[data-folder='lessons'] { --tab: #3d6fb6; --paper: #e3ecf8; --sub: #cddcf2; --sub-off: #b7cbea; }
-body[data-folder='errands'] { --tab: #d8742a; --paper: #fbe9d8; --sub: #f9dcc0; --sub-off: #f2c9a3; }
-body[data-folder='delivery'] { --tab: #3b8a4a; --paper: #e2f1e4; --sub: #cfe8d4; --sub-off: #b9dcc0; }
-body[data-folder='routines'] { --tab: #c99a12; --paper: #fbf3d2; --sub: #f6e6a8; --sub-off: #efdb8c; }
-body[data-folder='stats'] { --tab: #6b7280; --paper: #eceef1; --sub: #dde0e5; --sub-off: #cdd1d8; }
-body[data-folder='block'] { --tab: #b8322b; --paper: #f9e1de; --sub: #f2cdca; --sub-off: #ebb8b3; }
+:root[data-folder='lessons'] { --tab: #3d6fb6; --paper: #e3ecf8; --sub: #cddcf2; --sub-off: #b7cbea; }
+:root[data-folder='errands'] { --tab: #d8742a; --paper: #fbe9d8; --sub: #f9dcc0; --sub-off: #f2c9a3; }
+:root[data-folder='delivery'] { --tab: #3b8a4a; --paper: #e2f1e4; --sub: #cfe8d4; --sub-off: #b9dcc0; }
+:root[data-folder='routines'] { --tab: #c99a12; --paper: #fbf3d2; --sub: #f6e6a8; --sub-off: #efdb8c; }
+:root[data-folder='stats'] { --tab: #6b7280; --paper: #eceef1; --sub: #dde0e5; --sub-off: #cdd1d8; }
+:root[data-folder='block'] { --tab: #b8322b; --paper: #f9e1de; --sub: #f2cdca; --sub-off: #ebb8b3; }
 .views { display: flex; gap: 3px; align-items: flex-end; margin: 8px 0 0; padding: 0 4px; }
 .views .view { position: relative; flex: 1; min-width: 0; min-height: 50px; padding: 4px 1px; border: 0; border-radius: 10px 10px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: 12px; line-height: 1.15; color: var(--ink); }
 .views .view .icon { font-size: 19px; }
@@ -222,3 +222,34 @@ section textarea { width: 100%; box-sizing: border-box; font: inherit; }
 /* ✕ on an errand or a step of the open list (ft_Y_17.AC39): at the row's end, a big enough press, struck words while asked */
 .errand .remove { float: right; min-width: 40px; min-height: 40px; margin-left: 6px; padding: 0; border: 1px solid var(--red); border-radius: 6px; background: #fbf1e8; color: var(--red); font-size: 1.1em; }
 .words.struck { text-decoration: line-through; color: var(--red); }
+/* the open list's rows (ft_Y_17.AC42): box, picture, words, ✎ and ✕ on one line; the ticks waiting for the parent first, yellow */
+.row.head { flex-wrap: wrap; gap: 4px; font-size: 15px; }
+.row.head .pic { width: 30px; height: 30px; font-size: 22px; }
+.item.waiting { background: #fdf1c7; margin: 0 -8px; padding: 0 8px; border-radius: 6px; }
+.errand { flex-wrap: wrap; }
+.errand .words { flex: 1; min-width: 0; }
+.errand .words.name { text-align: left; border: 0; background: transparent; padding: 0; min-height: 44px; font: inherit; color: inherit; }
+.errand .words.name .count { color: var(--ink-soft); font-size: 14px; }
+.errand .edit, .errand .remove { float: none; flex: none; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 6px; font-size: 1.1em; }
+.errand .edit { border: 1px solid var(--ink-soft); background: #fff; }
+.errand .remove { border: 1px solid var(--red); background: #fbf1e8; color: var(--red); }
+.errand > .row, .errand > .row.after { flex-basis: 100%; padding-left: 48px; }
+.errand.asking { background: #f7e3dc; margin: 0 -8px; padding: 6px 8px; border-radius: 6px; }
+.ask.inline { flex-basis: 100%; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; padding: 0; border: 0; background: transparent; justify-content: flex-end; }
+.ask.inline p { flex-basis: 100%; margin: 0; font-size: 15px; }
+.ask.inline button { min-width: 96px; }
+.ruletag { flex: none; font-size: 14px; padding: 1px 7px; border: 1px solid var(--ink-soft); border-radius: 10px; color: var(--ink-soft); }
+.editing { margin: 6px 0; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+/* the task field (ft_Y_17.AC43): one quiet line; pressed, small option tabs, the one open joined to its panel under it */
+.task { margin: 6px 0 10px; }
+.taskline { display: flex; gap: 6px; align-items: center; }
+.taskline input { flex: 1; min-width: 0; margin: 0; min-height: 44px; border: 1.5px solid rgba(31, 42, 58, 0.25); background: rgba(255, 255, 255, 0.7); }
+.taskline input:focus { border-color: var(--ink); background: #fff; outline: none; }
+.task .opts { display: flex; gap: 5px; align-items: flex-end; margin-top: 6px; min-height: 52px; }
+.task .opt { min-width: 44px; min-height: 44px; padding: 2px 8px; border: 1.5px solid rgba(31, 42, 58, 0.3); border-radius: 8px; background: #fff; font-size: 18px; }
+.task .opt .pic { width: 30px; height: 30px; font-size: 22px; }
+.task .opt[aria-pressed='true'] { min-height: 52px; border-color: var(--sub-off); background: var(--sub-off); border-radius: 8px 8px 0 0; padding-bottom: 8px; }
+.task .opt.cancel { margin-left: auto; }
+.optpanel { background: var(--sub-off); border-radius: 8px; padding: 6px 8px; }
+.optpanel.first { border-top-left-radius: 0; }
+.item.dashed { border: 2px dashed var(--green-ink); border-radius: 8px; padding: 0 6px; margin-top: 8px; opacity: 0.85; }
