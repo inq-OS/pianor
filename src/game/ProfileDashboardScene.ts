@@ -115,11 +115,11 @@ import { INTRO } from './intro/introContent';
 import { sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
-import { stagesAhead, TUCKED, tuckedLayout, type TuckedLayout } from '../core/layout/pieceMap';
+import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
-import { emptyStripPicture, PAPER, tuckedMarks } from './ui/sharp/pieceMapShapes';
+import { PAPER, tuckedMarks } from './ui/sharp/pieceMapShapes';
 import { INKS } from './ui/lettering/lettering';
 import type { StageOnMap } from './ui/pixel/paint/mapPaper';
 
@@ -773,12 +773,10 @@ export class ProfileDashboardScene extends PixelScene {
     const phase = this.look?.phase ?? 'day';
     const lie = (layout: TuckedLayout) => ({ table: layout.table, tucked: { curl: TUCKED.curl } });
     if (held === null) {
-      // an empty sheet: its open book in the middle of what shows of it, upright
-      const layout = tuckedLayout(screen, 0, stagesAhead(0, 0));
-      this.mapPaper(layout.flat, phase, [], [], lie(layout));
-      const c = onTable(layout.table, layout.flat.x + TUCKED.path.from, layout.flat.y + TUCKED.path.y);
-      const box = { x: Math.round(c.x - 22), y: Math.round(c.y - 12), w: 44, h: 24 };
-      this.root.add(new SharpImage(this, box.x, box.y, emptyStripPicture({ x: 0, y: 0, w: box.w, h: box.h }), new Map(), this.root.scaleX).setName('pieceStrip'));
+      // an empty sheet: only the stages' places inked on it, empty circles on the trail (the maintainer's call)
+      const layout = tuckedLayout(screen, 0, ROOM_MAP.stages);
+      const places = layout.stages.map((at): StageOnMap => ({ ...at, look: 'circle', prize: 'disc', totem: false, ahead: true }));
+      this.mapPaper(layout.flat, phase, places, [], lie(layout)).paper.setName('pieceStrip');
       const label = t('pieceMap.empty');
       // the whole sheet under the title opens it, as the sheet with a piece pulls the map out
       const press = onScreen(layout.box, screen);

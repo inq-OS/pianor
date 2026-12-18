@@ -3,7 +3,7 @@ import type { Medal } from '../../../core/learn/progress';
 import type { MapLayout } from '../../../core/layout/pieceMap';
 import type { Rect } from '../../../core/layout/rect';
 import { C } from '../pixel/palette';
-import { ellipse, line, polygon, pt, text, type SharpIcon, type SharpPart } from './shapes';
+import { ellipse, polygon, pt, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The piece map's marks (ft_1_62, the application layer, d338): the lit play mark and the stages' numbers on the tucked map,
@@ -49,26 +49,6 @@ function seal(n: number, cx: number, cy: number, r: number): SharpPart[] {
     ellipse(cx, cy, r * 0.8, r * 0.8, { fill: PAPER.fill }),
     text(String(n), cx, cy - r * 0.62, r * 1.25, PAPER.ink),
   ];
-}
-
-/**
- * The empty sheet at the room's foot with no piece in hand (rule 1): an open music book and a plus beside it on the paper
- * (pick a piece to learn), which opens Kiur's Learn book.
- */
-export function emptyStripPicture(box: Rect): SharpIcon {
-  const cy = box.h / 2, arm = Math.min(box.w, box.h) * 0.18;
-  const bx = box.w / 2 - 10, px = box.w / 2 + 12;
-  const p = (dx: number, dy: number) => pt(bx + dx, cy + dy);
-  return {
-    width: box.w, height: box.h,
-    parts: [
-      // the open book: two pages from a spine, a line of music on each
-      polygon([p(0, -6), p(-11, -8), p(-11, 7), p(0, 9), p(11, 7), p(11, -8)], PAPER.edge),
-      polygon([p(0, -4.5), p(-9.5, -6.5), p(-9.5, 5.8), p(0, 7.6)], C.white), polygon([p(0, -4.5), p(9.5, -6.5), p(9.5, 5.8), p(0, 7.6)], C.white),
-      ...[-2, 1, 4].flatMap((dy) => [line([p(-8, dy - 1), p(-1.5, dy)], 0.6, PAPER.path), line([p(1.5, dy), p(8, dy - 1)], 0.6, PAPER.path)]),
-      line([pt(px - arm, cy), pt(px + arm, cy)], 2.5, PAPER.path), line([pt(px, cy - arm), pt(px, cy + arm)], 2.5, PAPER.path),
-    ],
-  };
 }
 
 /**
