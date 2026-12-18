@@ -19,6 +19,11 @@ export interface RingPattern {
   pauseSeconds: number;
   /** How many rings, unless the telephone is pressed first; 0 rings until it is answered. */
   rings: number;
+  /**
+   * For an open task on the whiteboard (ft_Y_17.AC40): how many rings before it shows on the student's screen by itself;
+   * 0 shows it at once with no ring. None: `DEFAULT_BOARD_RINGS`.
+   */
+  boardRings?: number;
 }
 
 export const DEFAULT_RING_PATTERN: RingPattern = { ringSeconds: 2, pauseSeconds: 3, rings: 0 };
@@ -33,6 +38,7 @@ export const ringPatternSchema = z.strictObject({
   ringSeconds: z.int().min(1).max(10),
   pauseSeconds: z.int().min(0).max(30),
   rings: z.int().min(0).max(10),
+  boardRings: z.exactOptional(z.int().min(0).max(10)),
 });
 
 /** The value after `value` in `steps`, round to the first; a value not among them goes to the first. */

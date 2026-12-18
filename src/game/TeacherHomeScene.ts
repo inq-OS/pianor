@@ -2,6 +2,7 @@ import { setPlayers } from '../core/errands/errands';
 import { withPieceChoices } from '../core/errands/lessons';
 import { pieceChoices } from './teacher/phoneLessons';
 import { PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, nextStep, ringNotes, type RingPattern } from '../core/errands/phoneRing';
+import { BOARD_RING_COUNTS, DEFAULT_BOARD_RINGS } from '../core/errands/whiteboard';
 import { REGISTER } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
 import { EXCHANGE_RULES } from './adventure/scenesData';
@@ -152,11 +153,12 @@ export class TeacherHomeScene extends TeacherPage {
     this.trouble = status.ok ? '' : t('teacherHome.unavailable');
     this.fetched = true;
     // the players and the pieces a teacher can give from the phone (ft_Y_18 step 9)
+    // a power user is marked, so the whiteboard's open tasks go to everyone else (ft_Y_17.AC40)
     if (status.ok) {
-      void desk.home.change((book) => {
-        const named = setPlayers(book, ctx.profiles.profiles.map((p) => ({ id: p.id, name: p.name.slice(0, 40) })));
+      void Promise.all(ctx.profiles.profiles.map((p) => ctx.powerUsers.isMarked(p.id).catch(() => false))).then((marks) => desk.home.change((book) => {
+        const named = setPlayers(book, ctx.profiles.profiles.map((p, i) => ({ id: p.id, name: p.name.slice(0, 40), ...(marks[i] ? { power: true as const } : {}) })));
         return named.ok ? { ok: true, book: withPieceChoices(named.book, pieceChoices(ctx.pieces)) } : named;
-      });
+      }));
     }
     this.redraw();
   }
@@ -308,6 +310,9 @@ export class TeacherHomeScene extends TeacherPage {
     presses({ label: t('teacherHome.ring.seconds', { n: ring.ringSeconds }), onClick: () => void this.setRing({ ...ring, ringSeconds: nextStep(RING_SECONDS, ring.ringSeconds) }) });
     presses({ label: t('teacherHome.ring.pause', { n: ring.pauseSeconds }), onClick: () => void this.setRing({ ...ring, pauseSeconds: nextStep(PAUSE_SECONDS, ring.pauseSeconds) }) });
     presses({ label: ring.rings === 0 ? t('teacherHome.ring.untilAnswered') : t('teacherHome.ring.count', { n: ring.rings }), onClick: () => void this.setRing({ ...ring, rings: nextStep(RING_COUNTS, ring.rings) }) });
+    // an open task on the whiteboard rings so many times, then shows on the student's screen by itself (ft_Y_17.AC40)
+    const board = ring.boardRings ?? DEFAULT_BOARD_RINGS;
+    presses({ label: board === 0 ? t('teacherHome.ring.boardAtOnce') : t('teacherHome.ring.board', { n: board }), onClick: () => void this.setRing({ ...ring, boardRings: nextStep(BOARD_RING_COUNTS, board) }) });
     presses(
       { label: t('teacherHome.ring.try'), onClick: () => { contextOf(this).soundEffects?.playNotes(ringNotes({ ...ring, rings: 1 })); } },
       { label: t('teacherHome.ring.done'), onClick: () => { this.ringOpen = false; this.redraw(); } },

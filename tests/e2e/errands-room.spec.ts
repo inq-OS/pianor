@@ -665,7 +665,10 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(homeLabels).toContain('Ring 2 s');
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', '1 ring'));
     await expect.poll(homeLabels).toContain('2 rings');
-    expect(await page.evaluate(async () => (await window.__game.registry.get('context').admin.settings()).phoneRing)).toEqual({ ringSeconds: 2, pauseSeconds: 1, rings: 2 });
+    // ft_Y_17.AC40: an open task on the whiteboard rings 3 times by default before it shows by itself; the count steps on
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Open task: 3 rings'));
+    await expect.poll(homeLabels).toContain('Open task: 4 rings');
+    expect(await page.evaluate(async () => (await window.__game.registry.get('context').admin.settings()).phoneRing)).toEqual({ ringSeconds: 2, pauseSeconds: 1, rings: 2, boardRings: 4 });
     await page.evaluate(() => {
       const ctx = window.__game.registry.get('context');
       ctx.adminSettings = { ...ctx.adminSettings, phoneRing: { ringSeconds: 2, pauseSeconds: 3, rings: 10 } };
@@ -958,6 +961,50 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await page.evaluate(() => { window.__game.scene.stop('practice'); window.__game.scene.start('circle'); });
     await waitForScene(page, 'profile');
     await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
+    expectNoErrors(errors);
+  });
+  test('ft_Y_17.AC40 an open task on the whiteboard rings, shows in the telephone\'s bubble by itself, and the first press takes it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    // one short ring, so the task shows soon by itself
+    const player = await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      context.adminSettings = { ...context.adminSettings, phoneRing: { ringSeconds: 1, pauseSeconds: 1, rings: 0, boardRings: 1 } };
+      const player = context.profiles.profile.id as string;
+      const done = await context.teacher.home.change((book: Book & { board?: unknown[] }) => ({ ok: true, book: {
+        ...book,
+        players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+        lists: book.lists.filter((l) => l.player !== player),
+        board: [{ id: 'board-e2e', errands: [{ picture: 'plants', words: 'Water the plants' }], carrier: { kind: 'kiur' }, prize: { kind: 'game-coins', count: 2 } }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return player;
+    });
+    const scene = () => page.evaluate(() => {
+      const s = window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean; bubbleIsOpen: boolean };
+      return { ringing: s.errandRinging, bubble: s.bubbleIsOpen };
+    });
+    await expect.poll(async () => (await scene()).ringing, { timeout: 15_000 }).toBe(true);
+    await expect.poll(scene, { timeout: 10_000 }).toEqual({ ringing: false, bubble: true });
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-board-bubble.png' });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Water the plants'));
+    // taken: the list is this player's, in the backpack on the board's colour, and the board is empty
+    const book = () => page.evaluate(async (player) => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      const b = read.ok ? read.book as unknown as { board: unknown[]; lists: { player: string; state: string; board?: string; errands: { colour?: number }[] }[] } : null;
+      const l = b?.lists.find((x) => x.player === player && x.state === 'delivered');
+      return b && l ? { board: b.board.length, from: l.board, colour: l.errands[0]?.colour } : null;
+    }, player);
+    await expect.poll(book).toEqual({ board: 0, from: 'board-e2e', colour: 6 });
+    expect(await room(page)).toMatchObject({ saying: 'It is yours now. The list is in your backpack.' });
+    for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
+    await expect.poll(async () => (await room(page)).sheet, { timeout: 15_000 }).toBe(true);
+    await letGameRun(page, 5, 200);
+    await page.screenshot({ path: 'test-results/errands-board-sheet.png' });
     expectNoErrors(errors);
   });
 });

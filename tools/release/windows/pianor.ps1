@@ -507,6 +507,17 @@ function Test-Book($book) {
     if (-not ($saved -is [array]) -or $saved.Count -gt 16) { return $false }
     foreach ($errand in $saved) { if (-not (Test-Words $errand)) { return $false } }
   }
+  # the whiteboard's open tasks (ft_Y_17.AC40): at most 16, each up to 8 errands of a few words
+  $board = Get-Field $book 'board'
+  if ($null -ne $board) {
+    if (-not ($board -is [array]) -or $board.Count -gt 16) { return $false }
+    foreach ($task in $board) {
+      if (-not ($task -is [System.Management.Automation.PSCustomObject])) { return $false }
+      $errands = Get-Field $task 'errands'
+      if (-not ($errands -is [array]) -or $errands.Count -lt 1 -or $errands.Count -gt 8) { return $false }
+      foreach ($errand in $errands) { if (-not (Test-Words $errand)) { return $false } }
+    }
+  }
   foreach ($list in (Get-Field $book 'lists')) {
     if (-not ($list -is [System.Management.Automation.PSCustomObject])) { return $false }
     $errands = Get-Field $list 'errands'

@@ -39,7 +39,7 @@ import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/sta
 import { pieceLearned } from '../core/learn/route';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
-import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds } from '../core/errands/phoneRing';
+import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds, type RingPattern } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
 import { boardNotices, boardOn, studentBoard, type StudentBoard } from '../core/errands/board';
@@ -61,8 +61,9 @@ import { lineSpot } from '../core/layout/talk';
 import { readingMs } from '../core/scene/scriptRunner';
 import { spokenLine, spokenPages, talkColour } from './ui/pixel/talkArt';
 import { ICONS } from './ui/pixel/iconArt';
-import { CARRIER_BOB, SHEET, carrierBox, carrierLabel, clockPicture, delivererHead, errandCoinPicture, goalPlate, hallwayPoses, prizeLabel, tickState, tokenPicture, withHome } from './room/errandsArt';
+import { CARRIER_BOB, SHEET, boardTaskIcon, carrierBox, carrierLabel, clockPicture, delivererHead, errandCoinPicture, goalPlate, hallwayPoses, prizeLabel, tickState, tokenPicture, withHome } from './room/errandsArt';
 import { callDeliverer, clockOf, lapseLists, offersFor, treatOf } from '../core/errands/offers';
+import { DEFAULT_BOARD_RINGS, claimTask, tasksFor, unseenTasks, type BoardTask } from '../core/errands/whiteboard';
 import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
@@ -203,6 +204,14 @@ const RING_MS = 120;
 /** How often the telephone's ring for a new errand plays its next notes: a press stops it within this (ft_Y_17.AC18). */
 const ERRAND_RING_STEP_MS = 100;
 
+/** The whiteboard's tasks each player has heard ring in this run of the game (ft_Y_17.AC40), so a task rings once. AX-3 provisional. */
+const BOARD_HEARD = new Map<string, Set<string>>();
+function boardHeard(player: string): Set<string> {
+  let heard = BOARD_HEARD.get(player);
+  if (!heard) BOARD_HEARD.set(player, (heard = new Set()));
+  return heard;
+}
+
 export class ProfileDashboardScene extends PixelScene {
   /** The power user's hand (ft_1_57): Kiur's tug opens over the room, so a grade can be set before it starts. */
   protected override autoPlayHere = true;
@@ -295,6 +304,10 @@ export class ProfileDashboardScene extends PixelScene {
   private errandRing: Phaser.Time.TimerEvent | null = null;
   /** An errand came during a tug: the telephone rings once the tug is over (ft_Y_17.AC29). */
   private ringHeld = false;
+  /** The telephone rings for an open task on the whiteboard (ft_Y_17.AC40): answered or rung out, the tasks show in its bubble. */
+  private boardRing = false;
+  /** The telephone's press area, so the whiteboard's tasks can open in its bubble by themselves (ft_Y_17.AC40). */
+  private phoneRect: Rect | null = null;
   /** The carriers that come to the door rather than calling on the telephone (ft_Y_17.AC19); a test may name its own. */
   private doorCarriers: readonly string[] = DOOR_CARRIERS;
   /** Back from the carrier's play (`RoomData.errand`), heard once the book is read; and the last one heard, so it is heard once. */
@@ -1182,8 +1195,15 @@ export class ProfileDashboardScene extends PixelScene {
       if (this.tug && !overPlay) this.ringHeld = true;
       else this.ringForErrand(this.tug !== null);
     }
+    else this.quietRead(read.book, before);
+  }
+
+  /** A read that rings for no errand: an open task on the whiteboard may ring, a ring for nothing any more stops, a change redraws. */
+  private quietRead(book: ErrandBook, before: string): void {
+    // an open task on the whiteboard rings once for this player, then shows by itself (ft_Y_17.AC40); never over a tug
+    if (!this.errandRing && !this.tug && this.freshTasks(book).length > 0) this.ringForBoard(book);
     // ringing for nothing any more (the parent took the list back): it stops
-    else if (this.errandRing && !this.phoneErrand() && !errandsInBackpack(read.book, contextOf(this).profiles.profile.id).list) this.stopErrandRing();
+    else if (this.errandRing && !this.boardRing && !this.phoneErrand() && !errandsInBackpack(book, contextOf(this).profiles.profile.id).list) this.stopErrandRing();
     else if (this.errandShown() !== before && !this.tug) this.redraw();
   }
 
@@ -1191,9 +1211,9 @@ export class ProfileDashboardScene extends PixelScene {
    * Rings the telephone for a new errand (ft_Y_17.AC18): rings and pauses in the pattern set on the errand manager, played a
    * tenth of a second at a time so a press on the telephone stops it at once; the telephone shows its ringing look all along.
    */
-  private ringForErrand(overPlay = false): void {
+  private ringForErrand(overPlay = false, pattern: RingPattern = contextOf(this).adminSettings.phoneRing, then?: () => void): void {
     this.errandRing?.remove();
-    const pattern = contextOf(this).adminSettings.phoneRing;
+    this.boardRing = then !== undefined;
     // ringing until answered repeats its first ring and pause
     const notes = ringNotes(pattern), total = ringingSeconds(pattern), step = ERRAND_RING_STEP_MS / 1000;
     // counted in whole ticks, so a repeat starts exactly at its ring's first note
@@ -1204,6 +1224,7 @@ export class ProfileDashboardScene extends PixelScene {
       callback: () => {
         if (tick * step >= total) {
           this.stopErrandRing();
+          then?.();
           return;
         }
         const local = (pattern.rings === 0 ? tick % ticksPerCycle : tick) * step;
@@ -1214,6 +1235,39 @@ export class ProfileDashboardScene extends PixelScene {
     });
     this.errandRing = timer;
     if (!this.tug && this.sys.isActive()) this.redraw();
+  }
+
+  /**
+   * The open tasks on the whiteboard this player has not heard yet (ft_Y_17.AC40): none for a power user, and none while the
+   * player still holds an open list (a task cannot be taken until it is done; the press then says so).
+   */
+  private freshTasks(book: ErrandBook): BoardTask[] {
+    const player = contextOf(this).profiles.profile.id;
+    if (contextOf(this).powerUsers.fullAccess(player) || openListOf(book, player)) return [];
+    return unseenTasks(book, player, boardHeard(player));
+  }
+
+  /**
+   * An open task came on the whiteboard (ft_Y_17.AC40): the telephone rings the power user's count of rings (3 by default),
+   * then the tasks show in the telephone's bubble by themselves; 0 rings shows them at once. Each task rings once.
+   */
+  private ringForBoard(book: ErrandBook): void {
+    const player = contextOf(this).profiles.profile.id;
+    for (const task of this.freshTasks(book)) boardHeard(player).add(task.id);
+    const pattern = contextOf(this).adminSettings.phoneRing;
+    const rings = pattern.boardRings ?? DEFAULT_BOARD_RINGS;
+    if (rings === 0) this.showBoard();
+    else this.ringForErrand(false, { ...pattern, rings }, () => this.showBoard());
+  }
+
+  /** The whiteboard's open tasks in the telephone's bubble, unless something else lies over the room now. */
+  private showBoard(): void {
+    this.boardRing = false;
+    const r = this.phoneRect;
+    if (!r || !this.sys.isActive() || this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
+    this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+    this.openBubble(this.phoneBubbleAt, { page: 0 });
+    this.phoneBubbleAt = null;
   }
 
   /** A tug is over: an errand that came during it rings now (ft_Y_17.AC29). */
@@ -1230,6 +1284,7 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The telephone stops ringing for the errand: its rings are done, or it was pressed. */
   private stopErrandRing(): void {
+    this.boardRing = false;
     if (!this.errandRing) return;
     this.errandRing.remove();
     this.errandRing = null;
@@ -2066,11 +2121,18 @@ export class ProfileDashboardScene extends PixelScene {
       this.cycle(looks.map((look, i) => this.fineImage(x, y, look).setName(`phone:ringing:${i}`)), RING_MS);
     }
     const r = { x: at.x + place.x, y: at.y + place.y, w: place.w, h: place.h };
+    this.phoneRect = r;
     this.phoneTop = { x: r.x + Math.round(r.w / 2), y: r.y };
     this.button({
-      ...rectCentre(r), label: t(errand ? 'room.phone.ringing.errand' : call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
+      ...rectCentre(r), label: t(this.boardRing ? 'room.phone.ringing.board' : errand ? 'room.phone.ringing.errand' : call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
       onClick: () => {
         if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage) return;
+        // ringing for an open task on the whiteboard: the press answers it and the tasks show (ft_Y_17.AC40)
+        if (this.boardRing) {
+          this.stopErrandRing();
+          this.showBoard();
+          return;
+        }
         // ringing for a new errand: the press answers it and opens the desk, where the errands lie (ft_Y_17.AC18)
         if (this.errandRing || this.phoneErrand()) {
           void this.answerPhone();
@@ -2078,10 +2140,8 @@ export class ProfileDashboardScene extends PixelScene {
         }
         const now = this.call();
         // the deliverers the parent offered, as bubbles to call (ft_Y_17.AC25), with the teacher's call among them
-        if (!now?.ringing && this.offered().length > 0) {
-          this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-          this.openBubble(this.phoneBubbleAt, { page: 0 });
-          this.phoneBubbleAt = null;
+        if (!now?.ringing && (this.offered().length > 0 || this.openTasks().length > 0)) {
+          this.showBoard();
           return;
         }
         // a lesson's call opens the lesson, a piece's its learning bar by bar; with no call and no deliverer it does nothing
@@ -2102,17 +2162,29 @@ export class ProfileDashboardScene extends PixelScene {
     return offersFor(this.errandBook, contextOf(this).profiles.profile.id).map((o) => ({ deliverer: o.deliverer, treat: treatOf(o.deliverer) ?? '' }));
   }
 
+  /** The whiteboard's open tasks this player may take (ft_Y_17.AC40); none for a power user. */
+  private openTasks(): BoardTask[] {
+    const player = contextOf(this).profiles.profile.id;
+    if (!this.errandBook || contextOf(this).powerUsers.fullAccess(player)) return [];
+    return tasksFor(this.errandBook, player);
+  }
+
   /**
-   * The telephone's bubble (ft_Y_17.AC25): each deliverer offered as its head with its treat, named; the teacher's call
+   * The telephone's bubble (ft_Y_17.AC25): the whiteboard's open tasks first, each its picture on the board's colour with its
+   * words (ft_Y_17.AC40); each deliverer offered as its head with its treat, named; the teacher's call
    * too when there is one. While a list is still open a press is still taken: the deliverer says why it cannot come yet
    * and that list opens on the desk (a dim head that took no press looked like a frozen game).
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
     if (!this.phoneBubbleAt || !this.errandBook) return null;
-    const items: ToolbarItem[] = this.offered().map(({ deliverer, treat }) => {
+    const tasks: ToolbarItem[] = this.openTasks().map((task) => {
+      const words = parentText(task.errands.map((e) => e.words).join(', '));
+      return { label: words, tooltip: words, icon: boardTaskIcon(task.errands[0]?.picture), onClick: () => void this.claimBoardTask(task) };
+    });
+    const items: ToolbarItem[] = [...tasks, ...this.offered().map(({ deliverer, treat }) => {
       const name = t(`errands.visitor.${deliverer}` as TextKey);
       return { label: name, tooltip: name, icon: delivererHead(deliverer, treat), onClick: () => void this.callDeliverer(deliverer) };
-    });
+    })];
     const now = this.call();
     if (now) items.push({ label: t('room.phone.teacher'), tooltip: t('room.phone.teacher'), icon: ICONS.freePlay, onClick: () => this.answerTeacher(now) });
     return items;
@@ -2125,13 +2197,13 @@ export class ProfileDashboardScene extends PixelScene {
   private async callDeliverer(deliverer: string): Promise<void> {
     const visit = this.worldVisit;
     const player = contextOf(this).profiles.profile.id;
-    if (this.deliveryWaits(deliverer, visit)) return;
+    if (this.deliveryWaits({ kind: 'visitor', id: deliverer as 'pizza-courier' }, visit)) return;
     const id = `l-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
     if (!(await this.changeErrands((b) => callDeliverer(b, player, deliverer, id, Date.now()), visit))) {
       // refused (a list came meanwhile, or the laptop did not take it): say why rather than nothing
       if (this.sys.isActive() && visit === this.worldVisit) {
         await this.readErrands(visit);
-        if (!this.deliveryWaits(deliverer, visit)) this.redraw();
+        if (!this.deliveryWaits({ kind: 'visitor', id: deliverer as 'pizza-courier' }, visit)) this.redraw();
       }
       return;
     }
@@ -2146,7 +2218,7 @@ export class ProfileDashboardScene extends PixelScene {
    * A deliverer called while the player still has a list open (ft_Y_17.AC25): it cannot come yet, says so from the telephone
    * (finish that list first, or wait for home to confirm the ticks), and that list opens on the desk. False with no list open.
    */
-  private deliveryWaits(deliverer: string, visit: number): boolean {
+  private deliveryWaits(carrier: Carrier, visit: number): boolean {
     const open = this.errandBook ? openListOf(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
     if (!open) return false;
     // a list still to hand over is the telephone's own call: answered, it lies on the desk
@@ -2155,9 +2227,30 @@ export class ProfileDashboardScene extends PixelScene {
       return true;
     }
     const ticked = open.errands.every((e) => e.state === 'ticked' || e.state === 'confirmed' || e.tick === 'locked');
-    this.sayCarrier({ kind: 'visitor', id: deliverer as 'pizza-courier' }, t(ticked ? 'errands.offer.waitHome' : 'errands.offer.finishFirst'), false, () => void this.openListAfterCall(visit));
+    this.sayCarrier(carrier, t(ticked ? 'errands.offer.waitHome' : 'errands.offer.finishFirst'), false, () => void this.openListAfterCall(visit));
     this.redraw();
     return true;
+  }
+
+  /**
+   * An open task taken from the whiteboard (ft_Y_17.AC40): it is this player's list, in the backpack at once; its carrier says
+   * so from the telephone and the desk opens with it. Another player took it first: it is gone from the bubble, nothing else.
+   */
+  private async claimBoardTask(task: BoardTask): Promise<void> {
+    const visit = this.worldVisit;
+    const player = contextOf(this).profiles.profile.id;
+    if (this.deliveryWaits(task.carrier, visit)) return;
+    const id = `l-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+    if (!(await this.changeErrands((b) => claimTask(b, task.id, player, id), visit))) {
+      if (this.sys.isActive() && visit === this.worldVisit) {
+        await this.readErrands(visit);
+        if (!this.deliveryWaits(task.carrier, visit)) this.redraw();
+      }
+      return;
+    }
+    if (!this.sys.isActive() || visit !== this.worldVisit) return;
+    this.sayCarrier(task.carrier, t('errands.board.claimed'), false, () => void this.openListAfterCall(visit));
+    this.redraw();
   }
 
   /** The called deliverer's list on the desk, open as its sheet, unless the room was left or something else opened meanwhile. */
