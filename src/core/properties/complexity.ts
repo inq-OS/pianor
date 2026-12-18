@@ -27,3 +27,25 @@ export function complexityOf(points: number): Complexity {
   const stars = Math.round(((p - index * GRADE_POINTS) / (GRADE_POINTS / COMPLEXITY_STARS)) * 4) / 4;
   return { grade: GRADES[index]!, stars };
 }
+
+/** The metal of a grade's stars. */
+export type InsigniaMetal = 'bronze' | 'silver' | 'gold';
+
+/** What a grade's insignia shows around its five stars (ft_1_12 rule 7). */
+export interface Insignia {
+  metal: InsigniaMetal;
+  laurel: boolean;
+  wings: boolean;
+}
+
+/**
+ * The grades' insignia, like an officer's rank: each grade up adds one sign and takes none away (bronze, then laurel,
+ * silver, wings, gold), so a harder grade always looks richer.
+ */
+export const GRADE_INSIGNIA: Readonly<Record<Grade, Insignia>> = {
+  beginner: { metal: 'bronze', laurel: false, wings: false },
+  intermediate: { metal: 'bronze', laurel: true, wings: false },
+  advanced: { metal: 'silver', laurel: true, wings: false },
+  expert: { metal: 'silver', laurel: true, wings: true },
+  master: { metal: 'gold', laurel: true, wings: true },
+};
