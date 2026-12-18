@@ -53,7 +53,7 @@ AX-0: every run is read from the staff and played; a wrong key is waited for, ne
 - NEEDS-HUMAN: a short tap run in the timing lab to measure the EZ-220's note-to-note jitter (the `floorMs` above).
 - NEEDS-HUMAN: after slice 2, the student plays a chunk on the EZ-220 and the maintainer watches whether the bands feel fair.
 - IDEA: a chunk's Pulse step opening as soon as its Notes are confirmed, so a wrong rhythm is caught before the joins rehearse it; ask the maintainer after the student has played Pulse.
-- IDEA: a Tempo layer after Pulse that takes the piece up to its written speed, through the Autotrainer (ft_1_35) once the maintainer starts it.
+- IDEA: the Tempo layer after Pulse is the Autotrainer ([ft_1_35](ft_1_35-autotrainer.md)), reusing `pulseBars` and the Pulse clock; built once the maintainer starts it.
 
 ## Acceptance criteria
 

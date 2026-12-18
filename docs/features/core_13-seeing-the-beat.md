@@ -39,7 +39,7 @@ Index: [FEATURES.md](FEATURES.md). The click of core_02 is heard; these helpers 
 
 ## TODO
 
-- TODO(Later): the line and the flash, with ft_1_35, on the maintainer's word: their layout functions in `src/core/layout/` first (test first), then the views and the settings switches.
+- TODO(Later): the line and the flash, on the maintainer's word (the autotrainer's walk uses the click and the beat lane): their layout functions in `src/core/layout/` first (test first), then the views and the settings switches.
 - TODO(Later): an F1 help page for the beat dots: what each dot, the wave, the colours and the blink mean, and how a lane is added and tuned.
 - TODO(painter, Later): the beat lane's dots and wave in the house manner (`drawLane` in `StaffView.ts`); they are a plain sketch.
 - TODO(R2): a dot the wave lifts on the first line of the page rises into the paper's top edge and is cut by the frame (seen on the practice screen in a picture at 1920x1080); keep the lifted dot inside the sheet, or start the first line lower by the wave's height.
