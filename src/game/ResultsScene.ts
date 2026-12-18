@@ -142,7 +142,7 @@ export class ResultsScene extends OutcomeScene {
    */
   private detailsTabs(column: Rect): void {
     this.tabButtons.clear();
-    const size = 13, gap = 2;
+    const size = 16, gap = 4;
     const tabs: { tab: DetailsTab; label: string; icon?: Bitmap }[] = [
       { tab: 'info', label: t('results.tab.info') },
       { tab: 'stats', label: t('results.tab.stats'), icon: TOOL_ICONS.statsPane },

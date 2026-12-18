@@ -26,9 +26,9 @@ import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
-import { STAR_FULL } from './ui/pixel/sprites';
-import { inkStar } from './ui/pixel/frames';
-import { COMPLEXITY_STARS, GRADES, complexityOf, type Grade } from '../core/properties/complexity';
+import { complexityOf } from '../core/properties/complexity';
+import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './ui/sharp/insigniaShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { clipToWidth, titleLines } from '../core/text/clip';
@@ -168,27 +168,6 @@ function solidNumeral(numeral: Bitmap): Bitmap {
   return out;
 }
 
-/** Each difficulty grade's ink on a book card (d157): green, blue, violet, red, gold. AX-3 provisional (TODO(R2) in ft_1_12). */
-const GRADE_INK: Readonly<Record<Grade, number>> = { beginner: C.leafDark, intermediate: C.blueDark, advanced: C.purple, expert: C.red, master: C.goldDark };
-/** The grade badge's numerals I to V, three rows of `#` per column, five high. */
-const ROMAN: readonly (readonly string[])[] = [['#', '#', '#', '#', '#'], ['#.#', '#.#', '#.#', '#.#', '#.#'], ['#.#.#', '#.#.#', '#.#.#', '#.#.#', '#.#.#'], ['#.#...#', '#.#...#', '#..#.#.', '#..#.#.', '#...#..'], ['#...#', '#...#', '.#.#.', '.#.#.', '..#..']];
-/** The widest badge (IV) with a pixel of colour round it: every card keeps this room, so the stars line up down a page. */
-const BADGE_WIDTH = 7 + 4;
-
-/** A grade's badge: a box in the grade's `ink`, its numeral I to V cut out in cream, its corners rounded off. */
-function gradeBadge(n: number, ink: number): Bitmap {
-  const rows = ROMAN[n - 1]!;
-  const w = rows[0]!.length + 4, h = rows.length + 4;
-  const out = createBitmap(BADGE_WIDTH, h);
-  const x0 = Math.floor((BADGE_WIDTH - w) / 2);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const corner = (x === 0 || x === w - 1) && (y === 0 || y === h - 1);
-    if (!corner) out.pixels[y * BADGE_WIDTH + x0 + x] = ink;
-  }
-  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') out.pixels[(y + 2) * BADGE_WIDTH + x0 + x + 2] = C.cream; }));
-  return out;
-}
-
 /** A picture at a ribbon's outer end. */
 function ribbonPicture(icon: Bitmap, width: number, height: number): Bitmap {
   const out = createBitmap(width, height);
@@ -220,11 +199,6 @@ const STATS_OFFSET = INFO_SIZE + 3;
 const HIDE_GAP = 8;
 /** The piece's level stands at least this far from its title, so it never reads as part of it. */
 const LEVEL_GAP = 10;
-/** The five grade stars on a card, one pixel apart. */
-/** The stacked grade's width: three stars one pixel apart (the two under them sit within). */
-const GRADE_WIDTH = 3 * (STAR_FULL.width + 1) - 1;
-/** The two rows of the stacked grade at the title line's outer end, from a card's top: the lower row half a star lower, overlapping like rings. */
-const STAR_ROWS_AT = [1, 6] as const;
 /**
  * The composer's name on a card's second line (ft_1_12.AC14): its letters this size, their top `at` below the card's top
  * (centred on the small buttons), in faded ink. AX-3 provisional: TODO(R2) in ft_1_12.
@@ -1222,7 +1196,7 @@ export class MenuScene extends PixelScene {
       ...(teacher !== undefined ? [BUBBLE.width] : []),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
-      BADGE_WIDTH + SIGN_GAP + GRADE_WIDTH,
+      INSIGNIA_WIDTH,
     ];
     // the signs at the title line's outer end, clear of the turned corner; the title has the room before them
     const signsStart = lineEnd - 6 - signs.reduce((a, b) => a + b + SIGN_GAP, 0) + SIGN_GAP;
@@ -1282,51 +1256,24 @@ export class MenuScene extends PixelScene {
   }
 
   /**
-   * How hard the piece is (ft_1_12 rule 7, d157), outermost on its title's line: its grade's badge (I to V in the grade's
-   * colour) and five stars stacked three over two, filled partly in that colour; none filled and no badge for a piece with no
-   * difficulty. The badge and the stars are one button: it opens the piece's details screen (info and stats).
+   * How hard the piece is (ft_1_12 rule 7, d157), outermost on its title's line: its grade's insignia, drawn sharp (five
+   * stars three over two in the grade's metal, filled partly from the left; laurel and wings by grade, `GRADE_INSIGNIA`),
+   * five empty bronze stars for a piece with no difficulty. The insignia is one button: it opens the piece's details screen.
    */
-  private difficultyStars(piece: Piece, at: { cursor: number; top: number; flip: (x: number, w?: number) => number }): PixelImage[] {
+  private difficultyStars(piece: Piece, at: { cursor: number; top: number; flip: (x: number, w?: number) => number }): Phaser.GameObjects.GameObject[] {
     const { cursor, top, flip } = at;
     const complexity = piece.difficulty === undefined ? null : complexityOf(piece.difficulty);
-    const ink = complexity === null ? C.redDark : GRADE_INK[complexity.grade];
-    const earned = complexity?.stars ?? 0;
-    const starsX = cursor + BADGE_WIDTH + SIGN_GAP;
-    const images: PixelImage[] = [];
-    if (complexity !== null) {
-      const badge = gradeBadge(GRADES.indexOf(complexity.grade) + 1, ink);
-      const image = new PixelImage(this, flip(cursor, BADGE_WIDTH), top + Math.floor((CARD_HEIGHT / 2 - badge.height) / 2), badge).setName(`gradeBadge:${complexity.grade}`);
-      this.root.add(image);
-      images.push(image);
-    }
-    const full = recolor(inkStar(STAR_FULL, true), { [C.redDark]: ink });
-    const empty = inkStar(STAR_FULL, false);
-    for (let i = 0; i < COMPLEXITY_STARS; i++) {
-      // three over two, the two set in between like interlocking rings
-      const row = i < 3 ? 0 : 1;
-      const x = starsX + (row === 0 ? i : i - 3) * (STAR_FULL.width + 1) + (row === 0 ? 0 : Math.ceil((STAR_FULL.width + 1) / 2));
-      const y = top + STAR_ROWS_AT[row];
-      const filled = Math.max(0, Math.min(1, earned - i));
-      const back = new PixelImage(this, flip(x, STAR_FULL.width), y, filled >= 1 ? full : empty);
-      this.root.add(back);
-      images.push(back);
-      if (filled > 0 && filled < 1) {
-        // a star filled in part: the full star over the empty one, cut from the side away from the spine
-        const part = new PixelImage(this, flip(x, STAR_FULL.width), y, full);
-        const w = Math.max(1, Math.round(filled * STAR_FULL.width));
-        part.setCrop(0, 0, w, STAR_FULL.height);
-        this.root.add(part);
-        images.push(part);
-      }
-    }
-    const width = BADGE_WIDTH + SIGN_GAP + GRADE_WIDTH;
+    const icon = insigniaIcon(complexity?.grade ?? null, complexity?.stars ?? 0);
+    const y = top + Math.round((CARD_HEIGHT / 2 - INSIGNIA_HEIGHT) / 2);
+    const image = new SharpImage(this, flip(cursor, INSIGNIA_WIDTH), y, icon, new Map(), this.root.scaleX).setName(`insignia:${complexity?.grade ?? 'none'}`);
+    this.root.add(image);
     const label = complexity === null ? t('menu.details') : t('info.difficulty', { grade: t(`grade.${complexity.grade}`) });
     const button = this.own(new PixelButton(this, this.root, {
-      x: flip(cursor + width / 2), y: top + CARD_HEIGHT / 4, width, height: CARD_HEIGHT / 2, label, tooltip: label, iconOnly: true, picture: createBitmap(width, CARD_HEIGHT / 2),
+      x: flip(cursor + INSIGNIA_WIDTH / 2), y: top + CARD_HEIGHT / 4, width: INSIGNIA_WIDTH, height: CARD_HEIGHT / 2, label, tooltip: label, iconOnly: true, picture: createBitmap(INSIGNIA_WIDTH, CARD_HEIGHT / 2),
       onClick: this.orGoOn(() => startScene(this, 'results', { chartId: piece.chart.id, tab: 'info' })),
     }));
     this.starsButtons.set(piece.chart.id, button);
-    return images;
+    return [image];
   }
 
   /**

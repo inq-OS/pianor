@@ -3,7 +3,6 @@ import { pieceTitle } from '../../core/text/pieceTitle';
 import { tempoLabel } from '../../core/chart/tempoLabel';
 import { beatQuarters } from '../../core/chart/time';
 import { tempoNote } from '../../core/text/marks';
-import { COMPLEXITY_STARS } from '../../core/properties/complexity';
 import { pieceInfo } from '../../core/properties/info';
 import { t } from '../../core/text/strings';
 import type { Piece } from '../content';
@@ -11,7 +10,9 @@ import { createBitmap } from '../ui/pixel/bitmap';
 import { LINE_HEIGHT } from '../ui/pixel/font';
 import { panelBitmap } from '../ui/pixel/frames';
 import { C } from '../ui/pixel/palette';
-import { PixelButton, PixelImage, pixelStars } from '../ui/pixel/PixelObjects';
+import { PixelButton, PixelImage } from '../ui/pixel/PixelObjects';
+import { insigniaIcon } from '../ui/sharp/insigniaShapes';
+import { SharpImage } from '../ui/sharp/SharpImage';
 import { SharpText } from '../ui/pixel/SharpText';
 import { pieceStyles } from './pieceStyles';
 
@@ -41,7 +42,7 @@ function dither(width: number, height: number) {
 /**
  * The info card of one piece, over the whole menu: its title, how hard it is (stars), its styles and what the chart
  * says about it (`pieceInfo`). A tap anywhere outside the card, or on Close, closes it. Drawn in art pixels like the rest.
- * Of the application layer (d338): its words and numbers sharp on its pixel plate, the stars pixel.
+ * Of the application layer (d338): its words, numbers and the grade's insignia sharp on its pixel plate.
  * Returns the Close button, which the scene must destroy when it draws again (`own`).
  */
 export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 'song' = 'piece'): PixelButton {
@@ -71,11 +72,12 @@ export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 
   let y = PAD;
   y += text(x, y, pieceTitle(piece.chart), C.ink, inner).height + 5;
   if (info.complexity !== null) {
-    // "How hard: Beginner" and the grade's five stars, filled in part (d157)
+    // "How hard: Beginner" and the grade's insignia, its stars filled in part (d157, ft_1_12 rule 7)
     const label = text(x, y, t('info.difficulty', { grade: t(`grade.${info.complexity.grade}`) }), C.panelDark, inner);
-    const stars = pixelStars(scene, root, x + label.width + 6, y - 1, info.complexity.stars, { total: COMPLEXITY_STARS });
-    placed.push(...stars);
-    y += 12;
+    const insignia = new SharpImage(scene, x + label.width + 6, y - 4, insigniaIcon(info.complexity.grade, info.complexity.stars), new Map(), root.scaleX).setName('insignia');
+    root.add(insignia);
+    placed.push(insignia);
+    y += 15;
   }
   // a meter counted in another note than the quarter names it before the number (core_09.AC74: ♩· 60 BPM in 6/8)
   const beat = beatQuarters(piece.chart.meterMap[0]!, piece.chart.ppq);
