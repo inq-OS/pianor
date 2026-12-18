@@ -1,7 +1,7 @@
 // Covers ft_1_32.AC9, ft_1_32.AC10.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneTexts, showMenuPageWith, waitForScene, bandAction } from './helpers';
+import { clickButton, expectNoErrors, openGame, sceneTexts, showMenuPageWith, waitForScene, bandAction, openDetails } from './helpers';
 
 /** Give the active player measured runs of Little Steps over three days: uneven with stops at first, even at the end. */
 async function seedRuns(page: Page): Promise<void> {
@@ -50,14 +50,7 @@ async function press(page: Page, label: string): Promise<void> {
 
 async function openLearnStats(page: Page): Promise<void> {
   await showMenuPageWith(page, 'Little Steps');
-  const point = await page.evaluate(() => {
-    const c = window.__game.scene.getScene('menu').statsButtons.get('little-steps')!.screenCenter();
-    const canvas = document.querySelector('canvas')!;
-    const r = canvas.getBoundingClientRect();
-    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
-  });
-  await page.mouse.click(point.x, point.y);
-  await waitForScene(page, 'results');
+  await openDetails(page, 'little-steps', 'stats');
   await clickButton(page, 'results', await bandAction(page, 'results', 2)); // Learning tempo
   await waitForScene(page, 'learn-stats');
 }
