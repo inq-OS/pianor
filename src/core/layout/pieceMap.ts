@@ -103,10 +103,11 @@ function tuckedReach(table: Table, flat: Rect, foot: number): number {
  * far in from the paper's sides, on the screen. The stages zig-zag `swing` rows apart, each with `under` rows of words
  * under it. `stages` is how many stages the road shows, built or still ahead (the maintainer's call: three for now). `legend`
  * is the map's legend box at its top right (the maintainer's sketch), `rows` rows of `row` cells inside `pad`, one per
- * thing the map does, its top `up` rows over the title's: `w` wide, its right side `side` in from the paper's, the stages
- * kept `gap` cells left of it.
+ * thing the map does, its top `up` rows over the title's: `w` wide, in the paper's top right corner, its right side `side`
+ * in from the paper's (inside the frame), or further in as keeps its foot `screen` cells in from the screen's right side;
+ * the stages kept `gap` cells left of it.
  */
-export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, curl: 38, side: 40, swing: 22, under: 30, stages: 3, legend: { w: 96, row: 14, rows: 4, pad: 3, up: 0, side: 50, gap: 16 } } as const;
+export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, curl: 38, side: 40, swing: 22, under: 30, stages: 3, legend: { w: 60, row: 18, rows: 4, pad: 3, up: 0, side: 12, gap: 16, screen: 4 } } as const;
 
 /** How many places the road shows for layers not built yet, of `layers` in all with `built` of them built: up to `ROOM_MAP.stages`. */
 export function stagesAhead(built: number, layers: number): number {
@@ -170,10 +171,15 @@ export function mapLayout(screen: { w: number; h: number }, top: number, left: n
  * not built yet, sketched in on the paper (no words). No prize row: each stage shows its prize itself (the maintainer's
  * call, `paint/mapStages.ts`).
  */
-export function roomMapLayout(paper: Rect, gates: number, ahead = 0): MapLayout {
+export function roomMapLayout(paper: Rect, gates: number, ahead = 0, screenW = Infinity): MapLayout {
   const top = paper.y + ROOM_MAP.head;
   const { w, row, rows: n, pad, up } = ROOM_MAP.legend;
-  const box = { x: paper.x + paper.w - ROOM_MAP.legend.side - w, y: top - up, w, h: n * row + 2 * pad };
+  const h = n * row + 2 * pad;
+  // in the corner, as far right as the frame and the screen's side let its foot lie (the paper widens toward the eye)
+  const table = tableOf(paper);
+  let right = paper.x + paper.w - ROOM_MAP.legend.side;
+  while (right > paper.x + w && onTable(table, right, top - up + h).x > screenW - ROOM_MAP.legend.screen) right--;
+  const box = { x: right - w, y: top - up, w, h };
   const rows = Array.from({ length: n }, (_, i) => ({ x: box.x + pad, y: box.y + pad + i * row, w: w - 2 * pad, h: row }));
   const swap = rows[0]!;
   const left = paper.x + ROOM_MAP.edge + ROOM_MAP.curl;

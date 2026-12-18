@@ -34,7 +34,7 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
     expect(columns.size).toBeGreaterThan(W * 0.5);
   });
 
-  it('ft_1_62.AC8 inks the legend: a ruled box, the swap\'s sheets in its first row, vines with leaves down its left and along its foot', () => {
+  it('ft_1_62.AC8 inks the legend: a ruled box, the swap\'s sheets alone in its first row, vines with leaves down its left and along its foot', () => {
     const box = { x: 200, y: 40, w: 180, h: 120 };
     const marks = inked((inker) => inkLegend(inker, INKS, box, ['swap', null, null, null]));
     const at = (x: number, y: number): number | undefined => marks.get(`${x},${y}`);
@@ -44,9 +44,9 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
     const keys = [...marks.keys()].map((k) => k.split(',').map(Number) as [number, number]);
     // the swap's mark: ink in the first row's left, none in the second row's left (it waits empty)
     const rowH = (box.h - 8) / 4;
-    const inRow = (i: number) => keys.filter(([x, y]) => x > box.x + 6 && x < box.x + 40 && y > box.y + 4 + i * rowH + 2 && y < box.y + 4 + (i + 1) * rowH - 2);
+    const inRow = (i: number) => keys.filter(([x, y]) => x > box.x + 6 && x < box.x + box.w - 6 && y > box.y + 4 + i * rowH + 2 && y < box.y + 4 + (i + 1) * rowH - 2);
     expect(inRow(0).length).toBeGreaterThan(30);
-    expect(inRow(1).length).toBeLessThan(inRow(0).length / 2);
+    expect(inRow(1).length).toBeLessThan(inRow(0).length / 4);
     // the vines: ink left of the box and under it, leaves in the light ink among them
     const left = keys.filter(([x, y]) => x < box.x - 2 && x > box.x - LEGEND_VINE.side - 16 && y > box.y && y < box.y + box.h);
     const under = keys.filter(([x, y]) => y > box.y + box.h + 2 && x > box.x && x < box.x + box.w);

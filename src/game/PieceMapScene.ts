@@ -58,8 +58,6 @@ export function tuckedSwing(table: Table, flat: Rect, tucked: TuckedLayout): { f
 const SWING_EDGE = 30;
 /** How long the map takes to swing open from where it lay tucked, in milliseconds. */
 const PULL_MS = 420;
-/** How far in from a legend row's left its word starts (flat cells), past the row's inked mark (`inkLegend`). */
-const LEGEND_WORD = 16;
 /** How far round the legend's box its vines run (flat cells: `LEGEND_VINE` and a little more), the terrain kept off. */
 const LEGEND_ROOM = { side: 16, foot: 22 } as const;
 
@@ -126,7 +124,7 @@ export class PieceMapScene extends PixelScene {
 
   /** The layout shown, for the tests: the flat plan of the map, before it is laid on the table. */
   get shown(): MapLayout {
-    return roomMapLayout(roomMapPaper({ w: this.px.width, h: this.mainRows }), this.gatesShown.length, AHEAD);
+    return roomMapLayout(roomMapPaper({ w: this.px.width, h: this.mainRows }), this.gatesShown.length, AHEAD, this.px.width);
   }
 
   protected draw(): void {
@@ -140,7 +138,7 @@ export class PieceMapScene extends PixelScene {
     const screen = { w: this.px.width, h: this.mainRows };
     // the map lies flat over the room's lower middle, as on a table (the maintainer's call): what is on it goes through the table
     const flat = roomMapPaper(screen), table = tableOf(flat), paper = paperOnTable(flat);
-    const layout = roomMapLayout(flat, gates.length, AHEAD);
+    const layout = roomMapLayout(flat, gates.length, AHEAD, this.px.width);
     // the stages are inked on the paper, each showing its prize in its state, the player's totem beside the next (look A);
     // the layers not built yet follow as empty circles, never pressed (the maintainer's call)
     const stages = layout.gates.map((g, i) => stageOnMap(gates[i], { x: g.gate.x + g.gate.w / 2, y: g.gate.y + g.gate.h / 2 }));
@@ -154,13 +152,10 @@ export class PieceMapScene extends PixelScene {
     const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : null));
     const sheet = this.mapPaper(flat, this.phase, stages, written, { legend: { box: legend.box, marks } });
     const onPaper = this.root.length;
-    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); its word written
-    // beside its mark in the row, the whole row its press
+    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); its row shows only
+    // its inked mark, no word (the maintainer's call), the whole row its press
     const swap = t('pieceMap.swap');
-    const row = layout.swap;
-    const rowSeen = drawnBox(table, row);
-    // the word as long as fits the row, written smaller where the paper lies further off
-    this.labelOnTable(table, row.x + LEGEND_WORD, row.y + 1, clipToWidth(swap, (row.w - LEGEND_WORD - 2) / onTable(table, row.x + LEGEND_WORD, row.y).scale, (text) => this.textWidth(text, true)), PAPER.ink, { hang: true }).setName('legend:swap');
+    const rowSeen = drawnBox(table, layout.swap);
     this.button({ ...rectCentre(rowSeen), label: swap, tooltip: swap, picture: createBitmap(Math.ceil(rowSeen.w), Math.ceil(rowSeen.h)), onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
     this.mapTitle(table, layout.title, pieceTitle(held.chart), title);
     gates.forEach((gate, i) => {

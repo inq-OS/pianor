@@ -161,7 +161,7 @@ export type LegendMark = 'swap' | null;
 
 /**
  * The map's legend (ft_1_62 rule 6, the maintainer's sketch): a box inked at the sheet's top right, ruled into `marks.length`
- * rows, each row one thing the map does, its mark at the row's left (the scene writes its word beside it and presses it).
+ * rows, each row one thing the map does, shown by its mark alone, no word (the maintainer's call; the scene presses it).
  * `box` is in the flat sheet's fine pixels. Drawn taller than wide as the terrain is (`DECOR.look`), so the table's view
  * does not squash its marks flat.
  */
@@ -178,33 +178,38 @@ export function inkLegend(inker: Inker, inks: Inks, box: Clear, marks: readonly 
   for (let y = t + inner; y <= b - inner; y++) { inker.ink(l + inner, y, inks.light); inker.ink(r - inner, y, inks.light); }
   for (const [x, y] of [[r + 2, t - 3], [r + 2, b + 2]] as const) pen.dot(x, y, inks.sepia);
   vines(inker, inks, l, t, r, b);
-  // the rows: a light rule between them; a mark at each row's left, a dotted line where a row waits for its use
+  // the rows: a light rule between them, each row's mark in its middle; a row that waits for its use stays empty
   const rowH = (b - t - 2 * inner) / Math.max(1, marks.length);
   marks.forEach((mark, i) => {
     const top = t + inner + i * rowH;
     if (i > 0) for (let x = l + inner; x <= r - inner; x++) inker.ink(x, Math.round(top), inks.light);
-    if (mark === 'swap') sheets(inker, inks, l + inner + 5, Math.round(top + rowH * 0.1), rowH * 0.8);
-    else for (let x = l + inner + 8; x <= r - inner - 10; x += 4) pen.dot(x, Math.round(top + rowH / 2), inks.light);
+    if (mark === 'swap') sheets(inker, inks, (l + r) / 2, Math.round(top + rowH * 0.06), rowH * 0.88);
   });
 }
 
-/** The swap's mark: three sheets of the map's own kind fanned down to the right, `h` fine pixels tall, from (`x`, `y`). */
-function sheets(inker: Inker, inks: Inks, x: number, y: number, h: number): void {
-  const sh = Math.round(h * 0.62), sw = Math.round(sh / DECOR.look.y * DECOR.look.x * 1.5);
-  const step = { x: Math.round(sw * 0.22), y: Math.round((h - sh) / 2) };
-  const boxes = [0, 1, 2].map((k) => ({ x: x + k * step.x, y: y + k * step.y, w: sw, h: sh }));
-  // the front sheet hides those behind it: each is inked only where no sheet in front of it lies
-  const hidden = (px: number, py: number, k: number): boolean => boxes.slice(k + 1).some((f) => px >= f.x && px <= f.x + f.w && py >= f.y && py <= f.y + f.h);
-  boxes.forEach((s, k) => {
-    const dot = (px: number, py: number, place: number): void => { if (!hidden(px, py, k)) inker.ink(px, py, place); };
-    for (let px = s.x; px <= s.x + s.w; px++) { dot(px, s.y, inks.sepia); dot(px, s.y + s.h, inks.sepia); dot(px, s.y + s.h + 1, inks.sepia); }
-    for (let py = s.y; py <= s.y + s.h + 1; py++) { dot(s.x, py, inks.sepia); dot(s.x + s.w, py, inks.sepia); dot(s.x + s.w + 1, py, inks.sepia); }
-    // on the front sheet a trail and a stage, so it reads as a map
-    if (k === 2) {
-      for (let px = s.x + 3; px <= s.x + s.w - 4; px += 2) dot(px, Math.round(s.y + s.h * 0.6 + Math.sin(px / 3) * 1.5), inks.light);
-      for (let a = 0; a < 12; a++) dot(Math.round(s.x + s.w * 0.7 + Math.cos(a / 2) * 2), Math.round(s.y + s.h * 0.35 + Math.sin(a / 2) * 2.5), inks.sepia);
-    }
-  });
+/**
+ * The swap's mark: two sheets of the map's own kind, the one behind turned up to the left, the front one shaded in light ink
+ * with a dashed trail and a stage on it; `h` fine pixels tall, centred on `cx`, from `y`. Inked bold, two pixels a stroke,
+ * so it survives the table's view.
+ */
+function sheets(inker: Inker, inks: Inks, cx: number, y: number, h: number): void {
+  const pen = penOf(inker, inks, { x: 0, y: 0 }, 1);
+  const sh = Math.round(h * 0.8), sw = Math.round(sh * 1.9);
+  const back = { x: Math.round(cx - sw * 0.75), y, w: sw, h: sh };
+  const front = { x: Math.round(cx - sw * 0.25), y: y + h - sh, w: sw, h: sh };
+  const inFront = (px: number, py: number): boolean => px >= front.x - 1 && px <= front.x + front.w + 2 && py >= front.y - 1 && py <= front.y + front.h + 2;
+  // the sheet behind: its rim only, where the front one leaves it showing
+  const rim = (b: { x: number; y: number; w: number; h: number }, hide: boolean): void => {
+    const dot = (px: number, py: number): void => { if (!hide || !inFront(px, py)) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) inker.ink(px + dx, py + dy, inks.sepia); };
+    for (let px = b.x; px <= b.x + b.w; px++) { dot(px, b.y); dot(px, b.y + b.h); }
+    for (let py = b.y; py <= b.y + b.h; py++) { dot(b.x, py); dot(b.x + b.w, py); }
+  };
+  rim(back, true);
+  // the front sheet: shaded, rimmed, a dashed trail across it to a stage's ring
+  for (let py = front.y + 2; py <= front.y + front.h - 1; py++) for (let px = front.x + 2; px <= front.x + front.w - 1; px++) if ((px + py) % 2 === 0) inker.ink(px, py, inks.light);
+  rim(front, false);
+  for (let k = 0; k < front.w - 10; k += 4) pen.dot(front.x + 4 + k, Math.round(front.y + front.h * 0.62 - Math.sin(k / 5) * front.h * 0.15), inks.sepia);
+  for (let a = 0; a < 24; a++) inker.ink(Math.round(front.x + front.w * 0.76 + Math.cos((a / 24) * Math.PI * 2) * 3), Math.round(front.y + front.h * 0.35 + Math.sin((a / 24) * Math.PI * 2) * 4), inks.sepia);
 }
 
 /** How far out from the legend's box its vines run (fine pixels of the flat sheet): left of it and under it. */
