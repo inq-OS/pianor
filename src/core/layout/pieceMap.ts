@@ -1,4 +1,5 @@
 import type { Rect } from './rect';
+import { offTable, onTable, tableOf, type Table } from './table';
 
 /**
  * Where the piece map's parts go (ft_1_62), in layout cells: the strip at the foot of the room (rule 5) and the map pulled
@@ -6,47 +7,88 @@ import type { Rect } from './rect';
  */
 
 /**
- * The tucked map at the room's lower left (the maintainer's call: in place of the chest, its books and its rolled charts):
- * a sheet lying on the floor, its flat plan in layout cells (`x`, its top row `h` rows over the screen's foot, `w` wide, its
- * foot running off the screen) turned `turn` radians on the table, so it lies askew with its top edge rising to the right and
- * its far left corner and foot off the screen. The title goes along its top row from `titleX` (left of it the sheet is off
- * the screen), `title` rows high; the gate marks, `gate` cells, run down it from `from` to `to` (flat points, their rows under the sheet's top), zig-zagging
- * `zig` cells to each side, closer and smaller for many gates, never under `least`. `AX-3 provisional:` the sizes.
+ * The tucked map at the room's lower left (the maintainer's sketch): the pulled-out map's own sheet swung round its curled
+ * far left corner, down onto the room's floor, as if the map were circled shut about that corner. On the screen its top
+ * edge runs from that corner down to the left, off the screen's left side, and its right edge (the grand map's top edge)
+ * down to the right, off the screen's foot, so it covers the lower left corner with no floor showing. Its flat plan, in
+ * layout cells: the sheet `w` by `h` (only the part near the corner shows) lying with that corner `corner` on the screen
+ * (`up` rows over its foot), turned `turn` radians on the table (`table.ts`); its corner curls up less than the big
+ * one's (`curl`, a share of the sheet's shown height), so the title has room. On the flat sheet the title stands along
+ * the sheet's left column (`title`: its baseline `x` cells in, from row `from`, near the corner, to `to` or as far as keeps
+ * it `margin` cells in from the screen's left side), so on the screen it runs along the top edge, rising to the corner; the stages lie along the sheet's top row
+ * (`path`: `y` rows in, the first `from` cells along, then every `step`, zig-zagging `zig` rows to each side), so they run
+ * down the right edge, as the big map's run along its top. Each built stage takes an upright mark `gate` cells square,
+ * smaller for many stages, never under `least`. The title's letters stand up to `tall` flat cells over their baseline. A
+ * press on it ends `foot` rows over the screen's foot.
+ * `AX-3 provisional:` the sizes.
  */
-export const STRIP = { x: -6, h: 106, w: 100, turn: -0.35, titleX: 8, title: 9, gate: 14, least: 9, from: { x: 44, y: 26 }, to: { x: 30, y: 88 }, zig: 10 } as const;
+export const TUCKED = {
+  corner: { x: 54, up: 76 },
+  turn: 0.9,
+  w: 220,
+  h: 90,
+  curl: 0.3,
+  title: { x: 20, from: 14, to: 74, margin: 3 },
+  path: { y: 36, from: 50, step: 40, zig: 9 },
+  gate: 12,
+  least: 9,
+  tall: 9,
+  foot: 4,
+} as const;
 
-export interface StripLayout {
-  /** What is written on the tucked map, the title and the gates (flat cells): a press here that is not on the lit gate pulls the map out. */
-  readonly box: Rect;
-  /** The title's line, along the sheet's top row. */
-  readonly title: Rect;
-  /** Each gate's mark, in order. */
+export interface TuckedLayout {
+  /** The sheet's flat plan, its top left the corner. */
+  readonly flat: Rect;
+  /** The table it lies on, turned about that corner. */
+  readonly table: Table;
+  /** The title's baseline on the flat sheet: from its first letter (left on the screen) to its end (near the corner). */
+  readonly title: { readonly from: { readonly x: number; readonly y: number }; readonly to: { readonly x: number; readonly y: number } };
+  /** Each stage's middle on the flat sheet, built and ahead, in order. */
+  readonly stages: readonly { readonly x: number; readonly y: number }[];
+  /** Each built stage's upright mark on the screen, in order. */
   readonly gates: readonly Rect[];
+  /** Where a press pulls the map out (when not on the lit gate): what of it shows under the title, as far right as what is written. */
+  readonly box: Rect;
 }
 
 /**
- * The tucked map at the room's lower left (rule 5) for `gates` gate marks: the title along the sheet's top, the gates down
- * it in order on a path that zig-zags, as the pulled-out map's does; laid on the table turned `STRIP.turn` (`table.ts`).
+ * The tucked map at the room's lower left (rule 5) on `screen`, for `gates` built stages and `ahead` more not built: the
+ * title along its top edge, the stages down its right edge in order, on a path that zig-zags as the big map's does.
  */
-export function stripLayout(screen: { w: number; h: number }, gates: number): StripLayout {
-  const top = screen.h - STRIP.h;
-  const title = { x: STRIP.titleX, y: top + 5, w: STRIP.x + STRIP.w - 4 - STRIP.titleX, h: STRIP.title };
-  const run = Math.hypot(STRIP.to.x - STRIP.from.x, STRIP.to.y - STRIP.from.y);
-  const size = Math.max(STRIP.least, Math.min(STRIP.gate, Math.floor(run / Math.max(1, gates - 1)) - 2));
-  const marks = Array.from({ length: gates }, (_, i) => {
-    const t = gates > 1 ? i / (gates - 1) : 0.15;
-    const side = gates > 1 ? (i % 2 === 0 ? -1 : 1) : 0;
-    const cx = STRIP.from.x + (STRIP.to.x - STRIP.from.x) * t + side * STRIP.zig, cy = top + STRIP.from.y + (STRIP.to.y - STRIP.from.y) * t;
-    return { x: Math.round(cx - size / 2), y: Math.round(cy - size / 2), w: size, h: size };
-  });
-  const left = Math.min(title.x, ...marks.map((g) => g.x)), right = Math.max(title.x + title.w, ...marks.map((g) => g.x + g.w));
-  const bottom = Math.max(title.y + title.h, ...marks.map((g) => g.y + g.h));
-  return { box: { x: left, y: title.y, w: right - left, h: bottom - title.y }, title, gates: marks };
+export function tuckedLayout(screen: { w: number; h: number }, gates: number, ahead = 0): TuckedLayout {
+  const base: Table = { near: screen.h, middle: tableOf(roomMapPaper(screen)).middle, turn: 0, pivot: { x: 0, y: 0 } };
+  const corner = offTable(base, TUCKED.corner.x, screen.h - TUCKED.corner.up);
+  const flat = { x: corner.x, y: corner.y, w: TUCKED.w, h: TUCKED.h };
+  const table: Table = { ...base, turn: TUCKED.turn, pivot: corner };
+  const n = gates + ahead;
+  // many stages come closer, as far as the last still shows over the screen's foot
+  const { y, from, zig } = TUCKED.path;
+  const step = n > 1 ? Math.min(TUCKED.path.step, Math.floor((tuckedReach(table, flat, screen.h) - from) / (n - 1))) : 0;
+  const stages = Array.from({ length: n }, (_, i) => ({ x: flat.x + from + i * step, y: flat.y + y + (n > 1 ? (i % 2 === 0 ? zig : -zig) : 0) }));
+  // the marks as big as the two closest stages leave room for on the screen
+  const seen = stages.slice(0, gates).map((s) => onTable(table, s.x, s.y));
+  const apart = Math.min(Infinity, ...seen.flatMap((a, i) => seen.slice(i + 1).map((b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)))));
+  const size = Math.max(TUCKED.least, Math.min(TUCKED.gate, Math.floor(apart) - 2));
+  const marks = seen.map((c) => ({ x: Math.round(c.x - size / 2), y: Math.round(c.y - size / 2), w: size, h: size }));
+  // the title starts where its baseline is still `TUCKED.title.margin` cells in from the screen's left side
+  let start = TUCKED.title.to;
+  while (start > TUCKED.title.from && onTable(table, flat.x + TUCKED.title.x, flat.y + start).x < TUCKED.title.margin) start--;
+  const title = { from: { x: flat.x + TUCKED.title.x, y: flat.y + start }, to: { x: flat.x + TUCKED.title.x, y: flat.y + TUCKED.title.from } };
+  // the title's line: its baseline, and its letters standing up from it toward the sheet's edge
+  const line = [title.from, title.to].flatMap((p) => [onTable(table, p.x, p.y), onTable(table, p.x - TUCKED.tall, p.y)]);
+  const xs = [...line.map((p) => p.x), ...marks.flatMap((m) => [m.x, m.x + m.w])], ys = [...line.map((p) => p.y), ...marks.flatMap((m) => [m.y, m.y + m.h])];
+  // the press: from the screen's left side and the title's top down to `foot` rows over the screen's foot (a press at the
+  // very foot of a tablet's screen is a swipe), as far right as what is written reaches
+  const top = Math.min(...ys), right = Math.max(...xs);
+  const box = { x: 0, y: top, w: right, h: screen.h - TUCKED.foot - top };
+  return { flat, table, stages, gates: marks, title, box };
 }
 
-/** The flat sheet the tucked map is written on (ft_1_62 rule 5): its foot running off the bottom of `screen`. */
-export function stripPaper(_strip: StripLayout, screen: { w: number; h: number }): Rect {
-  return { x: STRIP.x, y: screen.h - STRIP.h, w: STRIP.w, h: STRIP.h };
+/** How far along the sheet's top row (flat cells from its corner) a stage on the path still shows a mark's height over the foot. */
+function tuckedReach(table: Table, flat: Rect, foot: number): number {
+  let along = TUCKED.path.from;
+  while (along < flat.w && onTable(table, flat.x + along + 1, flat.y + TUCKED.path.y + TUCKED.path.zig).y < foot - TUCKED.gate) along++;
+  return along;
 }
 
 /**
@@ -59,7 +101,12 @@ export function stripPaper(_strip: StripLayout, screen: { w: number; h: number }
  * far in from the paper's sides, on the screen. The stages zig-zag `swing` rows apart, each with `under` rows of words
  * under it. `stages` is how many stages the road shows, built or still ahead (the maintainer's call: three for now).
  */
-export const ROOM_MAP = { w: 400, h: 110, right: 22, edge: 5, head: 13, curl: 38, side: 40, swing: 22, under: 30, stages: 3 } as const;
+export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, curl: 38, side: 40, swing: 22, under: 30, stages: 3 } as const;
+
+/** How many places the road shows for layers not built yet, of `layers` in all with `built` of them built: up to `ROOM_MAP.stages`. */
+export function stagesAhead(built: number, layers: number): number {
+  return Math.max(0, Math.min(layers, ROOM_MAP.stages) - built);
+}
 
 /** Where the pulled-out map's paper lies on `screen`. */
 export function roomMapPaper(screen: { w: number; h: number }): Rect {
@@ -103,7 +150,7 @@ export function mapLayout(screen: { w: number; h: number }, top: number, left: n
       const cx = Math.round(MAP.margin + slot * (i + 0.5));
       const cy = middle + (i % 2 === 0 ? swing / 2 : -swing / 2);
       const gate = { x: cx - MAP.gate / 2, y: cy - MAP.gate / 2, w: MAP.gate, h: MAP.gate };
-      // the words start below the next gate's ring (`gateMark`), which stands out round the gate
+      // the words start below the next gate's ring, which stands out round the gate
       return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate + 6, w: slot - 4, h: MAP.under } };
     }),
   };

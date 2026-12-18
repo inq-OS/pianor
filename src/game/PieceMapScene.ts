@@ -1,5 +1,5 @@
 import { builtLayers, LEARN_LAYERS, type Gate } from '../core/learn/pieceMap';
-import { barMeter, barPips, MAP, ROOM_MAP, roomMapLayout, roomMapPaper, STRIP, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
+import { barMeter, barPips, MAP, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
@@ -31,7 +31,7 @@ import { PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
-const AHEAD = Math.max(0, Math.min(LEARN_LAYERS.length, ROOM_MAP.stages) - builtLayers().length);
+const AHEAD = stagesAhead(builtLayers().length, LEARN_LAYERS.length);
 /** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
 const TITLE = { xHeight: 5.5, least: 4, baseline: 9 } as const;
 /** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, a layer with no prize drawn yet a disc. */
@@ -43,8 +43,21 @@ export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number })
   const look = gate.medal !== null ? 'won' : gate.next || gate.state === 'started' ? 'outline' : 'circle';
   return { ...at, look, prize: STAGE_PRIZE[gate.prize ?? 'none'], medal: gate.medal, totem: gate.next };
 }
-/** How long the map takes to be drawn up from the room's foot, in milliseconds. */
-const PULL_MS = 260;
+/**
+ * How the tucked map swings open into the big one (ft_1_62 rule 6): from the tucked sheet's corner on the screen, turned
+ * `angle` radians from the big sheet's way (its top edge's, against the tucked one's right edge, the same edge), to the big
+ * sheet's corner, square.
+ */
+export function tuckedSwing(table: Table, flat: Rect, tucked: TuckedLayout): { from: { x: number; y: number }; to: { x: number; y: number }; angle: number } {
+  const to = onTable(table, flat.x, flat.y), from = onTable(tucked.table, tucked.flat.x, tucked.flat.y);
+  const big = onTable(table, flat.x + SWING_EDGE, flat.y), small = onTable(tucked.table, tucked.flat.x + SWING_EDGE, tucked.flat.y);
+  const angle = Math.atan2(small.y - from.y, small.x - from.x) - Math.atan2(big.y - to.y, big.x - to.x);
+  return { from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, angle };
+}
+/** How far along the top edge the swing's angle is read, in flat cells. */
+const SWING_EDGE = 30;
+/** How long the map takes to swing open from where it lay tucked, in milliseconds. */
+const PULL_MS = 420;
 
 /** The piece map takes no data: it always shows the active player's piece in hand (ft_1_62 rule 1). */
 export interface PieceMapData {
@@ -175,7 +188,7 @@ export class PieceMapScene extends PixelScene {
     const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: roomFoot - this.cornerStrip.rows };
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
-    this.pullOut(sheet, this.root.list.slice(onPaper), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen), STRIP.turn).y - paper.y);
+    this.pullOut(sheet, this.root.list.slice(onPaper), table, flat, tuckedLayout(screen, gates.length, AHEAD));
   }
 
   /**
@@ -240,10 +253,11 @@ export class PieceMapScene extends PixelScene {
   }
 
   /**
-   * The map drawn up from where it lay tucked at the room's foot, `rise` cells lower, to its place, and what is written on
-   * it shown once it is there; at once with reduced motion, and only the first time the map is drawn this visit.
+   * The map swung open from where it lay tucked at the room's lower left (the maintainer's sketch): the same sheet, turned
+   * about its curled far left corner, circles out from the tucked map's place and angle to its own; what is written on it
+   * shows once it is there. At once with reduced motion, and only the first time the map is drawn this visit.
    */
-  private pullOut(sheet: { paper: PixelImage; shadow: PixelImage }, written: readonly Phaser.GameObjects.GameObject[], rise: number): void {
+  private pullOut(sheet: { paper: PixelImage; shadow: PixelImage }, written: readonly Phaser.GameObjects.GameObject[], table: Table, flat: Rect, tucked: TuckedLayout): void {
     if (this.pulled || !motionAllowed()) {
       this.pulled = true;
       return;
@@ -252,10 +266,15 @@ export class PieceMapScene extends PixelScene {
     const shown = written as unknown as Phaser.GameObjects.Components.Alpha[];
     // nearly clear, never clear: a clear object takes no press, and a press on a gate or the swap must work at once
     shown.forEach((o) => o.setAlpha(0.01));
+    const swing = tuckedSwing(table, flat, tucked);
     for (const image of [sheet.paper, sheet.shadow]) {
-      const to = image.y;
-      image.y = to + rise;
-      this.tweens.add({ targets: image, y: to, duration: PULL_MS, ease: 'Cubic.Out' });
+      // turn about the corner: the image's origin there, the image laid at the tucked corner at the tucked map's angle
+      const dx = image.x - sheet.paper.x, dy = image.y - sheet.paper.y;
+      const at = { x: swing.to.x + dx, y: swing.to.y + dy };
+      const c = Math.cos(swing.angle), s = Math.sin(swing.angle);
+      image.setOrigin((at.x - image.x) / image.displayWidth, (at.y - image.y) / image.displayHeight);
+      image.setPosition(swing.from.x + dx * c - dy * s, swing.from.y + dx * s + dy * c).setRotation(swing.angle);
+      this.tweens.add({ targets: image, x: at.x, y: at.y, rotation: 0, duration: PULL_MS, ease: 'Cubic.Out' });
     }
     this.tweens.add({ targets: shown, alpha: 1, delay: PULL_MS * 0.7, duration: PULL_MS * 0.6 });
   }

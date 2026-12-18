@@ -1,6 +1,6 @@
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import type { Rect } from '../../../../core/layout/rect';
-import { offTable, onTable, PAPER_FOOT, paperOnTable, TABLE, tableOf } from '../../../../core/layout/table';
+import { offTable, onTable, PAPER_FOOT, paperOnTable, tableOf, type Table } from '../../../../core/layout/table';
 import type { Medal } from '../../../../core/learn/progress';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../bitmap';
@@ -83,6 +83,16 @@ export interface StageOnMap {
   readonly ahead?: boolean;
 }
 
+/**
+ * How a sheet lies: its `table` (by default the big map's, `tableOf(flat)`), and whether it is the tucked map (the big
+ * sheet swung down about its curled corner onto the floor, ft_1_62 rule 5): drawn on more lightly, its corner curled up
+ * less (`TUCKED.curl`), and in the room's shade toward the screen's lower left corner.
+ */
+export interface MapLie {
+  readonly table?: Table;
+  readonly tucked?: { readonly curl: number };
+}
+
 export interface MapPaper {
   /** The torn sheet in `PARCHMENT_PALETTE`, place 0 where the room shows. */
   picture: Bitmap;
@@ -92,25 +102,33 @@ export interface MapPaper {
 }
 
 /**
- * Paint the map's paper laid on its table (`tableOf(flat, turn)`), in the screen box `mapPaperBox(flat, turn)`
+ * Paint the map's paper laid on its table (`lie.table`), in the screen box `mapPaperBox(flat, lie)`
  * (layout cells; cut at the screen's foot, where the paper runs off with no edge). The flat sheet is painted square on and
  * drawn on as a map (`drawAsMap`), and each pixel of the box takes the sheet's pixel its flat point lands on, so the torn
  * edges, the folds and the compass lie flat and turned with the paper.
  */
-export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = [], turn: number = TABLE.turn): MapPaper {
-  const key = `${flat.x},${flat.y},${flat.w},${flat.h},${turn}:${stages.map((s) => `${s.x},${s.y},${s.look},${s.prize},${s.medal ?? ''},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
+export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = [], lie: MapLie = {}): MapPaper {
+  const table = lie.table ?? tableOf(flat);
+  const key = `${flat.x},${flat.y},${flat.w},${flat.h},${table.near},${table.middle},${table.turn},${table.pivot.x},${table.pivot.y},${lie.tucked?.curl ?? ''}:${stages.map((s) => `${s.x},${s.y},${s.look},${s.prize},${s.medal ?? ''},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
   const done = painted.get(key);
   if (done) return done;
-  const table = tableOf(flat, turn), drawn = mapPaperBox(flat, turn);
+  const drawn = mapPaperBox(flat, lie);
   const fw = flat.w * ART_DETAIL, fh = Math.ceil((flat.h + PAPER_FOOT) * ART_DETAIL);
   const sheet = paintParchment({ width: fw, height: fh, desk: { left: MAP_PAPER_EDGE.side, right: MAP_PAPER_EDGE.side, top: MAP_PAPER_EDGE.top, bottom: 0 }, turn: 0 });
   const fine = (r: Rect): Rect => ({ x: (r.x - flat.x) * ART_DETAIL, y: (r.y - flat.y) * ART_DETAIL, w: r.w * ART_DETAIL, h: r.h * ART_DETAIL });
-  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ ...st, x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL })), clear.map(fine));
+  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ ...st, x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL })), clear.map(fine), lie.tucked ? -table.turn : null);
   const desk = new Set(PARCHMENT_RUNS.desk);
   const width = drawn.w * ART_DETAIL, height = drawn.h * ART_DETAIL;
   const picture = createBitmap(width, height);
   const shadow = createBitmap(width, height);
-  const curl = curlOf(fw, flat.h * ART_DETAIL);
+  const curl = curlOf(fw, flat.h * ART_DETAIL, lie.tucked?.curl);
+  // the tucked map lies in the room's shade toward the screen's lower left corner: the skin steps darker there
+  const dim = (x: number, y: number): number => {
+    if (!lie.tucked) return 0;
+    const sx = drawn.x + x / ART_DETAIL, sy = drawn.y + y / ART_DETAIL;
+    const near = 1 - Math.hypot(sx / TUCKED_SHADE.reach.x, (table.near - sy) / TUCKED_SHADE.reach.y);
+    return near <= 0 ? 0 : Math.floor(near * TUCKED_SHADE.steps + ((x + y) % 2) * 0.5 + (x % 2) * 0.25);
+  };
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const at = offTable(table, drawn.x + (x + 0.5) / ART_DETAIL, drawn.y + (y + 0.5) / ART_DETAIL);
@@ -121,7 +139,8 @@ export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], cl
       if (desk.has(place)) continue;
       // the roll above throws a soft shade on the sheet just in from where it lifts
       const under = (u + v - curl.line) * Math.SQRT1_2;
-      picture.pixels[y * width + x] = under < curl.radius * 1.6 ? shade(place, Math.round(4 * (1 - under / (curl.radius * 1.6)) + ((x + y) % 2) * 0.5)) : place;
+      const lit = under < curl.radius * 1.6 ? shade(place, Math.round(4 * (1 - under / (curl.radius * 1.6)) + ((x + y) % 2) * 0.5)) : place;
+      picture.pixels[y * width + x] = shade(lit, dim(x, y));
       shadow.pixels[y * width + x] = 1;
     }
   }
@@ -132,7 +151,7 @@ export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], cl
     const seen = onTable(table, flat.x + u / ART_DETAIL, flat.y + v / ART_DETAIL);
     const x = Math.floor((seen.x - drawn.x) * ART_DETAIL), y = Math.floor((seen.y - drawn.y) * ART_DETAIL - lift * seen.scale * CURL.rise);
     if (x < 0 || y < 0 || x >= width || y >= height) return;
-    picture.pixels[y * width + x] = place;
+    picture.pixels[y * width + x] = shade(place, dim(x, y));
     shadow.pixels[y * width + x] = 1;
     faces[y * width + x] = face;
   });
@@ -182,8 +201,11 @@ interface Curl {
  */
 export const CURL = { reach: 0.5, roll: 1.9, rise: 1.8 } as const;
 
-function curlOf(width: number, seen: number): Curl {
-  const line = Math.round(Math.min(width, seen) * CURL.reach);
+/** How the tucked map steps darker toward the screen's lower left corner: at most `steps` there, none past `reach` cells off it. */
+export const TUCKED_SHADE = { steps: 20, reach: { x: 130, y: 90 } } as const;
+
+function curlOf(width: number, seen: number, reach: number = CURL.reach): Curl {
+  const line = Math.round(Math.min(width, seen) * reach);
   return { line, radius: line / Math.SQRT2 / CURL.roll };
 }
 
@@ -191,12 +213,13 @@ function curlOf(width: number, seen: number): Curl {
  * The screen box (whole cells) the map's paper is painted in: `paperOnTable(flat)` with room over it for the curled
  * corner, which stands up over the paper's top edge.
  */
-export function mapPaperBox(flat: Rect, turn: number = TABLE.turn): Rect {
-  const curl = curlOf(flat.w * ART_DETAIL, flat.h * ART_DETAIL);
-  // the highest the roll lifts a point, rolled `CURL.roll` round, drawn as small as the far edge lies
-  const far = onTable(tableOf(flat, turn), flat.x, flat.y).scale;
+export function mapPaperBox(flat: Rect, lie: MapLie = {}): Rect {
+  const table = lie.table ?? tableOf(flat);
+  const curl = curlOf(flat.w * ART_DETAIL, flat.h * ART_DETAIL, lie.tucked?.curl);
+  // the highest the roll lifts a point, rolled `CURL.roll` round, drawn as small as the corner lies
+  const far = onTable(table, flat.x, flat.y).scale;
   const lift = Math.ceil((curl.radius * (1 - Math.cos(Math.min(Math.PI, CURL.roll))) * CURL.rise * far) / ART_DETAIL) + 1;
-  const box = paperOnTable(flat, turn);
+  const box = paperOnTable(flat, table);
   return { x: box.x, y: box.y - lift, w: box.w, h: box.h + lift };
 }
 
@@ -255,6 +278,9 @@ function roughen(sheet: Bitmap): void {
   }
 }
 
+/** How far apart the tucked map's land and sea marks lie, against the big map's: drawn on more lightly (the maintainer's call). */
+const TUCKED_TERRAIN = 1.7;
+
 /** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): high up between the middle stage and the last, clear of the low ones. */
 const COMPASS = { x: 0.66, y: 0.27, r: 0.14 } as const;
 
@@ -280,9 +306,11 @@ function stageRoom(stages: readonly StagePlace[]): Clear[] {
  * - rhumb lines: sixteen faint dotted lines running out from the compass across the whole sheet, as the old charts draw;
  * - the compass rose (on the big sheet only): a ring and an eight-pointed star, each point half dark and half light, the north point red;
  * - a ring left by a mug, part of a round.
- * `seen` is how many of the sheet's rows (fine pixels) show above the screen's foot.
+ * `seen` is how many of the sheet's rows (fine pixels) show above the screen's foot. `upright` (the tucked map) is how far its
+ * marks turn on the sheet to stand upright on the screen.
  */
-function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], clear: readonly Clear[]): void {
+function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], clear: readonly Clear[], upright: number | null = null): void {
+  const tucked = upright !== null;
   const { width: w, pixels } = sheet;
   const h = Math.min(sheet.height, Math.round(seen));
   const at = (x: number, y: number): number => (x >= 0 && y >= 0 && x < w && y < sheet.height ? y * w + x : -1);
@@ -300,11 +328,44 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
 
   // the compass: on the big sheet low at the left, beside the first mark; the small one shows too little of itself to
   // hold a rose, so only its rhumb lines fan in from past its lower right corner
-  const big = w > 360;
+  const big = !tucked && w > 360;
   const r = big ? Math.round(h * COMPASS.r) : 0;
   const cx = big ? Math.round(w * COMPASS.x) : Math.round(w * 1.05), cy = big ? Math.round(h * COMPASS.y) : h;
 
-  // rhumb lines first, under everything: every second pixel, two tones darker, from the compass's ring outward
+  // rhumb lines first, under everything
+  rhumbLines(darken, w, h, cx, cy, r);
+
+  // the folds: three panels across, two down; the crease dark, the paper beside it caught by the light
+  const folds = [...[1, 2].map((n) => ({ x: Math.round((w * n) / 3), y: -1 })), { x: -1, y: Math.round(h * 0.42) }];
+  for (const f of folds) {
+    if (f.x >= 0) for (let y = 0; y < h; y++) { const wob = Math.round((hash2(Math.floor(y / 9), f.x, 5) - 0.5) * 1.4); darken(f.x + wob, y, 4); darken(f.x + wob + 1, y, -2); }
+    else for (let x = 0; x < w; x++) { const wob = Math.round((hash2(Math.floor(x / 9), f.y, 6) - 0.5) * 1.4); darken(x, f.y + wob, 4); darken(x, f.y + wob + 1, -2); }
+  }
+
+  // a mug's ring on the lower middle panel, part of a round (not on the tucked map: what shows of it is its corner)
+  const mx = Math.round(w * (big ? 0.58 : 0.6)), my = Math.round(h * (big ? 0.88 : 0.68)), mr = Math.max(6, Math.round(h * (big ? 0.11 : 0.16)));
+  for (let k = 0; k < (tucked ? 0 : 220); k++) {
+    const a = (k / 220) * Math.PI * 2;
+    if (a > 4.4 && a < 5.3) continue;
+    const wide = hash2(k, 3, 8) > 0.6 ? 1 : 0;
+    darken(mx + Math.cos(a) * mr, my + Math.sin(a) * mr, 4);
+    if (wide) darken(mx + Math.cos(a) * (mr + 1), my + Math.sin(a) * (mr + 1), 3);
+  }
+
+  // the ornaments and the terrain, kept off the marks written over the sheet, the stages, their trail and the compass; on
+  // the tucked map drawn on more lightly, the land's and the sea's marks far apart
+  if (big || tucked) {
+    const kept = [...clear, ...stageRoom(stages)];
+    inkFrame({ ink, darken }, INK, w, h, kept);
+    inkTerrain({ ink, darken }, INK, w, h, big ? [...kept, { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }] : kept, big ? 1 : TUCKED_TERRAIN, upright ?? 0);
+  }
+  inkStages({ ink, darken }, INK, stages);
+
+  if (big) inkCompass(ink, cx, cy, r);
+}
+
+/** Sixteen rhumb lines over the sheet `w` by `h`: every second pixel, two tones darker, from the compass's ring (`r` round (`cx`, `cy`)) outward. */
+function rhumbLines(darken: (x: number, y: number, steps: number) => void, w: number, h: number, cx: number, cy: number, r: number): void {
   const reach = Math.hypot(w, h);
   for (let k = 0; k < 16; k++) {
     const a = (k / 16) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
@@ -317,32 +378,6 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
       if (Math.floor(t) % 3 !== 0) darken(x, y, k % 2 === 0 ? 3 : 2);
     }
   }
-
-  // the folds: three panels across, two down; the crease dark, the paper beside it caught by the light
-  const folds = [...[1, 2].map((n) => ({ x: Math.round((w * n) / 3), y: -1 })), { x: -1, y: Math.round(h * 0.42) }];
-  for (const f of folds) {
-    if (f.x >= 0) for (let y = 0; y < h; y++) { const wob = Math.round((hash2(Math.floor(y / 9), f.x, 5) - 0.5) * 1.4); darken(f.x + wob, y, 4); darken(f.x + wob + 1, y, -2); }
-    else for (let x = 0; x < w; x++) { const wob = Math.round((hash2(Math.floor(x / 9), f.y, 6) - 0.5) * 1.4); darken(x, f.y + wob, 4); darken(x, f.y + wob + 1, -2); }
-  }
-
-  // a mug's ring on the lower middle panel, part of a round
-  const mx = Math.round(w * (big ? 0.58 : 0.6)), my = Math.round(h * (big ? 0.88 : 0.68)), mr = Math.max(6, Math.round(h * (big ? 0.11 : 0.16)));
-  for (let k = 0; k < 220; k++) {
-    const a = (k / 220) * Math.PI * 2;
-    if (a > 4.4 && a < 5.3) continue;
-    const wide = hash2(k, 3, 8) > 0.6 ? 1 : 0;
-    darken(mx + Math.cos(a) * mr, my + Math.sin(a) * mr, 4);
-    if (wide) darken(mx + Math.cos(a) * (mr + 1), my + Math.sin(a) * (mr + 1), 3);
-  }
-
-  if (big) {
-    // the ornaments and the terrain, kept off the marks written over the sheet, the stages, their trail and the compass
-    inkFrame({ ink, darken }, INK, w, h, [...clear, ...stageRoom(stages)]);
-    inkTerrain({ ink, darken }, INK, w, h, [...clear, ...stageRoom(stages), { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }]);
-  }
-  inkStages({ ink, darken }, INK, stages);
-
-  if (big) inkCompass(ink, cx, cy, r);
 }
 
 /** The compass rose at (`cx`, `cy`), `r` round: two rings, then an eight-pointed star over them, each point half dark and half light, the north point red. */

@@ -1,4 +1,4 @@
-// Covers ft_1_62.AC7.
+// Covers ft_1_62.AC5, ft_1_62.AC7.
 import { describe, expect, it } from 'vitest';
 import { hillTop, inkStages, STAGE_INK, totemFoot, type StagePlace } from './mapStages';
 
@@ -31,6 +31,13 @@ describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
     // its middle is clear paper
     expect(within(marks, 60 - r / 2, 60 + r / 2, cy - r / 2, cy + r / 2)).toBe(0);
     expect(within(marks, 0, 200, 0, cy - r - 3)).toBe(0);
+  });
+
+  it('ft_1_62.AC5 fills a won stage\'s circle on the tucked map with its medal\'s paint, lit from the upper left', () => {
+    const marks = inked([stage(60, 'circle', { medal: 'silver' })]);
+    const r = STAGE_INK.circle, cy = 60 + STAGE_INK.foot - r + 2;
+    expect(within(marks, 60 - r / 2, 60 + r / 2, cy - r / 2, cy + r / 2, SILVER.mid)).toBeGreaterThan(50);
+    expect(within(marks, 60 - r, 60, cy - r, cy, SILVER.light)).toBeGreaterThan(within(marks, 60, 60 + r, cy, cy + r, SILVER.light));
   });
 
   it('draws the stage worked on as its prize\'s outline in ink on a hill, no medal paint', () => {
