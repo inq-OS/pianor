@@ -56,7 +56,7 @@ describe('the room\'s one map\'s paper, laid flat as on a table (ft_1_62)', () =
     const inked = painted.filter((p) => inks.has(p)).length;
     expect(inked).toBeGreaterThan(200);
     expect(inked / painted.length).toBeLessThan(0.25);
-    expect(MAP_PAPER_PALETTE).toHaveLength(PARCHMENT_RUNS.skin.length + PARCHMENT_RUNS.desk.length + 4 + 9);
+    expect(MAP_PAPER_PALETTE).toHaveLength(PARCHMENT_RUNS.skin.length + PARCHMENT_RUNS.desk.length + 4 + 9 + 12);
   });
 
   it('paints a won stage\'s prize in its medal and the stage worked on in ink only', () => {

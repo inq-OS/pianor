@@ -1,9 +1,11 @@
 // Covers ft_1_62.AC7.
 import { describe, expect, it } from 'vitest';
-import { DECOR, frameLines, inkFrame, inkLegend, inkTerrain, LEGEND_VINE } from './mapDecor';
+import { CARTOUCHE } from './mapCartouche';
+import { DECOR, frameLines, inkFrame, inkLegend, inkTerrain } from './mapDecor';
 
 const MEDAL = { light: 4, mid: 5, dark: 6 } as const;
-const INKS = { sepia: 1, light: 2, red: 3, medal: { gold: MEDAL, silver: MEDAL, bronze: MEDAL } } as const;
+const WASH = { gilt: { light: 10, mid: 11, dark: 12 }, rose: { light: 13, mid: 14, dark: 15 }, leaf: { light: 16, mid: 17, dark: 18 }, sky: { light: 19, mid: 20, dark: 21 } } as const;
+const INKS = { sepia: 1, light: 2, red: 3, medal: { gold: MEDAL, silver: MEDAL, bronze: MEDAL }, wash: WASH } as const;
 const W = 480, SEEN = 190;
 
 function inked(draw: (inker: { ink: (x: number, y: number, p: number) => void; darken: () => void }) => void): Map<string, number> {
@@ -39,7 +41,7 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
     expect(columns.size).toBeGreaterThan(W * 0.5);
   });
 
-  it('ft_1_62.AC8 inks the legend: a ruled box, the swap\'s sheets alone in its first row, vines with leaves down its left and along its foot', () => {
+  it('ft_1_62.AC8 inks the legend: a ruled box, the swap\'s sheets alone in its first row, its cartouche down its left and along its foot', () => {
     const box = { x: 200, y: 40, w: 180, h: 120 };
     const marks = inked((inker) => inkLegend(inker, INKS, box, ['swap', null, null, null]));
     const at = (x: number, y: number): number | undefined => marks.get(`${x},${y}`);
@@ -52,11 +54,11 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
     const inRow = (i: number) => keys.filter(([x, y]) => x > box.x + 6 && x < box.x + box.w - 6 && y > box.y + 4 + i * rowH + 2 && y < box.y + 4 + (i + 1) * rowH - 2);
     expect(inRow(0).length).toBeGreaterThan(30);
     expect(inRow(1).length).toBeLessThan(inRow(0).length / 4);
-    // the vines: ink left of the box and under it, leaves in the light ink among them
-    const left = keys.filter(([x, y]) => x < box.x - 2 && x > box.x - LEGEND_VINE.side - 16 && y > box.y && y < box.y + box.h);
-    const under = keys.filter(([x, y]) => y > box.y + box.h + 2 && x > box.x && x < box.x + box.w);
-    expect(left.length).toBeGreaterThan(40);
-    expect(under.length).toBeGreaterThan(60);
-    expect([...marks.values()].filter((p) => p === INKS.light).length).toBeGreaterThan(40);
+    // the cartouche: gilt scrollwork, acanthus, a rose festoon and a blue drapery left of the box and under it
+    const left = keys.filter(([x, y]) => x < box.x - 2 && x > box.x - CARTOUCHE.side - 16 && y > box.y && y < box.y + box.h);
+    const under = keys.filter(([x, y]) => y > box.y + box.h + 2 && y < box.y + box.h + CARTOUCHE.foot + 4 && x > box.x && x < box.x + box.w);
+    expect(left.length).toBeGreaterThan(400);
+    expect(under.length).toBeGreaterThan(400);
+    for (const w of Object.values(WASH)) expect([...marks.values()].filter((p) => p === w.mid).length).toBeGreaterThan(20);
   });
 });

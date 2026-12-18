@@ -7,7 +7,8 @@ import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
 import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
-import { frameLines, inkFrame, inkLegend, inkTerrain, LEGEND_VINE, type Clear, type LegendMark } from './mapDecor';
+import { frameLines, inkFrame, inkLegend, inkTerrain, type Clear, type LegendMark } from './mapDecor';
+import { CARTOUCHE, CORNER, inkCorner, type Wash, type Washes } from './mapCartouche';
 import { inkStages, STAGE_INK, type StagePlace, type StagePrize } from './mapStages';
 
 /**
@@ -39,8 +40,16 @@ export const MEDAL_PAINT: Readonly<Record<Medal, readonly [number, number, numbe
   bronze: [0xc98a58, 0x94522a, 0x5a2e12],
 };
 const MEDALS = ['gold', 'silver', 'bronze'] as const;
+/** The cartouche's washes (`mapCartouche.ts`), the old colourists' tints over the engraving: light, middle, dark. */
+export const WASH_PAINT: Readonly<Record<Wash, readonly [number, number, number]>> = {
+  gilt: [0xf2da8e, 0xd2a548, 0x94682a],
+  rose: [0xf0c2b2, 0xcf8676, 0x94493f],
+  leaf: [0xccd69a, 0x93a85e, 0x5b6e36],
+  sky: [0xc8d8e4, 0x8ea6c0, 0x55698c],
+};
+const WASHES = ['gilt', 'rose', 'leaf', 'sky'] as const;
 /** The paper's colours by day: the staff's sheet's, then the chart's inks, then the medals' paints. */
-export const MAP_PAPER_PALETTE: readonly number[] = [...PARCHMENT_PALETTE, INK_COLOURS.sepia, INK_COLOURS.light, INK_COLOURS.red, ...MEDALS.flatMap((m) => MEDAL_PAINT[m])];
+export const MAP_PAPER_PALETTE: readonly number[] = [...PARCHMENT_PALETTE, INK_COLOURS.sepia, INK_COLOURS.light, INK_COLOURS.red, ...MEDALS.flatMap((m) => MEDAL_PAINT[m]), ...WASHES.flatMap((w) => WASH_PAINT[w])];
 /** The inks' places in the palette. */
 const INK = {
   sepia: PARCHMENT_PALETTE.length, light: PARCHMENT_PALETTE.length + 1, red: PARCHMENT_PALETTE.length + 2,
@@ -48,6 +57,10 @@ const INK = {
     const at = PARCHMENT_PALETTE.length + 3 + 3 * k;
     return [m, { light: at, mid: at + 1, dark: at + 2 }];
   })) as Record<Medal, { light: number; mid: number; dark: number }>,
+  wash: Object.fromEntries(WASHES.map((w, k) => {
+    const at = PARCHMENT_PALETTE.length + 3 + 3 * MEDALS.length + 3 * k;
+    return [w, { light: at, mid: at + 1, dark: at + 2 }];
+  })) as Washes,
 } as const;
 /**
  * How the room's light falls on the paper at each hour: the share of each of red, green and blue kept. By day it is the
@@ -284,19 +297,19 @@ function roughen(sheet: Bitmap): void {
 const TUCKED_TERRAIN = 1.5;
 
 /** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): high up between the middle stage and the last, clear of the low ones. */
-const COMPASS = { x: 0.46, y: 0.27, r: 0.14, under: 14, least: 16 } as const;
+const COMPASS = { x: 0.46, y: 0.27, r: 0.14, under: 2, least: 15 } as const;
 
 /**
- * Where the big map's compass rose stands (fine pixels of the sheet `w` by `h` seen): under the legend's `box` and its vines
+ * Where the big map's compass rose stands (fine pixels of the sheet `w` by `h` seen): under the legend's `box` and its cartouche
  * (the maintainer's call), as big as the paper under them leaves room for, at most `COMPASS.r` of the height; with no
  * legend, high in the middle.
  */
 export function compassOf(w: number, h: number, box: Clear | null): { cx: number; cy: number; r: number } {
   const most = Math.round(h * COMPASS.r);
   if (!box) return { cx: Math.round(w * COMPASS.x), cy: Math.round(h * COMPASS.y), r: most };
-  const top = box.y + box.h + LEGEND_VINE.foot + COMPASS.under;
+  const top = box.y + box.h + CARTOUCHE.foot + COMPASS.under;
   const r = Math.max(COMPASS.least, Math.min(most, Math.floor((h - top) / 2) - 2));
-  return { cx: Math.round(box.x + box.w / 2), cy: Math.round(top + r), r };
+  return { cx: Math.round(box.x + box.w / 2), cy: Math.round(Math.min(top + r, h - r - 2)), r };
 }
 
 /** The room the stages take on the sheet, kept clear of the terrain: each hill and its landmark, and the trail between them. */
@@ -371,6 +384,12 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
   // the tucked map drawn on more lightly, the land's and the sea's marks far apart
   if (big || tucked) {
     const kept = [...clear, ...stageRoom(stages)];
+    // the big sheet's far left corner carries scrollwork to match the legend's, laid before the frame so it lies over it
+    if (big) {
+      const inner = frameLines(w);
+      inkCorner({ ink, darken }, INK, inner.left, inner.top);
+      kept.push({ x: 0, y: 0, w: inner.left + CORNER.reach, h: inner.top + CORNER.down + 12 });
+    }
     inkFrame({ ink, darken }, INK, w, h, kept);
     inkTerrain({ ink, darken }, INK, w, h, big ? [...kept, { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }] : kept, big ? 1 : TUCKED_TERRAIN, upright ?? 0);
   }
