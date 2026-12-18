@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { DECOR, inkFrame, inkTerrain } from './mapDecor';
 
-const INKS = { sepia: 1, light: 2, red: 3 } as const;
+const MEDAL = { light: 4, mid: 5, dark: 6 } as const;
+const INKS = { sepia: 1, light: 2, red: 3, medal: { gold: MEDAL, silver: MEDAL, bronze: MEDAL } } as const;
 const W = 480, SEEN = 190;
 
 function inked(draw: (inker: { ink: (x: number, y: number, p: number) => void; darken: () => void }) => void): Map<string, number> {

@@ -50,20 +50,21 @@ export function stripPaper(strip: StripLayout, screen: { w: number; h: number })
 }
 
 /**
- * The map pulled out over the room (the maintainer's two states, ft_1_62): from the books at the left to the pile of sheets
- * at the right, over the rug, its foot running off the screen's bottom: its flat plan, in cells of a 320 by 180 screen,
- * centred on others; laid on the table (`table.ts`) it is drawn on fewer rows. `head` is the room over the top row: the
- * words there stand upright on the flat paper. `curl` keeps the title clear of the curled-up far left corner
- * (`paint/mapPaper.ts`); `lower` sets the stages that much
- * lower, their words nearer the foot, so the totem standing on a stage stays clear of the title. `ahead` is the share of a
- * built gate's width a stage still ahead takes.
+ * The map pulled out over the room (the maintainer's two states, ft_1_62): across the whole lower part of the screen, its
+ * foot and both sides running off it, only its top left corner shown, curled up (the maintainer's sketch): its flat plan,
+ * in cells of a 320 by 180 screen, centred on others; laid on the table (`table.ts`) its far edge is drawn narrower, so
+ * the far corners come in onto the screen. `head` is the room over the top row: the words there stand upright on the flat
+ * paper. Its middle lies `right` cells right of the screen's, so its far left corner comes in onto the screen while its far
+ * right one runs off. `curl` keeps the title clear of the curled-up far left corner (`paint/mapPaper.ts`). `side` keeps the stages that
+ * far in from the paper's sides, on the screen. The stages zig-zag `swing` rows apart, each with `under` rows of words
+ * under it. `stages` is how many stages the road shows, built or still ahead (the maintainer's call: three for now).
  */
-export const ROOM_MAP = { w: 246, h: 97, edge: 5, head: 13, swing: 4, curl: 14, lower: 4, ahead: 0.5 } as const;
+export const ROOM_MAP = { w: 400, h: 110, right: 22, edge: 5, head: 13, curl: 38, side: 40, swing: 22, under: 30, stages: 3 } as const;
 
 /** Where the pulled-out map's paper lies on `screen`. */
 export function roomMapPaper(screen: { w: number; h: number }): Rect {
   const h = Math.min(ROOM_MAP.h, screen.h);
-  return { x: Math.floor((screen.w - ROOM_MAP.w) / 2), y: screen.h - h, w: ROOM_MAP.w, h };
+  return { x: Math.floor((screen.w - ROOM_MAP.w) / 2) + ROOM_MAP.right, y: screen.h - h, w: ROOM_MAP.w, h };
 }
 
 /** The map's gates, the rows of words under a gate, the prize row's places, the swap button. */
@@ -109,39 +110,28 @@ export function mapLayout(screen: { w: number; h: number }, top: number, left: n
 }
 
 /**
- * The map pulled out on its `paper` over the room (rule 6): the title at the top left, then the swap and the prize row at the
- * top right, and the gates across the paper's lower part in order on a path that swings a little up and down, each with its
- * words under it, then `ahead` places more for the layers not built yet, sketched in on the paper (no prize place, no words).
- * Kept low, so the room shows over it (`ROOM_MAP`).
+ * The map pulled out on its `paper` over the room (rule 6): the title at the top left, clear of the curled corner, the swap
+ * at the top right, and the stages across the paper's lower part in order on a strong zig-zag, low, high, low (the
+ * maintainer's sketch), each with its words under it; the first `gates` are built, then `ahead` places more for the layers
+ * not built yet, sketched in on the paper (no words). No prize row: each stage shows its prize itself (the maintainer's
+ * call, `paint/mapStages.ts`).
  */
 export function roomMapLayout(paper: Rect, gates: number, ahead = 0): MapLayout {
-  const top = paper.y + ROOM_MAP.head, right = paper.x + paper.w - ROOM_MAP.edge - 3;
-  const prizeWidth = gates * MAP.prize + Math.max(0, gates - 1) * MAP.prizeGap;
-  const prizeX = right - prizeWidth;
-  const prizes = Array.from({ length: gates }, (_, i) => ({ x: prizeX + i * (MAP.prize + MAP.prizeGap), y: top, w: MAP.prize, h: MAP.prize }));
-  const swap = { x: prizeX - 6 - MAP.swap.w, y: top - 2, w: MAP.swap.w, h: MAP.swap.h };
+  const top = paper.y + ROOM_MAP.head;
+  const swap = { x: paper.x + paper.w - ROOM_MAP.side - MAP.swap.w, y: top - 2, w: MAP.swap.w, h: MAP.swap.h };
   const left = paper.x + ROOM_MAP.edge + ROOM_MAP.curl;
   const title = { x: left, y: top, w: Math.max(0, swap.x - 6 - left), h: MAP.prize };
   const stages = gates + ahead;
   const swing = stages > 1 ? ROOM_MAP.swing : 0;
-  const bandTop = Math.max(title.y + title.h, swap.y + swap.h) + 4;
-  // the gates' middle row: as low as lets the words under the swung-down gate end on the paper, never so high that the
-  // swung-up gate meets the top row
-  const middle = Math.max(bandTop + MAP.gate / 2 + swing / 2, paper.y + paper.h - MAP.gate / 2 - (MAP.under - ROOM_MAP.lower) - swing / 2);
-  // a built gate takes a full slot, room for its words; a stage ahead, with no words, a narrower one
-  const inner = paper.x + paper.w - ROOM_MAP.edge - 5 - left;
-  const weight = (i: number) => (i < gates ? 1 : ROOM_MAP.ahead);
-  const unit = inner / Math.max(1, gates + ahead * ROOM_MAP.ahead);
-  const starts = Array.from({ length: stages }, (_, i) => Array.from({ length: i }, (_, k) => weight(k)).reduce((a, b) => a + b, 0) * unit);
+  // the low stages as low as lets their words end on the paper; the high ones `swing` rows over them
+  const low = paper.y + paper.h - ROOM_MAP.under - MAP.gate;
+  const from = paper.x + ROOM_MAP.side, slot = (paper.w - 2 * ROOM_MAP.side) / Math.max(1, stages);
   return {
-    title, prizes, swap,
+    title, prizes: [], swap,
     gates: Array.from({ length: stages }, (_, i) => {
-      const slot = weight(i) * unit;
-      const cx = Math.round(left + starts[i]! + slot / 2);
-      const cy = middle + (i % 2 === 0 ? swing / 2 : -swing / 2);
-      const gate = { x: cx - MAP.gate / 2, y: cy - MAP.gate / 2, w: MAP.gate, h: MAP.gate };
-      // the words right under the stage: its hill's foot lies low in its box (`paint/mapStages.ts`)
-      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate, w: slot - 4, h: MAP.under - ROOM_MAP.lower } };
+      const cx = Math.round(from + slot * (i + 0.5));
+      const gate = { x: cx - MAP.gate / 2, y: low - (i % 2 === 1 ? swing : 0), w: MAP.gate, h: MAP.gate };
+      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate, w: slot - 4, h: ROOM_MAP.under } };
     }),
   };
 }

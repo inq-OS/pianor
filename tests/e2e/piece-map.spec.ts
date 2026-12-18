@@ -229,9 +229,9 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
   await expect.poll(signs).toContain('clefFlight');
   await expect.poll(signs, { timeout: 5_000 }).not.toContain('clefFlight');
   expect((await signs()).filter((n) => /^signaturePrize:(gold|silver|bronze)$/.test(n))).toHaveLength(1);
-  // then back to the map, its prize row showing the won time signature
+  // then back to the map, Pulse's stage its beacon painted in the medal
   await waitForScene(page, 'pieceMap');
-  expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('prize:pulse') !== null)).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { stagesShown: { look: string; prize: string }[] }).stagesShown[1])).toEqual(expect.objectContaining({ look: 'won', prize: 'beacon' }));
   expectNoErrors(errors);
 });
 
