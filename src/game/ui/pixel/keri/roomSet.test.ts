@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockCorners, lookThrough, pieceCorners, projectBounds, projectPoint, roomPlan, ROOM, type WallPiece } from '../../../../core/layout/room';
 import { MUSIC_STACKS, musicStacks, SHEET } from './roomPapers';
-import { BASKET, CHANDELIER, CHANDELIER_GROUPS, CHART_ROLLS, DESK_WORK, FOREGROUND, PIANO_MUG_GROUP, roomSet } from './roomSet';
+import { CHANDELIER, CHANDELIER_GROUPS, DESK_WORK, FOREGROUND, PIANO_MUG_GROUP, roomSet } from './roomSet';
 
 const plan = roomPlan();
 const { scene } = roomSet({ phase: 'day', lamps: false });
@@ -27,8 +27,10 @@ describe('the foreground of the warden\'s room (ft_1_18.AC3)', () => {
   const { w: W, h: H } = plan.fine;
   const S = 64;
 
-  it('ft_1_18.AC3 each corner of the picture is framed by a thing that stands near the viewer, not by a painted shadow', () => {
-    const corners = { topLeft: { x: 0, y: 0 }, topRight: { x: W - S, y: 0 }, bottomLeft: { x: 0, y: H - S }, bottomRight: { x: W - S, y: H - S } };
+  it('ft_1_18.AC3 each corner of the picture is framed by a thing that stands near the viewer, not by a painted shadow; the lower left by the tucked map', () => {
+    // the lower left is the tucked map's, lying on the floor (the maintainer's call, ft_1_62 rule 5): nothing of the room stands there
+    expect(share({ x: 0, y: H - S, w: S, h: S })).toBe(0);
+    const corners = { topLeft: { x: 0, y: 0 }, topRight: { x: W - S, y: 0 }, bottomRight: { x: W - S, y: H - S } };
     for (const [name, at] of Object.entries(corners)) expect(share({ ...at, w: S, h: S }), name).toBeGreaterThan(0.2);
     // the middle of the picture is free of it in the rows no board covers (the upper 248 fine rows); under them only
     // the low stack of music reaches in along the foot, from about 440 of 640
@@ -98,18 +100,6 @@ describe('the foreground of the warden\'s room (ft_1_18.AC3)', () => {
         if (!p.hang?.slope && !under.hang?.slope) expect(Math.hypot(p.x - under.x, p.z - under.z), `stack ${n} piece ${i + 1}`).toBeLessThan(Math.max(under.w, under.d) / 2);
       });
     }
-  });
-
-  it('ft_1_18.AC3 the rolled charts stand in their basket: each foot on its bottom, each leaning on its rim inside the wicker, no two alike', () => {
-    for (const roll of CHART_ROLLS) {
-      expect(Math.hypot(...roll.foot) + roll.r).toBeLessThanOrEqual(BASKET.foot);
-      expect(Math.hypot(...roll.rim) + roll.r).toBeLessThanOrEqual(BASKET.mouth);
-      // it stands more than it lies: it leans out by less than a third of the basket's height
-      expect(Math.hypot(roll.rim[0] - roll.foot[0], roll.rim[1] - roll.foot[1])).toBeLessThan((BASKET.y1 - BASKET.y0) / 3);
-      // and it is long enough to rise out of the basket
-      expect(roll.len).toBeGreaterThan((BASKET.y1 - BASKET.y0) * 1.5);
-    }
-    for (const key of ['len', 'r', 'paper'] as const) expect(new Set(CHART_ROLLS.map((roll) => roll[key])).size, key).toBe(CHART_ROLLS.length);
   });
 
   it('ft_1_18.AC3 the foreground hides no button: the middle of each object is seen, and little of its box is covered', () => {

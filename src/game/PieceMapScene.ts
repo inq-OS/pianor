@@ -1,5 +1,5 @@
 import { builtLayers, LEARN_LAYERS, type Gate } from '../core/learn/pieceMap';
-import { barMeter, barPips, MAP, ROOM_MAP, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
+import { barMeter, barPips, MAP, ROOM_MAP, roomMapLayout, roomMapPaper, STRIP, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
@@ -175,7 +175,7 @@ export class PieceMapScene extends PixelScene {
     const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: roomFoot - this.cornerStrip.rows };
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
-    this.pullOut(sheet, this.root.list.slice(onPaper), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen)).y - paper.y);
+    this.pullOut(sheet, this.root.list.slice(onPaper), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen), STRIP.turn).y - paper.y);
   }
 
   /**

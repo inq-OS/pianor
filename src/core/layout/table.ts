@@ -81,20 +81,20 @@ export function drawnBox(table: Table, flat: Rect): Rect {
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
 
-/** The table a flat paper lies on: its near edge the paper's foot (the screen's), narrowing toward its middle, the paper turned a little about its middle. */
-export function tableOf(flat: Rect): Table {
-  return { near: flat.y + flat.h, middle: flat.x + flat.w / 2, turn: TABLE.turn, pivot: { x: flat.x + flat.w / 2, y: flat.y + flat.h / 2 } };
+/** The table a flat paper lies on: its near edge the paper's foot (the screen's), narrowing toward its middle, the paper turned `turn` (a little, by default) about its middle. */
+export function tableOf(flat: Rect, turn: number = TABLE.turn): Table {
+  return { near: flat.y + flat.h, middle: flat.x + flat.w / 2, turn, pivot: { x: flat.x + flat.w / 2, y: flat.y + flat.h / 2 } };
 }
 
 /** How far the paper's foot reaches on past the screen's, so that turned it still runs off the screen at both sides (cells). */
 export const PAPER_FOOT = 60;
 
 /**
- * The screen box (whole cells) the flat paper `flat` is drawn in on its table, turned: round its far corners and its foot,
+ * The screen box (whole cells) the flat paper `flat` is drawn in on its table, turned `turn`: round its far corners and its foot,
  * which runs on `PAPER_FOOT` past the near edge and is cut there, at the screen's foot.
  */
-export function paperOnTable(flat: Rect): Rect {
-  const table = tableOf(flat);
+export function paperOnTable(flat: Rect, turn: number = TABLE.turn): Rect {
+  const table = tableOf(flat, turn);
   const box = drawnBox(table, { ...flat, h: flat.h + PAPER_FOOT });
   const x = Math.floor(box.x), y = Math.floor(box.y);
   return { x, y, w: Math.ceil(box.x + box.w) - x, h: table.near - y };

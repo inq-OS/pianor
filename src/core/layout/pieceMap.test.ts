@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, ROOM_MAP, roomMapLayout, roomMapPaper, STRIP, stripLayout, stripPaper } from './pieceMap';
 import type { Rect } from './rect';
-import { onTable, paperOnTable, tableOf } from './table';
+import { drawnBox, onTable, paperOnTable, tableOf } from './table';
 import { roomPlan, roomView } from './room';
 
 const SCREEN = { w: 320, h: 180 };
@@ -10,34 +10,52 @@ const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x && inner.y >= ou
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const whole = { x: 0, y: 0, ...SCREEN };
 
-describe('the strip at the room\'s foot (ft_1_62 rule 5)', () => {
-  it('ft_1_62.AC5 lies at the foot, its gates inside it, for one to all seven layers', () => {
+describe('the tucked map at the room\'s lower left (ft_1_62 rule 5)', () => {
+  const seen = (n: number) => {
+    const layout = stripLayout(SCREEN, n);
+    const table = tableOf(stripPaper(layout, SCREEN), STRIP.turn);
+    return { layout, table, at: (x: number, y: number) => onTable(table, x, y) };
+  };
+
+  it('ft_1_62.AC5 holds its title and its gates on its paper and on the screen\'s lower left, apart, for one to all seven layers', () => {
     for (let n = 1; n <= 7; n++) {
-      const s = stripLayout(SCREEN, n);
-      expect(inside(s.box, whole)).toBe(true);
-      expect(s.box.y + s.box.h).toBe(SCREEN.h - STRIP.foot);
-      for (const g of s.gates) expect(inside(g, s.box)).toBe(true);
-      s.gates.slice(1).forEach((g, i) => expect(overlap(g, s.gates[i]!)).toBe(false));
-      expect(s.box.w).toBeLessThanOrEqual(STRIP.maxWidth);
+      const { layout, at } = seen(n);
+      const paper = stripPaper(layout, SCREEN);
+      expect(inside(layout.box, paper)).toBe(true);
+      layout.gates.slice(1).forEach((g, i) => expect(overlap(g, layout.gates[i]!)).toBe(false));
+      for (const g of layout.gates) {
+        const c = at(g.x + g.w / 2, g.y + g.h / 2);
+        expect(c.x).toBeGreaterThan(g.w / 2);
+        expect(c.x).toBeLessThan(SCREEN.w / 3);
+        expect(c.y + g.h / 2).toBeLessThan(SCREEN.h);
+      }
+      // the title starts on the screen
+      expect(at(layout.title.x, layout.title.y).x).toBeGreaterThan(0);
     }
   });
 
-  it('ft_1_62.AC5 grows to hold its title, and cuts a long one at the widest strip', () => {
-    expect(stripLayout(SCREEN, 1, 80).box.w).toBe(80 + 2 * STRIP.pad);
-    expect(stripLayout(SCREEN, 1, 400).box.w).toBe(STRIP.maxWidth);
-    expect(stripLayout(SCREEN, 1, 400).title.w).toBe(STRIP.maxWidth - 2 * STRIP.pad);
+  it('ft_1_62.AC5 runs its gates down the sheet in order, and turns the sheet so its top edge rises to the right', () => {
+    const { layout, at } = seen(3);
+    layout.gates.slice(1).forEach((g, i) => expect(g.y).toBeGreaterThan(layout.gates[i]!.y));
+    const paper = stripPaper(layout, SCREEN);
+    expect(at(paper.x + paper.w, paper.y).y).toBeLessThan(at(paper.x, paper.y).y);
   });
 
   it('ft_1_62.AC5 leaves every button of the room free: the piano, the door, the stand, the telephone and the desk', () => {
     const plan = roomPlan();
-    const at = roomView(SCREEN, 0).picture;
-    const box = (r: Rect): Rect => ({ x: at.x + r.x, y: at.y + r.y, w: r.w, h: r.h });
+    const view = roomView(SCREEN, 0).picture;
+    const box = (r: Rect): Rect => ({ x: view.x + r.x, y: view.y + r.y, w: r.w, h: r.h });
     const buttons = [...Object.values(plan.objects), plan.phone, plan.desk].map(box);
-    for (let n = 1; n <= 7; n++) for (const b of buttons) expect(overlap(stripLayout(SCREEN, n, 400).box, b)).toBe(false);
+    for (let n = 1; n <= 7; n++) {
+      const { layout, table } = seen(n);
+      const press = drawnBox(table, layout.box);
+      for (const b of buttons) expect(overlap(press, b)).toBe(false);
+    }
   });
 
   it('a gate mark is big enough to press on a tablet', () => {
     expect(STRIP.gate).toBeGreaterThanOrEqual(12);
+    for (let n = 1; n <= 3; n++) expect(stripLayout(SCREEN, n).gates.every((g) => g.w === STRIP.gate)).toBe(true);
   });
 });
 
@@ -82,17 +100,12 @@ describe('a long piece\'s bars as one bar (ft_1_62 rule 4)', () => {
 });
 
 describe('the one map in the room: tucked and pulled out (ft_1_62, the maintainer\'s two states)', () => {
-  it('ft_1_62.AC5 the tucked map\'s paper holds the strip and runs off the screen\'s foot, clear of the room\'s buttons', () => {
-    const plan = roomPlan();
-    const at = roomView(SCREEN, 0).picture;
-    const box = (r: Rect): Rect => ({ x: at.x + r.x, y: at.y + r.y, w: r.w, h: r.h });
-    const buttons = [...Object.values(plan.objects), plan.phone, plan.desk].map(box);
+  it('ft_1_62.AC5 the tucked map\'s paper holds the strip and runs off the screen\'s foot', () => {
     for (let n = 1; n <= 7; n++) {
-      const strip = stripLayout(SCREEN, n, 400);
+      const strip = stripLayout(SCREEN, n);
       const paper = stripPaper(strip, SCREEN);
       expect(inside(strip.box, paper)).toBe(true);
       expect(paper.y + paper.h).toBe(SCREEN.h);
-      for (const b of buttons) expect(overlap(paper, b)).toBe(false);
     }
   });
 

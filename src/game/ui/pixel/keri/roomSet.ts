@@ -1180,90 +1180,9 @@ function foreground(b: Builder, pages: number): void {
   b.rod([-3.4, 1.5, 3.52], [-0.7, 3.05, 3.52], 0.42, 0.42, roof, FOREGROUND + 102);
   b.rod([3.4, 1.62, 3.52], [0.4, 3.05, 3.52], 0.46, 0.46, roof, FOREGROUND + 103);
 
-  // the sea chest, its front turned to the viewer
-  const chest = { x: -1.2, z: 4.02, turn: 38 };
-  // its front of broad boards laid level, each its own tone with a dark seam, a lock plate in the middle (rule 25: worn, not made in a factory)
-  const boards = planks(colour(0x8a5230), 0.13, 141, 'u'), strap = plain(IRON, 0.2, 142);
-  const oak: Material = (d) => {
-    boards(d);
-    if (d.face === 0 && Math.abs(d.u) < 0.05 && d.v > 0.42 && d.v < 0.56) tint(d, colour(0x6a6470));
-    if (d.face === 0 && Math.abs(d.u) < 0.012 && d.v > 0.44 && d.v < 0.5) tint(d, colour(0x1c1820));
-  };
-  b.box(chest.x, chest.z, 0.95, 0.5, 0, 0.62, chest.turn, oak, FOREGROUND + 101);
-  b.box(chest.x, chest.z, 0.99, 0.54, 0.62, 0.68, chest.turn, oak, FOREGROUND + 101);
-  for (const lx of [-0.3, 0.3]) {
-    const p = inBlock(chest, lx, 0);
-    b.box(p.x, p.z, 0.06, 0.56, 0, 0.69, chest.turn, strap, FOREGROUND + 101);
-  }
-  // books as the library of the 1991 game has them: small, warm, each lying crooked on the one under it (the pile no
-  // higher than the lid of the chest behind it), and a sheet of the warden's music on them
-  const pile = inBlock(chest, 0.27, 0.0);
-  const books = [[0.27, 0.19, 0.05, 6, 1, 0], [0.24, 0.17, 0.042, -15, -1, 2], [0.25, 0.18, 0.05, 20, 1, 3], [0.2, 0.15, 0.038, -8, 1, 4]] as const;
-  let y = 0.68;
-  books.forEach(([w, d, h, lean, back, cover], i) => {
-    const at = inBlock(chest, 0.27 + 0.02 * (i % 2 ? 1 : -1), 0.01 * (i - 1));
-    book(b, { x: at.x, z: at.z, y, w, d, h, turn: chest.turn + lean, back, cover: COVERS[cover]!, seed: 143 + i }, PAPERS + 150 + i);
-    y += h;
-  });
-  b.bent(pile.x, pile.z, 0.24, 0.2, y + SHEET, chest.turn - 12, sheetLift(0.24, 0.2, { side: 'none', out: 0, curl: 0.03, corner: [1, 1] }), looseSheet(0.24, 0.2, 7, pages), PAPERS + 160);
-  chartBasket(b, inBlock(chest, -0.1, -0.02));
-
+  // the lower left corner is left to the tucked map lying on the floor (the maintainer's call, ft_1_62 rule 5): the sea
+  // chest, its books and its basket of rolled charts that stood there are gone
   music(b, pages);
-}
-
-/** A rolled chart: where it stands in the basket's mouth, how it leans, its length and thickness, its paper. */
-export interface ChartRoll { foot: readonly [number, number]; rim: readonly [number, number]; len: number; r: number; paper: number }
-
-/**
- * The rolls in the basket, none like another: thick and thin, long and short, old yellowed paper and a blue-grey sea
- * chart. Each stands on the basket's bottom (`foot`, metres from its middle) and leans on its rim (`rim`), so none goes
- * through the wicker; none leans far toward the viewer, where its open end would stare out of the picture.
- */
-export const CHART_ROLLS: readonly ChartRoll[] = [
-  { foot: [-0.03, -0.01], rim: [-0.075, -0.03], len: 0.66, r: 0.046, paper: 0xf6e8bc },
-  { foot: [0.02, -0.03], rim: [0.02, -0.08], len: 0.74, r: 0.036, paper: 0xe9d7a2 },
-  { foot: [0.035, 0.01], rim: [0.085, 0.0], len: 0.56, r: 0.045, paper: 0xf2e2b4 },
-  { foot: [-0.01, 0.03], rim: [-0.03, 0.065], len: 0.47, r: 0.04, paper: 0xc9d3d6 },
-  { foot: [0.0, 0.0], rim: [0.035, 0.04], len: 0.6, r: 0.032, paper: 0xdcc890 },
-];
-
-/** The basket's shape: it stands on `y0`, bulges to `wide` at `belly` and draws in a little to its rim at `y1` (radii in metres). */
-export const BASKET = { y0: 0.68, belly: 0.82, y1: 0.95, foot: 0.095, wide: 0.142, mouth: 0.13 } as const;
-
-/**
- * A wicker basket of rolled charts on the sea chest: woven in rows, each row lit along its top, with the stakes' shade
- * between; a rope rim and a foot ring; dark inside. The rolls are tied with a red ribbon, each at its own height.
- */
-function chartBasket(b: Builder, at: { x: number; z: number }): void {
-  const B = BASKET;
-  const wicker = (d: Dab): void => {
-    if (d.face !== 0) return tint(d, DARK_WOOD, d.face === 2 ? 0.22 : 0.5);
-    const row = Math.floor(d.v / 0.021), inRow = d.v / 0.021 - row;
-    const across = d.u / 0.042 + (row & 1) * 0.5, stake = across - Math.floor(across) < 0.2;
-    tint(d, HONEY, (0.74 + 0.34 * inRow) * (stake ? 0.68 : 1) * (0.9 + 0.2 * hash2(Math.floor(across), row, 160)));
-  };
-  const rope = (d: Dab): void => tint(d, HONEY, d.face !== 0 ? 0.5 : 0.62 + 0.3 * (Math.floor((d.u + d.v * 1.4) / 0.018) & 1));
-  const g = FOREGROUND + 130;
-  b.rod([at.x, B.y0, at.z], [at.x, B.belly, at.z], B.foot, B.wide, wicker, g);
-  b.rod([at.x, B.belly, at.z], [at.x, B.y1, at.z], B.wide, B.mouth, wicker, g);
-  b.rod([at.x, B.y0, at.z], [at.x, B.y0 + 0.022, at.z], B.foot + 0.008, B.foot + 0.012, rope, g);
-  b.rod([at.x, B.y1 - 0.012, at.z], [at.x, B.y1 + 0.016, at.z], B.mouth + 0.012, B.mouth + 0.008, rope, g);
-  CHART_ROLLS.forEach((roll, i) => {
-    const paper = colour(roll.paper), tie = roll.len * (0.5 + 0.09 * (i % 3));
-    const skin = (d: Dab): void => {
-      // the open end: the paper's coil round a small dark middle
-      if (d.face !== 0) return tint(d, paper, Math.hypot(d.u, d.v) < roll.r * 0.38 ? 0.4 : 0.86);
-      if (Math.abs(d.v - tie) < 0.016) return tint(d, RED, 1.15);
-      // the sheet's edge runs along the roll; the paper is foxed and darker toward its foot
-      const edge = Math.abs(d.u - roll.r * 1.2) < d.fine * 0.7 ? 0.78 : 1;
-      tint(d, paper, (0.98 + 0.12 * noise2(d.u * 50, d.v * 18, 150 + i)) * edge * (0.9 + 0.1 * Math.min(1, d.v / 0.3)));
-    };
-    // from its foot through its place on the rim, and on as far as it is long
-    const rise = B.y1 - (B.y0 + 0.03), k = roll.len / Math.hypot(rise, roll.rim[0] - roll.foot[0], roll.rim[1] - roll.foot[1]);
-    const foot: V3 = [at.x + roll.foot[0], B.y0 + 0.03, at.z + roll.foot[1]];
-    const top: V3 = [foot[0] + (roll.rim[0] - roll.foot[0]) * k, foot[1] + rise * k, foot[2] + (roll.rim[1] - roll.foot[1]) * k];
-    b.rod(foot, top, roll.r, roll.r * (0.9 + 0.05 * i), skin, FOREGROUND + 131 + i);
-  });
 }
 
 /**
