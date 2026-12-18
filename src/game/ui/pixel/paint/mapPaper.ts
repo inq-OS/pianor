@@ -7,7 +7,8 @@ import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
 import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
-import { frameLines, inkFrame, inkLegend, inkTerrain, LEGEND_VINE, type Clear, type LegendMark } from './mapDecor';
+import { frameLines, inkFrame, inkLegend, inkTerrain, type Clear, type LegendMark } from './mapDecor';
+import { CARTOUCHE, CORNER, inkCorner } from './mapCartouche';
 import { inkStages, STAGE_INK, type StagePlace, type StagePrize } from './mapStages';
 
 /**
@@ -284,19 +285,19 @@ function roughen(sheet: Bitmap): void {
 const TUCKED_TERRAIN = 1.5;
 
 /** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): high up between the middle stage and the last, clear of the low ones. */
-const COMPASS = { x: 0.46, y: 0.27, r: 0.14, under: 14, least: 16 } as const;
+const COMPASS = { x: 0.46, y: 0.27, r: 0.14, under: 2, least: 15 } as const;
 
 /**
- * Where the big map's compass rose stands (fine pixels of the sheet `w` by `h` seen): under the legend's `box` and its vines
+ * Where the big map's compass rose stands (fine pixels of the sheet `w` by `h` seen): under the legend's `box` and its cartouche
  * (the maintainer's call), as big as the paper under them leaves room for, at most `COMPASS.r` of the height; with no
  * legend, high in the middle.
  */
 export function compassOf(w: number, h: number, box: Clear | null): { cx: number; cy: number; r: number } {
   const most = Math.round(h * COMPASS.r);
   if (!box) return { cx: Math.round(w * COMPASS.x), cy: Math.round(h * COMPASS.y), r: most };
-  const top = box.y + box.h + LEGEND_VINE.foot + COMPASS.under;
+  const top = box.y + box.h + CARTOUCHE.foot + COMPASS.under;
   const r = Math.max(COMPASS.least, Math.min(most, Math.floor((h - top) / 2) - 2));
-  return { cx: Math.round(box.x + box.w / 2), cy: Math.round(top + r), r };
+  return { cx: Math.round(box.x + box.w / 2), cy: Math.round(Math.min(top + r, h - r - 2)), r };
 }
 
 /** The room the stages take on the sheet, kept clear of the terrain: each hill and its landmark, and the trail between them. */
@@ -371,6 +372,12 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
   // the tucked map drawn on more lightly, the land's and the sea's marks far apart
   if (big || tucked) {
     const kept = [...clear, ...stageRoom(stages)];
+    // the big sheet's far left corner carries scrollwork to match the legend's, laid before the frame so it lies over it
+    if (big) {
+      const inner = frameLines(w);
+      inkCorner({ ink, darken }, INK, inner.left, inner.top);
+      kept.push({ x: 0, y: 0, w: inner.left + CORNER.reach, h: inner.top + CORNER.deep });
+    }
     inkFrame({ ink, darken }, INK, w, h, kept);
     inkTerrain({ ink, darken }, INK, w, h, big ? [...kept, { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }] : kept, big ? 1 : TUCKED_TERRAIN, upright ?? 0);
   }
