@@ -1,9 +1,9 @@
-// Covers ft_1_62.AC1, ft_1_62.AC2, ft_1_62.AC3.
+// Covers ft_1_62.AC1, ft_1_62.AC2, ft_1_62.AC3, ft_1_62.AC9.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { learnPlan } from './plan';
 import { afterRun, DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress } from './progress';
-import { builtLayers, LEARN_LAYERS, notesStatus, pieceGates, pieceInHand, type LayerId, type LayerStatus } from './pieceMap';
+import { builtLayers, LEARN_LAYERS, notesStatus, pieceGates, pieceInHand, takesInHand, type LayerId, type LayerStatus } from './pieceMap';
 
 const bars = (n: number) => chartWith(Array.from({ length: n }, (_, bar) => ({ tick: bar * 1920, dur: 480, midi: 60 + bar })));
 const eight = bars(8);
@@ -79,5 +79,13 @@ describe('the Notes gate (ft_1_62 rule 4)', () => {
     const notes = notesStatus(eight, learned, DEFAULT_LEARN_SETTINGS, []);
     expect(notes.medal).toBe('gold');
     expect(notes.numbers[0]).toEqual({ kind: 'bars', done: 8, of: 8 });
+  });
+});
+
+describe('what a learning opened takes into the hand (ft_1_62 rule 1)', () => {
+  it('ft_1_62.AC9 a one-off learning from Kiur\'s board leaves the piece in hand as it is; the strip, the map and the empty sheet take the piece', () => {
+    expect(takesInHand('oneOff')).toBe(false);
+    expect(takesInHand('character')).toBe(false);
+    expect(takesInHand('inHand')).toBe(true);
   });
 });

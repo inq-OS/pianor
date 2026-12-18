@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { EditorData } from './EditorScene';
 import type { NameData } from './NameScene';
 import type { SongData } from './SongScene';
+import type { SongsData } from './SongsScene';
 import type { PracticeData } from './PracticeScene';
 import type { PreviewData } from './PreviewScene';
 import type { ResultsData } from './ResultsScene';
@@ -96,7 +97,7 @@ export interface SceneData {
   'teacherHome': PowerUserData | undefined;
   'name': NameData;
   'song': SongData;
-  'songs': undefined;
+  'songs': SongsData | undefined;
   'credits': undefined;
   'goodbye': undefined;
   'settings': SettingsData | undefined;
