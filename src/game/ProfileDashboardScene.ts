@@ -105,6 +105,9 @@ import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
 import { remindedOn, roomVisit } from './room/kiurDay';
+import { charactersAvailable } from '../core/island/available';
+import { castHere } from './visit/castHere';
+import { airOf } from './ui/pixel/windField';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
@@ -293,6 +296,8 @@ export class ProfileDashboardScene extends PixelScene {
   private checkupPiece: string | null = null;
   /** The teacher stands in the doorway on this visit (from her first line to her verdict). */
   private teacherHere = false;
+  /** A character stands in a scene the student can walk to (ft_1_65): the left window is open and Kiur sits on its sill, not on the bed. */
+  private windowOpen = false;
   /** Her head while she stands there, where her lines and her tug are said. */
   private teacherHead: { x: number; y: number } | null = null;
   /** The intro's stage to go on with on this visit (`RoomData.intro`), until the world is read; then the stage running, or null. */
@@ -491,6 +496,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.talk = null;
     this.checkupPiece = null;
     this.teacherHere = false;
+    this.windowOpen = false;
     this.teacherHead = null;
     this.introStage = null;
     this.shoulderAfterTalk = false;
@@ -579,6 +585,30 @@ export class ProfileDashboardScene extends PixelScene {
     if (motionAllowed() && images.length > 1) this.animators.push(show);
   }
 
+  /**
+   * Kiur breathes in breaths of uneven length, and a letter of his sleep floats up with each breath out; while a character
+   * stands in a scene he is awake on the open window's sill instead (ft_1_65), one still frame (AX-3 provisional).
+   */
+  private kiurLaid(picture: { kiurAwake: Overlay; zzz: Overlay }, place: Overlay, at: Rect, fine: { x: number; y: number }, palette: readonly number[], seed: number): { asleep: PixelImage[]; letters: { setAlpha: (alpha: number) => unknown } | null; awake: PixelImage | null } {
+    const asleep = this.laid(place, at, palette);
+    if (this.windowOpen) return { asleep, letters: null, awake: null };
+    const breathe = (time: number): void => {
+      const inward = breathAt(time, seed).part < BREATH_OUT;
+      asleep.forEach((frame, i) => frame.setVisible(i === (inward ? 1 : 0)));
+    };
+    breathe(0);
+    if (motionAllowed()) this.animators.push(breathe);
+    const card = picture.zzz.frames[0]!, first = KIUR_ZZZ_FROM.y * card.width + KIUR_ZZZ_FROM.x;
+    const zzzTones = { light: card.pixels[first]!, mid: card.pixels[first + 1]! };
+    const letters = this.liveLayer({
+      x: picture.zzz.x + KIUR_ZZZ_FROM.x - ZZZ_BOX.from.x, y: picture.zzz.y + KIUR_ZZZ_FROM.y - ZZZ_BOX.from.y, w: ZZZ_BOX.w, h: ZZZ_BOX.h,
+      draw: (time, out) => zzzAt(time, zzzTones, seed, (x, y, tone) => { out[y * ZZZ_BOX.w + x] = tone; }),
+    }, fine, palette);
+    // Kiur woken while the pointer is on him: clear (alpha 0) at rest, as the objects' second looks are (ft_1_20.AC15)
+    const awake = this.laid(picture.kiurAwake, at, palette)[0]!.setAlpha(0).setName('awake:kiur');
+    return { asleep, letters, awake };
+  }
+
   private laid(overlay: Overlay, origin: Rect, palette: readonly number[]): PixelImage[] {
     return overlay.frames.map((frame) => this.fineImage(origin.x * ART_DETAIL + overlay.x, origin.y * ART_DETAIL + overlay.y, frame, palette));
   }
@@ -613,6 +643,13 @@ export class ProfileDashboardScene extends PixelScene {
     const seed = daySky(sky.now ?? Date.now(), this.look.wind).seed % 1000;
     const glow = (time: number): number => glowAt(time, picture.looks.length, seed);
     this.blend(picture.looks.map((look) => this.fineImage(at.x * ART_DETAIL, at.y * ART_DETAIL, look, palette)), glow);
+    // the left window open while a character stands in a scene (ft_1_65): the curtains blow in and out with the gusts
+    if (this.windowOpen) {
+      const air = airOf(this.look.wind, 1, seed);
+      this.blend(this.laid(picture.windowOpen, at, palette).map((frame, i) => frame.setName(`window:${i}`)), (time) => air.gust(time, 0));
+    }
+    // Kiur sleeps on the bed, or sits on the open window's sill (ft_1_65)
+    const kiurPlace = this.windowOpen ? picture.kiurSill : picture.kiur;
     // the desk at work while a list from home lies on it (ft_Y_17 step 6): under the objects' second looks, in the fire's light
     const mug = this.busyDesk(picture, at, palette, glow);
     // each object's second look, laid on the room while the pointer is on it (ft_1_20.AC15; the piano
@@ -658,22 +695,7 @@ export class ProfileDashboardScene extends PixelScene {
     const steam = mug.frames[0]!, mouth = (steam.height - 1) * steam.width + Math.floor(steam.width / 2) - 1;
     const steamTones = { light: steam.pixels[mouth]!, mid: steam.pixels[mouth - 3 * steam.width]! };
     this.liveLayer({ x: mug.x, y: mug.y, w: steam.width, h: steam.height, draw: (time, out) => steamAt(time, { w: steam.width, h: steam.height }, steamTones, seed, (x, y, tone) => { out[y * steam.width + x] = tone; }) }, fine, palette);
-    // Kiur breathes in breaths of uneven length, and a letter of his sleep floats up with each breath out
-    const asleep = this.laid(picture.kiur, at, palette);
-    const breathe = (time: number): void => {
-      const inward = breathAt(time, seed).part < BREATH_OUT;
-      asleep.forEach((frame, i) => frame.setVisible(i === (inward ? 1 : 0)));
-    };
-    breathe(0);
-    if (motionAllowed()) this.animators.push(breathe);
-    const card = picture.zzz.frames[0]!, first = KIUR_ZZZ_FROM.y * card.width + KIUR_ZZZ_FROM.x;
-    const zzzTones = { light: card.pixels[first]!, mid: card.pixels[first + 1]! };
-    const letters = this.liveLayer({
-      x: picture.zzz.x + KIUR_ZZZ_FROM.x - ZZZ_BOX.from.x, y: picture.zzz.y + KIUR_ZZZ_FROM.y - ZZZ_BOX.from.y, w: ZZZ_BOX.w, h: ZZZ_BOX.h,
-      draw: (time, out) => zzzAt(time, zzzTones, seed, (x, y, tone) => { out[y * ZZZ_BOX.w + x] = tone; }),
-    }, fine, palette);
-    // Kiur woken while the pointer is on him: clear (alpha 0) at rest, as the objects' second looks are (ft_1_20.AC15)
-    const awake = this.laid(picture.kiurAwake, at, palette)[0]!.setAlpha(0).setName('awake:kiur');
+    const { asleep, letters, awake } = this.kiurLaid(picture, kiurPlace, at, fine, palette, seed);
     // the strip under the picture, kept free for the verb buttons and the inventory to come
     if (strip.h > 0) this.root.add(new PixelImage(this, strip.x, strip.y, stripArt(strip.w, strip.h)));
 
@@ -690,10 +712,10 @@ export class ProfileDashboardScene extends PixelScene {
     const shield = { x: at.x + Math.floor(plan.shield.x / ART_DETAIL), y: at.y + Math.floor(plan.shield.y / ART_DETAIL), w: Math.ceil(plan.shield.w / ART_DETAIL), h: Math.ceil(plan.shield.h / ART_DETAIL) };
     this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => contour.setVisible(over), onClick: () => this.showCard(true) });
     if (!this.toolbarShown) this.nameOnShield({ x: at.x * ART_DETAIL + plan.shield.x, y: at.y * ART_DETAIL + plan.shield.y, w: plan.shield.w, h: plan.shield.h });
-    this.kiur(at, picture.kiur, (over) => {
-      awake.setAlpha(over ? 1 : 0);
-      asleep.forEach((frame) => frame.setAlpha(over ? 0 : 1));
-      letters.setAlpha(over ? 0 : 1);
+    this.kiur(at, kiurPlace, (over) => {
+      awake?.setAlpha(over ? 1 : 0);
+      if (!this.windowOpen) asleep.forEach((frame) => frame.setAlpha(over ? 0 : 1));
+      letters?.setAlpha(over ? 0 : 1);
     });
     // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7);
     // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
@@ -704,16 +726,16 @@ export class ProfileDashboardScene extends PixelScene {
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
     this.carrierButtons = !teacher && !this.introStage ? this.carrier(at, plan.objects.door, picture.hall) : [];
-    const kiurFrame = picture.kiur.frames[0]!;
+    const kiurFrame = kiurPlace.frames[0]!;
     this.spots = {
       piano: box(plan.objects.piano), door: box(plan.objects.door), stand: box(plan.objects.easel), shield,
-      kiur: { x: at.x + Math.floor(picture.kiur.x / ART_DETAIL), y: at.y + Math.floor(picture.kiur.y / ART_DETAIL), w: Math.ceil(kiurFrame.width / ART_DETAIL), h: Math.ceil(kiurFrame.height / ART_DETAIL) },
+      kiur: { x: at.x + Math.floor(kiurPlace.x / ART_DETAIL), y: at.y + Math.floor(kiurPlace.y / ART_DETAIL), w: Math.ceil(kiurFrame.width / ART_DETAIL), h: Math.ceil(kiurFrame.height / ART_DETAIL) },
     };
     if (this.talk && !this.tug) {
       this.talkLayer = this.overlayLayer();
       this.talk.drawIn(this.talkLayer, {
         area: { w: this.px.width, h: this.mainRows },
-        heads: { kiur: this.kiurHead(at, picture.kiur), teacher: teacher ?? this.kiurHead(at, picture.kiur) },
+        heads: { kiur: this.kiurHead(at, kiurPlace), teacher: teacher ?? this.kiurHead(at, kiurPlace) },
         ...(this.phoneTop ? { things: { phone: this.phoneTop } } : {}),
         top: this.cornerStrip.rows,
       });
@@ -871,6 +893,7 @@ export class ProfileDashboardScene extends PixelScene {
     const rings = (c: Curriculum | null) => this.call(c)?.ringing === true;
     const changed = rings(curriculum) !== rings(this.curriculum);
     this.curriculum = curriculum;
+    if (curriculum !== null) void this.readAvailable(visit, player, curriculum, log ?? EMPTY_PRACTICE_LOG);
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, late);
     if (!late) void this.askOnShoulder(visit);
     // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
@@ -878,6 +901,21 @@ export class ProfileDashboardScene extends PixelScene {
     if (changed && !this.talk && this.sys.isActive()) this.redraw();
     // drawn again only when the read changed the room: someone speaks (a redraw under the pointer drops its hover)
     if (this.talk && this.sys.isActive()) this.redraw();
+  }
+
+  /**
+   * Whether a character stands in a scene the student can walk to now (ft_1_65 rule 2): the left window opens and Kiur
+   * moves to its sill, or the window shuts and he goes back to the bed. The room is drawn again when that changes.
+   */
+  private async readAvailable(visit: number, player: string, curriculum: Curriculum, log: PracticeLog): Promise<void> {
+    if (!this.world) return;
+    const now = this.now();
+    const here = await castHere(this, { player, day: this.day, minute: now.getHours() * 60 + now.getMinutes(), world: this.world, curriculum, log }).catch(() => null);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
+    const open = charactersAvailable(here?.cast ?? null);
+    if (open === this.windowOpen) return;
+    this.windowOpen = open;
+    if (!this.tug) this.redraw();
   }
 
   /**

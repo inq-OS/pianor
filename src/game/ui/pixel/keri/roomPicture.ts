@@ -11,7 +11,7 @@ import { cropTogether, type Overlay } from '../pack.ts';
 import type { Dab } from '../paint/trace.ts';
 import { paletteFor } from '../sky/skyLooks.ts';
 import { paintView, VIEW, type RoomPanes } from './roomView.ts';
-import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, roomSet, setFlamePhase, type RoomAwake, type RoomSet } from './roomSet.ts';
+import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, WINDOW_GROUPS, roomSet, setFlamePhase, type RoomAwake, type RoomSet, type WindowState } from './roomSet.ts';
 
 /**
  * The picture of the warden's room (ft_1_18.AC3): the set of `roomSet.ts` painted for a camera and an hour, then brought
@@ -84,6 +84,8 @@ const noSky: Stage['sky'] = (_ox, _oy, _oz, _dx, _dy, _dz, out) => { out.r = 0; 
 export const FIRE_LOOKS = [0.78, 1, 1.24] as const;
 /** How many drawings of the flames there are: one smooth loop the game goes round, blending each into the next (`flicker.ts`). */
 export const FLAME_FRAMES = 16;
+/** The index of the fire's middle strength in `FIRE_LOOKS`: what the window's open look is painted for. */
+const MIDDLE_LOOK = 1;
 
 /** How far a brush streak moves the border between two tones, and how much of the even dither is left as grit. */
 const STREAK = 0.03;
@@ -166,6 +168,8 @@ export interface RoomArt {
   kiur: readonly Bitmap[];
   /** Kiur woken on the bed under the pointer (ft_1_21.AC14): one frame the size of his sleeping ones, at the same place. */
   kiurAwake: Bitmap;
+  /** Kiur on the left window's sill while a character stands in a scene (ft_1_65): one frame, his feet on the sill's board. */
+  kiurSill: Bitmap;
   /** The colours of the letters of Kiur's sleep, in his frame (`KIUR_ZZZ`): the game floats the letters themselves. */
   zzz: Bitmap;
   /** The colours of the tea's steam on the mug's mouth (`steamTones`): the game draws the wisps themselves. */
@@ -185,6 +189,13 @@ export interface RoomPicture {
   kiur: Overlay;
   /** Kiur's second look: awake on the bed, while the pointer is on him once a practice tug is his to play. */
   kiurAwake: Overlay;
+  /** Kiur on the left window's sill (ft_1_65), in the light of his place. */
+  kiurSill: Overlay;
+  /**
+   * The left window open (ft_1_65): two frames, the sashes swung into the room with the curtains at rest, and the same with the
+   * curtains blown in. Only what differs from the shut window, for the middle strength of the fire; the game blends the two on the wind.
+   */
+  windowOpen: Overlay;
   /** The letters of Kiur's sleep: their two colours in the light of his place, in his frame (the game floats them, `wisps.ts`). */
   zzz: Overlay;
   /** The tea's steam: its two colours in the light of the mug, in the box the wisps rise in (the game draws them, `wisps.ts`). */
@@ -259,9 +270,9 @@ class RoomPainter {
   private readonly soft: Float32Array;
   private readonly softGlow: Float32Array;
 
-  constructor(private readonly fine: { w: number; h: number }, private readonly camera: RoomCamera, private readonly phase: SkyPhase, awake: RoomAwake = {}, busy = false) {
+  constructor(private readonly fine: { w: number; h: number }, private readonly camera: RoomCamera, private readonly phase: SkyPhase, awake: RoomAwake = {}, busy = false, window: WindowState = 'shut') {
     this.palette = roomPalette(phase);
-    this.set = roomSet({ phase, lamps: phase !== 'day' }, awake, busy);
+    this.set = roomSet({ phase, lamps: phase !== 'day' }, awake, busy, window);
     this.stage = {
       scene: this.set.scene, lamps: this.set.lamps, ambient: this.set.ambient, outdoors: NO_OUTDOORS, sky: noSky,
       eye: camera, lens: camera.f, look: (px, py) => lookThrough(camera, px, py),
@@ -619,6 +630,27 @@ function busyLayers(rest: RoomPainter, restLooks: readonly Bitmap[], fine: { w: 
   return { busy: cropTogether(frames), steamBusy: busy.standing(art.steam, { ...busy.set.spots.deskMug, y: busy.set.spots.deskMug.y + 0.02 }) };
 }
 
+/** How far round the window's groups its open look may reach: the sashes' shadows on the wall and the curtains' on the desk. */
+const WINDOW_REACH = 6;
+
+/** The left window open as two frames (calm, blown) on the shut room: the room painted again for each, kept where it differs. */
+function windowLayers(rest: RoomPainter, restLook: Bitmap, fine: { w: number; h: number }, camera: RoomCamera, phase: SkyPhase, portrait: Overlay): Overlay {
+  const painted = (['open', 'blown'] as const).map((state) => {
+    const painter = new RoomPainter(fine, camera, phase, {}, false, state);
+    const look = painter.look(FIRE_LOOKS[MIDDLE_LOOK]!);
+    painter.bake(look, portrait, 5);
+    return { painter, look };
+  });
+  const own = rest.shapeOf(WINDOW_GROUPS);
+  for (const { painter } of painted) painter.shapeOf(WINDOW_GROUPS).forEach((v, i) => { if (v) own[i] = 1; });
+  const mask = grown(own, fine.w, fine.h, WINDOW_REACH);
+  return cropTogether(painted.map(({ look }) => {
+    const out = createBitmap(look.width, look.height);
+    look.pixels.forEach((p, i) => { if (mask[i] && p !== restLook.pixels[i]) out.pixels[i] = p; });
+    return out;
+  }));
+}
+
 /**
  * Paints the room for a camera and an hour. `places` says where the portrait and the shield hang (fine pixels, from
  * `roomView`); `art` gives the sprites.
@@ -645,6 +677,8 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     shimmer: p.shimmer(looks[1]!),
     kiur: p.standing(art.kiur, spots.kiur),
     kiurAwake: p.standing([art.kiurAwake], spots.kiur),
+    kiurSill: p.standing([art.kiurSill], spots.sill),
+    windowOpen: windowLayers(p, looks[MIDDLE_LOOK]!, fine, camera, phase, portrait),
     zzz: p.standing([art.zzz], spots.kiur),
     steam,
     metronome: p.standing(art.metronome, spots.metronome),

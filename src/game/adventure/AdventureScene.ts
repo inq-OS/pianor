@@ -38,14 +38,15 @@ import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talk
 import type { ScriptView } from '../../core/scene/scriptRunner';
 import { ACTORS, CHARACTERS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor, withCastDefaults } from '../../core/island/cast';
-import { castToday, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor } from '../../core/island/cast';
+import { wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
-import { shownExits, visitable } from '../visit/islandVisit';
+import { castHere } from '../visit/castHere';
+import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { EXIT_ARROWS } from '../ui/pixel/exitArrowArt';
 import { WORDED_GAP, standPanel } from '../../core/layout/standPanel';
@@ -973,20 +974,21 @@ export class AdventureScene extends PixelScene {
    * characters presence picks and the wanderers sent; then a wanderer's play is heard when the student comes back from it.
    */
   private async readCast(visit: number): Promise<void> {
-    const { profiles, pieces, castDefaults } = contextOf(this);
+    const { profiles, pieces } = contextOf(this);
     const player = profiles.profile.id;
-    const [own, log, defaults] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null), castDefaults.read()]);
+    const [own, log] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null)]);
     if (visit !== this.talkVisit || !this.world) return;
+    if (own === null || log === null) {
+      this.curriculum = null;
+      return;
+    }
     // the admin's defaults for the device under the teacher's cast for this player (ft_1_50): played, never saved
-    const curriculum = own === null ? null : withCastDefaults(own, defaults.cast);
+    const here = await castHere(this, { player, day: this.todayString(), minute: this.minuteOfDay(), world: this.world, curriculum: own, log });
+    if (visit !== this.talkVisit || !this.world) return;
+    const curriculum = here.curriculum;
     this.curriculum = curriculum;
-    if (curriculum === null || log === null) return;
+    this.today = here.cast;
     const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;
-    const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
-    this.today = castToday({
-      day: this.todayString(), log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: this.world,
-      curriculum, openScenes: visitable(this), learned, minute: this.minuteOfDay(), player,
-    }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
     const back = this.wandererBack;
     this.wandererBack = null;
     const bars = back ? barCount(back.piece) : undefined;

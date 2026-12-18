@@ -677,3 +677,11 @@ Each note's onset is judged by its gap against its written length at the followi
 
 Check: untestable: until ft_1_64 slice 1; then a test in a new src/core/learn/pulse.test.ts, "ft_1_64.AC1 a constant delay on every key changes no deviation"
 
+
+## d370
+
+**While a character stands in a scene the student can walk to, the room's left window is open with its curtains blowing and Kiur sits awake on its sill; otherwise the window is shut and he sleeps on the bed.** Features: ft_1_65.
+
+The room shows without words that somebody can be met. Which characters count: any a presence draw places in an open scene inside its hours, any wanderer sent for today and the teacher's helper (`AX-3 provisional`). The window is the left sea window over the desk, painted open as a second look over the shut room (like the desk at work), and the curtains follow the room's wind.
+
+Check: `tests/e2e/kiur-window.spec.ts` "ft_1_65.AC3 ft_1_65.AC4 the left window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today"
