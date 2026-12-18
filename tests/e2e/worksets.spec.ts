@@ -3,7 +3,7 @@
 // the piece taken out with its card's button, and the book opening at the workset used last on the next visit.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { allMenuTitles, clickButton, expectNoErrors, openGame, waitForScene } from './helpers';
+import { allMenuTitles, expectNoErrors, openGame, openRoomPiano, waitForScene } from './helpers';
 
 type Button = { screenCenter(): { x: number; y: number } };
 type Menu = { hideButtons: Map<string, Button>; worksetChoices: Map<number, Button>; worksetButtons: Map<number, Button>; workset: number | null; slots: { id: string }[] };
@@ -43,8 +43,11 @@ test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alo
   expect(await inWorkset(page, 1)).toEqual([]);
 
   // the ribbon opens workset 2: that piece alone; All still has every piece
-  await press(page, 'worksetButtons', 2);
-  await expect.poll(async () => (await menu(page)).workset).toBe(2);
+  await expect(async () => {
+    await press(page, 'worksetButtons', 2);
+    expect((await menu(page)).workset).toBe(2);
+  }).toPass({ timeout: 20_000 });
+  await waitForScene(page, 'menu');
   expect((await menu(page)).ids).toEqual([id]);
   await shot(page, '3-workset-2-open');
 
@@ -65,14 +68,16 @@ test('ft_1_65.AC3 the book opens at the workset used last on the next visit, and
   await press(page, 'hideButtons', ids[0]!);
   await press(page, 'worksetChoices', 1);
   await expect.poll(() => inWorkset(page, 1)).toEqual([ids[0]]);
-  await press(page, 'worksetButtons', 1);
-  await expect.poll(async () => (await menu(page)).workset).toBe(1);
+  await expect(async () => {
+    await press(page, 'worksetButtons', 1);
+    expect((await menu(page)).workset).toBe(1);
+  }).toPass({ timeout: 20_000 });
+  await waitForScene(page, 'menu');
 
   // to the room and back: the book opens at workset 1
   await page.keyboard.press('Escape');
   await waitForScene(page, 'profile');
-  await clickButton(page, 'profile', 0);
-  await waitForScene(page, 'menu');
+  await openRoomPiano(page);
   await expect.poll(async () => (await menu(page)).workset).toBe(1);
   expect((await menu(page)).ids).toEqual([ids[0]]);
 
@@ -82,8 +87,7 @@ test('ft_1_65.AC3 the book opens at the workset used last on the next visit, and
   await expect.poll(async () => (await menu(page)).ids).toEqual([]);
   await page.keyboard.press('Escape');
   await waitForScene(page, 'profile');
-  await clickButton(page, 'profile', 0);
-  await waitForScene(page, 'menu');
+  await openRoomPiano(page);
   await expect.poll(async () => (await menu(page)).workset).toBeNull();
   expectNoErrors(errors);
 });

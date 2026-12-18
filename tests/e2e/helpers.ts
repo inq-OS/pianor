@@ -125,7 +125,7 @@ export async function toScoreScreen(page: Page): Promise<void> {
  * to its size (the canvas moves under the pointer as the keyboard connects), so a press the room did not take is made
  * again; a second press the room took anyway does nothing, since a screen on its way out ignores it (`startScene`).
  */
-async function openRoomPiano(page: Page): Promise<void> {
+export async function openRoomPiano(page: Page): Promise<void> {
   for (let tries = 0; tries < 3; tries++) {
     await clickButton(page, 'profile', 0);
     const left = await page.waitForFunction(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'menu'), null, { timeout: 5_000 })
@@ -689,7 +689,7 @@ export async function menuLabels(page: Page): Promise<string[]> {
 }
 
 /** True for a piece card's label, false for the menu's own buttons (a picture button such as the Back door shows no text). */
-export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Next', 'Back', 'Settings', '+ New piece', 'Order', 'All pieces'].includes(label);
+export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Next', 'Back', 'Settings', '+ New piece', 'Order', 'All pieces', 'Composer'].includes(label);
 
 /** Go back to the first page of the menu, clicking Previous as a player would. */
 /** The menu's Previous or Next in either language (the band leaves fewer cards on a page, so Estonian runs turn pages too). */
@@ -809,4 +809,25 @@ export async function becomePowerUser(page: Page): Promise<void> {
     await ctx.powerUsers.setMarked(id, true);
     await ctx.powerUsers.refresh(id);
   });
+}
+
+/**
+ * A book card's stars pressed with the real mouse (ft_1_12 rule 7): the piece's details screen opens at its info tab;
+ * with `tab` 'stats', Escape then closes the info card to the stats.
+ */
+export async function openDetails(page: Page, chartId: string, tab: 'info' | 'stats' = 'info'): Promise<void> {
+  const point = await page.evaluate((id) => {
+    const button = (window.__game.scene.getScene('menu') as unknown as { starsButtons: Map<string, { screenCenter(): { x: number; y: number } }> }).starsButtons.get(id);
+    if (!button) throw new Error(`no stars on the card of ${id}`);
+    const c = button.screenCenter();
+    const canvas = document.querySelector('canvas')!;
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+  }, chartId);
+  await page.mouse.click(point.x, point.y);
+  await waitForScene(page, 'results');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab)).toBe('info');
+  if (tab === 'info') return;
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab)).toBe('stats');
 }

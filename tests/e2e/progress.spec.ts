@@ -57,8 +57,8 @@ test.describe('earning XP and levels', () => {
     const overlaps = await page.evaluate(() => {
       type Rect = { x: number; y: number; width: number; height: number };
       type Small = Map<string, { rect: Rect }>;
-      const menu = window.__game.scene.getScene('menu') as unknown as { root: { list: (Rect & { text?: string })[] }; infoButtons: Small; statsButtons: Small; partsButtons: Small; hideButtons: Small; pinButtons: Small; bookmarkButtons: Small };
-      const small = [menu.infoButtons, menu.statsButtons, menu.partsButtons, menu.hideButtons, menu.pinButtons, menu.bookmarkButtons].flatMap((m) => [...m.values()].map((b) => b.rect));
+      const menu = window.__game.scene.getScene('menu') as unknown as { root: { list: (Rect & { text?: string })[] }; starsButtons: Small; partsButtons: Small; hideButtons: Small; pinButtons: Small; bookmarkButtons: Small };
+      const small = [menu.starsButtons, menu.partsButtons, menu.hideButtons, menu.pinButtons, menu.bookmarkButtons].flatMap((m) => [...m.values()].map((b) => b.rect));
       const levels = menu.root.list.filter((o) => o.text === 'Rank 2');
       if (small.length === 0) return -1;
       return levels.flatMap((l) => small.filter((r) => l.x < r.x + r.width && r.x < l.x + l.width && l.y < r.y + r.height && r.y < l.y + l.height)).length;
