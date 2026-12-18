@@ -866,8 +866,9 @@ export class SongScene extends PixelScene {
     const nameRight = right - SMALL - PLAY_GAP - this.worksetRoom(outline, row);
     // a folded row's count of the rows it hides, in pale ink apart from the name, so it never reads as part of it
     const hidden = item.hidden > 0 ? t('song.hidden', { count: item.hidden }) : '';
-    // the letters start 6 in, after the mark and its 3 of room, and stop 2 short of the plate's edge
-    const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0) - (hidden ? fits(hidden) + 5 : 0);
+    // the letters start 6 in, after the mark and its 3 of room, and stop 2 short of the plate's edge; the name comes first:
+    // the count of hidden rows is drawn only in what the name leaves (below), never by cutting the name
+    const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0);
     const { text: label, scale } = rowLabel(row.number, row.name, room);
     const nameButton = this.button({
       x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
