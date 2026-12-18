@@ -27,7 +27,7 @@ import { INKS } from './ui/lettering/lettering';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
+import { PAPER } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
@@ -146,7 +146,6 @@ export class PieceMapScene extends PixelScene {
     const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, layout.swap, ...layout.gates.slice(0, gates.length).map((g) => g.under)];
     const sheet = this.mapPaper(flat, this.phase, stages, written);
     const onPaper = this.root.length;
-    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat, totemFoot), flat, table, paper), new Map(), this.root.scaleX));
     // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); a button standing
     // upright on the paper at its own size, never squashed through the plane
     const swap = t('pieceMap.swap');
