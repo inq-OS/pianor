@@ -32,6 +32,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { encode as qrEncode } from 'uqr';
 import { carrierName, euros, newListId, placeholderPicture } from './view';
 import { lessonsSection, nowCard, type LessonState } from './lessons';
+import { nowShown } from '../core/errands/nowPlaying';
 import { RECORD_STORE, deskStand, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
 const KEY_STORE = 'pianor-home-key';
@@ -201,14 +202,28 @@ interface Pending {
 /** A sheet photo shrunk on the phone and shown before it is sent (d286): a JPEG data URL, and the piece's name typed. */
 interface PhotoDraft { url: string; title: string; sending: boolean }
 /** The photo section's own line: opening a photo, or what became of the last one sent (shown under its button). */
-/** The rarely used errand settings opened (null: as the parent's setup decides). */
-let moreOpen: boolean | null = null;
-/** The deliverers shown (null: when the parent has offers set up). */
-let courierOpen: boolean | null = null;
+/** The errands folder's own subtab (ft_Y_17.AC41): the list, the ring, the settings. */
+type ErrandsSub = 'list' | 'ring' | 'settings';
+let errandsSub: ErrandsSub = 'list';
+/** A sent errand being changed on its own (ft_Y_17.AC42): the list, the errand, its draft; previewing before it is kept (d286). */
+let editing: { list: string; errand: string; e: DraftErrand; previewing: boolean } | null = null;
+/** The errands whose steps are shown under them (pressed on the name); a step waiting for the parent shows them anyway. */
+const openSteps = new Set<string>();
+/**
+ * The task field (ft_Y_17.AC43): one empty line; pressed, its option tabs come with the defaults; a tab pressed opens its
+ * panel joined under it. `tab` the panel open; the new list's carrier, prize, lock and players when no list is open.
+ */
+interface Quick { e: DraftErrand; tab: 'pictures' | 'rule' | 'steps' | 'saved' | 'more' | null; carrier: Carrier; prize: Prize; reward?: boolean; takeover?: boolean; takeoverAsking?: boolean; also?: string[]; sharing?: boolean; missing: boolean }
+let quick: Quick | null = null;
 let photoLine: { text: string; done: boolean } | null = null;
 
-/** Which part of the page shows: the parent's errands or the teacher's lessons (ft_Y_18 step 9); kept on the phone. */
-type View = 'errands' | 'lessons';
+/**
+ * Which folder of the page shows (ft_Y_17.AC41): the teacher's lessons (ft_Y_18 step 9), the errands, the deliverers, the
+ * repeating lists, the player's numbers, the block; kept on the phone. Each has its own colour, the page in its shade.
+ */
+const VIEWS = ['lessons', 'errands', 'delivery', 'routines', 'stats', 'block'] as const;
+type View = (typeof VIEWS)[number];
+const isView = (v: string | null): v is View => (VIEWS as readonly (string | null)[]).includes(v);
 const VIEW_STORE = 'pianor-home-view';
 
 /** A deliverer's offer being written (ft_Y_17.AC25): its errands, its time limit (null: none), its grace and auto-reject. */
@@ -333,7 +348,7 @@ function tabs(book: ErrandBook): HTMLElement | null {
   // errands go to everyone by default: the whiteboard's tab comes first (ft_Y_17.AC40); lessons are always one player's
   const board = state.view === 'errands';
   if (book.players.length < (board ? 1 : 2)) return null;
-  const leave = () => { state.draft = null; state.offer = null; state.repeat = null; state.pending = null; state.lessons = { draft: null, picking: null }; blockDraft = null; };
+  const leave = () => { state.draft = null; state.offer = null; state.repeat = null; state.pending = null; state.lessons = { draft: null, picking: null }; blockDraft = null; quick = null; editing = null; };
   return h('div', { class: 'tabs', role: 'tablist' },
     board && h('button', { class: 'boardTab', 'aria-pressed': String(state.board), onclick: () => { state.board = true; leave(); render(); } }, `🗒 ${t('home.board')}`),
     ...book.players.map((p) => h('button', {
@@ -407,9 +422,8 @@ function listActions(list: ErrandList): HTMLElement | false {
       h('button', { class: 'danger', onclick: () => void apply((b) => takeBack(b, list.id)) }, t('home.yes')),
       h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel'))));
   }
-  return h('div', {},
-    list.errands.length < MAX_ERRANDS && h('div', { class: 'bar' },
-      h('button', { class: 'primary', onclick: () => { state.draft = addingDraft(list); state.pending = null; render(); } }, `+ ${t('home.list.add')}`)),
+  // apart from the rows above, so Take back is not pressed for a row's button (ergonomics review)
+  return h('div', { class: 'listActions' },
     h('div', { class: 'bar' },
       h('button', { onclick: () => { state.draft = draftOf(list); state.pending = null; render(); } }, t('home.list.change')),
       h('button', { class: 'danger', onclick: () => { state.pending = { kind: 'take-back', list: list.id }; render(); } }, t('home.list.takeBack'))));
@@ -429,24 +443,6 @@ function draftOf(list: ErrandList): Draft {
   };
 }
 
-/** More errands for the open list (ft_Y_17.AC24): only the new ones are written; the list's others stay as they are. */
-function addingDraft(list: ErrandList): Draft {
-  return { errands: [blankErrand()], carrier: list.carrier, prize: list.prize, previewing: false, missing: false, adding: list.id };
-}
-
-/**
- * The rule switch of an errand with no steps or of one step on the open list: a new pick is shown ringed and asked before
- * it is kept (d286). None once it is confirmed, nor for a snippet.
- */
-function liveRule(list: ErrandList, e: Errand, step?: ErrandStep): HTMLElement | false {
-  const item = step ?? e;
-  if (e.snippet || item.state === 'confirmed' || (!step && e.steps) || (list.state !== 'sent' && list.state !== 'delivered')) return false;
-  const pending = state.pending?.kind === 'rule' && state.pending.list === list.id && state.pending.errand === e.id && state.pending.step === step?.id ? state.pending : null;
-  return ruleSwitch(pending?.rule ?? ruleOf(item), (rule) => {
-    state.pending = rule === ruleOf(item) ? null : { kind: 'rule', list: list.id, errand: e.id, ...(step ? { step: step.id } : {}), rule };
-    render();
-  }, pending !== null);
-}
 
 /** The ask under an errand or a step: confirm, send back, remind (with its line), or a new rule of who ticks. */
 function pendingAsk(list: ErrandList, e: Errand, pending: Pending, step?: ErrandStep): HTMLElement {
@@ -463,8 +459,10 @@ function pendingAsk(list: ErrandList, e: Errand, pending: Pending, step?: Errand
     : [h('p', {}, pending.kind === 'rule' ? t(`home.rule.ask.${pending.rule ?? 'ask'}` as StringKey) : t(step ? 'home.confirm.askStep' : 'home.confirm.ask'))];
   const cancel = h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel'));
   // a removal puts Cancel first, the safe press (ft_Y_17.AC39)
+  // ✕ asks on its own row: the words struck, No and Remove beside them; only the list's last errand says what follows (ft_Y_17.AC39)
+  const last = pending.kind === 'remove' && !step && list.errands.length === 1;
   const box = pending.kind === 'remove'
-    ? h('div', { class: 'ask' }, ...ask, h('div', { class: 'bar' }, cancel, h('button', { class: 'danger', onclick: yes }, t('home.yes'))))
+    ? h('div', { class: 'ask inline' }, last && ask[0]!, cancel, h('button', { class: 'danger', onclick: yes }, t('home.remove.yes')))
     : h('div', { class: 'ask' }, ...ask, h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: yes }, t('home.yes')), cancel));
   // asked under the row pressed, it is brought into view so the parent sees the question at once
   requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
@@ -502,48 +500,186 @@ function checkButtons(list: ErrandList, e: Errand, step?: ErrandStep): HTMLEleme
 function openStep(list: ErrandList, e: Errand, s: ErrandStep): HTMLElement {
   const pending = state.pending?.list === list.id && state.pending.errand === e.id && state.pending.step === s.id ? state.pending : null;
   const shown = pending && pending.kind !== 'rule' ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? s.state : s.state;
-  return h('div', { class: 'errand step' },
+  return h('div', { class: pending?.kind === 'remove' ? 'errand step asking' : 'errand step' },
     box(shown, pending !== null && pending.kind !== 'rule'),
-    h('span', { class: pending?.kind === 'remove' ? 'words struck' : 'words' }, s.words, !pending && removeButton(list, e, s)),
-    liveRule(list, e, s),
+    h('span', { class: pending?.kind === 'remove' ? 'words struck' : 'words' }, s.words),
+    ruleTag(s),
+    !pending && removeButton(list, e, s),
     !pending && s.state === 'ticked' && checkButtons(list, e, s),
     pending && pendingAsk(list, e, pending, s));
 }
 
+/**
+ * The task field (ft_Y_17.AC43): an empty line with a grey "task"; pressed, its option tabs come (picture, who ticks, steps,
+ * saved, and ⋯ for the rest), each with the default in force, and Send; a tab pressed opens its panel joined under it. The
+ * task shows dashed as it will be sent (d286). With a list open it joins the list; with none it starts one; on the
+ * whiteboard it is an open task.
+ */
+function taskField(book: ErrandBook, list: ErrandList | undefined, board: boolean): HTMLElement {
+  const input = h('input', { id: 'task', type: 'text', maxlength: 60, value: quick?.e.words ?? '', placeholder: t('home.task'), 'aria-label': t('home.task'), autocomplete: 'off' });
+  input.addEventListener('focus', () => {
+    if (quick) return;
+    quick = { e: blankErrand(), tab: null, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, missing: false };
+    render();
+    document.getElementById('task')?.focus();
+  });
+  input.addEventListener('input', () => {
+    if (!quick) return;
+    quick.e.words = input.value;
+    const shown = document.getElementById('task-preview-words');
+    if (shown) shown.textContent = input.value.trim();
+  });
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') send(); });
+  const q = quick;
+  const send = () => {
+    if (!q) return;
+    const e = q.e;
+    q.missing = e.words.trim() === '' || e.steps.some((x) => x.words.trim() === '');
+    if (q.missing) { render(); return; }
+    const player = state.player;
+    void apply((b) => {
+      if (board) {
+        const me = whoAmI();
+        return postTask(b, { id: newListId(), errands: [laterErrandOut(e)], carrier: q.carrier, prize: q.prize, ...(me ? { by: me } : {}) });
+      }
+      if (list) return addErrands(b, list.id, [withoutKeep(errandOut(e))]);
+      if (!player) return { ok: false, why: 'no-player' };
+      const one = (to: string) => ({ id: newListId(), player: to, carrier: q.carrier, prize: q.prize, ...(q.takeover ? { takeover: true } : {}), errands: [withoutKeep(errandOut(e))] });
+      if (q.also && q.also.length > 0) return sendShared(b, newListId(), [player, ...q.also].map(one));
+      return sendList(b, one(player));
+    }).then((ok) => { if (ok) quick = null; render(); });
+  };
+  const row = h('div', { class: 'taskline' }, input, q && h('button', { class: 'primary', onclick: send }, t('home.task.send')));
+  if (!q) return h('section', { class: 'task' }, row);
+  const e = q.e;
+  const tab = (id: NonNullable<Quick['tab']>, mark: Child, label: StringKey) => h('button', {
+    class: 'opt', 'aria-pressed': String(q.tab === id), 'aria-label': t(label), title: t(label),
+    onclick: () => { q.tab = q.tab === id ? null : id; render(); },
+  }, mark);
+  const tabs = h('div', { class: 'opts' },
+    tab('pictures', e.picture ? pic(e.picture) : '🖼', 'home.new.picture'),
+    e.steps.length === 0 && tab('rule', RULE_MARK[e.tick], 'home.rule'),
+    tab('steps', e.steps.length > 0 ? `👣 ${e.steps.length}` : '👣', 'home.new.steps'),
+    book.saved.length > 0 && tab('saved', '☆', 'home.saved.title'),
+    // a list's own options (carrier, prize, lock, more players) come only with a new list or an open task
+    !list && tab('more', '⋯', 'home.task.more'),
+    h('button', { class: 'opt cancel', 'aria-label': t('home.cancel'), title: t('home.cancel'), onclick: () => { quick = null; render(); } }, '✕'));
+  const panel = q.tab === 'pictures' ? h('div', { class: 'grid pictures' }, ...ERRAND_PICTURES.map((id) => pictureChoice(id, e.picture === id, () => { e.picture = e.picture === id ? null : id; render(); })))
+    : q.tab === 'rule' ? h('div', {}, ruleLegend(), ruleSwitch(e.tick, (rule) => { e.tick = rule; render(); }))
+    : q.tab === 'steps' ? h('div', {}, ...draftSteps(e))
+    : q.tab === 'saved' ? h('div', {}, ...savedErrands(book, e))
+    : q.tab === 'more' ? h('div', {},
+      ...carrierAndPrize(book, { get carrier() { return q.carrier; }, set carrier(c) { q.carrier = c; }, get prize() { return q.prize; }, set prize(p) { q.prize = p; }, reward: true }),
+      !board && h('div', { class: 'bar left' }, lockButton(q), shareButton(book, q)),
+      !board && sharePanel(book, q),
+      // a piece to practise is written in full (ft_Y_17.AC36)
+      !board && (book.pieces ?? []).some((p) => p.bars !== undefined) && h('div', { class: 'bar' }, h('button', { onclick: () => { quick = null; state.draft = { ...newDraft(), errands: [{ ...blankErrand(), piece: { choice: null, filter: '', pick: { from: 1, to: 1, goalBpm: 80, laps: 3 } } }] }; render(); } }, `+ ♪ ${t('home.piece.add')}`)))
+    : null;
+  const preview = previewErrand(e, false);
+  preview.classList.add('dashed');
+  // the words follow the typing without a new drawing of the page
+  preview.querySelector('.words')?.setAttribute('id', 'task-preview-words');
+  return h('section', { class: 'task' }, row, tabs,
+    panel && h('div', { class: `optpanel${q.tab === 'pictures' ? ' first' : ''}` }, panel),
+    q.missing && h('p', { class: 'trouble' }, t('home.new.missing')),
+    preview,
+    h('p', { class: 'note' }, t(board ? 'home.task.toBoard' : list ? 'home.task.toList' : 'home.task.newList')));
+}
+
+/** Who ticks, as a small tag on a row only when it is not the usual ? (ft_Y_17.AC42); changed in the errand's ✎. */
+function ruleTag(item: { tick?: 'free' | 'locked' }): HTMLElement | false {
+  const rule = ruleOf(item);
+  return rule !== 'ask' && h('span', { class: 'ruletag', title: t(`home.rule.${rule}` as StringKey), 'aria-label': t(`home.rule.${rule}` as StringKey) }, RULE_MARK[rule]);
+}
+
+/** ✎ on a sent errand's row (ft_Y_17.AC42): opens it for a change of its words, picture, who ticks, steps and line. */
+function editButton(list: ErrandList, e: Errand): HTMLElement | false {
+  if ((list.state !== 'sent' && list.state !== 'delivered') || e.snippet || e.state === 'confirmed') return false;
+  return h('button', {
+    class: 'edit', 'aria-label': t('home.edit', { words: e.words }), title: t('home.edit', { words: e.words }),
+    onclick: () => { const d = draftOf(list).errands.find((x) => x.keep === e.id); if (d) { d.open = d.steps.length > 0 || d.tick !== 'ask' ? 'more' : undefined; editing = { list: list.id, errand: e.id, e: d, previewing: false }; state.pending = null; render(); } },
+  }, '✎');
+}
+
+/** A sent errand being changed (ft_Y_17.AC42): the same editor as a new one, then shown as it will be (d286), then kept. */
+function editPanel(book: ErrandBook, list: ErrandList, ed: NonNullable<typeof editing>): HTMLElement {
+  const cancel = h('button', { onclick: () => { editing = null; render(); } }, t('home.cancel'));
+  if (ed.previewing) {
+    const save = () => {
+      const errands = draftOf(list).errands.map((x) => (x.keep === ed.errand ? ed.e : x)).map(errandOut);
+      void apply((b) => changeList(b, list.id, { carrier: list.carrier, prize: list.prize, ...(list.takeover ? { takeover: true } : {}), errands })).then((ok) => { if (ok) editing = null; render(); });
+    };
+    return h('div', { class: 'editing' }, previewErrand(ed.e, false), h('div', { class: 'bar' },
+      h('button', { onclick: () => { ed.previewing = false; render(); } }, t('home.new.edit')), h('button', { class: 'primary', onclick: save }, t('home.edit.save'))));
+  }
+  const asDraft: Draft = { errands: [ed.e], carrier: list.carrier, prize: list.prize, previewing: false, missing: false };
+  return h('div', { class: 'editing' }, draftErrand(book, asDraft, ed.e, 0), h('div', { class: 'bar' }, cancel,
+    h('button', { class: 'primary', onclick: () => { if (ed.e.words.trim() !== '' && ed.e.steps.every((x) => x.words.trim() !== '')) { ed.previewing = true; render(); } } }, t('home.new.preview'))));
+}
+
+/**
+ * The open list (ft_Y_17.AC42): one line for who brings it and the prize, then a row for each errand (box, picture, words,
+ * ✎, ✕), the ticks waiting for the parent first with Confirm and Send back under them; an errand's steps under it when its
+ * name is pressed or a step waits.
+ */
 function openList(book: ErrandBook, list: ErrandList): HTMLElement {
   const stateKey: Record<string, StringKey> = { sent: 'home.list.sent', delivered: 'home.list.delivered', complete: 'home.list.complete' };
+  const waits = (e: Errand) => e.state === 'ticked' || (e.steps ?? []).some((x) => x.state === 'ticked');
+  const order = [...list.errands].sort((a, b) => Number(waits(b)) - Number(waits(a)));
   return h('section', {},
-    h('h2', {}, list.block ? `⛔ ${t('home.block')}` : t('home.list')),
+    list.block !== undefined && h('h2', {}, `⛔ ${t('home.block')}`),
     list.board !== undefined && h('p', { class: 'note' }, `🗒 ${t('home.board.taken')}`),
     list.block !== undefined && h('p', { class: 'note' }, list.block.button ? `${t('home.block.button')}: ${list.block.button} · ${t('home.block.unblockHint')}` : t('home.block.onlyYou')),
-    h('div', { class: 'row' }, pic(list.carrier.kind === 'kiur' ? 'kiur' : list.carrier.id), h('span', { class: 'grow' }, h('span', { class: 'what' }, `${t('home.new.carrier')}: `), carrierName(list.carrier)), h('span', { class: list.state === 'complete' ? 'done' : 'note' }, t(stateKey[list.state] ?? 'home.list.sent'))),
-    h('div', { class: 'row' }, pic(prizePicture(list.prize)), h('span', { class: 'grow' }, h('span', { class: 'what' }, `${t('home.new.prize')}: `), prizeText(book, list.prize))),
+    h('div', { class: 'row head' }, pic(list.carrier.kind === 'kiur' ? 'kiur' : list.carrier.id), h('span', {}, carrierName(list.carrier)), h('span', { class: 'note' }, '·'),
+      pic(prizePicture(list.prize)), h('span', { class: 'grow' }, prizeText(book, list.prize)),
+      h('span', { class: list.state === 'complete' ? 'done' : 'note' }, t(stateKey[list.state] ?? 'home.list.sent')),
+      list.takeover === true && h('span', { title: t('home.takeover'), 'aria-label': t('home.takeover') }, '🔒')),
     clockLine(list),
-    (list.state === 'sent' || list.state === 'delivered') && ruleLegend(),
-    ...list.errands.map((e) => {
-      const pending = state.pending?.list === list.id && state.pending.errand === e.id && state.pending.step === undefined ? state.pending : null;
-      const shown = pending && pending.kind !== 'rule' ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? e.state : e.state;
-      const remind = () => { state.pending = { kind: 'remind', list: list.id, errand: e.id, ready: e.line ? null : READY_LINES[0] }; render(); };
-      const tag = theirs(e.by);
-      return h('div', { class: tag ? 'item theirs' : 'item' },
-        h('div', { class: 'errand' },
-          box(shown, pending !== null && pending.kind !== 'rule'),
-          // an errand of a repeating list: its picture on a square of the list's colour, as the student sees it (ft_Y_17.AC31)
-          e.colour !== undefined ? tile(e.colour, e.picture ? pic(e.picture) : null) : e.picture ? pic(e.picture) : null,
-          // ✕ at the end of the words, so it stays on its row's line beside the rule switch (ft_Y_17.AC39)
-          h('span', { class: pending?.kind === 'remove' ? 'words struck' : 'words' }, e.words, !pending && removeButton(list, e)),
-          tag,
-          snippetText(e),
-          !pending && h('span', { class: 'state' }, t(`home.state.${e.state}` as StringKey)),
-          !pending && e.lineOwed && h('span', { class: 'note' }, t('home.lineOwed')),
-          liveRule(list, e),
-          !pending && !e.steps && e.state === 'ticked' && checkButtons(list, e),
-          !pending && list.state === 'delivered' && (e.state === 'open' || e.state === 'sent-back') && h('span', { class: 'row' },
-            h('button', { onclick: remind }, t('home.remind'))),
-          pending && pendingAsk(list, e, pending)),
-        ...(e.steps ?? []).map((s) => openStep(list, e, s)));
-    }),
+    ...order.map((e) => errandRow(book, list, e)),
     listActions(list));
+}
+
+/** An errand's words on its row; with steps, a press that shows or hides them, and how many are done. */
+function errandName(e: Errand, steps: readonly ErrandStep[], shown: boolean, struck: boolean): HTMLElement {
+  if (steps.length === 0) return h('span', { class: struck ? 'words struck' : 'words' }, e.words);
+  return h('button', { class: 'words name', 'aria-expanded': String(shown), onclick: () => { if (shown) openSteps.delete(e.id); else openSteps.add(e.id); render(); } },
+    e.words, h('span', { class: 'count' }, ` ${steps.filter((x) => x.state === 'confirmed').length}/${steps.length} ${shown ? '▴' : '▾'}`));
+}
+
+/** Under an errand's row: the line owed, Confirm and Send back for a tick waiting, Remind for one still to do. */
+function rowAfter(list: ErrandList, e: Errand): Child[] {
+  const remind = () => { state.pending = { kind: 'remind', list: list.id, errand: e.id, ready: e.line ? null : READY_LINES[0] }; render(); };
+  const toDo = list.state === 'delivered' && (e.state === 'open' || e.state === 'sent-back') && !list.block;
+  return [
+    e.lineOwed === true && h('span', { class: 'note' }, t('home.lineOwed')),
+    !e.steps && e.state === 'ticked' && checkButtons(list, e),
+    toDo && h('span', { class: 'row after' }, h('button', { onclick: remind }, t('home.remind'))),
+  ];
+}
+
+/** One errand of the open list as its row (ft_Y_17.AC42), or its editor while it is being changed. */
+function errandRow(book: ErrandBook, list: ErrandList, e: Errand): HTMLElement {
+  const waits = (x: Errand) => x.state === 'ticked' || (x.steps ?? []).some((st) => st.state === 'ticked');
+  if (editing && editing.list === list.id && editing.errand === e.id) return editPanel(book, list, editing);
+  const pending = state.pending?.list === list.id && state.pending.errand === e.id && state.pending.step === undefined ? state.pending : null;
+  const shown = pending && pending.kind !== 'rule' ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? e.state : e.state;
+  const tag = theirs(e.by);
+  const steps = e.steps ?? [];
+  const stepsShown = openSteps.has(e.id) || steps.some((x) => x.state === 'ticked' || (state.pending?.errand === e.id && state.pending.step !== undefined));
+  const name = errandName(e, steps, stepsShown, pending?.kind === 'remove');
+  return h('div', { class: `${tag ? 'item theirs' : 'item'}${waits(e) ? ' waiting' : ''}` },
+    h('div', { class: pending?.kind === 'remove' ? 'errand asking' : 'errand' },
+      box(shown, pending !== null && pending.kind !== 'rule'),
+      // an errand of a repeating list: its picture on a square of the list's colour, as the student sees it (ft_Y_17.AC31)
+      e.colour !== undefined ? tile(e.colour, e.picture ? pic(e.picture) : null) : e.picture ? pic(e.picture) : null,
+      name,
+      !e.steps && ruleTag(e),
+      tag,
+      !pending && editButton(list, e),
+      !pending && removeButton(list, e),
+      snippetText(e),
+      ...(pending ? [pendingAsk(list, e, pending)] : rowAfter(list, e))),
+    ...(stepsShown ? steps.map((x) => openStep(list, e, x)) : []));
 }
 
 /** A snippet mission's goal and where the student is (ft_Y_21): written on the laptop, only shown here. */
@@ -781,7 +917,7 @@ function lockButton(d: { takeover?: boolean; takeoverAsking?: boolean }): HTMLEl
 const CONFIRM_MS = 3000;
 
 /** The same task for more players: a 👥 button opens the other players as tick boxes; all of them must complete it. */
-function shareButton(book: ErrandBook, draft: Draft): HTMLElement | false {
+function shareButton(book: ErrandBook, draft: Pick<Draft, 'also' | 'sharing'>): HTMLElement | false {
   if (book.players.every((p) => p.id === state.player)) return false;
   const shown = draft.sharing ?? (draft.also?.length ?? 0) > 0;
   return h('button', {
@@ -790,7 +926,7 @@ function shareButton(book: ErrandBook, draft: Draft): HTMLElement | false {
 }
 
 /** The other players as chips like the player tabs, once 👥 is open; all of them must complete the task. */
-function sharePanel(book: ErrandBook, draft: Draft): HTMLElement | false {
+function sharePanel(book: ErrandBook, draft: Pick<Draft, 'also' | 'sharing'>): HTMLElement | false {
   const others = book.players.filter((p) => p.id !== state.player);
   const also = draft.also ?? [];
   if (others.length === 0 || !(draft.sharing ?? also.length > 0)) return false;
@@ -1436,7 +1572,7 @@ function boardParts(book: ErrandBook): Child[] {
   if (draft?.board) return [draft.previewing ? draftPreview(book, draft) : draftForm(book, draft)];
   const nameOf = (id: string) => book.players.find((p) => p.id === id)?.name ?? '';
   const taken = book.lists.filter((l) => l.board !== undefined && (l.state === 'sent' || l.state === 'delivered' || l.state === 'complete') && nameOf(l.player) !== '');
-  return [h('section', {},
+  return [taskField(book, undefined, true), h('section', {},
     h('h2', {}, `🗒 ${t('home.board.title')}`),
     h('p', { class: 'note' }, t('home.board.note')),
     book.board.length === 0 && h('p', { class: 'note' }, t('home.board.empty')),
@@ -1448,8 +1584,7 @@ function boardParts(book: ErrandBook): Child[] {
         ...(e.steps ?? []).map((st) => h('span', { class: 'note' }, `· ${st.words}`)))),
       h('div', { class: 'row' }, pic(prizePicture(task.prize)), h('span', { class: 'grow' }, prizeText(book, task.prize))))),
     taken.length > 0 && h('h3', {}, t('home.board.takenBy')),
-    ...taken.map((l) => h('p', { class: 'note' }, `👤 ${nameOf(l.player)}: ${l.errands.map((e) => e.words).join(', ')}`))),
-  h('div', { class: 'bar' }, h('button', { class: 'primary wide', onclick: () => { state.draft = { ...newDraft(), board: true }; render(); } }, `+ ${t('home.board.new')}`))];
+    ...taken.map((l) => h('p', { class: 'note' }, `👤 ${nameOf(l.player)}: ${l.errands.map((e) => e.words).join(', ')}`)))];
 }
 
 function wipeButton(id: string): HTMLElement {
@@ -1465,7 +1600,24 @@ function wipeButton(id: string): HTMLElement {
   }, asking ? '✕?' : '✕');
 }
 
-function views(): HTMLElement {
+/** A tick waiting for the parent on a list of the player (or of every player): each errand or step ticked, and each cash-in asked. */
+function waitingCount(book: ErrandBook, player?: string): number {
+  let n = 0;
+  for (const l of book.lists) {
+    if ((player && l.player !== player) || (l.state !== 'sent' && l.state !== 'delivered')) continue;
+    for (const e of l.errands) {
+      if (e.state === 'ticked') n++;
+      for (const st of e.steps ?? []) if (st.state === 'ticked') n++;
+    }
+  }
+  return n + book.cashIns.filter((c) => c.state === 'asked' && (!player || c.player === player)).length;
+}
+
+/**
+ * The folders of the page as tabs (ft_Y_17.AC41), each in its own colour, the one open joined to the page below it, with a
+ * tag where something is going on: ▶ while a player plays, the ticks waiting for the parent, the deliverers offered, a block on.
+ */
+function views(book: ErrandBook): HTMLElement {
   const pick = (view: View) => {
     state.view = view;
     state.draft = null;
@@ -1473,12 +1625,43 @@ function views(): HTMLElement {
     state.repeat = null;
     state.pending = null;
     state.lessons = { draft: null, picking: null };
+    blockDraft = null;
+    quick = null;
+    editing = null;
     store(VIEW_STORE, view);
     render();
   };
-  return h('div', { class: 'views', role: 'tablist' }, ...(['lessons', 'errands'] as const).map((view) => h('button', {
-    role: 'tab', 'aria-selected': String(state.view === view), 'aria-pressed': String(state.view === view), onclick: () => pick(view),
-  }, t(view === 'lessons' ? 'home.view.lessons' : 'home.view.errands'))));
+  const player = state.player;
+  const tag = (view: View): string | null => {
+    if (view === 'lessons') return (book.now ?? []).some((n) => nowShown(n, Date.now()) === 'live') ? '▶' : null;
+    if (view === 'errands') { const n = waitingCount(book); return n > 0 ? String(n) : null; }
+    if (view === 'delivery' && player) { const n = offersFor(book, player).length; return n > 0 ? String(n) : null; }
+    if (view === 'block' && player) return openListOf(book, player)?.block ? '●' : null;
+    return null;
+  };
+  return h('div', { class: 'views', role: 'tablist' }, ...VIEWS.map((view) => {
+    const [icon, ...words] = t(`home.view.${view}` as StringKey).split(' ');
+    const mark = tag(view);
+    return h('button', {
+      class: `view f-${view}`, role: 'tab', 'aria-selected': String(state.view === view), 'aria-pressed': String(state.view === view), onclick: () => pick(view),
+    }, h('span', { class: 'icon', 'aria-hidden': 'true' }, icon ?? ''), h('span', { class: 'label' }, words.join(' ')), mark && h('span', { class: `tag t-${view}` }, mark));
+  }));
+}
+
+/** The width from which the desk lays a folder's subtabs side by side (ft_Y_17.AC45); a phone never does. */
+const WIDE_DESK = '(min-width: 1000px)';
+/** The desk in a window wide enough for columns (ft_Y_17.AC45). */
+function wideDesk(): boolean {
+  return desk && window.matchMedia(WIDE_DESK).matches;
+}
+
+/** The errands folder's subtabs (ft_Y_17.AC41): the list, the ring, the settings; the one open joined to its page. */
+function errandsSubtabs(): HTMLElement {
+  const subs: readonly ErrandsSub[] = ['list', 'ring', 'settings'];
+  return h('div', { class: 'subtabs', role: 'tablist' }, ...subs.map((sub) => h('button', {
+    role: 'tab', 'aria-selected': String(errandsSub === sub), 'aria-pressed': String(errandsSub === sub),
+    onclick: () => { errandsSub = sub; state.draft = null; state.pending = null; render(); },
+  }, t(`home.sub.${sub}` as StringKey))));
 }
 
 /** A player's errands on the page: their list (or the form of one), cash-ins, repeating lists, deliverers and ringing. */
@@ -1493,16 +1676,9 @@ function errandParts(book: ErrandBook, player: string): Child[] {
     : list ? openList(book, list)
     : state.draft && !state.draft.editing && !state.draft.adding ? (state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft))
     : null;
-  // the block being written is the page's one task, while no list is open (ft_Y_17.AC38)
-  if (blockDraft && !list) return [blockSection(player, blockDraft)];
-  blockDraft = null;
-  const lead = list || state.draft ? null : h('button', { class: 'primary wide', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`);
-  // lean start: the errand, cash-ins asked, and one ⋯ for the rarely used (repeating lists, deliverers, ringing, coin value, sharing);
-  // already open when the parent has set some of them up
-  const used = book.schedules.some((x) => x.player === player);
-  const shown = moreOpen ?? used;
-  const quiet = state.draft || state.offer || state.pending;
-  return [first, cashIns(book, player), ...lean(book, player, shown, Boolean(quiet), lead)];
+  // the task field above the list, or in its place (ft_Y_17.AC43); a list being written in full has the page to itself
+  const field = state.draft || (list && list.errands.length >= MAX_ERRANDS) || list?.block ? null : taskField(book, list, false);
+  return [field, first, cashIns(book, player)];
 }
 
 /**
@@ -1559,17 +1735,50 @@ function blockSection(player: string, d: BlockDraft): HTMLElement {
       h('button', { class: 'primary', disabled: d.text.trim() === '', onclick: () => { d.previewing = true; render(); } }, t('home.new.preview'))));
 }
 
-/** The two buttons under the list (a courier, ⋯) and what each opens: the deliverers, then the rarely used settings. */
-function lean(book: ErrandBook, player: string, shown: boolean, quiet: boolean, lead: HTMLElement | null): Child[] {
-  // the courier is offered the same lean way: one button, the deliverers behind it
-  const courier = courierOpen ?? offersFor(book, player).length > 0;
-  return [!quiet && !blockDraft && h('div', { class: 'bar' }, lead,
-    // block the game (ft_Y_17.AC38): only while no list is open
-    lead && h('button', { 'aria-label': t('home.block'), title: t('home.block'), onclick: () => { blockDraft = { text: '', button: t('home.block.buttonDefault'), confirmed: false, minutes: null, previewing: false }; render(); } }, '⛔'),
-    h('button', { 'aria-pressed': String(courier), 'aria-label': t('home.offers'), title: t('home.offers'), onclick: () => { courierOpen = !courier; render(); } }, courier ? '🛵 ▴' : '🛵'),
-    h('button', { 'aria-pressed': String(shown), 'aria-label': t('home.more'), title: t('home.more'), onclick: () => { moreOpen = !shown; render(); } }, shown ? '⋯ ▴' : '⋯')),
-    ...((courier || state.offer) && !state.draft ? [offersSection(book, player)] : []),
-    ...((shown || quiet) && !state.draft ? [repeatSection(book, player), ringSection(book, player), coinValue(book), shareSection(book)] : [])];
+/**
+ * The block folder (ft_Y_17.AC38, AC41): a block on shows as its list (Take back there); another list open says so; else the
+ * block is written at once.
+ */
+function blockParts(book: ErrandBook, player: string): Child[] {
+  const list = openListOf(book, player);
+  if (list?.block) return [openList(book, list)];
+  if (list) { blockDraft = null; return [h('p', { class: 'note' }, t('home.block.listOpen'))]; }
+  blockDraft ??= { text: '', button: t('home.block.buttonDefault'), confirmed: false, minutes: null, previewing: false };
+  return [blockSection(player, blockDraft)];
+}
+
+/** The folder open, under its tab: what it holds for the player picked. */
+function folderParts(book: ErrandBook, player: string | null): Child[] {
+  if (!player && !(state.view === 'errands' && state.board)) return [h('p', { class: 'note' }, t('home.noPlayers'))];
+  switch (state.view) {
+    case 'lessons': {
+      const notice = state.notice ? h('p', { class: 'note', role: 'status' }, state.notice) : null;
+      const page = { h, render, apply, state: state.lessons, notice };
+      // a sheet photo is for the whole family, not one player; at the desk the manager's own piece maker reads sheets
+      return [player && nowCard(page, book, player), player && lessonsSection(page, book, player), !desk && photoSection()];
+    }
+    case 'delivery': return [offersSection(book, player!)];
+    case 'routines': return [repeatSection(book, player!)];
+    case 'stats': return [weekBlock(book, player!)];
+    case 'block': return blockParts(book, player!);
+    case 'errands': {
+      // the desk on a wide screen (ft_Y_17.AC45): the subtabs open side by side as columns, nothing behind a subtab
+      if (wideDesk()) {
+        const list = state.board ? [recordMissing(), ...boardParts(book)] : [recordMissing(), recordWarning(book, player!), ...errandParts(book, player!)];
+        const column = (sub: ErrandsSub, ...parts: Child[]) => h('div', { class: `column c-${sub}` },
+          h('h2', { class: 'columnHead' }, t(`home.sub.${sub}` as StringKey)), h('div', { class: 'subpage' }, ...parts));
+        return [h('div', { class: 'columns' },
+          column('list', ...list),
+          column('ring', player && ringSection(book, player)),
+          column('settings', coinValue(book), shareSection(book)))];
+      }
+      const sub = errandsSubtabs();
+      if (errandsSub === 'ring') return [sub, h('div', { class: 'subpage' }, player && ringSection(book, player))];
+      if (errandsSub === 'settings') return [sub, h('div', { class: 'subpage' }, coinValue(book), shareSection(book))];
+      const parts = state.board ? [recordMissing(), ...boardParts(book)] : [recordMissing(), recordWarning(book, player!), ...errandParts(book, player!)];
+      return [sub, h('div', { class: 'subpage' }, ...parts)];
+    }
+  }
 }
 
 function render(): void {
@@ -1580,38 +1789,26 @@ function render(): void {
     // whose phone this is (SEC-09): the power user it was paired for; none for one paired before phones had owners
     const me = whoAmI()?.name;
     if (me) parts.push(h('p', { class: 'note me' }, t(desk ? 'home.me.desk' : 'home.me', { name: me })));
-    parts.push(views(), tabs(book));
-    const player = state.player;
-    if (state.view === 'lessons') {
-      if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
-      else {
-        const notice = state.notice ? h('p', { class: 'note', role: 'status' }, state.notice) : null;
-        const page = { h, render, apply, state: state.lessons, notice };
-        parts.push(nowCard(page, book, player), lessonsSection(page, book, player), weekBlock(book, player, false));
-      }
-      // a sheet photo is for the whole family, not one player; at the desk the manager's own piece maker reads sheets
-      if (!desk) parts.push(photoSection());
-    } else {
-      if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
-      else if (state.board) parts.push(recordMissing(), ...boardParts(book));
-      else {
-        parts.push(recordMissing(), recordWarning(book, player), ...errandParts(book, player));
-      }
-    }
+    parts.push(tabs(book), views(book));
+    parts.push(h('div', { class: `folder f-${state.view}`, role: 'tabpanel' }, ...folderParts(book, state.player)));
   }
-  if (state.notice && state.view === 'errands') parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
+  if (state.notice && state.view !== 'lessons') parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
   if (!desk) parts.push(h('p', { class: 'note' }, t('home.plainHttp')));
+  // the whole page takes the shade of the folder open (ft_Y_17.AC41)
+  document.documentElement.dataset['folder'] = state.view;
+  // the desk's own wide layout (ft_Y_17.AC45) hangs on this mark, so a phone never takes it
+  if (desk) document.documentElement.dataset['desk'] = '1';
   page.replaceChildren(...parts.filter((p): p is Node | string => p !== null && p !== false));
 }
 
 void (desk ? Promise.resolve(null) : takeKey()).then((key) => {
   client = key === null ? createHomeClient({ kind: 'game' }) : createHomeClient({ kind: 'parent', key });
   if (key === null) {
-    state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
+    { const v = stored(VIEW_STORE); state.view = isView(v) ? v : 'errands'; }
     return refresh();
   }
   ownKey = key;
-  state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
+  { const v = stored(VIEW_STORE); state.view = isView(v) ? v : 'errands'; }
   return refresh();
 });
 // the other parent's code scanned while this page is already open: the browser only changes the address's # part
@@ -1622,7 +1819,9 @@ window.addEventListener('hashchange', () => {
   history.replaceState(null, '', location.pathname + location.search);
   void refresh();
 });
+// the desk's window made wider or narrower: the errands folder changes between columns and subtabs (ft_Y_17.AC45)
+if (desk) window.matchMedia(WIDE_DESK).addEventListener('change', () => render());
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 setInterval(() => {
-  if (!state.draft && !state.offer && !state.repeat && !state.pending && !state.photo && !sharing && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
+  if (!state.draft && !quick && !editing && !state.offer && !state.repeat && !state.pending && !state.photo && !sharing && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();
 }, 5000);

@@ -1,3 +1,4 @@
+import { gameBlock } from '../core/errands/block';
 import { takesOverScreen, type ErrandList } from '../core/errands/errands';
 import type { GameContext } from './context';
 import { startScene } from './scenes';
@@ -20,24 +21,35 @@ export function staysUnderTakeover(screen: Pick<ShownScreen, 'key' | 'data'>, li
 }
 
 /**
+ * The screens that stay while a list takes over or the game is blocked (ft_Y_17.AC44): the player list with its gear, the
+ * new player's name, the goodbye, the settings, and every screen behind a password (the admin's, the teacher's, the
+ * errand manager's), so the management is never locked out. Playing from any of them brings the room back.
+ */
+export function managementScreen(key: string): boolean {
+  return ['profiles', 'name', 'goodbye', 'settings'].includes(key) || key.startsWith('admin') || key.startsWith('teacher') || key.endsWith('Gate') || key.endsWith('Password');
+}
+
+/**
  * A list the parent let take over the screen (ft_Y_17.AC33, AC35): from the moment it is sent until every errand is ticked,
  * whatever screen is shown, the room is shown instead; the room hands the list over with no ring to answer and keeps its sheet
  * open and not closable. The practice of a piece of that list stays (AC36). `active` gives the screen now shown, null when
  * there is none or none can be left.
  */
 export function watchErrandTakeover(
-  context: Pick<GameContext, 'teacher' | 'profiles'>,
+  context: Pick<GameContext, 'teacher' | 'profiles' | 'powerUsers'>,
   active: () => ShownScreen | null,
   everyMs = LOOK_MS,
 ): () => void {
   let busy = false;
   const look = async (): Promise<void> => {
     const now = active();
-    if (busy || !now || now.key === 'profile') return;
+    if (busy || !now || now.key === 'profile' || managementScreen(now.key)) return;
     busy = true;
     try {
       const read = await context.teacher.home.readBook();
-      const list = read.ok ? takesOverScreen(read.book, context.profiles.profile.id) : undefined;
+      const me = context.profiles.profile.id;
+      // a block on any player holds every other one too, but for a power user (ft_Y_17.AC44)
+      const list = read.ok ? takesOverScreen(read.book, me) ?? (context.powerUsers.fullAccess(me) ? undefined : gameBlock(read.book, Date.now())) : undefined;
       if (list && !staysUnderTakeover(now, list) && active()?.key === now.key) startScene(now.scene, 'profile');
     } finally {
       busy = false;

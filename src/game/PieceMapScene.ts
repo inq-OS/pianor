@@ -1,5 +1,5 @@
 import { builtLayers, LEARN_LAYERS, type Gate } from '../core/learn/pieceMap';
-import { barMeter, barPips, MAP, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
+import { barMeter, barPips, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
@@ -23,9 +23,9 @@ import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { totemFoot, type StagePrize } from './ui/pixel/paint/mapStages';
 import type { StageOnMap } from './ui/pixel/paint/mapPaper';
+import type { LegendMark } from './ui/pixel/paint/mapDecor';
 import { INKS } from './ui/lettering/lettering';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
-import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { PAPER } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
@@ -58,6 +58,10 @@ export function tuckedSwing(table: Table, flat: Rect, tucked: TuckedLayout): { f
 const SWING_EDGE = 30;
 /** How long the map takes to swing open from where it lay tucked, in milliseconds. */
 const PULL_MS = 420;
+/** How far in from a legend row's left its word starts (flat cells), past the row's inked mark (`inkLegend`). */
+const LEGEND_WORD = 16;
+/** How far round the legend's box its vines run (flat cells: `LEGEND_VINE` and a little more), the terrain kept off. */
+const LEGEND_ROOM = { side: 16, foot: 22 } as const;
 
 /** The piece map takes no data: it always shows the active player's piece in hand (ft_1_62 rule 1). */
 export interface PieceMapData {
@@ -143,14 +147,21 @@ export class PieceMapScene extends PixelScene {
     this.stagesShown = stages;
     const title = clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
-    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, layout.swap, ...layout.gates.slice(0, gates.length).map((g) => g.under)];
-    const sheet = this.mapPaper(flat, this.phase, stages, written);
+    const legend = layout.legend!;
+    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under)];
+    // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first; the
+    // other rows wait for what the map will do
+    const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : null));
+    const sheet = this.mapPaper(flat, this.phase, stages, written, { legend: { box: legend.box, marks } });
     const onPaper = this.root.length;
-    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); a button standing
-    // upright on the paper at its own size, never squashed through the plane
+    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); its word written
+    // beside its mark in the row, the whole row its press
     const swap = t('pieceMap.swap');
-    const swapAt = rectCentre(drawnBox(table, layout.swap));
-    this.button({ ...swapAt, width: MAP.swap.w, height: MAP.swap.h, label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
+    const row = layout.swap;
+    const rowSeen = drawnBox(table, row);
+    // the word as long as fits the row, written smaller where the paper lies further off
+    this.labelOnTable(table, row.x + LEGEND_WORD, row.y + 1, clipToWidth(swap, (row.w - LEGEND_WORD - 2) / onTable(table, row.x + LEGEND_WORD, row.y).scale, (text) => this.textWidth(text, true)), PAPER.ink, { hang: true }).setName('legend:swap');
+    this.button({ ...rectCentre(rowSeen), label: swap, tooltip: swap, picture: createBitmap(Math.ceil(rowSeen.w), Math.ceil(rowSeen.h)), onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
     this.mapTitle(table, layout.title, pieceTitle(held.chart), title);
     gates.forEach((gate, i) => {
       const place = layout.gates[i];
@@ -182,8 +193,7 @@ export class PieceMapScene extends PixelScene {
       }
     });
     // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away
-    // it ends over the swap, which stands up over the paper's top edge, so a press on the swap is the swap's
-    const roomFoot = Math.min(paper.y, Math.floor(swapAt.y - MAP.swap.h / 2));
+    const roomFoot = paper.y;
     const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: roomFoot - this.cornerStrip.rows };
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });

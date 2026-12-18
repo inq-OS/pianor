@@ -7,7 +7,7 @@ import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
 import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
-import { inkFrame, inkTerrain, type Clear } from './mapDecor';
+import { inkFrame, inkLegend, inkTerrain, type Clear, type LegendMark } from './mapDecor';
 import { inkStages, STAGE_INK, type StagePlace, type StagePrize } from './mapStages';
 
 /**
@@ -91,6 +91,8 @@ export interface StageOnMap {
 export interface MapLie {
   readonly table?: Table;
   readonly tucked?: { readonly curl: number };
+  /** The big map's legend (`inkLegend`): its box in flat cells and what each of its rows shows. */
+  readonly legend?: { readonly box: Rect; readonly marks: readonly LegendMark[] };
 }
 
 export interface MapPaper {
@@ -109,14 +111,14 @@ export interface MapPaper {
  */
 export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = [], lie: MapLie = {}): MapPaper {
   const table = lie.table ?? tableOf(flat);
-  const key = `${flat.x},${flat.y},${flat.w},${flat.h},${table.near},${table.middle},${table.turn},${table.pivot.x},${table.pivot.y},${lie.tucked?.curl ?? ''}:${stages.map((s) => `${s.x},${s.y},${s.look},${s.prize},${s.medal ?? ''},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
+  const key = `${flat.x},${flat.y},${flat.w},${flat.h},${table.near},${table.middle},${table.turn},${table.pivot.x},${table.pivot.y},${lie.tucked?.curl ?? ''}:${lie.legend ? `${lie.legend.box.x},${lie.legend.box.y},${lie.legend.box.w},${lie.legend.box.h},${lie.legend.marks.join('|')}` : ''}:${stages.map((s) => `${s.x},${s.y},${s.look},${s.prize},${s.medal ?? ''},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
   const done = painted.get(key);
   if (done) return done;
   const drawn = mapPaperBox(flat, lie);
   const fw = flat.w * ART_DETAIL, fh = Math.ceil((flat.h + PAPER_FOOT) * ART_DETAIL);
   const sheet = paintParchment({ width: fw, height: fh, desk: { left: MAP_PAPER_EDGE.side, right: MAP_PAPER_EDGE.side, top: MAP_PAPER_EDGE.top, bottom: 0 }, turn: 0 });
   const fine = (r: Rect): Rect => ({ x: (r.x - flat.x) * ART_DETAIL, y: (r.y - flat.y) * ART_DETAIL, w: r.w * ART_DETAIL, h: r.h * ART_DETAIL });
-  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ ...st, x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL })), clear.map(fine), lie.tucked ? -table.turn : null);
+  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ ...st, x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL })), clear.map(fine), lie.tucked ? -table.turn : null, lie.legend ? { box: fine(lie.legend.box), marks: lie.legend.marks } : null);
   const desk = new Set(PARCHMENT_RUNS.desk);
   const width = drawn.w * ART_DETAIL, height = drawn.h * ART_DETAIL;
   const picture = createBitmap(width, height);
@@ -282,7 +284,7 @@ function roughen(sheet: Bitmap): void {
 const TUCKED_TERRAIN = 1.5;
 
 /** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): high up between the middle stage and the last, clear of the low ones. */
-const COMPASS = { x: 0.66, y: 0.27, r: 0.14 } as const;
+const COMPASS = { x: 0.46, y: 0.27, r: 0.14 } as const;
 
 /** The room the stages take on the sheet, kept clear of the terrain: each hill and its landmark, and the trail between them. */
 function stageRoom(stages: readonly StagePlace[]): Clear[] {
@@ -309,7 +311,7 @@ function stageRoom(stages: readonly StagePlace[]): Clear[] {
  * `seen` is how many of the sheet's rows (fine pixels) show above the screen's foot. `upright` (the tucked map) is how far its
  * marks turn on the sheet to stand upright on the screen.
  */
-function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], clear: readonly Clear[], upright: number | null = null): void {
+function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], clear: readonly Clear[], upright: number | null = null, legend: { box: Clear; marks: readonly LegendMark[] } | null = null): void {
   const tucked = upright !== null;
   const { width: w, pixels } = sheet;
   const h = Math.min(sheet.height, Math.round(seen));
@@ -360,6 +362,7 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
     inkTerrain({ ink, darken }, INK, w, h, big ? [...kept, { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }] : kept, big ? 1 : TUCKED_TERRAIN, upright ?? 0);
   }
   inkStages({ ink, darken }, INK, stages);
+  if (legend) inkLegend({ ink, darken }, INK, legend.box, legend.marks);
 
   if (big) inkCompass(ink, cx, cy, r);
 }
