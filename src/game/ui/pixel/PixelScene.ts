@@ -1653,10 +1653,11 @@ export abstract class PixelScene extends Phaser.Scene {
    * while the latest save of anything failed (a disk in warm light, what was lost in its tooltip; a symbol, so it may show
    * in play, d312). Each has its own place, so one never hides the other.
    */
-  private shownStatuses(): { label: string; icon: Bitmap; lit: boolean; notice?: boolean }[] {
+  private shownStatuses(): { label: string; icon: Bitmap; lit: boolean; notice?: boolean; red?: boolean }[] {
     const lost = contextOf(this).saveSign.shown;
     const own = this.cornerStatus();
-    return [...(own ? [own] : []), ...(lost ? [{ label: t(lost), icon: TOOL_ICONS.save, lit: false, notice: true }] : [])];
+    // a failure is red: a disk for a save that was lost, an exclamation mark for an error nobody caught
+    return [...(own ? [own] : []), ...(lost ? [{ label: t(lost), icon: lost === 'screen.troubleTip' ? TOOL_ICONS.alert : TOOL_ICONS.save, lit: false, notice: true, red: true }] : [])];
   }
 
   /**
@@ -1807,7 +1808,7 @@ export abstract class PixelScene extends Phaser.Scene {
       const r = { ...corners.settings, x: left };
       // a picture, not a button: it does nothing when pressed, its tooltip says what it means
       // a notice (no keyboard, on the room and the map) stands whole in a warm colour, and a press says it, as hover does
-      const picture = status.lit ? status.icon : recolor(status.icon, { [C.white]: status.notice ? C.orangeLight : C.lock });
+      const picture = status.lit ? status.icon : recolor(status.icon, { [C.white]: status.red ? C.redLight : status.notice ? C.orangeLight : C.lock });
       const shown: PixelButton = this.buttonOn(layer, { ...rectCentre(r), label: status.label, tooltip: status.label, picture, onClick: () => { if (status.notice) shown.sayName(); } });
       shown.setAlpha(status.lit || status.notice ? 1 : STATUS_UNLIT);
     }

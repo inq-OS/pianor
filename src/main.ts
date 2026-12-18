@@ -118,6 +118,10 @@ import { SaveSign } from './game/saveSign';
 import { createPieceApprovals } from './io/admin/pieceApprovals';
 import { studioPreview } from './studio/preview';
 
+/** The sign left of the gear: a save or a disk copy that failed, and an error nobody caught once the game is up (d286). */
+const saveSign = new SaveSign();
+let gameUp = false;
+
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;
   const params = new URLSearchParams(window.location.search);
@@ -142,7 +146,6 @@ async function startGame(): Promise<void> {
   // a value being tried (rule 9) is live from the moment the System config page tries it, in this tab too, and the game asks
   // when its time is up; an unanswered question reverts it
   // the lost-save sign (one picture left of the gear on every screen); the game's disk copies report to it once any was kept (d286)
-  const saveSign = new SaveSign();
   const diskCopy = diskCopyWatch(store, saveSign);
   const systemConfig = new TrialKeeper({
     store: createSystemConfigStore(store), channel: autoplay ? { announce: () => undefined, listen: () => undefined, close: () => undefined } : browserConfigChannel(),
@@ -279,6 +282,7 @@ async function startGame(): Promise<void> {
 
   // the staff's font is in before the first text is drawn (d288)
   await loadStaffFont();
+  gameUp = true;
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -457,7 +461,9 @@ if (demo === 'keys') {
     startFailed: () => displayText(t('screen.startFailed'), 'upper'),
     troubleTip: () => t('screen.troubleTip'),
   }, { back: css(C.night), ink: css(C.cream), warm: css(C.orangeLight) });
-  watchRejections(window, notices);
-  watchErrors(window, notices);
+  // once the game runs, trouble nobody caught joins the red sign at the top; before it, the small mark on the page
+  const trouble = { mark: () => (gameUp ? saveSign.record('trouble', false, 'screen.troubleTip') : notices.mark()) };
+  watchRejections(window, trouble);
+  watchErrors(window, trouble);
   void startOrCover(startGame, notices);
 }
