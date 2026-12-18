@@ -16,6 +16,10 @@ async function toRoom(page: Page, lang: 'en' | 'et' = 'en', more = '') {
   return errors;
 }
 
+/** The room drawn again once the piece in hand is read, a moment after it opens: the tucked map is there, and the buttons keep their places. */
+const tuckedMapDrawn = (page: Page) =>
+  expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('pieceStrip') !== null)).toBe(true);
+
 const tooltipOf = (page: Page, index: number) =>
   page.evaluate((i) => window.__game.scene.getScene('profile').buttons[i].tooltipShown as string | null, index);
 
@@ -279,8 +283,7 @@ test.describe('the player room', () => {
 
   test('ft_1_18.AC3 the room is a painted picture in the middle of the screen, and every object\'s button lies on the picture (ft_1_20)', async ({ page }) => {
     const errors = await toRoom(page);
-    // the tucked map comes once the piece in hand is read, a moment after the room opens
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('pieceStrip') !== null)).toBe(true);
+    await tuckedMapDrawn(page);
     const { looks, sky, buttons, height } = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('profile') as unknown as {
         px: { width: number; height: number };
@@ -333,6 +336,7 @@ test.describe('the player room', () => {
 
   test('ft_1_08.AC7 an object\'s name shows in a bubble above it after the pointer rests on it, and goes when it leaves', async ({ page }) => {
     const errors = await toRoom(page);
+    await tuckedMapDrawn(page);
     const piano = await sceneButton(page, 'profile', 'Piano');
     const c = await buttonPoint(page, 'profile', piano);
     await page.mouse.move(c.x, c.y);
