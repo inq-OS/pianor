@@ -605,10 +605,10 @@ export abstract class PixelScene extends Phaser.Scene {
    * the room under it; returns the paper and its shadow, so a pull-out can move them together. Call it before what is
    * written on it. `stages` are inked on it (`paint/mapStages.ts`), and its ornaments and terrain keep off the boxes of `clear` (flat cells, `paint/mapDecor.ts`).
    */
-  protected mapPaper(flat: Rect, phase: SkyPhase, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = []): { paper: PixelImage; shadow: PixelImage } {
-    const box = mapPaperBox(flat);
+  protected mapPaper(flat: Rect, phase: SkyPhase, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = [], turn?: number): { paper: PixelImage; shadow: PixelImage } {
+    const box = mapPaperBox(flat, turn);
     const x = box.x * ART_DETAIL, y = box.y * ART_DETAIL;
-    const painted = paintMapPaper(flat, stages, clear);
+    const painted = paintMapPaper(flat, stages, clear, turn);
     const shadow = this.fineImage(x + MAP_PAPER_SHADOW.dx, y + MAP_PAPER_SHADOW.dy, painted.shadow, MAP_SHADOW.palette).setAlpha(MAP_SHADOW.alpha);
     return { paper: this.fineImage(x, y, painted.picture, mapPaperPalette(phase)), shadow };
   }

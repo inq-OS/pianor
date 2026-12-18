@@ -5,48 +5,48 @@ import type { Rect } from './rect';
  * out over it (rule 6). Pure: the scenes draw and place buttons on these boxes, and `pieceMapShapes` draws inside them.
  */
 
-/** The strip's gate marks: their size, the gap between two, the room round them, the title's row, the gap to the screen's foot. */
-export const STRIP = { gate: 14, gap: 8, pad: 5, title: 9, foot: 3, minWidth: 60, maxWidth: 130, paper: 3, paperTop: 7 } as const;
+/**
+ * The tucked map at the room's lower left (the maintainer's call: in place of the chest, its books and its rolled charts):
+ * a sheet lying on the floor, its flat plan in layout cells (`x`, its top row `h` rows over the screen's foot, `w` wide, its
+ * foot running off the screen) turned `turn` radians on the table, so it lies askew with its top edge rising to the right and
+ * its far left corner and foot off the screen. The title goes along its top row from `titleX` (left of it the sheet is off
+ * the screen), `title` rows high; the gate marks, `gate` cells, run down it from `from` to `to` (flat points, their rows under the sheet's top), zig-zagging
+ * `zig` cells to each side, closer and smaller for many gates, never under `least`. `AX-3 provisional:` the sizes.
+ */
+export const STRIP = { x: -6, h: 106, w: 100, turn: -0.35, titleX: 8, title: 9, gate: 14, least: 9, from: { x: 44, y: 26 }, to: { x: 30, y: 88 }, zig: 10 } as const;
 
 export interface StripLayout {
-  /** The whole strip: a press here that is not on the lit gate pulls the map out. */
+  /** What is written on the tucked map, the title and the gates (flat cells): a press here that is not on the lit gate pulls the map out. */
   readonly box: Rect;
-  /** The title's line, top-left of the strip. */
+  /** The title's line, along the sheet's top row. */
   readonly title: Rect;
   /** Each gate's mark, in order. */
   readonly gates: readonly Rect[];
 }
 
 /**
- * The strip at the room's foot for `gates` gate marks under a title `titleWidth` cells wide, centred under the rug on a
- * `screen` of layout cells (rule 5): as narrow as the title and the gates allow and never wider than `STRIP.maxWidth`, so
- * the room's sides (the books, the bed, the stove, the door) stay free; a longer title is cut. `AX-3 provisional:` the sizes. The paper round it is `stripPaper`, laid flat on the table (`table.ts`).
+ * The tucked map at the room's lower left (rule 5) for `gates` gate marks: the title along the sheet's top, the gates down
+ * it in order on a path that zig-zags, as the pulled-out map's does; laid on the table turned `STRIP.turn` (`table.ts`).
  */
-export function stripLayout(screen: { w: number; h: number }, gates: number, titleWidth = 0): StripLayout {
-  const row = gates * STRIP.gate + Math.max(0, gates - 1) * STRIP.gap;
-  const w = Math.min(STRIP.maxWidth, Math.max(STRIP.minWidth, row + 2 * STRIP.pad, Math.ceil(titleWidth) + 2 * STRIP.pad));
-  const h = STRIP.pad + STRIP.title + STRIP.gate + STRIP.pad;
-  const box = { x: Math.floor((screen.w - w) / 2), y: screen.h - STRIP.foot - h, w, h };
-  const gateTop = box.y + STRIP.pad + STRIP.title;
-  const first = box.x + STRIP.pad;
-  // many gates close up so the strip keeps its width
-  const gap = gates > 1 ? Math.min(STRIP.gap, Math.floor((w - 2 * STRIP.pad - gates * STRIP.gate) / (gates - 1))) : 0;
-  return {
-    box,
-    title: { x: box.x + STRIP.pad, y: box.y + STRIP.pad - 2, w: w - 2 * STRIP.pad, h: STRIP.title },
-    gates: Array.from({ length: gates }, (_, i) => ({ x: first + i * (STRIP.gate + gap), y: gateTop, w: STRIP.gate, h: STRIP.gate })),
-  };
+export function stripLayout(screen: { w: number; h: number }, gates: number): StripLayout {
+  const top = screen.h - STRIP.h;
+  const title = { x: STRIP.titleX, y: top + 5, w: STRIP.x + STRIP.w - 4 - STRIP.titleX, h: STRIP.title };
+  const run = Math.hypot(STRIP.to.x - STRIP.from.x, STRIP.to.y - STRIP.from.y);
+  const size = Math.max(STRIP.least, Math.min(STRIP.gate, Math.floor(run / Math.max(1, gates - 1)) - 2));
+  const marks = Array.from({ length: gates }, (_, i) => {
+    const t = gates > 1 ? i / (gates - 1) : 0.15;
+    const side = gates > 1 ? (i % 2 === 0 ? -1 : 1) : 0;
+    const cx = STRIP.from.x + (STRIP.to.x - STRIP.from.x) * t + side * STRIP.zig, cy = top + STRIP.from.y + (STRIP.to.y - STRIP.from.y) * t;
+    return { x: Math.round(cx - size / 2), y: Math.round(cy - size / 2), w: size, h: size };
+  });
+  const left = Math.min(title.x, ...marks.map((g) => g.x)), right = Math.max(title.x + title.w, ...marks.map((g) => g.x + g.w));
+  const bottom = Math.max(title.y + title.h, ...marks.map((g) => g.y + g.h));
+  return { box: { x: left, y: title.y, w: right - left, h: bottom - title.y }, title, gates: marks };
 }
 
-/**
- * The flat paper the strip is written on (the tucked map, ft_1_62): `STRIP.paper` cells wider than the strip on each side and
- * `STRIP.paperTop` over it (the title stands upright on the paper lying flat, so it needs more room over it), its foot running
- * off the bottom of `screen`, so the map lies tucked half off the screen.
- */
-export function stripPaper(strip: StripLayout, screen: { w: number; h: number }): Rect {
-  const { box } = strip;
-  const y = box.y - STRIP.paperTop;
-  return { x: box.x - STRIP.paper, y, w: box.w + 2 * STRIP.paper, h: screen.h - y };
+/** The flat sheet the tucked map is written on (ft_1_62 rule 5): its foot running off the bottom of `screen`. */
+export function stripPaper(_strip: StripLayout, screen: { w: number; h: number }): Rect {
+  return { x: STRIP.x, y: screen.h - STRIP.h, w: STRIP.w, h: STRIP.h };
 }
 
 /**

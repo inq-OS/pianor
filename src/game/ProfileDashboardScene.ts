@@ -112,8 +112,8 @@ import { INTRO } from './intro/introContent';
 import { sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
-import { stripLayout, stripPaper } from '../core/layout/pieceMap';
-import { drawnBox, paperOnTable, tableOf } from '../core/layout/table';
+import { STRIP, stripLayout, stripPaper } from '../core/layout/pieceMap';
+import { drawnBox, onTable, paperOnTable, tableOf } from '../core/layout/table';
 import { iconOnTable } from './ui/sharp/tableParts';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { emptyStripPicture, PAPER, pieceStripPicture } from './ui/sharp/pieceMapShapes';
@@ -199,6 +199,14 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  */
 /** How far the lit gate's press reaches round its mark on the room's strip, in layout cells (ft_1_62 rule 5; d293). */
 const STRIP_GATE_SLOP = 2;
+/** How far above the screen's foot the tucked map's press ends (the ergonomics review). */
+const STRIP_EDGE = 4;
+/** The part of `box` on a `screen` of layout cells: the tucked map runs off the screen's side and foot. */
+function onScreen(box: Rect, screen: { w: number; h: number }): Rect {
+  const x = Math.max(0, box.x), y = Math.max(0, box.y);
+  // a few rows short of the screen's foot, clear of a tablet's swipe from its edge
+  return { x, y, w: Math.min(screen.w, box.x + box.w) - x, h: Math.min(screen.h - STRIP_EDGE, box.y + box.h) - y };
+}
 /** How long the ringing telephone shows each look of its shaken bells (ft_1_34). */
 const RING_MS = 120;
 /** How often the telephone's ring for a new errand plays its next notes: a press stops it within this (ft_Y_17.AC18). */
@@ -739,30 +747,34 @@ export class ProfileDashboardScene extends PixelScene {
     if (held === null) {
       const empty = stripLayout(screen, 1);
       const { box } = empty;
-      const flat = stripPaper(empty, screen), table = tableOf(flat), paper = paperOnTable(flat);
-      this.mapPaper(flat, this.look?.phase ?? 'day');
+      const flat = stripPaper(empty, screen), table = tableOf(flat, STRIP.turn), paper = paperOnTable(flat, STRIP.turn);
+      this.mapPaper(flat, this.look?.phase ?? 'day', [], [], STRIP.turn);
       this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(emptyStripPicture(box), box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
       const label = t('pieceMap.empty');
-      this.button({ ...rectCentre(paper), label, tooltip: label, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn', holds: true }) });
+      const press = onScreen(drawnBox(table, box), screen);
+      this.button({ ...rectCentre(press), label, tooltip: label, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, 'menu', { forKiur: 'learn', holds: true }) });
       return;
     }
     const gates = gatesOf(contextOf(this), held.chart);
     const whole = pieceTitle(held.chart);
     const width = (text: string) => this.textWidth(text, true);
-    const layout = stripLayout(screen, gates.length, width(whole));
+    const layout = stripLayout(screen, gates.length);
     // one line: a title too long for the widest strip is cut, and its whole in the strip's tooltip
     const title = clipToWidth(whole, layout.title.w, width);
     // the map lies tucked half off the room's foot, flat as on a table (the maintainer's call): what is on it goes through the table
-    const flat = stripPaper(layout, screen), table = tableOf(flat), paper = paperOnTable(flat);
-    this.mapPaper(flat, this.look?.phase ?? 'day');
+    const flat = stripPaper(layout, screen), table = tableOf(flat, STRIP.turn), paper = paperOnTable(flat, STRIP.turn);
+    this.mapPaper(flat, this.look?.phase ?? 'day', [], [], STRIP.turn);
     this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceStripPicture(layout, gates), layout.box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
     this.labelOnTable(table, layout.title.x, layout.title.y, title, PAPER.ink).setName('pieceStripTitle');
     // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
     // opens its stages; with none, this piece's stages at once
     const hasRoad = (this.road?.roads.length ?? 0) > 0;
     const open = t(hasRoad ? 'room.roadChart' : 'pieceMap.open');
-    const strip = this.button({ ...rectCentre(paper), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
-    this.nextStepMark(drawnBox(table, layout.box));
+    const press = onScreen(drawnBox(table, layout.box), screen);
+    const strip = this.button({ ...rectCentre(press), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
+    // the next step's pointer at the title's far end, on the paper
+    const end = onTable(table, layout.title.x + layout.title.w, layout.title.y);
+    this.nextStepMark({ x: end.x - 6, y: end.y, w: 6, h: 6 });
     // the lit gate over the strip: one press for the daily grind
     const next = gates.findIndex((g) => g.next);
     const at = layout.gates[next];

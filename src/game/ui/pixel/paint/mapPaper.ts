@@ -1,6 +1,6 @@
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import type { Rect } from '../../../../core/layout/rect';
-import { offTable, onTable, PAPER_FOOT, paperOnTable, tableOf } from '../../../../core/layout/table';
+import { offTable, onTable, PAPER_FOOT, paperOnTable, TABLE, tableOf } from '../../../../core/layout/table';
 import type { Medal } from '../../../../core/learn/progress';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../bitmap';
@@ -92,16 +92,16 @@ export interface MapPaper {
 }
 
 /**
- * Paint the map's paper laid on its table (`tableOf(flat)`, turned a little), in the screen box `paperOnTable(flat)`
+ * Paint the map's paper laid on its table (`tableOf(flat, turn)`), in the screen box `mapPaperBox(flat, turn)`
  * (layout cells; cut at the screen's foot, where the paper runs off with no edge). The flat sheet is painted square on and
  * drawn on as a map (`drawAsMap`), and each pixel of the box takes the sheet's pixel its flat point lands on, so the torn
  * edges, the folds and the compass lie flat and turned with the paper.
  */
-export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = []): MapPaper {
-  const key = `${flat.x},${flat.y},${flat.w},${flat.h}:${stages.map((s) => `${s.x},${s.y},${s.look},${s.prize},${s.medal ?? ''},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
+export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = [], turn: number = TABLE.turn): MapPaper {
+  const key = `${flat.x},${flat.y},${flat.w},${flat.h},${turn}:${stages.map((s) => `${s.x},${s.y},${s.look},${s.prize},${s.medal ?? ''},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
   const done = painted.get(key);
   if (done) return done;
-  const table = tableOf(flat), drawn = mapPaperBox(flat);
+  const table = tableOf(flat, turn), drawn = mapPaperBox(flat, turn);
   const fw = flat.w * ART_DETAIL, fh = Math.ceil((flat.h + PAPER_FOOT) * ART_DETAIL);
   const sheet = paintParchment({ width: fw, height: fh, desk: { left: MAP_PAPER_EDGE.side, right: MAP_PAPER_EDGE.side, top: MAP_PAPER_EDGE.top, bottom: 0 }, turn: 0 });
   const fine = (r: Rect): Rect => ({ x: (r.x - flat.x) * ART_DETAIL, y: (r.y - flat.y) * ART_DETAIL, w: r.w * ART_DETAIL, h: r.h * ART_DETAIL });
@@ -191,12 +191,12 @@ function curlOf(width: number, seen: number): Curl {
  * The screen box (whole cells) the map's paper is painted in: `paperOnTable(flat)` with room over it for the curled
  * corner, which stands up over the paper's top edge.
  */
-export function mapPaperBox(flat: Rect): Rect {
+export function mapPaperBox(flat: Rect, turn: number = TABLE.turn): Rect {
   const curl = curlOf(flat.w * ART_DETAIL, flat.h * ART_DETAIL);
   // the highest the roll lifts a point, rolled `CURL.roll` round, drawn as small as the far edge lies
-  const far = onTable(tableOf(flat), flat.x, flat.y).scale;
+  const far = onTable(tableOf(flat, turn), flat.x, flat.y).scale;
   const lift = Math.ceil((curl.radius * (1 - Math.cos(Math.min(Math.PI, CURL.roll))) * CURL.rise * far) / ART_DETAIL) + 1;
-  const box = paperOnTable(flat);
+  const box = paperOnTable(flat, turn);
   return { x: box.x, y: box.y - lift, w: box.w, h: box.h + lift };
 }
 
