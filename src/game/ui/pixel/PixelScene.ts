@@ -403,17 +403,14 @@ export abstract class PixelScene extends Phaser.Scene {
    * A screen of the application layer (d338) sets this: its words (`label`, the buttons' labels and tooltips, the marks,
    * the top bar's title) are drawn in the shipped clear font (`SharpText`, d288) in place of the pixel font, at the same
    * places and sizes, and so are its mouse bubble's and drop-down menus' words (their plates stay pixel). The frame (the
-   * toolbar, the corners, the band) keeps the pixel font. Its buttons' icons are sharp where the icon has a sharp shape
+   * toolbar, the corners, the band) is sharp too. Its buttons' icons are sharp where the icon has a sharp shape
    * (`sharpIcons`), the frame's too.
    * AX-3 provisional: one switch per screen; TODO(R2) in ft_1_48.
    */
   protected sharpText = false;
-  /** True while the frame is drawn (`drawFrame`): its words stay in the pixel font on a sharp screen too. */
-  private framing = false;
-
-  /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), outside its frame. */
+  /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), the frame's (toolbar, band) too (d338). */
   protected get sharp(): boolean {
-    return this.sharpText && !this.framing;
+    return this.sharpText;
   }
 
   /**
@@ -1431,7 +1428,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Put the player's texts and XP bar where a layout says, `top` rows down; a name longer than its box is cut. */
   private placePlayer(player: NonNullable<ReturnType<PixelScene['playerTexts']>>, at: { name: Rect; rank: Rect; xpBar: Rect; xpText: Rect | null }, top: number): void {
     const name = contextOf(this).profiles.profile.name;
-    if (player.name.width > at.name.w) player.name.setText(clipToWidth(name, at.name.w, (s) => measure(drawnText(s))));
+    if (player.name.width > at.name.w) player.name.setText(clipToWidth(name, at.name.w, (s) => this.textWidth(s)));
     player.name.setPosition(at.name.x, top + at.name.y);
     player.rank.setPosition(at.rank.x, top + at.rank.y);
     this.root.add(new PixelBar(this, at.xpBar.x, top + at.xpBar.y, at.xpBar.w, at.xpBar.h, player.fraction));
@@ -1512,13 +1509,8 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   private drawFrame(): void {
     const band = this.screenFrame.band;
-    this.framing = true;
-    try {
-      if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
-      if (band) this.drawFootStrip(band.top);
-    } finally {
-      this.framing = false;
-    }
+    if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
+    if (band) this.drawFootStrip(band.top);
   }
 
   /**
@@ -1535,7 +1527,7 @@ export abstract class PixelScene extends Phaser.Scene {
       bar.pixels.fill(C.panelDark);
       this.root.add(new PixelImage(this, 0, top, bar));
     } else this.fineImage(0, top * ART_DETAIL, paintedOnce(`beam:${width}`, () => paintBeam(width * ART_DETAIL, FRAME_ROWS * ART_DETAIL, VINE_ROWS * ART_DETAIL)), DESK_PALETTE);
-    const itemWidth = (item: ToolbarItem) => (item.iconOnly && item.icon ? TOOLBAR_ICON_WIDTH : undefined) ?? item.width ?? Math.max(TOOLBAR_ICON_WIDTH, measure(drawnText(item.label)) + 10 + (item.icon ? item.icon.width + 3 : 0));
+    const itemWidth = (item: ToolbarItem) => (item.iconOnly && item.icon ? TOOLBAR_ICON_WIDTH : undefined) ?? item.width ?? Math.max(TOOLBAR_ICON_WIDTH, this.textWidth(item.label) + 10 + (item.icon ? item.icon.width + 3 : 0));
     const isSettings = this.scene.key === 'settings';
     const player = this.playerTexts();
     const layout = toolbarLayout({
@@ -1715,8 +1707,8 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** How many cells of the strip an item takes: one for a picture, as many as its whole word needs (ft_1_20.AC18). */
   private stripSpan(item: ToolbarItem): number {
-    if (item.icon && item.value !== undefined) return cellSpan(stripIconWidth(item) + VALUE_PAD + measure(drawnText(item.value)) + CELL_PAD + 2, STRIP_CELL_WIDTH);
-    return item.icon ? 1 : cellSpan(measure(drawnText(item.label)) + CELL_PAD + 2, STRIP_CELL_WIDTH);
+    if (item.icon && item.value !== undefined) return cellSpan(stripIconWidth(item) + VALUE_PAD + this.textWidth(item.value) + CELL_PAD + 2, STRIP_CELL_WIDTH);
+    return item.icon ? 1 : cellSpan(this.textWidth(item.label) + CELL_PAD + 2, STRIP_CELL_WIDTH);
   }
 
   /**
