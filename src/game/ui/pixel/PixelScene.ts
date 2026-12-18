@@ -56,6 +56,22 @@ import type { LoadedPictures } from './pack';
 import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
 import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
+import type { StaffLayout } from '../../../core/layout/staffTypes';
+
+/** The pale box behind the "?" where an answer goes, and the same box after a wrong key. */
+export const QUESTION_FILL = 0xe3ecf7;
+const WRONG_FILL = 0xf4c7c3;
+
+/** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its bottom, one staff space. */
+export interface AnswerSlot {
+  layer: Phaser.GameObjects.Container;
+  g: Phaser.GameObjects.Graphics;
+  mark: SceneText;
+  x: number;
+  w: number;
+  y2: number;
+  S: number;
+}
 
 /**
  * The strip's free stretch (art pixels): between its left group and the settings bar, or the main action where there is no
@@ -2540,6 +2556,31 @@ export abstract class PixelScene extends Phaser.Scene {
     const layer = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(OVER_STAFF_DEPTH);
     this.own({ destroy: () => layer.destroy(true) });
     return layer;
+  }
+
+  /**
+   * The "?" where the answer goes, after the last note on the staff, on a layer over the staff: a pale box the height of the
+   * staff with a big "?", red after a wrong key. `left` is the staff's left edge in the main area. Returns what a screen adds
+   * to it (Learn's breathing and clean run), or null when the staff has no notes.
+   */
+  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean): AnswerSlot | null {
+    const last = layout.notes.at(-1);
+    if (!last) return null;
+    const layer = this.overStaff();
+    const k = 1 / this.px.scale;
+    const S = layout.staffSpace * k;
+    const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
+    const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
+    const x = Math.round((last.x + left) * k + 3 * S), w = Math.round(2.4 * S);
+    const g = this.add.graphics();
+    layer.add(g);
+    g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
+    g.fillRect(x, y1, w, y2 - y1);
+    const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
+    mark.setScale(2);
+    mark.setPosition(Math.round(x + w / 2 - mark.width), Math.round((y1 + y2) / 2 - mark.height));
+    layer.add(mark);
+    return { layer, g, mark, x, w, y2, S };
   }
 
   /** A button on a layer of `overStaff`, kept with the screen's other buttons (focus, tests, drawing again). */

@@ -23,7 +23,7 @@ import { MARK } from '../core/text/marks';
 import { markLabelX, markSides } from '../core/layout/lessonMarks';
 import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
 import { lessonKeyRange, lessonKeys, type LessonKeys } from '../core/layout/lessonKeys';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, QUESTION_FILL, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
@@ -60,8 +60,6 @@ const WRONG_FLASH_MS = 700;
 const PULSE_MS = 600;
 /** Colours with one meaning in every lesson (rule 4): a half step's mark, a whole step's mark. */
 const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0 } as const;
-const QUESTION_FILL = 0xe3ecf7;
-const WRONG_FILL = 0xf4c7c3;
 const WRONG_RUN_FILL = 0xc0392b;
 const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
@@ -373,22 +371,9 @@ export class LessonScene extends PixelScene {
 
   /** The "?" where the answer goes, after the notes on the staff; in Try the clean run under it, a box a clean item. */
   private drawQuestion(layout: StaffLayout, top: number, withRun: boolean, wrong: boolean): void {
-    const last = layout.notes.at(-1);
-    if (!last) return;
-    const layer = this.overStaff();
-    const k = 1 / this.px.scale;
-    const S = layout.staffSpace * k;
-    const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
-    const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    const x = Math.round(last.x * k + 3 * S), w = Math.round(2.4 * S);
-    const g = this.add.graphics();
-    layer.add(g);
-    g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
-    g.fillRect(x, y1, w, y2 - y1);
-    const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
-    mark.setScale(2);
-    mark.setPosition(Math.round(x + w / 2 - mark.width), Math.round((y1 + y2) / 2 - mark.height));
-    layer.add(mark);
+    const slot = this.drawAnswerSlot(layout, top, 0, wrong);
+    if (!slot) return;
+    const { g, mark, x, w, y2, S } = slot;
     // the box breathes while it waits, and stands still red after a wrong key
     if (!wrong) this.pulse = this.tweens.add({ targets: [g, mark], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
     if (!withRun) return;

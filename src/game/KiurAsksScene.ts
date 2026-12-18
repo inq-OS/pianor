@@ -3,7 +3,6 @@ import { ShoulderRun, type ShoulderDot } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import type { StaffLayout } from '../core/layout/staffTypes';
 import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
@@ -40,8 +39,6 @@ const START_MS = 500;
 const VELOCITY = 90;
 /** A wrong key flashes red this long (ms of wall time). */
 const WRONG_FLASH_MS = 700;
-const QUESTION_FILL = 0xe3ecf7;
-const WRONG_FILL = 0xf4c7c3;
 /** The dots of the visit: right at the first try, missed, not answered yet (d312: marks, no words). */
 const DOT: Record<ShoulderDot, { mark: string; colour: number }> = {
   right: { mark: MARK.right, colour: C.green },
@@ -163,7 +160,7 @@ export class KiurAsksScene extends PixelScene {
     if (asked) {
       const given = now.item.shown.length;
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < given ? 'pending' : 'correct'));
-      this.drawQuestion(layout, top, left, wrong);
+      this.drawAnswerSlot(layout, top, left, wrong);
     } else {
       const at = offset + (this.playing ?? now.played);
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i >= offset && i < offset + now.played ? 'correct' : 'pending'));
@@ -180,26 +177,6 @@ export class KiurAsksScene extends PixelScene {
       const { mark, colour } = DOT[dot];
       this.label(right - (dots.length - i) * 9, LINE_Y, mark, colour).setName(`shoulderDot${i}`);
     });
-  }
-
-  /** The "?" where the answer goes, after the notes on the staff (on the layer over the staff). */
-  private drawQuestion(layout: StaffLayout, top: number, left: number, wrong: boolean): void {
-    const last = layout.notes.at(-1);
-    if (!last) return;
-    const layer = this.overStaff();
-    const k = 1 / this.px.scale;
-    const S = layout.staffSpace * k;
-    const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
-    const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    const x = Math.round((last.x + left) * k + 3 * S), w = Math.round(2.4 * S);
-    const g = this.add.graphics();
-    layer.add(g);
-    g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
-    g.fillRect(x, y1, w, y2 - y1);
-    const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
-    mark.setScale(2);
-    mark.setPosition(Math.round(x + w / 2 - mark.width), Math.round((y1 + y2) / 2 - mark.height));
-    layer.add(mark);
   }
 
   /**
