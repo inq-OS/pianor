@@ -403,17 +403,14 @@ export abstract class PixelScene extends Phaser.Scene {
    * A screen of the application layer (d338) sets this: its words (`label`, the buttons' labels and tooltips, the marks,
    * the top bar's title) are drawn in the shipped clear font (`SharpText`, d288) in place of the pixel font, at the same
    * places and sizes, and so are its mouse bubble's and drop-down menus' words (their plates stay pixel). The frame (the
-   * toolbar, the corners, the band) keeps the pixel font. Its buttons' icons are sharp where the icon has a sharp shape
+   * toolbar, the corners, the band) is sharp too. Its buttons' icons are sharp where the icon has a sharp shape
    * (`sharpIcons`), the frame's too.
    * AX-3 provisional: one switch per screen; TODO(R2) in ft_1_48.
    */
   protected sharpText = false;
-  /** True while the frame is drawn (`drawFrame`): its words stay in the pixel font on a sharp screen too. */
-  private framing = false;
-
-  /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), outside its frame. */
+  /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), the frame's (toolbar, band) too (d338). */
   protected get sharp(): boolean {
-    return this.sharpText && !this.framing;
+    return this.sharpText;
   }
 
   /**
@@ -1512,13 +1509,8 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   private drawFrame(): void {
     const band = this.screenFrame.band;
-    this.framing = true;
-    try {
-      if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
-      if (band) this.drawFootStrip(band.top);
-    } finally {
-      this.framing = false;
-    }
+    if (this.screenFrame.toolbar) this.drawToolbar(band ? [] : this.toolbarItems());
+    if (band) this.drawFootStrip(band.top);
   }
 
   /**
