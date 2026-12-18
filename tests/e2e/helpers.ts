@@ -83,6 +83,8 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   if (!params.has('intro')) params.set('intro', '0');
   // a new piece opens on a bare staff, without the new piece card (ft_1_02f.AC8): only its own tests ask for it
   if (!params.has('newcard')) params.set('newcard', '0');
+  // the book's first open would fill workset 1 from what a test played and open there (ft_1_65 rule 3): only its own tests ask for it
+  if (!params.has('fill')) params.set('fill', '0');
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
   if (!params.has('players')) params.set('players', 'test');
   await page.goto(`/?${params.toString()}`);

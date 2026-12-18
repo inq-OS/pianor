@@ -52,7 +52,7 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     expect(at(Math.round(feet.x), Math.round(feet.y) - 3)).not.toBe(0);
   });
 
-  it('ft_1_65.AC3 the open left window is two frames over the shut window: sashes in, then the curtains blown in too, kept to the window\'s own place', () => {
+  it('ft_1_66.AC3 the open left window is two frames over the shut window: sashes in, then the curtains blown in too, kept to the window\'s own place', () => {
     for (const phase of ['day', 'night'] as const) {
       const open = rooms[phase].windowOpen, [calm, blown] = open.frames as [Bitmap, Bitmap];
       expect(open.frames).toHaveLength(2);
@@ -68,7 +68,7 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     }
   });
 
-  it('ft_1_65.AC4 Kiur sits on the sill of the left window, over the desk and under its top', () => {
+  it('ft_1_66.AC4 Kiur sits on the sill of the left window, over the desk and under its top', () => {
     const sill = rooms.day.kiurSill, bed = rooms.day.kiur;
     expect(sill.frames).toHaveLength(1);
     expect(sill.frames[0]!.pixels.some((p) => p !== 0)).toBe(true);
@@ -77,7 +77,7 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     expect(sill.x + sill.frames[0]!.width).toBeLessThan(W / 2);
   });
 
-  it('ft_1_65.AC3 the window\'s open look and Kiur on the sill travel from the build to the game', () => {
+  it('ft_1_66.AC3 the window\'s open look and Kiur on the sill travel from the build to the game', () => {
     const back = unpackRoom(packRoom(rooms.day));
     for (const name of ['windowOpen', 'kiurSill'] as const) {
       expect(back[name].frames).toHaveLength(rooms.day[name].frames.length);

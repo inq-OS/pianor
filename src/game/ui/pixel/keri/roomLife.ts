@@ -139,7 +139,7 @@ export const KIUR_AWAKE: Bitmap = (() => {
   return b;
 })();
 
-/** Kiur on the sill (ft_1_65): sitting on his feet, looking back over his shoulder at the student, no line round him. */
+/** Kiur on the sill (ft_1_66): sitting on his feet, looking back over his shoulder at the student, no line round him. */
 function kiurSill(): Bitmap {
   return kiurSitting(true);
 }

@@ -24,7 +24,7 @@ export interface CastHereInput {
 }
 
 /**
- * Who stands where today for the player, as the scenes and the room show it (ft_1_37, ft_1_65): the curriculum with the
+ * Who stands where today for the player, as the scenes and the room show it (ft_1_37, ft_1_66): the curriculum with the
  * admin's cast defaults under it, the pieces learned, the scenes open to the player. Played, never saved.
  */
 export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly cast: CastToday; readonly curriculum: Curriculum }> {

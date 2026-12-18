@@ -30,13 +30,13 @@ import { PixelScene } from './ui/pixel/PixelScene';
 import { STAR_FULL } from './ui/pixel/sprites';
 import { GRADE_STARS } from '../core/scoring/stars';
 import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
-import { blit, createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
+import { blit, createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { clipToWidth, titleLines } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
 import { ART_DETAIL } from '../core/layout/frame';
-import { BOOK_PALETTE, DRAFTS_SILK, paintBookmark } from './ui/pixel/paint/book';
+import { BOOK_PALETTE, DRAFTS_SILK, WORKSET_SILK, paintBookmark, paintWorksetNumeral } from './ui/pixel/paint/book';
 import { fullAccess } from './fullAccess';
 import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
@@ -46,7 +46,8 @@ import { clefSpaceFor, drawMedalClef, drawMedalSignature, signatureSpaceFor } fr
 import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
-import { pinnedFirst, pressHide, type ArmedHide } from '../core/progression/pieceSwitch';
+import { pinnedFirst } from '../core/progression/pieceSwitch';
+import { WORKSETS, firstFill, type Workset } from '../core/progression/worksets';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 /** Piece maker (from the main menu): the Make list opens directly, with Back to the main menu. Saves no progress. */
@@ -159,6 +160,14 @@ function bookmarkPicture(mark: Bookmark, width: number, height: number): Bitmap 
   return ribbonPicture(BOOKMARK_ICON[mark](), width, height);
 }
 
+/** A workset's numeral drawn solid (ft_1_65 rule 4): a filled box a pixel larger all round, the numeral cut out of it. */
+function solidNumeral(numeral: Bitmap): Bitmap {
+  const out = createBitmap(numeral.width + 2, numeral.height + 2);
+  out.pixels.fill(C.white);
+  numeral.pixels.forEach((p, i) => { if (p !== 0) out.pixels[(Math.floor(i / numeral.width) + 1) * out.width + (i % numeral.width) + 1] = 0; });
+  return out;
+}
+
 /** A picture at a ribbon's outer end. */
 function ribbonPicture(icon: Bitmap, width: number, height: number): Bitmap {
   const out = createBitmap(width, height);
@@ -200,12 +209,10 @@ const STAR_ROWS_AT = [1, 6] as const;
  * (centred on the small buttons), in faded ink. AX-3 provisional: TODO(R2) in ft_1_12.
  */
 const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
-/** An armed hide (ft_1_02c.AC8) goes back to rest after this long without its second press. */
-const HIDE_ARMED_MS = 4000;
-/** A card whose hide is armed is drawn this faint, its title struck through: what the second press will do. */
-const HIDE_FADE = 0.45;
-/** Under the pointer the hide's stroke is drawn this faint before the first press (d286). */
-const HIDE_HINT = 0.35;
+/** A closed ribbon of an empty workset is drawn this faint (ft_1_65 rule 1). */
+const EMPTY_WORKSET_ALPHA = 0.5;
+/** A card's workset choices (ft_1_65 rule 4), each a numeral on a small button. */
+const WORKSET_ICON: Readonly<Record<Workset, Bitmap>> = { 1: TOOL_ICONS.workset1, 2: TOOL_ICONS.workset2, 3: TOOL_ICONS.workset3 };
 
 /**
  * The piece picker: Kiur, the player's level and XP, and the pieces as cards in two columns, six to a page. A card shows
@@ -231,13 +238,25 @@ export class MenuScene extends PixelScene {
   protected statsButtons = new Map<string, PixelButton>();
   /** An own piece's pencil, which opens it in the piece maker (ft_1_12), by piece id. */
   protected editButtons = new Map<string, PixelButton>();
-  /** The hide button of each piece that may be taken out of the book (ft_1_02c.AC8), by piece id. */
+  /**
+   * The button at each card's outer end, by piece id: in a workset, take the piece out of it; elsewhere, open the workset
+   * choices (ft_1_65 rules 4 and 5); a draft's Not yet under the Drafts bookmark.
+   */
   protected hideButtons = new Map<string, PixelButton>();
+  /** The open workset choices of one card (ft_1_65 rule 4), by workset. */
+  protected worksetChoices = new Map<Workset, PixelButton>();
   /** Each card's pin (ft_1_12.AC13), by piece id. */
   protected pinButtons = new Map<string, PixelButton>();
-  /** The piece whose hide was pressed once (armed): a second press takes it out of the book. */
-  protected armedHide: ArmedHide | null = null;
-  private disarmHide: Phaser.Time.TimerEvent | null = null;
+  /** The piece whose workset choices are open (ft_1_65 rule 4), or null. */
+  protected setsOpenFor: string | null = null;
+  /** The workset the book is open at (ft_1_65), or null for the left page's bookmark; opened at the one used last on each visit. */
+  protected workset: Workset | null = null;
+  /** The worksets' ribbons as drawn, by workset (for the tests and the keyboard). */
+  protected worksetButtons = new Map<Workset, PixelButton>();
+  /** A page turn restarts the book: it stays at the workset and bookmark it is open at. */
+  private turning = false;
+  /** Whether a bookmark or workset was pressed in this visit: the first fill, coming late, then opens nothing. */
+  private markPressed = false;
   /** The parts button of a piece that has parts (core_06), by piece id. */
   protected partsButtons = new Map<string, PixelButton>();
   /** The Close button of the open info card (kept for the tests, which press it with the mouse). */
@@ -330,7 +349,7 @@ export class MenuScene extends PixelScene {
   /** While the info card is open only its Close button is reachable; otherwise the cards and their info buttons. */
   protected override focusables(): PixelButton[] {
     if (this.infoId !== null) return this.infoClose ? [this.infoClose] : [];
-    return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.statsButtons.values(), ...this.infoButtons.values(), ...this.hideButtons.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values()];
+    return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.statsButtons.values(), ...this.infoButtons.values(), ...this.hideButtons.values(), ...this.worksetChoices.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
   }
 
   /** Esc and the toolbar's Back: close a piece's info, or go back to the player's room, or to the main menu from the piece maker. */
@@ -344,9 +363,9 @@ export class MenuScene extends PixelScene {
       this.showInfo(null);
       return;
     }
-    // an armed hide goes back to rest first (ft_1_02c.AC8)
-    if (this.armedHide !== null) {
-      this.armedHide = null;
+    // open workset choices close first (ft_1_65 rule 4)
+    if (this.setsOpenFor !== null) {
+      this.setsOpenFor = null;
       this.redraw();
       return;
     }
@@ -372,8 +391,7 @@ export class MenuScene extends PixelScene {
 
   init(data?: MenuData): void {
     this.infoId = null;
-    this.armedHide = null;
-    this.disarmHide = null;
+    this.setsOpenFor = null;
     this.maker = this.registry.get(MAKER_KEY) === true && contextOf(this).flags.editor;
     this.forKiur = this.maker ? null : (data?.forKiur ?? null);
     this.holds = this.forKiur === 'learn' && data?.holds === true;
@@ -390,7 +408,17 @@ export class MenuScene extends PixelScene {
       this.curriculumPlayer = null;
       return;
     }
-    const player = contextOf(this).profiles.profile.id;
+    const { profiles } = contextOf(this);
+    if (!this.turning) {
+      // each visit the book opens at the workset used last, when it holds pieces (ft_1_65 rule 2); the piece whose clef is
+      // coming is looked for where it is
+      const last = profiles.lastWorkset;
+      this.workset = last !== null && profiles.worksetIds(last).length > 0 ? last : null;
+      if (this.workset !== null && this.flight && !profiles.worksetIds(this.workset).includes(this.flight.chartId)) this.workset = null;
+      this.markPressed = false;
+    }
+    this.turning = false;
+    const player = profiles.profile.id;
     if (player !== this.curriculumPlayer) this.curriculumMarks = new Map();
     this.curriculumPlayer = player;
     this.readCurriculum(player);
@@ -415,10 +443,35 @@ export class MenuScene extends PixelScene {
         // a log that cannot be read still shows which pieces are the teacher's, with nothing measured
         for (const p of curriculum.pieces) if (!marks.has(p.piece)) marks.set(p.piece, { finished: false, daysLeft: Math.max(0, dayNumber(p.deadline) - dayNumber(today)), closeness: 0 });
       }
+      if (this.fillWorksets(curriculum?.pieces.map((p) => p.piece).filter((id) => marks.get(id)?.finished !== true) ?? [])) return;
       if (JSON.stringify([...marks]) === JSON.stringify([...this.curriculumMarks])) return;
       this.curriculumMarks = marks;
       this.redraw();
     });
+  }
+
+  /**
+   * The book's first open makes the player's worksets once (ft_1_65 rule 3): workset 1 holds the pinned pieces, the
+   * teacher's `assigned` ones and those played lately, and the book opens there. True when it started the fill.
+   */
+  private fillWorksets(assigned: readonly string[]): boolean {
+    const { profiles, pieces, flags } = contextOf(this);
+    if (this.maker || profiles.worksetsMade) return false;
+    const played = pieces.list().flatMap((p) => {
+      const at = profiles.recordFor(p.chart.id)?.lastPlayedAt;
+      return at === undefined ? [] : [{ id: p.chart.id, lastPlayedAt: at }];
+    });
+    const ids = flags.worksetFill === false ? [] : firstFill({ played, assigned, pinned: profiles.pinnedPieceIds, now: new Date(flags.sky.now ?? Date.now()) });
+    void profiles.fillWorksetsOnce(ids).then(() => {
+      if (!this.scene.isActive()) return;
+      const last = profiles.lastWorkset;
+      if (last !== null && !this.markPressed) {
+        this.workset = last;
+        this.page = 0;
+      }
+      this.redraw();
+    });
+    return true;
   }
 
   /** The groups of a piece in the book (ft_1_12.AC10). */
@@ -434,7 +487,7 @@ export class MenuScene extends PixelScene {
       onPick: () => {
         this.order = order;
         this.page = 0;
-        this.armedHide = null;
+        this.setsOpenFor = null;
         this.redraw();
       },
     }));
@@ -457,7 +510,7 @@ export class MenuScene extends PixelScene {
       onClick: this.orGoOn(() => {
         this.composer = null;
         this.page = 0;
-        this.armedHide = null;
+        this.setsOpenFor = null;
         this.redraw();
       }),
     }));
@@ -473,7 +526,7 @@ export class MenuScene extends PixelScene {
     const pick = (composer: string | null) => () => {
       this.composer = composer;
       this.page = 0;
-      this.armedHide = null;
+      this.setsOpenFor = null;
       this.redraw();
     };
     return [
@@ -524,10 +577,10 @@ export class MenuScene extends PixelScene {
 
   /** A bookmark's empty page: its own picture at `x`, `top` + 10, then the sentence under it, at most `maxWidth` wide. */
   private emptyPage(x: number, top: number, maxWidth: number): void {
-    const picture = BOOKMARK_ICON[this.bookmark]();
+    const picture = this.workset === null ? BOOKMARK_ICON[this.bookmark]() : TOOL_ICONS.toWorkset;
     this.root.add(new PixelImage(this, x, top + 10, picture).setName('emptyBookmark'));
     this.inkWriting = true;
-    const line = this.label(x, top + 16 + picture.height, t(this.forKiur === 'tug' ? 'menu.noneLearned' : 'menu.noneHere'), C.umberDark, { maxWidth });
+    const line = this.label(x, top + 16 + picture.height, t(this.forKiur === 'tug' ? 'menu.noneLearned' : this.workset !== null ? 'menu.worksetEmpty' : 'menu.noneHere'), C.umberDark, { maxWidth });
     this.inkWriting = false;
     if (this.forKiur === 'tug') this.learnInstead(x, line.y + line.height + 6);
   }
@@ -542,11 +595,16 @@ export class MenuScene extends PixelScene {
       return offered.filter((p) => p.own);
     }
     // the drafts are listed whole: a superuser's turned-off pieces are the student's book, not the drafts to approve
-    const shelved = this.bookmark === 'drafts' ? [...offered] : piecesThatAreOn(offered, contextOf(this).profiles.hiddenPieces);
+    const { profiles } = contextOf(this);
+    const shelved = this.bookmark === 'drafts' && this.workset === null ? [...offered] : piecesThatAreOn(offered, profiles.hiddenPieces);
     this.composers = composersOf(shelved);
     // a composer chosen earlier whose pieces are all gone now (turned off) filters nothing
     if (this.composer !== null && !this.composers.includes(this.composer)) this.composer = null;
-    return piecesByComposer(piecesUnderBookmark(shelved, (p) => this.groups(p), this.bookmark), this.composer);
+    // a workset lists its pieces in the order they were put in (ft_1_65 rule 1)
+    const marked = this.workset === null
+      ? piecesUnderBookmark(shelved, (p) => this.groups(p), this.bookmark)
+      : profiles.worksetIds(this.workset).flatMap((id) => shelved.find((p) => p.chart.id === id) ?? []);
+    return piecesByComposer(marked, this.composer);
   }
 
   /** The pieces in the order chosen (ft_1_12.AC11). */
@@ -666,7 +724,7 @@ export class MenuScene extends PixelScene {
    */
   private bookmarks(top: number): void {
     this.markList().forEach((mark, i) => {
-      const open = mark === this.bookmark;
+      const open = this.workset === null && mark === this.bookmark;
       const x = open ? 0 : TAB.out;
       const w = open ? TAB.open : TAB.shut;
       const y = top + (i + 1) * (TAB.h + TAB.gap);
@@ -676,10 +734,12 @@ export class MenuScene extends PixelScene {
         x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label: t(`menu.group.${mark}`), tooltip: t(`menu.group.${mark}`), iconOnly: true,
         picture: bookmarkPicture(mark, w, TAB.h),
         onClick: this.orGoOn(() => {
-          if (this.bookmark === mark) return;
+          if (open) return;
           this.bookmark = mark;
+          this.workset = null;
+          this.markPressed = true;
           this.page = 0;
-          this.armedHide = null;
+          this.setsOpenFor = null;
           this.redraw();
         }),
       }));
@@ -689,10 +749,49 @@ export class MenuScene extends PixelScene {
     });
   }
 
+  /**
+   * The worksets' ribbons (ft_1_65 rule 1) in the right page's outer margin, one under another, as the left page's
+   * bookmarks mirrored: cream silk with the numeral in the book's ink at the outer end. The one the book is open at reaches
+   * over the page's margin; a press on another opens the book there and keeps it as the one opened last.
+   */
+  private worksetRibbons(top: number): void {
+    const { width } = this.px;
+    for (const n of WORKSETS) {
+      const open = n === this.workset;
+      const w = open ? TAB.open : TAB.shut;
+      const x = width - (open ? 0 : TAB.out) - w;
+      // level with the left page's bookmarks under its tools ribbon, clear of the settings in the top right corner
+      const y = top + n * (TAB.h + TAB.gap);
+      const ribbon = createBitmap(w * ART_DETAIL, TAB.h * ART_DETAIL);
+      blit(ribbon, flipX(paintBookmark(WORKSET_SILK, w * ART_DETAIL, TAB.h * ART_DETAIL, open)), 0, 0);
+      const numeral = paintWorksetNumeral(n);
+      blit(ribbon, numeral, ribbon.width - 4 * ART_DETAIL - Math.floor(((TAB.shut - 6) * ART_DETAIL + numeral.width) / 2), Math.floor((ribbon.height - numeral.height) / 2));
+      const silk = this.fineImage(x * ART_DETAIL, y * ART_DETAIL, ribbon, BOOK_PALETTE).setName(`workset:${n}`);
+      const label = t('menu.workset', { n });
+      const button = this.own(new PixelButton(this, this.root, {
+        x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label, tooltip: label, iconOnly: true, picture: createBitmap(w, TAB.h),
+        onClick: this.orGoOn(() => {
+          if (open) return;
+          this.workset = n;
+          this.markPressed = true;
+          this.page = 0;
+          this.setsOpenFor = null;
+          void contextOf(this).profiles.setWorksetOpened(n);
+          this.redraw();
+        }),
+      }));
+      button.setActive(open);
+      button.attach(silk);
+      // an empty workset's ribbon hangs faint: a child sees at a glance which ones hold pieces
+      if (!open && contextOf(this).profiles.worksetIds(n).length === 0) silk.setAlpha(EMPTY_WORKSET_ALPHA);
+      this.worksetButtons.set(n, button);
+    }
+  }
+
   /** The pieces the book offers: the catalogue's, or the drafts at the Drafts bookmark; a player who is no superuser (any longer) is never left there. */
   private bookPieces(): Piece[] {
     if (this.bookmark === 'drafts' && !this.markList().includes('drafts')) this.bookmark = 'all';
-    return this.bookmark === 'drafts' ? this.draftsListed() : contextOf(this).pieces.list();
+    return this.bookmark === 'drafts' && this.workset === null ? this.draftsListed() : contextOf(this).pieces.list();
   }
 
   /** The Drafts bookmark's pieces: the drafts, and those approved under it in this visit in their places among them. */
@@ -708,6 +807,16 @@ export class MenuScene extends PixelScene {
     return fullAccess(this) && this.forKiur === null ? SUPERUSER_BOOKMARKS : BOOKMARKS;
   }
 
+  /** Whether the book starts with the new piece's staff: in the piece maker, and in the piano's book under All and own (never in a workset, never for Kiur). */
+  private newPieceHere(): boolean {
+    return this.forKiur === null && (this.maker || (this.workset === null && (this.bookmark === 'all' || this.bookmark === 'own')));
+  }
+
+  /** Whether the book is open at a narrower list than All (a bookmark or a workset): it then shows its bookmarks even when empty. */
+  private marked(): boolean {
+    return !this.maker && (this.bookmark !== 'all' || this.workset !== null);
+  }
+
   protected draw(): void {
     const { width, height } = this.px;
     const context = contextOf(this);
@@ -720,8 +829,10 @@ export class MenuScene extends PixelScene {
     this.editButtons.clear();
     this.partsButtons.clear();
     this.hideButtons.clear();
+    this.worksetChoices.clear();
     this.pinButtons.clear();
     this.bookmarkButtons.clear();
+    this.worksetButtons.clear();
     this.composerChipButton = null;
     this.pieceButtons = [];
     this.slots = [];
@@ -743,7 +854,7 @@ export class MenuScene extends PixelScene {
     this.shown = on;
     // a new piece is made from the piano's book only, never while picking for Kiur
     // at the bookmarks of the teacher's and the characters' pieces there is no new piece to make
-    const pieces: (Piece | 'new')[] = editable && this.forKiur === null && (this.bookmark === 'all' || this.bookmark === 'own' || this.maker) ? ['new', ...on] : on;
+    const pieces: (Piece | 'new')[] = editable && this.newPieceHere() ? ['new', ...on] : on;
     this.sky();
 
     // one list for everything (ft_1_12): no mode tabs and no hint
@@ -751,7 +862,7 @@ export class MenuScene extends PixelScene {
     if (!context.savesPersist) this.label(MARGIN, listTop - 1, t('menu.noSave'), C.gold, { shadow: false, maxWidth: width - 2 * MARGIN });
 
     // a bookmark with no pieces still shows the book and its bookmarks, so another can be opened
-    const marked = !this.maker && this.bookmark !== 'all';
+    const marked = this.marked();
     if (pieces.length === 0 && !marked) {
       const why = this.forKiur === 'tug' && listed.length > 0 ? 'menu.noneLearned' : offered.length > 0 ? 'menu.allOff' : 'menu.noPieces';
       this.forKiurTitle(this.titleX(MARGIN), listTop + 3, this.cornerStrip.right - this.titleX(MARGIN));
@@ -768,6 +879,7 @@ export class MenuScene extends PixelScene {
     if (!this.maker) {
       this.tools(top + TAB_TOP);
       this.bookmarks(top + TAB_TOP);
+      this.worksetRibbons(top + TAB_TOP);
     }
     const bookRows = this.bookGrid(book);
     const { margin, columnGap } = bookRows;
@@ -825,7 +937,8 @@ export class MenuScene extends PixelScene {
     if (slice.paged) {
       this.bookPager(slice, book, (page) => {
         this.page = page;
-        this.armedHide = null;
+        this.setsOpenFor = null;
+        this.turning = true;
         this.scene.restart();
       });
     }
@@ -945,56 +1058,51 @@ export class MenuScene extends PixelScene {
   }
 
   /**
-   * A piece's hide (ft_1_02c.AC8): under the pointer a faint stroke through the title shows what it does (d286); the first
-   * press arms it, the card faint with its title struck through, the picture of the book without it; a second press within
-   * a few seconds takes the piece out of the book (the piece is turned off, its stars kept), else it goes back to rest.
+   * The button at a card's outer end (ft_1_65 rules 4 and 5). In a workset it takes the piece out of that workset at one
+   * press (nothing is lost: it stays in the book). Elsewhere it opens the workset choices over the card: 1, 2 and 3, each lit
+   * where the piece is, a press putting it in or taking it out; a press on the button again, or Esc, closes them.
    */
-  private hideButton(id: string, card: PixelButton, at: { x: number; y: number }): void {
-    const armed = this.armedHide?.piece === id;
-    // a stroke through the middle of each line of the title, as long as that line
-    const strokes = card.textLines().map((line, i) => {
-      const stroke = createBitmap(Math.max(1, Math.round((line.width + 2) * ART_DETAIL)), 2);
-      stroke.pixels.fill(C.redDark);
-      const image = this.fineImage(Math.round((line.x - 1) * ART_DETAIL), Math.round((line.y + line.height / 2) * ART_DETAIL) - 1, stroke).setName(armed ? `hideStroke:armed:${i}` : `hideStroke:${i}`);
-      image.setAlpha(armed ? 1 : HIDE_HINT).setVisible(armed);
-      return image;
-    });
-    const hide = this.own(new PixelButton(this, this.root, {
-      ...at, width: INFO_SIZE, height: INFO_SIZE, label: t(armed ? 'menu.hideAgain' : 'menu.hide'), look: 'ink', inkBox: true, icon: TOOL_ICONS.hide, iconOnly: true,
-      ...(armed ? {} : { onHover: (over: boolean) => strokes.forEach((s) => s.setVisible(over)) }),
-      onClick: this.orGoOn(() => this.pressHide(id)),
-    }));
-    hide.setActive(armed);
-    if (armed) {
-      // the armed hide is ringed in red ink: the one thing on the faded card still to press
-      const { x, y, width, height } = hide.rect;
-      const w = (width + 2) * ART_DETAIL, h = (height + 2) * ART_DETAIL;
-      const ring = createBitmap(w, h);
-      for (let i = 0; i < w; i++) for (const row of [0, 1, h - 2, h - 1]) ring.pixels[row * w + i] = C.redDark;
-      for (let j = 0; j < h; j++) for (const col of [0, 1, w - 2, w - 1]) ring.pixels[j * w + col] = C.redDark;
-      this.fineImage((x - 1) * ART_DETAIL, (y - 1) * ART_DETAIL, ring).setName('hideRing');
+  private worksetButton(id: string, at: { x: number; y: number }, places: readonly { x: number; y: number }[]): void {
+    const { profiles } = contextOf(this);
+    const open = this.workset;
+    if (open !== null) {
+      const out = this.own(new PixelButton(this, this.root, {
+        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), look: 'ink', inkBox: true, icon: TOOL_ICONS.hide, iconOnly: true,
+        onClick: this.orGoOn(() => {
+          void profiles.setInWorkset(open, id, false).then(() => {
+            if (this.scene.isActive()) this.redraw();
+          });
+        }),
+      }));
+      this.hideButtons.set(id, out);
+      return;
     }
-    this.hideButtons.set(id, hide);
-  }
-
-  /** A piece whose hide is armed is drawn faint, all but its hide: the book as it will be without it (ft_1_02c.AC8). */
-  private fadeIfArmed(id: string, ...buttons: PixelButton[]): void {
-    if (this.armedHide?.piece !== id) return;
-    for (const b of [...buttons, this.partsButtons.get(id), this.editButtons.get(id), this.pinButtons.get(id)]) b?.setAlpha(HIDE_FADE);
-  }
-
-  /** A press on a piece's hide: arms it, or (the second press) takes the piece out of the book and draws the book without it. */
-  private pressHide(id: string): void {
-    const press = pressHide(this.armedHide, id, this.time.now);
-    this.armedHide = press.armed;
-    this.disarmHide?.remove();
-    this.disarmHide = press.armed === null ? null : this.time.delayedCall(HIDE_ARMED_MS, () => {
-      this.armedHide = null;
-      this.redraw();
-    });
-    if (press.hide === null) return this.redraw();
-    void contextOf(this).profiles.setPieceOn(press.hide, false).then(() => {
-      if (this.scene.isActive()) this.redraw();
+    const shown = this.setsOpenFor === id;
+    const toggle = this.own(new PixelButton(this, this.root, {
+      ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.toWorkset'), look: 'ink', inkBox: true, icon: TOOL_ICONS.toWorkset, iconOnly: true,
+      onClick: this.orGoOn(() => {
+        this.setsOpenFor = shown ? null : id;
+        this.redraw();
+      }),
+    }));
+    toggle.setActive(shown || WORKSETS.some((n) => profiles.worksetIds(n).includes(id)));
+    this.hideButtons.set(id, toggle);
+    if (!shown) return;
+    // 1 2 3 from left to right on either page; the workset the piece is in is drawn solid, its numeral cut out
+    const xs = [...places].sort((a, b) => a.x - b.x);
+    WORKSETS.forEach((n, i) => {
+      const inside = profiles.worksetIds(n).includes(id);
+      const choice = this.own(new PixelButton(this, this.root, {
+        ...xs[i]!, width: INFO_SIZE, height: INFO_SIZE, label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }), look: 'ink', inkBox: true,
+        icon: inside ? solidNumeral(WORKSET_ICON[n]) : WORKSET_ICON[n], iconOnly: true,
+        onClick: this.orGoOn(() => {
+          void profiles.setInWorkset(n, id, !inside).then(() => {
+            if (this.scene.isActive()) this.redraw();
+          });
+        }),
+      }));
+      choice.setActive(inside);
+      this.worksetChoices.set(n, choice);
     });
   }
 
@@ -1025,7 +1133,7 @@ export class MenuScene extends PixelScene {
 
   private showInfo(id: string | null): void {
     this.infoId = id;
-    this.armedHide = null;
+    this.setsOpenFor = null;
     this.redraw();
   }
 
@@ -1048,23 +1156,26 @@ export class MenuScene extends PixelScene {
    * A card's small buttons in a row on its second line, each in its own place whether or not it is there: parts, S and i
    * read in that order on both pages, and the hide button apart from them at the card's outer end.
    */
-  private cardButtons(piece: Piece, button: PixelButton, at: (place: number) => { x: number; y: number }, mirrored: boolean): { info: PixelButton; stats: PixelButton } {
+  private cardButtons(piece: Piece, at: (place: number) => { x: number; y: number }, mirrored: boolean): void {
     const small = (place: { x: number; y: number }, label: string, onClick: () => void): PixelButton =>
       this.own(new PixelButton(this, this.root, { ...place, width: INFO_SIZE, height: INFO_SIZE, label, look: 'ink', inkBox: true, onClick: this.orGoOn(onClick) }));
     // places count outward from the stars; the left page is mirrored, so its three run the other way out to read the same
     const place = (n: number) => at(mirrored ? 2 - n : n);
-    const info = small(place(2), t('info.button'), () => this.showInfo(piece.chart.id));
-    this.infoButtons.set(piece.chart.id, info);
-    const stats = small(place(1), t('stats.button'), () => startScene(this, 'results', { chartId: piece.chart.id }));
-    this.statsButtons.set(piece.chart.id, stats);
-    // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached by a small button, not by the card, so a tap still plays at once (core_06)
-    if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
-      this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
+    // at the outer end, a gap past the others: the worksets (ft_1_65 rules 4 and 5); open, its choices stand where P, S and i do
+    const drafts = this.bookmark === 'drafts' && this.workset === null;
+    if (!this.maker && this.forKiur === null && !drafts) this.worksetButton(piece.chart.id, at(4), [place(0), place(1), place(2)]);
+    if (this.setsOpenFor !== piece.chart.id || this.workset !== null) {
+      this.infoButtons.set(piece.chart.id, small(place(2), t('info.button'), () => this.showInfo(piece.chart.id)));
+      this.statsButtons.set(piece.chart.id, small(place(1), t('stats.button'), () => startScene(this, 'results', { chartId: piece.chart.id })));
+      // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached by a small button, not by the card, so a tap still plays at once (core_06)
+      if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
+        this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
+      }
     }
     // a draft's card under the Drafts bookmark: Approve and Not yet where the pin and the hide stand (ft_0_11 rule 5)
-    if (this.bookmark === 'drafts') {
+    if (drafts) {
       this.draftButtons(piece.chart.id, at);
-      return { info, stats };
+      return;
     }
     // the pin stands beside the hide button, just inside it: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
     if (!this.maker && this.forKiur === null) {
@@ -1080,9 +1191,6 @@ export class MenuScene extends PixelScene {
       pin.setActive(pinned);
       this.pinButtons.set(piece.chart.id, pin);
     }
-    // at the outer end, a gap past the others: take the piece out of the book, in two presses (ft_1_02c.AC8); never the last piece in it
-    if (!this.maker && contextOf(this).profiles.canTurnOff(piece.chart.id)) this.hideButton(piece.chart.id, button, at(4));
-    return { info, stats };
   }
 
   /**
@@ -1168,12 +1276,11 @@ export class MenuScene extends PixelScene {
       if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
     });
     const stars = this.gradeStars(record?.bestGrade ?? 0, flip(cursor, GRADE_WIDTH), top);
-    const { info, stats } = this.cardButtons(piece, button, at, mirrored);
+    this.cardButtons(piece, at, mirrored);
     // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs
     if (record) this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }]);
     const composer = piece.composer === undefined ? [] : [this.composerLine(piece.composer, { left, top, room: firstButton - INFO_SIZE / 2 - 4 - (left + 6), flip })];
     button.attach(...stars, ...signImages, ...composer);
-    this.fadeIfArmed(piece.chart.id, button, info, stats);
     return button;
   }
 

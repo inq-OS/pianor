@@ -1,5 +1,5 @@
 ---
-id: "ft_1_65"
+id: "ft_1_66"
 title: "Kiur alive: the window and a bird that moves"
 scope: "The room's bird comes alive in steps: while a character stands in a scene the student can walk to, the left window over the desk is open with its curtains blowing and Kiur awake on its sill (built); then more poses and small activities, flight, flights between a few perches, and bird song (shelved, designed here)"
 effort: "large"
@@ -7,9 +7,9 @@ status: "slice 1 built: the pure rule for a character being available, the room 
 completeness: 20
 depends_on: ["ft_1_18", "ft_1_37", "ft_1_25", "ft_1_40"]
 ---
-# ft_1_65: Kiur alive
+# ft_1_66: Kiur alive
 
-Release R2. Index: [FEATURES.md](FEATURES.md). Decision: [d370](../decisions/game.md#d370). Kiur is a tree pipit painted from one small model on the fine grid (d114): every pose is a few numbers, so a new pose is mostly parameters, not new drawing.
+Release R2. Index: [FEATURES.md](FEATURES.md). Decision: [d371](../decisions/game.md#d371). Kiur is a tree pipit painted from one small model on the fine grid (d114): every pose is a few numbers, so a new pose is mostly parameters, not new drawing.
 
 AX-0 and AX-2: this is game, not training. It brings the student back to the room and tells them without words that somebody can be met, so it stays small, never blocks play and never speaks over the keys.
 
@@ -33,8 +33,8 @@ Estimates are in threads; the weekly budget is a guess. Order: song first (cheap
 
 ## Acceptance criteria
 
-- **ft_1_65.AC1** `charactersAvailable` is false before the cast is known and when nobody stands in a scene, and true for a character, a wanderer or the teacher's helper.
-- **ft_1_65.AC2** With nobody in a scene the left window stays shut and Kiur sleeps on the bed.
-- **ft_1_65.AC3** The open window is two frames over the shut room, sashes first and curtains blown second, kept to the window's own place and travelling from the build to the game.
-- **ft_1_65.AC4** With a character in a scene the room draws the open window and Kiur on its sill, and not his sleeping second look.
-- **ft_1_65.AC5** [human] The maintainer judges the look of the sashes, the curtains and Kiur on the sill in the room, by day and by night.
+- **ft_1_66.AC1** `charactersAvailable` is false before the cast is known and when nobody stands in a scene, and true for a character, a wanderer or the teacher's helper.
+- **ft_1_66.AC2** With nobody in a scene the left window stays shut and Kiur sleeps on the bed.
+- **ft_1_66.AC3** The open window is two frames over the shut room, sashes first and curtains blown second, kept to the window's own place and travelling from the build to the game.
+- **ft_1_66.AC4** With a character in a scene the room draws the open window and Kiur on its sill, and not his sleeping second look.
+- **ft_1_66.AC5** [human] The maintainer judges the look of the sashes, the curtains and Kiur on the sill in the room, by day and by night.

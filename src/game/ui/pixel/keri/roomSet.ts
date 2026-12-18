@@ -50,7 +50,7 @@ export type RoomAwake = Readonly<Partial<Record<RoomObject, boolean>>>;
 export const ALL_AWAKE: RoomAwake = { piano: true, door: true, easel: true };
 
 /**
- * The left sea window over the desk (ft_1_65): shut, as the room is at rest; open, its two sashes swung into the room; or
+ * The left sea window over the desk (ft_1_66): shut, as the room is at rest; open, its two sashes swung into the room; or
  * open with the curtains blown into the room by the wind (`windowLayers` in `roomPicture.ts` lays the two over the room).
  */
 export type WindowState = 'shut' | 'open' | 'blown';
@@ -494,7 +494,7 @@ const SASH_TURN = 62;
 const CURTAIN_BLOWN = 0.3;
 
 /**
- * The window's two sashes swung into the room (ft_1_65): each a frame of dark wood with one cross rail, hinged at its jamb.
+ * The window's two sashes swung into the room (ft_1_66): each a frame of dark wood with one cross rail, hinged at its jamb.
  * Their place is worked out here and leaned with the window by hand, as a turned box can take only its turn.
  */
 function sashes(b: Builder, w: WallTool, p: WallPiece, lean: Lean): void {
@@ -558,7 +558,7 @@ function windowParts(b: Builder, w: WallTool, p: WallPiece, group: number, cross
   const cw = 0.46, drop = 0.24, top = p.y1 + 0.14, ch = top - (p.y0 - drop);
   for (const mirror of [false, true]) {
     const a = mirror ? p.a1 + 0.22 - cw : p.a0 - 0.22;
-    // blown into the room by the wind: the hem is carried in, the rod stays, so the cloth stands out from the wall (ft_1_65)
+    // blown into the room by the wind: the hem is carried in, the rod stays, so the cloth stands out from the wall (ft_1_66)
     const blown = state === 'blown' && group === LEFT_WINDOW ? CURTAIN_BLOWN : 0;
     const cloth = b.add(new Flat(w.p(a, p.y0 - drop, 0.07 + blown), times(w.along, cw), [-w.inward[0] * blown, ch, -w.inward[2] * blown], flowered(cw, ch, mirror)), group + 100);
     cloth.mask = curtainShape(cw, ch, mirror);
@@ -875,7 +875,7 @@ function sillMug(): { x: number; y: number; z: number } {
   return { x: at[0], y: at[1], z: at[2] };
 }
 
-/** Where Kiur sits on the sill while a character stands in a scene (ft_1_65): left of the big mug's place, his feet on the board. */
+/** Where Kiur sits on the sill while a character stands in a scene (ft_1_66): left of the big mug's place, his feet on the board. */
 function sillSeat(): { x: number; y: number; z: number } {
   const p = ROOM.windowLeft, at = wallTool('back').p(p.a0 + 0.3, p.y0, 0.04);
   return { x: at[0], y: at[1], z: at[2] };
