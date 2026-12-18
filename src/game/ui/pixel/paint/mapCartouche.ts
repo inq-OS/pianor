@@ -1,29 +1,22 @@
 import type { Inker, Inks } from './mapStages';
 
 /**
- * The map's cartouche (ft_1_62 rule 6, the maintainer's call: as lavish as the engraved maps of the 1700s, after a hand-coloured
- * one the maintainer showed): round the legend in the sheet's corner, a gilded C-scroll down its left side rolled into volutes
- * at both ends, acanthus leaves curling off them, a scallop shell on the scroll, and under the legend a rose swag hung from
- * the scroll to the frame, a spray of leaves dropping from its middle. Engraved in the sepia ink with hatching on the shaded
- * sides, then washed in the old colourists' tints: gilt, rose, leaf green. Pure data, no Phaser.
+ * The map's cartouche (ft_1_62 rule 6, the maintainer's call: in the manner of the engraved maps of the 1700s, kept compact
+ * and inked, not coloured): round the legend in the sheet's corner, a C-scroll down its left side and along its foot rolled
+ * into volutes, short acanthus leaves curling off them, a scallop shell under the foot's middle. Engraved in the map's sepia and light inks, the light ink on the shaded sides. Pure data, no Phaser.
  *
  * Shapes are laid out in a design space as wide as it is tall and drawn `TALL` times taller on the flat sheet, because the
  * table's view squashes the sheet's rows to half and less: so a volute reads round on the screen.
  */
 
-/** The washes' names, and their places: light, middle, dark. */
-export type Wash = 'gilt' | 'rose' | 'leaf' | 'sky';
-export type Washes = Readonly<Record<Wash, { readonly light: number; readonly mid: number; readonly dark: number }>>;
-
 /** How much taller than wide the shapes are drawn on the flat sheet. */
-const TALL = 2.4;
+const TALL = 2.1;
 
 /** How far the cartouche reaches out of the legend's box (fine pixels of the flat sheet): left of it and under it. */
-export const CARTOUCHE = { side: 88, foot: 58 } as const;
+export const CARTOUCHE = { side: 64, foot: 54 } as const;
 
 interface Mark {
   readonly id: number;
-  readonly wash: Wash;
   /** Its shading: below 0 lit (from the upper left), above it in shade. */
   readonly tone: number;
   /** A line engraved in it (a rib, a fold, a leaf's vein). */
@@ -46,7 +39,7 @@ class Sketch {
       const y = y0 + k;
       const key = (y + 4096) * 16384 + (x + 4096);
       const was = this.marks.get(key);
-      // a later shape lies over an earlier one; an engraved line keeps over its own shape's wash
+      // a later shape lies over an earlier one; an engraved line keeps over its own shape
       if (was && was.id === mark.id && was.line && !mark.line) continue;
       this.marks.set(key, { ...mark, x, y });
     }
@@ -57,9 +50,9 @@ const LIGHT = { u: -0.6, v: -0.8 };
 
 /**
  * A band along `path` (t from 0 to 1, design space) `width(t)` across: shaded across its breadth, lit on the side toward
- * the upper left; `wash` its tint. `lines` engraves a line across it every so often (a fold, the scroll's turns).
+ * the upper left. `lines` engraves a line across it every so often (a fold, the scroll's turns).
  */
-function band(sketch: Sketch, path: (t: number) => Pt, width: (t: number) => number, wash: Wash, lines = 0, twist = 0): void {
+function band(sketch: Sketch, path: (t: number) => Pt, width: (t: number) => number, lines = 0, twist = 0, groove = false): void {
   const id = sketch.id();
   let length = 0;
   for (let k = 1; k <= 40; k++) {
@@ -78,9 +71,9 @@ function band(sketch: Sketch, path: (t: number) => Pt, width: (t: number) => num
     for (let s = -half; s <= half; s += 0.4) {
       const across = (s / half) * face;
       const tone = -(nu * across * LIGHT.u + nv * across * LIGHT.v) + Math.abs(across) * 0.35;
-      // a gilded scroll is a carved moulding: a groove runs along it, a third in from its lit side
-      const groove = wash === 'gilt' && half > 2.5 && Math.abs(across + 0.3) < 0.4 / half;
-      sketch.put(c.u + nu * s, c.v + nv * s, { id, wash, tone, line: fold || groove });
+      // a scroll is a carved moulding: a groove runs along it, a third in from its lit side
+      const cut = groove && half > 2.5 && Math.abs(across + 0.3) < 0.4 / half;
+      sketch.put(c.u + nu * s, c.v + nv * s, { id, tone, line: fold || cut });
     }
   }
 }
@@ -105,24 +98,24 @@ function curve(p: readonly Pt[]): (t: number) => Pt {
 
 /** An acanthus leaf along `path`: widest past its middle, its edge cut into lobes, a vein down its middle. */
 function leaf(sketch: Sketch, path: (t: number) => Pt, wide: number, lobes = 3): void {
-  band(sketch, path, (t) => wide * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.6) * (0.5 + 0.5 * Math.abs(Math.cos(t * lobes * Math.PI))), 'leaf');
+  band(sketch, path, (t) => wide * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.6) * (0.5 + 0.5 * Math.abs(Math.cos(t * lobes * Math.PI))));
   const id = sketch.id();
   for (let k = 0; k <= 60; k++) {
     const t = 0.08 + (k / 60) * 0.75, c = path(t);
-    sketch.put(c.u, c.v, { id, wash: 'leaf', tone: 0, line: true });
+    sketch.put(c.u, c.v, { id, tone: 0, line: true });
   }
 }
 
 /** A scallop shell hinged at (`cu`, `cv`), fanning `r` out about the angle `toward`: ribs alternately lit and shaded. */
 function shell(sketch: Sketch, cu: number, cv: number, r: number, toward: number): void {
-  const id = sketch.id(), ribs = 9, spread = Math.PI * 0.75;
+  const id = sketch.id(), ribs = 7, spread = Math.PI * 0.75;
   for (let a = -spread / 2; a <= spread / 2; a += 0.02) {
     const rib = ((a + spread / 2) / spread) * ribs, along = rib % 1;
     const rim = r * (0.9 + 0.1 * Math.sin(along * Math.PI));
     for (let d = 1.2; d <= rim; d += 0.35) {
       const ang = toward + a;
-      const groove = along < 0.14 || along > 0.86;
-      sketch.put(cu + Math.cos(ang) * d, cv + Math.sin(ang) * d, { id, wash: 'gilt', tone: along < 0.5 ? -0.6 : 0.2, line: groove && d > rim * 0.25 });
+      const groove = along < 0.1 || along > 0.9;
+      sketch.put(cu + Math.cos(ang) * d, cv + Math.sin(ang) * d, { id, tone: along < 0.5 ? -0.6 : 0.2, line: groove && d > rim * 0.25 });
     }
   }
 }
@@ -139,112 +132,69 @@ function fronds(sketch: Sketch): (u: number, v: number, a: number, long: number,
   };
 }
 
-/** A rosette at (`cu`, `cv`), `r` across: five rose petals round a gilt bead. */
-function rosette(sketch: Sketch, cu: number, cv: number, r: number): void {
-  const id = sketch.id(), bead = sketch.id();
-  for (let d = 0; d <= r; d += 0.35) {
-    for (let a = 0; a < Math.PI * 2; a += 0.08) {
-      const petal = Math.abs(Math.cos((a * 5) / 2));
-      if (d > r * (0.55 + 0.45 * petal)) continue;
-      const tone = (Math.cos(a) * LIGHT.u + Math.sin(a) * LIGHT.v) * (d / r);
-      sketch.put(cu + Math.cos(a) * d, cv + Math.sin(a) * d, { id, wash: 'rose', tone: -tone, line: petal < 0.12 && d > r * 0.4 });
-    }
-  }
-  for (let d = 0; d <= r * 0.32; d += 0.3) for (let a = 0; a < Math.PI * 2; a += 0.2) sketch.put(cu + Math.cos(a) * d, cv + Math.sin(a) * d, { id: bead, wash: 'gilt', tone: -0.5 });
-}
-
 /**
- * Engrave and wash the cartouche round the legend whose box runs from (`l`, `t`) to (`r`, `b`) on the flat sheet (fine
+ * Engrave the cartouche round the legend whose box runs from (`l`, `t`) to (`r`, `b`) on the flat sheet (fine
  * pixels); its swag ends at `right` (the frame's inner rule, or the box's side).
  */
-export function inkCartouche(inker: Inker, inks: Inks & { readonly wash: Washes }, l: number, t: number, r: number, b: number): void {
+export function inkCartouche(inker: Inker, inks: Inks, l: number, t: number, r: number, b: number): void {
   const sketch = new Sketch();
   const T = t / TALL, B = b / TALL, h = B - T;
-  const col = l - 10, floor = B + 8;
+  const col = l - 9, floor = B + 8, mid = (l + r) / 2;
   const frond = fronds(sketch);
-  // the drapery: a blue cloth hung from the scroll's head, falling outside it in folds, gathered at the corner and its tail
-  // blowing out and down
-  band(sketch, curve([{ u: col - 16, v: T + 8 }, { u: col - 44, v: T + h * 0.3 }, { u: col - 36, v: T + h * 0.62 }, { u: col - 50, v: B }, { u: col - 24, v: floor - 4 }]), (s) => 18 - s * 6, 'sky', 8);
-  band(sketch, curve([{ u: col - 24, v: floor - 4 }, { u: col - 46, v: floor + 6 }, { u: col - 40, v: floor + 18 }, { u: col - 58, v: floor + 26 }]), (s) => 11 - s * 6, 'sky', 4, 3);
-  // acanthus at the head, fanning up and out, the tips curling over
-  frond(col - 18, T + 12, Math.PI * 1.1, 42, 22, -1.5, 5);
-  frond(col - 10, T + 6, Math.PI * 1.35, 30, 16, -1.2);
-  frond(col - 4, T + 4, Math.PI * 1.6, 20, 11, 0.9, 3);
-  // the big spray at the corner under the legend's left side, fanning out and down
-  frond(col - 14, floor - 2, Math.PI * 0.95, 48, 24, 1.6, 6);
-  frond(col - 8, floor + 3, Math.PI * 0.7, 38, 20, 1.4, 5);
-  frond(col, floor + 5, Math.PI * 0.48, 26, 15, 1.0);
-  // a rose festoon hung under the foot, from the corner to the shell and from the shell to the scroll's end, a rosette at
-  // each hook
-  const mid = (l + r) / 2 - 4;
-  band(sketch, curve([{ u: col + 4, v: floor + 2 }, { u: (col + mid) / 2, v: floor + 10 }, { u: mid - 6, v: floor + 3 }]), (s) => 5 + Math.sin(Math.PI * s) * 4, 'rose', 6);
-  band(sketch, curve([{ u: mid + 6, v: floor + 3 }, { u: (mid + r - 12) / 2, v: floor + 9 }, { u: r - 14, v: floor + 2 }]), (s) => 5 + Math.sin(Math.PI * s) * 4, 'rose', 5);
-  // leaves off the scroll's end
-  frond(r - 12, floor + 2, Math.PI * 0.3, 22, 12, 1.0, 3);
-  frond(r - 8, floor - 14, Math.PI * 1.7, 16, 9, 0.9, 3);
+  // short acanthus leaves curling back off the head and the corner volutes, one off the scroll's end
+  frond(col - 13, T + 15, Math.PI * 1.15, 30, 17, -1.6, 3);
+  frond(col - 13, floor - 6, Math.PI * 0.88, 30, 17, 1.6, 3);
+  frond(col - 4, floor + 3, Math.PI * 0.62, 20, 12, 1.4, 2);
+  frond(r - 11, floor + 2, Math.PI * 0.35, 18, 11, 1.4, 2);
   // the scallop shell under the foot's middle, opening down: the cartouche's keystone
-  shell(sketch, mid, floor + 1, 15, Math.PI * 0.5);
-  // the gilded C-scroll down the legend's left side and along its foot, rolled into volutes at its head, its corner and its end
-  const head = spiral(col - 12, T + 15, 1.5, 14, 1.3, Math.PI * 0.2, -1);
-  const corner = spiral(col - 6, floor - 11, 12, 1.5, 1.2, Math.PI * 0.6, -1);
-  const end = spiral(r - 12, floor - 8, 10, 1.5, 1.25, Math.PI * 0.5, -1);
-  const thick = 8;
-  band(sketch, (s) => head(s), (s) => 1.5 + s * (thick - 1.5), 'gilt');
-  band(sketch, curve([head(1), { u: col + 1, v: T + h * 0.38 }, { u: col - 2, v: T + h * 0.66 }, { u: col - 6, v: floor - 3 }, corner(0)]), (s) => thick + Math.sin(Math.PI * s) * 1.5, 'gilt');
-  band(sketch, (s) => corner(s), (s) => thick - s * (thick - 1.5), 'gilt');
-  band(sketch, curve([corner(0.12), { u: l + (r - l) * 0.25, v: floor + 2 }, { u: l + (r - l) * 0.62, v: floor }, { u: r - 14, v: floor + 1 }, end(0)]), (s) => thick - Math.sin(Math.PI * s), 'gilt');
-  band(sketch, (s) => end(s), (s) => thick - s * (thick - 1.5), 'gilt');
-  // rosettes where the festoon hangs, over the scroll
-  for (const [u, v] of [[col + 4, floor + 1], [mid, floor - 1], [r - 14, floor + 1]] as const) rosette(sketch, u, v, 6.5);
-
+  shell(sketch, mid, floor + 2, 14, Math.PI * 0.5);
+  // the C-scroll down the legend's left side and along its foot, rolled into volutes at its head, its corner and its end
+  const head = spiral(col - 9, T + 12, 1.5, 13, 1.2, Math.PI * 0.2, -1);
+  const corner = spiral(col - 5, floor - 9, 11, 1.5, 1.1, Math.PI * 0.6, -1);
+  const end = spiral(r - 11, floor - 6, 9, 1.5, 1.1, Math.PI * 0.5, -1);
+  const thick = 9;
+  band(sketch, (s) => head(s), (s) => 1.5 + s * (thick - 1.5), 0, 0, true);
+  band(sketch, curve([head(1), { u: col + 1, v: T + h * 0.4 }, { u: col - 1, v: T + h * 0.7 }, corner(0)]), (s) => thick + Math.sin(Math.PI * s), 0, 0, true);
+  band(sketch, (s) => corner(s), (s) => thick - s * (thick - 1.5), 0, 0, true);
+  band(sketch, curve([corner(0.12), { u: l + (r - l) * 0.3, v: floor + 1 }, { u: l + (r - l) * 0.65, v: floor }, end(0)]), (s) => thick - Math.sin(Math.PI * s), 0, 0, true);
+  band(sketch, (s) => end(s), (s) => thick - s * (thick - 1.5), 0, 0, true);
   engrave(sketch, inker, inks);
 }
 
-/** How far the corner piece reaches along the frame's top and down its left side (fine pixels of the flat sheet). */
-export const CORNER = { along: 76, down: 150, reach: 112 } as const;
+/** How far the corner piece's scroll runs along the frame's top and down its left side, and how far all of it reaches across and down (fine pixels of the flat sheet). */
+export const CORNER = { along: 52, down: 48, reach: 64, deep: 70 } as const;
 
 /**
  * The same work in the sheet's far left corner, the one that curls up (the maintainer asked for it to match the
- * legend's): a gilded volute in the frame's corner, its scroll running out along the top rule and down the left one into
- * small volutes, a blue ribbon twisting down beside the left one, acanthus fanning out of the corner toward the sheet's
- * middle (past the curl, onto the flat), rosettes where the scrolls meet. (`l`, `t`) is the corner of the frame's inner
- * rules (fine pixels).
+ * legend's, kept small): a gilded volute in the frame's corner, its scroll running a short way along the top rule and
+ * down the left one into small volutes, an acanthus leaf off it toward the sheet's middle.
+ * (`l`, `t`) is the corner of the frame's inner rules (fine pixels).
  */
-export function inkCorner(inker: Inker, inks: Inks & { readonly wash: Washes }, l: number, t: number): void {
+export function inkCorner(inker: Inker, inks: Inks, l: number, t: number): void {
   const sketch = new Sketch();
   const T = t / TALL, D = CORNER.down / TALL;
-  const frond = fronds(sketch);
-  // the spray out of the corner toward the sheet's middle (under the title), and leaves off the side scroll
-  frond(l + 10, T + 9, Math.PI * 0.03, 84, 26, 1.1, 7);
-  frond(l + 8, T + 14, Math.PI * 0.1, 66, 24, 1.4, 6);
-  frond(l + 6, T + D * 0.45, Math.PI * 0.02, 56, 22, -1.0, 5);
-  frond(l + 6, T + D * 0.7, Math.PI * 0.08, 36, 16, 1.2, 4);
-  // the ribbon, tied at the corner, twisting down inside the left rule over the leaves
-  band(sketch, curve([{ u: l + 12, v: T + 10 }, { u: l + 20, v: T + D * 0.3 }, { u: l + 12, v: T + D * 0.55 }, { u: l + 22, v: T + D * 0.8 }, { u: l + 16, v: T + D - 2 }]), (s) => 12 - s * 6, 'sky', 6, 4);
-  const heart = spiral(l + 15, T + 9, 9, 1.5, 1.25, Math.PI * 1.2, 1);
-  const top = spiral(l + CORNER.along - 8, T + 4, 1.5, 5, 1.1, Math.PI * 0.6, 1);
-  const side = spiral(l + 6, T + D - 6, 1.5, 6, 1.1, Math.PI * 1.9, -1);
-  const thick = 7;
-  band(sketch, (s) => heart(s), (s) => thick - s * (thick - 1.5), 'gilt');
-  band(sketch, curve([heart(0), { u: l + 34, v: T + 3 }, { u: l + 56, v: T + 5 }, top(1)]), (s) => thick - s * 2.5, 'gilt');
-  band(sketch, (s) => top(s), (s) => 1.5 + s * 3, 'gilt');
-  band(sketch, curve([heart(0.05), { u: l + 4, v: T + D * 0.35 }, { u: l + 7, v: T + D * 0.7 }, side(1)]), (s) => thick - s * 2, 'gilt');
-  band(sketch, (s) => side(s), (s) => 1.5 + s * 4, 'gilt');
-  rosette(sketch, l + 15, T + 9, 6);
-  rosette(sketch, l + 5, T + D * 0.55, 5);
+  fronds(sketch)(l + 12, T + 9, Math.PI * 0.22, 26, 14, 1.4, 3);
+  const heart = spiral(l + 10, T + 6, 5, 1.5, 1, Math.PI * 1.2, 1);
+  const top = spiral(l + CORNER.along - 7, T + 4, 1.5, 6, 1.1, Math.PI * 0.6, 1);
+  const side = spiral(l + 5, T + D - 5, 1.5, 6, 1.1, Math.PI * 1.9, -1);
+  const thick = 5;
+  band(sketch, (s) => heart(s), (s) => thick - s * (thick - 1.5), 0, 0, true);
+  band(sketch, curve([heart(0), { u: l + 30, v: T + 2 }, top(1)]), (s) => thick - s * 1.5, 0, 0, true);
+  band(sketch, (s) => top(s), (s) => 1.5 + s * 2, 0, 0, true);
+  band(sketch, curve([heart(0.05), { u: l + 3, v: T + D * 0.5 }, side(1)]), (s) => thick - s * 1.5, 0, 0, true);
+  band(sketch, (s) => side(s), (s) => 1.5 + s * 2, 0, 0, true);
   engrave(sketch, inker, inks);
 }
 
-/** Engrave and wash what `sketch` holds: every shape's edge in sepia (two rows where it runs across, as the view squashes
- * the rows), its lines, hatching on its shaded side; then the wash, lighter on the lit side. */
-function engrave(sketch: Sketch, inker: Inker, inks: Inks & { readonly wash: Washes }): void {
+/** Engrave what `sketch` holds in the map's own two inks: every shape's edge in sepia (two rows where it runs across, as
+ * the view squashes the rows) and its lines, its shaded side in the light ink, as the map's hills are; the rest bare
+ * paper. */
+function engrave(sketch: Sketch, inker: Inker, inks: Inks): void {
   const at = (x: number, y: number) => sketch.marks.get((y + 4096) * 16384 + (x + 4096));
   for (const m of sketch.marks.values()) {
     const { x, y } = m;
     const edge = [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 2], [0, -2]].some(([dx, dy]) => at(x + dx!, y + dy!)?.id !== m.id);
-    const wash = inks.wash[m.wash];
     if (edge || m.line) inker.ink(x, y, inks.sepia);
-    else if (m.tone > 0.45 && (x + Math.floor(y / TALL)) % 3 === 0) inker.ink(x, y, inks.sepia);
-    else inker.ink(x, y, m.tone < -0.3 ? wash.light : m.tone > 0.3 ? wash.dark : wash.mid);
+    else if (m.tone > 0.3) inker.ink(x, y, inks.light);
   }
 }

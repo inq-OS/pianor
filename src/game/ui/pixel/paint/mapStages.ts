@@ -1,7 +1,6 @@
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import type { Medal } from '../../../../core/learn/progress';
 import type { Rect } from '../../../../core/layout/rect';
-import type { Washes } from './mapCartouche';
 
 /**
  * The stages of the room's one map (ft_1_62) inked on its sheet as an old chart draws its places (the maintainer's pick,
@@ -25,8 +24,6 @@ export interface Inks {
   readonly light: number;
   readonly red: number;
   readonly medal: Readonly<Record<Medal, { readonly light: number; readonly mid: number; readonly dark: number }>>;
-  /** The cartouche's washes (`mapCartouche.ts`), where the sheet has them. */
-  readonly wash?: Washes;
 }
 
 /** Which prize a stage shows: Notes' clef, Pulse's beacon; a layer with no prize drawn yet shows a disc. */

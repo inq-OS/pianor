@@ -1,6 +1,6 @@
 import { hash2 } from './noise';
 import { penOf, type Inker, type Inks, type Pen } from './mapStages';
-import { inkCartouche, type Washes } from './mapCartouche';
+import { inkCartouche } from './mapCartouche';
 
 /**
  * The room's one map's ornaments and terrain (ft_1_62, the maintainer's call): what makes the sheet a strategic map and not a
@@ -178,7 +178,7 @@ export type LegendMark = 'swap' | null;
  * the cartouche round it (`inkCartouche`). `box` is in the flat sheet's fine pixels. Drawn taller than wide as the terrain is (`DECOR.look`), so the table's view
  * does not squash its marks flat.
  */
-export function inkLegend(inker: Inker, inks: Inks & { readonly wash: Washes }, box: Clear, marks: readonly LegendMark[], frame: { top: number; right: number } | null = null): void {
+export function inkLegend(inker: Inker, inks: Inks, box: Clear, marks: readonly LegendMark[], frame: { top: number; right: number } | null = null): void {
   const l = Math.round(box.x), b = Math.round(box.y + box.h) - 1;
   // set in the frame's corner it grows out of the frame: its top and right are the frame's inner rules
   const onTop = frame !== null && box.y - frame.top < LEGEND_JOIN, onRight = frame !== null && frame.right - (box.x + box.w) < LEGEND_JOIN * 2;

@@ -8,7 +8,7 @@ import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
 import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
 import { frameLines, inkFrame, inkLegend, inkTerrain, type Clear, type LegendMark } from './mapDecor';
-import { CARTOUCHE, CORNER, inkCorner, type Wash, type Washes } from './mapCartouche';
+import { CARTOUCHE, CORNER, inkCorner } from './mapCartouche';
 import { inkStages, STAGE_INK, type StagePlace, type StagePrize } from './mapStages';
 
 /**
@@ -40,16 +40,8 @@ export const MEDAL_PAINT: Readonly<Record<Medal, readonly [number, number, numbe
   bronze: [0xc98a58, 0x94522a, 0x5a2e12],
 };
 const MEDALS = ['gold', 'silver', 'bronze'] as const;
-/** The cartouche's washes (`mapCartouche.ts`), the old colourists' tints over the engraving: light, middle, dark. */
-export const WASH_PAINT: Readonly<Record<Wash, readonly [number, number, number]>> = {
-  gilt: [0xf2da8e, 0xd2a548, 0x94682a],
-  rose: [0xf0c2b2, 0xcf8676, 0x94493f],
-  leaf: [0xccd69a, 0x93a85e, 0x5b6e36],
-  sky: [0xc8d8e4, 0x8ea6c0, 0x55698c],
-};
-const WASHES = ['gilt', 'rose', 'leaf', 'sky'] as const;
 /** The paper's colours by day: the staff's sheet's, then the chart's inks, then the medals' paints. */
-export const MAP_PAPER_PALETTE: readonly number[] = [...PARCHMENT_PALETTE, INK_COLOURS.sepia, INK_COLOURS.light, INK_COLOURS.red, ...MEDALS.flatMap((m) => MEDAL_PAINT[m]), ...WASHES.flatMap((w) => WASH_PAINT[w])];
+export const MAP_PAPER_PALETTE: readonly number[] = [...PARCHMENT_PALETTE, INK_COLOURS.sepia, INK_COLOURS.light, INK_COLOURS.red, ...MEDALS.flatMap((m) => MEDAL_PAINT[m])];
 /** The inks' places in the palette. */
 const INK = {
   sepia: PARCHMENT_PALETTE.length, light: PARCHMENT_PALETTE.length + 1, red: PARCHMENT_PALETTE.length + 2,
@@ -57,10 +49,6 @@ const INK = {
     const at = PARCHMENT_PALETTE.length + 3 + 3 * k;
     return [m, { light: at, mid: at + 1, dark: at + 2 }];
   })) as Record<Medal, { light: number; mid: number; dark: number }>,
-  wash: Object.fromEntries(WASHES.map((w, k) => {
-    const at = PARCHMENT_PALETTE.length + 3 + 3 * MEDALS.length + 3 * k;
-    return [w, { light: at, mid: at + 1, dark: at + 2 }];
-  })) as Washes,
 } as const;
 /**
  * How the room's light falls on the paper at each hour: the share of each of red, green and blue kept. By day it is the
@@ -388,7 +376,7 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
     if (big) {
       const inner = frameLines(w);
       inkCorner({ ink, darken }, INK, inner.left, inner.top);
-      kept.push({ x: 0, y: 0, w: inner.left + CORNER.reach, h: inner.top + CORNER.down + 12 });
+      kept.push({ x: 0, y: 0, w: inner.left + CORNER.reach, h: inner.top + CORNER.deep });
     }
     inkFrame({ ink, darken }, INK, w, h, kept);
     inkTerrain({ ink, darken }, INK, w, h, big ? [...kept, { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }] : kept, big ? 1 : TUCKED_TERRAIN, upright ?? 0);

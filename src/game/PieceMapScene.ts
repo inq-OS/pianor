@@ -60,7 +60,7 @@ const SWING_EDGE = 30;
 /** How long the map takes to swing open from where it lay tucked, in milliseconds. */
 const PULL_MS = 420;
 /** How far round the legend's box its cartouche runs (flat cells: `CARTOUCHE` and a little more), the terrain kept off. */
-const LEGEND_ROOM = { side: 38, foot: 42 } as const;
+const LEGEND_ROOM = { side: 33, foot: 27 } as const;
 
 /** The piece map takes no data: it always shows the active player's piece in hand (ft_1_62 rule 1). */
 export interface PieceMapData {
