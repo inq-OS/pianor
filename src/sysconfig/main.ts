@@ -17,6 +17,7 @@ import { type ParameterRow } from '../core/system/parameters';
 import { configChanges, systemConfigReadable, SYSTEM_CONFIG_KEY, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, playerRange, withPlayerRange, withValue, type SystemConfig } from '../core/system/systemConfig';
 import { checkValue, currentValue, defaultValue, TUNABLE_GROUPS, TUNABLES, type Tunable } from '../core/system/tunables';
 import { KEYBOARD_MODELS, loudnessOf, measureTouch, NOTHING_SEEN, seeVelocity, TOUCH_MEASURE_RULES, type KeyboardModel, type VelocitySeen } from '../core/velocity/velocity';
+import { DISK_COPY_SEEN_KEY } from '../io/admin/diskCopyWatch';
 import { createSystemConfigStore, postConfigBackup, type ConfigBackup, type SystemConfigStore } from '../io/admin/systemConfigStore';
 import { browserConfigChannel, TrialKeeper } from '../io/admin/trialKeeper';
 import { TRIAL_RULES, type Trial } from '../core/system/trial';
@@ -529,7 +530,11 @@ void openStore().then(async (kv) => {
     },
     onSaved: (config) => {
       // Save says which copies it wrote: this browser's always, the disk file only where the game's own server runs
-      void postConfigBackup(exportSystemConfig(config)).then((onDisk) => setStatus(`Saved; kept in this browser${onDisk ? ' and on disk (logs/system-config/)' : ', not on disk (no game server here)'}`));
+      void postConfigBackup(exportSystemConfig(config)).then((onDisk) => {
+        // a disk copy kept once is what lets the game's lost-save sign cry when the next one fails
+        if (onDisk) void kv.set(DISK_COPY_SEEN_KEY, '1').catch(() => undefined);
+        setStatus(`Saved; kept in this browser${onDisk ? ' and on disk (logs/system-config/)' : ', not on disk (no game server here)'}`);
+      });
       void kept.backups().then((b) => {
         backups = b;
         renderBackup();

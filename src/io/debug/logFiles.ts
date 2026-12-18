@@ -19,13 +19,14 @@ export function logParams(session: LogSession, profile: string): URLSearchParams
 
 /**
  * Post a saved session as CSV to the server that serves the page, which writes it to `logs/playlogs/<day>/` (the player's name
- * stays in the file name, never in the file). Fire and forget: the release zip has no such server, and a refused or failed
- * post only means no file.
+ * stays in the file name, never in the file). Never rejects: it answers whether the file was written (the release zip has no such server, and a refused or failed
+ * post only means no file).
  */
-export function postLogFile(session: LogSession, profile: string, send: typeof fetch = fetch): void {
+export function postLogFile(session: LogSession, profile: string, send: typeof fetch = fetch): Promise<boolean> {
   try {
-    void send(`${LOG_API}?${logParams(session, profile)}`, { method: 'POST', body: logCsv([session]) }).catch(() => undefined);
+    return send(`${LOG_API}?${logParams(session, profile)}`, { method: 'POST', body: logCsv([session]) }).then((r) => r.ok).catch(() => false);
   } catch {
     // no server to take it
+    return Promise.resolve(false);
   }
 }

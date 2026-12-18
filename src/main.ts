@@ -65,6 +65,7 @@ import { playerRange } from './core/system/systemConfig';
 import { MIDI_LATENCY } from './core/transport/latency';
 import { createTimingStore } from './io/debug/timingStore';
 import { postLogFile } from './io/debug/logFiles';
+import { diskCopyWatch } from './io/admin/diskCopyWatch';
 import type { PlayTimingLog } from './core/timing/midiLog';
 import { sessionWorthKeeping } from './core/timing/logFile';
 import { startDebug } from './debugSetup';
@@ -140,6 +141,9 @@ async function startGame(): Promise<void> {
   // the System config page's values (ft_1_63, d368) go into the rules before any of them runs
   // a value being tried (rule 9) is live from the moment the System config page tries it, in this tab too, and the game asks
   // when its time is up; an unanswered question reverts it
+  // the lost-save sign (one picture left of the gear on every screen); the game's disk copies report to it once any was kept (d286)
+  const saveSign = new SaveSign();
+  const diskCopy = diskCopyWatch(store, saveSign);
   const systemConfig = new TrialKeeper({
     store: createSystemConfigStore(store), channel: autoplay ? { announce: () => undefined, listen: () => undefined, close: () => undefined } : browserConfigChannel(),
     onSaved: (config) => void postConfigBackup(exportSystemConfig(config)),
@@ -167,7 +171,7 @@ async function startGame(): Promise<void> {
     // a session where no key was played leaves nothing to read
     if (session && sessionWorthKeeping(session)) {
       void timing.saveSession(session).catch(() => undefined);
-      postLogFile(session, (() => { try { return profiles.profile.name; } catch { return ''; } })());
+      void postLogFile(session, (() => { try { return profiles.profile.name; } catch { return ''; } })()).then((written) => diskCopy('disk:playlog', written));
     }
   };
   const timingLog: PlayTimingLog = {
@@ -258,7 +262,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign: new SaveSign(), admin, profileLocks, powerUsers, pieceApprovals, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, powerLock, castDefaults: createCastDefaults(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),

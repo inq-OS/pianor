@@ -5,7 +5,7 @@ import type { BarPlay } from '../progression/practiceLog';
 import { learnPlan } from './plan';
 import { defaultLaneLook } from '../layout/beatLane';
 import {
-  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, playsOn, sitDown, START_PROGRESS, withTest,
+  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, pulseHelpLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, playsOn, sitDown, START_PROGRESS, withTest,
   type LearnProgress, type RunOutcome,
 } from './progress';
 
@@ -325,6 +325,11 @@ describe('the beat lane and the click at the student\'s pace', () => {
 describe('tuned beat lanes', () => {
   it('core_13.AC8 a player with no tuned lanes has the one lane of the lane setting, and tuned lanes replace it, at most three', () => {
     expect(learnBeatLanes(DEFAULT_LEARN_SETTINGS)).toEqual([defaultLaneLook('between')]);
+    // ft_1_64.AC: Pulse's help click shows as beat dots even with the lanes off; the player's own lanes stay
+    const off = { ...DEFAULT_LEARN_SETTINGS, beatLane: 'off' as const };
+    expect(pulseHelpLanes(off, true)).toEqual([defaultLaneLook('between')]);
+    expect(pulseHelpLanes(off, false)).toEqual([]);
+    expect(pulseHelpLanes({ ...DEFAULT_LEARN_SETTINGS, beatLane: 'above' }, true)).toEqual([defaultLaneLook('above')]);
     expect(learnBeatLanes({ ...DEFAULT_LEARN_SETTINGS, beatLane: 'above' })).toEqual([defaultLaneLook('above')]);
     expect(learnBeatLanes({ ...DEFAULT_LEARN_SETTINGS, beatLane: 'off' })).toEqual([]);
     const two = [defaultLaneLook('above'), { ...defaultLaneLook('between'), offset: 1.5, dots: { ghost: 0, beat: 1, top: 0, bottom: 1 } }];
