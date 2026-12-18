@@ -208,6 +208,15 @@ export function learnBeatLanes(settings: LearnSettings): LaneLook[] {
   return place === 'off' ? [] : [defaultLaneLook(place)];
 }
 
+/**
+ * The lanes drawn while Pulse's help click plays (ft_1_64 rule 10): the player's own, but never none, so the click shows as
+ * its beat dots; a helped run with the lanes off gets the default one.
+ */
+export function pulseHelpLanes(settings: LearnSettings, helped: boolean): LaneLook[] {
+  const own = learnBeatLanes(settings);
+  return helped && own.length === 0 ? [defaultLaneLook('between')] : own;
+}
+
 /** Whether a learning run clicks at the student's own pace: only when the player turned it on (core_13.AC6). */
 export function learnPaceClick(settings: LearnSettings): boolean {
   return settings.paceClick === true;

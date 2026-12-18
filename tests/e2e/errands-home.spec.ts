@@ -42,7 +42,9 @@ async function openMore(parentPage: Page): Promise<void> {
   // the page opens on the whiteboard (ft_Y_17.AC40): the settings stand under a player's errands
   const board = parentPage.getByRole('button', { name: '🗒 Everyone' });
   if ((await board.getAttribute('aria-pressed')) === 'true') await parentPage.locator('.tabs button:not(.boardTab)').first().click();
-  await parentPage.getByRole('tab', { name: 'Settings' }).click();
+  // the desk on a wide screen shows the settings as a column beside the list (ft_Y_17.AC45): no subtab to press
+  const tab = parentPage.getByRole('tab', { name: 'Settings' });
+  if (await tab.count()) await tab.click();
 }
 
 /** Writes one task in the task field of a parent's page (ft_Y_17.AC43) and sends it. */
@@ -965,6 +967,18 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect.poll(async () => (await read())?.errands.map((e) => [e.words, e.by?.owner])).toEqual([['Water the plants', 'e2e-other'], ['Feed the cat', me.owner]]);
     await expect(deskPage.locator('.item.theirs')).toHaveCount(1);
     await deskPage.screenshot({ path: 'test-results/errands-desk-theirs.png', fullPage: true });
+    // ft_Y_17.AC45: on the laptop's wide window the list, the ring and the settings stand side by side, with no subtabs
+    await deskPage.setViewportSize({ width: 1600, height: 900 });
+    await expect(deskPage.locator('.columns .column')).toHaveCount(3);
+    await expect(deskPage.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
+    const tops = await deskPage.locator('.columns .column').evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    await deskPage.screenshot({ path: 'test-results/errands-desk-wide.png' });
+    // narrowed, the same desk goes back to the phone's subtabs
+    await deskPage.setViewportSize({ width: 800, height: 900 });
+    await expect(deskPage.locator('.columns')).toHaveCount(0);
+    await expect(deskPage.getByRole('tab', { name: 'Settings' })).toBeVisible();
+    await deskPage.setViewportSize({ width: 1600, height: 900 });
 
     // ft_Y_17.AC27: no coins at the desk until a phone lets it
     await expect(deskPage.getByText('The desk changes no coins yet.', { exact: false })).toBeVisible();

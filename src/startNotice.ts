@@ -3,8 +3,9 @@ import { STAFF_FONT } from './game/ui/staff/staffFont';
 /**
  * What the page shows when something fails outside a screen (docs/architecture/maintenance.md): a start that failed (no
  * store, a piece or the staff's font not loaded) covers the page with ! and one line to reload it, as the too-small window
- * does, since there may be no game to draw in; a promise nobody handled once the game runs puts a small ! at the bottom left of the
- * page that takes no press, so a working game is never covered; so does an error nobody caught, and a step of the
+ * does, since there may be no game to draw in; a promise nobody handled once the game runs raises the red sign left of the gear (`main.ts`, the lost-save
+ * sign with an exclamation mark; before the game runs, a small ! at the bottom left of the page that takes no press), so a working
+ * game is never covered; so does an error nobody caught, and a step of the
  * game's loop that throws is reported and the loop goes on (`keepStepping`), so a screen is never left black and frozen. Both are logged. Plain DOM, outside the opt-in debug capture
  * (`src/io/debug/debugCapture.ts`), which keeps its own listener.
  */

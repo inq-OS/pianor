@@ -142,7 +142,7 @@ export class ProfilesScene extends PixelScene {
     // its broken line leans with the sheet, its foot's left corner on the line's (`addPlate`), pressed on that slanted box
     if (layout.add) {
       const add = layout.add, rise = Math.round(add.w * SCROLL_SLOPE);
-      const plus = this.button({ ...rectCentre(add), label: t('menu.newPlayer'), picture: createBitmap(add.w, add.h), rise: add.w * SCROLL_SLOPE, onClick: () => startScene(this, 'name', newPlayerBox()) });
+      const plus = this.button({ ...rectCentre(add), label: t('menu.newPlayer'), sharp: true, picture: createBitmap(add.w, add.h), rise: add.w * SCROLL_SLOPE, onClick: () => startScene(this, 'name', newPlayerBox()) });
       const plate = new PixelImage(this, add.x, add.y - rise, addPlate(add.w, add.h, rise));
       this.root.add(plate);
       plus.attach(plate);

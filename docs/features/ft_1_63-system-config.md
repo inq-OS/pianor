@@ -53,6 +53,11 @@ the game runs on.
    browser (the newest 20, `pianor-admin/system-config-backup/`), and posts the new one to the game's own server, which keeps it
    as `logs/system-config/<time>.json` in the folder it runs from (newest 50; dev server and `start:local`, loopback only; the
    release zip has none), so it outlives the browser's storage.
+   The game's disk copies (these records and the play logs) report to the lost-save sign left of the gear on every screen
+   (`diskCopyWatch`, `settings.diskFailed`): once a disk copy has been kept on this computer, a later one that fails raises it
+   until one is written again, so a game that stopped keeping its copies is seen by the student at the screen and the grown-up. It
+   stays silent where none was ever kept (the release zip). The sign is red; an error nobody caught joins it as a red exclamation mark (TODO(painter, R2): both are plain pictures until painted). TODO(R2): the grown-up is not told apart from the student; a line on
+   the System config page when the sign is up would do.
 9. **Try before save** (`src/core/system/trial.ts`, `src/io/admin/trialKeeper.ts`): Try (typed values, a measured touch, an
    import, an earlier version) starts a trial: the whole record tried, kept beside the saved one (`pianor-admin/system-config-trial`),
    live at once, listed against the saved record with Save them, Revert and 15 more minutes. After `TRIAL_RULES.minutes` (15)

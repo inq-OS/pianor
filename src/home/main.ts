@@ -1648,6 +1648,13 @@ function views(book: ErrandBook): HTMLElement {
   }));
 }
 
+/** The width from which the desk lays a folder's subtabs side by side (ft_Y_17.AC45); a phone never does. */
+const WIDE_DESK = '(min-width: 1000px)';
+/** The desk in a window wide enough for columns (ft_Y_17.AC45). */
+function wideDesk(): boolean {
+  return desk && window.matchMedia(WIDE_DESK).matches;
+}
+
 /** The errands folder's subtabs (ft_Y_17.AC41): the list, the ring, the settings; the one open joined to its page. */
 function errandsSubtabs(): HTMLElement {
   const subs: readonly ErrandsSub[] = ['list', 'ring', 'settings'];
@@ -1755,6 +1762,16 @@ function folderParts(book: ErrandBook, player: string | null): Child[] {
     case 'stats': return [weekBlock(book, player!)];
     case 'block': return blockParts(book, player!);
     case 'errands': {
+      // the desk on a wide screen (ft_Y_17.AC45): the subtabs open side by side as columns, nothing behind a subtab
+      if (wideDesk()) {
+        const list = state.board ? [recordMissing(), ...boardParts(book)] : [recordMissing(), recordWarning(book, player!), ...errandParts(book, player!)];
+        const column = (sub: ErrandsSub, ...parts: Child[]) => h('div', { class: `column c-${sub}` },
+          h('h2', { class: 'columnHead' }, t(`home.sub.${sub}` as StringKey)), h('div', { class: 'subpage' }, ...parts));
+        return [h('div', { class: 'columns' },
+          column('list', ...list),
+          column('ring', player && ringSection(book, player)),
+          column('settings', coinValue(book), shareSection(book)))];
+      }
       const sub = errandsSubtabs();
       if (errandsSub === 'ring') return [sub, h('div', { class: 'subpage' }, player && ringSection(book, player))];
       if (errandsSub === 'settings') return [sub, h('div', { class: 'subpage' }, coinValue(book), shareSection(book))];
@@ -1779,6 +1796,8 @@ function render(): void {
   if (!desk) parts.push(h('p', { class: 'note' }, t('home.plainHttp')));
   // the whole page takes the shade of the folder open (ft_Y_17.AC41)
   document.documentElement.dataset['folder'] = state.view;
+  // the desk's own wide layout (ft_Y_17.AC45) hangs on this mark, so a phone never takes it
+  if (desk) document.documentElement.dataset['desk'] = '1';
   page.replaceChildren(...parts.filter((p): p is Node | string => p !== null && p !== false));
 }
 
@@ -1800,6 +1819,8 @@ window.addEventListener('hashchange', () => {
   history.replaceState(null, '', location.pathname + location.search);
   void refresh();
 });
+// the desk's window made wider or narrower: the errands folder changes between columns and subtabs (ft_Y_17.AC45)
+if (desk) window.matchMedia(WIDE_DESK).addEventListener('change', () => render());
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 setInterval(() => {
   if (!state.draft && !quick && !editing && !state.offer && !state.repeat && !state.pending && !state.photo && !sharing && !state.lessons.draft && !state.lessons.picking && !document.hidden) void refresh();

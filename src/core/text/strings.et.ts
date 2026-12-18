@@ -1182,6 +1182,7 @@ export const stringsEt: Record<StringKey, string> = {
   'settings.scoreColour': 'Värvid',
   'settings.scoreNumber': 'Punktid',
   'settings.saveFailed': 'Seadeid ei saanud sellele seadmele salvestada.',
+  'settings.diskFailed': 'Mäng ei salvesta enam koopiaid kettale; palu täiskasvanul kontrollida, kas mäng töötab.',
   'settings.pieces': 'Vali lood',
   'settings.reportBug': 'Teata veast',
   'settings.durationHelpRH': 'Noodi kestus, parem käsi',

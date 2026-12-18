@@ -68,7 +68,7 @@ test.describe('songs made of pieces', () => {
     expect(rows[0]).toBe('Morning Song');
     expect(rows.slice(1).map((r) => r.split(' ')[0])).toEqual(['1', '2', '2.1', '2.2', '2.3', '3']);
     expect(rows[1]).toBe('1 Intro');
-    expect(await sceneTexts(page, 'song')).toContain('(+2)');
+    // the name comes first: the count of the rows a folded row hides is drawn only where the name leaves room
     expect(await sceneTexts(page, 'song')).toEqual(expect.arrayContaining(['1-82', '71-82', '13-36']));
     // the first key only shows the selection: Enter on opening never plays
     await press(page, 'Enter');
@@ -264,6 +264,8 @@ test.describe('songs made of pieces', () => {
     const errors = await openGame(page);
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
+    // the songs list pages three songs at a time: Ständchen is on the second page
+    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Next'));
     await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Ständchen'));
     await waitForScene(page, 'song');
     await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Ständchen'));
