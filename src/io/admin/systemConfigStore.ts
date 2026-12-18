@@ -66,8 +66,8 @@ export const CONFIG_BACKUP_API = '/__pianor/config-backup';
 
 /**
  * Sends the record to the game's own server, which keeps it as a file in `logs/system-config/` in the folder it runs from, so
- * it outlives the browser's storage. Where there is no such server (the release zip) the post fails and is forgotten.
+ * it outlives the browser's storage. Where there is no such server (the release zip) the post fails; the answer says whether the file was written.
  */
-export function postConfigBackup(text: string, send: typeof fetch = fetch): void {
-  void send(CONFIG_BACKUP_API, { method: 'POST', body: text }).catch(() => undefined);
+export function postConfigBackup(text: string, send: typeof fetch = fetch): Promise<boolean> {
+  return send(CONFIG_BACKUP_API, { method: 'POST', body: text }).then((r) => r.ok).catch(() => false);
 }
