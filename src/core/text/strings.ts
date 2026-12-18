@@ -1200,6 +1200,7 @@ export const strings = {
   'settings.scoreColour': 'Colors',
   'settings.scoreNumber': 'Scores',
   'settings.saveFailed': 'Could not save the settings on this device.',
+  'settings.diskFailed': 'The game has stopped keeping its copies on disk; ask a grown-up to check that it is running.',
   'settings.pieces': 'Choose pieces',
   'settings.reportBug': 'Report a bug',
   'settings.durationHelpRH': 'Note length, right hand',

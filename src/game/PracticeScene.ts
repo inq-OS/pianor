@@ -6,7 +6,7 @@ import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart,
 import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { learnBeatLanes, learnLiveTempo, learnPaceClick, settingHands, type LearnProgress, type LearnRewards } from '../core/learn/progress';
+import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards } from '../core/learn/progress';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
@@ -2535,7 +2535,10 @@ export class PracticeScene extends PixelScene {
 
   /** The beat lanes (core_13 rules 2 and 10): as the player tuned them, and none in a draft preview and while Kuula plays. */
   private laneLooks(): LaneLook[] {
-    return this.preview || this.listening ? [] : learnBeatLanes(contextOf(this).profiles.learnSettings);
+    if (this.preview || this.listening) return [];
+    const settings = contextOf(this).profiles.learnSettings;
+    // Pulse's help click shows as its beat dots even where the player turned the lanes off (ft_1_64 rule 10)
+    return this.learn instanceof PulseSession ? pulseHelpLanes(settings, this.learn.helped) : learnBeatLanes(settings);
   }
 
   /**
