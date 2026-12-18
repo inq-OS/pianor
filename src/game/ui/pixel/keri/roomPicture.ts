@@ -168,7 +168,7 @@ export interface RoomArt {
   kiur: readonly Bitmap[];
   /** Kiur woken on the bed under the pointer (ft_1_21.AC14): one frame the size of his sleeping ones, at the same place. */
   kiurAwake: Bitmap;
-  /** Kiur on the left window's sill while a character stands in a scene (ft_1_66): one frame, his feet on the sill's board. */
+  /** Kiur on the lighthouse window's sill while a character stands in a scene (ft_1_66): one frame, his feet on the sill's board. */
   kiurSill: Bitmap;
   /** The colours of the letters of Kiur's sleep, in his frame (`KIUR_ZZZ`): the game floats the letters themselves. */
   zzz: Bitmap;
@@ -189,10 +189,10 @@ export interface RoomPicture {
   kiur: Overlay;
   /** Kiur's second look: awake on the bed, while the pointer is on him once a practice tug is his to play. */
   kiurAwake: Overlay;
-  /** Kiur on the left window's sill (ft_1_66), in the light of his place. */
+  /** Kiur on the lighthouse window's sill (ft_1_66), in the light of his place. */
   kiurSill: Overlay;
   /**
-   * The left window open (ft_1_66): two frames, the sashes swung into the room with the curtains at rest, and the same with the
+   * The lighthouse window open (ft_1_66): two frames, the sashes swung into the room with the curtains at rest, and the same with the
    * curtains blown in. Only what differs from the shut window, for the middle strength of the fire; the game blends the two on the wind.
    */
   windowOpen: Overlay;
@@ -633,7 +633,7 @@ function busyLayers(rest: RoomPainter, restLooks: readonly Bitmap[], fine: { w: 
 /** How far round the window's groups its open look may reach: the sashes' shadows on the wall and the curtains' on the desk. */
 const WINDOW_REACH = 6;
 
-/** The left window open as two frames (calm, blown) on the shut room: the room painted again for each, kept where it differs. */
+/** The lighthouse window open as two frames (calm, blown) on the shut room: the room painted again for each, kept where it differs. */
 function windowLayers(rest: RoomPainter, restLook: Bitmap, fine: { w: number; h: number }, camera: RoomCamera, phase: SkyPhase, portrait: Overlay): Overlay {
   const painted = (['open', 'blown'] as const).map((state) => {
     const painter = new RoomPainter(fine, camera, phase, {}, false, state);

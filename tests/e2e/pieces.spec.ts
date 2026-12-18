@@ -128,14 +128,14 @@ test.describe('taking a piece out of the book (ft_1_02c.AC9) and the card\'s but
     expectNoErrors(errors);
   });
 
-  test('ft_1_65.AC4 a card\'s small buttons read P, S, i on both pages, and the workset button stands apart at the card\'s outer end', async ({ page }) => {
+  test('ft_1_65.AC4 a card\'s small buttons are P and the pin, and the workset button stands apart at the card\'s outer end', async ({ page }) => {
     const errors = await openGame(page);
     // every card on the first spread: its small buttons' centres left to right, by kind, and which page it is on
     const cards = await page.evaluate(() => {
       type Small = Map<string, { rect: { x: number; width: number } }>;
-      const menu = window.__game.scene.getScene('menu') as unknown as { partsButtons: Small; statsButtons: Small; infoButtons: Small; hideButtons: Small; px: { width: number } };
-      return [...menu.infoButtons.keys()].map((id) => {
-        const kinds = { P: menu.partsButtons, S: menu.statsButtons, i: menu.infoButtons, hide: menu.hideButtons };
+      const menu = window.__game.scene.getScene('menu') as unknown as { partsButtons: Small; pinButtons: Small; hideButtons: Small; px: { width: number } };
+      return [...menu.hideButtons.keys()].map((id) => {
+        const kinds = { P: menu.partsButtons, pin: menu.pinButtons, hide: menu.hideButtons };
         const at = Object.entries(kinds).flatMap(([kind, map]) => {
           const b = map.get(id);
           return b ? [{ kind, x: b.rect.x, w: b.rect.width }] : [];
@@ -148,14 +148,15 @@ test.describe('taking a piece out of the book (ft_1_02c.AC9) and the card\'s but
     for (const card of cards) {
       const order = card.at.map((b) => b.kind);
       // the same order on both pages; the hide at the outer end: the left page's left, the right page's right
-      expect(order.filter((k) => k !== 'hide')).toEqual(['P', 'S', 'i'].filter((k) => order.includes(k)));
+      expect(order.filter((k) => k !== 'hide')).toEqual((card.left ? ['pin', 'P'] : ['P', 'pin']).filter((k) => order.includes(k)));
       if (!order.includes('hide')) continue;
       expect(order.indexOf('hide')).toBe(card.left ? 0 : order.length - 1);
-      // a wider gap between the hide and its neighbour than between the others
+      // the pin stands just inside the workset button, and P (the parts) a wider gap further in, where the workset choices open
       const gap = (a: { x: number; w: number }, b: { x: number }) => b.x - (a.x + a.w);
-      const hideGap = card.left ? gap(card.at[0]!, card.at[1]!) : gap(card.at[card.at.length - 2]!, card.at[card.at.length - 1]!);
-      const others = card.at.filter((b) => b.kind !== 'hide');
-      for (let k = 1; k < others.length; k++) expect(hideGap).toBeGreaterThan(gap(others[k - 1]!, others[k]!));
+      const inward = card.left ? card.at : [...card.at].reverse();
+      const pairGap = (i: number) => (card.left ? gap(inward[i]!, inward[i + 1]!) : gap(inward[i + 1]!, inward[i]!));
+      if (order.includes('pin')) expect(inward[1]!.kind).toBe('pin');
+      if (order.length === 3) expect(pairGap(1)).toBeGreaterThan(pairGap(0));
     }
     expectNoErrors(errors);
   });

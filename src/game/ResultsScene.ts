@@ -14,7 +14,8 @@ import { contextOf } from './context';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { C } from './ui/pixel/palette';
-import { Mascot, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
+import { Mascot, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
+import { drawPieceInfo } from './menu/PieceInfoCard';
 import { OutcomeScene } from './results/OutcomeScene';
 import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
@@ -59,7 +60,15 @@ export interface ResultsData {
   auto?: true;
   /** A young player's lit run (ft_1_61.AC5): the time to the key, the notes that needed the light, the wait before and after. */
   young?: YoungRunNumbers;
+  /**
+   * Opened from a book card's stars (ft_1_12 rule 7), not after a session: the details screen's tab to show first, the
+   * piece's info card or its stats. Absent reads as stats.
+   */
+  tab?: DetailsTab;
 }
+
+/** The details screen's two tabs (ft_1_12 rule 7): what the piece is, and how it was played. */
+export type DetailsTab = 'info' | 'stats';
 
 /**
  * The score screen (ft_1_12.AC4; the results screen and the Free play rundown before it): shown when the student leaves a
@@ -82,6 +91,12 @@ export class ResultsScene extends OutcomeScene {
   protected starsShown = false;
   /** Whether the auto-player's hand is shown (kept for the tests): the session was played by it (ft_1_57). */
   protected autoShown = false;
+  /** The details tab open when the screen shows a piece's stats from the book (ft_1_12 rule 7); kept for the tests. */
+  protected tab: DetailsTab = 'stats';
+  /** The info card's Close while the info tab is open (kept for the tests and the keyboard), else null. */
+  protected infoClose: PixelButton | null = null;
+  /** The two tabs as drawn, by tab (kept for the tests). */
+  protected tabButtons = new Map<DetailsTab, PixelButton>();
 
   constructor() {
     super('results');
@@ -96,6 +111,52 @@ export class ResultsScene extends OutcomeScene {
     this.lampsShown = 0;
     this.fromSong = data.fromSong;
     this.autoShown = data.auto === true;
+    this.tab = data.tab ?? 'stats';
+  }
+
+  /** Esc and Back close the info tab first, to the stats (ft_1_12 rule 7). */
+  protected override back(): void {
+    if (this.infoClose !== null) {
+      this.showTab('stats');
+      return;
+    }
+    super.back();
+  }
+
+  /** While the info card is open only its Close is reachable (ft_Y_13.AC2); otherwise the screen's buttons and the two tabs. */
+  protected override focusables(): PixelButton[] {
+    if (this.infoClose !== null) return [this.infoClose];
+    return [...super.focusables(), ...this.tabButtons.values()];
+  }
+
+  private showTab(tab: DetailsTab): void {
+    this.tab = tab;
+    this.redraw();
+  }
+
+  /**
+   * The details screen's tabs (ft_1_12 rule 7), side by side at the foot of the left column (under the title, the stars and
+   * the mascot, clear of the gear and the numbers): the piece's info (i) and its stats (the
+   * graph's picture), the open one lit. The info tab lays the piece's info card over the stats; closing it shows the stats.
+   * AX-3 provisional: the info as a card over the stats, not a page of its own (TODO(R2) in ft_1_12).
+   */
+  private detailsTabs(column: Rect): void {
+    this.tabButtons.clear();
+    const size = 13, gap = 2;
+    const tabs: { tab: DetailsTab; label: string; icon?: Bitmap }[] = [
+      { tab: 'info', label: t('results.tab.info') },
+      { tab: 'stats', label: t('results.tab.stats'), icon: TOOL_ICONS.statsPane },
+    ];
+    tabs.forEach(({ tab, label, icon }, i) => {
+      const x = Math.round(column.x + (column.w - tabs.length * size - (tabs.length - 1) * gap) / 2 + i * (size + gap) + size / 2);
+      const button = this.own(new PixelButton(this, this.root, {
+        x, y: column.y + column.h - size / 2 - 2, width: size, height: size, label: icon ? label : t('info.button'), tooltip: label, look: 'ink', inkBox: true,
+        ...(icon ? { icon, iconOnly: true } : {}),
+        onClick: () => { if (this.tab !== tab) this.showTab(tab); },
+      }));
+      button.setActive(this.tab === tab);
+      this.tabButtons.set(tab, button);
+    });
   }
 
   protected draw(): void {
@@ -144,6 +205,11 @@ export class ResultsScene extends OutcomeScene {
       at: more, label: t('stats.toLearning'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'learn-stats', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) }),
     } : undefined);
     this.playsColumn(numbers, session, mascotX);
+    this.infoClose = null;
+    if (session) return;
+    this.detailsTabs(left);
+    const piece = contextOf(this).pieces.find(this.chartId);
+    if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, close: () => this.showTab('stats') }, piece));
   }
 
   /** Right: the session (or the piece's numbers), what it earned, then the piece's development graph to the bottom. */

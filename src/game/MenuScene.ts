@@ -6,7 +6,6 @@ import { rectCentre } from '../core/layout/rect';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
-import { drawPieceInfo } from './menu/PieceInfoCard';
 import { BOOKMARKS, SUPERUSER_BOOKMARKS, composersOf, groupsOf, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
@@ -24,11 +23,12 @@ import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
-import { PixelBar, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
+import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { STAR_FULL } from './ui/pixel/sprites';
-import { GRADE_STARS } from '../core/scoring/stars';
+import { inkStar } from './ui/pixel/frames';
+import { COMPLEXITY_STARS, GRADES, complexityOf, type Grade } from '../core/properties/complexity';
 import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { clipToWidth, titleLines } from '../core/text/clip';
@@ -168,6 +168,27 @@ function solidNumeral(numeral: Bitmap): Bitmap {
   return out;
 }
 
+/** Each difficulty grade's ink on a book card (d157): green, blue, violet, red, gold. AX-3 provisional (TODO(R2) in ft_1_12). */
+const GRADE_INK: Readonly<Record<Grade, number>> = { beginner: C.leafDark, intermediate: C.blueDark, advanced: C.purple, expert: C.red, master: C.goldDark };
+/** The grade badge's numerals I to V, three rows of `#` per column, five high. */
+const ROMAN: readonly (readonly string[])[] = [['#', '#', '#', '#', '#'], ['#.#', '#.#', '#.#', '#.#', '#.#'], ['#.#.#', '#.#.#', '#.#.#', '#.#.#', '#.#.#'], ['#.#...#', '#.#...#', '#..#.#.', '#..#.#.', '#...#..'], ['#...#', '#...#', '.#.#.', '.#.#.', '..#..']];
+/** The widest badge (IV) with a pixel of colour round it: every card keeps this room, so the stars line up down a page. */
+const BADGE_WIDTH = 7 + 4;
+
+/** A grade's badge: a box in the grade's `ink`, its numeral I to V cut out in cream, its corners rounded off. */
+function gradeBadge(n: number, ink: number): Bitmap {
+  const rows = ROMAN[n - 1]!;
+  const w = rows[0]!.length + 4, h = rows.length + 4;
+  const out = createBitmap(BADGE_WIDTH, h);
+  const x0 = Math.floor((BADGE_WIDTH - w) / 2);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const corner = (x === 0 || x === w - 1) && (y === 0 || y === h - 1);
+    if (!corner) out.pixels[y * BADGE_WIDTH + x0 + x] = ink;
+  }
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') out.pixels[(y + 2) * BADGE_WIDTH + x0 + x + 2] = C.cream; }));
+  return out;
+}
+
 /** A picture at a ribbon's outer end. */
 function ribbonPicture(icon: Bitmap, width: number, height: number): Bitmap {
   const out = createBitmap(width, height);
@@ -230,12 +251,8 @@ export class MenuScene extends PixelScene {
   private flyer: Phaser.GameObjects.Graphics | null = null;
   /** Where the screen goes on after the clef lands (a character, or the room where Kiur waits); Back goes there at once. */
   private goOnTo: KeriScreen | 'profile' | 'pieceMap' | null = null;
-  /** The piece whose info card is open, if any. */
-  private infoId: string | null = null;
-  /** The small "i" button of each card on this page, by piece id (not in `buttons`: they are not piece cards). */
-  protected infoButtons = new Map<string, PixelButton>();
-  /** The small "S" button of each card on this page, by piece id: it opens the piece's stats page (core_04). */
-  protected statsButtons = new Map<string, PixelButton>();
+  /** Each card's difficulty stars (ft_1_12 rule 7, d157), by piece id: a press opens the piece's details screen. */
+  protected starsButtons = new Map<string, PixelButton>();
   /** An own piece's pencil, which opens it in the piece maker (ft_1_12), by piece id. */
   protected editButtons = new Map<string, PixelButton>();
   /**
@@ -259,8 +276,6 @@ export class MenuScene extends PixelScene {
   private markPressed = false;
   /** The parts button of a piece that has parts (core_06), by piece id. */
   protected partsButtons = new Map<string, PixelButton>();
-  /** The Close button of the open info card (kept for the tests, which press it with the mouse). */
-  protected infoClose: PixelButton | null = null;
   /** Piece maker (from the main menu): the Make list is shown, and Back goes to the main menu. Kept across restarts. */
   private maker = false;
   /**
@@ -332,7 +347,7 @@ export class MenuScene extends PixelScene {
 
   /** One notch of the wheel: the focus moves to the next or previous piece (`pages`: the same place a page on), turning the page when it must. */
   private wheelStep(step: 1 | -1, pages: boolean): void {
-    if (this.infoId !== null || this.menuOpen) return;
+    if (this.menuOpen) return;
     const { total, options, first } = this.paging;
     const focused = this.focusedButton;
     const at = focused ? this.pieceButtons.indexOf(focused) : -1;
@@ -346,21 +361,16 @@ export class MenuScene extends PixelScene {
     this.focusOn(this.pieceButtons[target - this.paging.first]);
   }
 
-  /** While the info card is open only its Close button is reachable; otherwise the cards and their info buttons. */
+  /** The cards and their small buttons, the stars that open a piece's details, and the bookmarks. */
   protected override focusables(): PixelButton[] {
-    if (this.infoId !== null) return this.infoClose ? [this.infoClose] : [];
-    return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.statsButtons.values(), ...this.infoButtons.values(), ...this.hideButtons.values(), ...this.worksetChoices.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
+    return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.starsButtons.values(), ...this.hideButtons.values(), ...this.worksetChoices.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
   }
 
-  /** Esc and the toolbar's Back: close a piece's info, or go back to the player's room, or to the main menu from the piece maker. */
+  /** Esc and the toolbar's Back: go back to the player's room, or to the main menu from the piece maker. */
   protected override back(): void {
     // a learned piece's clef on its way: Back goes on at once to where the piece goes back to
     if (this.goOnTo) {
       this.goOn();
-      return;
-    }
-    if (this.infoId !== null) {
-      this.showInfo(null);
       return;
     }
     // open workset choices close first (ft_1_65 rule 4)
@@ -390,7 +400,6 @@ export class MenuScene extends PixelScene {
   }
 
   init(data?: MenuData): void {
-    this.infoId = null;
     this.setsOpenFor = null;
     this.maker = this.registry.get(MAKER_KEY) === true && contextOf(this).flags.editor;
     this.forKiur = this.maker ? null : (data?.forKiur ?? null);
@@ -548,7 +557,7 @@ export class MenuScene extends PixelScene {
     for (const o of this.orderPreview) if (o.scene) o.destroy();
     this.orderPreview = [];
     const fade = order === null || order === this.order ? 1 : PREVIEW_FADE;
-    for (const { card, id } of this.slots) for (const b of [card, this.infoButtons.get(id), this.statsButtons.get(id), this.partsButtons.get(id), this.editButtons.get(id), this.hideButtons.get(id), this.pinButtons.get(id)]) b?.setAlpha(fade);
+    for (const { card, id } of this.slots) for (const b of [card, this.starsButtons.get(id), this.partsButtons.get(id), this.editButtons.get(id), this.hideButtons.get(id), this.pinButtons.get(id)]) b?.setAlpha(fade);
     if (order === null || order === this.order) return;
     const saved = this.order;
     this.order = order;
@@ -824,8 +833,7 @@ export class MenuScene extends PixelScene {
     // drawn again while the clef is in the air: it lands at once
     if (this.flyer) this.landFlight();
     this.flightSign = null;
-    this.infoButtons.clear();
-    this.statsButtons.clear();
+    this.starsButtons.clear();
     this.editButtons.clear();
     this.partsButtons.clear();
     this.hideButtons.clear();
@@ -839,7 +847,6 @@ export class MenuScene extends PixelScene {
     this.shown = [];
     this.orderPreview = [];
     this.paging = { total: 0, options: {}, first: 0 };
-    this.infoClose = null;
     // pieces turned off are hidden; the Make list keeps own pieces that are off, so they can still be edited
     // a song's pieces are not listed on their own: the song is, behind its bookmark (ft_1_36 rule 13)
     const inSongs = contextOf(this).songs.pieceIds();
@@ -944,8 +951,6 @@ export class MenuScene extends PixelScene {
     }
 
     this.inkWriting = false;
-    const open = this.infoId === null ? undefined : contextOf(this).pieces.find(this.infoId);
-    if (open) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, close: () => this.showInfo(null) }, open));
     this.raiseTools();
     this.startFlight();
   }
@@ -1131,12 +1136,6 @@ export class MenuScene extends PixelScene {
     return [{ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' as const }, clef];
   }
 
-  private showInfo(id: string | null): void {
-    this.infoId = id;
-    this.setsOpenFor = null;
-    this.redraw();
-  }
-
   /**
    * The piece's own level (ft_1_13) in the first of `places` it fits in, else not written; never over a button. A place
    * runs from `x` up to `limit` at `y`, the level at its start, or at its end with `end`.
@@ -1165,8 +1164,6 @@ export class MenuScene extends PixelScene {
     const drafts = this.bookmark === 'drafts' && this.workset === null;
     if (!this.maker && this.forKiur === null && !drafts) this.worksetButton(piece.chart.id, at(4), [place(0), place(1), place(2)]);
     if (this.setsOpenFor !== piece.chart.id || this.workset !== null) {
-      this.infoButtons.set(piece.chart.id, small(place(2), t('info.button'), () => this.showInfo(piece.chart.id)));
-      this.statsButtons.set(piece.chart.id, small(place(1), t('stats.button'), () => startScene(this, 'results', { chartId: piece.chart.id })));
       // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached by a small button, not by the card, so a tap still plays at once (core_06)
       if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
         this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
@@ -1225,7 +1222,7 @@ export class MenuScene extends PixelScene {
       ...(teacher !== undefined ? [BUBBLE.width] : []),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
-      GRADE_WIDTH,
+      BADGE_WIDTH + SIGN_GAP + GRADE_WIDTH,
     ];
     // the signs at the title line's outer end, clear of the turned corner; the title has the room before them
     const signsStart = lineEnd - 6 - signs.reduce((a, b) => a + b + SIGN_GAP, 0) + SIGN_GAP;
@@ -1275,7 +1272,7 @@ export class MenuScene extends PixelScene {
       const image = sign(p.bitmap, p.name);
       if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
     });
-    const stars = this.gradeStars(record?.bestGrade ?? 0, flip(cursor, GRADE_WIDTH), top);
+    const stars = this.difficultyStars(piece, { cursor, top, flip });
     this.cardButtons(piece, at, mirrored);
     // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs
     if (record) this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }]);
@@ -1284,12 +1281,52 @@ export class MenuScene extends PixelScene {
     return button;
   }
 
-  /** The five-star grade of the best play at `x` on a card's title line, stacked like interlocking rings: three over two, the two set in between (ft_1_12 rule 7). */
-  private gradeStars(grade: number, x: number, top: number): PixelImage[] {
-    return [
-      ...pixelStars(this, this.root, x, top + STAR_ROWS_AT[0], Math.min(grade, 3), { gap: 1, ink: true, total: 3 }),
-      ...pixelStars(this, this.root, x + Math.ceil((STAR_FULL.width + 1) / 2), top + STAR_ROWS_AT[1], Math.max(0, grade - 3), { gap: 1, ink: true, total: GRADE_STARS - 3 }),
-    ];
+  /**
+   * How hard the piece is (ft_1_12 rule 7, d157), outermost on its title's line: its grade's badge (I to V in the grade's
+   * colour) and five stars stacked three over two, filled partly in that colour; none filled and no badge for a piece with no
+   * difficulty. The badge and the stars are one button: it opens the piece's details screen (info and stats).
+   */
+  private difficultyStars(piece: Piece, at: { cursor: number; top: number; flip: (x: number, w?: number) => number }): PixelImage[] {
+    const { cursor, top, flip } = at;
+    const complexity = piece.difficulty === undefined ? null : complexityOf(piece.difficulty);
+    const ink = complexity === null ? C.redDark : GRADE_INK[complexity.grade];
+    const earned = complexity?.stars ?? 0;
+    const starsX = cursor + BADGE_WIDTH + SIGN_GAP;
+    const images: PixelImage[] = [];
+    if (complexity !== null) {
+      const badge = gradeBadge(GRADES.indexOf(complexity.grade) + 1, ink);
+      const image = new PixelImage(this, flip(cursor, BADGE_WIDTH), top + Math.floor((CARD_HEIGHT / 2 - badge.height) / 2), badge).setName(`gradeBadge:${complexity.grade}`);
+      this.root.add(image);
+      images.push(image);
+    }
+    const full = recolor(inkStar(STAR_FULL, true), { [C.redDark]: ink });
+    const empty = inkStar(STAR_FULL, false);
+    for (let i = 0; i < COMPLEXITY_STARS; i++) {
+      // three over two, the two set in between like interlocking rings
+      const row = i < 3 ? 0 : 1;
+      const x = starsX + (row === 0 ? i : i - 3) * (STAR_FULL.width + 1) + (row === 0 ? 0 : Math.ceil((STAR_FULL.width + 1) / 2));
+      const y = top + STAR_ROWS_AT[row];
+      const filled = Math.max(0, Math.min(1, earned - i));
+      const back = new PixelImage(this, flip(x, STAR_FULL.width), y, filled >= 1 ? full : empty);
+      this.root.add(back);
+      images.push(back);
+      if (filled > 0 && filled < 1) {
+        // a star filled in part: the full star over the empty one, cut from the side away from the spine
+        const part = new PixelImage(this, flip(x, STAR_FULL.width), y, full);
+        const w = Math.max(1, Math.round(filled * STAR_FULL.width));
+        part.setCrop(0, 0, w, STAR_FULL.height);
+        this.root.add(part);
+        images.push(part);
+      }
+    }
+    const width = BADGE_WIDTH + SIGN_GAP + GRADE_WIDTH;
+    const label = complexity === null ? t('menu.details') : t('info.difficulty', { grade: t(`grade.${complexity.grade}`) });
+    const button = this.own(new PixelButton(this, this.root, {
+      x: flip(cursor + width / 2), y: top + CARD_HEIGHT / 4, width, height: CARD_HEIGHT / 2, label, tooltip: label, iconOnly: true, picture: createBitmap(width, CARD_HEIGHT / 2),
+      onClick: this.orGoOn(() => startScene(this, 'results', { chartId: piece.chart.id, tab: 'info' })),
+    }));
+    this.starsButtons.set(piece.chart.id, button);
+    return images;
   }
 
   /**

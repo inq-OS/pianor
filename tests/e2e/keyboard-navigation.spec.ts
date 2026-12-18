@@ -1,7 +1,7 @@
 // Covers ft_Y_13.AC2, ft_Y_13.AC3, ft_Y_13.AC5, ft_Y_13.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, openAdminPage, openAdminPlayer, openGame, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, openAdminPage, openAdminPlayer, openDetails, openGame, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 /** The index of the button of a scene that shows the focus ring, or -1. */
 const focused = (page: Page, scene: string) =>
@@ -135,21 +135,21 @@ test.describe('keyboard navigation', () => {
   test('ft_Y_13.AC2 with a piece info card open the keys reach only its Close button, and Escape closes it', async ({ page }) => {
     const errors = await openGame(page);
     await showMenuPageWith(page, 'Au Clair de la Lune');
-    const open = () => page.evaluate(() => window.__game.scene.getScene('menu').infoButtons.get('au-clair-de-la-lune').press());
-    await open();
-    expect(await sceneTexts(page, 'menu')).toContain('How hard: Beginner');
+    await openDetails(page, 'au-clair-de-la-lune');
+    expect(await sceneTexts(page, 'results')).toContain('How hard: Beginner');
 
     await page.keyboard.press('ArrowDown'); // shows the focus
     await page.keyboard.press('ArrowDown'); // nothing else to reach behind the card
-    await page.keyboard.press('Enter'); // presses Close, never a piece behind the card
-    await expect.poll(async () => (await sceneTexts(page, 'menu')).includes('How hard: Beginner')).toBe(false);
-    expect(await activeScenes(page)).toEqual(['menu']);
+    await page.keyboard.press('Enter'); // presses Close, never a button behind the card
+    await expect.poll(async () => (await sceneTexts(page, 'results')).includes('How hard: Beginner')).toBe(false);
+    expect(await activeScenes(page)).toEqual(['results']);
 
-    await open();
-    expect(await sceneTexts(page, 'menu')).toContain('How hard: Beginner');
+    // the info tab again, closed with Escape to the stats; a second Escape goes back to the book
+    await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tabButtons: Map<string, { press(): void }> }).tabButtons.get('info')!.press());
+    await expect.poll(async () => (await sceneTexts(page, 'results')).includes('How hard: Beginner')).toBe(true);
     await page.keyboard.press('Escape');
-    await expect.poll(async () => (await sceneTexts(page, 'menu')).includes('How hard: Beginner')).toBe(false);
-    expect(await activeScenes(page)).toEqual(['menu']);
+    await expect.poll(async () => (await sceneTexts(page, 'results')).includes('How hard: Beginner')).toBe(false);
+    expect(await activeScenes(page)).toEqual(['results']);
     expectNoErrors(errors);
   });
 

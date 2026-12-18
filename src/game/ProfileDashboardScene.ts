@@ -300,7 +300,7 @@ export class ProfileDashboardScene extends PixelScene {
   private checkupPiece: string | null = null;
   /** The teacher stands in the doorway on this visit (from her first line to her verdict). */
   private teacherHere = false;
-  /** A character stands in a scene the student can walk to (ft_1_66): the left window is open and Kiur sits on its sill, not on the bed. */
+  /** A character stands in a scene the student can walk to (ft_1_66): the lighthouse window is open and Kiur sits on its sill, not on the bed. */
   private windowOpen = false;
   /** Her head while she stands there, where her lines and her tug are said. */
   private teacherHead: { x: number; y: number } | null = null;
@@ -647,7 +647,7 @@ export class ProfileDashboardScene extends PixelScene {
     const seed = daySky(sky.now ?? Date.now(), this.look.wind).seed % 1000;
     const glow = (time: number): number => glowAt(time, picture.looks.length, seed);
     this.blend(picture.looks.map((look) => this.fineImage(at.x * ART_DETAIL, at.y * ART_DETAIL, look, palette)), glow);
-    // the left window open while a character stands in a scene (ft_1_66): the curtains blow in and out with the gusts
+    // the lighthouse window open while a character stands in a scene (ft_1_66): the curtains blow in and out with the gusts
     if (this.windowOpen) {
       const air = airOf(this.look.wind, 1, seed);
       this.blend(this.laid(picture.windowOpen, at, palette).map((frame, i) => frame.setName(`window:${i}`)), (time) => air.gust(time, 0));
@@ -934,7 +934,7 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * Whether a character stands in a scene the student can walk to now (ft_1_66 rule 2): the left window opens and Kiur
+   * Whether a character stands in a scene the student can walk to now (ft_1_66 rule 2): the lighthouse window opens and Kiur
    * moves to its sill, or the window shuts and he goes back to the bed. The room is drawn again when that changes.
    */
   private async readAvailable(visit: number, player: string, curriculum: Curriculum, log: PracticeLog): Promise<void> {

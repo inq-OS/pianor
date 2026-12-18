@@ -1,21 +1,10 @@
 // Covers core_04.AC5.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithKeys, playWithVirtualPiano, sceneTexts, showMenuPageWith, toScoreScreen, waitForScene, bandAction } from './helpers';
+import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithKeys, playWithVirtualPiano, sceneTexts, showMenuPageWith, toScoreScreen, waitForScene, bandAction, openDetails } from './helpers';
 
-/** Click a card's "S" button with the real mouse, at its on-screen position. */
-async function openStats(page: Page, chartId: string): Promise<void> {
-  const point = await page.evaluate((id) => {
-    const button = window.__game.scene.getScene('menu').statsButtons.get(id);
-    if (!button) throw new Error(`no stats button for ${id}`);
-    const c = button.screenCenter();
-    const canvas = document.querySelector('canvas')!;
-    const r = canvas.getBoundingClientRect();
-    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
-  }, chartId);
-  await page.mouse.click(point.x, point.y);
-  await waitForScene(page, 'results');
-}
+/** A card's stars pressed with the real mouse, then the details screen's stats tab (ft_1_12 rule 7). */
+const openStats = (page: Page, chartId: string) => openDetails(page, chartId, 'stats');
 
 const graph = (page: Page) =>
   page.evaluate(() => {
@@ -24,7 +13,7 @@ const graph = (page: Page) =>
   });
 
 test.describe('the stats of a piece on the score screen (ft_1_12.AC4)', () => {
-  test('core_04.AC5 the S button opens it; a piece not played yet says so kindly, and Back goes to the menu', async ({ page }) => {
+  test("core_04.AC5 a card's stars open it at the stats tab; a piece not played yet says so kindly, and Back goes to the menu", async ({ page }) => {
     const errors = await openGame(page);
     await showMenuPageWith(page, 'Little Steps');
     await openStats(page, 'little-steps');

@@ -61,14 +61,14 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
       expect(shown(calm)).toBeGreaterThan(300);
       expect(shown(blown)).toBeGreaterThan(shown(calm));
       expect(shown(blown)).toBeLessThan(0.05 * W * H);
-      // the window over the desk is on the room's left half
+      // the lighthouse window is on the room's left half
       expect(open.x + blown.width).toBeLessThan(W / 2);
       // the two looks differ where the curtains move
       expect(calm.pixels.some((p, i) => p !== blown.pixels[i])).toBe(true);
     }
   });
 
-  it('ft_1_66.AC4 Kiur sits on the sill of the left window, over the desk and under its top', () => {
+  it('ft_1_66.AC4 Kiur sits on the sill of the lighthouse window, up the wall from the bed', () => {
     const sill = rooms.day.kiurSill, bed = rooms.day.kiur;
     expect(sill.frames).toHaveLength(1);
     expect(sill.frames[0]!.pixels.some((p) => p !== 0)).toBe(true);
