@@ -75,7 +75,9 @@ export function stepsState(steps: readonly Pick<ErrandStep, 'state'>[]): ErrandS
 
 /** How many colours repeating lists take turns in (ft_Y_17.AC31): a list's mark on the clock and its errands share one. */
 export const REPEAT_COLOURS = 6;
-const colourSchema = z.int().min(0).max(REPEAT_COLOURS - 1);
+/** The colour of an open task from the whiteboard (ft_Y_17.AC40), right after the repeating lists' colours (a test holds it so): its errands keep it once claimed. */
+export const BOARD_COLOUR = 6;
+const colourSchema = z.int().min(0).max(BOARD_COLOUR);
 
 export const errandSchema = z.strictObject({
   /** `e1`, `e2`, ... in the list's order. */
@@ -159,6 +161,8 @@ export const errandListSchema = z.strictObject({
    * the student presses (none: nothing to press, only the parent unblocks). It holds the screen until it is confirmed.
    */
   block: z.exactOptional(z.strictObject({ button: z.exactOptional(parentText(24)) })),
+  /** The whiteboard task it was claimed from (ft_Y_17.AC40): taken back, the task goes back on the board. */
+  board: z.exactOptional(idSchema),
   /** The highest errand number this list ever gave, once one was removed, so a new errand never takes a removed one's id (ft_Y_17.AC39). */
   lastId: z.exactOptional(z.number().int().nonnegative().max(100_000)),
 });
@@ -209,7 +213,8 @@ export const ledgerSchema = z.strictObject({
 });
 export type Ledger = z.infer<typeof ledgerSchema>;
 
-export const playerSchema = z.strictObject({ id: z.string().min(1).max(64), name: z.string().min(1).max(40) });
+/** `power`: a power user (ft_Y_20), who never sees the whiteboard's open tasks (ft_Y_17.AC40). */
+export const playerSchema = z.strictObject({ id: z.string().min(1).max(64), name: z.string().min(1).max(40), power: z.exactOptional(z.literal(true)) });
 export type Player = z.infer<typeof playerSchema>;
 
 /** At most this many errands kept for later lists. AX-3 provisional (TODO in ft_Y_17). */
@@ -250,6 +255,23 @@ export const offerSchema = z.strictObject({
 });
 export type Offer = z.infer<typeof offerSchema>;
 
+/** At most this many open tasks on the whiteboard. AX-3 provisional (TODO(R3) in ft_Y_17). */
+export const MAX_BOARD = 16;
+
+/**
+ * An open task on the whiteboard (ft_Y_17.AC40): sent to no one in particular, any player who is not a power user may claim
+ * it; claimed, it becomes that player's list with its carrier and prize, and leaves the board.
+ */
+export const boardTaskSchema = z.strictObject({
+  id: idSchema,
+  errands: z.array(offerErrandSchema).min(1).max(MAX_ERRANDS),
+  carrier: carrierSchema,
+  prize: prizeSchema,
+  /** Who wrote it (ft_Y_17.AC28): the errands it brings are theirs. */
+  by: z.exactOptional(setBySchema),
+});
+export type BoardTask = z.infer<typeof boardTaskSchema>;
+
 /**
  * An errand list that repeats (ft_Y_17.AC30): sent to `player` at `at` (minutes after the laptop's midnight) on each of
  * `days` (0 Monday to 6 Sunday); `last` the day it was last sent (the laptop's date, `YYYY-MM-DD`).
@@ -285,6 +307,8 @@ export const errandBookSchema = z.strictObject({
   schedules: z.array(scheduleSchema).max(32).default([]),
   /** The deliverers each player may call (ft_Y_17.AC25); none in a book written before them. */
   offers: z.array(offerSchema).max(64).default([]),
+  /** The whiteboard's open tasks any player may claim (ft_Y_17.AC40); none in a book written before them. */
+  board: z.array(boardTaskSchema).max(MAX_BOARD).default([]),
   /** The phones' signed record (SEC-12); none until a phone first changes the book. */
   ledger: z.exactOptional(ledgerSchema),
   /** Each player's week for the phone page (ft_Y_18.AC6), written by the game; none until the first. */
@@ -314,7 +338,7 @@ export const refuse = (why: Refusal): Step => ({ ok: false, why });
 export const done = (book: ErrandBook): Step => ({ ok: true, book });
 
 export function emptyBook(): ErrandBook {
-  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [], schedules: [], offers: [] };
+  return { players: [], coinCents: DEFAULT_COIN_CENTS, lists: [], cashIns: [], history: [], saved: [], schedules: [], offers: [], board: [] };
 }
 
 /** The parent saves an errand for later lists; the same picture and words are kept once. */
@@ -635,9 +659,23 @@ export function remindErrand(book: ErrandBook, listId: string, errandId: string,
   return errandStep(book, listId, errandId, ['open', 'sent-back'], (e) => owe(e, ready));
 }
 
-/** The parent takes back a list not yet complete: it closes with nothing granted (the carrier leaves, it leaves the backpack). */
+/**
+ * The parent takes back a list not yet complete: it closes with nothing granted (the carrier leaves, it leaves the backpack).
+ * A list claimed from the whiteboard goes back on it as an open task, its errands as they were written (ft_Y_17.AC40).
+ */
 export function takeBack(book: ErrandBook, listId: string): Step {
-  return withList(book, listId, (list) => (list.state === 'sent' || list.state === 'delivered' ? { ...list, state: 'withdrawn' } : 'wrong-state'));
+  const step = withList(book, listId, (list) => (list.state === 'sent' || list.state === 'delivered' ? { ...list, state: 'withdrawn' } : 'wrong-state'));
+  if (!step.ok) return step;
+  const list = step.book.lists.find((l) => l.id === listId)!;
+  if (!list.board || step.book.board.length >= MAX_BOARD || step.book.board.some((t) => t.id === list.board)) return step;
+  const back = boardTaskSchema.safeParse({
+    id: list.board, carrier: list.carrier, prize: list.prize, ...(list.errands[0]?.by ? { by: list.errands[0].by } : {}),
+    errands: list.errands.map((e) => ({
+      ...(e.picture && e.picture !== SNIPPET_PICTURE ? { picture: e.picture } : {}), words: e.words, ...(e.line ? { line: e.line } : {}), ...(e.tick ? { tick: e.tick } : {}),
+      ...(e.steps ? { steps: e.steps.map((s) => ({ words: s.words, ...(s.tick ? { tick: s.tick } : {}) })) } : {}),
+    })),
+  });
+  return back.success ? done({ ...step.book, board: [...step.book.board, back.data] }) : step;
 }
 
 /** What the parent's page sends to change a list: an errand that names `keep` is that errand of the list, state and all. */
