@@ -637,7 +637,7 @@ const WINDOW_REACH = 6;
 function windowLayers(rest: RoomPainter, restLook: Bitmap, fine: { w: number; h: number }, camera: RoomCamera, phase: SkyPhase, portrait: Overlay): Overlay {
   const painted = (['open', 'blown'] as const).map((state) => {
     const painter = new RoomPainter(fine, camera, phase, {}, false, state);
-    const look = painter.look(FIRE_LOOKS[MIDDLE_LOOK]!);
+    const look = painter.look(FIRE_LOOKS[MIDDLE_LOOK]);
     painter.bake(look, portrait, 5);
     return { painter, look };
   });
