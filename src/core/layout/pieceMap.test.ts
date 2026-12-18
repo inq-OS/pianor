@@ -150,6 +150,28 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
     }
   });
 
+  it('ft_1_62.AC8 the map\'s legend lies at its top right, on the screen, clear of the title and the stages; its first row is the swap', () => {
+    const paper = roomMapPaper(SCREEN), table = tableOf(paper);
+    for (let n = 1; n <= 3; n++) {
+      const m = roomMapLayout(paper, n, 3 - n);
+      const legend = m.legend!;
+      expect(inside(legend.box, paper)).toBe(true);
+      expect(legend.rows).toHaveLength(ROOM_MAP.legend.rows);
+      expect(m.swap).toEqual(legend.rows[0]);
+      for (const row of legend.rows) expect(inside(row, legend.box)).toBe(true);
+      expect(overlap(legend.box, m.title)).toBe(false);
+      for (const { gate, under } of m.gates) { expect(overlap(legend.box, gate)).toBe(false); expect(overlap(legend.box, under)).toBe(false); }
+      // its far right corner on the screen, right of the screen's middle
+      const far = onTable(table, legend.box.x + legend.box.w, legend.box.y);
+      expect(far.x).toBeLessThan(SCREEN.w - 4);
+      expect(onTable(table, legend.box.x, legend.box.y).x).toBeGreaterThan(SCREEN.w / 2);
+      // its foot still on the screen
+      const foot = onTable(table, legend.box.x + legend.box.w, legend.box.y + legend.box.h);
+      expect(foot.x).toBeLessThan(SCREEN.w);
+      expect(foot.y).toBeLessThan(SCREEN.h);
+    }
+  });
+
   it('ft_1_62.AC7 shows three places in all, the layers still ahead after the built ones', () => {
     expect(stagesAhead(2, 7)).toBe(1);
     expect(stagesAhead(3, 7)).toBe(0);

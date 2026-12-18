@@ -155,3 +155,109 @@ function grass(pen: Pen, x: number, y: number): void {
     pen.line(x + dx, y, x + dx + 2, y - 4, pen.inks.light);
   }
 }
+
+/** What a row of the map's legend shows: the swap's bundle of sheets, or nothing yet (a row kept for what the map will do). */
+export type LegendMark = 'swap' | null;
+
+/**
+ * The map's legend (ft_1_62 rule 6, the maintainer's sketch): a box inked at the sheet's top right, ruled into `marks.length`
+ * rows, each row one thing the map does, its mark at the row's left (the scene writes its word beside it and presses it).
+ * `box` is in the flat sheet's fine pixels. Drawn taller than wide as the terrain is (`DECOR.look`), so the table's view
+ * does not squash its marks flat.
+ */
+export function inkLegend(inker: Inker, inks: Inks, box: Clear, marks: readonly LegendMark[]): void {
+  const l = Math.round(box.x), t = Math.round(box.y), r = Math.round(box.x + box.w) - 1, b = Math.round(box.y + box.h) - 1;
+  const pen = penOf(inker, inks, { x: 0, y: 0 }, 1);
+  // the outer rule two pixels broad, a light one inside it, a dot off each corner
+  pen.line(l, t, r - 1, t, inks.sepia);
+  pen.line(l, b - 1, r - 1, b - 1, inks.sepia);
+  pen.line(l, t, l, b - 1, inks.sepia);
+  pen.line(r - 1, t, r - 1, b - 1, inks.sepia);
+  const inner = 4;
+  for (let x = l + inner; x <= r - inner; x++) { inker.ink(x, t + inner, inks.light); inker.ink(x, b - inner, inks.light); }
+  for (let y = t + inner; y <= b - inner; y++) { inker.ink(l + inner, y, inks.light); inker.ink(r - inner, y, inks.light); }
+  for (const [x, y] of [[r + 2, t - 3], [r + 2, b + 2]] as const) pen.dot(x, y, inks.sepia);
+  vines(inker, inks, l, t, r, b);
+  // the rows: a light rule between them; a mark at each row's left, a dotted line where a row waits for its use
+  const rowH = (b - t - 2 * inner) / Math.max(1, marks.length);
+  marks.forEach((mark, i) => {
+    const top = t + inner + i * rowH;
+    if (i > 0) for (let x = l + inner; x <= r - inner; x++) inker.ink(x, Math.round(top), inks.light);
+    if (mark === 'swap') sheets(inker, inks, l + inner + 5, Math.round(top + rowH * 0.1), rowH * 0.8);
+    else for (let x = l + inner + 8; x <= r - inner - 10; x += 4) pen.dot(x, Math.round(top + rowH / 2), inks.light);
+  });
+}
+
+/** The swap's mark: three sheets of the map's own kind fanned down to the right, `h` fine pixels tall, from (`x`, `y`). */
+function sheets(inker: Inker, inks: Inks, x: number, y: number, h: number): void {
+  const sh = Math.round(h * 0.62), sw = Math.round(sh / DECOR.look.y * DECOR.look.x * 1.5);
+  const step = { x: Math.round(sw * 0.22), y: Math.round((h - sh) / 2) };
+  const boxes = [0, 1, 2].map((k) => ({ x: x + k * step.x, y: y + k * step.y, w: sw, h: sh }));
+  // the front sheet hides those behind it: each is inked only where no sheet in front of it lies
+  const hidden = (px: number, py: number, k: number): boolean => boxes.slice(k + 1).some((f) => px >= f.x && px <= f.x + f.w && py >= f.y && py <= f.y + f.h);
+  boxes.forEach((s, k) => {
+    const dot = (px: number, py: number, place: number): void => { if (!hidden(px, py, k)) inker.ink(px, py, place); };
+    for (let px = s.x; px <= s.x + s.w; px++) { dot(px, s.y, inks.sepia); dot(px, s.y + s.h, inks.sepia); dot(px, s.y + s.h + 1, inks.sepia); }
+    for (let py = s.y; py <= s.y + s.h + 1; py++) { dot(s.x, py, inks.sepia); dot(s.x + s.w, py, inks.sepia); dot(s.x + s.w + 1, py, inks.sepia); }
+    // on the front sheet a trail and a stage, so it reads as a map
+    if (k === 2) {
+      for (let px = s.x + 3; px <= s.x + s.w - 4; px += 2) dot(px, Math.round(s.y + s.h * 0.6 + Math.sin(px / 3) * 1.5), inks.light);
+      for (let a = 0; a < 12; a++) dot(Math.round(s.x + s.w * 0.7 + Math.cos(a / 2) * 2), Math.round(s.y + s.h * 0.35 + Math.sin(a / 2) * 2.5), inks.sepia);
+    }
+  });
+}
+
+/** How far out from the legend's box its vines run (fine pixels of the flat sheet): left of it and under it. */
+export const LEGEND_VINE = { side: 18, foot: 28 } as const;
+
+/**
+ * The old engraved maps' scrollwork round the legend (the maintainer's sketch): from a curl at its top left corner a vine
+ * runs down its left side, turns in a loop at the corner below and runs along its foot to a curl at the right, leaves
+ * off it on alternate sides. Drawn bold and taller than wide, as the table's view thins and squashes the sheet's rows.
+ */
+function vines(inker: Inker, inks: Inks, l: number, t: number, r: number, b: number): void {
+  const tall = 2;
+  // a stroke three pixels broad, so it survives the table's view
+  const blob = (x: number, y: number, place: number): void => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx * dx + dy * dy < 2) inker.ink(Math.round(x + dx), Math.round(y + dy), place);
+  };
+  // a scroll: a spiral of `turns` round (`cx`, `cy`), growing out to `r` across, taller by `tall`, from the angle `from`
+  const spiral = (cx: number, cy: number, r: number, turns: number, from: number, way: 1 | -1): void => {
+    const n = Math.round(turns * 80);
+    for (let k = 0; k <= n; k++) {
+      const a = from + way * (k / 80) * Math.PI * 2, rad = 1.5 + (r - 1.5) * (k / n);
+      blob(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * tall, inks.sepia);
+    }
+  };
+  // a leaf off the vine at (`x`, `y`) toward (`dx`, `dy`): a pointed oval in light ink, rimmed and ribbed in sepia
+  const leaf = (x: number, y: number, dx: number, dy: number): void => {
+    const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, long = 18, wide = 5;
+    for (let k = 0; k <= long; k += 0.5) {
+      const half = Math.sin((k / long) * Math.PI) * wide;
+      for (let j = -half; j <= half; j += 0.5) {
+        const px = x + ux * k - uy * j, py = y + (uy * k + ux * j) * tall;
+        inker.ink(Math.round(px), Math.round(py), Math.abs(j) > half - 1.2 || Math.abs(j) < 0.6 ? inks.sepia : inks.light);
+      }
+    }
+  };
+  const side = l - LEGEND_VINE.side / 2, foot = b + LEGEND_VINE.foot / 2;
+  // the top left curl, opening into the vine that runs down
+  spiral(side - 4, t - 6, 12, 1.5, Math.PI * 0.5, -1);
+  // down the left side, wavering, a leaf out every few rows on alternate sides
+  let n = 0;
+  for (let y = t + 12; y <= foot - 14; y += 0.5) {
+    const x = side + Math.sin(y / 14) * 3;
+    blob(x, y, inks.sepia);
+    if (Math.abs(((y - t) % 34) - 17) < 0.25) leaf(x, y, n++ % 2 === 0 ? -1 : 1, -1.1);
+  }
+  // the loop at the corner below, then along the foot to a curl past the right corner
+  spiral(side + 6, foot - 8, 10, 1.25, Math.PI, 1);
+  for (let x = side + 16; x <= r - 12; x += 0.5) {
+    const y = foot + Math.sin(x / 13) * 3;
+    blob(x, y, inks.sepia);
+    if (Math.abs(((x - l) % 44) - 22) < 0.25) leaf(x, y, 1, n++ % 2 === 0 ? -0.7 : 0.7);
+  }
+  spiral(r - 4, foot - 9, 11, 1.5, Math.PI * 0.5, -1);
+  // a small curl off the foot's middle, as the engravers liked
+  spiral(Math.round((l + r) / 2), foot + 10, 7, 1.3, -Math.PI * 0.5, 1);
+}
