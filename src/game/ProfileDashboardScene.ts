@@ -758,7 +758,8 @@ export class ProfileDashboardScene extends PixelScene {
       const box = { x: Math.round(c.x - 22), y: Math.round(c.y - 12), w: 44, h: 24 };
       this.root.add(new SharpImage(this, box.x, box.y, emptyStripPicture({ x: 0, y: 0, w: box.w, h: box.h }), new Map(), this.root.scaleX).setName('pieceStrip'));
       const label = t('pieceMap.empty');
-      const press = onScreen(box, screen);
+      // the whole sheet under the title opens it, as the sheet with a piece pulls the map out
+      const press = onScreen(layout.box, screen);
       this.button({ ...rectCentre(press), label, tooltip: label, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, 'menu', { forKiur: 'learn', holds: true }) });
       return;
     }

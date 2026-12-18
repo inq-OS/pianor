@@ -19,7 +19,7 @@ import { offTable, onTable, tableOf, type Table } from './table';
  * (`path`: `y` rows in, the first `from` cells along, then every `step`, zig-zagging `zig` rows to each side), so they run
  * down the right edge, as the big map's run along its top. Each built stage takes an upright mark `gate` cells square,
  * smaller for many stages, never under `least`. The title's letters stand up to `tall` flat cells over their baseline. A
- * press on it ends `foot` rows over the screen's foot.
+ * press on it ends `foot` rows over the screen's foot and reaches `press` cells across at least.
  * `AX-3 provisional:` the sizes.
  */
 export const TUCKED = {
@@ -34,6 +34,7 @@ export const TUCKED = {
   least: 9,
   tall: 9,
   foot: 4,
+  press: 64,
 } as const;
 
 export interface TuckedLayout {
@@ -47,7 +48,7 @@ export interface TuckedLayout {
   readonly stages: readonly { readonly x: number; readonly y: number }[];
   /** Each built stage's upright mark on the screen, in order. */
   readonly gates: readonly Rect[];
-  /** Where a press pulls the map out (when not on the lit gate): what of it shows under the title, as far right as what is written. */
+  /** Where a press pulls the map out (when not on the lit gate): what of it shows under the title. */
   readonly box: Rect;
 }
 
@@ -78,9 +79,10 @@ export function tuckedLayout(screen: { w: number; h: number }, gates: number, ah
   const line = [title.from, title.to].flatMap((p) => [onTable(table, p.x, p.y), onTable(table, p.x - TUCKED.tall, p.y)]);
   const xs = [...line.map((p) => p.x), ...marks.flatMap((m) => [m.x, m.x + m.w])], ys = [...line.map((p) => p.y), ...marks.flatMap((m) => [m.y, m.y + m.h])];
   // the press: from the screen's left side and the title's top down to `foot` rows over the screen's foot (a press at the
-  // very foot of a tablet's screen is a swipe), as far right as what is written reaches
+  // very foot of a tablet's screen is a swipe), as far right as what is written reaches, and at least `press` cells, over
+  // the paper below the telephone
   const top = Math.min(...ys), right = Math.max(...xs);
-  const box = { x: 0, y: top, w: right, h: screen.h - TUCKED.foot - top };
+  const box = { x: 0, y: top, w: Math.max(right, TUCKED.press), h: screen.h - TUCKED.foot - top };
   return { flat, table, stages, gates: marks, title, box };
 }
 

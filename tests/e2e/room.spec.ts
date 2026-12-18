@@ -279,6 +279,8 @@ test.describe('the player room', () => {
 
   test('ft_1_18.AC3 the room is a painted picture in the middle of the screen, and every object\'s button lies on the picture (ft_1_20)', async ({ page }) => {
     const errors = await toRoom(page);
+    // the tucked map comes once the piece in hand is read, a moment after the room opens
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('pieceStrip') !== null)).toBe(true);
     const { looks, sky, buttons, height } = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('profile') as unknown as {
         px: { width: number; height: number };

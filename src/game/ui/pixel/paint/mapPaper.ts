@@ -202,7 +202,7 @@ interface Curl {
 export const CURL = { reach: 0.5, roll: 1.9, rise: 1.8 } as const;
 
 /** How the tucked map steps darker toward the screen's lower left corner: at most `steps` there, none past `reach` cells off it. */
-export const TUCKED_SHADE = { steps: 20, reach: { x: 130, y: 90 } } as const;
+export const TUCKED_SHADE = { steps: 26, reach: { x: 140, y: 95 } } as const;
 
 function curlOf(width: number, seen: number, reach: number = CURL.reach): Curl {
   const line = Math.round(Math.min(width, seen) * reach);
@@ -279,7 +279,7 @@ function roughen(sheet: Bitmap): void {
 }
 
 /** How far apart the tucked map's land and sea marks lie, against the big map's: drawn on more lightly (the maintainer's call). */
-const TUCKED_TERRAIN = 1.7;
+const TUCKED_TERRAIN = 1.5;
 
 /** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): high up between the middle stage and the last, clear of the low ones. */
 const COMPASS = { x: 0.66, y: 0.27, r: 0.14 } as const;
