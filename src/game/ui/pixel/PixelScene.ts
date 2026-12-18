@@ -1428,7 +1428,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Put the player's texts and XP bar where a layout says, `top` rows down; a name longer than its box is cut. */
   private placePlayer(player: NonNullable<ReturnType<PixelScene['playerTexts']>>, at: { name: Rect; rank: Rect; xpBar: Rect; xpText: Rect | null }, top: number): void {
     const name = contextOf(this).profiles.profile.name;
-    if (player.name.width > at.name.w) player.name.setText(clipToWidth(name, at.name.w, (s) => measure(drawnText(s))));
+    if (player.name.width > at.name.w) player.name.setText(clipToWidth(name, at.name.w, (s) => this.textWidth(s)));
     player.name.setPosition(at.name.x, top + at.name.y);
     player.rank.setPosition(at.rank.x, top + at.rank.y);
     this.root.add(new PixelBar(this, at.xpBar.x, top + at.xpBar.y, at.xpBar.w, at.xpBar.h, player.fraction));
@@ -1527,7 +1527,7 @@ export abstract class PixelScene extends Phaser.Scene {
       bar.pixels.fill(C.panelDark);
       this.root.add(new PixelImage(this, 0, top, bar));
     } else this.fineImage(0, top * ART_DETAIL, paintedOnce(`beam:${width}`, () => paintBeam(width * ART_DETAIL, FRAME_ROWS * ART_DETAIL, VINE_ROWS * ART_DETAIL)), DESK_PALETTE);
-    const itemWidth = (item: ToolbarItem) => (item.iconOnly && item.icon ? TOOLBAR_ICON_WIDTH : undefined) ?? item.width ?? Math.max(TOOLBAR_ICON_WIDTH, measure(drawnText(item.label)) + 10 + (item.icon ? item.icon.width + 3 : 0));
+    const itemWidth = (item: ToolbarItem) => (item.iconOnly && item.icon ? TOOLBAR_ICON_WIDTH : undefined) ?? item.width ?? Math.max(TOOLBAR_ICON_WIDTH, this.textWidth(item.label) + 10 + (item.icon ? item.icon.width + 3 : 0));
     const isSettings = this.scene.key === 'settings';
     const player = this.playerTexts();
     const layout = toolbarLayout({
@@ -1707,8 +1707,8 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** How many cells of the strip an item takes: one for a picture, as many as its whole word needs (ft_1_20.AC18). */
   private stripSpan(item: ToolbarItem): number {
-    if (item.icon && item.value !== undefined) return cellSpan(stripIconWidth(item) + VALUE_PAD + measure(drawnText(item.value)) + CELL_PAD + 2, STRIP_CELL_WIDTH);
-    return item.icon ? 1 : cellSpan(measure(drawnText(item.label)) + CELL_PAD + 2, STRIP_CELL_WIDTH);
+    if (item.icon && item.value !== undefined) return cellSpan(stripIconWidth(item) + VALUE_PAD + this.textWidth(item.value) + CELL_PAD + 2, STRIP_CELL_WIDTH);
+    return item.icon ? 1 : cellSpan(this.textWidth(item.label) + CELL_PAD + 2, STRIP_CELL_WIDTH);
   }
 
   /**
