@@ -90,11 +90,10 @@ export function tableOf(flat: Rect, turn: number = TABLE.turn): Table {
 export const PAPER_FOOT = 60;
 
 /**
- * The screen box (whole cells) the flat paper `flat` is drawn in on its table, turned `turn`: round its far corners and its foot,
- * which runs on `PAPER_FOOT` past the near edge and is cut there, at the screen's foot.
+ * The screen box (whole cells) the flat paper `flat` is drawn in on its `table`: round its far corners and its foot,
+ * which runs on `PAPER_FOOT` past its own foot, cut at the table's near edge (the screen's foot).
  */
-export function paperOnTable(flat: Rect, turn: number = TABLE.turn): Rect {
-  const table = tableOf(flat, turn);
+export function paperOnTable(flat: Rect, table: Table = tableOf(flat)): Rect {
   const box = drawnBox(table, { ...flat, h: flat.h + PAPER_FOOT });
   const x = Math.floor(box.x), y = Math.floor(box.y);
   return { x, y, w: Math.ceil(box.x + box.w) - x, h: table.near - y };
