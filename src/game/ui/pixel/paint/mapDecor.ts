@@ -181,7 +181,7 @@ export function inkLegend(inker: Inker, inks: Inks, box: Clear, marks: readonly 
   const l = Math.round(box.x), b = Math.round(box.y + box.h) - 1;
   // set in the frame's corner it grows out of the frame: its top and right are the frame's inner rules
   const onTop = frame !== null && box.y - frame.top < LEGEND_JOIN, onRight = frame !== null && frame.right - (box.x + box.w) < LEGEND_JOIN * 2;
-  const t = onTop ? frame!.top : Math.round(box.y), r = onRight ? frame!.right : Math.round(box.x + box.w) - 1;
+  const t = onTop ? frame.top : Math.round(box.y), r = onRight ? frame.right : Math.round(box.x + box.w) - 1;
   const pen = penOf(inker, inks, { x: 0, y: 0 }, 1);
   // the rule two pixels broad on the sides the frame does not give, a light one inside it
   if (!onTop) pen.line(l, t, r - 1, t, inks.sepia);
