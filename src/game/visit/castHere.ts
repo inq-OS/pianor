@@ -1,0 +1,41 @@
+import type { CastToday } from '../../core/island/castToday';
+import { castToday } from '../../core/island/castToday';
+import { withCastDefaults } from '../../core/island/cast';
+import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
+import type { WorldState } from '../../core/island/worldState';
+import type { Curriculum } from '../../core/curriculum/curriculum';
+import { pieceLearned } from '../../core/learn/route';
+import type { PracticeLog } from '../../core/progression/practiceLog';
+import { dayString } from '../../io/teacher/teacherDesk';
+import { CHARACTERS, WANDERER_RULES } from '../adventure/scenesData';
+import { contextOf } from '../context';
+import { visitable } from './islandVisit';
+
+/** What `castHere` needs of the moment: the player's own documents, read by the scene, and the day and minute now. */
+export interface CastHereInput {
+  readonly player: string;
+  readonly day: string;
+  /** Minutes after midnight. */
+  readonly minute: number;
+  readonly world: WorldState;
+  /** The player's curriculum as read, before the admin's defaults are put under it. */
+  readonly curriculum: Curriculum;
+  readonly log: PracticeLog;
+}
+
+/**
+ * Who stands where today for the player, as the scenes and the room show it (ft_1_37, ft_1_66): the curriculum with the
+ * admin's cast defaults under it, the pieces learned, the scenes open to the player. Played, never saved.
+ */
+export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly cast: CastToday; readonly curriculum: Curriculum }> {
+  const { profiles, pieces, castDefaults } = contextOf(scene);
+  const defaults = await castDefaults.read();
+  const curriculum = withCastDefaults(input.curriculum, defaults.cast);
+  const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;
+  const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
+  const cast = castToday({
+    day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
+    curriculum, openScenes: visitable(scene), learned, minute: input.minute, player: input.player,
+  }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
+  return { cast, curriculum };
+}

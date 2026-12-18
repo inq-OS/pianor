@@ -1,5 +1,5 @@
 import { blit, createBitmap, fromAscii, scale2x, type Bitmap } from '../bitmap.ts';
-import { kiurAsleep, kiurWoken } from '../kiur/kiurFrames.ts';
+import { kiurAsleep, kiurSitting, kiurWoken } from '../kiur/kiurFrames.ts';
 import { C } from '../palette.ts';
 import { RANK_COUNT, rankBadge } from '../rankArt.ts';
 import type { RoomArt } from './roomPicture.ts';
@@ -139,6 +139,11 @@ export const KIUR_AWAKE: Bitmap = (() => {
   return b;
 })();
 
+/** Kiur on the sill (ft_1_66): sitting on his feet, looking back over his shoulder at the student, no line round him. */
+function kiurSill(): Bitmap {
+  return kiurSitting(true);
+}
+
 export const STEAM_SIZE = { w: 9, h: 13 } as const;
 
 /**
@@ -243,6 +248,7 @@ export function roomArt(privatePortrait: Bitmap | null): RoomArt {
     shields: Array.from({ length: RANK_COUNT }, (_, i) => scale2x(rankBadge(i + 1))),
     kiur: KIUR_FRAMES,
     kiurAwake: KIUR_AWAKE,
+    kiurSill: kiurSill(),
     zzz: KIUR_ZZZ,
     steam: [scale2x(steamTones())],
     metronome: Array.from({ length: METRONOME_FRAMES }, (_, f) => metronomeFrame(f)),

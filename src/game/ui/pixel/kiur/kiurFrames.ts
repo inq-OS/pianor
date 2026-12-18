@@ -38,6 +38,11 @@ export const KIUR_TURN: readonly Bitmap[] = [0, 45, 90, 135, 180].map((yaw) => p
 /** Sitting on his feet, as on a branch or a shoulder, looking back over his shoulder at the student. */
 export const KIUR_PERCHED: Bitmap = paintKiur({ yaw: 60, headYaw: -35, legs: 'sit', oy: 26 });
 
+/** `KIUR_PERCHED` as a sprite for a painted picture: `bare` leaves the line round him away, as for `kiurAsleep`. */
+export function kiurSitting(bare = false): Bitmap {
+  return paintKiur({ yaw: 60, headYaw: -35, legs: 'sit', oy: 26, bare });
+}
+
 const ASLEEP: KiurPose = { yaw: 62, headYaw: -128, headDrop: [0, -3.2, -2.5], legs: 'sit', bill: 'hidden', eyes: 'shut', oy: 26 };
 
 /**

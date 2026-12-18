@@ -48,6 +48,15 @@ export const PRESSABLE_GROUPS = {
 export type RoomAwake = Readonly<Partial<Record<RoomObject, boolean>>>;
 /** Every object awake: the room is painted so once, and each object's second look is cut from that painting. */
 export const ALL_AWAKE: RoomAwake = { piano: true, door: true, easel: true };
+
+/**
+ * The left sea window over the desk (ft_1_66): shut, as the room is at rest; open, its two sashes swung into the room; or
+ * open with the curtains blown into the room by the wind (`windowLayers` in `roomPicture.ts` lays the two over the room).
+ */
+export type WindowState = 'shut' | 'open' | 'blown';
+/** The groups the open window changes: its frame and sashes, and its curtains (a shut window has none of the sashes). */
+export const WINDOW_GROUPS: readonly number[] = [300, 301, 400];
+
 /** How far the door swings into the room, in degrees. */
 const DOOR_SWING = 80;
 
@@ -473,12 +482,47 @@ function shell(b: Builder, doorOpen: boolean): Shape {
 /**
  * A window: the niche through the wall, its timber frame and bars, the sill board, the trim, and the flowered curtains.
  */
-function windowUnit(b: Builder, name: WallName, p: WallPiece, group: number, lean: number, cross = true): void {
+function windowUnit(b: Builder, name: WallName, p: WallPiece, group: number, lean: number, cross = true, state: WindowState = 'shut'): void {
   const w = wallTool(name);
-  b.leant({ at: w.p((p.a0 + p.a1) / 2, p.y0), x: lean * w.along[0], z: lean * w.along[2] }, () => windowParts(b, w, p, group, cross));
+  const at = w.p((p.a0 + p.a1) / 2, p.y0), shear = { at, x: lean * w.along[0], z: lean * w.along[2] };
+  b.leant(shear, () => windowParts(b, w, p, group, cross, state));
+  if (state !== 'shut') sashes(b, w, p, shear);
 }
 
-function windowParts(b: Builder, w: WallTool, p: WallPiece, group: number, cross: boolean): void {
+/** How far an open sash stands from the wall, in degrees, and how far a blown curtain's hem is carried into the room, in metres. */
+const SASH_TURN = 62;
+const CURTAIN_BLOWN = 0.3;
+
+/**
+ * The window's two sashes swung into the room (ft_1_66): each a frame of dark wood with one cross rail, hinged at its jamb.
+ * Their place is worked out here and leaned with the window by hand, as a turned box can take only its turn.
+ */
+function sashes(b: Builder, w: WallTool, p: WallPiece, lean: Lean): void {
+  const timber = wood(WINDOW_WOOD, 31);
+  const F = 0.085, bar = 0.05, height = p.y1 - p.y0, mid = p.y0 + height * 0.74;
+  const leaf = (p.a1 - p.a0 - 2 * F) / 2, rail = 0.05, depth = 0.045;
+  const hingeOff = -ROOM.wall + 0.085;
+  for (const side of [-1, 1] as const) {
+    const hinge = side < 0 ? p.a0 + F : p.a1 - F;
+    // the sash's direction along the wall and into the room, and the turn of a box lying along it
+    const dx = -side * Math.cos(SASH_TURN * RAD), dz = Math.sin(SASH_TURN * RAD);
+    const turn = side < 0 ? SASH_TURN * RAD : -SASH_TURN * RAD;
+    const member = (s0: number, s1: number, y0: number, y1: number): void => {
+      const s = (s0 + s1) / 2;
+      const at = w.p(hinge, 0, hingeOff);
+      const c = leantPoint(lean, { x: at[0] + dx * s, y: (y0 + y1) / 2, z: at[2] + dz * s });
+      b.add(new Box([c.x, c.y, c.z], [(s1 - s0) / 2, (y1 - y0) / 2, depth / 2], turn, timber), 301);
+    };
+    const lo = p.y0 + F, hi = p.y1 - F;
+    member(0, rail, lo, hi);
+    member(leaf - rail, leaf, lo, hi);
+    member(0, leaf, hi - rail, hi);
+    member(0, leaf, lo, lo + rail);
+    member(0, leaf, mid - bar / 2, mid + bar / 2);
+  }
+}
+
+function windowParts(b: Builder, w: WallTool, p: WallPiece, group: number, cross: boolean, state: WindowState): void {
   const deep = times(w.inward, -ROOM.wall);
   const reveal = plaster(TRIM, 30);
   const width = p.a1 - p.a0, height = p.y1 - p.y0;
@@ -498,7 +542,7 @@ function windowParts(b: Builder, w: WallTool, p: WallPiece, group: number, cross
   b.onWall(w, p.a0, p.a1, p.y1 - F, p.y1, f0, f1, timber, group);
   b.onWall(w, p.a0, p.a1, p.y0, p.y0 + F, f0, f1, timber, group);
   const mid = (p.a0 + p.a1) / 2, bar = p.y0 + height * 0.74; // above the sea's horizon, so the sky and the sea meet in one pane
-  if (cross) {
+  if (cross && state === 'shut') {
     b.onWall(w, mid - X / 2, mid + X / 2, p.y0, p.y1, f0 + 0.01, f1 - 0.01, timber, group);
     b.onWall(w, p.a0, p.a1, bar - X / 2, bar + X / 2, f0 + 0.01, f1 - 0.01, timber, group);
   }
@@ -514,7 +558,9 @@ function windowParts(b: Builder, w: WallTool, p: WallPiece, group: number, cross
   const cw = 0.46, drop = 0.24, top = p.y1 + 0.14, ch = top - (p.y0 - drop);
   for (const mirror of [false, true]) {
     const a = mirror ? p.a1 + 0.22 - cw : p.a0 - 0.22;
-    const cloth = b.add(new Flat(w.p(a, p.y0 - drop, 0.07), times(w.along, cw), [0, ch, 0], flowered(cw, ch, mirror)), group + 100);
+    // blown into the room by the wind: the hem is carried in, the rod stays, so the cloth stands out from the wall (ft_1_66)
+    const blown = state === 'blown' && group === LEFT_WINDOW ? CURTAIN_BLOWN : 0;
+    const cloth = b.add(new Flat(w.p(a, p.y0 - drop, 0.07 + blown), times(w.along, cw), [-w.inward[0] * blown, ch, -w.inward[2] * blown], flowered(cw, ch, mirror)), group + 100);
     cloth.mask = curtainShape(cw, ch, mirror);
     cloth.shadow = false;
   }
@@ -826,6 +872,12 @@ function sillLean(): Lean {
 /** Where the big mug stands while a list is open: in the middle of the sill over the desk, its foot on the board. */
 function sillMug(): { x: number; y: number; z: number } {
   const p = ROOM.windowLeft, at = wallTool('back').p((p.a0 + p.a1) / 2, p.y0, 0.03);
+  return { x: at[0], y: at[1], z: at[2] };
+}
+
+/** Where Kiur sits on the sill while a character stands in a scene (ft_1_66): left of the big mug's place, his feet on the board. */
+function sillSeat(): { x: number; y: number; z: number } {
+  const p = ROOM.windowLeft, at = wallTool('back').p(p.a0 + 0.3, p.y0, 0.04);
   return { x: at[0], y: at[1], z: at[2] };
 }
 
@@ -1331,17 +1383,17 @@ export interface RoomSet {
   lamps: Lamp[];
   ambient: Colour;
   /** Where the small living things stand (their feet): Kiur on the bed, the mug on the piano, the metronome on the piano, the plant on the right sill. */
-  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'deskMug', { x: number; y: number; z: number }>;
+  spots: Record<'kiur' | 'sill' | 'mug' | 'metronome' | 'plant' | 'deskMug', { x: number; y: number; z: number }>;
   /** The stove's glass, whose flames move, and the back wall, where the portrait and the shield hang. */
   glass: Shape;
   backWall: Shape;
 }
 
-export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): RoomSet {
+export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false, window: WindowState = 'shut'): RoomSet {
   const b = new Builder();
   const h = HOURS[hour.phase];
   const back = shell(b, awake.door === true);
-  windowUnit(b, 'back', ROOM.windowLeft, LEFT_WINDOW, ROOM.lean.windowLeft);
+  windowUnit(b, 'back', ROOM.windowLeft, LEFT_WINDOW, ROOM.lean.windowLeft, true, window);
   windowUnit(b, 'back', ROOM.windowRight, 310, ROOM.lean.windowRight);
   // (the lighthouse window has no cross: nothing cuts the tower, which every scene shows grand)
   windowUnit(b, 'left', ROOM.windowSide, 320, ROOM.lean.windowSide, false);
@@ -1412,7 +1464,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false): Ro
     lamps,
     ambient: h.ambient,
     spots: {
-      kiur: { x: kiur.x, y: kiur.y, z: kiur.z }, mug: leantPoint(LEANS.piano, PIANO_MUG),
+      kiur: { x: kiur.x, y: kiur.y, z: kiur.z }, sill: leantPoint(sillLean(), sillSeat()), mug: leantPoint(LEANS.piano, PIANO_MUG),
       metronome: leantPoint(LEANS.piano, { x: ROOM.piano.x + 0.5, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
       // the note plant grows with the level's XP (ft_1_20.AC13): on the piano's top, left of the metronome, where nothing stands in front of it
       plant: leantPoint(LEANS.piano, { x: ROOM.piano.x - 0.45, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
