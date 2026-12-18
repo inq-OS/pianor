@@ -258,3 +258,17 @@ section textarea { width: 100%; box-sizing: border-box; font: inherit; }
 .errand > .row button.primary { flex: 2; }
 .errand > .row button.danger { flex: 1; }
 .listActions { margin-top: 14px; padding-top: 6px; border-top: 2px solid var(--rule); }
+/* the desk on a laptop (ft_Y_17.AC45): the same page laid out for a wide screen; the errands folder's subtabs open side by
+   side as columns, the list the widest; the other folders keep a readable width */
+@media (min-width: 1000px) {
+  :root[data-desk] #page { max-width: 1560px; padding: 8px 20px 22px; }
+  :root[data-desk] .views { justify-content: flex-start; gap: 6px; }
+  :root[data-desk] .views .view { flex: 0 0 auto; min-width: 150px; flex-direction: row; gap: 8px; justify-content: center; padding: 8px 18px; font-size: 17px; }
+  :root[data-desk] .views .view .icon { font-size: 22px; }
+  :root[data-desk] .folder { padding: 10px 14px 14px; }
+  :root[data-desk] .folder:not(.f-errands) > * { max-width: 820px; }
+  :root[data-desk] .columns { display: grid; grid-template-columns: 1.8fr 1fr 1fr; gap: 14px; align-items: start; }
+  :root[data-desk] .column { min-width: 0; }
+  :root[data-desk] .column > .columnHead { margin: 4px 0 0; padding: 8px 12px; border: 0; border-radius: 10px 10px 0 0; background: var(--sub-off); font-size: 17px; }
+  :root[data-desk] .column > .subpage { border-radius: 0 0 10px 10px; min-height: 420px; }
+}
