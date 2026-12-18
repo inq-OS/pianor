@@ -75,8 +75,8 @@ export function stepsState(steps: readonly Pick<ErrandStep, 'state'>[]): ErrandS
 
 /** How many colours repeating lists take turns in (ft_Y_17.AC31): a list's mark on the clock and its errands share one. */
 export const REPEAT_COLOURS = 6;
-/** The colour of an open task from the whiteboard (ft_Y_17.AC40), after the repeating lists' colours: its errands keep it once claimed. */
-export const BOARD_COLOUR = REPEAT_COLOURS;
+/** The colour of an open task from the whiteboard (ft_Y_17.AC40), right after the repeating lists' colours (a test holds it so): its errands keep it once claimed. */
+export const BOARD_COLOUR = 6;
 const colourSchema = z.int().min(0).max(BOARD_COLOUR);
 
 export const errandSchema = z.strictObject({
