@@ -81,4 +81,12 @@ describe('steps that must settle (a screen never hangs on a failure)', () => {
     await leaving;
     expect(left).toBe(true);
   });
+
+  it('an error nobody caught joins the sign as trouble, until the page is reloaded', () => {
+    const sign = new SaveSign();
+    sign.record('trouble', false, 'screen.troubleTip');
+    expect(sign.shown).toBe('screen.troubleTip');
+    sign.record('profile:a', true);
+    expect(sign.shown).toBe('screen.troubleTip');
+  });
 });
