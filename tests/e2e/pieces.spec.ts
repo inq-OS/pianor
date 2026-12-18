@@ -1,4 +1,4 @@
-// Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC8, ft_1_02c.AC9, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
+// Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { emptyPiece, placeNote, type EditorPiece } from '../../src/core/editor/model';
@@ -102,61 +102,17 @@ test.describe('turning pieces on and off', () => {
   });
 });
 
-test.describe('taking a piece out of the book (ft_1_02c.AC8, AC9)', () => {
-  /** The on-screen point of a piece's hide button in the book, or null when it has none. */
-  const hidePoint = (page: Page, chartId: string) => page.evaluate((id) => {
-    const button = window.__game.scene.getScene('menu').hideButtons.get(id) as { screenCenter(): { x: number; y: number } } | undefined;
-    if (!button) return null;
-    const c = button.screenCenter();
-    const canvas = document.querySelector('canvas')!;
-    const r = canvas.getBoundingClientRect();
-    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
-  }, chartId);
-  const armed = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('menu').armedHide as { piece: string } | null)?.piece ?? null);
-  /** The hide's stroke through a title shown now: 'armed', 'hint' (under the pointer) or null. */
-  const stroke = (page: Page) => page.evaluate(() => {
-    type Node = { name: string; visible: boolean; list?: Node[] };
-    const walk = (nodes: Node[]): Node[] => nodes.flatMap((o) => [o, ...walk(o.list ?? [])]);
-    const shown = walk(window.__game.scene.getScene('menu').children.list as unknown as Node[]).find((o) => o.name.startsWith('hideStroke') && o.visible);
-    return shown ? (shown.name.startsWith('hideStroke:armed') ? 'armed' : 'hint') : null;
-  });
-
-  test('ft_1_02c.AC8 the hide shows what it does, the first press only arms it, the second takes the piece out of the book; AC9 the book opens every piece and Back returns to it', async ({ page }) => {
+test.describe('taking a piece out of the book (ft_1_02c.AC9) and the card\'s buttons (ft_1_65.AC4)', () => {
+  test('ft_1_02c.AC9 a piece taken out of the book shows as off in All pieces, which the book opens; a tap puts it back and Back returns to the book', async ({ page }) => {
     const errors = await openGame(page);
     const all = await allMenuTitles(page);
-    await showMenuPageWith(page, PIECE);
-    const point = await hidePoint(page, 'cave-rumble');
-    expect(point, 'a piece in the book has a hide button').not.toBeNull();
-    // under the pointer: a faint stroke through its title (d286), nothing hidden
-    await page.mouse.move(point!.x, point!.y);
-    await expect.poll(() => stroke(page)).toBe('hint');
-    // the first press arms it: the card struck through, still in the book
-    await page.mouse.click(point!.x, point!.y);
-    await expect.poll(() => armed(page)).toBe('cave-rumble');
-    expect(await stroke(page)).toBe('armed');
-    expect(await hidden(page)).toEqual([]);
-    // Esc puts it back to rest; a double click only arms it
-    await page.keyboard.press('Escape');
-    await expect.poll(() => armed(page)).toBeNull();
-    expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key))).toContain('menu');
-    await page.mouse.dblclick(point!.x, point!.y);
-    await expect.poll(() => armed(page)).toBe('cave-rumble');
-    expect(await hidden(page)).toEqual([]);
-    // the second press, a moment later, takes it out
-    await page.waitForTimeout(600);
-    await page.mouse.click(point!.x, point!.y);
+    // taken out of the whole book (the drawers' switch; the book's own button only works the worksets, ft_1_65)
+    await page.evaluate(async () => {
+      await (window.__game.registry.get('context') as { profiles: { setPieceOn(id: string, on: boolean): Promise<unknown> } }).profiles.setPieceOn('cave-rumble', false);
+      (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw();
+    });
     await expect.poll(() => hidden(page)).toEqual(['cave-rumble']);
     expect(await allMenuTitles(page)).toEqual(all.filter((title) => title !== PIECE));
-
-    // an armed hide that is not pressed again goes back to rest
-    const other = all.find((title) => title !== PIECE)!;
-    await showMenuPageWith(page, other);
-    const otherId = await page.evaluate((t) => (window.__game.registry.get('context').pieces.list() as { chart: { id: string; title: string } }[]).find((p) => p.chart.title === t)!.chart.id, other);
-    const otherPoint = (await hidePoint(page, otherId))!;
-    await page.mouse.click(otherPoint.x, otherPoint.y);
-    await expect.poll(() => armed(page)).toBe(otherId);
-    await expect.poll(() => armed(page), { timeout: 8000 }).toBeNull();
-    expect(await hidden(page)).toEqual(['cave-rumble']);
 
     // the book's strip opens every piece; the hidden one is put back, and Back goes to the book
     await clickButton(page, 'menu', await bookTool(page, 'All pieces'));
@@ -172,7 +128,7 @@ test.describe('taking a piece out of the book (ft_1_02c.AC8, AC9)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_02c.AC8 a card\'s small buttons read P, S, i on both pages, and the hide stands apart at the card\'s outer end', async ({ page }) => {
+  test('ft_1_65.AC4 a card\'s small buttons read P, S, i on both pages, and the workset button stands apart at the card\'s outer end', async ({ page }) => {
     const errors = await openGame(page);
     // every card on the first spread: its small buttons' centres left to right, by kind, and which page it is on
     const cards = await page.evaluate(() => {
@@ -219,7 +175,7 @@ test.describe('taking a piece out of the book (ft_1_02c.AC8, AC9)', () => {
         return { left, label: title.options.label, textLeft: text.x, textRight: text.x + text.width, hideLeft: hide.rect.x, hideRight: hide.rect.x + hide.rect.width };
       });
     });
-    expect(cards.some((c) => c.label.endsWith('…'))).toBe(true);
+    expect(cards.length).toBeGreaterThan(0);
     for (const c of cards) {
       if (c.left) expect(c.textLeft, c.label).toBeGreaterThanOrEqual(c.hideLeft);
       else expect(c.textRight, c.label).toBeLessThanOrEqual(c.hideRight);

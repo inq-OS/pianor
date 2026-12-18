@@ -1,6 +1,7 @@
 export * from './config';
 export * from './xp';
 export * from './pieceSwitch';
+export * from './worksets';
 export * from './profile';
 export * from './migrate';
 export * from './repository';

@@ -17,6 +17,13 @@ export const piecesSettingsSchema = z.object({
   songTickTold: z.boolean().optional(),
   /** Ids of the pieces the player bumped to the top of the book, the latest bump first (ft_1_12.AC13). Optional, no version bump (d069.3). */
   pinned: z.array(z.string().min(1)).optional(),
+  /**
+   * The player's three worksets in the book (ft_1_65 rule 1): piece ids, in the order they were put in. Absent until the
+   * book is first opened, which fills them once (`firstFill`). Optional, no version bump (d069.3).
+   */
+  worksets: z.tuple([z.array(z.string().min(1)), z.array(z.string().min(1)), z.array(z.string().min(1))]).optional(),
+  /** The workset the player opened last (ft_1_65 rule 2): the book opens there. Optional, no version bump (d069.3). */
+  workset: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
 });
 
 export type PiecesSettings = z.infer<typeof piecesSettingsSchema>;
@@ -45,22 +52,6 @@ export function setPieceOn(settings: PiecesSettings, pieceId: string, on: boolea
   if (on) return { ...settings, hidden: settings.hidden.filter((id) => id !== pieceId) };
   if (!canTurnOff(settings, pieceId, offered)) return settings;
   return isPieceOn(settings, pieceId) ? { ...settings, hidden: [...settings.hidden, pieceId] } : settings;
-}
-
-/** A second press on an armed hide sooner than this after the first is a double click, not a confirmation (ft_1_02c.AC8). */
-export const HIDE_SECOND_PRESS_MS = 500;
-
-/** The hide pressed once, and when (ms on any one clock). */
-export interface ArmedHide { piece: string; at: number }
-
-/**
- * A press on a piece's hide button in the book (ft_1_02c.AC8) at time `now`: the first press arms it (the book shows what
- * will happen), a second press on the same piece hides it, unless it comes within `HIDE_SECOND_PRESS_MS` (a double click
- * or a held key), which leaves it armed. A press on another piece arms that one.
- */
-export function pressHide(armed: ArmedHide | null, pieceId: string, now: number): { armed: ArmedHide | null; hide: string | null } {
-  if (armed?.piece !== pieceId) return { armed: { piece: pieceId, at: now }, hide: null };
-  return now - armed.at < HIDE_SECOND_PRESS_MS ? { armed, hide: null } : { armed: null, hide: pieceId };
 }
 
 /** The node ids of a song the player turned off (ft_1_36 rule 5). */

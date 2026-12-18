@@ -35,13 +35,18 @@ const RIBBON = SILK[0]!;
 /** The Drafts bookmark's silk (ft_0_11 rule 5): orange, after the worn leather so no other colour of the book moves. */
 const DRAFT_SILK = fineRun([0x2a0e02, 0x5a2006, 0x8c3a0c, 0xc05a14, 0xe8862a, 0xf8b868] as const, 5);
 
+/** The worksets' silk (ft_1_65 rule 1): undyed cream, so the numerals in the book's ink read on all three. */
+const WORKSET_RUN = fineRun([0x3a2a14, 0x6a5430, 0x9c8458, 0xc8b484, 0xe8dcb4, 0xfaf4dc] as const, 5);
+
 /**
  * The book's colours: place 0 is never painted, then the cover, the brass, the pages, and the silk of each bookmark (the
  * first is the book's red ribbon).
  */
-export const BOOK_PALETTE: readonly number[] = [0x000000, ...COVER, ...BRASS, ...PAGE, ...SILK.flat(), ...WORN, ...DRAFT_SILK];
+export const BOOK_PALETTE: readonly number[] = [0x000000, ...COVER, ...BRASS, ...PAGE, ...SILK.flat(), ...WORN, ...DRAFT_SILK, ...WORKSET_RUN];
 /** The silk `paintBookmark` paints the Drafts bookmark in. */
 export const DRAFTS_SILK = SILK.length;
+/** The silk `paintBookmark` paints the worksets' bookmarks in (ft_1_65). */
+export const WORKSET_SILK = SILK.length + 1;
 
 const SILK_FIRST = SILK.map((_, i) => 1 + COVER.length + BRASS.length + PAGE.length + SILK.slice(0, i).reduce((n, run) => n + run.length, 0));
 const FIRST = { cover: 1, brass: 1 + COVER.length, page: 1 + COVER.length + BRASS.length, ribbon: SILK_FIRST[0]!, worn: 1 + COVER.length + BRASS.length + PAGE.length + SILK.flat().length } as const;
@@ -337,6 +342,15 @@ const FOLIO_DIGITS: Readonly<Record<string, readonly string[]>> = {
 };
 const FOLIO_W = 10, FOLIO_H = 14, FOLIO_GAP = 2;
 
+/** A workset's numeral (ft_1_65 rule 1) in the book's old type and ink, `FOLIO_W` by `FOLIO_H` fine pixels, for its ribbon. */
+export function paintWorksetNumeral(n: number): Bitmap {
+  const out = createBitmap(FOLIO_W, FOLIO_H);
+  FOLIO_DIGITS[String(n)]!.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') out.pixels[y * FOLIO_W + x] = c === '#' ? INK : INK_SOFT;
+  }));
+  return out;
+}
+
 /**
  * A page's number at its foot (ft_1_12.AC12) as an old book prints it: the numerals in the book's ink, a fine swash either
  * side that thickens towards the number and ends in a curl, and a small diamond between swash and number. Fine pixels,
@@ -378,8 +392,9 @@ export function paintFolio(n: number): Bitmap {
  * prongs that part as they go and taper to points turning outwards. The open one is the brighter; a closed one lies a little dimmer.
  */
 export function paintBookmark(mark: number, width: number, height: number, open: boolean): Bitmap {
-  const drafts = mark === DRAFTS_SILK;
-  const run = drafts ? DRAFT_SILK : SILK[mark] ?? RIBBON, first = drafts ? FIRST.worn + WORN.length : SILK_FIRST[mark] ?? FIRST.ribbon;
+  const drafts = mark === DRAFTS_SILK, workset = mark === WORKSET_SILK;
+  const run = drafts ? DRAFT_SILK : workset ? WORKSET_RUN : SILK[mark] ?? RIBBON;
+  const first = drafts ? FIRST.worn + WORN.length : workset ? FIRST.worn + WORN.length + DRAFT_SILK.length : SILK_FIRST[mark] ?? FIRST.ribbon;
   const out = createBitmap(width, height);
   const put = (x: number, y: number, place: number) => { if (x >= 0 && y >= 0 && x < width && y < height) out.pixels[y * width + x] = place; };
   const forkFrom = width - Math.round(width * (open ? 0.4 : 0.5));

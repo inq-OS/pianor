@@ -148,7 +148,7 @@ export class PixelText extends PixelImage {
 
   /**
    * Each line of the text as drawn, from its first to its last inked column and over its line's rows, in the scene's art
-   * pixels (scale and position applied); a line with no ink is left out. The menu strikes a title through by these (ft_1_02c.AC8).
+   * pixels (scale and position applied); a line with no ink is left out. The tests read where a title stands by these.
    */
   lineBoxes(): { x: number; y: number; width: number; height: number }[] {
     const { width, height, pixels } = this.drawn;

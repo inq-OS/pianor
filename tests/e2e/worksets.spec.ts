@@ -1,0 +1,89 @@
+// Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5.
+// The book's three worksets (ft_1_65): a piece put into one from All with real clicks, the workset opened at its ribbon,
+// the piece taken out with its card's button, and the book opening at the workset used last on the next visit.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { allMenuTitles, clickButton, expectNoErrors, openGame, waitForScene } from './helpers';
+
+type Button = { screenCenter(): { x: number; y: number } };
+type Menu = { hideButtons: Map<string, Button>; worksetChoices: Map<number, Button>; worksetButtons: Map<number, Button>; workset: number | null; slots: { id: string }[] };
+const menu = (page: Page) => page.evaluate(() => ({ workset: (window.__game.scene.getScene('menu') as unknown as Menu).workset, ids: (window.__game.scene.getScene('menu') as unknown as Menu).slots.map((s) => s.id) }));
+const inWorkset = (page: Page, n: number) => page.evaluate((k) => [...(window.__game.registry.get('context') as { profiles: { worksetIds(n: number): string[] } }).profiles.worksetIds(k)], n);
+
+/** Presses a button of the book (a card's outer button by piece id, a workset choice or a workset's ribbon by number, a bookmark) with the real mouse. */
+async function press(page: Page, map: 'hideButtons' | 'worksetChoices' | 'worksetButtons' | 'bookmarkButtons', key: string | number): Promise<void> {
+  const point = await page.evaluate(({ m, k }) => {
+    const button = ((window.__game.scene.getScene('menu') as unknown as Record<string, Map<string | number, Button>>)[m]!).get(k)!;
+    const c = button.screenCenter();
+    const canvas = document.querySelector('canvas')!;
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+  }, { m: map, k: key });
+  await page.mouse.click(point.x, point.y);
+}
+
+async function shot(page: Page, name: string): Promise<void> {
+  if (process.env.WORKSET_SHOTS) await page.screenshot({ path: `test-logs/worksets/${name}.png` });
+}
+
+test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alone there, and taken out with one press', async ({ page }) => {
+  const errors = await openGame(page);
+  expect(await page.evaluate(() => [...(window.__game.scene.getScene('menu') as unknown as Menu).worksetButtons.keys()])).toEqual([1, 2, 3]);
+  const all = await allMenuTitles(page);
+  const { ids } = await menu(page);
+  const id = ids[0]!;
+  await shot(page, '1-book-at-all');
+
+  // the card's ribbon button opens the choices; 2 puts it in, lit
+  await press(page, 'hideButtons', id);
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as Menu).worksetChoices.size)).toBe(3);
+  await press(page, 'worksetChoices', 2);
+  await expect.poll(() => inWorkset(page, 2)).toEqual([id]);
+  await shot(page, '2-choices-open-2-lit');
+  expect(await inWorkset(page, 1)).toEqual([]);
+
+  // the ribbon opens workset 2: that piece alone; All still has every piece
+  await press(page, 'worksetButtons', 2);
+  await expect.poll(async () => (await menu(page)).workset).toBe(2);
+  expect((await menu(page)).ids).toEqual([id]);
+  await shot(page, '3-workset-2-open');
+
+  // its card's eye takes it out of the workset at one press, and it stays in the book
+  await press(page, 'hideButtons', id);
+  await expect.poll(() => inWorkset(page, 2)).toEqual([]);
+  await expect.poll(async () => (await menu(page)).ids).toEqual([]);
+  await shot(page, '4-workset-2-empty');
+  await press(page, 'bookmarkButtons', 'all');
+  await expect.poll(async () => (await menu(page)).workset).toBeNull();
+  expect(await allMenuTitles(page)).toEqual(all);
+  expectNoErrors(errors);
+});
+
+test('ft_1_65.AC3 the book opens at the workset used last on the next visit, and at All when that workset is empty', async ({ page }) => {
+  const errors = await openGame(page);
+  const { ids } = await menu(page);
+  await press(page, 'hideButtons', ids[0]!);
+  await press(page, 'worksetChoices', 1);
+  await expect.poll(() => inWorkset(page, 1)).toEqual([ids[0]]);
+  await press(page, 'worksetButtons', 1);
+  await expect.poll(async () => (await menu(page)).workset).toBe(1);
+
+  // to the room and back: the book opens at workset 1
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await clickButton(page, 'profile', 0);
+  await waitForScene(page, 'menu');
+  await expect.poll(async () => (await menu(page)).workset).toBe(1);
+  expect((await menu(page)).ids).toEqual([ids[0]]);
+
+  // emptied, the next visit opens at All
+  await press(page, 'hideButtons', ids[0]!);
+  await expect.poll(() => inWorkset(page, 1)).toEqual([]);
+  await expect.poll(async () => (await menu(page)).ids).toEqual([]);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await clickButton(page, 'profile', 0);
+  await waitForScene(page, 'menu');
+  await expect.poll(async () => (await menu(page)).workset).toBeNull();
+  expectNoErrors(errors);
+});
