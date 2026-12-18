@@ -24,6 +24,18 @@ describe('which place sounds play (ft_1_40)', () => {
     expect(played).toEqual([ambienceOf('knoll', 1, 'day'), SILENCE, ambienceOf('room', 1, 'day')]);
   });
 
+  it('ft_1_40.AC1 the room sounds go on over the book and the road, and fade when a practice screen opens', () => {
+    const { sounds, played } = setup();
+    sounds.enter('profile');
+    sounds.enter('lessonBook');
+    sounds.enter('pieceMap');
+    expect(played).toEqual([ambienceOf('room', 1, 'day')]);
+    sounds.enter('practice');
+    sounds.enter('lessonBook');
+    expect(played.slice(0, 2)).toEqual([ambienceOf('room', 1, 'day'), SILENCE]);
+    expect(played.at(-1)).toEqual(SILENCE);
+  });
+
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
