@@ -210,6 +210,8 @@ export const stringsEt: Record<StringKey, string> = {
   'song.unfold': 'Ava',
   'song.hidden': '(+{count})',
   'song.play': 'Mängi: {name}',
+  'song.learn': 'Õpi: {name}',
+  'song.hold': 'Võta käsile: {name}',
   'song.label.intro': 'Sissejuhatus',
   'song.label.verse': 'Salm',
   'song.label.chorus': 'Refrään',

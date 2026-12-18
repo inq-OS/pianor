@@ -12,6 +12,7 @@ import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
 import { learnsOnOpen } from '../core/learn/route';
+import { takesInHand } from '../core/learn/pieceMap';
 import { baselinePercent } from '../core/learn/tempo';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -232,6 +233,11 @@ export interface PracticeData {
    * (`profile`). Back while learning, and the piece learned, go back there.
    */
   learnFrom?: 'pieceMap' | 'profile';
+  /**
+   * With `learn`: a one-off learning picked in Kiur's book from his board in the room (ft_1_62 rule 1), which leaves the
+   * piece in hand as it is; absent, the piece learned becomes the piece in hand.
+   */
+  oneOff?: boolean;
   /** With `learn`: the Learn layer opened, Pulse (ft_1_64); absent, Notes (ft_1_32). */
   layer?: 'pulse';
   /**
@@ -695,9 +701,9 @@ export class PracticeScene extends PixelScene {
     if (this.preview || this.checkup || data.section || !context.flags.learn) return null;
     const asked = data.learn === true;
     if (!learnsOnOpen({ route: asked ? 'kiur' : 'piano', mustLearn: CHARACTER_PIECES.has(this.fullChart.id) })) return null;
-    // a piece opened in learning through Kiur or the piece map becomes the piece in hand (ft_1_62 rule 1); a character's
-    // piece taught on Keri stays with the character
-    if (asked && data.teacher === undefined) void this.watchSave(`profile:${context.profiles.profile.id}`, context.profiles.holdPiece(this.fullChart.id));
+    // a piece opened in learning for the piece in hand (the strip, the map, the empty sheet) becomes it (ft_1_62 rule 1); a
+    // one-off from Kiur's board leaves the piece in hand as it is, and a character's piece taught on Keri stays with the character
+    if (asked && takesInHand(data.teacher ? 'character' : data.oneOff ? 'oneOff' : 'inHand')) void this.watchSave(`profile:${context.profiles.profile.id}`, context.profiles.holdPiece(this.fullChart.id));
     // the Pulse gate opens Learn's second layer on any piece (ft_1_64 rule 1)
     if (asked && data.layer === 'pulse') return PulseSession.open(context.profiles, this.fullChart, dayString(new Date()));
     return LearnSession.open(context.profiles, this.fullChart, dayString(new Date()), undefined, asked);

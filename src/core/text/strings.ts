@@ -225,6 +225,8 @@ export const strings = {
   'song.unfold': 'Unfold',
   'song.hidden': '(+{count})',
   'song.play': 'Play {name}',
+  'song.learn': 'Learn {name}',
+  'song.hold': 'Take {name} in hand',
   'song.label.intro': 'Intro',
   'song.label.verse': 'Verse',
   'song.label.chorus': 'Chorus',

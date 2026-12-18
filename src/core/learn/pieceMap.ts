@@ -99,3 +99,15 @@ export function pieceInHand(input: { chosen?: string | undefined; week?: string 
   if (input.week !== undefined && input.has(input.week)) return { piece: input.week, from: 'week' };
   return null;
 }
+
+/**
+ * How a piece was opened in learning (ft_1_62 rule 1): as a one-off from Kiur's board (`oneOff`), for the piece in hand or to
+ * become it (`inHand`: the strip's gate, the map, its swap, the room's empty sheet, the teacher's call), or by a character on
+ * Keri (`character`), who keeps the piece it teaches.
+ */
+export type LearnOpened = 'oneOff' | 'inHand' | 'character';
+
+/** Whether the piece opened in learning becomes the piece in hand: only when opened for it, never a one-off or a character's. */
+export function takesInHand(opened: LearnOpened): boolean {
+  return opened === 'inHand';
+}
