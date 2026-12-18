@@ -19,29 +19,41 @@ export interface Clear {
 /** How far in from the sheet's sides and top the frame runs, its band's breadth, the grid the features are scattered on (fine pixels), the sea's share of the height, and how much larger a feature is drawn, taller than wide, so the table's view does not squash it flat (the sea's most, lying furthest off). */
 export const DECOR = { inset: 13, band: 5, tick: 10, cellW: 34, cellH: 24, sea: 0.4, look: { x: 1.2, y: 1.8 }, seaLook: { x: 1.4, y: 2.4 } } as const;
 
-/** Frame the sheet `w` wide, of which `seen` rows show above the screen's foot (the frame runs off there with the paper), behind the boxes of `clear`. */
-export function inkFrame(given: Inker, inks: Inks, w: number, seen: number, clear: readonly Clear[] = []): void {
+/**
+ * Where the frame's inner rules run on a sheet `w` wide (fine pixels): along the top, its band drawn twice as tall as the
+ * sides' (the table's view squashes the sheet's rows to half and less, so the top would read as a dashed line), and down
+ * both sides. What is drawn at the frame's corner (the legend) joins these.
+ */
+export function frameLines(w: number): { top: number; left: number; right: number } {
+  const { inset, band } = DECOR;
+  return { top: inset + 2 * band + 4, left: inset + band + 2, right: w - 1 - inset - band - 2 };
+}
+
+/**
+ * Frame the sheet `w` wide, of which `seen` rows show above the screen's foot (the frame runs off there with the paper): on
+ * every edge the same two rules with a scale band between them. It runs behind nothing: what is written stands inside it.
+ * `clear` is kept only by the jewel on the top rule.
+ */
+export function inkFrame(inker: Inker, inks: Inks, w: number, seen: number, clear: readonly Clear[] = []): void {
   const { inset, band, tick } = DECOR;
-  // the frame passes behind what is written over the sheet, never through it
-  const inker: Inker = {
-    ink: (x, y, place) => { if (!clear.some((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h)) given.ink(x, y, place); },
-    darken: (x, y, steps) => given.darken(x, y, steps),
-  };
   const l = inset, r = w - 1 - inset, t = inset;
+  const inner = frameLines(w);
   const pen = penOf(inker, inks, { x: 0, y: 0 }, 1);
-  // the outer rule, two pixels broad, and the inner one, light; between them a scale band of alternate blocks
+  // the outer rule, two pixels broad (four along the top), and the inner one; between them a scale band of alternate blocks
   pen.line(l, t, r, t, inks.sepia);
+  pen.line(l, t + 2, r, t + 2, inks.sepia);
   pen.line(l, t, l, seen + 4, inks.sepia);
   pen.line(r, t, r, seen + 4, inks.sepia);
-  for (let x = l + band + 2; x <= r - band - 2; x++) inker.ink(x, t + band + 2, inks.sepia);
-  for (let y = t + band + 2; y < seen + 4; y++) { inker.ink(l + band + 2, y, inks.sepia); inker.ink(r - band - 2, y, inks.sepia); }
-  for (let x = l + band + 2; x < r - band - 2; x++) if (Math.floor((x - l) / tick) % 2 === 0) for (let k = 2; k <= band; k++) inker.ink(x, t + k, inks.light);
-  for (let y = t + band + 2; y < seen + 4; y++) {
+  for (let x = inner.left; x <= inner.right; x++) { inker.ink(x, inner.top, inks.sepia); inker.ink(x, inner.top + 1, inks.sepia); }
+  for (let y = inner.top; y < seen + 4; y++) { inker.ink(inner.left, y, inks.sepia); inker.ink(inner.right, y, inks.sepia); }
+  for (let x = inner.left; x < inner.right; x++) if (Math.floor((x - l) / tick) % 2 === 0) for (let k = 4; k < inner.top - t - 1; k++) inker.ink(x, t + k, inks.light);
+  for (let y = inner.top + 2; y < seen + 4; y++) {
     if (Math.floor((y - t) / tick) % 2 !== 0) continue;
     for (let k = 2; k <= band; k++) { inker.ink(l + k, y, inks.light); inker.ink(r - k, y, inks.light); }
   }
-  // an ornament on the top rule's middle, between the title and the swap (the corners hold the title and the prizes)
-  ornament(pen, Math.round(w / 2), t + Math.round(band / 2) + 1);
+  // an ornament on the top rule's middle, between the title and the legend, clear of what is written
+  const jx = Math.round(w / 2), jy = t + Math.round((inner.top - t) / 2) + 1;
+  if (!clear.some((c) => jx + 46 >= c.x && jx - 46 < c.x + c.w && jy + 8 >= c.y && jy - 8 < c.y + c.h)) ornament(pen, jx, jy);
 }
 
 /** A jewel on the rule at (`x`, `y`): a red lozenge in a sepia one, a scroll curling away from it on each side. */
@@ -161,61 +173,71 @@ export type LegendMark = 'swap' | null;
 
 /**
  * The map's legend (ft_1_62 rule 6, the maintainer's sketch): a box inked at the sheet's top right, ruled into `marks.length`
- * rows, each row one thing the map does, its mark at the row's left (the scene writes its word beside it and presses it).
+ * rows, each row one thing the map does, shown by its mark alone, no word (the maintainer's call; the scene presses it).
  * `box` is in the flat sheet's fine pixels. Drawn taller than wide as the terrain is (`DECOR.look`), so the table's view
  * does not squash its marks flat.
  */
-export function inkLegend(inker: Inker, inks: Inks, box: Clear, marks: readonly LegendMark[]): void {
-  const l = Math.round(box.x), t = Math.round(box.y), r = Math.round(box.x + box.w) - 1, b = Math.round(box.y + box.h) - 1;
+export function inkLegend(inker: Inker, inks: Inks, box: Clear, marks: readonly LegendMark[], frame: { top: number; right: number } | null = null): void {
+  const l = Math.round(box.x), b = Math.round(box.y + box.h) - 1;
+  // set in the frame's corner it grows out of the frame: its top and right are the frame's inner rules
+  const onTop = frame !== null && box.y - frame.top < LEGEND_JOIN, onRight = frame !== null && frame.right - (box.x + box.w) < LEGEND_JOIN * 2;
+  const t = onTop ? frame.top : Math.round(box.y), r = onRight ? frame.right : Math.round(box.x + box.w) - 1;
   const pen = penOf(inker, inks, { x: 0, y: 0 }, 1);
-  // the outer rule two pixels broad, a light one inside it, a dot off each corner
-  pen.line(l, t, r - 1, t, inks.sepia);
+  // the rule two pixels broad on the sides the frame does not give, a light one inside it
+  if (!onTop) pen.line(l, t, r - 1, t, inks.sepia);
+  if (!onRight) pen.line(r - 1, t, r - 1, b - 1, inks.sepia);
   pen.line(l, b - 1, r - 1, b - 1, inks.sepia);
   pen.line(l, t, l, b - 1, inks.sepia);
-  pen.line(r - 1, t, r - 1, b - 1, inks.sepia);
   const inner = 4;
-  for (let x = l + inner; x <= r - inner; x++) { inker.ink(x, t + inner, inks.light); inker.ink(x, b - inner, inks.light); }
-  for (let y = t + inner; y <= b - inner; y++) { inker.ink(l + inner, y, inks.light); inker.ink(r - inner, y, inks.light); }
-  for (const [x, y] of [[r + 2, t - 3], [r + 2, b + 2]] as const) pen.dot(x, y, inks.sepia);
-  vines(inker, inks, l, t, r, b);
-  // the rows: a light rule between them; a mark at each row's left, a dotted line where a row waits for its use
-  const rowH = (b - t - 2 * inner) / Math.max(1, marks.length);
+  for (let x = l + inner; x <= r - (onRight ? 1 : inner); x++) inker.ink(x, b - inner, inks.light);
+  for (let y = t + (onTop ? 2 : inner); y <= b - inner; y++) inker.ink(l + inner, y, inks.light);
+  vines(inker, inks, l, t, r, b, onRight);
+  // the rows: a light rule between them, each row's mark in its middle; a row that waits for its use stays empty
+  const top0 = Math.round(box.y) + inner, rowH = (b - inner - top0) / Math.max(1, marks.length);
   marks.forEach((mark, i) => {
-    const top = t + inner + i * rowH;
-    if (i > 0) for (let x = l + inner; x <= r - inner; x++) inker.ink(x, Math.round(top), inks.light);
-    if (mark === 'swap') sheets(inker, inks, l + inner + 5, Math.round(top + rowH * 0.1), rowH * 0.8);
-    else for (let x = l + inner + 8; x <= r - inner - 10; x += 4) pen.dot(x, Math.round(top + rowH / 2), inks.light);
+    const top = top0 + i * rowH;
+    if (i > 0) for (let x = l + inner; x <= r - (onRight ? 1 : inner); x++) inker.ink(x, Math.round(top), inks.light);
+    if (mark === 'swap') sheets(inker, inks, (l + r) / 2, Math.round(top + rowH * 0.04), rowH * 0.92);
   });
 }
 
-/** The swap's mark: three sheets of the map's own kind fanned down to the right, `h` fine pixels tall, from (`x`, `y`). */
-function sheets(inker: Inker, inks: Inks, x: number, y: number, h: number): void {
-  const sh = Math.round(h * 0.62), sw = Math.round(sh / DECOR.look.y * DECOR.look.x * 1.5);
-  const step = { x: Math.round(sw * 0.22), y: Math.round((h - sh) / 2) };
-  const boxes = [0, 1, 2].map((k) => ({ x: x + k * step.x, y: y + k * step.y, w: sw, h: sh }));
-  // the front sheet hides those behind it: each is inked only where no sheet in front of it lies
-  const hidden = (px: number, py: number, k: number): boolean => boxes.slice(k + 1).some((f) => px >= f.x && px <= f.x + f.w && py >= f.y && py <= f.y + f.h);
-  boxes.forEach((s, k) => {
-    const dot = (px: number, py: number, place: number): void => { if (!hidden(px, py, k)) inker.ink(px, py, place); };
-    for (let px = s.x; px <= s.x + s.w; px++) { dot(px, s.y, inks.sepia); dot(px, s.y + s.h, inks.sepia); dot(px, s.y + s.h + 1, inks.sepia); }
-    for (let py = s.y; py <= s.y + s.h + 1; py++) { dot(s.x, py, inks.sepia); dot(s.x + s.w, py, inks.sepia); dot(s.x + s.w + 1, py, inks.sepia); }
-    // on the front sheet a trail and a stage, so it reads as a map
-    if (k === 2) {
-      for (let px = s.x + 3; px <= s.x + s.w - 4; px += 2) dot(px, Math.round(s.y + s.h * 0.6 + Math.sin(px / 3) * 1.5), inks.light);
-      for (let a = 0; a < 12; a++) dot(Math.round(s.x + s.w * 0.7 + Math.cos(a / 2) * 2), Math.round(s.y + s.h * 0.35 + Math.sin(a / 2) * 2.5), inks.sepia);
-    }
-  });
+/** How close (fine pixels) the legend must come to the frame's top rule to grow out of it (twice that for its right rule). */
+const LEGEND_JOIN = 16;
+
+/**
+ * The swap's mark: two sheets of the map's own kind, the one behind turned up to the left, the front one shaded in light ink
+ * with a dashed trail and a stage on it; `h` fine pixels tall, centred on `cx`, from `y`. Inked bold, two pixels a stroke,
+ * so it survives the table's view.
+ */
+function sheets(inker: Inker, inks: Inks, cx: number, y: number, h: number): void {
+  const pen = penOf(inker, inks, { x: 0, y: 0 }, 1);
+  const sh = Math.round(h * 0.8), sw = Math.round(sh * 1.9);
+  const back = { x: Math.round(cx - sw * 0.75), y, w: sw, h: sh };
+  const front = { x: Math.round(cx - sw * 0.25), y: y + h - sh, w: sw, h: sh };
+  const inFront = (px: number, py: number): boolean => px >= front.x - 1 && px <= front.x + front.w + 2 && py >= front.y - 1 && py <= front.y + front.h + 2;
+  // the sheet behind: its rim only, where the front one leaves it showing
+  const rim = (b: { x: number; y: number; w: number; h: number }, hide: boolean): void => {
+    const dot = (px: number, py: number): void => { if (!hide || !inFront(px, py)) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) inker.ink(px + dx, py + dy, inks.sepia); };
+    for (let px = b.x; px <= b.x + b.w; px++) { dot(px, b.y); dot(px, b.y + b.h); }
+    for (let py = b.y; py <= b.y + b.h; py++) { dot(b.x, py); dot(b.x + b.w, py); }
+  };
+  rim(back, true);
+  // the front sheet: shaded, rimmed, a dashed trail across it to a stage's ring
+  for (let py = front.y + 2; py <= front.y + front.h - 1; py++) for (let px = front.x + 2; px <= front.x + front.w - 1; px++) if ((px + py) % 2 === 0) inker.ink(px, py, inks.light);
+  rim(front, false);
+  for (let k = 0; k < front.w - 10; k += 4) pen.dot(front.x + 4 + k, Math.round(front.y + front.h * 0.62 - Math.sin(k / 5) * front.h * 0.15), inks.sepia);
+  for (let a = 0; a < 24; a++) inker.ink(Math.round(front.x + front.w * 0.76 + Math.cos((a / 24) * Math.PI * 2) * 3), Math.round(front.y + front.h * 0.35 + Math.sin((a / 24) * Math.PI * 2) * 4), inks.sepia);
 }
 
 /** How far out from the legend's box its vines run (fine pixels of the flat sheet): left of it and under it. */
-export const LEGEND_VINE = { side: 18, foot: 28 } as const;
+export const LEGEND_VINE = { side: 18, foot: 24 } as const;
 
 /**
  * The old engraved maps' scrollwork round the legend (the maintainer's sketch): from a curl at its top left corner a vine
  * runs down its left side, turns in a loop at the corner below and runs along its foot to a curl at the right, leaves
  * off it on alternate sides. Drawn bold and taller than wide, as the table's view thins and squashes the sheet's rows.
  */
-function vines(inker: Inker, inks: Inks, l: number, t: number, r: number, b: number): void {
+function vines(inker: Inker, inks: Inks, l: number, t: number, r: number, b: number, intoRight: boolean): void {
   const tall = 2;
   // a stroke three pixels broad, so it survives the table's view
   const blob = (x: number, y: number, place: number): void => {
@@ -241,23 +263,27 @@ function vines(inker: Inker, inks: Inks, l: number, t: number, r: number, b: num
     }
   };
   const side = l - LEGEND_VINE.side / 2, foot = b + LEGEND_VINE.foot / 2;
-  // the top left curl, opening into the vine that runs down
-  spiral(side - 4, t - 6, 12, 1.5, Math.PI * 0.5, -1);
+  // a spiral that ends (its widest) at the angle `end`: so its tail meets a rule there
+  const scroll = (cx: number, cy: number, r: number, turns: number, end: number, way: 1 | -1): void => spiral(cx, cy, r, turns, end - way * turns * Math.PI * 2, way);
+  // the top left curl, hanging from the rule over it, opening into the vine that runs down
+  scroll(side - 4, t + 2 + 12 * tall, 12, 1.5, -Math.PI / 2, -1);
   // down the left side, wavering, a leaf out every few rows on alternate sides
   let n = 0;
-  for (let y = t + 12; y <= foot - 14; y += 0.5) {
+  for (let y = t + 12 * tall * 2; y <= foot - 14; y += 0.5) {
     const x = side + Math.sin(y / 14) * 3;
     blob(x, y, inks.sepia);
     if (Math.abs(((y - t) % 34) - 17) < 0.25) leaf(x, y, n++ % 2 === 0 ? -1 : 1, -1.1);
   }
   // the loop at the corner below, then along the foot to a curl past the right corner
   spiral(side + 6, foot - 8, 10, 1.25, Math.PI, 1);
-  for (let x = side + 16; x <= r - 12; x += 0.5) {
+  for (let x = side + 16; x <= r - (intoRight ? 22 : 12); x += 0.5) {
     const y = foot + Math.sin(x / 13) * 3;
     blob(x, y, inks.sepia);
     if (Math.abs(((x - l) % 44) - 22) < 0.25) leaf(x, y, 1, n++ % 2 === 0 ? -0.7 : 0.7);
   }
-  spiral(r - 4, foot - 9, 11, 1.5, Math.PI * 0.5, -1);
+  // at the right a curl, which with the frame there runs into its rule
+  if (intoRight) scroll(r - 12, foot - 2, 11, 1.5, 0, 1);
+  else spiral(r - 4, foot - 9, 11, 1.5, Math.PI * 0.5, -1);
   // a small curl off the foot's middle, as the engravers liked
   spiral(Math.round((l + r) / 2), foot + 10, 7, 1.3, -Math.PI * 0.5, 1);
 }

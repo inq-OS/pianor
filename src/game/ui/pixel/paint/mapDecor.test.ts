@@ -1,6 +1,6 @@
 // Covers ft_1_62.AC7.
 import { describe, expect, it } from 'vitest';
-import { DECOR, inkFrame, inkLegend, inkTerrain, LEGEND_VINE } from './mapDecor';
+import { DECOR, frameLines, inkFrame, inkLegend, inkTerrain, LEGEND_VINE } from './mapDecor';
 
 const MEDAL = { light: 4, mid: 5, dark: 6 } as const;
 const INKS = { sepia: 1, light: 2, red: 3, medal: { gold: MEDAL, silver: MEDAL, bronze: MEDAL } } as const;
@@ -16,6 +16,11 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
   it('frames the sheet: a rule along its top and down both sides, a jewel in red on the top rule\'s middle', () => {
     const marks = inked((inker) => inkFrame(inker, INKS, W, SEEN));
     expect(marks.get(`${W / 2},${DECOR.inset}`)).toBe(INKS.sepia);
+    // the inner rule runs along the top as down the sides: every edge has both rules
+    const inner = frameLines(W);
+    expect(marks.get(`${W / 4},${inner.top}`)).toBe(INKS.sepia);
+    expect(marks.get(`${inner.left},${SEEN - 10}`)).toBe(INKS.sepia);
+    expect(marks.get(`${inner.right},${SEEN - 10}`)).toBe(INKS.sepia);
     expect(marks.get(`${DECOR.inset},${SEEN - 10}`)).toBe(INKS.sepia);
     expect(marks.get(`${W - 1 - DECOR.inset},${SEEN - 10}`)).toBe(INKS.sepia);
     expect([...marks.entries()].some(([k, p]) => p === INKS.red && Math.abs(Number(k.split(',')[0]) - W / 2) < 6)).toBe(true);
@@ -34,7 +39,7 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
     expect(columns.size).toBeGreaterThan(W * 0.5);
   });
 
-  it('ft_1_62.AC8 inks the legend: a ruled box, the swap\'s sheets in its first row, vines with leaves down its left and along its foot', () => {
+  it('ft_1_62.AC8 inks the legend: a ruled box, the swap\'s sheets alone in its first row, vines with leaves down its left and along its foot', () => {
     const box = { x: 200, y: 40, w: 180, h: 120 };
     const marks = inked((inker) => inkLegend(inker, INKS, box, ['swap', null, null, null]));
     const at = (x: number, y: number): number | undefined => marks.get(`${x},${y}`);
@@ -44,9 +49,9 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
     const keys = [...marks.keys()].map((k) => k.split(',').map(Number) as [number, number]);
     // the swap's mark: ink in the first row's left, none in the second row's left (it waits empty)
     const rowH = (box.h - 8) / 4;
-    const inRow = (i: number) => keys.filter(([x, y]) => x > box.x + 6 && x < box.x + 40 && y > box.y + 4 + i * rowH + 2 && y < box.y + 4 + (i + 1) * rowH - 2);
+    const inRow = (i: number) => keys.filter(([x, y]) => x > box.x + 6 && x < box.x + box.w - 6 && y > box.y + 4 + i * rowH + 2 && y < box.y + 4 + (i + 1) * rowH - 2);
     expect(inRow(0).length).toBeGreaterThan(30);
-    expect(inRow(1).length).toBeLessThan(inRow(0).length / 2);
+    expect(inRow(1).length).toBeLessThan(inRow(0).length / 4);
     // the vines: ink left of the box and under it, leaves in the light ink among them
     const left = keys.filter(([x, y]) => x < box.x - 2 && x > box.x - LEGEND_VINE.side - 16 && y > box.y && y < box.y + box.h);
     const under = keys.filter(([x, y]) => y > box.y + box.h + 2 && x > box.x && x < box.x + box.w);

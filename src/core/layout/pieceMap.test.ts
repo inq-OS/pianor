@@ -150,10 +150,11 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
     }
   });
 
-  it('ft_1_62.AC8 the map\'s legend lies at its top right, on the screen, clear of the title and the stages; its first row is the swap', () => {
-    const paper = roomMapPaper(SCREEN), table = tableOf(paper);
+  it('ft_1_62.AC8 the map\'s legend lies in its top right corner, on the screen, clear of the title and the stages; its first row is the swap', () => {
+    for (const screen of [SCREEN, { w: 400, h: 225 }])
     for (let n = 1; n <= 3; n++) {
-      const m = roomMapLayout(paper, n, 3 - n);
+      const paper = roomMapPaper(screen), table = tableOf(paper);
+      const m = roomMapLayout(paper, n, 3 - n, screen.w);
       const legend = m.legend!;
       expect(inside(legend.box, paper)).toBe(true);
       expect(legend.rows).toHaveLength(ROOM_MAP.legend.rows);
@@ -161,14 +162,14 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
       for (const row of legend.rows) expect(inside(row, legend.box)).toBe(true);
       expect(overlap(legend.box, m.title)).toBe(false);
       for (const { gate, under } of m.gates) { expect(overlap(legend.box, gate)).toBe(false); expect(overlap(legend.box, under)).toBe(false); }
-      // its far right corner on the screen, right of the screen's middle
-      const far = onTable(table, legend.box.x + legend.box.w, legend.box.y);
-      expect(far.x).toBeLessThan(SCREEN.w - 4);
-      expect(onTable(table, legend.box.x, legend.box.y).x).toBeGreaterThan(SCREEN.w / 2);
-      // its foot still on the screen
+      // right of the screen's middle, its foot on the screen
+      expect(onTable(table, legend.box.x, legend.box.y).x).toBeGreaterThan(screen.w / 2);
       const foot = onTable(table, legend.box.x + legend.box.w, legend.box.y + legend.box.h);
-      expect(foot.x).toBeLessThan(SCREEN.w);
-      expect(foot.y).toBeLessThan(SCREEN.h);
+      expect(foot.x).toBeLessThanOrEqual(screen.w - ROOM_MAP.legend.screen);
+      expect(foot.y).toBeLessThan(screen.h);
+      // in the corner: as far right as the frame lets it, or as the screen's side does
+      const right = legend.box.x + legend.box.w;
+      expect(right === paper.x + paper.w - ROOM_MAP.legend.side || onTable(table, right + 1, legend.box.y + legend.box.h).x > screen.w - ROOM_MAP.legend.screen).toBe(true);
     }
   });
 
