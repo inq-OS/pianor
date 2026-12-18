@@ -1,8 +1,9 @@
 // Covers ft_1_62.AC7.
 import { describe, expect, it } from 'vitest';
-import { hillTop, inkStages, STAGE_INK, type StagePlace } from './mapStages';
+import { hillTop, inkStages, STAGE_INK, totemFoot, type StagePlace } from './mapStages';
 
-const INKS = { sepia: 1, light: 2, red: 3 } as const;
+const GOLD = { light: 4, mid: 5, dark: 6 } as const, SILVER = { light: 7, mid: 8, dark: 9 } as const, BRONZE = { light: 10, mid: 11, dark: 12 } as const;
+const INKS = { sepia: 1, light: 2, red: 3, medal: { gold: GOLD, silver: SILVER, bronze: BRONZE } } as const;
 
 /** Ink `stages` on a blank sheet and return what was inked where. */
 function inked(stages: readonly StagePlace[]): Map<string, number> {
@@ -10,41 +11,58 @@ function inked(stages: readonly StagePlace[]): Map<string, number> {
   inkStages({ ink: (x, y, place) => out.set(`${Math.round(x)},${Math.round(y)}`, place), darken: () => {} }, INKS, stages);
   return out;
 }
-const within = (marks: Map<string, number>, x0: number, x1: number, y0: number, y1: number) =>
-  [...marks.keys()].filter((k) => { const [x, y] = k.split(',').map(Number); return x! >= x0 && x! <= x1 && y! >= y0 && y! <= y1; }).length;
+const within = (marks: Map<string, number>, x0: number, x1: number, y0: number, y1: number, place?: number) =>
+  [...marks.entries()].filter(([k, p]) => { const [x, y] = k.split(',').map(Number); return x! >= x0 && x! <= x1 && y! >= y0 && y! <= y1 && (place === undefined || p === place); }).length;
+const stage = (x: number, look: StagePlace['look'], more: Partial<StagePlace> = {}): StagePlace => ({ x, y: 60, look, prize: 'clef', totem: false, ...more });
+const top = 60 + STAGE_INK.foot - STAGE_INK.rise;
 
 describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
-  it('draws each stage as a hill with a landmark on it, joined by a dashed trail', () => {
-    const marks = inked([{ x: 60, y: 60, totem: false }, { x: 200, y: 60, totem: false }]);
-    const top = 60 + STAGE_INK.foot - STAGE_INK.rise;
-    // a landmark stands over each hill top
-    expect(within(marks, 40, 80, top - 60, top - 2)).toBeGreaterThan(30);
-    expect(within(marks, 180, 220, top - 60, top - 2)).toBeGreaterThan(30);
-    // the trail runs between them in dashes: inked, with gaps
+  it('joins the stages with a dashed trail', () => {
+    const marks = inked([stage(60, 'outline'), stage(200, 'outline')]);
     const between = [...Array(60).keys()].map((i) => [...marks.keys()].some((k) => k.startsWith(`${100 + i},`)));
     expect(between.filter(Boolean).length).toBeGreaterThan(20);
     expect(between.some((b) => !b)).toBe(true);
   });
 
-  it('leaves the landmark off the stage where the player\'s totem stands, and keeps its hill', () => {
-    const marks = inked([{ x: 60, y: 60, totem: true }]);
-    const foot = 60 + STAGE_INK.foot, top = foot - STAGE_INK.rise;
-    expect(within(marks, 50, 70, top - 60, top - 3)).toBe(0);
-    expect(within(marks, 60 - STAGE_INK.hill, 60 + STAGE_INK.hill, top - 1, foot + 1)).toBeGreaterThan(40);
+  it('draws a stage not reached as an empty circle: no hill, nothing standing over it', () => {
+    const marks = inked([stage(60, 'circle')]);
+    const r = STAGE_INK.circle, cy = 60 + STAGE_INK.foot - r + 2;
+    expect(within(marks, 60 - r - 1, 60 + r + 2, cy - r - 1, cy + r + 2)).toBeGreaterThan(60);
+    // its middle is clear paper
+    expect(within(marks, 60 - r / 2, 60 + r / 2, cy - r / 2, cy + r / 2)).toBe(0);
+    expect(within(marks, 0, 200, 0, cy - r - 3)).toBe(0);
   });
 
-  it('sketches a stage still ahead: a dotted hill with a bare stake, no landmark, and a dotted trail to it', () => {
-    const built = inked([{ x: 60, y: 60, totem: false }, { x: 200, y: 60, totem: false }]);
-    const sketched = inked([{ x: 60, y: 60, totem: false }, { x: 200, y: 60, totem: false, ahead: true }]);
-    const top = 60 + STAGE_INK.foot - STAGE_INK.rise;
-    expect(within(sketched, 180, 220, top - 60, top + STAGE_INK.rise)).toBeLessThan(within(built, 180, 220, top - 60, top + STAGE_INK.rise) / 2);
-    expect(within(sketched, 195, 205, top - 30, top - 2)).toBeGreaterThan(0);
-    expect(within(sketched, 100, 160, 0, 120)).toBeLessThan(within(built, 100, 160, 0, 120));
+  it('draws the stage worked on as its prize\'s outline in ink on a hill, no medal paint', () => {
+    for (const prize of ['clef', 'beacon'] as const) {
+      const marks = inked([stage(60, 'outline', { prize })]);
+      expect(within(marks, 40, 80, top - 70, top - 2, INKS.sepia)).toBeGreaterThan(60);
+      expect([...marks.values()].some((p) => p >= 4)).toBe(false);
+    }
   });
 
-  it('stands the totem on the hill top, by the middle of the stage\'s mark', () => {
-    const at = hillTop({ x: 10, y: 20, w: 24, h: 24 });
+  it('paints a won stage\'s prize in its medal: gold, silver and bronze each their own paints', () => {
+    for (const [medal, paint] of [['gold', GOLD], ['silver', SILVER], ['bronze', BRONZE]] as const) {
+      const marks = inked([stage(60, 'won', { prize: 'beacon', medal })]);
+      expect(within(marks, 40, 80, top - 70, top - 2, paint.mid)).toBeGreaterThan(40);
+      expect(within(marks, 40, 80, top - 70, top - 2, paint.light)).toBeGreaterThan(5);
+    }
+  });
+
+  it('moves the prize right of the hill top where the totem stands beside it', () => {
+    const alone = inked([stage(60, 'outline')]), beside = inked([stage(60, 'outline', { totem: true })]);
+    const middle = (marks: Map<string, number>) => {
+      const xs = [...marks.entries()].filter(([k, p]) => p === INKS.sepia && Number(k.split(',')[1]) < top - 4).map(([k]) => Number(k.split(',')[0]));
+      return xs.reduce((a, b) => a + b, 0) / xs.length;
+    };
+    expect(middle(beside) - middle(alone)).toBeCloseTo(STAGE_INK.beside.prize, 0);
+  });
+
+  it('stands the totem on the hill\'s left shoulder, left of and a little under its top', () => {
+    const box = { x: 10, y: 20, w: 24, h: 24 };
+    const at = hillTop(box), foot = totemFoot(box);
     expect(at.x).toBe(22);
-    expect(Math.abs(at.y - 32)).toBeLessThan(3);
+    expect(foot.x).toBeLessThan(at.x - 4);
+    expect(foot.y).toBeGreaterThan(at.y);
   });
 });

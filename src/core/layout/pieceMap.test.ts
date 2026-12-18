@@ -1,8 +1,8 @@
 // Covers ft_1_62.AC5.
 import { describe, expect, it } from 'vitest';
-import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, roomMapLayout, roomMapPaper, STRIP, stripLayout, stripPaper } from './pieceMap';
+import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, ROOM_MAP, roomMapLayout, roomMapPaper, STRIP, stripLayout, stripPaper } from './pieceMap';
 import type { Rect } from './rect';
-import { paperOnTable } from './table';
+import { onTable, paperOnTable, tableOf } from './table';
 import { roomPlan, roomView } from './room';
 
 const SCREEN = { w: 320, h: 180 };
@@ -96,38 +96,42 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
     }
   });
 
-  it('ft_1_62.AC7 the pulled-out map lies over the room\'s lower middle, its gates and words on its paper, clear of the title, prizes and swap', () => {
+  it('ft_1_62.AC7 the pulled-out map spans the lower screen, its far left corner on it, its stages and words on its paper, clear of the title and swap', () => {
     const paper = roomMapPaper(SCREEN);
+    const table = tableOf(paper);
     expect(paper.y + paper.h).toBe(SCREEN.h);
-    // laid on the table it is drawn under the screen's middle
+    // laid on the table it is drawn under the screen's middle, across its whole width, its far left corner on the screen
     expect(paperOnTable(paper).y).toBeGreaterThan(SCREEN.h / 2);
-    expect(paper.x).toBeGreaterThan(0);
-    expect(paper.x + paper.w).toBeLessThan(SCREEN.w);
-    for (let n = 1; n <= 7; n++) {
-      const m = roomMapLayout(paper, n);
-      const fixed = [m.title, ...m.prizes, m.swap];
-      for (const f of fixed) expect(inside(f, paper)).toBe(true);
-      m.prizes.forEach((p) => expect(overlap(p, m.swap)).toBe(false));
+    expect(paper.x).toBeLessThan(0);
+    expect(paper.x + paper.w).toBeGreaterThan(SCREEN.w);
+    const corner = onTable(table, paper.x, paper.y);
+    expect(corner.x).toBeGreaterThan(8);
+    expect(corner.x).toBeLessThan(SCREEN.w / 4);
+    expect(onTable(table, paper.x + paper.w, paper.y).x).toBeGreaterThan(SCREEN.w - 8);
+    for (let n = 1; n <= 3; n++) {
+      const m = roomMapLayout(paper, n, 3 - n);
+      expect(m.prizes).toHaveLength(0);
+      for (const f of [m.title, m.swap]) expect(inside(f, paper)).toBe(true);
       expect(overlap(m.title, m.swap)).toBe(false);
       m.gates.forEach(({ gate, under }, i) => {
         expect(inside(gate, paper)).toBe(true);
         expect(inside(under, paper)).toBe(true);
-        for (const f of fixed) expect(overlap(gate, f)).toBe(false);
+        for (const f of [m.title, m.swap]) expect(overlap(gate, f)).toBe(false);
+        // on the screen, laid on the table
+        const seen = onTable(table, gate.x + gate.w / 2, gate.y + gate.h / 2);
+        expect(seen.x).toBeGreaterThan(MAP.gate);
+        expect(seen.x).toBeLessThan(SCREEN.w - MAP.gate);
         if (i > 0) expect(overlap(gate, m.gates[i - 1]!.gate)).toBe(false);
       });
     }
   });
 
-  it('ft_1_62.AC7 lays the layers still ahead after the built gates, narrower, with no prize place of their own', () => {
-    const paper = roomMapPaper(SCREEN);
-    const m = roomMapLayout(paper, 2, 5);
-    expect(m.gates).toHaveLength(7);
-    expect(m.prizes).toHaveLength(2);
-    const width = (i: number) => (m.gates[i + 1]?.gate.x ?? paper.x + paper.w) - m.gates[i]!.gate.x;
-    expect(width(3)).toBeLessThan(width(0));
-    m.gates.forEach(({ gate }, i) => {
-      expect(inside(gate, paper)).toBe(true);
-      if (i > 0) expect(gate.x).toBeGreaterThan(m.gates[i - 1]!.gate.x);
-    });
+  it('ft_1_62.AC7 lays the three stages on a strong zig-zag, low, high, low, the stages still ahead after the built ones', () => {
+    const m = roomMapLayout(roomMapPaper(SCREEN), 2, 1);
+    expect(m.gates).toHaveLength(3);
+    const ys = m.gates.map((g) => g.gate.y);
+    expect(ys[0]! - ys[1]!).toBe(ROOM_MAP.swing);
+    expect(ys[2]).toBe(ys[0]);
+    m.gates.forEach(({ gate }, i) => { if (i > 0) expect(gate.x).toBeGreaterThan(m.gates[i - 1]!.gate.x); });
   });
 });

@@ -1,13 +1,14 @@
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import type { Rect } from '../../../../core/layout/rect';
 import { offTable, onTable, PAPER_FOOT, paperOnTable, tableOf } from '../../../../core/layout/table';
+import type { Medal } from '../../../../core/learn/progress';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../bitmap';
 import { paintParchment, PARCHMENT_PALETTE, PARCHMENT_RUNS } from './parchment';
 import { hash2 } from './noise';
 import { PARCHMENT_SHADOW } from './parchmentScroll';
 import { inkFrame, inkTerrain, type Clear } from './mapDecor';
-import { inkStages, STAGE_INK, type StagePlace } from './mapStages';
+import { inkStages, STAGE_INK, type StagePlace, type StagePrize } from './mapStages';
 
 /**
  * The paper of the room's one map (ft_1_62, ft_1_45): the torn sheet the staff is read on (`parchment.ts`, d119), not a new
@@ -28,10 +29,26 @@ export const MAP_PAPER_SHADOW = { dx: -2, dy: 3 } as const;
 export const MAP_SHADOW = PARCHMENT_SHADOW;
 /** The chart's own inks, faded on old paper: a sepia, a lighter wash of it, and a red for the compass's north. */
 const INK_COLOURS = { sepia: 0x6e4a2c, light: 0xc8a676, red: 0xa8432a } as const;
-/** The paper's colours by day: the staff's sheet's, then the chart's inks. */
-export const MAP_PAPER_PALETTE: readonly number[] = [...PARCHMENT_PALETTE, INK_COLOURS.sepia, INK_COLOURS.light, INK_COLOURS.red];
+/**
+ * A won stage's prize is painted in its medal (the maintainer's call): each medal's light, middle and dark, apart in
+ * lightness as well as in hue (the maintainer reads colours with care): the middles about L* 82 silver, 64 gold, 42 bronze.
+ */
+export const MEDAL_PAINT: Readonly<Record<Medal, readonly [number, number, number]>> = {
+  gold: [0xf0cf6a, 0xc8922a, 0x7a5210],
+  silver: [0xf8fafc, 0xc8cdd4, 0x6c7480],
+  bronze: [0xc98a58, 0x94522a, 0x5a2e12],
+};
+const MEDALS = ['gold', 'silver', 'bronze'] as const;
+/** The paper's colours by day: the staff's sheet's, then the chart's inks, then the medals' paints. */
+export const MAP_PAPER_PALETTE: readonly number[] = [...PARCHMENT_PALETTE, INK_COLOURS.sepia, INK_COLOURS.light, INK_COLOURS.red, ...MEDALS.flatMap((m) => MEDAL_PAINT[m])];
 /** The inks' places in the palette. */
-const INK = { sepia: PARCHMENT_PALETTE.length, light: PARCHMENT_PALETTE.length + 1, red: PARCHMENT_PALETTE.length + 2 } as const;
+const INK = {
+  sepia: PARCHMENT_PALETTE.length, light: PARCHMENT_PALETTE.length + 1, red: PARCHMENT_PALETTE.length + 2,
+  medal: Object.fromEntries(MEDALS.map((m, k) => {
+    const at = PARCHMENT_PALETTE.length + 3 + 3 * k;
+    return [m, { light: at, mid: at + 1, dark: at + 2 }];
+  })) as Record<Medal, { light: number; mid: number; dark: number }>,
+} as const;
 /**
  * How the room's light falls on the paper at each hour: the share of each of red, green and blue kept. By day it is the
  * staff's sheet; toward night it takes the warm low light of the candles and the stove, so it lies in the room instead of
@@ -51,12 +68,18 @@ export function mapPaperPalette(phase: SkyPhase): readonly number[] {
   return MAP_PAPER_PALETTE.map((c) => (Math.round(((c >> 16) & 255) * r) << 16) | (Math.round(((c >> 8) & 255) * g) << 8) | Math.round((c & 255) * b));
 }
 
-/** A stage of the road on the map's flat plan (layout cells): the middle of its mark, and whether the player's totem stands there. */
+/**
+ * A stage of the road on the map's flat plan (layout cells): the middle of its mark, its state (an empty `circle` not
+ * reached, the prize's `outline` worked on, `won` painted in its `medal`), its prize, whether the player's totem stands
+ * there and whether its layer is still ahead (not built).
+ */
 export interface StageOnMap {
   readonly x: number;
   readonly y: number;
+  readonly look: 'circle' | 'outline' | 'won';
+  readonly prize: StagePrize;
+  readonly medal?: Medal | null;
   readonly totem: boolean;
-  /** A layer not built yet, sketched in faint. */
   readonly ahead?: boolean;
 }
 
@@ -75,14 +98,14 @@ export interface MapPaper {
  * edges, the folds and the compass lie flat and turned with the paper.
  */
 export function paintMapPaper(flat: Rect, stages: readonly StageOnMap[] = [], clear: readonly Rect[] = []): MapPaper {
-  const key = `${flat.x},${flat.y},${flat.w},${flat.h}:${stages.map((s) => `${s.x},${s.y},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
+  const key = `${flat.x},${flat.y},${flat.w},${flat.h}:${stages.map((s) => `${s.x},${s.y},${s.look},${s.prize},${s.medal ?? ''},${s.totem ? 1 : 0}${s.ahead ? 'a' : ''}`).join(';')}:${clear.map((c) => `${c.x},${c.y},${c.w},${c.h}`).join(';')}`;
   const done = painted.get(key);
   if (done) return done;
-  const table = tableOf(flat), drawn = paperOnTable(flat);
+  const table = tableOf(flat), drawn = mapPaperBox(flat);
   const fw = flat.w * ART_DETAIL, fh = Math.ceil((flat.h + PAPER_FOOT) * ART_DETAIL);
   const sheet = paintParchment({ width: fw, height: fh, desk: { left: MAP_PAPER_EDGE.side, right: MAP_PAPER_EDGE.side, top: MAP_PAPER_EDGE.top, bottom: 0 }, turn: 0 });
   const fine = (r: Rect): Rect => ({ x: (r.x - flat.x) * ART_DETAIL, y: (r.y - flat.y) * ART_DETAIL, w: r.w * ART_DETAIL, h: r.h * ART_DETAIL });
-  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL, totem: st.totem, ahead: st.ahead === true })), clear.map(fine));
+  drawAsMap(sheet, flat.h * ART_DETAIL, stages.map((st) => ({ ...st, x: (st.x - flat.x) * ART_DETAIL, y: (st.y - flat.y) * ART_DETAIL })), clear.map(fine));
   const desk = new Set(PARCHMENT_RUNS.desk);
   const width = drawn.w * ART_DETAIL, height = drawn.h * ART_DETAIL;
   const picture = createBitmap(width, height);
@@ -152,12 +175,29 @@ interface Curl {
   line: number;
   radius: number;
 }
-/** How big the curl is: the share of the shown sheet's height its line cuts off the corner, how far round it rolls, and how much of a lift the slant shows. */
-export const CURL = { reach: 0.32, roll: 2.7, rise: 1 } as const;
+/**
+ * How big the curl is: the share of the shown sheet's height its line cuts off the corner, how far round it rolls, and
+ * how much of a lift the slant shows. Big, so the far left corner stands up well over the paper's top edge (the
+ * maintainer's sketch of the map across the whole lower screen).
+ */
+export const CURL = { reach: 0.5, roll: 1.9, rise: 1.8 } as const;
 
 function curlOf(width: number, seen: number): Curl {
   const line = Math.round(Math.min(width, seen) * CURL.reach);
   return { line, radius: line / Math.SQRT2 / CURL.roll };
+}
+
+/**
+ * The screen box (whole cells) the map's paper is painted in: `paperOnTable(flat)` with room over it for the curled
+ * corner, which stands up over the paper's top edge.
+ */
+export function mapPaperBox(flat: Rect): Rect {
+  const curl = curlOf(flat.w * ART_DETAIL, flat.h * ART_DETAIL);
+  // the highest the roll lifts a point, rolled `CURL.roll` round, drawn as small as the far edge lies
+  const far = onTable(tableOf(flat), flat.x, flat.y).scale;
+  const lift = Math.ceil((curl.radius * (1 - Math.cos(Math.min(Math.PI, CURL.roll))) * CURL.rise * far) / ART_DETAIL) + 1;
+  const box = paperOnTable(flat);
+  return { x: box.x, y: box.y - lift, w: box.w, h: box.h + lift };
 }
 
 /**
@@ -215,13 +255,13 @@ function roughen(sheet: Bitmap): void {
   }
 }
 
-/** Where the compass rose lies on the big sheet, in shares of its width and its shown height: low at the right, under the stages still ahead. */
-const COMPASS = { x: 0.82, y: 0.72 } as const;
+/** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): high up between the middle stage and the last, clear of the low ones. */
+const COMPASS = { x: 0.66, y: 0.27, r: 0.14 } as const;
 
 /** The room the stages take on the sheet, kept clear of the terrain: each hill and its landmark, and the trail between them. */
 function stageRoom(stages: readonly StagePlace[]): Clear[] {
   const rooms: Clear[] = stages.map((s) => {
-    const half = s.ahead ? STAGE_INK.hill * 0.6 : STAGE_INK.hill, tall = s.ahead ? 30 : 62;
+    const half = s.look === 'circle' ? STAGE_INK.circle + 4 : STAGE_INK.hill, tall = s.look === 'circle' ? 14 : 80;
     return { x: s.x - half - 6, y: s.y + STAGE_INK.foot - STAGE_INK.rise - tall, w: 2 * half + 12, h: STAGE_INK.rise + tall + 6 };
   });
   stages.slice(1).forEach((b, i) => {
@@ -261,7 +301,7 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
   // the compass: on the big sheet low at the left, beside the first mark; the small one shows too little of itself to
   // hold a rose, so only its rhumb lines fan in from past its lower right corner
   const big = w > 360;
-  const r = big ? Math.round(h * 0.18) : 0;
+  const r = big ? Math.round(h * COMPASS.r) : 0;
   const cx = big ? Math.round(w * COMPASS.x) : Math.round(w * 1.05), cy = big ? Math.round(h * COMPASS.y) : h;
 
   // rhumb lines first, under everything: every second pixel, two tones darker, from the compass's ring outward
@@ -297,7 +337,7 @@ function drawAsMap(sheet: Bitmap, seen: number, stages: readonly StagePlace[], c
 
   if (big) {
     // the ornaments and the terrain, kept off the marks written over the sheet, the stages, their trail and the compass
-    inkFrame({ ink, darken }, INK, w, h, clear);
+    inkFrame({ ink, darken }, INK, w, h, [...clear, ...stageRoom(stages)]);
     inkTerrain({ ink, darken }, INK, w, h, [...clear, ...stageRoom(stages), { x: cx - r - 4, y: cy - r - 4, w: 2 * r + 8, h: 2 * r + 8 }]);
   }
   inkStages({ ink, darken }, INK, stages);

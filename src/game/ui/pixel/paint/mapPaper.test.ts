@@ -1,13 +1,16 @@
 // Covers ft_1_62.AC5, ft_1_62.AC7.
 import { describe, expect, it } from 'vitest';
 import { PAPER } from '../../sharp/pieceMapShapes';
-import { contrast } from './lab';
+import { contrast, lchOf } from './lab';
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import { offTable, paperOnTable, tableOf } from '../../../../core/layout/table';
-import { CURL, MAP_PAPER_PALETTE, mapPaperPalette, paintMapPaper } from './mapPaper';
+import { roomMapPaper } from '../../../../core/layout/pieceMap';
+import { CURL, MAP_PAPER_PALETTE, MEDAL_PAINT, mapPaperBox, mapPaperPalette, paintMapPaper } from './mapPaper';
 import { PARCHMENT_RUNS } from './parchment';
 
-const flat = { x: 37, y: 83, w: 246, h: 97 };
+const lightness = (hex: number): number => lchOf(hex).l;
+
+const flat = roomMapPaper({ w: 320, h: 180 });
 
 describe('the room\'s one map\'s paper, laid flat as on a table (ft_1_62)', () => {
   const paper = paintMapPaper(flat);
@@ -21,7 +24,7 @@ describe('the room\'s one map\'s paper, laid flat as on a table (ft_1_62)', () =
   });
 
   it('curls its far left corner up off the table: paper is seen there, raised over where the flat corner would lie', () => {
-    const table = tableOf(flat), drawn = paperOnTable(flat);
+    const table = tableOf(flat), drawn = mapPaperBox(flat);
     const line = Math.round(Math.min(flat.w, flat.h) * ART_DETAIL * CURL.reach);
     let raised = 0;
     for (let y = 0; y < height; y++) {
@@ -32,10 +35,16 @@ describe('the room\'s one map\'s paper, laid flat as on a table (ft_1_62)', () =
       }
     }
     expect(raised).toBeGreaterThan(200);
+    // it stands up well over the paper's top edge (the maintainer's sketch), in the room over it
+    const over = paperOnTable(flat).y - drawn.y;
+    expect(over).toBeGreaterThan(8);
+    const above = [...Array(Math.round(over * ART_DETAIL)).keys()].filter((y) => row(y).length > 0).length;
+    expect(above).toBeGreaterThan(8 * ART_DETAIL);
   });
 
   it('narrows toward its far edge and runs off at its foot', () => {
-    const top = row(Math.floor(height * 0.15)), foot = row(height - 1);
+    const edge = (paperOnTable(flat).y - mapPaperBox(flat).y) * ART_DETAIL;
+    const top = row(edge + Math.floor((height - edge) * 0.15)), foot = row(height - 1);
     const span = (r: number[]) => r[r.length - 1]! - r[0]!;
     expect(span(top)).toBeLessThan(span(foot) * 0.9);
     expect(span(foot)).toBeGreaterThan(width * 0.75);
@@ -47,7 +56,20 @@ describe('the room\'s one map\'s paper, laid flat as on a table (ft_1_62)', () =
     const inked = painted.filter((p) => inks.has(p)).length;
     expect(inked).toBeGreaterThan(200);
     expect(inked / painted.length).toBeLessThan(0.25);
-    expect(MAP_PAPER_PALETTE).toHaveLength(PARCHMENT_RUNS.skin.length + PARCHMENT_RUNS.desk.length + 4);
+    expect(MAP_PAPER_PALETTE).toHaveLength(PARCHMENT_RUNS.skin.length + PARCHMENT_RUNS.desk.length + 4 + 9);
+  });
+
+  it('paints a won stage\'s prize in its medal and the stage worked on in ink only', () => {
+    const at = { x: 60, y: 140, prize: 'clef', totem: false } as const;
+    const medal = (stages: Parameters<typeof paintMapPaper>[1]) => paintMapPaper(flat, stages).picture.pixels.filter((p) => MEDAL_PAINT.gold.includes(MAP_PAPER_PALETTE[p]!)).length;
+    expect(medal([{ ...at, look: 'won', medal: 'gold' }])).toBeGreaterThan(60);
+    expect(medal([{ ...at, look: 'outline' }])).toBe(0);
+  });
+
+  it('keeps the medals apart in lightness, not in hue alone: silver, gold, bronze, each step at least L* 12', () => {
+    const [silver, gold, bronze] = (['silver', 'gold', 'bronze'] as const).map((m) => lightness(MEDAL_PAINT[m][1]));
+    expect(silver! - gold!).toBeGreaterThanOrEqual(12);
+    expect(gold! - bronze!).toBeGreaterThanOrEqual(12);
   });
 
   it('takes the room\'s light toward night, and the map\'s ink still reads on its darkest writing tone', () => {

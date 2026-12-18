@@ -1,15 +1,15 @@
 import { ART_DETAIL } from '../../../../core/layout/frame';
+import type { Medal } from '../../../../core/learn/progress';
 import type { Rect } from '../../../../core/layout/rect';
 
 /**
  * The stages of the room's one map (ft_1_62) inked on its sheet as an old chart draws its places (the maintainer's pick,
- * look A): each stage a small hill with a landmark on it, the stages joined by a dashed trail. The player's totem stands
- * on the next stage instead of its landmark (`totem.ts`); the stage's number and medal are the application's marks over it
- * (d338). The layers not built yet are sketched in faint as stages ahead (the maintainer's call). Drawn on the flat sheet
- * before it is laid on the table, so they lie flat and turned with the paper.
- *
- * `AX-3 provisional:` which landmark a stage gets goes round a short list by its place on the road, not by its layer
- * (TODO(painter, R2) in ft_1_62: a landmark of its own for each layer).
+ * look A), joined by a dashed trail that zig-zags. Each stage shows its layer's prize, in three states (the maintainer's
+ * call): a stage not reached yet is an empty circle; the stage worked on is the prize's outline in ink, on a hill; a won
+ * stage is the prize painted in its medal's colours. Notes' prize is the treble clef, Pulse's a lighthouse built as a
+ * metronome (the beacon). The player's totem stands on the hill beside the next stage's prize (`totem.ts`); the stage's
+ * number is the application's mark over it (d338). Drawn on the flat sheet before it is laid on the table, so they lie
+ * flat and turned with the paper.
  */
 
 /** How the sheet is inked: a place set where the skin is, or the skin there `steps` darker. */
@@ -18,31 +18,107 @@ export interface Inker {
   darken(x: number, y: number, steps: number): void;
 }
 
-/** The inks' places: the dark sepia, its lighter wash and the red. */
+/** The inks' places: the dark sepia, its lighter wash and the red, and each medal's paint, light, middle and dark. */
 export interface Inks {
   readonly sepia: number;
   readonly light: number;
   readonly red: number;
+  readonly medal: Readonly<Record<Medal, { readonly light: number; readonly mid: number; readonly dark: number }>>;
 }
 
-/** One stage on the flat sheet, in its fine pixels: the middle of its mark, whether the totem stands there, whether it is still ahead. */
+/** Which prize a stage shows: Notes' clef, Pulse's beacon; a layer with no prize drawn yet shows a disc. */
+export type StagePrize = 'clef' | 'beacon' | 'disc';
+
+/**
+ * One stage on the flat sheet, in its fine pixels: the middle of its mark; its state (`circle` not reached, `outline`
+ * worked on, `won` in its `medal`); its prize; whether the totem stands there and whether its layer is still ahead (not
+ * built, never pressed; the trail to it dotted).
+ */
 export interface StagePlace {
   readonly x: number;
   readonly y: number;
+  readonly look: 'circle' | 'outline' | 'won';
+  readonly prize: StagePrize;
+  readonly medal?: Medal | null;
   readonly totem: boolean;
-  /** A stage of a layer not built yet: only sketched in, faint (the maintainer's call), never pressed. */
   readonly ahead?: boolean;
 }
 
-/** The sizes, in fine pixels: the hill's half width and height, how far its foot lies under the stage's middle, the trail's dash, how far it zig-zags to each side and how long a leg of it is, and how much larger a landmark is drawn than it is written below. */
-export const STAGE_INK = { hill: 30, rise: 16, foot: 14, dash: 5, gap: 3, zig: 7, leg: 22, landmark: { x: 1.7, y: 2.1 } } as const;
+/**
+ * The sizes, in fine pixels: the hill's half width and height, how far its foot lies under the stage's middle, the trail's
+ * dash, how far it zig-zags to each side and how long a leg of it is; the empty circle's radius; how many fine pixels
+ * across and down one cell of a prize's hand grid takes (taller than wide: the table's view squashes the sheet's rows);
+ * how far the totem stands left of the hill's top and the prize right of it on the stage worked on.
+ */
+export const STAGE_INK = { hill: 30, rise: 16, foot: 14, dash: 5, gap: 3, zig: 7, leg: 22, circle: 16, cell: { x: 2, y: 2.6 }, beside: { totem: 16, prize: 7 } } as const;
 
-/** Where a stage's hill top lies for its mark `box` (layout cells): the middle of the box, a little lower. The totem stands there. */
+/** Where a stage's hill top lies for its mark `box` (layout cells): the middle of the box, a little lower. */
 export function hillTop(box: Rect): { x: number; y: number } {
   return { x: box.x + box.w / 2, y: box.y + box.h / 2 + (STAGE_INK.foot - STAGE_INK.rise) / ART_DETAIL };
 }
 
-type Landmark = (pen: Pen, x: number, y: number) => void;
+/** Where the totem's foot stands on the stage worked on, `box` (layout cells): on the hill's left shoulder, beside the prize. */
+export function totemFoot(box: Rect): { x: number; y: number } {
+  const top = hillTop(box), t = STAGE_INK.beside.totem / STAGE_INK.hill;
+  return { x: top.x - STAGE_INK.beside.totem / ART_DETAIL, y: top.y + (STAGE_INK.rise * t * t) / ART_DETAIL };
+}
+
+/** The treble clef of brass on its top, drawn by hand: its loop, the spiral round its stem, the hook at its foot (the totem's top, and Notes' prize on the map). */
+export const CLEF = [
+  '.....##..',
+  '....#..#.',
+  '....#..#.',
+  '....#.#..',
+  '....##...',
+  '...##....',
+  '..#.#....',
+  '.#..#....',
+  '#...###..',
+  '#..#.#.#.',
+  '#..#.#..#',
+  '.#...#..#',
+  '..##.#.#.',
+  '....###..',
+  '.....#...',
+  '.....#...',
+  '..##.#...',
+  '.#..##...',
+  '.#...#...',
+  '..###....',
+] as const;
+
+/**
+ * Pulse's prize, the beacon: a lighthouse built as a metronome (the maintainer's call). Its lamp room and gallery on top of
+ * a tapering metronome's body, banded as a lighthouse, the pendulum's rod and weight across its face, on the metronome's
+ * plinth. A hand grid: `o` the body, `l` its lit left side, `d` its shaded right side, `r` a band, `w` the lamp's glass,
+ * `#` ink drawn in every state.
+ */
+export const BEACON = [
+  '.......#.......',
+  '......lod......',
+  '.....llodd.....',
+  '....#######....',
+  '.....lwwwd.....',
+  '.....lwwwd.....',
+  '...#########...',
+  '.....loo#d.....',
+  '.....loo#d.....',
+  '....looo#dd....',
+  '....rrrr#rr....',
+  '....rrr#rrr....',
+  '....lo###dd....',
+  '...loo###odd...',
+  '...looo#oodd...',
+  '...looo#oodd...',
+  '...rrrr#rrrr...',
+  '..lrrr#rrrrdd..',
+  '..looo#oooodd..',
+  '..looo#oooodd..',
+  '..looo#oooodd..',
+  '.#############.',
+  '.loooooooooodd.',
+  '.loooooooooodd.',
+] as const;
 
 export interface Pen {
   line(x0: number, y0: number, x1: number, y1: number, place: number): void;
@@ -52,24 +128,90 @@ export interface Pen {
 }
 
 /**
- * Ink the stages on the sheet: the trail first, then each hill and its landmark (none where the totem stands). A stage still
- * ahead is only sketched: a dotted hill with a bare stake on it, the trail to it in faint dots. The hills narrow when the
- * stages stand close, so a trail always shows between them.
+ * Ink the stages on the sheet: the trail first, then each stage in its state: an empty circle, or a hill with the prize on
+ * it, outlined or painted. On the stage worked on the totem stands beside the prize (the scene draws it), so the prize
+ * moves a little right. The hills narrow when the stages stand close, so a trail always shows between them.
  */
 export function inkStages(inker: Inker, inks: Inks, stages: readonly StagePlace[]): void {
-  // each hill as wide as its nearer neighbour leaves room for, so a trail always shows between them
+  // each stage as wide as its nearer neighbour leaves room for, so a trail always shows between them
   const halves = stages.map((s, i) => {
     const near = Math.min(i > 0 ? s.x - stages[i - 1]!.x : Infinity, i < stages.length - 1 ? stages[i + 1]!.x - s.x : Infinity);
-    return Math.min(s.ahead ? STAGE_INK.hill * 0.6 : STAGE_INK.hill, Math.floor(near * 0.3));
+    return Math.min(s.look === 'circle' ? STAGE_INK.circle + 2 : STAGE_INK.hill, Math.floor(near * 0.3));
   });
   stages.slice(1).forEach((b, i) => trail(inker, inks, stages[i]!, b, halves[i]!, halves[i + 1]!));
   stages.forEach((s, i) => {
     const foot = s.y + STAGE_INK.foot, top = foot - STAGE_INK.rise + 2;
-    hill(inker, inks, s.x, foot, halves[i]!, s.ahead === true);
-    const pen = penOf(inker, inks, { x: s.x, y: top }, STAGE_INK.landmark);
-    if (s.ahead) stake(pen, s.x, top);
-    else if (!s.totem) LANDMARKS[i % LANDMARKS.length]!(pen, s.x, top);
+    if (s.look === 'circle') {
+      circle(inker, inks, s.x, foot - STAGE_INK.circle + 2);
+      return;
+    }
+    hill(inker, inks, s.x, foot, halves[i]!);
+    const x = s.totem ? s.x + STAGE_INK.beside.prize : s.x;
+    const paint = s.look === 'won' && s.medal ? inks.medal[s.medal] : null;
+    if (s.prize === 'disc') disc(inker, inks, x, top, paint);
+    else prizeGrid(inker, inks, s.prize === 'clef' ? clefGrid() : BEACON, x, top, paint);
+    if (s.prize === 'beacon') rays(inker, inks, x, top);
   });
+}
+
+/** A stage not reached: an empty circle lying on the sheet, its ring in ink with a lighter wash just inside. */
+function circle(inker: Inker, inks: Inks, cx: number, cy: number): void {
+  const r = STAGE_INK.circle;
+  for (let k = 0; k < 160; k++) {
+    const a = (k / 160) * Math.PI * 2, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    inker.ink(x, y, inks.sepia); inker.ink(x + 1, y, inks.sepia); inker.ink(x, y + 1, inks.sepia);
+    inker.ink(cx + Math.cos(a) * (r - 2.5), cy + Math.sin(a) * (r - 2.5) + 1, inks.light);
+  }
+}
+
+/** The clef as a prize grid: its strokes the body, a cell broader to the right in the body's shade, so it holds its paint. */
+function clefGrid(): string[] {
+  return CLEF.map((row) => [...row, '.'].map((c, x, all) => (c === '#' ? 'o' : all[x - 1] === '#' ? 'd' : '.')).join(''));
+}
+
+/**
+ * A prize drawn from its hand grid, standing with its foot's middle at (`x`, `y`): every cell of it `STAGE_INK.cell` fine
+ * pixels. With `paint` (a won stage) its cells take the medal's light, middle and dark, the bands its dark; without, it is
+ * the prize's outline (the stage worked on): the ring of cells round its shape and its own `#` lines in ink, the shape
+ * inside washed in the light ink only.
+ */
+function prizeGrid(inker: Inker, inks: Inks, grid: readonly string[], x: number, y: number, paint: Inks['medal'][Medal] | null): void {
+  const { x: cw, y: ch } = STAGE_INK.cell;
+  const w = Math.max(...grid.map((r) => r.length)), h = grid.length;
+  const at = (gx: number, gy: number): string => grid[gy]?.[gx] ?? '.';
+  const left = Math.round(x - (w * cw) / 2), top = Math.round(y - h * ch);
+  // a cell's rows: a fraction of a pixel tall rounds row by row, so the grid keeps its height
+  const cell = (gx: number, gy: number, place: number) => {
+    for (let y = Math.round(gy * ch); y < Math.round((gy + 1) * ch); y++) for (let dx = 0; dx < cw; dx++) inker.ink(left + gx * cw + dx, top + y, place);
+  };
+  const tone: Record<string, number | undefined> = paint ? { o: paint.mid, l: paint.light, d: paint.dark, r: paint.dark, w: paint.light } : { r: inks.light, d: inks.light };
+  for (let gy = -1; gy <= h; gy++) {
+    for (let gx = -1; gx <= w; gx++) {
+      const c = at(gx, gy);
+      const place = c === '#' ? inks.sepia : c !== '.' ? tone[c] : NEIGHBOURS.some(([dx, dy]) => at(gx + dx, gy + dy) !== '.') ? inks.sepia : undefined;
+      if (place !== undefined) cell(gx, gy, place);
+    }
+  }
+}
+/** The four cells beside a cell: a cell outside a prize beside one of these is its outline. */
+const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+/** A prize of a layer whose own symbol is not drawn yet: a round seal on the hill, painted in its medal once won. */
+function disc(inker: Inker, inks: Inks, x: number, y: number, paint: Inks['medal'][Medal] | null): void {
+  const grid = Array.from({ length: 7 }, (_, gy) => Array.from({ length: 9 }, (_, gx) => {
+    const d = Math.hypot((gx - 4) / 4.5, (gy - 3) / 3.5);
+    return d > 1 ? '.' : gx < 3 ? 'l' : gx > 5 ? 'd' : 'o';
+  }).join(''));
+  prizeGrid(inker, inks, grid, x, y, paint);
+}
+
+/** The beacon's light: short rays from its lamp to each side, in the light wash. */
+function rays(inker: Inker, inks: Inks, x: number, y: number): void {
+  const { y: ch } = STAGE_INK.cell;
+  const lamp = { x, y: y - (BEACON.length - 4.5) * ch };
+  for (const [dx, dy] of [[-1, 0], [1, 0], [-0.8, -0.55], [0.8, -0.55], [-0.8, 0.45], [0.8, 0.45]] as const) {
+    for (let t = 20; t < 30; t++) { inker.ink(lamp.x + dx * t, lamp.y + dy * t * 1.4, inks.light); inker.ink(lamp.x + dx * t, lamp.y + dy * t * 1.4 + 1, inks.light); }
+  }
 }
 
 /**
@@ -131,81 +273,16 @@ function trail(inker: Inker, inks: Inks, a: StagePlace, b: StagePlace, halfA: nu
   });
 }
 
-/**
- * A hill `half` wide each way: a mound's outline in sepia, a shaded band under its brow, hatched on its right side in the
- * light wash, a short stroke of ground at each foot. A hill still `ahead` is only its outline, dotted.
- */
-function hill(inker: Inker, inks: Inks, cx: number, foot: number, half: number, ahead: boolean): void {
+/** A hill `half` wide each way: a mound's outline in sepia, a shaded band under its brow, hatched on its right side in the light wash, a short stroke of ground at each foot. */
+function hill(inker: Inker, inks: Inks, cx: number, foot: number, half: number): void {
   const { rise } = STAGE_INK;
   for (let i = -half; i <= half; i++) {
     const y = foot - rise * (1 - (i / half) ** 2);
-    if (ahead) {
-      if (((i % 3) + 3) % 3 < 2) { inker.ink(cx + i, y, inks.sepia); inker.ink(cx + i, y + 1, inks.sepia); }
-      continue;
-    }
     inker.ink(cx + i, y, inks.sepia);
     inker.ink(cx + i, y + 1, inks.sepia);
     // a band of the wash under its brow, and hatching down its right side
     for (let k = 2; k <= 4; k++) if (y + k < foot) inker.darken(cx + i, y + k, 3);
     if (i > -half / 3 && i < half - 4 && i % 3 === 0) for (let k = 2; k <= 7; k++) if (y + k + 1 < foot) { inker.ink(cx + i + k / 2, y + k + 1, inks.light); }
   }
-  if (ahead) return;
   for (const side of [-1, 1]) for (let k = 2; k <= 7; k++) { inker.ink(cx + side * (half + k), foot, inks.sepia); inker.ink(cx + side * (half + k), foot + 1, k % 3 === 0 ? inks.light : inks.sepia); }
 }
-
-/** A stage still ahead: a bare stake driven into its hill, no flag yet, dotted. */
-function stake(pen: Pen, x: number, y: number): void {
-  const { sepia, light } = pen.inks;
-  for (let k = 0; k < 14; k += 3) pen.line(x, y - k, x, y - k - 1, sepia);
-  pen.line(x - 2, y, x + 2, y, light);
-}
-
-/** A round tower, its flag red. */
-const tower: Landmark = (pen, x, y) => {
-  const { sepia, light, red } = pen.inks;
-  pen.fill(x - 5, y - 19, x - 3, y - 1, light);
-  pen.line(x - 6, y, x - 6, y - 19, sepia); pen.line(x + 6, y, x + 6, y - 19, sepia); pen.line(x - 6, y - 19, x + 6, y - 19, sepia);
-  for (const dx of [-6, -2, 2, 6]) pen.fill(x + dx - 1, y - 22, x + dx, y - 20, sepia);
-  pen.fill(x - 1, y - 6, x + 1, y - 1, sepia);
-  pen.fill(x - 1, y - 14, x, y - 12, sepia);
-  pen.line(x, y - 22, x, y - 31, sepia);
-  for (let k = 0; k < 4; k++) pen.line(x + 1, y - 31 + k, x + 8 - k * 2, y - 30 + k / 2, red);
-};
-
-/** A lighthouse on its rock: banded, its lamp with rays. */
-const lighthouse: Landmark = (pen, x, y) => {
-  const { sepia, light, red } = pen.inks;
-  pen.line(x - 6, y, x - 4, y - 22, sepia); pen.line(x + 6, y, x + 4, y - 22, sepia);
-  for (const band of [6, 14]) pen.fill(x - 5 + band / 12, y - band - 2, x + 5 - band / 12, y - band, red);
-  pen.fill(x - 4, y - 20, x - 3, y - 3, light);
-  pen.line(x - 5, y - 22, x + 5, y - 22, sepia);
-  pen.fill(x - 3, y - 27, x + 3, y - 23, light); pen.line(x - 3, y - 27, x + 3, y - 27, sepia); pen.line(x - 3, y - 23, x - 3, y - 27, sepia); pen.line(x + 3, y - 23, x + 3, y - 27, sepia);
-  pen.line(x - 2, y - 28, x, y - 30, sepia); pen.line(x + 2, y - 28, x, y - 30, sepia);
-  for (const [dx, dy] of [[-1, 0], [1, 0], [-0.7, -0.7], [0.7, -0.7]] as const) pen.line(x + dx * 6, y - 25 + dy * 6, x + dx * 10, y - 25 + dy * 10, light);
-};
-
-/** A fisher's hut: a steep roof, a door and a chimney. */
-const hut: Landmark = (pen, x, y) => {
-  const { sepia, light } = pen.inks;
-  pen.fill(x - 7, y - 9, x - 4, y - 1, light);
-  pen.line(x - 8, y, x - 8, y - 9, sepia); pen.line(x + 8, y, x + 8, y - 9, sepia);
-  pen.line(x - 10, y - 9, x, y - 19, sepia); pen.line(x + 10, y - 9, x, y - 19, sepia); pen.line(x - 10, y - 9, x + 10, y - 9, sepia);
-  for (let k = 1; k < 8; k += 2) pen.line(x - 8 + k, y - 10, x - 1, y - 17 + k / 2, light);
-  pen.fill(x - 1, y - 6, x + 2, y - 1, sepia);
-  pen.fill(x + 4, y - 18, x + 6, y - 13, sepia);
-};
-
-/** A grove of three round trees. */
-const grove: Landmark = (pen, x, y) => {
-  const { sepia, light } = pen.inks;
-  for (const [dx, r, h] of [[-7, 5, 10], [6, 5, 9], [0, 6, 15]] as const) {
-    pen.line(x + dx, y, x + dx, y - h + r, sepia);
-    for (let k = 0; k < 48; k++) {
-      const a = (k / 48) * Math.PI * 2;
-      pen.dot(x + dx + Math.cos(a) * r, y - h + Math.sin(a) * r * 0.9, sepia);
-    }
-    pen.fill(x + dx - r + 2, y - h - 1, x + dx - r + 3, y - h + 2, light);
-  }
-};
-
-const LANDMARKS: readonly Landmark[] = [tower, lighthouse, hut, grove];

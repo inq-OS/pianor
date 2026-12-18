@@ -1,9 +1,9 @@
 import { builtLayers, LEARN_LAYERS, type Gate } from '../core/learn/pieceMap';
-import { barMeter, barPips, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
+import { barMeter, barPips, MAP, ROOM_MAP, roomMapLayout, roomMapPaper, stripLayout, stripPaper, type MapLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
-import { drawnBox, offTable, onTable, paperOnTable, tableOf, type Table } from '../core/layout/table';
+import { angleOnTable, drawnBox, offTable, onTable, paperOnTable, tableOf, type Table } from '../core/layout/table';
 import { LINE_HEIGHT } from './ui/pixel/font';
 import { iconOnTable } from './ui/sharp/tableParts';
 import { ART_DETAIL } from '../core/layout/frame';
@@ -13,7 +13,6 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
-import { clefPrize, signaturePrize } from './practice/rewardNotes';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { plantStage } from './ui/pixel/keri/roomLife';
@@ -22,15 +21,28 @@ import { currentLook } from './ui/pixel/sky/skyLooks';
 import { motionAllowed } from './motion';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
-import { hillTop } from './ui/pixel/paint/mapStages';
+import { totemFoot, type StagePrize } from './ui/pixel/paint/mapStages';
+import type { StageOnMap } from './ui/pixel/paint/mapPaper';
+import { INKS } from './ui/lettering/lettering';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { MEDAL_FILL, PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
+import { PAPER, pieceMapPicture } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
-/** The Learn layers not built yet: each a stage sketched in on the map, ahead of the built ones (ft_1_62 rule 6). */
-const AHEAD = LEARN_LAYERS.length - builtLayers().length;
+/** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
+const AHEAD = Math.max(0, Math.min(LEARN_LAYERS.length, ROOM_MAP.stages) - builtLayers().length);
+/** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
+const TITLE = { xHeight: 5.5, least: 4, baseline: 9 } as const;
+/** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, a layer with no prize drawn yet a disc. */
+const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', none: 'disc' };
+
+/** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
+export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
+  if (!gate) return { ...at, look: 'circle', prize: 'disc', totem: false, ahead: true };
+  const look = gate.medal !== null ? 'won' : gate.next || gate.state === 'started' ? 'outline' : 'circle';
+  return { ...at, look, prize: STAGE_PRIZE[gate.prize ?? 'none'], medal: gate.medal, totem: gate.next };
+}
 /** How long the map takes to be drawn up from the room's foot, in milliseconds. */
 const PULL_MS = 260;
 
@@ -65,6 +77,8 @@ export class PieceMapScene extends PixelScene {
   private backTo: 'road' | 'profile' = 'profile';
   /** The gates drawn, for the tests. */
   gatesShown: Gate[] = [];
+  /** The stages inked on the paper, in their looks, for the tests. */
+  stagesShown: StageOnMap[] = [];
 
   constructor() {
     super('pieceMap');
@@ -110,19 +124,22 @@ export class PieceMapScene extends PixelScene {
     // the map lies flat over the room's lower middle, as on a table (the maintainer's call): what is on it goes through the table
     const flat = roomMapPaper(screen), table = tableOf(flat), paper = paperOnTable(flat);
     const layout = roomMapLayout(flat, gates.length, AHEAD);
-    // the stages are inked on the paper, each a hill with its landmark, and the player's totem stands on the next (look A);
-    // the layers not built yet follow, sketched in faint, never pressed (the maintainer's call)
-    const stages = layout.gates.map((g, i) => ({ ...rectCentre(g.gate), totem: gates[i]?.next === true, ahead: i >= gates.length }));
+    // the stages are inked on the paper, each showing its prize in its state, the player's totem beside the next (look A);
+    // the layers not built yet follow as empty circles, never pressed (the maintainer's call)
+    const stages = layout.gates.map((g, i) => stageOnMap(gates[i], { x: g.gate.x + g.gate.w / 2, y: g.gate.y + g.gate.h / 2 }));
+    this.stagesShown = stages;
     const title = clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true));
-    // the ornaments and terrain keep off what is written: the title as long as it is, the swap and prizes, each gate's words
-    const written = [{ ...layout.title, y: layout.title.y - 6, w: this.textWidth(title, true) + 4, h: layout.title.h + 6 }, layout.swap, ...layout.prizes, ...layout.gates.slice(0, gates.length).map((g) => g.under)];
+    // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
+    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, layout.swap, ...layout.gates.slice(0, gates.length).map((g) => g.under)];
     const sheet = this.mapPaper(flat, this.phase, stages, written);
     const onPaper = this.root.length;
-    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat, hillTop), flat, table, paper), new Map(), this.root.scaleX));
-    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293)
+    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceMapPicture(layout, gates, flat, totemFoot), flat, table, paper), new Map(), this.root.scaleX));
+    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); a button standing
+    // upright on the paper at its own size, never squashed through the plane
     const swap = t('pieceMap.swap');
-    this.button({ ...rectCentre(drawnBox(table, layout.swap)), label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
-    this.labelOnTable(table, layout.title.x, layout.title.y, title, PAPER.ink).setName('pieceMapTitle');
+    const swapAt = rectCentre(drawnBox(table, layout.swap));
+    this.button({ ...swapAt, width: MAP.swap.w, height: MAP.swap.h, label: swap, tooltip: swap, icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
+    this.mapTitle(table, layout.title, pieceTitle(held.chart), title);
     gates.forEach((gate, i) => {
       const place = layout.gates[i];
       if (!place) return;
@@ -151,29 +168,46 @@ export class PieceMapScene extends PixelScene {
         const written = this.labelOnTable(table, middle, y, line, PAPER.path, { centre: true, hang: true });
         y = below(written) + 1;
       }
-      this.prize(gate, layout.prizes[i], table);
     });
     // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away
-    const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: paper.y - this.cornerStrip.rows };
+    // it ends over the swap, which stands up over the paper's top edge, so a press on the swap is the swap's
+    const roomFoot = Math.min(paper.y, Math.floor(swapAt.y - MAP.swap.h / 2));
+    const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: roomFoot - this.cornerStrip.rows };
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
     this.pullOut(sheet, this.root.list.slice(onPaper), paperOnTable(stripPaper(stripLayout(screen, gates.length), screen)).y - paper.y);
   }
 
   /**
-   * The player's totem standing upright on the hill of the stage `box` (flat cells), its foot where the hill top lies on the
-   * table; returns the box it and its stage take on the screen (never above the paper's top, `paperTop`), the one press
+   * The piece's title on the map in the display lettering's front set, in the book's black ink (d321, d338; the maintainer
+   * asked for the lettering made for the title): standing on its baseline at the flat point under the title's top, as big
+   * as the paper lies there and turned with its rows. The sharp words (`clipped`) where the lettering lacks a letter.
+   */
+  private mapTitle(table: Table, box: Rect, whole: string, clipped: string): void {
+    const foot = onTable(table, box.x, box.y + TITLE.baseline), angle = angleOnTable(table, box.x, box.y + TITLE.baseline);
+    const scale = foot.scale;
+    const lettered = this.lettering(0, 0, [whole], { set: 'front', ink: INKS.book, xHeight: TITLE.xHeight * scale, least: TITLE.least * scale, room: box.w * scale });
+    if (!lettered) {
+      this.labelOnTable(table, box.x, box.y, clipped, PAPER.ink).setName('pieceMapTitle');
+      return;
+    }
+    lettered.setPosition(foot.x, foot.y).setRotation(angle).setName('pieceMapTitle');
+  }
+
+  /**
+   * The player's totem standing upright on the hill of the stage `box` (flat cells), beside the prize (`totemFoot`); returns the box it and its stage take on the screen (never above the paper's top, `paperTop`), the one press
    * that plays the stage.
    */
   private totem(table: Table, box: Rect, paperTop: number): Rect {
     const picture = paintTotem();
-    const foot = onTable(table, hillTop(box).x, hillTop(box).y);
+    const at = totemFoot(box), foot = onTable(table, at.x, at.y);
     const x = Math.round(foot.x * ART_DETAIL - picture.width / 2), y = Math.round(foot.y * ART_DETAIL - picture.height);
     this.fineImage(x, y, picture, totemPalette(this.phase)).setName('totem');
     const stage = drawnBox(table, box);
     // never above the paper: the room over it is the press that rolls the map up
     const top = Math.max(paperTop, Math.min(stage.y, y / ART_DETAIL));
-    return { x: stage.x, y: top, w: stage.w, h: stage.y + stage.h - top };
+    const left = Math.min(stage.x, x / ART_DETAIL);
+    return { x: left, y: top, w: stage.x + stage.w - left, h: stage.y + stage.h - top };
   }
 
   /**
@@ -224,30 +258,5 @@ export class PieceMapScene extends PixelScene {
       this.tweens.add({ targets: image, y: to, duration: PULL_MS, ease: 'Cubic.Out' });
     }
     this.tweens.add({ targets: shown, alpha: 1, delay: PULL_MS * 0.7, duration: PULL_MS * 0.6 });
-  }
-
-  /** A gate's prize in its place in the row: the clef for Notes (as the book's), the time signature for Pulse, a disc in the medal for the prizes to come. */
-  private prize(gate: Gate, flatPlace: MapLayout['prizes'][number] | undefined, table: Table): void {
-    if (!flatPlace) return;
-    // the prize's place carried onto the table; its picture keeps its own pixels, upright
-    const box = drawnBox(table, flatPlace);
-    const place = { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) };
-    // the clef as the book shows it: in its medal once won, its faint outline before
-    if (gate.prize === 'clef') {
-      const clef = clefPrize(gate.medal);
-      this.root.add(new PixelImage(this, place.x + Math.floor((place.w - clef.width) / 2), place.y + Math.floor((place.h - clef.height) / 2), clef).setName(`prize:${gate.layer}`));
-      return;
-    }
-    // the piece's own time signature for Pulse (ft_1_64 rule 9), as the clef: its medal once won, its outline before
-    const meter = this.held?.chart.meterMap[0];
-    if (gate.prize === 'timeSignature' && meter) {
-      const sig = signaturePrize(meter.num, meter.den, gate.medal);
-      this.root.add(new PixelImage(this, place.x + Math.floor((place.w - sig.width) / 2), place.y + Math.floor((place.h - sig.height) / 2), sig).setName(`prize:${gate.layer}`));
-      return;
-    }
-    if (gate.medal === null) return;
-    // TODO(painter, R2) in ft_1_62: each later layer's own prize symbol
-    const disc = { width: place.w, height: place.h, parts: [ellipse(place.w / 2, place.h / 2, place.w / 2 - 0.5, place.h / 2 - 0.5, { fill: MEDAL_FILL[gate.medal], stroke: PAPER.ink, width: 1 })] };
-    this.root.add(new SharpImage(this, place.x, place.y, disc, new Map(), this.root.scaleX).setName(`prize:${gate.layer}`));
   }
 }

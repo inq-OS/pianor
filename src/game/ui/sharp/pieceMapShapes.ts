@@ -80,15 +80,15 @@ export function emptyStripPicture(box: Rect): SharpIcon {
 }
 
 /**
- * A stage's seal on the pulled-out map (look A, the maintainer's pick): its number in a small round seal at the shoulder of
- * its inked landmark (`paint/mapStages.ts`), filled in its medal's colour once won, a gold rim once begun. On the next stage
- * the player's totem stands in place of the landmark, a blue ring round its foot (the lit stage to press) and its seal small
- * beside the ring.
+ * A stage's seal on the pulled-out map (look A, the maintainer's pick): its number in a small round seal beside its inked
+ * prize (`paint/mapStages.ts`), which shows the stage's state itself (an empty circle, the prize's outline, the prize in
+ * its medal's colours). On the next stage the player's totem stands beside the prize, a blue ring round its foot (the lit
+ * stage to press) and its seal small beside the ring.
  */
 export function stageSeal(gate: Pick<Gate, 'n' | 'state' | 'medal' | 'next'>, box: Rect, foot: { x: number; y: number }): SharpPart[] {
   const seal = (cx: number, cy: number, r: number): SharpPart[] => [
-    ellipse(cx, cy, r, r, { fill: gate.state === 'started' && gate.medal === null ? C.gold : PAPER.edge }),
-    ellipse(cx, cy, r * 0.8, r * 0.8, { fill: gate.medal !== null ? MEDAL_FILL[gate.medal] : PAPER.fill }),
+    ellipse(cx, cy, r, r, { fill: PAPER.edge }),
+    ellipse(cx, cy, r * 0.8, r * 0.8, { fill: PAPER.fill }),
     text(String(gate.n), cx, cy - r * 0.62, r * 1.25, PAPER.ink),
   ];
   if (gate.next) {
@@ -100,25 +100,21 @@ export function stageSeal(gate: Pick<Gate, 'n' | 'state' | 'medal' | 'next'>, bo
       ...seal(foot.x + r + box.w * 0.14, foot.y + box.w * 0.08, box.w * 0.16),
     ];
   }
-  // beside the landmark, clear of it: low at its right
+  // beside the prize, clear of it: low at its right
   return seal(box.x + box.w * 1.05, box.y + box.h * 0.5, box.w * 0.22);
 }
 
 /**
- * The map pulled out (rule 6) on its `paper`: each stage's seal (the trail and the landmarks are inked on the paper itself),
- * and an empty place in the prize row for each prize not won (a won one is drawn by the scene in its medal), as big as the
- * paper and placed on it. `foot` is where the totem stands on a stage of `box`.
+ * The map pulled out (rule 6) on its `paper`: each stage's seal (the trail and the prizes are inked on the paper itself), as
+ * big as the paper and placed on it. `foot` is where the totem stands on a stage of `box`.
  */
 export function pieceMapPicture(layout: MapLayout, gates: readonly Gate[], paper: Rect, foot: (box: Rect) => { x: number; y: number }): SharpIcon {
   const local = (r: Rect): Rect => ({ x: r.x - paper.x, y: r.y - paper.y, w: r.w, h: r.h });
   const boxes = layout.gates.map((g) => local(g.gate));
-  const prizes = layout.prizes.map(local);
   return {
     width: paper.w, height: paper.h,
     parts: [
       ...gates.flatMap((g, i) => (boxes[i] ? stageSeal(g, boxes[i], foot(boxes[i])) : [])),
-      // a prize still to win of a layer whose symbol is not drawn yet: an empty place (the clef's outline is the scene's)
-      ...prizes.flatMap((p, i) => (gates[i] && gates[i].medal === null && gates[i].prize !== 'clef' ? [ellipse(p.x + p.w / 2, p.y + p.h / 2, p.w / 2 - 0.5, p.h / 2 - 0.5, { stroke: PAPER.ink, width: 1 })] : [])),
     ],
   };
 }

@@ -2,6 +2,7 @@ import { createBitmap, type Bitmap } from '../bitmap';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { MAP_PAPER_LIGHT } from './mapPaper';
 import { hash2 } from './noise';
+import { CLEF } from './mapStages';
 
 /**
  * The player's totem on the room's one map (ft_1_62, the maintainer's call): a small carved post standing up off the map on
@@ -24,29 +25,6 @@ export const TOTEM_PALETTE: readonly number[] = [
 
 const O = 1, WOOD = [2, 3, 4, 5] as const, ROPE = [6, 7, 8] as const, SEA = [9, 10, 11, 12] as const, BRASS = [13, 14, 15] as const;
 
-/** The treble clef of brass on its top, drawn by hand: its loop, the spiral round its stem, the hook at its foot. */
-const CLEF = [
-  '.....##..',
-  '....#..#.',
-  '....#..#.',
-  '....#.#..',
-  '....##...',
-  '...##....',
-  '..#.#....',
-  '.#..#....',
-  '#...###..',
-  '#..#.#.#.',
-  '#..#.#..#',
-  '.#...#..#',
-  '..##.#.#.',
-  '....###..',
-  '.....#...',
-  '.....#...',
-  '..##.#...',
-  '.#..##...',
-  '.#...#...',
-  '..###....',
-] as const;
 
 /** The totem's colours at `phase`, in the room's light as the map's paper takes it (`MAP_PAPER_LIGHT`). */
 export function totemPalette(phase: SkyPhase): readonly number[] {
