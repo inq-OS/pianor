@@ -42,6 +42,8 @@ test('ft_1_62.AC6 ft_1_62.AC7 the strip\'s lit gate starts learning and comes ba
   });
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneTexts(page, 'profile')).toContain('Little Steps');
+  // the brass note stands on the next stage, the one press that plays it
+  expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('nextNote') !== null)).toBe(true);
   // the lit gate: one press into learning, Back to the room
   await press(page, 'profile', 'Notes');
   await waitForScene(page, 'practice');

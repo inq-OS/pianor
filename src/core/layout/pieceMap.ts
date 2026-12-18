@@ -3,7 +3,7 @@ import { offTable, onTable, tableOf, type Table } from './table';
 
 /**
  * Where the piece map's parts go (ft_1_62), in layout cells: the strip at the foot of the room (rule 5) and the map pulled
- * out over it (rule 6). Pure: the scenes draw and place buttons on these boxes, and `pieceMapShapes` draws inside them.
+ * out over it (rule 6). Pure: the scenes draw and place buttons on these boxes, and the painters draw inside them.
  */
 
 /**
@@ -28,13 +28,13 @@ export const TUCKED = {
   w: 220,
   h: 90,
   curl: 0.3,
-  title: { x: 20, from: 14, to: 74, margin: 3 },
-  path: { y: 36, from: 50, step: 40, zig: 9 },
+  title: { x: 28, from: 14, to: 74, margin: 9 },
+  path: { y: 36, from: 80, step: 40, zig: 11 },
   gate: 12,
   least: 9,
   tall: 9,
   foot: 4,
-  press: 64,
+  press: 72,
 } as const;
 
 export interface TuckedLayout {

@@ -119,9 +119,11 @@ import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, type TuckedLayout } from '
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
-import { PAPER, tuckedMarks } from './ui/sharp/pieceMapShapes';
+import { PAPER } from './ui/sharp/pieceMapShapes';
 import { INKS } from './ui/lettering/lettering';
 import type { StageOnMap } from './ui/pixel/paint/mapPaper';
+import { BRASS_NOTE, paintBrassNote } from './ui/pixel/paint/brassNote';
+import { totemPalette } from './ui/pixel/paint/totem';
 
 const KIUR_RULES = parseKiurRules(kiurRulesJson);
 const PRESENCE_RULES = parsePresenceRules(presenceRulesJson);
@@ -795,11 +797,16 @@ export class ProfileDashboardScene extends PixelScene {
     // the frame and the terrain keep off the title, along the sheet's left column
     const { from, to } = layout.title;
     const titleRoom = { x: layout.flat.x + TUCKED_TITLE.frame, y: to.y - 2, w: from.x - layout.flat.x - TUCKED_TITLE.frame + 2, h: from.y - to.y + 4 };
-    this.mapPaper(layout.flat, phase, stages, [titleRoom], lie(layout));
+    const sheet = this.mapPaper(layout.flat, phase, stages, [titleRoom], lie(layout));
     this.tuckedTitle(layout, whole);
     const marks = layout.gates, written = layout.box;
-    const picture = { x: Math.floor(written.x) - 4, y: Math.floor(written.y) - 4, w: Math.ceil(written.w) + 10, h: Math.ceil(written.h) + 10 };
-    this.root.add(new SharpImage(this, picture.x, picture.y, tuckedMarks(gates, marks, picture), new Map(), this.root.scaleX).setName('pieceStrip'));
+    sheet.paper.setName('pieceStrip');
+    // where the player stands: a brass sixteenth note on the next stage (the maintainer's call), no marks but what is painted
+    const nextMark = marks[gates.findIndex((g) => g.next)];
+    if (nextMark) {
+      const note = paintBrassNote(), cx = nextMark.x + nextMark.w / 2, cy = nextMark.y + nextMark.h / 2;
+      this.fineImage(Math.round(cx * ART_DETAIL - BRASS_NOTE.foot), Math.round(cy * ART_DETAIL + BRASS_NOTE.stand - BRASS_NOTE.h), note, totemPalette(phase)).setName('nextNote');
+    }
     // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
     // opens its stages; with none, this piece's stages at once
     const hasRoad = (this.road?.roads.length ?? 0) > 0;
@@ -815,8 +822,11 @@ export class ProfileDashboardScene extends PixelScene {
     if (next < 0 || !at) return;
     const gate = gates[next]!;
     const name = t(LAYER_NAME[gate.layer]);
-    // a little larger than its mark, for a young student's finger (d293), and the first stop of the keyboard on the strip
-    const hit = { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP };
+    // a little larger than its mark and up over the brass note standing on it, for a young student's finger (d293), and
+    // the first stop of the keyboard on the strip
+    const noteTop = Math.floor(at.y + at.h / 2 + (BRASS_NOTE.stand - BRASS_NOTE.h) / ART_DETAIL);
+    const top = Math.min(at.y - STRIP_GATE_SLOP, noteTop);
+    const hit = { x: at.x - STRIP_GATE_SLOP, y: top, w: at.w + 2 * STRIP_GATE_SLOP, h: at.y + at.h + STRIP_GATE_SLOP - top };
     const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
     this.buttons.splice(this.buttons.indexOf(play), 1);
     this.buttons.splice(this.buttons.indexOf(strip), 0, play);
