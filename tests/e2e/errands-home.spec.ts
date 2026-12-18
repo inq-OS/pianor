@@ -38,6 +38,9 @@ const PHONE_HOST = 'pianor-phone.test';
 
 /** Opens the rarely used settings under a parent's page's list (the ⋯ More of the lean start, ft_Y_17.AC32), unless open. */
 async function openMore(parentPage: Page): Promise<void> {
+  // the page opens on the whiteboard (ft_Y_17.AC40): the rarely used settings stand under a player's errands
+  const board = parentPage.getByRole('button', { name: '🗒 Everyone' });
+  if ((await board.getAttribute('aria-pressed')) === 'true') await parentPage.locator('.tabs button:not(.boardTab)').first().click();
   const more = parentPage.getByRole('button', { name: 'More', exact: true });
   if ((await more.getAttribute('aria-pressed')) !== 'true') await more.click();
 }
@@ -147,14 +150,15 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const parent = await context.newPage();
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await expect(parent.getByRole('heading', { name: 'Pianor' })).toBeVisible();
-    await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
+    // errands go to everyone by default: the page opens on the whiteboard (ft_Y_17.AC40)
+    await expect(parent.getByRole('button', { name: '+ New open task' })).toBeVisible();
     // the key left the address, and the laptop's own browser keeps nothing (SEC-11)
     expect(new URL(parent.url()).hash).toBe('');
     expect(await parent.evaluate(() => localStorage.getItem('pianor-home-key'))).toBeNull();
     await parent.close();
     // SEC-11: the page opened here gets the key handed over by a message, never in its address
     const [here] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Open the page here'))]);
-    await expect(here.getByRole('button', { name: '+ New list' })).toBeVisible();
+    await expect(here.getByRole('button', { name: '+ New open task' })).toBeVisible();
     expect(here.url()).not.toContain(shown.key);
     await here.close();
     // ft_Y_17.AC20: Done hides the code; the phones are listed by whose they are, and one is unpaired alone, asked first
@@ -711,6 +715,70 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await expect(parent.locator('.ask')).toContainText('the list is taken back');
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => (await list())?.state).toBe('withdrawn');
+    expectNoErrors(errors);
+  });
+
+  test("ft_Y_17.AC40 on the parent's page a task goes to everyone by default: put on the whiteboard, wiped off, and a taken one taken back goes back on it", async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openErrands(page);
+    await expect.poll(() => words(page)).toContain('Turn');
+    if ((await words(page)).includes('Turn on')) await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Turn on'));
+    await expect.poll(() => words(page)).toContain('Helper on');
+    await pairMine(page);
+    const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
+    const player = 'e2e-board';
+    type Task = { id: string; errands: { words: string }[] };
+    type Book = { players: { id: string }[]; lists: { id: string; player: string; state: string; board?: string }[]; board?: Task[] };
+    const board = () => page.evaluate(async () => {
+      const read = await window.__game.registry.get('context').teacher.home.readBook();
+      return read.ok ? ((read.book as Book).board ?? []).map((t) => t.errands.map((e) => e.words).join(', ')) : null;
+    });
+    await page.evaluate(async (player) => {
+      // the test server's file outlives a run: this player's lists and the board of an earlier run go
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Di' }], lists: book.lists.filter((l) => l.player !== player), board: [],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, player);
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    // the whiteboard's tab is the one open; an open task is written as a list is, with no sharing or takeover
+    await expect(parent.getByRole('button', { name: '🗒 Everyone' })).toHaveAttribute('aria-pressed', 'true');
+    await parent.getByRole('button', { name: '+ New open task' }).click();
+    await expect(parent.getByRole('checkbox', { name: '📌 Nothing else to play until this list is done' })).toHaveCount(0);
+    await parent.getByLabel('A few words').fill('Sweep the porch');
+    await parent.screenshot({ path: 'test-results/errands-phone-board-form.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await parent.screenshot({ path: 'test-results/errands-phone-board-preview.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Put on the board' }).click();
+    await expect.poll(board).toEqual(['Sweep the porch']);
+    await expect(parent.locator('.item.board')).toContainText('Sweep the porch');
+    await parent.screenshot({ path: 'test-results/errands-phone-board.png', fullPage: true });
+    // ✕ wipes it off by a second press; the first only turns it red
+    await parent.getByRole('button', { name: 'Wipe off the board' }).click();
+    await expect(parent.getByRole('button', { name: 'Wipe off the board' })).toHaveText('✕?');
+    expect(await board()).toEqual(['Sweep the porch']);
+    await parent.getByRole('button', { name: 'Wipe off the board' }).click();
+    await expect.poll(board).toEqual([]);
+    // a task Di took is Di's list, marked as from the board; taken back, it goes back on the board for everyone
+    const id = `board-${Date.now().toString(36)}`;
+    await page.evaluate(async ({ player, id }) => {
+      const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
+        ...book, lists: [...book.lists, { id, player, board: 't-back', carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered', errands: [{ id: 'e1', words: 'Sweep the porch', state: 'open', lineOwed: false, colour: 6 }] }],
+      } }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+    }, { player, id });
+    await expect(parent.getByText('👤 Di: Sweep the porch')).toBeVisible();
+    await parent.getByRole('button', { name: 'Di', exact: true }).click();
+    await expect(parent.getByText('🗒 Taken from the board')).toBeVisible();
+    await parent.screenshot({ path: 'test-results/errands-phone-board-taken.png', fullPage: true });
+    await parent.getByRole('button', { name: 'Take back' }).click();
+    await expect(parent.getByText('🗒 Taken back, it goes back on the board for everyone.')).toBeVisible();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(board).toEqual(['Sweep the porch']);
+    // the next run starts with an empty board; tests side by side never meet this task in their rooms for long
+    await page.evaluate(async () => window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, board: [] } })));
     expectNoErrors(errors);
   });
 

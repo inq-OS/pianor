@@ -5,14 +5,14 @@
  */
 import wanderers from '../../../content/world/wanderers.json';
 import type { Carrier, ErrandState, Prize, TOKENS } from '../../core/errands/errands';
-import { coinPicture, TOKEN_IDS, tokenPicture as paintedToken, type TickState, type TokenId } from '../ui/pixel/errandArt';
+import { coinPicture, ERRAND_PICTURES, TOKEN_IDS, tokenPicture as paintedToken, type ErrandId, type TickState, type TokenId } from '../ui/pixel/errandArt';
 import { t, type StringKey } from '../../core/text/strings';
 import type { Rect } from '../../core/layout/rect';
 import type { FigureFrame } from '../ui/pixel/actors/figure';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import type { Overlay } from '../ui/pixel/pack';
 import type { RgbaArt } from '../ui/pixel/PixelObjects';
-import { C } from '../ui/pixel/palette';
+import { C, PALETTE } from '../ui/pixel/palette';
 
 /** One row of the list sheet: the picture cell, the words, the tick box (the painted box, 28 fine pixels, is 14 cells). */
 export const SHEET = { row: 16, box: 14, picture: 13, pad: 6, w: 220 } as const;
@@ -138,6 +138,36 @@ export function delivererHead(deliverer: string, treat: string): Bitmap {
   (TREATS[treat] ?? []).forEach((row, y) => [...row].forEach((c, x) => {
     if (c !== '.') b.pixels[(n - 8 + y) * n + (n - 8 + x)] = colour[c]!;
   }));
+  return b;
+}
+
+/**
+ * An open task of the whiteboard in the telephone's bubble (ft_Y_17.AC40), 22 by 22: its first errand's picture as a line
+ * drawing (its dark pixels ink, the rest a pale fill, so the bubble's one-colour tint keeps it readable and two tasks are told
+ * apart by their pictures), with a pin's head at the top for the board; a pinned note for a task with no picture. The task's
+ * own colour is on the sheet, the desk and the parent's page. A placeholder (TODO(painter) in ft_Y_17).
+ */
+export function boardTaskIcon(picture?: string): Bitmap {
+  const n = 22, b = createBitmap(n, n);
+  if (picture) {
+    const art = (ERRAND_PICTURES[picture as ErrandId] ?? ERRAND_PICTURES.other)();
+    const off = Math.floor((art.width - n) / 2);
+    const light = (c: number) => { const v = PALETTE[c] ?? 0; return 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255); };
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const c = art.pixels[(y + off) * art.width + (x + off)] ?? C.clear;
+        if (c !== C.clear) b.pixels[y * n + x] = light(c) < 90 ? C.ink : C.cream;
+      }
+    }
+  } else {
+    const note = { x0: 4, y0: 4, x1: 17, y1: 19 };
+    for (let y = note.y0; y <= note.y1; y++) {
+      for (let x = note.x0; x <= note.x1; x++) b.pixels[y * n + x] = x === note.x0 || x === note.x1 || y === note.y0 || y === note.y1 ? C.ink : C.cream;
+    }
+    for (const [y, end] of [[9, 14], [12, 14], [15, 11]] as const) for (let x = 7; x <= end; x++) b.pixels[y * n + x] = C.ink;
+  }
+  // the pin's head at the top: the task hangs on the board
+  for (let y = 0; y <= 3; y++) for (let x = 9; x <= 12; x++) if (!(y === 0 && (x === 9 || x === 12))) b.pixels[y * n + x] = C.ink;
   return b;
 }
 
