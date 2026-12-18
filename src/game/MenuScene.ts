@@ -209,6 +209,8 @@ const STAR_ROWS_AT = [1, 6] as const;
  * (centred on the small buttons), in faded ink. AX-3 provisional: TODO(R2) in ft_1_12.
  */
 const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
+/** A closed ribbon of an empty workset is drawn this faint (ft_1_65 rule 1). */
+const EMPTY_WORKSET_ALPHA = 0.5;
 /** A card's workset choices (ft_1_65 rule 4), each a numeral on a small button. */
 const WORKSET_ICON: Readonly<Record<Workset, Bitmap>> = { 1: TOOL_ICONS.workset1, 2: TOOL_ICONS.workset2, 3: TOOL_ICONS.workset3 };
 
@@ -780,6 +782,8 @@ export class MenuScene extends PixelScene {
       }));
       button.setActive(open);
       button.attach(silk);
+      // an empty workset's ribbon hangs faint: a child sees at a glance which ones hold pieces
+      if (!open && contextOf(this).profiles.worksetIds(n).length === 0) silk.setAlpha(EMPTY_WORKSET_ALPHA);
       this.worksetButtons.set(n, button);
     }
   }
