@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { blockList } from '../core/errands/block';
 import { deliverList, emptyBook, sendList, setPlayers, type ErrandBook, type Step } from '../core/errands/errands';
 import { watchErrandTakeover } from './errandTakeover';
 
@@ -14,8 +15,8 @@ const delivered = (takeover: boolean) => ok(deliverList(ok(sendList(base, {
   id: 'l1', player: 'p1', carrier: { kind: 'kiur' }, prize: { kind: 'none' }, ...(takeover ? { takeover } : {}), errands: [{ words: 'bed' }],
 })), 'l1'));
 
-function run(book: ErrandBook, key: string, data?: unknown) {
-  const context = { teacher: { home: { readBook: async () => ({ ok: true as const, rev: 1, book }) } }, profiles: { profile: { id: 'p1' } } } as never;
+function run(book: ErrandBook, key: string, data?: unknown, me = 'p1', power = false) {
+  const context = { teacher: { home: { readBook: async () => ({ ok: true as const, rev: 1, book }) } }, profiles: { profile: { id: me } }, powerUsers: { fullAccess: () => power } } as never;
   return watchErrandTakeover(context, () => ({ key, scene: {} as never, data }), 100);
 }
 const sent = (takeover: boolean) => ok(sendList(base, {
@@ -66,3 +67,38 @@ describe('a list that takes over the screen (ft_Y_17.AC33)', () => {
     expect(start).toHaveBeenCalledWith(expect.anything(), 'profile');
   });
 });
+
+describe('a block holds the game, but not its management (ft_Y_17.AC44)', () => {
+  const two = ok(setPlayers(emptyBook(), [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }, { id: 'p3', name: 'C' }]));
+  const blocked = ok(deliverList(ok(sendList(two, blockList({ id: 'b1', player: 'p1', text: 'Sleep time' }))), 'b1'));
+
+  it('ft_Y_17.AC44 the player list and the screens behind a password stay while the game is blocked', async () => {
+    vi.useFakeTimers();
+    const stops = ['profiles', 'adminGate', 'admin', 'powerUserGate', 'teacherHome', 'name'].map((key) => run(blocked, key));
+    await vi.advanceTimersByTimeAsync(350);
+    stops.forEach((stop) => stop());
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('ft_Y_17.AC44 another player, or one made new, cannot play on while one player is blocked', async () => {
+    vi.useFakeTimers();
+    const other = run(blocked, 'practice', undefined, 'p2');
+    await vi.advanceTimersByTimeAsync(150);
+    other();
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'profile');
+    start.mockClear();
+    const made = run(blocked, 'noteTrainer', undefined, 'p-new');
+    await vi.advanceTimersByTimeAsync(150);
+    made();
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'profile');
+  });
+
+  it('ft_Y_17.AC44 a power user plays on under a block of another player', async () => {
+    vi.useFakeTimers();
+    const stop = run(blocked, 'practice', undefined, 'p3', true);
+    await vi.advanceTimersByTimeAsync(350);
+    stop();
+    expect(start).not.toHaveBeenCalled();
+  });
+});
+

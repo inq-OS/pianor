@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lapseLists } from './offers';
-import { blockList, BLOCK_RULES } from './block';
+import { blockList, BLOCK_RULES, gameBlock } from './block';
 import { changeList, confirmErrand, deliverList, emptyBook, sendList, setPlayers, takeoverList, takesOverScreen, tickErrand, takeBack, type ErrandBook, type Step } from './errands';
 
 function ok(step: Step): ErrandBook {
@@ -70,3 +70,22 @@ describe('block the game (ft_Y_17.AC38)', () => {
     expect(changed.lists[0]!.block?.button).toBe('y'.repeat(BLOCK_RULES.button));
   });
 });
+
+describe('a block holds the whole game (ft_Y_17.AC44)', () => {
+  const two = ok(setPlayers(emptyBook(), [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }]));
+  it('ft_Y_17.AC44 a block on one player holds every other player too, from the moment it is sent', () => {
+    const book = ok(sendList(two, blockList({ id: 'b1', player: 'p1', text: 'Sleep time' })));
+    expect(gameBlock(book)?.id).toBe('b1');
+    expect(gameBlock(ok(deliverList(book, 'b1')))?.id).toBe('b1');
+  });
+
+  it('ft_Y_17.AC44 no block, a list that takes over without a block, or a lifted block holds nobody else', () => {
+    expect(gameBlock(two)).toBeUndefined();
+    const chores = ok(deliverList(ok(sendList(two, { id: 'l1', player: 'p1', carrier: { kind: 'kiur' }, prize: { kind: 'none' }, takeover: true, errands: [{ words: 'bed' }] })), 'l1'));
+    expect(gameBlock(chores)).toBeUndefined();
+    const timed = ok(deliverList(ok(sendList(two, blockList({ id: 'b1', player: 'p1', text: 'Sleep', minutes: 30, now: at }))), 'b1'));
+    expect(gameBlock(timed, at + 30 * 60_000)).toBeUndefined();
+    expect(gameBlock(ok(takeBack(timed, 'b1')))).toBeUndefined();
+  });
+});
+

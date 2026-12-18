@@ -37,6 +37,7 @@ import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
 import { pieceLearned } from '../core/learn/route';
+import { gameBlock } from '../core/errands/block';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds, type RingPattern } from '../core/errands/phoneRing';
@@ -412,6 +413,9 @@ export class ProfileDashboardScene extends PixelScene {
    * before going to the player list.
    */
   private askLeave(): void {
+    // a sheet held by the parent (a list that takes over, a block) does not close: the door still asks to change the player,
+    // so the player list and its management stay reachable (ft_Y_17.AC44)
+    if (this.sheetOpen && this.takenOver() && !this.leaveOpen) return this.showLeave(true);
     // the list sheet, the carrier's ask, a cash-in and the desk too: the door the student knows closes what they look at
     if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
@@ -751,7 +755,8 @@ export class ProfileDashboardScene extends PixelScene {
     this.cashInButtons = this.cashIn ? this.cashInBoard(at) : [];
     this.deskButtons = this.deskCloseUp();
     // the list sheet lies over the desk, which opens it (ft_Y_17.AC19)
-    this.sheetButtons = this.sheetOpen ? this.errandSheet() : [];
+    // the door's question stands over a held sheet (ft_Y_17.AC44); No brings the sheet back
+    this.sheetButtons = this.sheetDrawn() ? this.errandSheet() : [];
     if (this.tug) {
       this.tugLayer = this.overlayLayer();
       this.tug.redrawIn(this.tugLayer);
@@ -1217,7 +1222,8 @@ export class ProfileDashboardScene extends PixelScene {
     const book = this.errandBook;
     if (!book) return '';
     const player = contextOf(this).profiles.profile.id;
-    return JSON.stringify([carrierCall(book, player), errandsInBackpack(book, player)]);
+    // another player's block too: it covers this room as well (ft_Y_17.AC44)
+    return JSON.stringify([carrierCall(book, player), errandsInBackpack(book, player), gameBlock(book, Date.now())?.id ?? null]);
   }
 
   /**
@@ -1951,7 +1957,21 @@ export class ProfileDashboardScene extends PixelScene {
 
   /** The list the parent let take over the screen, while it is not done: the sheet stays and nothing else is reachable. */
   private takenOver(): ErrandList | undefined {
-    return this.errandBook ? takeoverList(this.errandBook, contextOf(this).profiles.profile.id, Date.now()) : undefined;
+    return this.errandBook ? takeoverList(this.errandBook, contextOf(this).profiles.profile.id, Date.now()) ?? this.othersBlock() : undefined;
+  }
+
+  /** The sheet is drawn while open, except under the door's question (ft_Y_17.AC44). */
+  private sheetDrawn(): boolean {
+    return this.sheetOpen && !this.leaveOpen;
+  }
+
+  /** Another player's block, which holds this player's game too unless they are a power user (ft_Y_17.AC44). */
+  private othersBlock(): ErrandList | undefined {
+    const context = contextOf(this);
+    const me = context.profiles.profile.id;
+    if (!this.errandBook || context.powerUsers.fullAccess(me)) return undefined;
+    const list = gameBlock(this.errandBook, Date.now());
+    return list && list.player !== me ? list : undefined;
   }
 
   private showSheet(open: boolean): void {
@@ -1969,6 +1989,12 @@ export class ProfileDashboardScene extends PixelScene {
   private errandSheet(): PixelButton[] {
     const book = this.errandBook;
     const list = book ? errandsInBackpack(book, contextOf(this).profiles.profile.id).list : null;
+    // another player's block covers this player's screen too, with nothing to press: only the parent lifts it (ft_Y_17.AC44)
+    const others = list ? undefined : this.othersBlock();
+    if (others) {
+      this.blockShown = true;
+      return this.blockOverlay(others, {});
+    }
     if (!list) {
       this.sheetOpen = false;
       this.blockShown = false;

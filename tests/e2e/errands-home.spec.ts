@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_17.AC39, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_17.AC39, ft_Y_17.AC41, ft_Y_17.AC42, ft_Y_17.AC43, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -36,13 +36,20 @@ const words = async (page: Page) => (await sceneTexts(page, 'teacherHome')).join
 /** A name for the laptop that is not a loopback one: the page there keeps what a phone keeps (on the laptop it keeps nothing, SEC-11). */
 const PHONE_HOST = 'pianor-phone.test';
 
-/** Opens the rarely used settings under a parent's page's list (the ⋯ More of the lean start, ft_Y_17.AC32), unless open. */
+/** Opens the errands' Settings subtab of a parent's page (coin value, sharing, the desk's coins; ft_Y_17.AC41) for a player. */
 async function openMore(parentPage: Page): Promise<void> {
-  // the page opens on the whiteboard (ft_Y_17.AC40): the rarely used settings stand under a player's errands
+  await parentPage.getByRole('tab', { name: /Errands/ }).click();
+  // the page opens on the whiteboard (ft_Y_17.AC40): the settings stand under a player's errands
   const board = parentPage.getByRole('button', { name: '🗒 Everyone' });
   if ((await board.getAttribute('aria-pressed')) === 'true') await parentPage.locator('.tabs button:not(.boardTab)').first().click();
-  const more = parentPage.getByRole('button', { name: 'More', exact: true });
-  if ((await more.getAttribute('aria-pressed')) !== 'true') await more.click();
+  await parentPage.getByRole('tab', { name: 'Settings' }).click();
+}
+
+/** Writes one task in the task field of a parent's page (ft_Y_17.AC43) and sends it. */
+async function sendTask(parentPage: Page, words: string): Promise<void> {
+  await parentPage.getByRole('textbox', { name: 'task', exact: true }).click();
+  await parentPage.getByRole('textbox', { name: 'task', exact: true }).fill(words);
+  await parentPage.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
 /** A phone's browser of its own: its calls to `PHONE_HOST` go to the home port on this machine, as the home Wi-Fi would take them. */
@@ -151,14 +158,14 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await expect(parent.getByRole('heading', { name: 'Pianor' })).toBeVisible();
     // errands go to everyone by default: the page opens on the whiteboard (ft_Y_17.AC40)
-    await expect(parent.getByRole('button', { name: '+ New open task' })).toBeVisible();
+    await expect(parent.getByRole('textbox', { name: 'task', exact: true })).toBeVisible();
     // the key left the address, and the laptop's own browser keeps nothing (SEC-11)
     expect(new URL(parent.url()).hash).toBe('');
     expect(await parent.evaluate(() => localStorage.getItem('pianor-home-key'))).toBeNull();
     await parent.close();
     // SEC-11: the page opened here gets the key handed over by a message, never in its address
     const [here] = await Promise.all([context.waitForEvent('page'), clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Open the page here'))]);
-    await expect(here.getByRole('button', { name: '+ New open task' })).toBeVisible();
+    await expect(here.getByRole('textbox', { name: 'task', exact: true })).toBeVisible();
     expect(here.url()).not.toContain(shown.key);
     await here.close();
     // ft_Y_17.AC20: Done hides the code; the phones are listed by whose they are, and one is unpaired alone, asked first
@@ -296,15 +303,17 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.setViewportSize({ width: 390, height: 844 });
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Zed' }).click();
-    // ft_Y_18.AC6: the week the game wrote, in numbers, on the Lessons part: minutes a day, the level, each piece's deadline and level
-    await parent.getByRole('tab', { name: /Lessons/ }).click();
+    // ft_Y_18.AC6: the week the game wrote, in numbers, in the Stats folder (ft_Y_17.AC41): minutes a day, the level, each piece's deadline and level
+    await parent.getByRole('tab', { name: /Stats/ }).click();
     await expect(parent.getByRole('heading', { name: 'This week' })).toBeVisible();
     await expect(parent.getByText('37 min this week')).toBeVisible();
     await expect(parent.getByText('Rank 4')).toBeVisible();
-    await expect(parent.getByText('Ode e2e')).toBeVisible();
-    await expect(parent.getByText(/ · 62 of 88$/)).toBeVisible();
     await parent.getByRole('heading', { name: 'This week' }).scrollIntoViewIfNeeded();
     await parent.screenshot({ path: 'test-results/errands-phone-week.png' });
+    // each curriculum piece with its level, in the Lessons folder
+    await parent.getByRole('tab', { name: /Lessons/ }).click();
+    await expect(parent.getByText('Ode e2e')).toBeVisible();
+    await expect(parent.getByText(/ · 62 of 88$/)).toBeVisible();
     // ft_Y_18.AC3, AC4: a sheet photo from the phone, shown before it is sent, becomes a row of the manager's queue
     const photo = Buffer.from(encodeJpeg({ data: Buffer.alloc(64 * 48 * 4, 220), width: 64, height: 48 }, 80).data);
     await parent.locator('input[type=file]').setInputFiles({ name: 'sheet.jpg', mimeType: 'image/jpeg', buffer: photo });
@@ -349,7 +358,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.screenshot({ path: 'test-results/errands-phone-take-back.png' });
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => (await book())?.list?.state).toBe('withdrawn');
-    await expect(parent.getByRole('button', { name: '+ New list' })).toBeVisible();
+    await expect(parent.getByRole('textbox', { name: 'task', exact: true })).toBeVisible();
     // SEC-12: coins written on the laptop that no parent's phone gave show on the page, until the parent starts the record again
     const record = parent.getByRole('alert').filter({ hasText: 'Zed: ' });
     await page.evaluate(async () => {
@@ -589,8 +598,9 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.setViewportSize({ width: 390, height: 844 });
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Pia' }).click();
-    await parent.getByRole('button', { name: '+ New list' }).click();
-    await parent.getByLabel('A few words').fill('Make the bed');
+    // a piece to practise is written in full, from the task field's ⋯ (ft_Y_17.AC43)
+    await parent.getByRole('textbox', { name: 'task', exact: true }).click();
+    await parent.getByRole('button', { name: 'More: prize, carrier, lock, players' }).click();
     await parent.getByRole('button', { name: '+ ♪ Piece to practice' }).click();
     await parent.getByRole('searchbox').fill(offered.title.slice(0, 6));
     await parent.locator('.choices button', { hasText: offered.title }).first().click();
@@ -616,7 +626,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Send' }).click();
     await expect.poll(list).toMatchObject({
       state: 'sent', takeover: true,
-      errands: [{}, { picture: 'snippet', snippet: { piece: offered.id, from: 2, to: 3, goalBpm: goal, startBpm: goal - 20, stepBpm: 5, goalLaps: 4, hand: 'right' } }],
+      errands: [{ picture: 'snippet', snippet: { piece: offered.id, from: 2, to: 3, goalBpm: goal, startBpm: goal - 20, stepBpm: 5, goalLaps: 4, hand: 'right' } }],
     });
     expectNoErrors(errors);
   });
@@ -643,7 +653,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.setViewportSize({ width: 390, height: 844 });
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Bo' }).click();
-    await parent.getByRole('button', { name: 'Block the game' }).click();
+    await parent.getByRole('tab', { name: /Block/ }).click();
     await parent.getByRole('textbox', { name: 'Words over the screen' }).fill('Time to brush your teeth');
     // the button's words start as the default
     await expect(parent.getByRole('textbox', { name: 'Words on the button' })).toHaveValue('Done');
@@ -696,24 +706,24 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Cy' }).click();
     // ✕ asks first, the words struck through; Cancel leaves the errand
     await parent.getByRole('button', { name: 'Remove Make the bed' }).click();
-    await expect(parent.locator('.ask')).toContainText('Remove “Make the bed” from the list?');
-    await expect(parent.locator('.words.struck')).toHaveText('Make the bed');
+    await expect(parent.locator('.errand.asking .words.struck')).toHaveText('Make the bed');
     await parent.screenshot({ path: 'test-results/errands-phone-remove-ask.png', fullPage: true });
     await parent.getByRole('button', { name: 'Cancel' }).click();
     expect((await list())?.errands.map((e) => e.id)).toEqual(['e1', 'e2']);
-    // a step goes alone; an errand's only step has no ✕
+    // a step goes alone; an errand's only step has no ✕ (its steps open from its name, ft_Y_17.AC42)
+    await parent.getByRole('button', { name: /^Tidy the room/ }).click();
     await parent.getByRole('button', { name: 'Remove Floor' }).click();
-    await parent.getByRole('button', { name: 'Yes' }).click();
+    await parent.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect.poll(async () => (await list())?.errands[1]?.steps?.map((s) => s.id)).toEqual(['p1']);
     await expect(parent.getByRole('button', { name: 'Remove Toys' })).toHaveCount(0);
     // an errand goes, the other stays
     await parent.getByRole('button', { name: 'Remove Make the bed' }).click();
-    await parent.getByRole('button', { name: 'Yes' }).click();
+    await parent.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect.poll(async () => (await list())?.errands.map((e) => e.id)).toEqual(['e2']);
     // the last errand: the question says the list is taken back, and it is
     await parent.getByRole('button', { name: 'Remove Tidy the room' }).click();
     await expect(parent.locator('.ask')).toContainText('the list is taken back');
-    await parent.getByRole('button', { name: 'Yes' }).click();
+    await parent.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect.poll(async () => (await list())?.state).toBe('withdrawn');
     expectNoErrors(errors);
   });
@@ -745,13 +755,14 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     // the whiteboard's tab is the one open; an open task is written as a list is, with no sharing or takeover
     await expect(parent.getByRole('button', { name: '🗒 Everyone' })).toHaveAttribute('aria-pressed', 'true');
-    await parent.getByRole('button', { name: '+ New open task' }).click();
+    await parent.getByRole('textbox', { name: 'task', exact: true }).click();
+    await parent.getByRole('button', { name: 'More: prize, carrier, lock, players' }).click();
     await expect(parent.getByRole('checkbox', { name: '📌 Nothing else to play until this list is done' })).toHaveCount(0);
-    await parent.getByLabel('A few words').fill('Sweep the porch');
+    await parent.getByRole('textbox', { name: 'task', exact: true }).fill('Sweep the porch');
+    // shown dashed as it will go on the board (d286)
+    await expect(parent.locator('.item.dashed')).toContainText('Sweep the porch');
     await parent.screenshot({ path: 'test-results/errands-phone-board-form.png', fullPage: true });
-    await parent.getByRole('button', { name: 'Preview' }).click();
-    await parent.screenshot({ path: 'test-results/errands-phone-board-preview.png', fullPage: true });
-    await parent.getByRole('button', { name: 'Put on the board' }).click();
+    await parent.getByRole('button', { name: 'Send', exact: true }).click();
     await expect.poll(board).toEqual(['Sweep the porch']);
     await expect(parent.locator('.item.board')).toContainText('Sweep the porch');
     await parent.screenshot({ path: 'test-results/errands-phone-board.png', fullPage: true });
@@ -782,7 +793,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expectNoErrors(errors);
   });
 
-  test("ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 ft_Y_17.AC30 on the parent's page: pictures without words, more errands for the open list, steps and who may tick, lists that repeat", async ({ page, context }) => {
+  test("ft_Y_17.AC21 ft_Y_17.AC22 ft_Y_17.AC23 ft_Y_17.AC24 ft_Y_17.AC30 ft_Y_17.AC41 ft_Y_17.AC42 ft_Y_17.AC43 on the parent's page: pictures without words, more errands for the open list, steps and who may tick, lists that repeat", async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
     await expect.poll(() => words(page)).toContain('Turn');
@@ -811,55 +822,50 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.setViewportSize({ width: 390, height: 844 });
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Yen' }).click();
-    await parent.getByRole('button', { name: '+ New list' }).click();
-    // ft_Y_17.AC21: the pictures carry no words; one is attached, and pressed again it comes off; words alone are enough.
-    // The pictures open from the errand's picture frame (lean start); a picture picked closes them, its frame showing it
-    const frame = parent.locator('.picbtn').first();
-    await frame.click();
+    // the task field (ft_Y_17.AC43): pressed, its option tabs come; a tab opens its panel
+    const task = parent.getByRole('textbox', { name: 'task', exact: true });
+    await task.click();
+    // ft_Y_17.AC21: the pictures carry no words; one is attached, and pressed again it comes off; words alone are enough
+    await parent.getByRole('button', { name: 'Picture', exact: true }).click();
     const bed = parent.locator('.grid.pictures').getByRole('button', { name: 'Bed', exact: true });
     await expect(bed).toHaveText(/^\S+$/u);
     await bed.click();
-    await expect(frame).toHaveAttribute('aria-label', 'Bed');
-    await frame.click();
     await expect(bed).toHaveAttribute('aria-pressed', 'true');
     await bed.click();
-    await expect(frame).toHaveAttribute('aria-label', 'Picture');
-    await parent.getByLabel('A few words').fill('Tidy up');
-    // ft_Y_17.AC23: split into steps, each with its own rule of who ticks (under the errand's ⋯)
-    await parent.getByRole('button', { name: 'More: who ticks, steps, a line from the carrier' }).click();
+    await expect(bed).toHaveAttribute('aria-pressed', 'false');
+    await task.fill('Tidy up');
+    // ft_Y_17.AC23: split into steps, each with its own rule of who ticks
+    await parent.getByRole('button', { name: 'Steps (the errand is done when every step is)' }).click();
     await parent.getByRole('button', { name: '+ Split into steps' }).click();
     await parent.getByRole('button', { name: '+ Add a step' }).click();
     await parent.getByRole('textbox', { name: 'Step 1' }).fill('Toys');
     await parent.getByRole('textbox', { name: 'Step 2' }).fill('Books');
     await parent.getByRole('radiogroup', { name: 'Who ticks' }).nth(1).getByRole('radio', { name: 'your child cannot tick yet' }).click();
+    await expect(parent.locator('.item.dashed')).toContainText('Books');
     await parent.screenshot({ path: 'test-results/errands-phone-steps-form.png', fullPage: true });
-    await parent.getByRole('button', { name: 'Preview' }).click();
-    await parent.screenshot({ path: 'test-results/errands-phone-steps-preview.png', fullPage: true });
-    await parent.getByRole('button', { name: 'Send' }).click();
+    await parent.getByRole('button', { name: 'Send', exact: true }).click();
     await expect.poll(async () => (await list())?.errands[0]).toMatchObject({ state: 'open', steps: [{ id: 'p1', words: 'Toys', state: 'open' }, { id: 'p2', words: 'Books', state: 'open', tick: 'locked' }] });
     expect((await list())?.errands[0]?.picture).toBeUndefined();
     // ft_Y_17.AC24: more errands for the open list, the others staying as they are
-    await parent.getByRole('button', { name: '+ More errands' }).click();
-    await parent.getByLabel('A few words').fill('Feed the cat');
-    await parent.getByRole('button', { name: 'More: who ticks, steps, a line from the carrier' }).last().click();
+    await task.click();
+    await task.fill('Feed the cat');
+    await parent.getByRole('button', { name: 'Who ticks', exact: true }).click();
     await parent.getByRole('radio', { name: 'the tick counts' }).click();
-    await parent.getByRole('button', { name: 'Preview' }).click();
-    await expect(parent.getByText('new', { exact: true })).toBeVisible();
-    await parent.getByRole('button', { name: 'Send the new errands' }).click();
+    await parent.getByRole('button', { name: 'Send', exact: true }).click();
     await expect.poll(async () => (await list())?.errands.map((e) => [e.id, e.tick ?? 'ask'])).toEqual([['e1', 'ask'], ['e2', 'free']]);
-    // ft_Y_17.AC22: on the open list a step is allowed to be ticked, asked before it is kept
-    await parent.getByRole('radiogroup', { name: 'Who ticks' }).nth(1).getByRole('radio', { name: 'the tick counts' }).click();
-    await expect(parent.getByText('From now on your child\'s tick counts at once. Keep this?')).toBeVisible();
+    // ft_Y_17.AC22 ft_Y_17.AC42: a sent errand is changed by its ✎: a step is allowed to be ticked, shown before it is kept
     await parent.screenshot({ path: 'test-results/errands-phone-open-list.png', fullPage: true });
-    await parent.getByRole('button', { name: 'Yes' }).click();
+    await parent.getByRole('button', { name: 'Change: Tidy up' }).click();
+    await parent.getByRole('radiogroup', { name: 'Who ticks' }).nth(1).getByRole('radio', { name: 'the tick counts' }).click();
+    await parent.getByRole('button', { name: 'Preview' }).click();
+    await parent.getByRole('button', { name: 'Save the change' }).click();
     await expect.poll(async () => (await list())?.errands[0]?.steps?.[1]?.tick).toBe('free');
     await parent.getByRole('button', { name: 'Take back' }).first().click();
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(async () => list()).toBeNull();
     // ft_Y_17.AC25 ft_Y_17.AC26: a deliverer offered with its errands, a time limit, grace and auto-reject, previewed first
-    // the deliverers open from the 🛵 under the list (lean start)
-    const courier = parent.getByRole('button', { name: 'Deliverers your child can call' });
-    if ((await courier.getAttribute('aria-pressed')) !== 'true') await courier.click();
+    // the deliverers have their own folder (ft_Y_17.AC41)
+    await parent.getByRole('tab', { name: /Delivery/ }).click();
     await parent.getByRole('button', { name: 'Offer', exact: true }).first().click();
     await parent.getByLabel('A few words').fill('Hoover the hall');
     // the time limit opens from its ⏱ (lean start)
@@ -882,8 +888,10 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Yes' }).click();
     await expect.poll(offers).toEqual([]);
     // ft_Y_17.AC30: a list that repeats at a time on chosen weekdays, previewed first, then stopped (asked first)
-    // repeating lists are among the rarely used, behind the ⋯ under the list (lean start)
-    await openMore(parent);
+    // repeating lists have their own folder (ft_Y_17.AC41)
+    await parent.getByRole('tab', { name: /Routines/ }).click();
+    // ft_Y_17.AC41: the page takes the shade of the folder open
+    await expect(parent.locator('html')).toHaveAttribute('data-folder', 'routines');
     await parent.getByRole('button', { name: '+ New repeating list' }).click();
     await parent.getByLabel('A few words').fill('Water the plants');
     await parent.getByLabel('Time').fill('18:30');
@@ -953,10 +961,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // ft_Y_17.AC28: the other power user's errand carries their name and its own look; one added here is stamped as mine
     await expect(deskPage.locator('.item.theirs')).toHaveCount(1);
     await expect(deskPage.locator('.item.theirs .by')).toHaveText(/Jaan$/u);
-    await deskPage.getByRole('button', { name: '+ More errands' }).click();
-    await deskPage.getByLabel('A few words').fill('Feed the cat');
-    await deskPage.getByRole('button', { name: 'Preview' }).click();
-    await deskPage.getByRole('button', { name: 'Send the new errands' }).click();
+    await sendTask(deskPage, 'Feed the cat');
     await expect.poll(async () => (await read())?.errands.map((e) => [e.words, e.by?.owner])).toEqual([['Water the plants', 'e2e-other'], ['Feed the cat', me.owner]]);
     await expect(deskPage.locator('.item.theirs')).toHaveCount(1);
     await deskPage.screenshot({ path: 'test-results/errands-desk-theirs.png', fullPage: true });

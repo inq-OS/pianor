@@ -442,10 +442,6 @@ function draftOf(list: ErrandList): Draft {
   };
 }
 
-/** More errands for the open list (ft_Y_17.AC24): only the new ones are written; the list's others stay as they are. */
-function addingDraft(list: ErrandList): Draft {
-  return { errands: [blankErrand()], carrier: list.carrier, prize: list.prize, previewing: false, missing: false, adding: list.id };
-}
 
 /** The ask under an errand or a step: confirm, send back, remind (with its line), or a new rule of who ticks. */
 function pendingAsk(list: ErrandList, e: Errand, pending: Pending, step?: ErrandStep): HTMLElement {
@@ -638,37 +634,51 @@ function openList(book: ErrandBook, list: ErrandList): HTMLElement {
       h('span', { class: list.state === 'complete' ? 'done' : 'note' }, t(stateKey[list.state] ?? 'home.list.sent')),
       list.takeover === true && h('span', { title: t('home.takeover'), 'aria-label': t('home.takeover') }, '🔒')),
     clockLine(list),
-    ...order.map((e) => {
-      if (editing && editing.list === list.id && editing.errand === e.id) return editPanel(book, list, editing);
-      const pending = state.pending?.list === list.id && state.pending.errand === e.id && state.pending.step === undefined ? state.pending : null;
-      const shown = pending && pending.kind !== 'rule' ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? e.state : e.state;
-      const remind = () => { state.pending = { kind: 'remind', list: list.id, errand: e.id, ready: e.line ? null : READY_LINES[0] }; render(); };
-      const tag = theirs(e.by);
-      const steps = e.steps ?? [];
-      const stepsShown = openSteps.has(e.id) || steps.some((x) => x.state === 'ticked' || (state.pending?.errand === e.id && state.pending.step !== undefined));
-      const name = steps.length > 0
-        ? h('button', { class: 'words name', 'aria-expanded': String(stepsShown), onclick: () => { if (stepsShown) openSteps.delete(e.id); else openSteps.add(e.id); render(); } },
-          e.words, h('span', { class: 'count' }, ` ${steps.filter((x) => x.state === 'confirmed').length}/${steps.length} ${stepsShown ? '▴' : '▾'}`))
-        : h('span', { class: pending?.kind === 'remove' ? 'words struck' : 'words' }, e.words);
-      return h('div', { class: `${tag ? 'item theirs' : 'item'}${waits(e) ? ' waiting' : ''}` },
-        h('div', { class: pending?.kind === 'remove' ? 'errand asking' : 'errand' },
-          box(shown, pending !== null && pending.kind !== 'rule'),
-          // an errand of a repeating list: its picture on a square of the list's colour, as the student sees it (ft_Y_17.AC31)
-          e.colour !== undefined ? tile(e.colour, e.picture ? pic(e.picture) : null) : e.picture ? pic(e.picture) : null,
-          name,
-          !e.steps && ruleTag(e),
-          tag,
-          !pending && editButton(list, e),
-          !pending && removeButton(list, e),
-          snippetText(e),
-          !pending && e.lineOwed && h('span', { class: 'note' }, t('home.lineOwed')),
-          !pending && !e.steps && e.state === 'ticked' && checkButtons(list, e),
-          !pending && list.state === 'delivered' && (e.state === 'open' || e.state === 'sent-back') && !list.block && h('span', { class: 'row after' },
-            h('button', { onclick: remind }, t('home.remind'))),
-          pending && pendingAsk(list, e, pending)),
-        ...(stepsShown ? steps.map((x) => openStep(list, e, x)) : []));
-    }),
+    ...order.map((e) => errandRow(book, list, e)),
     listActions(list));
+}
+
+/** An errand's words on its row; with steps, a press that shows or hides them, and how many are done. */
+function errandName(e: Errand, steps: readonly ErrandStep[], shown: boolean, struck: boolean): HTMLElement {
+  if (steps.length === 0) return h('span', { class: struck ? 'words struck' : 'words' }, e.words);
+  return h('button', { class: 'words name', 'aria-expanded': String(shown), onclick: () => { if (shown) openSteps.delete(e.id); else openSteps.add(e.id); render(); } },
+    e.words, h('span', { class: 'count' }, ` ${steps.filter((x) => x.state === 'confirmed').length}/${steps.length} ${shown ? '▴' : '▾'}`));
+}
+
+/** Under an errand's row: the line owed, Confirm and Send back for a tick waiting, Remind for one still to do. */
+function rowAfter(list: ErrandList, e: Errand): Child[] {
+  const remind = () => { state.pending = { kind: 'remind', list: list.id, errand: e.id, ready: e.line ? null : READY_LINES[0] }; render(); };
+  const toDo = list.state === 'delivered' && (e.state === 'open' || e.state === 'sent-back') && !list.block;
+  return [
+    e.lineOwed === true && h('span', { class: 'note' }, t('home.lineOwed')),
+    !e.steps && e.state === 'ticked' && checkButtons(list, e),
+    toDo && h('span', { class: 'row after' }, h('button', { onclick: remind }, t('home.remind'))),
+  ];
+}
+
+/** One errand of the open list as its row (ft_Y_17.AC42), or its editor while it is being changed. */
+function errandRow(book: ErrandBook, list: ErrandList, e: Errand): HTMLElement {
+  const waits = (x: Errand) => x.state === 'ticked' || (x.steps ?? []).some((st) => st.state === 'ticked');
+  if (editing && editing.list === list.id && editing.errand === e.id) return editPanel(book, list, editing);
+  const pending = state.pending?.list === list.id && state.pending.errand === e.id && state.pending.step === undefined ? state.pending : null;
+  const shown = pending && pending.kind !== 'rule' ? ({ confirm: 'confirmed', 'send-back': 'sent-back' } as Record<string, ErrandState>)[pending.kind] ?? e.state : e.state;
+  const tag = theirs(e.by);
+  const steps = e.steps ?? [];
+  const stepsShown = openSteps.has(e.id) || steps.some((x) => x.state === 'ticked' || (state.pending?.errand === e.id && state.pending.step !== undefined));
+  const name = errandName(e, steps, stepsShown, pending?.kind === 'remove');
+  return h('div', { class: `${tag ? 'item theirs' : 'item'}${waits(e) ? ' waiting' : ''}` },
+    h('div', { class: pending?.kind === 'remove' ? 'errand asking' : 'errand' },
+      box(shown, pending !== null && pending.kind !== 'rule'),
+      // an errand of a repeating list: its picture on a square of the list's colour, as the student sees it (ft_Y_17.AC31)
+      e.colour !== undefined ? tile(e.colour, e.picture ? pic(e.picture) : null) : e.picture ? pic(e.picture) : null,
+      name,
+      !e.steps && ruleTag(e),
+      tag,
+      !pending && editButton(list, e),
+      !pending && removeButton(list, e),
+      snippetText(e),
+      ...(pending ? [pendingAsk(list, e, pending)] : rowAfter(list, e))),
+    ...(stepsShown ? steps.map((x) => openStep(list, e, x)) : []));
 }
 
 /** A snippet mission's goal and where the student is (ft_Y_21): written on the laptop, only shown here. */
