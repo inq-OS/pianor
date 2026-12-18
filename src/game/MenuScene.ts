@@ -48,6 +48,7 @@ import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
 import { WORKSETS, firstFill, type Workset } from '../core/progression/worksets';
+import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 /** Piece maker (from the main menu): the Make list opens directly, with Back to the main menu. Saves no progress. */
@@ -160,14 +161,6 @@ function bookmarkPicture(mark: Bookmark, width: number, height: number): Bitmap 
   return ribbonPicture(BOOKMARK_ICON[mark](), width, height);
 }
 
-/** A workset's numeral drawn solid (ft_1_65 rule 4): a filled box a pixel larger all round, the numeral cut out of it. */
-function solidNumeral(numeral: Bitmap): Bitmap {
-  const out = createBitmap(numeral.width + 2, numeral.height + 2);
-  out.pixels.fill(C.white);
-  numeral.pixels.forEach((p, i) => { if (p !== 0) out.pixels[(Math.floor(i / numeral.width) + 1) * out.width + (i % numeral.width) + 1] = 0; });
-  return out;
-}
-
 /** A picture at a ribbon's outer end. */
 function ribbonPicture(icon: Bitmap, width: number, height: number): Bitmap {
   const out = createBitmap(width, height);
@@ -206,8 +199,6 @@ const LEVEL_GAP = 10;
 const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
 /** A closed ribbon of an empty workset is drawn this faint (ft_1_65 rule 1). */
 const EMPTY_WORKSET_ALPHA = 0.5;
-/** A card's workset choices (ft_1_65 rule 4), each a numeral on a small button. */
-const WORKSET_ICON: Readonly<Record<Workset, Bitmap>> = { 1: TOOL_ICONS.workset1, 2: TOOL_ICONS.workset2, 3: TOOL_ICONS.workset3 };
 
 /**
  * The piece picker: Kiur, the player's level and XP, and the pieces as cards in two columns, six to a page. A card shows
@@ -823,8 +814,9 @@ export class MenuScene extends PixelScene {
     this.paging = { total: 0, options: {}, first: 0 };
     // pieces turned off are hidden; the Make list keeps own pieces that are off, so they can still be edited
     // a song's pieces are not listed on their own: the song is, behind its bookmark (ft_1_36 rule 13)
+    // a song's single part put into a workset is a card there (ft_1_65 rule 6)
     const inSongs = contextOf(this).songs.pieceIds();
-    const offered = this.bookPieces().filter((p) => !inSongs.has(p.chart.id));
+    const offered = this.workset !== null ? this.bookPieces() : this.bookPieces().filter((p) => !inSongs.has(p.chart.id));
     // One list (ft_1_12): a card plays its piece, an own piece's pencil opens it in the editor. The piece maker (main
     // menu, no player) lists only own pieces, and a card opens the editor, so nothing is played (and saved) from it.
     const editable = context.flags.editor;

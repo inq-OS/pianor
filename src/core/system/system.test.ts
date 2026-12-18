@@ -6,7 +6,7 @@ import { TOUCH_RULES, touchOf } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
 import { keyboardLoudness, KEYBOARD_VELOCITY } from '../velocity/velocity';
 import { areaOf, formatValue, noteOf, parametersOf } from './parameters';
-import { configChanges, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, parseSystemConfig, playerRange, serializeSystemConfig, SYSTEM_CONFIG_SCHEMA_VERSION, withPlayerRange, withValue } from './systemConfig';
+import { configChanges, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, parseSystemConfig, playerRange, serializeSystemConfig, systemConfigReadable, SYSTEM_CONFIG_SCHEMA_VERSION, withPlayerRange, withValue } from './systemConfig';
 import { applyTunables, brokenOrders, currentValue, defaultValue, TUNABLES, tunableById } from './tunables';
 
 afterEach(() => {
@@ -165,5 +165,14 @@ describe('the parameter sweep (ft_1_63)', () => {
     expect(areaOf('src/io/midi/parse.ts')).toBe('io/midi');
     expect(areaOf('src/io/keyboard.ts')).toBe('io');
     expect(noteOf('const a = 1;\nexport const X = 1;', 'X')).toBe('');
+  });
+});
+
+describe('systemConfigReadable', () => {
+  it('ft_1_63: names a broken or other-version record, not an empty store', () => {
+    expect(systemConfigReadable(null)).toBe(true);
+    expect(systemConfigReadable(serializeSystemConfig(EMPTY_SYSTEM_CONFIG))).toBe(true);
+    expect(systemConfigReadable('{oops')).toBe(false);
+    expect(systemConfigReadable('{"schemaVersion":99}')).toBe(false);
   });
 });

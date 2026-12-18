@@ -15,6 +15,8 @@ import { CUT_MARK, clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip
 import { pieceTitle } from '../core/text/pieceTitle';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
+import { WORKSETS } from '../core/progression/worksets';
+import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
 import { learnPick, type MenuData } from './MenuScene';
@@ -89,6 +91,8 @@ type PageItem = ShownRow | null;
 export class SongScene extends PixelScene {
   private opened: SongData = { songId: '' };
   private folded = new Set<string>();
+  /** The part row whose workset choices 1 2 3 are open (ft_1_65 rule 6), by its piece's id. */
+  private setsOpenFor: string | null = null;
   /** The selected row's id, or null for the whole song. */
   private selected: string | null = null;
   private page = 0;
@@ -859,7 +863,7 @@ export class SongScene extends PixelScene {
     const mark = row.kind === 'link' ? TOOL_ICONS.link : row.kind === 'blank' ? TOOL_ICONS.blank : null;
     const right = left + width - 2;
     // a wide gap before the play button, so a press near the end of a name never starts play (rule 6)
-    const nameRight = right - SMALL - PLAY_GAP;
+    const nameRight = right - SMALL - PLAY_GAP - this.worksetRoom(outline, row);
     // a folded row's count of the rows it hides, in pale ink apart from the name, so it never reads as part of it
     const hidden = item.hidden > 0 ? t('song.hidden', { count: item.hidden }) : '';
     // the letters start 6 in, after the mark and its 3 of room, and stop 2 short of the plate's edge
@@ -875,7 +879,8 @@ export class SongScene extends PixelScene {
     nameButton.setActive(this.selected === row.id);
     faded.push(nameButton);
     let tx = x + 6 + (mark ? mark.width + 3 : 0) + Math.ceil(fits(label) * scale) + 4;
-    if (hidden) tx = this.text(tx + 1, top + 4, hidden, C.umberLight, faded) + 5;
+    // only while it fits before the buttons: a name cut to two lines leaves it no room (the workset choices open)
+    if (hidden && tx + 1 + fits(hidden) <= nameRight) tx = this.text(tx + 1, top + 4, hidden, C.umberLight, faded) + 5;
     // the labels, as small tabs after the name while they fit
     for (const word of row.labels) {
       const text = labelText(word);
@@ -925,6 +930,8 @@ export class SongScene extends PixelScene {
 
   /** The button at a row's right end: play (rule 6), or on a blank of an own song a pen that writes it in the piece maker (rule 11). */
   private rowEnd(outline: ResolvedSong, row: SongRow, x: number, y: number): void {
+    const sets = this.worksetPiece(outline, row);
+    if (sets !== null) this.worksetButtons(sets, x - SMALL - 2 * PLAY_GAP, y);
     if (rowPlay(row, outline.rows)) {
       this.playButton(x, y, t(this.pickKey(), { name: row.name }), this.kiurPick(outline, row) !== null, () => this.play(outline, row));
       return;
@@ -932,6 +939,54 @@ export class SongScene extends PixelScene {
     const own = this.ownSong;
     if (row.kind !== 'blank' || !own) return;
     this.button({ x, y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, icon: TOOL_ICONS.write, iconOnly: true, label: t('song.writePart', { name: row.name }), onClick: () => this.write(own, row.id) });
+  }
+
+  /**
+   * The piece a part row puts into a workset (ft_1_65 rule 6): a song's single piece, on a song page opened from the songs
+   * (not in Kiur's book, not a lone piece's own parts, which are in the book already); null for any other row.
+   */
+  private worksetPiece(outline: ResolvedSong, row: SongRow): string | null {
+    if (!('songId' in this.opened) || this.opened.book) return null;
+    const what = rowPlay(row, outline.rows);
+    return what?.kind === 'piece' ? what.piece : null;
+  }
+
+  /** The room a part row's workset button, and its choices while open, take before the play button's gap. */
+  private worksetRoom(outline: ResolvedSong, row: SongRow): number {
+    const sets = this.worksetPiece(outline, row);
+    return sets === null ? 0 : (this.setsOpenFor === sets ? 4 : 1) * (SMALL + GAP) + GAP + PLAY_GAP;
+  }
+
+  /**
+   * A part row's workset button, left of its play button and twice the name's gap from it, so a press meant for one never plays (ft_1_65 rule 6), as on a book card: the ribbon with a plus, lit
+   * while the piece is in a workset; a press opens the choices 1 2 3 to its left, the one the piece is in drawn solid, and a
+   * press on a choice puts the piece in or takes it out.
+   */
+  private worksetButtons(pieceId: string, x: number, y: number): void {
+    const { profiles } = contextOf(this);
+    const shown = this.setsOpenFor === pieceId;
+    const toggle = this.button({
+      x, y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, icon: TOOL_ICONS.toWorkset, iconOnly: true, label: t('menu.toWorkset'),
+      onClick: () => {
+        this.setsOpenFor = shown ? null : pieceId;
+        this.redraw();
+      },
+    });
+    toggle.setActive(shown || WORKSETS.some((n) => profiles.worksetIds(n).includes(pieceId)));
+    if (!shown) return;
+    WORKSETS.forEach((n, i) => {
+      const inside = profiles.worksetIds(n).includes(pieceId);
+      const choice = this.button({
+        x: x - (WORKSETS.length - i) * (SMALL + GAP), y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, iconOnly: true,
+        icon: inside ? solidNumeral(WORKSET_ICON[n]) : WORKSET_ICON[n], label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }),
+        onClick: () => {
+          void profiles.setInWorkset(n, pieceId, !inside).then(() => {
+            if (this.scene.isActive()) this.redraw();
+          });
+        },
+      });
+      choice.setActive(inside);
+    });
   }
 
   /** A row's ground: a thin rule under it, so each row reads as one block, and the gold band while it is selected. */

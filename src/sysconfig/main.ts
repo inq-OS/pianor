@@ -14,7 +14,7 @@ import { peekPlayers } from '../core/progression/repository';
 import { learnProgressSchema } from '../core/learn/progress';
 import { notesSpread } from '../core/learn/pulse';
 import { type ParameterRow } from '../core/system/parameters';
-import { configChanges, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, playerRange, withPlayerRange, withValue, type SystemConfig } from '../core/system/systemConfig';
+import { configChanges, systemConfigReadable, SYSTEM_CONFIG_KEY, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, playerRange, withPlayerRange, withValue, type SystemConfig } from '../core/system/systemConfig';
 import { checkValue, currentValue, defaultValue, TUNABLE_GROUPS, TUNABLES, type Tunable } from '../core/system/tunables';
 import { KEYBOARD_MODELS, loudnessOf, measureTouch, NOTHING_SEEN, seeVelocity, TOUCH_MEASURE_RULES, type KeyboardModel, type VelocitySeen } from '../core/velocity/velocity';
 import { createSystemConfigStore, postConfigBackup, type ConfigBackup, type SystemConfigStore } from '../io/admin/systemConfigStore';
@@ -184,7 +184,7 @@ function trialBlock(): HTMLElement | string {
   return el('div', { id: 'trial', className: 'row' },
     el('p', { className: 'value' }, `Trying ${changes.length} change${changes.length === 1 ? '' : 's'} live; the game asks at ${new Date(trial.until).toLocaleTimeString()}.`),
     changes.length > 0 ? el('table', {}, ...changes.map((c) => el('tr', {}, el('td', {}, c.what), el('td', { className: 'num' }, c.from), el('td', {}, '→'), el('td', { className: 'num' }, c.to)))) : '',
-    button('Save them', () => void keeper?.answer('save').then(() => setStatus('Saved; kept on this computer'))),
+    button('Save them', () => void keeper?.answer('save')),
     button('Revert', () => void keeper?.answer('revert').then(() => setStatus('Reverted to the saved values')), true),
     button(`${TRIAL_RULES.minutes} more minutes`, () => void keeper?.answer('more'), true));
 }
@@ -528,7 +528,8 @@ void openStore().then(async (kv) => {
       renderEverything();
     },
     onSaved: (config) => {
-      postConfigBackup(exportSystemConfig(config));
+      // Save says which copies it wrote: this browser's always, the disk file only where the game's own server runs
+      void postConfigBackup(exportSystemConfig(config)).then((onDisk) => setStatus(`Saved; kept in this browser${onDisk ? ' and on disk (logs/system-config/)' : ', not on disk (no game server here)'}`));
       void kept.backups().then((b) => {
         backups = b;
         renderBackup();
@@ -542,9 +543,10 @@ void openStore().then(async (kv) => {
   backups = await kept.backups();
   await keeper.start();
   saved = keeper.saved();
+  const unreadable = !systemConfigReadable(await kv.get(SYSTEM_CONFIG_KEY).catch(() => null));
   trial = keeper.trial();
   renderEverything();
-  setStatus(`${Object.keys(saved.values).length} changed values saved${trial ? ', a trial running' : ''}`);
+  setStatus(unreadable ? 'The stored record could not be read (broken or from another version): started from the code\'s values' : `${Object.keys(saved.values).length} changed values saved${trial ? ', a trial running' : ''}`);
 }).catch(() => setStatus('This browser\'s storage could not be opened'));
 
 /** For the end-to-end tests: the simulated keyboard and the page's state. */
