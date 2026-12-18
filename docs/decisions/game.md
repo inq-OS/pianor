@@ -688,8 +688,8 @@ Check: `src/core/progression/worksets.test.ts` "ft_1_65.AC1 a piece is put into 
 
 ## d371
 
-**While a character stands in a scene the student can walk to, the room's left window is open with its curtains blowing and Kiur sits awake on its sill; otherwise the window is shut and he sleeps on the bed.** Features: ft_1_66.
+**While a character stands in a scene the student can walk to, the room's lighthouse window on the left wall is open with its curtains blowing and Kiur sits awake on its sill; otherwise the window is shut and he sleeps on the bed.** Features: ft_1_66.
 
-The room shows without words that somebody can be met. Which characters count: any a presence draw places in an open scene inside its hours, any wanderer sent for today and the teacher's helper (`AX-3 provisional`). The window is the left sea window over the desk, painted open as a second look over the shut room (like the desk at work), and the curtains follow the room's wind.
+The room shows without words that somebody can be met. Which characters count: any a presence draw places in an open scene inside its hours, any wanderer sent for today and the teacher's helper (`AX-3 provisional`). The window is the lighthouse window, the leftmost (the sea window over the desk stays shut: the desk and its mug stand under it), painted open as a second look over the shut room (like the desk at work), and the curtains follow the room's wind.
 
-Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the left window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today"
+Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today"

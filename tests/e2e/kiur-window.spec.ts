@@ -18,7 +18,7 @@ const sendWanderer = (page: Page) => page.evaluate(async () => {
 });
 
 test.describe('the room while a character stands in a scene (ft_1_66)', () => {
-  test('ft_1_66.AC2 the left window shuts and Kiur sleeps on the bed while nobody stands in a scene', async ({ page }) => {
+  test('ft_1_66.AC2 the lighthouse window shuts and Kiur sleeps on the bed while nobody stands in a scene', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -27,7 +27,7 @@ test.describe('the room while a character stands in a scene (ft_1_66)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_66.AC3 ft_1_66.AC4 the left window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today', async ({ page }) => {
+  test('ft_1_66.AC3 ft_1_66.AC4 the lighthouse window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await sendWanderer(page);
     await clickButton(page, 'profiles', 0);
