@@ -70,6 +70,11 @@ export interface AppConfig {
      * device's setting; the end-to-end tests set it, so the tests of other tools start on a bare staff.
      */
     readonly newPieceCard: boolean;
+    /**
+     * `?fill=0` (dev only): the book's first open makes the player's worksets empty instead of filling workset 1 from what
+     * was played (ft_1_65 rule 3); the end-to-end tests set it, so the book of the tests of other tools opens at All.
+     */
+    readonly worksetFill: boolean;
   };
   readonly theme: {
     readonly uiScale: number;
@@ -161,6 +166,7 @@ export function createConfig(search: string = '', dev: boolean = import.meta.env
       debug: params.get('debug') === '1',
       intro: introMode(params.get('intro')),
       newPieceCard: !(dev && params.get('newcard') === '0'),
+      worksetFill: !(dev && params.get('fill') === '0'),
     },
     // the scenery moves unless asked not to; the operating system's setting is not read (d127)
     theme: { uiScale: 1, reducedMotion: params.get('motion') === 'still' },

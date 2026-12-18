@@ -62,6 +62,8 @@ export interface GameFlags {
   intro: 'auto' | 'force' | 'off';
   /** A new piece in the piece maker may open with its new piece card (ft_1_02f.AC8); off with `?newcard=0` (dev). Absent reads as on. */
   newPieceCard?: boolean;
+  /** The book's first open fills workset 1 from what was played (ft_1_65 rule 3); off with `?fill=0` (dev). Absent reads as on. */
+  worksetFill?: boolean;
 }
 
 /** The on-screen keyboard switch (ft_Y_12, d088, d099): the page owns the keyboard, the settings screen's toolbar shows it. */

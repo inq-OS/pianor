@@ -45,7 +45,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -621,6 +621,43 @@ export class ProfileService {
   /** Bump a piece to the top of the book for the active player, or let it go back to its place; false when the save failed (the change still holds for this session). */
   setPiecePinned(pieceId: string, pinned: boolean): Promise<boolean> {
     this.active = { ...this.active, settings: { ...this.active.settings, pieces: withPiecePinned(this.active.settings.pieces, pieceId, pinned) } };
+    return this.persist();
+  }
+
+  /** The piece ids in the active player's workset `n`, in the order put in (ft_1_65). */
+  worksetIds(n: Workset): readonly string[] {
+    return worksetIds(this.active.settings.pieces, n);
+  }
+
+  /** Whether the active player's worksets were made (the book's first open fills them once, ft_1_65 rule 3). */
+  get worksetsMade(): boolean {
+    return worksetsMade(this.active.settings.pieces);
+  }
+
+  /** The workset the active player opened last, or null: the book opens there (ft_1_65 rule 2). */
+  get lastWorkset(): Workset | null {
+    return lastWorkset(this.active.settings.pieces);
+  }
+
+  /** Put a piece into the active player's workset `n` or take it out; false when the save failed (the change still holds for this session). */
+  setInWorkset(n: Workset, pieceId: string, inside: boolean): Promise<boolean> {
+    return this.changePieces(withInWorkset(this.active.settings.pieces, n, pieceId, inside));
+  }
+
+  /** Keep workset `n` as the one the active player opened last. */
+  setWorksetOpened(n: Workset): Promise<boolean> {
+    if (this.lastWorkset === n && this.worksetsMade) return Promise.resolve(true);
+    return this.changePieces(withWorksetOpened(this.active.settings.pieces, n));
+  }
+
+  /** Make the active player's worksets once, `ids` in workset 1 (ft_1_65 rule 3); nothing when they were made. */
+  fillWorksetsOnce(ids: readonly string[]): Promise<boolean> {
+    if (this.worksetsMade) return Promise.resolve(true);
+    return this.changePieces(withFirstFill(this.active.settings.pieces, ids));
+  }
+
+  private changePieces(pieces: PiecesSettings): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, pieces } };
     return this.persist();
   }
 

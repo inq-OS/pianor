@@ -677,3 +677,11 @@ Each note's onset is judged by its gap against its written length at the followi
 
 Check: untestable: until ft_1_64 slice 1; then a test in a new src/core/learn/pulse.test.ts, "ft_1_64.AC1 a constant delay on every key changes no deviation"
 
+
+## d370
+
+**The piece book gets three numbered worksets per player in place of one main view, and its own button only moves pieces in and out of them; turning a piece off the whole book is left to the drawers of All pieces.** Features: ft_1_65, ft_1_02c, ft_1_12.
+
+One concept (three equal worksets, the book opening at the one used last) is fewer places for a young player to keep in mind than a main view beside worksets. A workset holds only what its player put in, so another player's new pieces never lengthen it. With no two-press arming in the book a child cannot lose a piece from the book by accident.
+
+Check: `src/core/progression/worksets.test.ts` "ft_1_65.AC1 a piece is put into a workset and taken out of it, and the other worksets keep theirs"
