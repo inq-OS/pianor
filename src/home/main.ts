@@ -422,7 +422,8 @@ function listActions(list: ErrandList): HTMLElement | false {
       h('button', { class: 'danger', onclick: () => void apply((b) => takeBack(b, list.id)) }, t('home.yes')),
       h('button', { onclick: () => { state.pending = null; render(); } }, t('home.cancel'))));
   }
-  return h('div', {},
+  // apart from the rows above, so Take back is not pressed for a row's button (ergonomics review)
+  return h('div', { class: 'listActions' },
     h('div', { class: 'bar' },
       h('button', { onclick: () => { state.draft = draftOf(list); state.pending = null; render(); } }, t('home.list.change')),
       h('button', { class: 'danger', onclick: () => { state.pending = { kind: 'take-back', list: list.id }; render(); } }, t('home.list.takeBack'))));

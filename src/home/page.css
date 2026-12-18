@@ -253,3 +253,8 @@ section textarea { width: 100%; box-sizing: border-box; font: inherit; }
 .optpanel { background: var(--sub-off); border-radius: 8px; padding: 6px 8px; }
 .optpanel.first { border-top-left-radius: 0; }
 .item.dashed { border: 2px dashed var(--green-ink); border-radius: 8px; padding: 0 6px; margin-top: 8px; opacity: 0.85; }
+/* from the ergonomics review: ✕ apart from ✎; Confirm the wider press; the list's own changes apart from its rows */
+.errand .remove { margin-left: 10px; }
+.errand > .row button.primary { flex: 2; }
+.errand > .row button.danger { flex: 1; }
+.listActions { margin-top: 14px; padding-top: 6px; border-top: 2px solid var(--rule); }
