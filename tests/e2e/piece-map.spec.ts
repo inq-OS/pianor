@@ -1,7 +1,7 @@
-// Covers ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 /** From the main menu into the room of the first player, with learning on, as the student comes in. */
 async function toRoom(page: Page) {
@@ -81,6 +81,84 @@ test('ft_1_62.AC8 the map\'s swap makes the piece picked the piece in hand and s
   await waitForScene(page, 'pieceMap');
   await expect.poll(() => inHand(page)).toBe('both-hands');
   await expect.poll(() => sceneTexts(page, 'pieceMap')).toContain('Both Hands');
+  expectNoErrors(errors);
+});
+
+/** Kiur pressed in the room with a piece in hand, and Learn on his board: his Learn book. */
+async function kiurLearnBook(page: Page): Promise<void> {
+  await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('profile');
+  });
+  await waitForScene(page, 'profile');
+  await press(page, 'profile', 'Kiur');
+  await press(page, 'profile', 'Learn');
+  await waitForScene(page, 'menu');
+  expect(await sceneTexts(page, 'menu')).toContain('Learn with Kiur');
+}
+
+test('ft_1_62.AC9 a piece learned from Kiur\'s board is a one-off: the piece in hand stays', async ({ page }) => {
+  const errors = await toRoom(page);
+  await kiurLearnBook(page);
+  await openPiece(page, 'Both Hands');
+  expect(await learning(page)).toBe(true);
+  // the learning has begun and kept its first save; the piece in hand is still the one the student works on
+  await page.waitForTimeout(300);
+  expect(await inHand(page)).toBe('little-steps');
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC27 Kiur\'s Learn book opens the songs; a song\'s piece is learned from its song page as a one-off, and Back comes to the song page', async ({ page }) => {
+  const errors = await toRoom(page);
+  await kiurLearnBook(page);
+  await clickButton(page, 'menu', await bookTool(page, 'Songs'));
+  await waitForScene(page, 'songs');
+  // the songs alone: no new song, no whole-song play
+  const texts = await sceneTexts(page, 'songs');
+  expect(texts).not.toContain('+ New song');
+  expect(await sceneButton(page, 'songs', 'Play Morning Song')).toBe(-1);
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await waitForScene(page, 'song');
+  // the whole song is not a piece: no button learns it; the first piece, the intro, is selected and learns
+  expect(await sceneButton(page, 'song', 'Learn Morning Song')).toBe(-1);
+  expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { buttons: { options: { label: string } }[] }).buttons
+    .filter((b) => b.options.label === 'Learn Intro').length)).toBeGreaterThanOrEqual(1);
+  expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { selected: string | null }).selected)).not.toBeNull();
+  await press(page, 'song', 'Learn Intro');
+  await waitForScene(page, 'practice');
+  expect(await learning(page)).toBe(true);
+  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe('morning-song-intro');
+  await page.waitForTimeout(300);
+  expect(await inHand(page)).toBe('little-steps');
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'song');
+  // Back from the song page and the list returns to Kiur's book
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'songs');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'menu');
+  expect(await sceneTexts(page, 'menu')).toContain('Learn with Kiur');
+  expectNoErrors(errors);
+});
+
+test('ft_1_62.AC9 the map\'s swap takes a song\'s piece in hand from its song page', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Another piece');
+  await waitForScene(page, 'menu');
+  await clickButton(page, 'menu', await bookTool(page, 'Songs'));
+  await waitForScene(page, 'songs');
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await waitForScene(page, 'song');
+  await press(page, 'song', 'Take Intro in hand');
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => inHand(page)).toBe('morning-song-intro');
   expectNoErrors(errors);
 });
 

@@ -53,12 +53,25 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 export const MAKER_KEY = 'maker';
 
 /**
+ * A piece picked to learn in Kiur's book (ft_1_32 rule 14), from the book or a song page: opened in learning, as a one-off
+ * that leaves the piece in hand as it is unless the book `holds` (the room's empty sheet, ft_1_62 rule 1).
+ */
+export function learnPick(holds: boolean): { learn: true; oneOff?: true } {
+  return holds ? { learn: true } : { learn: true, oneOff: true };
+}
+
+/**
  * `forKiur`: the piece picked goes to Kiur, not to the piano: `learn` opens it to be learned bar by bar (ft_1_32 rule 14),
  * `tug` takes it to the room for his tug (ft_1_21.AC14), `hand` makes it the piece in hand and goes back to its map (the
  * piece map's swap, ft_1_62 rule 8).
  */
 export interface MenuData {
   forKiur?: 'learn' | 'tug' | 'hand';
+  /**
+   * With `forKiur: 'learn'`: the piece picked becomes the piece in hand (the room's empty sheet, ft_1_62 rule 1); absent, it is
+   * a one-off learning from Kiur's board that leaves the piece in hand as it is.
+   */
+  holds?: boolean;
   /** A piece just learned: its clef drops onto its card (ft_1_32.AC22). */
   clefFlight?: ClefFlight;
 }
@@ -243,6 +256,14 @@ export class MenuScene extends PixelScene {
 
   /** Picking for Kiur (`MenuData.forKiur`): a piece picked is learned with him, or taken to the room for his tug. */
   private forKiur: 'learn' | 'tug' | 'hand' | null = null;
+  /** Picking to learn, the piece picked becomes the piece in hand (`MenuData.holds`). */
+  private holds = false;
+
+  /** This book as it was opened (for Kiur, holding), for the songs list and song page to give back. */
+  private book(): { book?: MenuData } {
+    if (this.forKiur === null) return {};
+    return { book: { forKiur: this.forKiur, ...(this.holds ? { holds: true } : {}) } };
+  }
   /** The title line of each piece on this page (and New piece), in reading order: what the wheel moves along. */
   private pieceButtons: PixelButton[] = [];
   /** How the list was cut into pages, as last drawn: the wheel and Page Up / Page Down turn its pages. */
@@ -355,6 +376,7 @@ export class MenuScene extends PixelScene {
     this.disarmHide = null;
     this.maker = this.registry.get(MAKER_KEY) === true && contextOf(this).flags.editor;
     this.forKiur = this.maker ? null : (data?.forKiur ?? null);
+    this.holds = this.forKiur === 'learn' && data?.holds === true;
     this.flight = this.maker ? null : (data?.clefFlight ?? null);
     this.flyer = null;
     this.goOnTo = this.flight?.then ?? null;
@@ -553,9 +575,10 @@ export class MenuScene extends PixelScene {
       label: t('menu.composer'), tooltip: this.composer ?? t('menu.composer.all'), icon: TOOL_ICONS.composer, iconOnly: true, onClick: () => undefined,
       menu: { items: () => this.composerItems(), cell: COMPOSER_CELL, columns: 1 },
     }];
-    const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.forKiur ? { forKiur: this.forKiur } : {} }) };
-    const songs: ToolbarItem[] = this.forKiur === null && contextOf(this).songs.list().length > 0
-      ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, onClick: () => startScene(this, 'songs') }]
+    const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.book().book ?? {} }) };
+    // picking a piece to learn or to hold, a song's pieces are picked on its song page (ft_1_32 rule 14); never for the tug
+    const songs: ToolbarItem[] = this.forKiur !== 'tug' && contextOf(this).songs.list().length > 0
+      ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, onClick: () => startScene(this, 'songs', this.book()) }]
       : [];
     return [order, ...composer, all, ...songs];
   }
@@ -1113,7 +1136,7 @@ export class MenuScene extends PixelScene {
       onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
         else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
-        else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, learn: true });
+        else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, ...learnPick(this.holds) });
         else if (this.forKiur === 'hand') this.takeInHand(piece.chart.id);
         else startScene(this, 'practice', { chartId: piece.chart.id });
       }),

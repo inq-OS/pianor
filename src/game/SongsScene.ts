@@ -10,6 +10,7 @@ import { beatTempo, tempoNote } from '../core/text/marks';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
+import type { MenuData } from './MenuScene';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { createBitmap } from './ui/pixel/bitmap';
@@ -32,6 +33,11 @@ const SMALL_GAP = 3;
 /** The new song's title field, in layout cells: a line of big letters. */
 const FIELD_HEIGHT = 14;
 
+/** What the songs list is opened with: `book`, Kiur's book it was opened from (to learn, or to pick the piece in hand). */
+export interface SongsData {
+  book?: MenuData;
+}
+
 /**
  * The songs list (ft_1_36 rule 13), behind the piece book's song bookmark: the same open book, one row a song with what to
  * know before opening it (title, tempo and key; best stars of the whole song, bars written of bars planned, its parts)
@@ -45,6 +51,13 @@ export class SongsScene extends PixelScene {
   private infoClose: PixelButton | null = null;
   /** The new song's title field is open. */
   private naming = false;
+  /** Opened from Kiur's book (`SongsData.book`), or null. */
+  private book: MenuData | null = null;
+
+  /** The piece book this list came from, to go back to. */
+  private toBook(): void {
+    startScene(this, 'menu', this.book ?? undefined);
+  }
 
   protected override keyboardNavigation = true;
   /** A screen of the application layer (d338): its words and icons sharp on the book's picture, the stars and the frame pixel. */
@@ -54,7 +67,8 @@ export class SongsScene extends PixelScene {
     super('songs');
   }
 
-  init(): void {
+  init(data?: SongsData): void {
+    this.book = data?.book ?? null;
     this.page = 0;
     this.infoId = null;
     this.naming = false;
@@ -66,7 +80,7 @@ export class SongsScene extends PixelScene {
       this.showInfo(null);
       return;
     }
-    startScene(this, 'menu');
+    this.toBook();
   }
 
   /** While the info card is open only its Close button is reachable. */
@@ -82,7 +96,7 @@ export class SongsScene extends PixelScene {
 
   /** The bookmark back to the pieces, where the song bookmark stood in the piece book. */
   protected override bandActions(): ToolbarItem[] {
-    return [{ label: t('menu.group.all'), icon: TOOL_ICONS.bookOpen, iconOnly: true, main: true, onClick: () => startScene(this, 'menu') }];
+    return [{ label: t('menu.group.all'), icon: TOOL_ICONS.bookOpen, iconOnly: true, main: true, onClick: () => this.toBook() }];
   }
 
   protected draw(): void {
@@ -96,8 +110,8 @@ export class SongsScene extends PixelScene {
     this.inkWriting = true;
     const row = CARD_HEIGHT;
     const grid = cardGrid({ width, ...this.bookGrid(book), rowHeight: row, rowGap: CARD_GAP });
-    // the first row makes a new song (rule 12), then the songs that are on
-    const rows: (Song | null)[] = [null, ...list];
+    // the first row makes a new song (rule 12), then the songs that are on; picking for Kiur, only the songs
+    const rows: (Song | null)[] = this.book ? [...list] : [null, ...list];
     const slice = pageOf(rows.length, this.page, { singlePageMax: grid.singlePageMax, perPage: grid.perPage });
     this.page = slice.page;
     const capacity = slice.paged ? grid.perPage : grid.singlePageMax;
@@ -170,7 +184,7 @@ export class SongsScene extends PixelScene {
       x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: 'left', labelWidth: room,
       // a cut title's whole words in its tooltip
       ...wholeIfCut(title, song.title),
-      onClick: () => startScene(this, 'song', { songId: song.id }),
+      onClick: () => startScene(this, 'song', { songId: song.id, ...(this.book ? { book: this.book } : {}) }),
     });
     const { x: left, y: top } = button.rect;
     const right = left + width - 5;
@@ -188,6 +202,19 @@ export class SongsScene extends PixelScene {
     const written = this.sceneText(left + 6, top + 31 + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, { color: C.umberDark }).setScale(fit.scale).setName('songWritten');
     this.root.add(written);
     button.attach(factsText, written, ...stars);
+    // picking for Kiur, a song is opened for its pieces: its whole play and stats stay in the piano's book
+    if (!this.book) this.wholeSongButtons(song, right, top);
+    // the song's info card, as a piece's (rule 13): tempo and what its written parts hold; none before a part is written
+    this.button({
+      x: right - SMALL / 2, y: top + 23, width: SMALL, height: SMALL, label: t('info.button'), look: 'ink', inkBox: true,
+      disabled: songs.joinedChart(song) === null,
+      onClick: () => this.showInfo(song.id),
+    });
+  }
+
+  /** A song's play of the whole song and its stats, left of its info button. */
+  private wholeSongButtons(song: Song, right: number, top: number): void {
+    const { songs } = contextOf(this);
     this.button({
       x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: song.title }), look: 'ink', inkBox: true, icon: TOOL_ICONS.play, iconOnly: true,
       disabled: songs.joinedChart(song) === null,
@@ -196,12 +223,6 @@ export class SongsScene extends PixelScene {
     this.button({
       x: right - SMALL / 2 - SMALL - SMALL_GAP, y: top + 23, width: SMALL, height: SMALL, label: t('stats.button'), look: 'ink', inkBox: true,
       onClick: () => startScene(this, 'results', { chartId: songChartId(song.id), fromSong: 'songs' }),
-    });
-    // the song's info card, as a piece's (rule 13): tempo and what its written parts hold; none before a part is written
-    this.button({
-      x: right - SMALL / 2, y: top + 23, width: SMALL, height: SMALL, label: t('info.button'), look: 'ink', inkBox: true,
-      disabled: songs.joinedChart(song) === null,
-      onClick: () => this.showInfo(song.id),
     });
   }
 }

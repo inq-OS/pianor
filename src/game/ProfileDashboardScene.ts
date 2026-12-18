@@ -743,7 +743,7 @@ export class ProfileDashboardScene extends PixelScene {
       this.mapPaper(flat, this.look?.phase ?? 'day');
       this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(emptyStripPicture(box), box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
       const label = t('pieceMap.empty');
-      this.button({ ...rectCentre(paper), label, tooltip: label, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn' }) });
+      this.button({ ...rectCentre(paper), label, tooltip: label, picture: createBitmap(paper.w, paper.h), onClick: () => startScene(this, 'menu', { forKiur: 'learn', holds: true }) });
       return;
     }
     const gates = gatesOf(contextOf(this), held.chart);
