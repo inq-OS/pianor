@@ -32,6 +32,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { encode as qrEncode } from 'uqr';
 import { carrierName, euros, newListId, placeholderPicture } from './view';
 import { lessonsSection, nowCard, type LessonState } from './lessons';
+import { nowShown } from '../core/errands/nowPlaying';
 import { RECORD_STORE, deskStand, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
 const KEY_STORE = 'pianor-home-key';
@@ -201,14 +202,18 @@ interface Pending {
 /** A sheet photo shrunk on the phone and shown before it is sent (d286): a JPEG data URL, and the piece's name typed. */
 interface PhotoDraft { url: string; title: string; sending: boolean }
 /** The photo section's own line: opening a photo, or what became of the last one sent (shown under its button). */
-/** The rarely used errand settings opened (null: as the parent's setup decides). */
-let moreOpen: boolean | null = null;
-/** The deliverers shown (null: when the parent has offers set up). */
-let courierOpen: boolean | null = null;
+/** The errands folder's own subtab (ft_Y_17.AC41): the list, the ring, the settings. */
+type ErrandsSub = 'list' | 'ring' | 'settings';
+let errandsSub: ErrandsSub = 'list';
 let photoLine: { text: string; done: boolean } | null = null;
 
-/** Which part of the page shows: the parent's errands or the teacher's lessons (ft_Y_18 step 9); kept on the phone. */
-type View = 'errands' | 'lessons';
+/**
+ * Which folder of the page shows (ft_Y_17.AC41): the teacher's lessons (ft_Y_18 step 9), the errands, the deliverers, the
+ * repeating lists, the player's numbers, the block; kept on the phone. Each has its own colour, the page in its shade.
+ */
+const VIEWS = ['lessons', 'errands', 'delivery', 'routines', 'stats', 'block'] as const;
+type View = (typeof VIEWS)[number];
+const isView = (v: string | null): v is View => (VIEWS as readonly (string | null)[]).includes(v);
 const VIEW_STORE = 'pianor-home-view';
 
 /** A deliverer's offer being written (ft_Y_17.AC25): its errands, its time limit (null: none), its grace and auto-reject. */
@@ -1465,7 +1470,24 @@ function wipeButton(id: string): HTMLElement {
   }, asking ? '✕?' : '✕');
 }
 
-function views(): HTMLElement {
+/** A tick waiting for the parent on a list of the player (or of every player): each errand or step ticked, and each cash-in asked. */
+function waitingCount(book: ErrandBook, player?: string): number {
+  let n = 0;
+  for (const l of book.lists) {
+    if ((player && l.player !== player) || (l.state !== 'sent' && l.state !== 'delivered')) continue;
+    for (const e of l.errands) {
+      if (e.state === 'ticked') n++;
+      for (const st of e.steps ?? []) if (st.state === 'ticked') n++;
+    }
+  }
+  return n + book.cashIns.filter((c) => c.state === 'asked' && (!player || c.player === player)).length;
+}
+
+/**
+ * The folders of the page as tabs (ft_Y_17.AC41), each in its own colour, the one open joined to the page below it, with a
+ * tag where something is going on: ▶ while a player plays, the ticks waiting for the parent, the deliverers offered, a block on.
+ */
+function views(book: ErrandBook): HTMLElement {
   const pick = (view: View) => {
     state.view = view;
     state.draft = null;
@@ -1473,12 +1495,34 @@ function views(): HTMLElement {
     state.repeat = null;
     state.pending = null;
     state.lessons = { draft: null, picking: null };
+    blockDraft = null;
     store(VIEW_STORE, view);
     render();
   };
-  return h('div', { class: 'views', role: 'tablist' }, ...(['lessons', 'errands'] as const).map((view) => h('button', {
-    role: 'tab', 'aria-selected': String(state.view === view), 'aria-pressed': String(state.view === view), onclick: () => pick(view),
-  }, t(view === 'lessons' ? 'home.view.lessons' : 'home.view.errands'))));
+  const player = state.player;
+  const tag = (view: View): string | null => {
+    if (view === 'lessons') return (book.now ?? []).some((n) => nowShown(n, Date.now()) === 'live') ? '▶' : null;
+    if (view === 'errands') { const n = waitingCount(book); return n > 0 ? String(n) : null; }
+    if (view === 'delivery' && player) { const n = offersFor(book, player).length; return n > 0 ? String(n) : null; }
+    if (view === 'block' && player) return openListOf(book, player)?.block ? '●' : null;
+    return null;
+  };
+  return h('div', { class: 'views', role: 'tablist' }, ...VIEWS.map((view) => {
+    const [icon, ...words] = t(`home.view.${view}` as StringKey).split(' ');
+    const mark = tag(view);
+    return h('button', {
+      class: `view f-${view}`, role: 'tab', 'aria-selected': String(state.view === view), 'aria-pressed': String(state.view === view), onclick: () => pick(view),
+    }, h('span', { class: 'icon', 'aria-hidden': 'true' }, icon ?? ''), h('span', { class: 'label' }, words.join(' ')), mark && h('span', { class: `tag t-${view}` }, mark));
+  }));
+}
+
+/** The errands folder's subtabs (ft_Y_17.AC41): the list, the ring, the settings; the one open joined to its page. */
+function errandsSubtabs(): HTMLElement {
+  const subs: readonly ErrandsSub[] = ['list', 'ring', 'settings'];
+  return h('div', { class: 'subtabs', role: 'tablist' }, ...subs.map((sub) => h('button', {
+    role: 'tab', 'aria-selected': String(errandsSub === sub), 'aria-pressed': String(errandsSub === sub),
+    onclick: () => { errandsSub = sub; state.draft = null; state.pending = null; render(); },
+  }, t(`home.sub.${sub}` as StringKey))));
 }
 
 /** A player's errands on the page: their list (or the form of one), cash-ins, repeating lists, deliverers and ringing. */
@@ -1493,16 +1537,8 @@ function errandParts(book: ErrandBook, player: string): Child[] {
     : list ? openList(book, list)
     : state.draft && !state.draft.editing && !state.draft.adding ? (state.draft.previewing ? draftPreview(book, state.draft) : draftForm(book, state.draft))
     : null;
-  // the block being written is the page's one task, while no list is open (ft_Y_17.AC38)
-  if (blockDraft && !list) return [blockSection(player, blockDraft)];
-  blockDraft = null;
-  const lead = list || state.draft ? null : h('button', { class: 'primary wide', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`);
-  // lean start: the errand, cash-ins asked, and one ⋯ for the rarely used (repeating lists, deliverers, ringing, coin value, sharing);
-  // already open when the parent has set some of them up
-  const used = book.schedules.some((x) => x.player === player);
-  const shown = moreOpen ?? used;
-  const quiet = state.draft || state.offer || state.pending;
-  return [first, cashIns(book, player), ...lean(book, player, shown, Boolean(quiet), lead)];
+  const lead = list || state.draft ? null : h('div', { class: 'bar' }, h('button', { class: 'primary wide', onclick: () => { state.draft = newDraft(); render(); } }, `+ ${t('home.new')}`));
+  return [first, cashIns(book, player), lead];
 }
 
 /**
@@ -1559,17 +1595,40 @@ function blockSection(player: string, d: BlockDraft): HTMLElement {
       h('button', { class: 'primary', disabled: d.text.trim() === '', onclick: () => { d.previewing = true; render(); } }, t('home.new.preview'))));
 }
 
-/** The two buttons under the list (a courier, ⋯) and what each opens: the deliverers, then the rarely used settings. */
-function lean(book: ErrandBook, player: string, shown: boolean, quiet: boolean, lead: HTMLElement | null): Child[] {
-  // the courier is offered the same lean way: one button, the deliverers behind it
-  const courier = courierOpen ?? offersFor(book, player).length > 0;
-  return [!quiet && !blockDraft && h('div', { class: 'bar' }, lead,
-    // block the game (ft_Y_17.AC38): only while no list is open
-    lead && h('button', { 'aria-label': t('home.block'), title: t('home.block'), onclick: () => { blockDraft = { text: '', button: t('home.block.buttonDefault'), confirmed: false, minutes: null, previewing: false }; render(); } }, '⛔'),
-    h('button', { 'aria-pressed': String(courier), 'aria-label': t('home.offers'), title: t('home.offers'), onclick: () => { courierOpen = !courier; render(); } }, courier ? '🛵 ▴' : '🛵'),
-    h('button', { 'aria-pressed': String(shown), 'aria-label': t('home.more'), title: t('home.more'), onclick: () => { moreOpen = !shown; render(); } }, shown ? '⋯ ▴' : '⋯')),
-    ...((courier || state.offer) && !state.draft ? [offersSection(book, player)] : []),
-    ...((shown || quiet) && !state.draft ? [repeatSection(book, player), ringSection(book, player), coinValue(book), shareSection(book)] : [])];
+/**
+ * The block folder (ft_Y_17.AC38, AC41): a block on shows as its list (Take back there); another list open says so; else the
+ * block is written at once.
+ */
+function blockParts(book: ErrandBook, player: string): Child[] {
+  const list = openListOf(book, player);
+  if (list?.block) return [openList(book, list)];
+  if (list) { blockDraft = null; return [h('p', { class: 'note' }, t('home.block.listOpen'))]; }
+  blockDraft ??= { text: '', button: t('home.block.buttonDefault'), confirmed: false, minutes: null, previewing: false };
+  return [blockSection(player, blockDraft)];
+}
+
+/** The folder open, under its tab: what it holds for the player picked. */
+function folderParts(book: ErrandBook, player: string | null): Child[] {
+  if (!player && !(state.view === 'errands' && state.board)) return [h('p', { class: 'note' }, t('home.noPlayers'))];
+  switch (state.view) {
+    case 'lessons': {
+      const notice = state.notice ? h('p', { class: 'note', role: 'status' }, state.notice) : null;
+      const page = { h, render, apply, state: state.lessons, notice };
+      // a sheet photo is for the whole family, not one player; at the desk the manager's own piece maker reads sheets
+      return [player && nowCard(page, book, player), player && lessonsSection(page, book, player), !desk && photoSection()];
+    }
+    case 'delivery': return [offersSection(book, player!)];
+    case 'routines': return [repeatSection(book, player!)];
+    case 'stats': return [weekBlock(book, player!)];
+    case 'block': return blockParts(book, player!);
+    case 'errands': {
+      const sub = errandsSubtabs();
+      if (errandsSub === 'ring') return [sub, h('div', { class: 'subpage' }, player && ringSection(book, player))];
+      if (errandsSub === 'settings') return [sub, h('div', { class: 'subpage' }, coinValue(book), shareSection(book))];
+      const parts = state.board ? [recordMissing(), ...boardParts(book)] : [recordMissing(), recordWarning(book, player!), ...errandParts(book, player!)];
+      return [sub, h('div', { class: 'subpage' }, ...parts)];
+    }
+  }
 }
 
 function render(): void {
@@ -1580,38 +1639,24 @@ function render(): void {
     // whose phone this is (SEC-09): the power user it was paired for; none for one paired before phones had owners
     const me = whoAmI()?.name;
     if (me) parts.push(h('p', { class: 'note me' }, t(desk ? 'home.me.desk' : 'home.me', { name: me })));
-    parts.push(views(), tabs(book));
-    const player = state.player;
-    if (state.view === 'lessons') {
-      if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
-      else {
-        const notice = state.notice ? h('p', { class: 'note', role: 'status' }, state.notice) : null;
-        const page = { h, render, apply, state: state.lessons, notice };
-        parts.push(nowCard(page, book, player), lessonsSection(page, book, player), weekBlock(book, player, false));
-      }
-      // a sheet photo is for the whole family, not one player; at the desk the manager's own piece maker reads sheets
-      if (!desk) parts.push(photoSection());
-    } else {
-      if (!player) parts.push(h('p', { class: 'note' }, t('home.noPlayers')));
-      else if (state.board) parts.push(recordMissing(), ...boardParts(book));
-      else {
-        parts.push(recordMissing(), recordWarning(book, player), ...errandParts(book, player));
-      }
-    }
+    parts.push(tabs(book), views(book));
+    parts.push(h('div', { class: `folder f-${state.view}`, role: 'tabpanel' }, ...folderParts(book, state.player)));
   }
-  if (state.notice && state.view === 'errands') parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
+  if (state.notice && state.view !== 'lessons') parts.push(h('p', { class: 'note', role: 'status' }, state.notice));
   if (!desk) parts.push(h('p', { class: 'note' }, t('home.plainHttp')));
+  // the whole page takes the shade of the folder open (ft_Y_17.AC41)
+  document.body.dataset['folder'] = state.view;
   page.replaceChildren(...parts.filter((p): p is Node | string => p !== null && p !== false));
 }
 
 void (desk ? Promise.resolve(null) : takeKey()).then((key) => {
   client = key === null ? createHomeClient({ kind: 'game' }) : createHomeClient({ kind: 'parent', key });
   if (key === null) {
-    state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
+    { const v = stored(VIEW_STORE); state.view = isView(v) ? v : 'errands'; }
     return refresh();
   }
   ownKey = key;
-  state.view = stored(VIEW_STORE) === 'lessons' ? 'lessons' : 'errands';
+  { const v = stored(VIEW_STORE); state.view = isView(v) ? v : 'errands'; }
   return refresh();
 });
 // the other parent's code scanned while this page is already open: the browser only changes the address's # part

@@ -115,11 +115,34 @@ img.sheet { display: block; width: 100%; max-height: 60vh; object-fit: contain; 
 /* pictures to attach: the picture alone, smaller tiles */
 .grid.pictures { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
 .grid.pictures button { min-height: 48px; padding: 2px; }
-/* the page's two parts, lessons and errands (ft_Y_18 step 9): a wide switch under the title */
-.views { display: flex; gap: 0; margin: 4px 0 8px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
-.views button { flex: 1; border: 0; border-radius: 0; min-height: 50px; font-size: 18px; background: #fbf6e6; }
-.views button + button { border-left: 2px solid var(--ink); }
-.views button[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: bold; }
+/* the page's folders (ft_Y_17.AC41): tabs in their own colours over the page; the one open joined to the page, which takes
+   its shade; the subtabs inside in shades of the same colour */
+body[data-folder='lessons'] { --tab: #3d6fb6; --paper: #e3ecf8; --sub: #cddcf2; --sub-off: #b7cbea; }
+body[data-folder='errands'] { --tab: #d8742a; --paper: #fbe9d8; --sub: #f9dcc0; --sub-off: #f2c9a3; }
+body[data-folder='delivery'] { --tab: #3b8a4a; --paper: #e2f1e4; --sub: #cfe8d4; --sub-off: #b9dcc0; }
+body[data-folder='routines'] { --tab: #c99a12; --paper: #fbf3d2; --sub: #f6e6a8; --sub-off: #efdb8c; }
+body[data-folder='stats'] { --tab: #6b7280; --paper: #eceef1; --sub: #dde0e5; --sub-off: #cdd1d8; }
+body[data-folder='block'] { --tab: #b8322b; --paper: #f9e1de; --sub: #f2cdca; --sub-off: #ebb8b3; }
+.views { display: flex; gap: 3px; align-items: flex-end; margin: 8px 0 0; padding: 0 4px; }
+.views .view { position: relative; flex: 1; min-width: 0; min-height: 50px; padding: 4px 1px; border: 0; border-radius: 10px 10px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: 12px; line-height: 1.15; color: var(--ink); }
+.views .view .icon { font-size: 19px; }
+.views .view .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view.f-lessons { background: #a9c1e6; } .view.f-lessons[aria-selected='true'] { background: #3d6fb6; }
+.view.f-errands { background: #f0c09a; } .view.f-errands[aria-selected='true'] { background: #d8742a; }
+.view.f-delivery { background: #a9d3b1; } .view.f-delivery[aria-selected='true'] { background: #3b8a4a; }
+.view.f-routines { background: #ecd78f; } .view.f-routines[aria-selected='true'] { background: #c99a12; }
+.view.f-stats { background: #c4c8cf; } .view.f-stats[aria-selected='true'] { background: #6b7280; }
+.view.f-block { background: #e6a7a2; } .view.f-block[aria-selected='true'] { background: #b8322b; }
+.views .view[aria-selected='true'] { min-height: 58px; color: #fff; font-weight: bold; }
+.views .tag { position: absolute; top: -6px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--red); color: #fff; font-size: 12px; line-height: 20px; font-weight: bold; }
+.views .tag.t-lessons, .views .tag.t-delivery { background: var(--green-ink); }
+.folder { border: 6px solid var(--tab); border-top-width: 8px; border-radius: 0 0 12px 12px; padding: 6px 8px 10px; margin-bottom: 8px; }
+.folder > h2:first-child, .folder > section:first-child > h2:first-child { margin-top: 2px; }
+.subtabs { display: flex; gap: 3px; margin-top: 4px; }
+.subtabs button { min-height: 42px; padding: 4px 14px; border: 0; border-radius: 8px 8px 0 0; background: var(--sub-off); font-size: 15px; }
+.subtabs button[aria-selected='true'] { background: var(--sub); font-weight: bold; }
+.subpage { background: var(--sub); border-radius: 0 10px 10px 10px; padding: 4px 8px 10px; }
+.subpage > section:first-child > h2:first-child { margin-top: 6px; }
 /* a curriculum piece that can be changed: the whole line is the button */
 button.piece.tap { width: 100%; text-align: left; border: 0; border-bottom: 1px dashed var(--rule); border-radius: 0; background: transparent; padding: 8px 28px 8px 0; position: relative; min-height: 64px; }
 button.piece.tap .chev { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 28px; color: var(--ink-soft); }
