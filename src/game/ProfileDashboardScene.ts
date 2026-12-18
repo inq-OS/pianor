@@ -115,11 +115,13 @@ import { INTRO } from './intro/introContent';
 import { sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
-import { STRIP, stripLayout, stripPaper } from '../core/layout/pieceMap';
-import { drawnBox, onTable, paperOnTable, tableOf } from '../core/layout/table';
-import { iconOnTable } from './ui/sharp/tableParts';
+import { stagesAhead, TUCKED, tuckedLayout, type TuckedLayout } from '../core/layout/pieceMap';
+import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
-import { emptyStripPicture, PAPER, pieceStripPicture } from './ui/sharp/pieceMapShapes';
+import { LEARN_LAYERS } from '../core/learn/pieceMap';
+import { emptyStripPicture, PAPER, tuckedMarks } from './ui/sharp/pieceMapShapes';
+import { INKS } from './ui/lettering/lettering';
+import type { StageOnMap } from './ui/pixel/paint/mapPaper';
 
 const KIUR_RULES = parseKiurRules(kiurRulesJson);
 const PRESENCE_RULES = parsePresenceRules(presenceRulesJson);
@@ -202,6 +204,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  */
 /** How far the lit gate's press reaches round its mark on the room's strip, in layout cells (ft_1_62 rule 5; d293). */
 const STRIP_GATE_SLOP = 2;
+/** The tucked map's title in the display lettering: its x-height and the least it shrinks to, and where the frame ends inside the sheet's edge (the title keeps the terrain off from there), in flat cells. */
+const TUCKED_TITLE = { xHeight: 5, least: 3.5, frame: 11 } as const;
 /** How far above the screen's foot the tucked map's press ends (the ergonomics review). */
 const STRIP_EDGE = 4;
 /** The part of `box` on a `screen` of layout cells: the tucked map runs off the screen's side and foot. */
@@ -766,48 +770,76 @@ export class ProfileDashboardScene extends PixelScene {
     if (this.held === undefined || this.introStage) return;
     const screen = { w: this.px.width, h: this.mainRows };
     const held = this.held;
+    const phase = this.look?.phase ?? 'day';
+    const lie = (layout: TuckedLayout) => ({ table: layout.table, tucked: { curl: TUCKED.curl } });
     if (held === null) {
-      const empty = stripLayout(screen, 1);
-      const { box } = empty;
-      const flat = stripPaper(empty, screen), table = tableOf(flat, STRIP.turn), paper = paperOnTable(flat, STRIP.turn);
-      this.mapPaper(flat, this.look?.phase ?? 'day', [], [], STRIP.turn);
-      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(emptyStripPicture(box), box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
+      // an empty sheet: its open book in the middle of what shows of it, upright
+      const layout = tuckedLayout(screen, 0, stagesAhead(0, 0));
+      this.mapPaper(layout.flat, phase, [], [], lie(layout));
+      const c = onTable(layout.table, layout.flat.x + TUCKED.path.from, layout.flat.y + TUCKED.path.y);
+      const box = { x: Math.round(c.x - 22), y: Math.round(c.y - 12), w: 44, h: 24 };
+      this.root.add(new SharpImage(this, box.x, box.y, emptyStripPicture({ x: 0, y: 0, w: box.w, h: box.h }), new Map(), this.root.scaleX).setName('pieceStrip'));
       const label = t('pieceMap.empty');
-      const press = onScreen(drawnBox(table, box), screen);
+      // the whole sheet under the title opens it, as the sheet with a piece pulls the map out
+      const press = onScreen(layout.box, screen);
       this.button({ ...rectCentre(press), label, tooltip: label, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, 'menu', { forKiur: 'learn', holds: true }) });
       return;
     }
     const gates = gatesOf(contextOf(this), held.chart);
     const whole = pieceTitle(held.chart);
-    const width = (text: string) => this.textWidth(text, true);
-    const layout = stripLayout(screen, gates.length);
-    // one line: a title too long for the widest strip is cut, and its whole in the strip's tooltip
-    const title = clipToWidth(whole, layout.title.w, width);
-    // the map lies tucked half off the room's foot, flat as on a table (the maintainer's call): what is on it goes through the table
-    const flat = stripPaper(layout, screen), table = tableOf(flat, STRIP.turn), paper = paperOnTable(flat, STRIP.turn);
-    this.mapPaper(flat, this.look?.phase ?? 'day', [], [], STRIP.turn);
-    this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(pieceStripPicture(layout, gates), layout.box, table, paper), new Map(), this.root.scaleX).setName('pieceStrip'));
-    this.labelOnTable(table, layout.title.x, layout.title.y, title, PAPER.ink).setName('pieceStripTitle');
+    // the big map's own sheet swung down about its curled corner (the maintainer's sketch): its stages painted on it as
+    // circles, a won one in its medal's paint, the layers not built yet as empty circles after them
+    const layout = tuckedLayout(screen, gates.length, stagesAhead(gates.length, LEARN_LAYERS.length));
+    const stages = layout.stages.map((at, i): StageOnMap => {
+      const gate = gates[i];
+      return gate ? { ...at, look: 'circle', prize: 'disc', medal: gate.medal, totem: false } : { ...at, look: 'circle', prize: 'disc', totem: false, ahead: true };
+    });
+    // the frame and the terrain keep off the title, along the sheet's left column
+    const { from, to } = layout.title;
+    const titleRoom = { x: layout.flat.x + TUCKED_TITLE.frame, y: to.y - 2, w: from.x - layout.flat.x - TUCKED_TITLE.frame + 2, h: from.y - to.y + 4 };
+    this.mapPaper(layout.flat, phase, stages, [titleRoom], lie(layout));
+    this.tuckedTitle(layout, whole);
+    const marks = layout.gates, written = layout.box;
+    const picture = { x: Math.floor(written.x) - 4, y: Math.floor(written.y) - 4, w: Math.ceil(written.w) + 10, h: Math.ceil(written.h) + 10 };
+    this.root.add(new SharpImage(this, picture.x, picture.y, tuckedMarks(gates, marks, picture), new Map(), this.root.scaleX).setName('pieceStrip'));
     // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
     // opens its stages; with none, this piece's stages at once
     const hasRoad = (this.road?.roads.length ?? 0) > 0;
     const open = t(hasRoad ? 'room.roadChart' : 'pieceMap.open');
-    const press = onScreen(drawnBox(table, layout.box), screen);
-    const strip = this.button({ ...rectCentre(press), label: open, tooltip: title === whole ? open : `${whole}: ${open}`, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
-    // the next step's pointer at the title's far end, on the paper
-    const end = onTable(table, layout.title.x + layout.title.w, layout.title.y);
+    const press = onScreen(written, screen);
+    const strip = this.button({ ...rectCentre(press), label: open, tooltip: `${whole}: ${open}`, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
+    // the next step's pointer at the title's far end, by the curled corner
+    const end = onTable(layout.table, to.x, to.y);
     this.nextStepMark({ x: end.x - 6, y: end.y, w: 6, h: 6 });
     // the lit gate over the strip: one press for the daily grind
     const next = gates.findIndex((g) => g.next);
-    const at = layout.gates[next];
+    const at = marks[next];
     if (next < 0 || !at) return;
     const gate = gates[next]!;
     const name = t(LAYER_NAME[gate.layer]);
     // a little larger than its mark, for a young student's finger (d293), and the first stop of the keyboard on the strip
-    const hit = drawnBox(table, { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP });
+    const hit = { x: at.x - STRIP_GATE_SLOP, y: at.y - STRIP_GATE_SLOP, w: at.w + 2 * STRIP_GATE_SLOP, h: at.h + 2 * STRIP_GATE_SLOP };
     const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
     this.buttons.splice(this.buttons.indexOf(play), 1);
     this.buttons.splice(this.buttons.indexOf(strip), 0, play);
+  }
+
+  /**
+   * The piece's title on the tucked map, in the display lettering's front set as on the big map (d321): along the sheet's
+   * left column, so on the screen along its top edge, rising to the curled corner; as small as the paper lies there.
+   */
+  private tuckedTitle(layout: TuckedLayout, whole: string): void {
+    const { from, to } = layout.title;
+    const a = onTable(layout.table, from.x, from.y), b = onTable(layout.table, to.x, to.y);
+    const angle = Math.atan2(b.y - a.y, b.x - a.x), room = Math.hypot(b.x - a.x, b.y - a.y);
+    const scale = (a.scale + b.scale) / 2;
+    const lettered = this.lettering(0, 0, [whole], { set: 'front', ink: INKS.book, xHeight: TUCKED_TITLE.xHeight * scale, least: TUCKED_TITLE.least * scale, room });
+    if (lettered) lettered.setPosition(a.x, a.y).setRotation(angle).setName('pieceStripTitle');
+    else {
+      const title = clipToWidth(whole, room, (text) => this.textWidth(text, true));
+      // the sharp words turn about their top left corner: carried up a line from the baseline's start
+      this.label(a.x + Math.sin(angle) * LINE_HEIGHT, a.y - Math.cos(angle) * LINE_HEIGHT, title, PAPER.ink, { shadow: false, sharp: true }).setRotation(angle).setName('pieceStripTitle');
+    }
   }
 
   /**

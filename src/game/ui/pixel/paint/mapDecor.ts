@@ -60,11 +60,12 @@ function ornament(pen: Pen, x: number, y: number): void {
 
 /**
  * Scatter the features over the sheet `w` by `seen`: on a loose grid inside the frame, each cell gives one feature or none,
- * kept off every box of `clear`. A coast runs across the sheet (`DECOR.sea` of its height down); above it the sea's: waves,
+ * kept off every box of `clear`, the grid `spread` times looser (the tucked map is drawn on more lightly), each feature turned `turn` radians (to stand upright on a sheet lying turned). A coast runs across the sheet (`DECOR.sea` of its height down); above it the sea's: waves,
  * a ship and a serpent; below it the land's: ridges, trees and grass.
  */
-export function inkTerrain(inker: Inker, inks: Inks, w: number, seen: number, clear: readonly Clear[]): void {
-  const { inset, band, cellW, cellH } = DECOR;
+export function inkTerrain(inker: Inker, inks: Inks, w: number, seen: number, clear: readonly Clear[], spread = 1, turn = 0): void {
+  const { inset, band } = DECOR;
+  const cellW = Math.round(DECOR.cellW * spread), cellH = Math.round(DECOR.cellH * spread);
   const inner = inset + band + 6;
   const free = (x: number, y: number) => !clear.some((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
   // the coast between the sea and the land: a wandering line, hatched in short strokes on its sea side, behind what is written
@@ -82,7 +83,7 @@ export function inkTerrain(inker: Inker, inks: Inks, w: number, seen: number, cl
       const x = Math.round(gx + (hash2(gx, gy, 52) - 0.5) * cellW * 0.4), y = Math.round(gy + (hash2(gx, gy, 53) - 0.5) * cellH * 0.3);
       const box = { x: x - 16, y: y - 26, w: 32, h: 32 };
       if (clear.some((c) => box.x < c.x + c.w && c.x < box.x + box.w && box.y < c.y + c.h && c.y < box.y + box.h)) continue;
-      const pen = penOf(inker, inks, { x, y }, DECOR.look);
+      const pen = penOf(inker, inks, { x, y }, DECOR.look, turn);
       if (y < coast(x) - 12) sea.push({ x, y });
       else if (y < coast(x) + 16) continue;
       else if (roll < 0.3) ridge(pen, x, y);
@@ -93,7 +94,7 @@ export function inkTerrain(inker: Inker, inks: Inks, w: number, seen: number, cl
   // the sea: a ship a third of the way along it, a serpent further on, waves between in every other place
   const ship = Math.floor(sea.length * 0.3), serpent = Math.floor(sea.length * 0.75);
   sea.forEach(({ x, y }, i) => {
-    const pen = penOf(inker, inks, { x, y }, DECOR.seaLook);
+    const pen = penOf(inker, inks, { x, y }, DECOR.seaLook, turn);
     if (i === ship) shipOf(pen, x, y);
     else if (i === serpent && serpent !== ship) serpentOf(pen, x, y);
     else if (i % 2 === 0) waves(pen, x, y);

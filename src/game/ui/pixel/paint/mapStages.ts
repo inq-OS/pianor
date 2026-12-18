@@ -142,7 +142,8 @@ export function inkStages(inker: Inker, inks: Inks, stages: readonly StagePlace[
   stages.forEach((s, i) => {
     const foot = s.y + STAGE_INK.foot, top = foot - STAGE_INK.rise + 2;
     if (s.look === 'circle') {
-      circle(inker, inks, s.x, foot - STAGE_INK.circle + 2);
+      // on the tucked map every stage is a circle, a won one filled with its medal's paint
+      circle(inker, inks, s.x, foot - STAGE_INK.circle + 2, s.medal ? inks.medal[s.medal] : null);
       return;
     }
     hill(inker, inks, s.x, foot, halves[i]!);
@@ -154,13 +155,24 @@ export function inkStages(inker: Inker, inks: Inks, stages: readonly StagePlace[
   });
 }
 
-/** A stage not reached: an empty circle lying on the sheet, its ring in ink with a lighter wash just inside. */
-function circle(inker: Inker, inks: Inks, cx: number, cy: number): void {
+/**
+ * A stage not reached: an empty circle lying on the sheet, its ring in ink with a lighter wash just inside; with `paint`
+ * (a won stage on the tucked map) filled with the medal's paint, lit from the upper left.
+ */
+function circle(inker: Inker, inks: Inks, cx: number, cy: number, paint: Inks['medal'][Medal] | null = null): void {
   const r = STAGE_INK.circle;
+  if (paint) {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y);
+      if (d > r - 1) continue;
+      const lit = (-x - y) / r + ((x + y) & 1) * 0.15;
+      inker.ink(cx + x, cy + y, lit > 0.5 ? paint.light : lit < -0.6 ? paint.dark : paint.mid);
+    }
+  }
   for (let k = 0; k < 160; k++) {
     const a = (k / 160) * Math.PI * 2, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
     inker.ink(x, y, inks.sepia); inker.ink(x + 1, y, inks.sepia); inker.ink(x, y + 1, inks.sepia);
-    inker.ink(cx + Math.cos(a) * (r - 2.5), cy + Math.sin(a) * (r - 2.5) + 1, inks.light);
+    if (!paint) inker.ink(cx + Math.cos(a) * (r - 2.5), cy + Math.sin(a) * (r - 2.5) + 1, inks.light);
   }
 }
 
@@ -217,26 +229,36 @@ function rays(inker: Inker, inks: Inks, x: number, y: number): void {
 /**
  * The pen draws two pixels broad: laid on the table the sheet is seen on fewer rows than it has (a far stage on about two
  * thirds), and a line one pixel broad would break up there. It draws `scale` times larger about `at`, taller than wide where
- * the table's view would squash a drawing flat.
+ * the table's view would squash a drawing flat, and turned `turn` radians about `at` (on a sheet lying turned, so the drawing
+ * still stands upright on the screen).
  */
-export function penOf(inker: Inker, inks: Inks, at: { x: number; y: number }, scale: number | { x: number; y: number }): Pen {
+export function penOf(inker: Inker, inks: Inks, at: { x: number; y: number }, scale: number | { x: number; y: number }, turn = 0): Pen {
   const sx = typeof scale === 'number' ? scale : scale.x, sy = typeof scale === 'number' ? scale : scale.y;
-  const X = (x: number) => at.x + (x - at.x) * sx, Y = (y: number) => at.y + (y - at.y) * sy;
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const P = (x: number, y: number) => {
+    const dx = (x - at.x) * sx, dy = (y - at.y) * sy;
+    return { x: at.x + dx * c - dy * s, y: at.y + dx * s + dy * c };
+  };
   const stamp = (x: number, y: number, place: number): void => {
     for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) inker.ink(x + dx, y + dy, place);
   };
   return {
     inks,
-    dot: (x, y, place) => stamp(X(x), Y(y), place),
+    dot: (x, y, place) => { const p = P(x, y); stamp(p.x, p.y, place); },
     line(x0, y0, x1, y1, place) {
-      const ax = X(x0), ay = Y(y0), bx = X(x1), by = Y(y1);
-      const n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1));
-      for (let k = 0; k <= n; k++) stamp(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, place);
+      const a = P(x0, y0), b = P(x1, y1);
+      const n = Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), 1));
+      for (let k = 0; k <= n; k++) stamp(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, place);
     },
     fill(x0, y0, x1, y1, place) {
-      const l = Math.round(X(Math.min(x0, x1))), r = Math.round(X(Math.max(x0, x1)) + sx - 1);
-      const t = Math.round(Y(Math.min(y0, y1))), b = Math.round(Y(Math.max(y0, y1)) + sy - 1);
-      for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) inker.ink(x, y, place);
+      if (turn === 0) {
+        const l = Math.round(P(Math.min(x0, x1), 0).x), r = Math.round(P(Math.max(x0, x1), 0).x + sx - 1);
+        const t = Math.round(P(0, Math.min(y0, y1)).y), b = Math.round(P(0, Math.max(y0, y1)).y + sy - 1);
+        for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) inker.ink(x, y, place);
+        return;
+      }
+      // turned: every half pixel of the box carried round
+      for (let y = Math.min(y0, y1); y <= Math.max(y0, y1) + 1 - 0.5 / sy; y += 0.5 / sy) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1) + 1 - 0.5 / sx; x += 0.5 / sx) { const p = P(x, y); inker.ink(p.x, p.y, place); }
     },
   };
 }

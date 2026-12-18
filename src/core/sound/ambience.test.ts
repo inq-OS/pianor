@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_AMBIENCE_VOLUME, NOTE_HUSH_LEVEL, SILENCE, ambienceGain, ambienceOf, ambientPlace, nextAmbienceVolume } from './ambience';
+import { DEFAULT_AMBIENCE_VOLUME, NOTE_HUSH_LEVEL, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, nextAmbienceVolume } from './ambience';
 
 describe('place sounds (ft_1_40)', () => {
   it('ft_1_40.AC1 only the main menu, the knoll and the room have sounds; every play screen is silent', () => {
@@ -7,6 +7,7 @@ describe('place sounds (ft_1_40)', () => {
     expect(ambientPlace('knoll')).toBe('knoll');
     expect(ambientPlace('profile')).toBe('room');
     for (const key of ['practice', 'results', 'editor', 'menu', 'keriMap', 'crossroads', 'noteTrainer', 'settings']) expect(ambientPlace(key)).toBeNull();
+    expect(keepsPlaceSounds('lessonBook') && keepsPlaceSounds('road') && !keepsPlaceSounds('practice')).toBe(true);
   });
 
   it('ft_1_40.AC2 the knoll has wind, far waves, embers, and gulls only while they fly in the picture (not at night)', () => {

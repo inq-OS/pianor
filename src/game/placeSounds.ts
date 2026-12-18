@@ -3,7 +3,7 @@
  * day's wind pick its set (`ambienceOf`), and the player's step, a tug or a teaching over the scene, and the last note on
  * the piano set how loud (`ambienceGain`). Holds no rule of its own.
  */
-import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, type AmbienceVolume } from '../core/sound/ambience';
+import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
 import { musicGain, type MusicVolume } from '../core/sound/music';
 import type { SceneLook } from '../core/sky/sceneLook';
 import type { AmbienceSound, MusicSound } from '../io/audio';
@@ -39,6 +39,8 @@ export class PlaceSounds {
   /** A screen opened: its place's sounds fade in, or silence on a screen without any. */
   enter(sceneKey: string): void {
     const place = ambientPlace(sceneKey);
+    // a browsing screen (the book, the road) lets the sounds of the place before go on; only a playing screen fades them
+    if (!place && this.place && keepsPlaceSounds(sceneKey)) return;
     // back to the same place from an overlay keeps a tug or a teaching silent; another place starts afresh
     if (place !== this.place) this.playing = false;
     this.place = place;

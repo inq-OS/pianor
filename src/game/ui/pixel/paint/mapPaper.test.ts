@@ -4,7 +4,7 @@ import { PAPER } from '../../sharp/pieceMapShapes';
 import { contrast, lchOf } from './lab';
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import { offTable, paperOnTable, tableOf } from '../../../../core/layout/table';
-import { roomMapPaper } from '../../../../core/layout/pieceMap';
+import { roomMapPaper, TUCKED, tuckedLayout } from '../../../../core/layout/pieceMap';
 import { CURL, MAP_PAPER_PALETTE, MEDAL_PAINT, mapPaperBox, mapPaperPalette, paintMapPaper } from './mapPaper';
 import { PARCHMENT_RUNS } from './parchment';
 
@@ -78,5 +78,48 @@ describe('the room\'s one map\'s paper, laid flat as on a table (ft_1_62)', () =
     const body = PARCHMENT_RUNS.skin[Math.floor(PARCHMENT_RUNS.skin.length * 0.76)]!;
     expect(night[body]!).not.toBe(MAP_PAPER_PALETTE[body]!);
     expect(contrast(night[body]!, PAPER.ink)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('the tucked map\'s paper: the big sheet swung down about its curled corner (ft_1_62 rule 5)', () => {
+  const screen = { w: 320, h: 180 };
+  const tucked = tuckedLayout(screen, 2, 1);
+  const lie = { table: tucked.table, tucked: { curl: TUCKED.curl } };
+  const stages = tucked.stages.map((s) => ({ ...s, look: 'circle' as const, prize: 'disc' as const, totem: false }));
+  const paper = paintMapPaper(tucked.flat, stages, [], lie);
+  const drawn = mapPaperBox(tucked.flat, lie);
+  /** The topmost painted pixel of a picture laid at `box`, on the screen (cells). */
+  const tip = (pixels: ArrayLike<number>, width: number, box: { x: number; y: number }) => {
+    for (let i = 0; i < pixels.length; i++) if (pixels[i] !== 0) return { x: box.x + (i % width) / ART_DETAIL, y: box.y + Math.floor(i / width) / ART_DETAIL };
+    return { x: NaN, y: NaN };
+  };
+
+  it('ft_1_62.AC5 curls up at the same corner as the big map: the two curled tips lie a few cells apart', () => {
+    const big = paintMapPaper(flat);
+    const a = tip(paper.picture.pixels, paper.picture.width, drawn), b = tip(big.picture.pixels, big.picture.width, mapPaperBox(flat));
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(8);
+  });
+
+  it('ft_1_62.AC5 lies in the room\'s shade toward the screen\'s lower left corner', () => {
+    const { width, height, pixels } = paper.picture;
+    const light = (x0: number, y0: number) => {
+      const ls: number[] = [];
+      for (let y = y0; y < y0 + 10; y++) for (let x = x0; x < x0 + 10; x++) {
+        const p = pixels[(y - drawn.y * ART_DETAIL) * width + (x - drawn.x * ART_DETAIL)];
+        if (p) ls.push(lightness(MAP_PAPER_PALETTE[p]!));
+      }
+      return ls.reduce((s, l) => s + l, 0) / ls.length;
+    };
+    const foot = height + drawn.y * ART_DETAIL - 10;
+    expect(light(0, foot)).toBeLessThan(light(40 * ART_DETAIL, 122 * ART_DETAIL) - 12);
+  });
+
+  it('ft_1_62.AC5 is drawn on more lightly than the big map: less of it is inked', () => {
+    const inks = new Set([1, 2, 3].map((k) => PARCHMENT_RUNS.skin.length + PARCHMENT_RUNS.desk.length + k));
+    const share = (pixels: ArrayLike<number>) => {
+      const painted = Array.from(pixels).filter((p) => p !== 0);
+      return painted.filter((p) => inks.has(p)).length / painted.length;
+    };
+    expect(share(paper.picture.pixels)).toBeLessThan(share(paintMapPaper(flat).picture.pixels) * 0.8);
   });
 });
