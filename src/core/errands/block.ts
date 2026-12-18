@@ -5,7 +5,7 @@
  * the game at once when the parent confirmed it before; a time set closes it by itself. Pure.
  * AX-3 provisional: the text 60 letters (an errand's words), the button 24; the times are the couriers' (TODO(R3) in ft_Y_17).
  */
-import type { ListDraft } from './errands.ts';
+import { takeoverList, takeoverWaiting, type ErrandBook, type ErrandList, type ListDraft } from './errands.ts';
 
 export const BLOCK_RULES = { text: 60, button: 24 } as const;
 
@@ -34,3 +34,17 @@ export function blockList(ask: BlockAsk): ListDraft {
     errands: [{ words: ask.text.trim().slice(0, BLOCK_RULES.text), tick }],
   };
 }
+
+/**
+ * A block holds the whole game (ft_Y_17.AC44): while one is sent or on for any player, the game is not played under any
+ * other player either (one made new included); only a power user plays on, and the management screens stay reachable.
+ * `now` lifts a timed block as `takeoverList` does.
+ */
+export function gameBlock(book: ErrandBook, now?: number): ErrandList | undefined {
+  for (const player of book.players) {
+    const list = takeoverWaiting(book, player.id) ?? takeoverList(book, player.id, now);
+    if (list?.block) return list;
+  }
+  return undefined;
+}
+
