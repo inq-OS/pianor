@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-20",
+ "commit": "83ce07e",
+ "tests": 9235,
+ "areas": [
+  {
+   "area": "editor-text",
+   "score": 0.809,
+   "killed": 6174,
+   "timeout": 98,
+   "survived": 1325,
+   "noCoverage": 155
+  },
+  {
+   "area": "import-trainer",
+   "score": 0.762,
+   "killed": 8314,
+   "timeout": 102,
+   "survived": 2400,
+   "noCoverage": 230
+  },
+  {
+   "area": "tools-rest",
+   "score": 0.592,
+   "killed": 5554,
+   "timeout": 104,
+   "survived": 2084,
+   "noCoverage": 1819
+  },
+  {
+   "area": "world",
+   "score": 0.802,
+   "killed": 8079,
+   "timeout": 211,
+   "survived": 1724,
+   "noCoverage": 320
+  }
+ ]
+}
