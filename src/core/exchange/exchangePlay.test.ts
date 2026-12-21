@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { sliceChart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { pairsForPlay } from '../phrases';
-import { answer, exchangeRulesSchema, startExchange } from './answer';
+import { answer, EXCHANGE_RULES, startExchange } from './answer';
 import { WaitMode } from '../judge';
 import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
-import rulesJson from '../../../content/exchange/rules.json';
 
-const rules = exchangeRulesSchema.parse(rulesJson);
+const rules = { ...EXCHANGE_RULES };
 const meta = JSON.stringify({ id: 'au', title: 'T', level: 7, status: 'draft', hands: ['RH'], phrases: [{ name: 'a', bars: [1, 4] }], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const chart = compilePiece({ abc: 'X:1\nT:T\nM:4/4\nL:1/4\nK:C\nC C C D | E2 D2 | C E D D | C4 |]', meta }).chart!;
 const pair = pairsForPlay(chart, 'au')[0]!;

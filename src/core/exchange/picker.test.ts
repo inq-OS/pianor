@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { exchangeRulesSchema } from './answer';
-import rulesJson from '../../../content/exchange/rules.json';
-import { pickQuestions, pieceDues, weekPiece } from './picker';
+import { EXCHANGE_RULES } from './answer';
+import { pickQuestions, pieceDues, weekPiece, pairsNeeded } from './picker';
 
-const rules = exchangeRulesSchema.parse(rulesJson);
+const rules = { ...EXCHANGE_RULES };
 const pairs = (piece: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${piece}@${i}`, piece }));
 
 describe('the question picker (ft_1_21.AC24)', () => {
@@ -51,6 +50,19 @@ describe('the question picker (ft_1_21.AC24)', () => {
     expect(weekPiece({ due: { a: '2000-01-20', b: '2000-01-12', c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('b');
     expect(weekPiece({ due: { c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('z');
     expect(weekPiece({ due: {}, today: '2000-01-10' })).toBeUndefined();
+  });
+
+  it('ft_1_21.AC24 the piece in hand comes before any due day (program-concepts section 10)', () => {
+    expect(weekPiece({ inHand: 'h', due: { b: '2000-01-12' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('h');
+    expect(weekPiece({ due: { b: '2000-01-12' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('b');
+  });
+
+  it('ft_1_63 with tunables that make an exchange longer than twice its pairs, the visitor waits for more pairs', () => {
+    const long = { ...rules, tokensToWin: 5, minPairs: 3 };
+    expect(pairsNeeded(long)).toBe(5);
+    expect(pickQuestions({ askable: pairs('a', 4), rules: long, seed: 's' })).toBeNull();
+    expect(pickQuestions({ askable: pairs('a', 5), rules: long, seed: 's' })).toHaveLength(9);
+    expect(pairsNeeded(rules)).toBe(3);
   });
 
   it('ft_1_21.AC24 the due days come from the piece nodes of the player\'s roads, the earliest not yet past kept', () => {

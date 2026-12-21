@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import rulesJson from '../../../content/exchange/rules.json';
-import { exchangeRulesSchema } from './answer';
+import { EXCHANGE_RULES } from './answer';
 import { SHOWN_FLAG, showSteps, showWanted } from './show';
 
-const RULES_FOR_TEST = exchangeRulesSchema.parse(rulesJson);
+const RULES_FOR_TEST = { ...EXCHANGE_RULES };
 const onsets = [
   { midis: [60], noteIndexes: [0] },
   { midis: [62], noteIndexes: [1] },
