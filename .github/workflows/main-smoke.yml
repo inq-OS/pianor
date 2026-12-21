@@ -1,0 +1,48 @@
+# The smoke tests on every push to main (d090): the seven `@smoke` end-to-end tests on one runner, about two minutes. A merge
+# that breaks the game's start or its main paths shows red here the same hour, not at the nightly full run. A red run opens
+# (or comments on) one issue, so a red main is seen.
+name: main smoke
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: main-smoke
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write # the alert on a red run
+
+jobs:
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Remember the browser between runs
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: The smoke tests
+        run: npm run test:e2e:smoke
+      - name: Alert on a red run
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          title="main is red: the smoke tests fail"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          body="The smoke tests failed on main at $SHA: $RUN_URL (fix first, ahead of other work, d090)."
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
