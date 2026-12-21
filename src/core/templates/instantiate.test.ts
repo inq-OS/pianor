@@ -20,7 +20,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, madeSource, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -176,6 +176,10 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(dullProblem([[1, 2, 3], [4], [3, 2], [1, 0]], 7)).toBeNull();
     expect(dullProblem([[5, 7, 5, 7], [8], [5, 7, 5, 7], [6, 7, 8, 9]], 7)).toBe('a tune that rocks on two notes'); // the third board's reading 27
     expect(dullProblem([[1, 2, 3], [4, 3, 1], [-1, 0, -1, 0], [-1, 0, -1, 0]], 7)).toBe('a bar played twice in a row'); // the fourth board's reading 8
+    // one bar in eight may play the bar before again, as the books do (rule 29)
+    const eight = [[1, 2, 3], [1, 2, 3], [4, 3, 1], [5, 4, 3], [2, 3, 4], [6, 5, 4], [3, 2, 1], [0, 1, 0]];
+    expect(dullProblem(eight, 7)).toBeNull();
+    expect(dullProblem([...eight.slice(0, 3), [4, 3, 1], ...eight.slice(4)], 7)).toBe('a bar played twice in a row');
     for (const [ladder, level, levels] of [['intervals', 2, {}], ['values', 9, {}], ['reading', 51, {}], ['values', 2, { reading: 17 }]] as const) {
       for (const made of poolFor({ ladder, level, levels, count: 6, seed: 'ac22' }, context).pairs) {
         const rh = made.chart.tracks[0]!.id;
@@ -219,9 +223,12 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 30_000);
 
-  it('core_21.AC11 the tune checks hold: a leap is followed by a step back, no note four times in a row, no double, no eight notes of an avoided tune', () => {
+  it('core_21.AC11 the tune checks hold: no leap after a leap the same way, no note four times in a row, no double, no eight notes of an avoided tune', () => {
     expect(tuneProblems([0, 4, 3])).toBeNull();
-    expect(tuneProblems([0, 4, 5])).toBe('a leap not followed by a step back');
+    expect(tuneProblems([0, 4, 5])).toBeNull(); // a step on after a leap, as the books often go
+    expect(tuneProblems([0, 4, 0])).toBeNull();
+    expect(tuneProblems([0, 4, 8])).toBe('a leap followed by another the same way');
+    expect(tuneProblems([8, 4, 1])).toBe('a leap followed by another the same way');
     expect(tuneProblems([2, 2, 2, 2])).toBe('a note four times in a row');
     const { pairs } = poolFor({ ladder: 'intervals', level: 5, count: 8, seed: 'ac11' }, context);
     const diatonic = (midi: number) => Math.floor(midi / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][midi % 12]!;
@@ -368,7 +375,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
   }, 30_000);
 
   it('core_21.AC25 the checks the chain holds never refuse a draw, and the wide intervals are served in full', () => {
-    const compiled = ['no figure reaches the cadence', 'no figure fits the notes and steps', 'a leap not followed by a step back', 'a note four times in a row', 'a tune that stands still', 'a key signature with no note it alters', 'a minor question ending on the major home note'];
+    const compiled = ['no figure reaches the cadence', 'no figure fits the notes and steps', 'a leap followed by another the same way', 'a note four times in a row', 'a tune that stands still', 'a key signature with no note it alters', 'a minor question ending on the major home note'];
     for (const [ladder, level] of [['intervals', 15], ['intervals', 12], ['reading', 39], ['values', 9], ['reading', 52]] as const) {
       const { pairs, refused } = poolFor({ ladder, level, count: 6, seed: 'ac25' }, context);
       expect(pairs, `${ladder} ${level}`).toHaveLength(6);
@@ -390,6 +397,24 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       }
     }
   }, 60_000);
+});
+
+describe('the motif of the made pairs (core_21 rule 29)', () => {
+  it('core_21.AC32 a tune\'s motif bars: the bars on the rhythm of the bar before, and those playing an earlier bar\'s figure', () => {
+    const bar = (cell: string, ...figures: string[]) => ({ cell: { id: cell }, figures });
+    expect(motifBarsOf([bar('q-q-h', 'fig-u1-u2'), bar('q-q-h', 'fig-d1-d2'), bar('w'), bar('q-q-h', 'fig-u1-u2')])).toEqual({ rhythm: 1, figure: 1 });
+    expect(motifBarsOf([bar('w'), bar('w'), bar('h-h', 'fig-u2')])).toEqual({ rhythm: 1, figure: 0 });
+  });
+
+  it('core_21.AC32 the drawn pairs keep a motif: more bars repeat an earlier figure than one tune drawn alone gives', () => {
+    expect(MOTIF_SAMPLES).toBeGreaterThan(1);
+    const kept = (pairs: readonly { chart: Parameters<typeof motifOf>[0] }[]) => motifSummary(pairs.map((p) => motifOf(p.chart)));
+    const request = { ladder: 'values', level: 3, count: 16, seed: 'ac32' } as const;
+    const motif = kept(poolFor(request, { ...context, selfBand: false }).pairs);
+    // at this seed the made pairs repeat about one shaped bar in four (one in ten before the motif was scored)
+    expect(motif.repeatedShape).toBeGreaterThanOrEqual(0.2);
+    expect(motif.sameRhythm).toBeGreaterThanOrEqual(0.2);
+  }, 30_000);
 });
 
 describe('the hands ladder in the made pairs (core_21 rule 28)', () => {

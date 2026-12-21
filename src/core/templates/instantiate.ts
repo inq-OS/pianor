@@ -352,14 +352,17 @@ const endsTied = (cell: Cell) => cell.lengths.at(-1)!.tie === true;
 const placedSlots = (bar: { cell: Cell; tiedIn?: boolean }) => slotsOf(bar.cell).map((s, i) => (i === 0 && bar.tiedIn ? { ...s, tiedFrom: true } : s));
 
 
-/** The tune checks of 4.6 item 5: a leap (a fourth or more) is followed by a step back, no note four times in a row. */
+/**
+ * What a leap (a fourth or more) allows next (core_21 rule 10, loosened by rule 29 to what the books do): any move but
+ * another leap the same way, which the books' phrases take after one leap in ten. `move` is the leap, `next` the move after it.
+ */
+export const leapGoesOn = (move: number, next: number) => Math.abs(move) < 3 || !(Math.abs(next) >= 3 && Math.sign(next) === Math.sign(move));
+
+/** The tune checks of 4.6 item 5: no leap followed by another the same way (`leapGoesOn`), no note four times in a row. */
 export function tuneProblems(notes: readonly number[]): string | null {
   for (let i = 1; i < notes.length; i++) {
     const move = notes[i]! - notes[i - 1]!;
-    if (Math.abs(move) >= 3 && i + 1 < notes.length) {
-      const next = notes[i + 1]! - notes[i]!;
-      if (!(Math.sign(next) === -Math.sign(move) && Math.abs(next) <= 2)) return 'a leap not followed by a step back';
-    }
+    if (i + 1 < notes.length && !leapGoesOn(move, notes[i + 1]! - notes[i]!)) return 'a leap followed by another the same way';
     if (i >= 3 && notes[i] === notes[i - 1] && notes[i] === notes[i - 2] && notes[i] === notes[i - 3]) return 'a note four times in a row';
   }
   return null;
@@ -379,12 +382,14 @@ export const ONE_PITCH_BAR_SHARE = 1 / 4;
 export const SAME_TWO_SHARE = 3 / 4;
 /** AX-3 provisional (core_21 rule 23): below this many readable notes a level is too narrow for the same-two rule. */
 export const SAME_TWO_READABLE = 4;
+/** AX-3 provisional (core_21 rule 29): the share of bars that may play the bar before again, one in a pair of eight bars (the books' phrases: one pair in fifteen holds one or more). */
+export const PLAYED_TWICE_SHARE = 1 / 8;
 /** AX-3 provisional (core_21 rule 19): the different notes a pair of four bars plays at least, and one of eight. */
 export const MIN_PITCHES: Readonly<Record<number, number>> = { 4: 4, 8: 5 };
 
 /**
  * What makes a tune dull (core_21 rule 19, from the reviews of the second and third by-ear boards): more bars on one
- * pitch than `ONE_PITCH_BAR_SHARE`, more than half the bars on one pitch or rocking on two, a bar's notes played twice in a row, or fewer different notes
+ * pitch than `ONE_PITCH_BAR_SHARE`, more than half the bars on one pitch or rocking on two, more bars playing the bar before again than `PLAYED_TWICE_SHARE`, or fewer different notes
  * than `MIN_PITCHES` where that many are readable. `bars` holds each bar's sounding pitches.
  */
 export function dullProblem(bars: readonly (readonly number[])[], readable: number): string | null {
@@ -399,7 +404,7 @@ export function dullProblem(bars: readonly (readonly number[])[], readable: numb
   if (readable >= SAME_TWO_READABLE && pairsOf.some((pair) => bars.filter((b) => within(b, pair)).length >= Math.ceil(bars.length * SAME_TWO_SHARE))) return 'a tune that rocks on two notes';
   // one pitch that ends a bar, fills the next and opens the third (rule 23, from the fifth board)
   if (bars.some((b, i) => i > 0 && i + 1 < bars.length && b.length > 0 && new Set(b).size === 1 && bars[i - 1]!.at(-1) === b[0] && bars[i + 1]![0] === b[0])) return 'one note held across three bars';
-  if (bars.some((b, i) => i > 0 && b.length > 0 && b.join() === bars[i - 1]!.join())) return 'a bar played twice in a row';
+  if (bars.filter((b, i) => i > 0 && b.length > 0 && b.join() === bars[i - 1]!.join()).length > Math.floor(bars.length * PLAYED_TWICE_SHARE)) return 'a bar played twice in a row';
   const want = Math.min(MIN_PITCHES[bars.length] ?? MIN_PITCHES[4]!, readable);
   if (new Set(bars.flat()).size < want) return 'too few different notes';
   return null;
@@ -755,6 +760,44 @@ const FIT_WEIGHT = 4;
 const SHOW_WEIGHT = 12;
 
 /**
+ * AX-3 provisional (core_21 rule 29, measured by `motif-cli` against the books): how many tunes a draw samples to choose
+ * its motif from, and how much likelier a tune grows for each bar on the rhythm of the bar before and each bar playing a
+ * figure an earlier bar played (moved or not).
+ */
+export const MOTIF_SAMPLES = 16;
+export const MOTIF_RHYTHM_BONUS = 3;
+export const MOTIF_FIGURE_BONUS = 30;
+
+/** A tune's motif (rule 29): its bars on the rhythm of the bar before, and its bars playing a figure an earlier bar played (moved or not). */
+export function motifBarsOf(bars: readonly { cell: { id: string }; figures: readonly string[] }[]): { rhythm: number; figure: number } {
+  const seen = new Set<string>();
+  let rhythm = 0;
+  let figure = 0;
+  bars.forEach((bar, i) => {
+    if (i > 0 && bar.cell.id === bars[i - 1]!.cell.id) rhythm++;
+    const id = bar.figures.join('+');
+    if (id === '') return;
+    if (seen.has(id)) figure++;
+    seen.add(id);
+  });
+  return { rhythm, figure };
+}
+
+/** Of `MOTIF_SAMPLES` tunes of one chain, one drawn by the weight its motif bars give it (generate and score, rule 29). */
+function sampleWithMotif(random: Random, chain: ExactChain<TuneChoice>, cells: readonly Cell[]): TuneChoice[] | null {
+  const tunes: TuneChoice[][] = [];
+  for (let i = 0; i < MOTIF_SAMPLES; i++) {
+    const tune = chain.sample(random, TUNE_START);
+    if (!tune) return null;
+    tunes.push(tune);
+  }
+  return random.weighted(tunes.map((t) => {
+    const { rhythm, figure } = motifBarsOf(barsOf(t, cells));
+    return [t, MOTIF_RHYTHM_BONUS ** rhythm * MOTIF_FIGURE_BONUS ** figure] as const;
+  }));
+}
+
+/**
  * The question's cadence where the mined ones cannot be read at this level (the first levels hold two or three notes and
  * no written tune ends a question on them): the question ends on any readable note but the home note. AX-3 provisional
  * (core_21 rule 9).
@@ -784,8 +827,8 @@ function chooseCadences(random: Random, repo: MakingRepository, allowed: Allowed
 
 /*
  * The tune between two choices of the exact draw (rule 22), as one whole number: all that the checks still to come need of
- * what was chosen. The last note (a diatonic index, NO_NOTE before the first), after a leap the direction the next move
- * must step back in, how many times in a row the last note sounded, four flags (a note the signature alters has sounded,
+ * what was chosen. The last note (a diatonic index, NO_NOTE before the first), after a leap its direction, which the next
+ * move may not leap in again, how many times in a row the last note sounded, four flags (a note the signature alters has sounded,
  * the level's new note or step has sounded, the bar before sounded one note or none, the bar before ends tied into this
  * one) and the bar being placed beat by beat, by its shape (-1 between bars).
  */
@@ -825,12 +868,12 @@ interface Placement {
   /** A figure of the asked style. */
   readonly styled: boolean;
   readonly pieces: number;
-  /** No leap inside lacks its step back and no note sounds four times in a row inside. */
+  /** No leap inside is followed by another the same way and no note sounds four times in a row inside. */
   readonly ok: boolean;
   /** How many notes open on the first note's pitch, and close on the last's. */
   readonly lead: number;
   readonly tail: number;
-  /** After the last move inside, the direction the next must step back in; 0 for none or a single note. */
+  /** After a last move inside that leaps, its direction, which the next may not leap in again; 0 for none or a single note. */
   readonly pendTail: number;
   readonly altered: boolean;
   /** A new note or a new step inside. */
@@ -842,7 +885,7 @@ function placementOf(notes: readonly number[], figure: Figure | null, allowed: A
   for (let i = 1; i < notes.length; i++) {
     const move = notes[i]! - notes[i - 1]!;
     const next = notes[i + 1] === undefined ? null : notes[i + 1]! - notes[i]!;
-    if (Math.abs(move) >= 3 && next !== null && !(Math.sign(next) === -Math.sign(move) && Math.abs(next) <= 2)) ok = false;
+    if (next !== null && !leapGoesOn(move, next)) ok = false;
     if (i >= 3 && notes[i] === notes[i - 1] && notes[i] === notes[i - 2] && notes[i] === notes[i - 3]) ok = false;
   }
   let lead = 1;
@@ -853,7 +896,7 @@ function placementOf(notes: readonly number[], figure: Figure | null, allowed: A
   const alters = style?.alters ?? given ?? notes.map(() => 0);
   return {
     notes, alters, figure: style?.figure ?? figure, styled: style !== null, pieces: style ? STYLE_FIGURE_PIECES : figure ? figure.from.pieces : 1, ok, lead, tail,
-    pendTail: Math.abs(lastMove) >= 3 ? -Math.sign(lastMove) : 0,
+    pendTail: Math.abs(lastMove) >= 3 ? Math.sign(lastMove) : 0,
     altered: allowed.fifths !== 0 && notes.some((n, i) => alters[i] === 0 && allowed.altered(n)),
     shows: notes.some((n, i) => fresh.notes.has(spellWith(n, allowed.base(n) + alters[i]!)) || (i > 0 && fresh.steps.has(Math.abs(n - notes[i - 1]!)))),
   };
@@ -937,7 +980,7 @@ interface TuneChoice {
 /**
  * The two passes of a draw as one constrained chain (rule 22): a bar's cell and its figure, or its figures beat by beat,
  * drawn with the weights `draw` gives them, conditioned on the checks that look at a few notes or bars: the cadences, the
- * question ending away from home (and off the major's home note in minor), a leap stepping back, no note four times in a row,
+ * question ending away from home (and off the major's home note in minor), no leap after a leap the same way, no note four times in a row,
  * no two bars in a row on one note or none, a tie into a note, a note the signature alters, the level's new note or step.
  * `fixed` holds the question's first bar, which a repeated opening plays again.
  */
@@ -978,15 +1021,12 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const first = o.notes[0]!;
     if (s.last !== null) {
       const move = first - s.last;
-      if (s.pend !== 0 && !(Math.sign(move) === s.pend && Math.abs(move) <= 2)) return null;
-      if (Math.abs(move) >= 3 && k >= 2) {
-        const next = o.notes[1]! - first;
-        if (!(Math.sign(next) === -Math.sign(move) && Math.abs(next) <= 2)) return null;
-      }
+      if (s.pend !== 0 && !leapGoesOn(s.pend * 3, move)) return null;
+      if (k >= 2 && !leapGoesOn(move, o.notes[1]! - first)) return null;
       const lead = move === 0 ? s.run + o.lead : o.lead;
       if (lead >= 4) return null;
       run = o.lead === k ? lead : o.tail;
-      pend = k >= 2 ? o.pendTail : Math.abs(move) >= 3 ? -Math.sign(move) : 0;
+      pend = k >= 2 ? o.pendTail : Math.abs(move) >= 3 ? Math.sign(move) : 0;
       if (needShown && fresh.steps.has(Math.abs(move))) flags |= SHOWN;
     } else {
       run = o.tail;
@@ -1164,10 +1204,10 @@ function drawExact(random: Random, repo: MakingRepository, allowed: Allowed, fre
     if (!chain) cache.set(key, (chain = new ExactChain(tuneModel(repo, allowed, fresh, cells, form, { question, answer }, showAt, fixed, style))));
     return chain;
   };
-  let choices = chainOf(null).sample(random, TUNE_START);
+  let choices = sampleWithMotif(random, chainOf(null), cells);
   if (!choices) return 'no tune keeps the checks';
   if (form.opening === 'repeated') {
-    choices = chainOf(barsOf(choices, cells)[0]!).sample(random, TUNE_START);
+    choices = sampleWithMotif(random, chainOf(barsOf(choices, cells)[0]!), cells);
     if (!choices) return 'the repeated opening cannot follow the question';
   }
   return { bars: barsOf(choices, cells), form, meter: { num, den }, cadences: [questionId, answer.id] };
