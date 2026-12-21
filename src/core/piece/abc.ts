@@ -1024,7 +1024,8 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   };
 
   const parseField = (letter: string, rawValue: string, line: number, valueColumn: number): void => {
-    const read = fieldReaders[letter];
+    // only the table's own readers: a letter is the file's text, never a name on Object's prototype
+    const read = Object.hasOwn(fieldReaders, letter) ? fieldReaders[letter] : undefined;
     if (read) read(rawValue.trim(), line, valueColumn);
     else if (!IGNORED_FIELDS.has(letter)) error(line, valueColumn - 2, `field "${letter}:" is not supported`);
   };
