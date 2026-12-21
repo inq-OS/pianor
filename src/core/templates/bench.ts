@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { DEFAULT_SWITCHES, matchesPins, type BenchSwitches, type PinName } from './knobs.ts';
-import { poolFor, type MadePair, type PoolContext, type PoolRequest } from './instantiate.ts';
+import { TEXTURE_KINDS, poolFor, remake, type MadePair, type PoolContext, type PoolRequest, type RemakeChange } from './instantiate.ts';
 
 /** `AX-3 provisional:` the workbench's numbers (ft_1_69 rule 8). */
 export const BENCH_RULES = {
@@ -159,4 +159,87 @@ export function markLine(pair: MadePair, request: PoolRequest, pins: Pins, mark:
     schemaVersion: BENCH_MARKS_SCHEMA_VERSION, pairId: pair.id, key: benchKey(pair), abc: pair.abc, mark: mark?.mark ?? null, note: mark ? cleanNote(mark.note) : '',
     request, pins, derivation: pair.derivation, load: pair.load, at,
   };
+}
+
+/** What a remake changes (ft_1_69 slice 3, core_21 rule 30): the key, one bar's rhythm cell or figure, or the second hand. */
+export const REMAKE_KINDS = ['key', 'cell', 'figure', 'texture'] as const satisfies readonly RemakeChange['kind'][];
+export type RemakeKind = (typeof REMAKE_KINDS)[number];
+
+/** `AX-3 provisional:` the keys a remake offers, by signature: up to six flats or sharps, major and minor. */
+export const REMAKE_FIFTHS = 6;
+
+/** A remake that fits: the change, and how far each ladder's demand moved (the remake is held to no level). */
+export interface RemakeChoice {
+  readonly change: RemakeChange;
+  readonly moved: Readonly<Record<string, number>>;
+}
+
+/** The remakes of one kind that fit a pair, how many were tried, and the most common reason the rest did not. */
+export interface RemakeChoices {
+  readonly choices: readonly RemakeChoice[];
+  readonly tried: number;
+  readonly refused: string | null;
+}
+
+/** Every change of one kind the content offers for a pair (on bar `bar` for a cell or a figure), its own left out. */
+export function remakeCandidates(pair: MadePair, kind: RemakeKind, bar: number, context: PoolContext): RemakeChange[] {
+  const d = pair.derivation;
+  switch (kind) {
+    case 'key': {
+      const keys: RemakeChange[] = [];
+      for (const minor of [false, true]) {
+        for (let fifths = -REMAKE_FIFTHS; fifths <= REMAKE_FIFTHS; fifths++) {
+          if (fifths !== d.signature.fifths || minor !== d.signature.minor) keys.push({ kind: 'key', fifths, minor });
+        }
+      }
+      return keys;
+    }
+    case 'cell': {
+      const own = d.bars[bar]?.cell;
+      const cells = [...context.repo.cells, ...(context.repo.handCells ?? [])].filter((c) => `${c.meter.num}/${c.meter.den}` === d.meter && c.id !== own);
+      return [...new Set(cells.map((c) => c.id))].map((cell) => ({ kind: 'cell', bar, cell }));
+    }
+    case 'figure': {
+      const own = d.bars[bar]?.figures[0];
+      const ids = [...context.repo.figures, ...context.repo.beatFigures, ...(context.repo.styleFigures ?? [])].map((f) => f.id).filter((id) => id.startsWith('fig-') && id !== own);
+      return [...new Set(ids)].map((figure) => ({ kind: 'figure', bar, figure }));
+    }
+    case 'texture':
+      return [null, ...TEXTURE_KINDS].filter((texture) => texture !== d.texture).map((texture) => ({ kind: 'texture', texture }));
+  }
+}
+
+/** The remakes of one kind that the generator makes for a pair (each tried in full, as a Make would), in the content's order. */
+export function remakeChoices(pair: MadePair, kind: RemakeKind, bar: number, context: PoolContext): RemakeChoices {
+  const candidates = remakeCandidates(pair, kind, bar, context);
+  const choices: RemakeChoice[] = [];
+  const reasons = new Map<string, number>();
+  for (const change of candidates) {
+    const result = remake(pair, change, context);
+    if (result.ok) choices.push({ change, moved: result.moved });
+    else reasons.set(result.reason, (reasons.get(result.reason) ?? 0) + 1);
+  }
+  const refused = [...reasons].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return { choices, tried: candidates.length, refused };
+}
+
+const MAJOR_KEYS = ['Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#'] as const;
+const MINOR_KEYS = ['Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#'] as const;
+
+/** A key by its signature as a musician writes it: `G`, `Em` (`REMAKE_FIFTHS` either way). */
+export function keyName(fifths: number, minor: boolean): string {
+  const name = (minor ? MINOR_KEYS : MAJOR_KEYS)[fifths + REMAKE_FIFTHS];
+  return name ? `${name}${minor ? 'm' : ''}` : `${fifths}${minor ? 'm' : ''}`;
+}
+
+/** A figure's steps as arrows (`fig-u2-0-d1`: ↑2 0 ↓1); a name that is not steps as it is. */
+export function figureSteps(figure: string): string {
+  const parts = figure.replace(/^fig-/u, '').split('-');
+  if (!parts.every((p) => p === '0' || /^[ud]\d+$/u.test(p))) return figure;
+  return parts.map((p) => (p === '0' ? '0' : `${p[0] === 'u' ? '↑' : '↓'}${p.slice(1)}`)).join(' ');
+}
+
+/** How far the demand moved, as signed numbers by ladder (`reading +13 hands +3`); nothing moved is an empty string. */
+export function movedWords(moved: Readonly<Record<string, number>>, name: (ladder: string) => string = (l) => l): string {
+  return Object.entries(moved).map(([ladder, by]) => `${name(ladder)} ${by > 0 ? '+' : ''}${by}`).join(' ');
 }
