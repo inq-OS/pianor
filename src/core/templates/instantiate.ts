@@ -1638,7 +1638,7 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
     ok: true,
     moved,
     pair: {
-      id, chart, pair, abc, profile,
+      id, chart, pair, abc, meta, profile,
       load: { scorer: scorer.id, fitted: scorer.fitted, value: scorer.load(chart) },
       derivation: { ...d, key: keyLabel(allowed), bars: derivedBars(bars), texture: hands.kind, signature: sig, remade: { from: made.id, change } },
     },
