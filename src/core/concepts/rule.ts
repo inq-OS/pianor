@@ -28,7 +28,7 @@ export interface NoteSelector {
   readonly chord?: boolean | undefined;
   /** The step on the staff that lands on this note from the one before in its hand (0 the same note, 1 a step). */
   readonly step?: { readonly min?: number | undefined; readonly max?: number | undefined } | undefined;
-  /** Only the first or the last note the passage plays (in time; the lowest of a chord is the note). */
+  /** Only the first or the last note the passage plays (of the hand, when one is given; in time; the lowest of a chord is the note). */
   readonly at?: 'first' | 'last' | undefined;
 }
 
@@ -203,7 +203,7 @@ function prefixOf(kind: Ladder['kind']): (thing: string) => boolean {
 const inRange = (value: number, min?: number, max?: number) => (min === undefined || value >= min) && (max === undefined || value <= max);
 
 function picks(selector: NoteSelector, facts: readonly Fact[]): Fact[] {
-  let notes = facts.filter((f) => f.sounds);
+  let notes = facts.filter((f) => f.sounds && (selector.hand === undefined || f.hand === selector.hand));
   if (selector.at) {
     const ticks = notes.map((f) => f.tick);
     const edge = selector.at === 'first' ? Math.min(...ticks) : Math.max(...ticks);
@@ -315,7 +315,10 @@ export function conceptProblems(concept: Concept, ladders: readonly Ladder[]): s
     } else if ('bars' in c) {
       if (c.bars.to < c.bars.from) problems.push(`bars ${c.bars.from}-${c.bars.to}`);
       visit(c.holds);
-    } else if ('level' in c && !ladders.some((l) => l.id === c.level.ladder)) problems.push(`no ladder ${c.level.ladder}`);
+    } else if ('level' in c) {
+      if (!ladders.some((l) => l.id === c.level.ladder)) problems.push(`no ladder ${c.level.ladder}`);
+      if (c.level.min !== undefined && c.level.max !== undefined && c.level.min > c.level.max) problems.push(`level ${c.level.ladder} ${c.level.min}-${c.level.max}`);
+    }
   };
   visit(concept);
   return problems;

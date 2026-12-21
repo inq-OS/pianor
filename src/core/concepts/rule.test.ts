@@ -38,6 +38,7 @@ describe('a concept is a named yes-or-no property of a passage (core_22.AC17)', 
     expect(holds({ notes: { letter: 'D', chord: true } }, 'D F E C |')).toBe(false);
     expect(holds({ notes: { hand: 'LH' }, min: 2 }, 'V:RH\nC D E C |\nV:LH\nC,4 |')).toBe(false);
     expect(holds({ notes: { step: { min: 2 } }, max: 0 }, 'C D E D |')).toBe(true);
+    expect(holds({ notes: { at: 'last', hand: 'RH', degree: 1 } }, 'V:RH\nE D C2 |\nV:LH\nC,2 G,,2 |')).toBe(true);
   });
 
   it('core_22.AC17 measures a hand\'s reach on the staff: a five-finger position is a reach of four steps', () => {
@@ -81,6 +82,7 @@ describe('concepts are content: plain data, checked, and explained (core_22.AC18
 
   it('core_22.AC18 lists what a concept names that does not exist: a ladder, a name', () => {
     expect(conceptProblems({ all: [{ level: { ladder: 'keys', max: 1 } }, { name: 'nowhere' }] }, ladders)).toEqual(['no ladder keys', 'no concept named nowhere']);
+    expect(conceptProblems({ level: { ladder: 'values', min: 3, max: 2 } }, ladders)).toEqual(['level values 3-2']);
   });
 
   it('core_22.AC18 says which parts of an all failed, so a judge can show the missing rule', () => {
