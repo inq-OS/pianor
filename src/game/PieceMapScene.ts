@@ -206,8 +206,10 @@ export class PieceMapScene extends PixelScene {
       const eye = questEye(place.mark.w, quest.won);
       this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(eye, pt(place.mark.x, place.mark.y), table, paper), new Map(), this.root.scaleX).setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`));
       const [count] = gateNumbers(quest);
-      if (count !== undefined) this.labelOnTable(table, place.count.x, place.count.y + 2, count, PAPER.path, { hang: true }).setName(`questCount:${quest.layer}`);
-      const box = drawnBox(table, { ...place.mark, w: place.mark.w + place.count.w + 2 });
+      // the count under its own seal, in the seal's dark ink, so it is never read as a stage's number (ergonomics review)
+      if (count !== undefined) this.labelOnTable(table, place.count.x + place.count.w / 2, place.count.y, count, PAPER.ink, { centre: true, hang: true }).setName(`questCount:${quest.layer}`);
+      // one press target over the seal and its count
+      const box = drawnBox(table, { x: place.count.x, y: place.mark.y, w: place.count.w, h: place.count.y + place.count.h - place.mark.y });
       this.button({ ...rectCentre(box), label: name, tooltip: name, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => openLayer(this, quest.layer, held.chart.id, 'pieceMap') });
     }
     // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away

@@ -190,7 +190,7 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
 });
 
 describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
-  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, clear of every stage, the words under them and the title', () => {
+  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under it, clear of every stage, the words under them and the title', () => {
     const paper = roomMapPaper(SCREEN);
     const layout = roomMapLayout(paper, 4);
     expect(QUEST.size).toBeLessThan(MAP.gate);
@@ -199,8 +199,10 @@ describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
       for (const box of [mark, count]) {
         expect(inside(box, paper)).toBe(true);
         expect(overlap(box, layout.title)).toBe(false);
-        for (const other of layout.gates) {
+        for (const [j, other] of layout.gates.entries()) {
           expect(overlap(box, other.gate)).toBe(false);
+          // another stage's gate keeps its distance, so the count is never read as that stage's (ergonomics review)
+          if (j !== i) expect(overlap(box, { x: other.gate.x - QUEST.clear, y: other.gate.y - QUEST.clear, w: other.gate.w + 2 * QUEST.clear, h: other.gate.h + 2 * QUEST.clear })).toBe(false);
           // the words under the stage it stands beside are its own neighbours; under a high stage it starts where they end
           expect(overlap(box, other.under)).toBe(false);
         }
@@ -208,6 +210,9 @@ describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
     });
     // two quests beside one stage stand side by side
     const [one, two] = [0, 1].map((k) => questPlace(layout.gates[0]!, true, k));
-    expect(overlap(one!.mark, two!.mark) || overlap(one!.count, two!.mark)).toBe(false);
+    expect(overlap(one!.mark, two!.mark) || overlap(one!.count, two!.count)).toBe(false);
+    // the count sits under its own seal, as wide as the seal or wider
+    expect(one!.count.y).toBeGreaterThan(one!.mark.y + one!.mark.h - 1);
+    expect(one!.count.x).toBeLessThanOrEqual(one!.mark.x);
   });
 });
