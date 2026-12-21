@@ -17,6 +17,8 @@ export const LEVEL_RISE = {
   answers: 40,
   /** Of those, the answers on the level's new items: seven (a third of twenty), so a bigger sample asks for no more new keys. */
   newAnswers: 7,
+  /** The share of the answers on the new items right at the first try: known notes never hide misses on the new one. */
+  newFirstTry: 0.9,
   /** The newest days the answers must span: one lucky day never raises a level, the bar is held on two. AX-3 provisional. */
   days: 2,
   /** The share right at the first try (mastery-learning practice puts it at 90 to 95; the grades of the auto-player sweep pick the upper end). */
@@ -88,8 +90,8 @@ function fastEnough(record: PracticeRecord, added: ReadonlySet<string>, known: R
 }
 
 /**
- * Whether the record passes level `level` (rule 14): its latest forty answers over two days, seven on its new items, 95 in
- * 100 right, a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
+ * Whether the record passes level `level` (rule 14): its latest forty answers over two days, 95 in 100 right, seven of them
+ * on its new items and nine in ten of those right, a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
  */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
   const allowed = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level)]);
@@ -106,7 +108,8 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   }
   const all = count(record, allowed, window);
   if (window.size < LEVEL_RISE.days || all.asked < LEVEL_RISE.answers || all.right < LEVEL_RISE.firstTry * all.asked) return false;
-  if (needNew > 0 && count(record, added, window).asked < needNew) return false;
+  const fresh = count(record, added, window);
+  if (needNew > 0 && (fresh.asked < needNew || fresh.right < LEVEL_RISE.newFirstTry * fresh.asked)) return false;
   if (level % LEVEL_RISE.secondDayEvery === 0) {
     const onDays = count(record, added.size > 0 ? added : allowed, allDays).days;
     if (onDays.size < 2) return false;
