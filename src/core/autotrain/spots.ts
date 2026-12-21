@@ -54,7 +54,10 @@ export function tempoRunOutcomes(
       const slowBar = bar.notes > 0 && bar.offNotes === bar.notes;
       // a step not judged for time (the run's first, no gap before it): no Pulse mistake, but played right in a bar at tempo it
       // clears its spot, so a Tempo spot on the piece's first step can clear
-      if (note.band === null) return void (slowBar ? undefined : outcomes.push({ ...at(), slip: null }));
+      if (note.band === null) {
+        if (!slowBar) outcomes.push({ ...at(), slip: null });
+        return;
+      }
       const off = slowBar || note.band === 'out' || note.band === 'stop';
       if (off) outcomes.push({ ...at(), slip: 'pulse' });
       else if (note.band === 'gold' || note.band === 'silver' || note.band === 'bronze') outcomes.push({ ...at(), slip: null });
