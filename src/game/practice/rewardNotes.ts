@@ -125,3 +125,16 @@ export function barlinePrize(medal: Medal | null): Bitmap {
   }).join(''));
   return fromAscii(rows, { '.': C.clear, ...COLOURS[medal ?? 'todo'] });
 }
+
+/** The First sight quest's eye: lids round a round iris; 10 rows as the clef. d: the lids' line; f: the iris. */
+const EYE = [
+  '...........', '...........', '....ddd....', '..dd...dd..', '.d..fff..d.', 'd..fffff..d', '.d..fff..d.', '..dd...dd..', '....ddd....', '...........',
+];
+
+/**
+ * The First sight quest's prize on a piece's card (ft_1_68 rule 2): an eye, in the book's dark ink with a blue iris once the
+ * quest is won (it has no medal), only its outline before. TODO(painter, R2) in ft_1_68.
+ */
+export function eyePrize(won: boolean): Bitmap {
+  return fromAscii(EYE, { '.': C.clear, ...(won ? { d: C.ink, f: C.blue } : COLOURS.todo) });
+}

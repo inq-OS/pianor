@@ -23,6 +23,7 @@ import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell, StyleFigure, StyleName } from './schema.ts';
 import { bandFor, type FoundLoads } from './bands.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
+import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
 
 /** A rhythm cell read from music, or entered by hand for a ladder level (rule 14). */
 type Cell = RhythmCell | HandCell;
@@ -89,6 +90,8 @@ export interface PoolContext {
   readonly band?: { readonly low: number; readonly high: number };
   /** The phrases found in the books (core_21 rule 25): when `band` is not given, the band of their loads at the asked level and the levels the pair is made to (`raisedLevels`, `bandFor`), read with this scorer. */
   readonly found?: FoundLoads;
+  /** The books' move counts and tails (rule 31, `content/bank/tonal-model.json`): a pair beyond the tails is refused, and every pair's surprise is read against it. */
+  readonly tonal?: TonalModel;
   /** Draws tried per pair before giving up. Default 400. */
   readonly maxAttempts?: number;
   /**
@@ -108,13 +111,29 @@ export interface Derivation {
   readonly hand: 'RH' | 'LH';
   /** The levels it was made to: the company, the student's, the asked one, reading raised where the asked thing needs it. */
   readonly levels: Readonly<Record<string, number>>;
-  /** Per bar: its rhythm cell and the figures placed in it (a bar figure, or one per beat; none for a single note). */
-  readonly bars: readonly { cell: string; figures: readonly string[] }[];
+  /**
+   * Per bar: its rhythm cell and the figures placed in it (a bar figure, or one per beat; none for a single note), and its
+   * notes (a diatonic index per slot of the cell, null for a rest; the half steps away from the key's note; tied from the bar before), so it is made again (rule 30).
+   */
+  readonly bars: readonly DerivedBar[];
   readonly cadences: readonly [string, string];
   /** How a second hand joins: `held-home` (the left hand holds the home note), `home-fifth` (it moves to the fifth under the question's last bar), or none. */
   readonly texture: TextureKind | null;
   /** The style asked (ft_1_58). */
   readonly style?: StyleName;
+  /** The key by its signature, as the notes are placed in it. */
+  readonly signature: { readonly fifths: number; readonly minor: boolean; readonly harmonic: boolean };
+  /** A pair made again: the pair it was made from and the one argument changed (rule 30). */
+  readonly remade?: { readonly from: string; readonly change: RemakeChange };
+}
+
+/** One bar of a derivation. */
+export interface DerivedBar {
+  readonly cell: string;
+  readonly figures: readonly string[];
+  readonly pitches: readonly (number | null)[];
+  readonly alters?: readonly number[];
+  readonly tiedIn?: boolean;
 }
 
 /** A made pair: the exchange takes `pair` and `chart` as it takes a pair of a learned piece. */
@@ -127,6 +146,8 @@ export interface MadePair {
   readonly meta: string;
   readonly profile: Profile;
   readonly load: { readonly scorer: string; readonly fitted: boolean; readonly value: number };
+  /** Its melody's fit to a key and its surprise against the books (rule 31). */
+  readonly tonal: TonalNumbers;
   readonly derivation: Derivation;
 }
 
@@ -568,7 +589,8 @@ function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Reado
     return { kind: 'broken-fifth', bars: drawn.bars.map((_, b) => (b === drawn.bars.length - 1 ? holding([home]) : broken)) };
   }
   if (only === 'broken-fifth') return null;
-  const together = only === 'chords' || only === 'open-fifth' ? only : kinds.has('chords') && !allowed.harmonic ? 'chords' : kinds.has('open-fifth') ? 'open-fifth' : null;
+  // a texture asked by name is that one only (a remake asks one with the hands ladder open, rule 30)
+  const together = only === 'chords' || only === 'open-fifth' ? only : only !== null ? null : kinds.has('chords') && !allowed.harmonic ? 'chords' : kinds.has('open-fifth') ? 'open-fifth' : null;
   if (together && (only !== null || random.chance(CHORD_SHARE))) {
     const bars = together === 'chords' ? chordsUnder(ladders, levels, allowed, drawn) : openFifths(ladders, levels, allowed, drawn, home);
     if (bars) return { kind: together, bars: bars.map(holding) };
@@ -1280,24 +1302,28 @@ function notesProblem(drawn: Draw, allowed: Allowed, style?: StyleName): string 
 
 /** The checks of an instance written out (rule 10): the piece check, its demand, and the pair the phrase rules read back. */
 function checkMade(
-  made: { abc: string; meta: string; id: string; half: number; request: PoolRequest; levels: Readonly<Record<string, number>>; ladders: readonly Ladder[] },
+  made: { abc: string; meta: string; id: string; half: number; hand: 'RH' | 'LH'; request: PoolRequest | null; levels: Readonly<Record<string, number>>; ladders: readonly Ladder[] },
   context: PoolContext,
-): { chart: Chart; profile: Profile; pair: Pair } | string {
+): { chart: Chart; profile: Profile; pair: Pair; tonal: TonalNumbers } | string {
   const { request, levels, half } = made;
   const check = checkPiece({ folder: null, abc: made.abc, meta: made.meta, levels: context.levels, styles: context.styles });
   const chart = check.compiled.chart;
   const error = check.diagnostics.find((d) => d.severity === 'error');
   if (!chart || error) return `the check: ${error?.message.replace(/^bar \d+, beat [\d.]+: /, '') ?? 'did not compile'}`;
   const profile = profileOf(chart, made.ladders);
-  if (profile.demand[request.ladder] !== request.level) return `does not show ${request.ladder} ${request.level}`;
-  const above = Object.entries(profile.demand).find(([l, d]) => l !== request.ladder && d > (levels[l] ?? 0));
+  // a remake (no request) is not held to a level: its demand is what it finds (rule 30)
+  if (request && profile.demand[request.ladder] !== request.level) return `does not show ${request.ladder} ${request.level}`;
+  const above = request ? Object.entries(profile.demand).find(([l, d]) => l !== request.ladder && d > (levels[l] ?? 0)) : undefined;
   if (above || profile.beyond.length > 0) return 'needs more than the company';
   const read = pairsForPlay(chart, made.id);
   const pair = read[0];
   if (read.length !== 1 || !pair || pair.question.endsHome || !pair.answer.endsHome || pair.question.bars.from !== 0 || pair.question.bars.to !== half - 1 || pair.answer.bars.to !== 2 * half - 1) {
     return 'the phrase rules do not read one sure pair';
   }
-  return { chart, profile, pair };
+  // rule 31: as tonal and as expected as the books' phrases, where their model is given
+  const tonal = tonalNumbers(handNotes(chart, made.hand), context.tonal);
+  const off = context.tonal ? tonalProblem(context.tonal, tonal) : null;
+  return off ?? { chart, profile, pair, tonal };
 }
 
 /** Refuses a request no ladder can serve: an unknown ladder or level, or the ear ladder. */
@@ -1327,7 +1353,7 @@ function harmonicIfRead(natural: Allowed, harmonic: Allowed): Allowed {
 const keyWeight = (k: Allowed, style?: StyleName) => (k.minor ? (style === 'manouche' ? MANOUCHE_MINOR_WEIGHT : KEY_WEIGHT_MINOR) : k.fifths === 0 ? KEY_WEIGHT_C : 1);
 
 /** The meta file of a made pair: a draft exercise of two phrases, its style a tag, its seed named. */
-function madeMeta(id: string, level: number, play: { twoHands: readonly unknown[]; hand: string }, half: number, request: PoolRequest): string {
+function madeMeta(id: string, level: number, play: { twoHands: readonly unknown[]; hand: string }, half: number, request: Pick<PoolRequest, 'seed' | 'style'>): string {
   return JSON.stringify({
     // a held left hand or a turn to it makes a two-hand piece
     id, title: id, level, status: 'draft', hands: play.twoHands.some(Boolean) ? ['RH', 'LH'] : [play.hand],
@@ -1397,12 +1423,12 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
     const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed, hands);
     const meta = madeMeta(id, tableLevel, { twoHands: [hands.kind !== null], hand }, drawn.form.bars, request);
-    const checked = checkMade({ abc, meta, id, half: drawn.form.bars, request, levels, ladders }, context);
+    const checked = checkMade({ abc, meta, id, half: drawn.form.bars, hand, request, levels, ladders }, context);
     if (typeof checked === 'string') {
       refuse(checked);
       continue;
     }
-    const { chart, profile, pair } = checked;
+    const { chart, profile, pair, tonal } = checked;
     if (context.avoid && melodiesOf(chart).some((m) => sharesWindow(m, context.avoid!))) {
       refuse('copies eight notes of a written piece');
       continue;
@@ -1421,6 +1447,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       meta,
       profile,
       load: { scorer: scorer.id, fitted: scorer.fitted, value: load },
+      tonal,
       derivation: {
         seed: request.seed,
         attempt,
@@ -1429,10 +1456,11 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         key: keyLabel(allowed),
         hand,
         levels,
-        bars: drawn.bars.map((b) => ({ cell: b.cell.id, figures: b.figures })),
+        bars: derivedBars(drawn.bars),
         cadences: drawn.cadences,
         texture: hands.kind,
         ...(request.style ? { style: request.style } : {}),
+        signature: { fifths: allowed.fifths, minor: allowed.minor, harmonic: allowed.harmonic },
       },
     });
   }
@@ -1489,4 +1517,164 @@ function nearest(pairs: readonly MadePair[], among: readonly number[], count: nu
     .sort((a, b) => a.off - b.off || a.i - b.i)
     .slice(0, count)
     .map((x) => x.i);
+}
+
+/** A derivation's bars from the placed ones. */
+function derivedBars(bars: readonly PlacedBar[]): DerivedBar[] {
+  return bars.map((b) => ({ cell: b.cell.id, figures: [...b.figures], pitches: [...b.pitches], ...(b.alters ? { alters: [...b.alters] } : {}), ...(b.tiedIn ? { tiedIn: true } : {}) }));
+}
+
+/**
+ * One argument of a made pair changed (program-difficulty 3.4, core_21 rule 30): the same degrees in another key, another
+ * rhythm cell in one bar (as many notes struck), another figure in one bar (on its first note), or another second hand.
+ */
+export type RemakeChange =
+  | { readonly kind: 'key'; readonly fifths: number; readonly minor?: boolean }
+  | { readonly kind: 'cell'; readonly bar: number; readonly cell: string }
+  | { readonly kind: 'figure'; readonly bar: number; readonly figure: string }
+  | { readonly kind: 'texture'; readonly texture: TextureKind | null };
+
+/** A remake: the new pair and how far its demand moved on each ladder from the pair it was made from; or why it cannot be made. */
+export type RemakeResult = { readonly ok: true; readonly pair: MadePair; readonly moved: Readonly<Record<string, number>> } | { readonly ok: false; readonly reason: string };
+
+/** The struck slots of a cell: not a rest, not tied on from the slot before. */
+const struckOf = (cell: Cell, tiedIn = false) => placedSlots({ cell, tiedIn }).map((slot, i) => (slot.rest || slot.tiedFrom ? -1 : i)).filter((i) => i >= 0);
+
+/** A figure's steps from its first note, read from its name (`fig-u2-0-d1`: two up, the first again, one down). */
+function stepsOfFigure(figure: string): number[] | null {
+  const parts = figure.replace(/^fig-/u, '').split('-');
+  const steps = parts.map((p) => (p === '0' ? 0 : /^[ud]\d+$/u.test(p) ? (p[0] === 'u' ? 1 : -1) * Number(p.slice(1)) : Number.NaN));
+  return steps.every(Number.isFinite) ? steps : null;
+}
+
+/** The bars with one bar's cell or figure changed; a reason where the change does not fit the bar. */
+function changedBars(bars: PlacedBar[], change: Extract<RemakeChange, { kind: 'cell' | 'figure' }>, cells: ReadonlyMap<string, Cell>): PlacedBar[] | string {
+  const bar = bars[change.bar];
+  if (!bar) return `no bar ${change.bar + 1}`;
+  const struck = struckOf(bar.cell, bar.tiedIn);
+  const notes = struck.map((i) => bar.pitches[i]!);
+  let placed: PlacedBar;
+  if (change.kind === 'cell') {
+    const cell = cells.get(change.cell);
+    if (!cell) return `no rhythm cell ${change.cell}`;
+    if (`${cell.meter.num}/${cell.meter.den}` !== `${bar.cell.meter.num}/${bar.cell.meter.den}`) return 'the cell is in another meter';
+    if (bar.tiedIn || endsTied(bar.cell) || endsTied(cell) || cell.lengths.some((l) => l.tie === true)) return 'a tie keeps the bar\'s cell';
+    const into = struckOf(cell);
+    if (into.length !== notes.length) return `the cell strikes ${into.length} notes, the bar ${notes.length}`;
+    const pitches: (number | null)[] = cell.lengths.map(() => null);
+    const alters = cell.lengths.map(() => 0);
+    into.forEach((at, j) => {
+      pitches[at] = notes[j]!;
+      alters[at] = bar.alters?.[struck[j]!] ?? 0;
+    });
+    placed = { ...bar, cell, pitches, alters };
+  } else {
+    const steps = stepsOfFigure(change.figure);
+    if (!steps) return `no figure ${change.figure}`;
+    // the last note tied on into the next bar would join two pitches
+    if (endsTied(bar.cell)) return 'a tie keeps the bar\'s notes';
+    if (steps.length + 1 !== notes.length) return `the figure holds ${steps.length + 1} notes, the bar ${notes.length}`;
+    const pitches = [...bar.pitches];
+    struck.forEach((at, j) => (pitches[at] = j === 0 ? notes[0]! : notes[0]! + steps[j - 1]!));
+    placed = { ...bar, pitches, alters: bar.pitches.map(() => 0), figures: [change.figure] };
+  }
+  return bars.map((b, i) => (i === change.bar ? placed : b));
+}
+
+/** The same degrees in another key: the shift of letters, up or down, that leaves the most notes readable. */
+function keyShift(bars: readonly PlacedBar[], from: Derivation['signature'], to: Allowed): number {
+  const tonic = (fifths: number, minor: boolean) => (tonicLetter(fifths) + (minor ? 5 : 0)) % 7;
+  const up = (((tonic(to.fifths, to.minor) - tonic(from.fifths, from.minor)) % 7) + 7) % 7;
+  const readable = new Set(to.notes);
+  const notes = bars.flatMap((b) => b.pitches.filter((p): p is number => p !== null));
+  const fits = (shift: number) => notes.filter((n) => readable.has(n + shift)).length;
+  return up === 0 ? 0 : fits(up - 7) > fits(up) || (fits(up - 7) === fits(up) && 7 - up < up) ? up - 7 : up;
+}
+
+/**
+ * A made pair made again with one argument changed (program-difficulty 3.4, core_21 rule 30): every other argument kept,
+ * the second hand drawn again for the new tune where it has one. The remake is checked as a made pair is (the piece
+ * check, the tune checks, one sure pair) but not held to a level: its demand is what the notes ask, and `moved` says
+ * how far each ladder went. Pure; the same pair, change and context give the same remake.
+ */
+export function remake(made: MadePair, change: RemakeChange, context: PoolContext): RemakeResult {
+  const d = made.derivation;
+  const refuse = (reason: string): RemakeResult => ({ ok: false, reason });
+  const cells = new Map([...context.repo.cells, ...(context.repo.handCells ?? [])].map((c) => [c.id, c] as const));
+  const form = context.repo.forms.find((f) => f.id === d.form);
+  if (!form) return refuse(`no form ${d.form}`);
+  let bars: PlacedBar[] = [];
+  for (const b of d.bars) {
+    const cell = cells.get(b.cell);
+    if (!cell) return refuse(`no rhythm cell ${b.cell}`);
+    bars.push({ cell, pitches: [...b.pitches], ...(b.alters ? { alters: [...b.alters] } : {}), figures: [...b.figures], ...(b.tiedIn ? { tiedIn: true } : {}) });
+  }
+  const sig = change.kind === 'key' ? { fifths: change.fifths, minor: change.minor ?? d.signature.minor, harmonic: false } : d.signature;
+  const allowed = allowedAt(context.ladders, d.levels, d.hand, sig.fifths, sig.minor, sig.harmonic);
+  if (change.kind === 'key') {
+    const shift = keyShift(bars, d.signature, allowed);
+    bars = bars.map((b) => ({ ...b, pitches: b.pitches.map((p) => (p === null ? null : p + shift)) }));
+  }
+  if (change.kind === 'cell' || change.kind === 'figure') {
+    const changed = changedBars(bars, change, cells);
+    if (typeof changed === 'string') return refuse(changed);
+    bars = changed;
+  }
+  const [num, den] = d.meter.split('/').map(Number) as [number, number];
+  const drawn: Draw = { bars, form, meter: { num, den }, cadences: [d.cadences[0], d.cadences[1]] };
+  const tune = notesProblem(drawn, allowed, d.style);
+  if (tune) return refuse(tune);
+  const texture = change.kind === 'texture' ? change.texture : d.texture;
+  const random = Random.derive(d.seed, 'remake', d.attempt, texture ?? 'one');
+  // a remake may ask any texture: the hands ladder is opened to its top for the draw, the demand found says what it asks
+  const handsTop = Math.max(0, ...context.ladders.filter((l) => l.kind === 'hands').flatMap((l) => l.levels.map((x) => x.level)));
+  // and a second hand reads the bass staff: the reading level rises to both staves where it is below them, as for a hands request
+  const both = levelOf(context.ladders, 'reading').levels.find((l) => l.rule.kind === 'reading' && l.rule.bothStaves === true)?.level ?? 0;
+  const opened = { ...d.levels, ...(handsTop > 0 ? { hands: handsTop } : {}), reading: Math.max(d.levels.reading ?? 0, both) };
+  const hands = texture === null ? ONE_HAND : handsOf(random, context.ladders, opened, allowed, drawn, true, texture);
+  if (!hands) return refuse(`no ${texture} under this tune`);
+  if (hands.held && crosses(bars, hands.held)) return refuse('the hands cross');
+  const id = `${made.id}-${slug(remakeWord(change))}`;
+  const abc = abcOf(bars, drawn.meter, d.hand, id, allowed, hands);
+  const meta = madeMeta(id, Math.max(...context.levels.map((l) => l.level)), { twoHands: [hands.kind !== null], hand: d.hand }, form.bars, { seed: d.seed, ...(d.style ? { style: d.style } : {}) });
+  const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
+  const checked = checkMade({ abc, meta, id, half: form.bars, hand: d.hand, request: null, levels: d.levels, ladders }, context);
+  if (typeof checked === 'string') return refuse(checked);
+  const scorer = context.scorer ?? ESTIMATOR_SCORER;
+  const { chart, profile, pair, tonal } = checked;
+  const moved = demandMoved(made.profile.demand, profile.demand);
+  return {
+    ok: true,
+    moved,
+    pair: {
+      id, chart, pair, abc, meta, profile,
+      load: { scorer: scorer.id, fitted: scorer.fitted, value: scorer.load(chart) },
+      tonal,
+      derivation: { ...d, key: keyLabel(allowed), bars: derivedBars(bars), texture: hands.kind, signature: sig, remade: { from: made.id, change } },
+    },
+  };
+}
+
+/** How far each ladder's demand went from one profile to another; the ladders that did not move left out. */
+function demandMoved(from: Readonly<Record<string, number>>, to: Readonly<Record<string, number>>): Record<string, number> {
+  const moved: Record<string, number> = {};
+  for (const l of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    const by = (to[l] ?? 0) - (from[l] ?? 0);
+    if (by !== 0) moved[l] = by;
+  }
+  return moved;
+}
+
+/** The word a remake's id ends in. */
+function remakeWord(change: RemakeChange): string {
+  switch (change.kind) {
+    case 'key':
+      return `key ${change.fifths}${change.minor ? ' minor' : ''}`;
+    case 'cell':
+      return `bar ${change.bar + 1} ${change.cell}`;
+    case 'figure':
+      return `bar ${change.bar + 1} ${change.figure}`;
+    case 'texture':
+      return `hands ${change.texture ?? 'one'}`;
+  }
 }

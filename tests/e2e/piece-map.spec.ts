@@ -1,7 +1,7 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_35.AC6.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 /** From the main menu into the room of the first player, with learning on, as the student comes in. */
 async function toRoom(page: Page) {
@@ -394,5 +394,80 @@ test('ft_1_64.AC9 the teacher turns the help click off for a player on the Learn
   await press(page, 'teacherLearnHelp', 'Save');
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { player: string }).player);
   await expect.poll(() => page.evaluate((id) => window.__game.registry.get('context').profiles.learnSettingsOf(id).then((s: { pulseHelp?: boolean } | null) => s?.pulseHelp), player)).toBe(false);
+  expectNoErrors(errors);
+});
+
+const QUEST_SHOTS = process.env.QUEST_SHOTS;
+/** What the map shows of its side quests and gates, read in one go. */
+const mapQuests = (page: Page) => page.evaluate(() => {
+  const map = window.__game.scene.getScene('pieceMap') as unknown as { questsShown: { layer: string; beside: string; won: boolean; numbers: { done: number; of: number }[] }[]; gatesShown: { layer: string; next: boolean }[]; root: { getByName(name: string): unknown } };
+  return {
+    quests: map.questsShown.map((q) => ({ layer: q.layer, beside: q.beside, won: q.won, count: `${q.numbers[0]?.done}/${q.numbers[0]?.of}` })),
+    gates: map.gatesShown.map((g) => g.layer), next: map.gatesShown.find((g) => g.next)?.layer ?? null,
+    open: map.root.getByName('quest:firstSight:open') !== null, won: map.root.getByName('quest:firstSight:won') !== null,
+  };
+});
+
+test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the path, opens First sight on the piece, is won by its passages and puts an eye on the book card', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  // beside Notes with its count, never a gate: the lit next gate is still Notes
+  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
+  if (QUEST_SHOTS) {
+    // the map's words show once it has swung open
+    await page.waitForTimeout(1_000);
+    await page.screenshot({ path: `${QUEST_SHOTS}/map-quest-open.png` });
+  }
+  await press(page, 'pieceMap', 'First sight');
+  await waitForScene(page, 'firstSight');
+  type Sight = { focus: { kind: string }; passage: { level: number; chart: { tempoMap: { bpm: number }[] } }; result: unknown; setFrame(change: { bpm?: number; bars?: number }): void };
+  const sight = () => page.evaluate(() => {
+    const s = window.__game.scene.getScene('firstSight') as unknown as Sight;
+    return { focus: s.focus.kind, level: s.passage.level, bpm: s.passage.chart.tempoMap[0]!.bpm, done: s.result !== null };
+  });
+  // the passages take the piece's focus
+  expect((await sight()).focus).toBe('piece');
+  await page.evaluate(() => (window.__game.scene.getScene('firstSight') as unknown as Sight).setFrame({ bars: 4, bpm: 144 }));
+  await expect.poll(() => sight().then((s) => s.bpm)).toBe(144);
+  // nine counted passages of the piece already in the log, all right on time; the tenth, played now, wins the quest
+  const { level } = await sight();
+  await page.evaluate((lv) => {
+    const profiles = window.__game.registry.get('context').profiles;
+    const record = (i: number) => ({
+      at: '2000-01-01T10:00:00.000Z', day: '2000-01-01', seed: `seed-${i}`, frame: { level: lv, bars: 4, bpm: 144, climb: 0 }, focus: 'piece-little-steps', level: lv, cover: 'none',
+      notes: 8, rightOnTime: 8, beats: 16, beatsKept: 16, slips: 0, recovered: 0, xp: 1,
+    });
+    return profiles.saveSight({ ...profiles.sightLog, passages: Array.from({ length: 9 }, (_, i) => record(i)) });
+  }, level);
+  await playWithVirtualPiano(page, [60]);
+  await expect.poll(() => sight().then((s) => s.done), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.learnProgressOf('little-steps').quests?.firstSight as string | undefined)).toBeDefined();
+  // Back returns to the map: the quest won, the gates as they were
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => mapQuests(page)).toMatchObject({ quests: [{ layer: 'firstSight', won: true, count: '10/10' }], next: 'notes', open: false, won: true });
+  if (QUEST_SHOTS) {
+    // the map's words show once it has swung open
+    await page.waitForTimeout(1_000);
+    await page.screenshot({ path: `${QUEST_SHOTS}/map-quest-won.png` });
+  }
+  // the book card shows the eye beside the clef
+  await page.evaluate(() => {
+    window.__game.scene.stop('pieceMap');
+    window.__game.scene.start('menu');
+  });
+  await waitForScene(page, 'menu');
+  await showMenuPageWith(page, 'Little Steps');
+  const signs = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
+    return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => /^(eyePrize|clefPrize)/.test(n));
+  });
+  await expect.poll(signs).toEqual(expect.arrayContaining(['eyePrize:won']));
+  if (QUEST_SHOTS) await page.screenshot({ path: `${QUEST_SHOTS}/book-card-eye.png` });
   expectNoErrors(errors);
 });

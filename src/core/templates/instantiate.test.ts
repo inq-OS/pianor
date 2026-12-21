@@ -527,13 +527,15 @@ describe('style figures (ft_1_58)', () => {
   });
 
   it('ft_1_58.AC3 a request naming a style plays a figure of it in every pair; one without a style plays none, though the repository holds them', () => {
-    const withStyle = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3', style: 'cool' }, styled).pairs;
+    // drawn unheld (rule 27): the style is what is tested, and the held draw triples the time
+    const unheld: PoolContext = { ...styled, selfBand: false };
+    const withStyle = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3', style: 'cool' }, unheld).pairs;
     expect(withStyle.length).toBe(10);
     for (const made of withStyle) expect(made.derivation.bars.some((b) => b.figures.some((f) => f.startsWith('sty-'))), made.abc).toBe(true);
-    const without = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, styled).pairs;
+    const without = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, unheld).pairs;
     expect(without.length).toBe(10);
     for (const made of without) expect(made.derivation.bars.every((b) => b.figures.every((f) => !f.startsWith('sty-')))).toBe(true);
-    expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, context).pairs.map((p) => p.abc));
+    expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, { ...context, selfBand: false }).pairs.map((p) => p.abc));
   });
 
   it('ft_1_58.AC7 the cool style\'s pairs keep their tune within an eleventh, ten letter steps', () => {
