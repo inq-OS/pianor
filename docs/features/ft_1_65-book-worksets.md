@@ -3,8 +3,8 @@ id: "ft_1_65"
 title: "Worksets in the piece book"
 scope: "Three numbered worksets per player on ribbons on the book's right page, each a short list of the pieces the player works on; the book opens at the one used last; a piece is put in from its card under All and taken out of a workset with one press, while taking a piece out of the whole book is left to the drawers of All pieces; later a song's single part in a workset, the score screen's offer to add a piece played from outside, and a tidy card when a workset grows long"
 effort: "medium"
-status: "slices 1 to 3 built: the worksets in the save, the three ribbons, a card's workset choices on their slip and its one-press take-out, the book opening at the workset used last, the first fill from what was played, a song's single part put into a workset from its song page, the score screen's one-press add; slice 4 (the tidy card) open"
-completeness: 70
+status: "slices 1 to 4 built: the worksets in the save, the three ribbons, a card's workset choices on their slip and its one-press take-out, the book opening at the workset used last, the first fill from what was played, a song's single part put into a workset from its song page, the score screen's one-press add, the tidy card with its numbers on System config and the teacher's switch. Not verified: AC6 on the laptop and the tablet with the student"
+completeness: 90
 depends_on: ["ft_1_12", "ft_1_02c", "ft_1_36"]
 ---
 # ft_1_65: Worksets in the piece book
@@ -24,6 +24,8 @@ The book holds every piece that is on, many pages of them. A workset is the play
 
 7. **Played from outside every workset:** after a session of a book piece that is in no workset (not the auto-player's), the score screen shows under the stars the ribbon with a plus and the numeral of the workset opened last (1 when none was); one press puts the piece in, the numeral then drawn solid; a second press takes it out again. No pop-up: the score screen already is the pause between pieces.
 
+8. **The tidy card:** at most once a day (`tidyShownOn`), on the book's visit, when the open workset holds more than `TIDY_RULES.overPieces` (20) pieces, a card over the book offers the pieces that rest, at most `TIDY_RULES.rows` (6), the longest idle first (`tidyCandidates`, `src/core/progression/worksets.ts`): a gold-clef piece not played for `masteredDays` (7), any piece not played for `idleDays` (14), and a piece never played and put in more than `unplayedDays` (14) ago (`worksetAdded` keeps when each piece was put in). Never offered: the teacher's pieces (curriculum is the teacher's job) and a piece half learned (its recall check is due, AX-0). Wordless (d312): at its head the ribbon with a minus and the workset's numeral; a row a piece, its reason in symbols (the gold clef; the play sign and 0 for never played), a clock and the days, its title and the ribbon with a minus that takes it out; at its foot two ribbons with a minus that take out every piece listed, and a tick that keeps the rest. A tap outside does nothing; Esc closes it. Its numbers and the first fill's days are on Admin > System config (group book); the teacher switches the card off per player on the teacher's Learn help page, the page of a player's aids (`tidyCard` in the learning settings, absent reads as on). Not while picking for Kiur or while a clef flies in.
+
 ## Acceptance criteria
 
 - **ft_1_65.AC1** A piece is put into a workset and taken out of it, and the other worksets keep theirs; with real clicks, a piece put into workset 2 from All is the one piece listed when its ribbon is pressed.
@@ -33,6 +35,8 @@ The book holds every piece that is on, many pages of them. A workset is the play
 - **ft_1_65.AC7** On a song page a part row that is a piece of its own has the workset button left of its play button; a choice puts that piece into the workset, where it is a card of its own, while the book's other bookmarks still list the song and not its pieces.
 - **ft_1_65.AC5** In a workset the card's ribbon with a minus takes the piece out of that workset with one press; the piece stays under All.
 - **ft_1_65.AC8** After a session of a piece in no workset, the score screen's button puts it into the workset opened last with one real click and takes it out with a second; after a session of a piece in a workset the screen shows no such button.
+- **ft_1_65.AC9** A workset past the limit offers its resting pieces once a day with their reasons and days, never the teacher's or a half-learned piece; with real clicks a row's button takes one piece out and the card keeps the others, all takes out every piece it lists and closes it; the same day it does not come again.
+- **ft_1_65.AC10** The teacher's switch for a player turns the tidy card off; an on leaves it out of the save.
 - **ft_1_65.AC6** [human] On the laptop and the tablet the ribbons, the choices and the take-out button are easy to find and press, and a young player finds their pieces.
 
 ## Slices
@@ -40,10 +44,11 @@ The book holds every piece that is on, many pages of them. A workset is the play
 - Slice 1 (built): rules 1 to 5.
 - Slice 2 (built): rule 6.
 - Slice 3 (built): rule 7.
-- TODO(R2): slice 4: the tidy card when the open workset passes 20 pieces, at most once a day: each candidate with its reason in symbols (mastered and not played for 7 days, not played for 14 days, never played and put in more than 14 days ago), an eye per row and one for all; never a teacher's piece or one whose recall check is due; its numbers on Admin > System config and a switch per player on the teacher's screen.
-- TODO(R2): AX-3 provisional: the first fill's 14 days, the cream silk for all three ribbons, the choices' slip staying open after a press. Confirm with the maintainer after a look on the laptop.
+- Slice 4 (built): rule 8.
+- TODO(R2): AX-3 provisional: the first fill's 14 days, the cream silk for all three ribbons, the choices' slip staying open after a press; the tidy card's numbers (20 pieces, 7, 14 and 14 days, 6 rows) and its switch kept with the Learn aids. Confirm with the maintainer after a look on the laptop.
 - TODO(R2): ergonomics review: after the ribbon with a minus takes a piece out, keep its card faint for a moment with an undo; tie the choices 1 2 3 to their ribbons (a ring on the ribbon when a piece goes in or out).
 - TODO(R2): ergonomics review of rule 6: a song's part as a card in a workset shows nothing of its song but its title; the open choices' slip covers the row's name, so which part they belong to is read only from the row.
 - TODO(R2): ergonomics review of rule 7: the score screen's button could move its ribbon when pressed, so the press reads as put in.
+- TODO(R2): ergonomics review of rule 8: the card's head could say why it came (the workset's count over the limit); the bare days beside a clock read only to grown-ups; each note on the teacher's aids page could stand under its own line.
 - TODO(painter, R2): the ribbon with a plus and the small numerals on the choices are plain ink sketches; paint them finer.
 - NEEDS-HUMAN: AC6 on the laptop and the tablet.

@@ -45,7 +45,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -641,7 +641,27 @@ export class ProfileService {
 
   /** Put a piece into the active player's workset `n` or take it out; false when the save failed (the change still holds for this session). */
   setInWorkset(n: Workset, pieceId: string, inside: boolean): Promise<boolean> {
-    return this.changePieces(withInWorkset(this.active.settings.pieces, n, pieceId, inside));
+    return this.changePieces(withInWorkset(this.active.settings.pieces, n, pieceId, inside, new Date().toISOString()));
+  }
+
+  /** Take every piece of `ids` out of the active player's workset `n` at once (the tidy card, ft_1_65 rule 8). */
+  takeOutOfWorkset(n: Workset, ids: readonly string[]): Promise<boolean> {
+    return this.changePieces(withOutOfWorkset(this.active.settings.pieces, n, ids));
+  }
+
+  /** When each piece in the active player's worksets was put in (ISO, by id; ft_1_65 rule 8). */
+  get worksetAdded(): Readonly<Record<string, string>> {
+    return this.active.settings.pieces.worksetAdded ?? {};
+  }
+
+  /** Whether the tidy card may show on the player's `today` (at most once a day, ft_1_65 rule 8). */
+  tidyDueToday(today: string): boolean {
+    return tidyDueToday(this.active.settings.pieces, today);
+  }
+
+  /** Keep the tidy card as shown on the player's `today`. */
+  setTidyShown(today: string): Promise<boolean> {
+    return this.changePieces(withTidyShown(this.active.settings.pieces, today));
   }
 
   /** Keep workset `n` as the one the active player opened last. */
@@ -653,7 +673,7 @@ export class ProfileService {
   /** Make the active player's worksets once, `ids` in workset 1 (ft_1_65 rule 3); nothing when they were made. */
   fillWorksetsOnce(ids: readonly string[]): Promise<boolean> {
     if (this.worksetsMade) return Promise.resolve(true);
-    return this.changePieces(withFirstFill(this.active.settings.pieces, ids));
+    return this.changePieces(withFirstFill(this.active.settings.pieces, ids, new Date().toISOString()));
   }
 
   private changePieces(pieces: PiecesSettings): Promise<boolean> {

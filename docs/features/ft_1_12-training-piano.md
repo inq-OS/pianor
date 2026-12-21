@@ -58,5 +58,4 @@ Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets ke
 - TODO(painter, R2): the composer filter's quill (ft_1_12.AC15) is a plain ink sketch; paint it finer.
 - TODO(R2): ergonomics review of the details screen (ft_1_12.AC16): the two tabs stand far from what they switch.
 - TODO(R2): on the details screen a long title's ribbon runs into the numbers column's first line ("Not played yet ...").
-- TODO(R2): on a piece's details screen a long "not played yet" line in the numbers column runs into the title's ribbon.
 - TODO(R3): AX-3 provisional (ft_1_12.AC10, AC11, AC15): the book's bookmark, order and composer are kept for this visit of the game only (not saved). Confirm with the maintainer.

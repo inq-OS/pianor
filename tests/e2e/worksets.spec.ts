@@ -1,4 +1,4 @@
-// Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5, ft_1_65.AC7, ft_1_65.AC8.
+// Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5, ft_1_65.AC7, ft_1_65.AC8, ft_1_65.AC9.
 // The book's three worksets (ft_1_65): a piece put into one from All with real clicks, the workset opened at its ribbon,
 // the piece taken out with its card's button, and the book opening at the workset used last on the next visit.
 import { type Page } from '@playwright/test';
@@ -166,5 +166,65 @@ test('ft_1_65.AC8 a piece played from outside every workset is put into the work
   await playWithKeys(page, LITTLE_STEPS);
   await toScoreScreen(page);
   expect(await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { addButton: unknown }).addButton)).toBeNull();
+  expectNoErrors(errors);
+});
+
+type Tidy = { tidy: { n: number; rows: { id: string; reason: string; days: number }[] } | null; tidyButtons: Button[] };
+const tidy = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as Tidy).tidy);
+
+/** Presses one of the tidy card's buttons with the real mouse: a row's take-out by index, then all, then the tick. */
+async function pressTidy(page: Page, index: number): Promise<void> {
+  const point = await page.evaluate((i) => {
+    const c = (window.__game.scene.getScene('menu') as unknown as Tidy).tidyButtons[i]!.screenCenter();
+    const canvas = document.querySelector('canvas')!;
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+  }, index);
+  await page.mouse.click(point.x, point.y);
+}
+
+test('ft_1_65.AC9 a workset past the limit offers its resting pieces once a day; a row takes one out, all takes the rest', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&now=2000-02-01T12:00:00Z');
+  // workset 1 holds 22 pieces never played, put in a month before (synthetic: the times are set by hand)
+  const ids = await page.evaluate(async () => {
+    const profiles = (window.__game.registry.get('context') as { profiles: { setInWorkset(n: number, id: string, inside: boolean): Promise<boolean>; setWorksetOpened(n: number): Promise<boolean> } }).profiles;
+    const all = (window.__game.registry.get('context') as { pieces: { list(): { chart: { id: string } }[] } }).pieces.list().map((p) => p.chart.id).slice(0, 22);
+    for (const id of all) await profiles.setInWorkset(1, id, true);
+    await profiles.setWorksetOpened(1);
+    const active = (profiles as unknown as { active: { settings: { pieces: { worksetAdded?: Record<string, string> } } } }).active;
+    active.settings.pieces.worksetAdded = Object.fromEntries(all.map((id) => [id, '2000-01-01T12:00:00.000Z']));
+    return all;
+  });
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await openRoomPiano(page);
+  await expect.poll(async () => (await tidy(page))?.rows.length).toBe(6);
+  const first = (await tidy(page))!;
+  expect(first.n).toBe(1);
+  expect(first.rows.every((r) => r.reason === 'unplayed' && r.days === 31)).toBe(true);
+  await shot(page, '11-tidy-card');
+
+  // a row's button takes that piece out; the card stays with the others
+  await pressTidy(page, 0);
+  await expect.poll(async () => (await inWorkset(page, 1)).length).toBe(21);
+  expect(await inWorkset(page, 1)).not.toContain(first.rows[0]!.id);
+  await expect.poll(async () => (await tidy(page))?.rows.length).toBe(5);
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as Tidy).tidyButtons.length)).toBe(7);
+  // all takes the rest it lists out, and the card closes
+  await pressTidy(page, 5);
+  await expect.poll(async () => (await inWorkset(page, 1)).length).toBe(16);
+  await expect.poll(() => tidy(page)).toBeNull();
+  expect(ids).toHaveLength(22);
+
+  // the same day the card does not come again, even past the limit
+  await page.evaluate(async (all) => {
+    const profiles = (window.__game.registry.get('context') as { profiles: { setInWorkset(n: number, id: string, inside: boolean): Promise<boolean> } }).profiles;
+    for (const id of all) await profiles.setInWorkset(1, id, true);
+  }, ids);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await openRoomPiano(page);
+  await expect.poll(async () => (await menu(page)).workset).toBe(1);
+  expect(await tidy(page)).toBeNull();
   expectNoErrors(errors);
 });

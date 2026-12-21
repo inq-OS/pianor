@@ -351,7 +351,8 @@ test('ft_1_64.AC9 the teacher turns the help click off for a player on the Learn
   await waitForScene(page, 'teacher');
   await press(page, 'teacher', 'Learn help');
   await waitForScene(page, 'teacherLearnHelp');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click']));
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Book: tidy card']));
+  if (process.env.WORKSET_SHOTS) await page.screenshot({ path: 'test-logs/worksets/12-teacher-aids.png' });
   await press(page, 'teacherLearnHelp', 'No');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { pulseHelp?: boolean } | null }).learnHelp?.pulseHelp)).toBe(false);
   await press(page, 'teacherLearnHelp', 'Save');

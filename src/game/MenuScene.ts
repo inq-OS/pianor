@@ -48,7 +48,9 @@ import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
-import { WORKSETS, firstFill, type Workset } from '../core/progression/worksets';
+import { WORKSETS, firstFill, tidyCandidates, type Workset } from '../core/progression/worksets';
+import { tidyCardOn } from '../core/learn/progress';
+import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
@@ -236,6 +238,10 @@ export class MenuScene extends PixelScene {
   protected workset: Workset | null = null;
   /** The worksets' ribbons as drawn, by workset (for the tests and the keyboard). */
   protected worksetButtons = new Map<Workset, PixelButton>();
+  /** The tidy card over the book (ft_1_65 rule 8): the workset and the pieces it offers, or null; kept for the tests. */
+  protected tidy: { n: Workset; rows: TidyRow[] } | null = null;
+  /** The tidy card's buttons while it is open: the keys reach only them. */
+  private tidyButtons: PixelButton[] = [];
   /** A page turn restarts the book: it stays at the workset and bookmark it is open at. */
   private turning = false;
   /** Whether a bookmark or workset was pressed in this visit: the first fill, coming late, then opens nothing. */
@@ -329,6 +335,7 @@ export class MenuScene extends PixelScene {
 
   /** The cards and their small buttons, the stars that open a piece's details, and the bookmarks. */
   protected override focusables(): PixelButton[] {
+    if (this.tidy !== null) return this.tidyButtons;
     return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.starsButtons.values(), ...this.hideButtons.values(), ...this.worksetChoices.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
   }
 
@@ -337,6 +344,12 @@ export class MenuScene extends PixelScene {
     // a learned piece's clef on its way: Back goes on at once to where the piece goes back to
     if (this.goOnTo) {
       this.goOn();
+      return;
+    }
+    // the tidy card closes first (ft_1_65 rule 8)
+    if (this.tidy !== null) {
+      this.tidy = null;
+      this.redraw();
       return;
     }
     // open workset choices close first (ft_1_65 rule 4)
@@ -367,6 +380,7 @@ export class MenuScene extends PixelScene {
 
   init(data?: MenuData): void {
     this.setsOpenFor = null;
+    this.tidy = null;
     this.maker = this.registry.get(MAKER_KEY) === true && contextOf(this).flags.editor;
     this.forKiur = this.maker ? null : (data?.forKiur ?? null);
     this.holds = this.forKiur === 'learn' && data?.holds === true;
@@ -419,6 +433,7 @@ export class MenuScene extends PixelScene {
         for (const p of curriculum.pieces) if (!marks.has(p.piece)) marks.set(p.piece, { finished: false, daysLeft: Math.max(0, dayNumber(p.deadline) - dayNumber(today)), closeness: 0 });
       }
       if (this.fillWorksets(curriculum?.pieces.map((p) => p.piece).filter((id) => marks.get(id)?.finished !== true) ?? [])) return;
+      this.offerTidy(curriculum?.pieces.map((p) => p.piece) ?? []);
       if (JSON.stringify([...marks]) === JSON.stringify([...this.curriculumMarks])) return;
       this.curriculumMarks = marks;
       this.redraw();
@@ -447,6 +462,58 @@ export class MenuScene extends PixelScene {
       this.redraw();
     });
     return true;
+  }
+
+  /**
+   * The tidy card (ft_1_65 rule 8): at most once a day, when the open workset is longer than `TIDY_RULES.overPieces` and
+   * holds pieces that rest; never the teacher's `assigned` pieces or a half-learned one (its recall check is due, AX-0), and
+   * never while the teacher switched it off for the player, while picking for Kiur or while a clef flies in.
+   */
+  private offerTidy(assigned: readonly string[]): void {
+    const context = contextOf(this);
+    const { profiles, pieces, flags } = context;
+    const n = this.workset;
+    if (n === null || this.maker || this.forKiur !== null || this.flight || this.tidy !== null || !tidyCardOn(profiles.learnSettings)) return;
+    const now = new Date(flags.sky.now ?? Date.now());
+    const today = dayString(now);
+    if (!profiles.tidyDueToday(today)) return;
+    const learn = context.flags.learn;
+    const kept = new Set(assigned);
+    const mastered = new Set<string>();
+    const ids = profiles.worksetIds(n).filter((id) => pieces.find(id) !== undefined);
+    for (const id of ids) {
+      const piece = pieces.find(id)!;
+      if (!learn) continue;
+      const progress = profiles.learnProgressOf(id);
+      if (progress.step > 0 && !pieceLearned(piece.chart, progress, profiles.learnSettings)) kept.add(id);
+      if (pieceClef(piece.chart, progress, profiles.learnSettings, profiles.practiceFor(id)) === 'gold') mastered.add(id);
+    }
+    const found = tidyCandidates({ ids, lastPlayed: (id) => profiles.recordFor(id)?.lastPlayedAt, added: profiles.worksetAdded, mastered, kept, now });
+    if (found.length === 0) return;
+    this.tidy = { n, rows: found.map((c) => ({ ...c, title: pieceTitle(pieces.find(c.id)!.chart) })) };
+    void profiles.setTidyShown(today);
+    this.redraw();
+  }
+
+  /** The tidy card over the book, its buttons kept for the keyboard (ft_1_65 rule 8). */
+  private drawTidy(): void {
+    const tidy = this.tidy;
+    this.tidyButtons = [];
+    if (tidy === null) return;
+    const { profiles } = contextOf(this);
+    // the change holds at once (its save follows): the book and the card are drawn again with it now
+    const after = (saved: Promise<boolean>, rows: TidyRow[]) => {
+      void saved;
+      this.tidy = rows.length > 0 ? { ...tidy, rows } : null;
+      this.redraw();
+    };
+    this.tidyButtons = drawTidyCard({
+      scene: this, root: this.root, width: this.px.width, height: this.px.height, n: tidy.n, rows: tidy.rows,
+      measure: (v) => this.textWidth(v),
+      out: (id) => after(profiles.setInWorkset(tidy.n, id, false), tidy.rows.filter((r) => r.id !== id)),
+      all: () => after(profiles.takeOutOfWorkset(tidy.n, tidy.rows.map((r) => r.id)), []),
+      done: () => { this.tidy = null; this.redraw(); },
+    }).map((b) => this.own(b));
   }
 
   /** The groups of a piece in the book (ft_1_12.AC10). */
@@ -920,6 +987,7 @@ export class MenuScene extends PixelScene {
     this.inkWriting = false;
     this.raiseTools();
     this.startFlight();
+    this.drawTidy();
   }
 
   /**

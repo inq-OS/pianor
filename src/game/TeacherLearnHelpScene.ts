@@ -116,7 +116,8 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const notes = first + LEARN_HELP_LINES.length * REGISTER.row;
     const last = this.ruleToFoot(book, first);
     // what the aid does under its line on the right page; what is not saved on the last line
-    this.ruledText(right, notes, learnHelpNote('pulseClick'), C.umberDark);
+    let y = notes;
+    for (const line of LEARN_HELP_LINES) y += this.ruledText(right, y, learnHelpNote(line), C.umberDark) * REGISTER.row;
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
     else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: left.w + right.w });
     else if (this.unsaved()) this.label(left.x, last, t('teacher.cast.unsaved'), C.umberDark, { maxWidth: left.w });
