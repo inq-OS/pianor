@@ -6,9 +6,9 @@
 /**
  * `AX-3 provisional` (ft_1_35 rule 20): a bar is at tempo no slower than `slowBy` below the pass tempo and rushes from `rushBy`
  * above it; a walk starts at `walkStart` of the pass tempo; a fix ends after `fixLaps` clean laps in a row, with a Wait lap
- * after `fixWaitAfter` laps with a wrong key; `struggleBars` bad bars in the last four start a walk; a bar holds after
- * `holdPasses` clean passes; the tempo moves `tempoStep` percent of the written tempo at a time; `plateauPasses` passes with no
- * new held bar stop the session; a medal by share from `bronzeFrom` and `silverFrom` (gold at 1). `lapsMax`, a builder's
+ * after `fixWaitAfter` laps with a wrong key; `struggleBars` bad bars in the last four start a walk; the tempo rises after
+ * `holdPasses` counted passes in a row (within the accuracy line); it moves `tempoStep` percent of the written tempo at a time; `plateauPasses` complete passes with
+ * none counted stop the session; a medal by share from `bronzeFrom` and `silverFrom` (gold at 1). `lapsMax`, a builder's
  * guard: a fix or a walk ends after this many laps, so no session runs without end.
  */
 export const AUTOTRAIN_RULES = {
@@ -35,9 +35,9 @@ export const AUTOTRAIN_BOUNDS: Readonly<Record<AutotrainNumber, AutotrainBound>>
   fixLaps: { unit: 'count', min: 1, max: 10, step: 1, note: 'Autotrainer: clean laps in a row that end a fix' },
   fixWaitAfter: { unit: 'count', min: 1, max: 20, step: 1, note: 'Autotrainer: laps of a fix with a wrong key before one lap in Wait mode with no click' },
   struggleBars: { unit: 'count', min: 1, max: 4, step: 1, note: 'Autotrainer: uneven or slow bars within the last four played that start a walk' },
-  holdPasses: { unit: 'count', min: 1, max: 10, step: 1, note: 'Autotrainer: clean passes in a row at the pass tempo that make a bar hold' },
+  holdPasses: { unit: 'count', min: 1, max: 10, step: 1, note: 'Autotrainer: passes in a row within the accuracy line at the pass tempo before it rises' },
   tempoStep: { unit: 'percent', min: 1, max: 25, step: 1, note: 'Autotrainer: percent of the written tempo the pass tempo moves at a time' },
-  plateauPasses: { unit: 'count', min: 1, max: 20, step: 1, note: 'Autotrainer: passes at one tempo with no new held bar that stop the session' },
+  plateauPasses: { unit: 'count', min: 1, max: 20, step: 1, note: 'Autotrainer: complete passes at one tempo with none counted that stop the session' },
   bronzeFrom: { unit: 'share', min: 0.3, max: 0.99, step: 0.01, note: 'Autotrainer: a target from this share of the written tempo earns bronze' },
   silverFrom: { unit: 'share', min: 0.3, max: 0.99, step: 0.01, note: 'Autotrainer: from this share silver (gold at the written tempo)' },
   lapsMax: { unit: 'count', min: 2, max: 50, step: 1, note: 'Autotrainer: a fix or a walk ends after this many laps' },
