@@ -70,10 +70,22 @@ describe('slurs across repeats (core_09.AC26)', () => {
     ]);
   });
 
-  // Covers core_09.AC26.
-  it('drops a slur that reaches out of the stretch it starts in (defensive)', () => {
+  // Covers core_09.AC26 (ft_1_68 rule 3: Touch asks a slurred note its touch in every pass).
+  it('splits a slur that reaches out of a repeat at the repeat: each pass keeps its part of two notes or more', () => {
     const chart = { ...chartOf('C4 |: D4 | E4 :| F4 |]'), slurs: [{ track: 'rh', voice: 1, startTick: 1920, endTick: 5760 }] };
-    expect(unrollRepeats(chart).chart.slurs).toBeUndefined();
+    // D-E in each pass of the repeat; F alone after it is no slur
+    expect(unrollRepeats(chart).chart.slurs).toEqual([
+      { track: 'rh', voice: 1, startTick: 1920, endTick: 3840 },
+      { track: 'rh', voice: 1, startTick: 5760, endTick: 7680 },
+    ]);
+  });
+
+  // Covers core_09.AC26.
+  it('splits a slur that runs into a repeat from before it', () => {
+    const chart = { ...chartOf('C2 D2 |: E2 F2 :| G4 |]'), slurs: [{ track: 'rh', voice: 1, startTick: 0, endTick: 3840 }] };
+    const play = unrollRepeats(chart).chart;
+    // the first pass plays on from C to F as written; the second pass keeps E-F; G after the repeat alone is no slur
+    expect(play.slurs?.map((s) => [s.startTick, s.endTick])).toEqual([[0, 2880], [3840, 4800]]);
   });
 });
 

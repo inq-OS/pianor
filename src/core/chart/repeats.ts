@@ -99,9 +99,17 @@ export function unrollRepeats(chart: Chart): PlayChart {
       writtenNote.push(i);
     });
     for (const r of chart.rests) if (r.bar >= firstBar && r.bar <= lastBar) rests.push({ ...r, tick: r.tick + shift, bar: r.bar + barShift });
-    // A slur is copied into each stretch that holds all of it; one that reaches out of the stretch is dropped (core_09.AC26).
+    // A slur is copied into each stretch it lies in (core_09.AC26); one that reaches out of the stretch keeps its part in it, from
+    // its first note there to its last, when that part has two notes or more (split at the repeat, ft_1_68 rule 3)
     for (const s of chart.slurs ?? []) {
-      if (s.startTick >= writtenStart && s.endTick < writtenEnd) slurs.push({ ...s, startTick: s.startTick + shift, endTick: s.endTick + shift });
+      if (s.endTick < writtenStart || s.startTick >= writtenEnd) continue;
+      const onsets = chart.notes
+        .filter((n) => n.track === s.track && n.voice === s.voice && n.tick >= Math.max(s.startTick, writtenStart) && n.tick <= Math.min(s.endTick, writtenEnd - 1))
+        .map((n) => n.tick);
+      if (onsets.length === 0) continue;
+      const start = Math.min(...onsets);
+      const end = Math.max(...onsets);
+      if (end > start) slurs.push({ ...s, startTick: start + shift, endTick: end + shift });
     }
     // graces and ornament signs go with their note
     graces.push(...marksIn(chart.graces, writtenStart, writtenEnd, shift));
