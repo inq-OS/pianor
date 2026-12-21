@@ -3,7 +3,7 @@ id: "core_18"
 title: "Phrases, pairs and concepts: what a piece says, phrase by phrase and bar by bar"
 scope: "Pure core: every piece cut into phrases of two or four bars at marked parts, rests and long notes; consecutive phrases paired as question and answer where the first ends away from the home note and the second on it; equal phrases marked by a letter; a confidence per finding, unsure ones never used in play; an override in the piece's own meta file; a printed sheet of each piece's pairs. Later the concept map: the concepts found in each bar, the list from a concept to its bars, a plain page for grown-ups and the list of concept packages wanted"
 effort: "medium"
-status: "partly built: phrases and pairs on the grid with their two kinds (d362), letters and confidence in src/core/phrases (AC1 to AC4, AC6) and the pair sheet (AC7, tools/analysis/pair-sheet-cli.ts); the override in the meta and the maintainer's look are open; the concept map is stage 2 (slice 2.2)"
+status: "partly built: phrases and pairs on the grid with their two kinds (d362), letters and confidence in src/core/phrases (AC1 to AC4, AC6) and the pair sheet (AC7, tools/analysis/pair-sheet-cli.ts); the override in the meta (AC5, `pairs` in piece.meta.json, compiled into the chart); the maintainer's look is open; the concept map is stage 2 (slice 2.2)"
 completeness: 40
 depends_on: ["core_14", "ft_1_36", "ft_0_02"]
 ---
@@ -29,14 +29,14 @@ AX-0: the pairs are the student's own repertoire, so every question asks reading
 - **core_18.AC2** A pure core function pairs phrases by rule 2 on the grid (d362): never the second and third phrases; each pair marked a question and answer or how it goes on; tested on synthetic tunes and over the shipped pieces (fisherman-3 and evening-chords no longer pair bars 3 to 4 with 5 to 6), with a ratchet on how many shipped pieces give pairs.
 - **core_18.AC3** Equal phrases share a letter, and a pair repeated in a piece is listed once (rule 3).
 - **core_18.AC4** Every pair carries `sure` or `unsure` and the reasons of its cuts (rule 4); a function that lists the pairs for play returns sure pairs only.
-- **core_18.AC5** A piece meta `pairs` field overrides the found pairs (rule 5), checked by the meta schema; an override that names bars outside the piece fails `piece:lint`.
+- **core_18.AC5** (built: `checkPairs` in src/core/piece/compile.ts, the override in `pairsOf`; tests in src/core/phrases/phrases.test.ts) A piece meta `pairs` field overrides the found pairs (rule 5), checked by the meta schema; an override that names bars outside the piece fails `piece:lint`.
 - **core_18.AC6** Every shipped piece is cut without error, in a unit test over `content/`.
 - **core_18.AC7** The sheet tool prints every pair of a piece on the staff with letters, reasons and confidence (rule 7), listed in `docs/commands.md`.
 - **core_18.AC8** [human] The maintainer looks over the sheets of the pieces the student knows; the sure pairs are used, the unsure ones not.
 
 ## TODO
 
-- TODO(R2): the rest of slice 1.1: the override in the meta (rule 5, AC5), then the maintainer's look at the sheets (AC8).
+- TODO(R2): the rest of slice 1.1: the maintainer's look at the sheets (AC8).
 - TODO(R2): the sheet cannot draw a phrase with a triplet yet (the ABC writer of the importer refuses tuplets); it shows the reason in its place.
 - TODO(R3): the concept map is the reflection of [program-difficulty.md](../architect/program-difficulty.md) section 4.6 (a bar matched to templates and arguments); slice 2.2 is planned on that repository, not beside it.
 - TODO(R3): slice 2.2, the concept map: finer concept rules per bar (a triad, a broken chord, a scale run, a sequence, the chord a melody implies) beside the facts core_14 already finds per bar (`PIECE_FACTS`), each with a confidence; the list from a concept to every bar that holds it; a plain page for grown-ups by piece and by concept; the list of concept packages a piece on the plan lacks, with the line to order each.
