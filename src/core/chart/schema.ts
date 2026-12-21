@@ -123,6 +123,11 @@ export const chartSchema = z
     bars: z.array(barSchema).min(1),
     phrases: z.array(phraseSchema),
     /**
+     * The piece's question-and-answer pairs as its meta file writes them (core_18 rule 5), 0-based bars: when present they
+     * stand over the found pairs; empty, the piece has none. Optional and additive: no schema version change (d069.3).
+     */
+    pairs: z.array(z.object({ question: z.object({ startBar: z.int().nonnegative(), endBar: z.int().nonnegative() }), answer: z.object({ startBar: z.int().nonnegative(), endBar: z.int().nonnegative() }) })).optional(),
+    /**
      * Written repeats (core_09.AC17): bars `startBar` to `endBar` (0-based) are played twice. Absent means none. With
      * `endings` (core_09.AC45, d269) the first ending is the last bars of the repeat (it ends at `endBar`) and the second
      * follows right after it: the second pass skips the first ending and plays the second in its place.
@@ -288,6 +293,11 @@ export const pieceMetaSchema = z.object({
   hands: z.array(z.enum(['RH', 'LH'])).min(1),
   /** Bars as printed: the first full bar is 1, a pick-up is 0 (d120); the compiler refuses 0 without a pick-up. */
   phrases: z.array(z.object({ name: z.string().min(1), bars: z.tuple([z.int().nonnegative(), z.int().nonnegative()]) })),
+  /**
+   * The pairs the exchange asks of this piece (core_18 rule 5), bars as printed like `phrases`: when present they stand over
+   * the pairs found, all sure; an empty list says the piece has none. Optional and additive: no schema version change (d069.3).
+   */
+  pairs: z.array(z.object({ question: z.tuple([z.int().nonnegative(), z.int().nonnegative()]), answer: z.tuple([z.int().nonnegative(), z.int().nonnegative()]) })).optional(),
   /** Style ids from the closed list in `content/pieces/styles.json` (core_05); the linter checks them. */
   styles: z.array(z.string()).default([]),
   /** Free words for technique and provenance (`c-position`, `generated`); not a style, not shown on the info card. */

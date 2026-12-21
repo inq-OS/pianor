@@ -36,12 +36,18 @@ function withRepeats(ids: readonly Askable[], count: number, week: PieceId | und
   return [...first, ...second].map((p) => p.id);
 }
 
-/** The exchange's questions in the order asked, or null while fewer than `minPairs` pairs can be asked (the visitor waits). */
+/**
+ * The askable pairs a visitor needs to offer the exchange: `minPairs`, and never fewer than half its turns, since a pair comes
+ * back at most once (d362), so tunables set past that wait for a fuller book rather than break.
+ */
+export const pairsNeeded = (rules: ExchangeRules): number => Math.max(rules.minPairs, Math.ceil(maxTurns(rules) / 2));
+
+/** The exchange's questions in the order asked, or null while fewer than `pairsNeeded` pairs can be asked (the visitor waits). */
 export function pickQuestions(input: { askable: readonly Askable[]; weekPiece?: PieceId; rules: ExchangeRules; seed: string }): string[] | null {
   const { rules } = input;
   const ids = [...new Map(input.askable.map((p) => [p.id, p])).values()];
   const count = maxTurns(rules);
-  if (ids.length < rules.minPairs) return null;
+  if (ids.length < pairsNeeded(rules)) return null;
   const random = new Random(`exchange#${input.seed}`);
   if (ids.length < count) return withRepeats(ids, count, input.weekPiece, random);
   const week = shuffled(ids.filter((p) => p.piece === input.weekPiece), random);
@@ -53,10 +59,11 @@ export function pickQuestions(input: { askable: readonly Askable[]; weekPiece?: 
 }
 
 /**
- * The week's piece (program-concepts section 8, choice 3, AX-3 provisional): the assigned piece with the nearest due day not
- * yet past, else the piece learned or practised last.
+ * The week's piece (program-concepts section 8, choice 3, AX-3 provisional): the piece in hand (ft_1_62), else the assigned
+ * piece with the nearest due day not yet past, else the piece learned or practised last.
  */
-export function weekPiece(input: { due: Readonly<Record<PieceId, DayString>>; today: DayString; lastPlayed?: PieceId }): PieceId | undefined {
+export function weekPiece(input: { inHand?: PieceId | undefined; due: Readonly<Record<PieceId, DayString>>; today: DayString; lastPlayed?: PieceId }): PieceId | undefined {
+  if (input.inHand !== undefined) return input.inHand;
   const next = Object.entries(input.due).filter(([, day]) => day >= input.today).sort(([, a], [, b]) => a.localeCompare(b))[0];
   return next?.[0] ?? input.lastPlayed;
 }
