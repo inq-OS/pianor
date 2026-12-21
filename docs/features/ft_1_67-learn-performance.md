@@ -42,13 +42,12 @@ AX-0: every run reads the whole piece from the staff, and its slips send the stu
 | 4 | Mistakes per stage: each slip's cause and spot from every stage, the shared sore-bar record, the counts on the gates, the two-choice press, the grind screen with its proposed loops and the director; a sketch and an ergonomics review first | large |
 
 - TODO(R2): a fermata stops the strict clock until the student plays on (core_09's open fermata TODO); no bundled piece has one yet, and until then a fermata's step is only left unjudged.
-- TODO(R2): the allowed slips are a count for the whole piece (`runAllowance`, `AX-3 provisional:`); they are read per hundred notes once the shared error-rate rule (`slipsAllowed`) lands.
 - TODO(R2): the keyboard's delay drifts between sessions (up to 52 ms, docs/hardware-notes.md) and Tempo mode cuts a step's window to half the gap to its neighbour, so a lag left after calibration slips fast notes: the sweep finds a steady player clean with 30 ms left over where steps are 150 ms apart or more, but not in the Fantaisie-Impromptu at its written tempo, even at 10 ms. Proposed: the run takes off the student's own steady offset as well (the median timing error of their latest Performance run), a phase the silent clock cannot hear.
 - TODO(painter, R2): the final barline prize, the three cause symbols and the count pin are plain shapes until painted.
 - TODO(painter, R2): the allowed-slips step on the settings bar (the markers icon with its digit, the teacher's hat with theirs when greyed) and the `↶` mark are plain until painted.
 - IDEA: a Keri character as the audience, so a counted performance is also a showcase; the teacher's switch for a click through the run.
 - NEEDS-HUMAN: the student's first Performance runs on the EZ-220, and whether one allowed slip feels right.
-- TODO(R2): the allowed slips (rule 5) are read per hundred notes by ft_1_32's gate rule, so the same setting asks the same accuracy of a short and a long piece (outside review, point 7).
+- TODO(R2): the allowed slips (rule 5) are read per hundred notes by ft_1_32's gate rule, so the same setting asks the same accuracy of a short and a long piece (outside review, point 7). Until then the run's allowance is a count for the whole piece, behind `runAllowance` in src/core/learn/performance.ts, the one place to change.
 
 ## Acceptance criteria
 
