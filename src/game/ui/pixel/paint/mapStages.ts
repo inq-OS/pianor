@@ -26,8 +26,8 @@ export interface Inks {
   readonly medal: Readonly<Record<Medal, { readonly light: number; readonly mid: number; readonly dark: number }>>;
 }
 
-/** Which prize a stage shows: Notes' clef, Pulse's beacon; a layer with no prize drawn yet shows a disc. */
-export type StagePrize = 'clef' | 'beacon' | 'disc';
+/** Which prize a stage shows: Notes' clef, Pulse's beacon, Tempo's metronome mark; a layer with no prize drawn yet shows a disc. */
+export type StagePrize = 'clef' | 'beacon' | 'mark' | 'disc';
 
 /**
  * One stage on the flat sheet, in its fine pixels: the middle of its mark; its state (`circle` not reached, `outline`
@@ -120,6 +120,32 @@ export const BEACON = [
   '.loooooooooodd.',
 ] as const;
 
+/**
+ * Tempo's prize (ft_1_35 rule 13), the metronome mark: a quarter note, its stem up the head's right, and the equals sign
+ * beside it, as a score writes ♩ =, the note's head on the hill. A hand grid as the beacon's. TODO(painter, R2) in ft_1_35:
+ * a plain shape until painted.
+ */
+export const MARK = [
+  '.....#d.........',
+  '.....lod........',
+  '.....lod........',
+  '.....lod........',
+  '.....lod........',
+  '.....lod........',
+  '.....lod..looodd',
+  '.....lod..looodd',
+  '.....lod........',
+  '.....lod........',
+  '.....lod..looodd',
+  '.....lod..looodd',
+  '.....lod........',
+  '...looodd.......',
+  '.loooood........',
+  'looooodd........',
+  'loooodd.........',
+  '.loodd..........',
+] as const;
+
 export interface Pen {
   line(x0: number, y0: number, x1: number, y1: number, place: number): void;
   fill(x0: number, y0: number, x1: number, y1: number, place: number): void;
@@ -150,7 +176,7 @@ export function inkStages(inker: Inker, inks: Inks, stages: readonly StagePlace[
     const x = s.totem ? s.x + STAGE_INK.beside.prize : s.x;
     const paint = s.look === 'won' && s.medal ? inks.medal[s.medal] : null;
     if (s.prize === 'disc') disc(inker, inks, x, top, paint);
-    else prizeGrid(inker, inks, s.prize === 'clef' ? clefGrid() : BEACON, x, top, paint);
+    else prizeGrid(inker, inks, s.prize === 'clef' ? clefGrid() : s.prize === 'mark' ? MARK : BEACON, x, top, paint);
     if (s.prize === 'beacon') rays(inker, inks, x, top);
   });
 }

@@ -43,7 +43,7 @@ AX-0: every lap is read from the staff and played; a mistake is fixed at once, s
 | 1 (built) | Pure core, test first: `paceBpm` per bar and `fixedBpm` in pulse.ts; the struggle rule; the director's states and moves, holds per written bar, the tempo step, the final pass, plateau, the no-ratchet floor, recall, medals; `TempoProgress` in the learning progress (kept by start over and relearn); `AUTOTRAIN_RULES` on System config with its orders and `autotrainRulesFor`; the gate's status; the auto-player sweep (every run ends; the tempo never rises with a bar not held) | large |
 | 2 (built) | The Tempo gate and the pass on the practice screen (`AutotrainSession`): the click and count-in, the fix lap with its landing note, the Wait lap and the resume from the failed bar, the final pass, the lap marks, the progress saved after every run | large |
 | 3 (built) | The walk: the section, the ramp, the beat lane brought in and given back | medium |
-| 4 | Prizes: the metronome mark and the bar ticks in the column, the gate's numbers, the mark into the book's card | medium |
+| 4 (built) | Prizes: the metronome mark and the bar ticks in the column, the gate's numbers, the mark into the book's card | medium |
 | 5 | The teacher's page: a sketch shown first, then the aids, the numbers and the target per piece, an ergonomics review (d293); sore bars on the teacher's view | medium |
 
 Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; slice 5 follows the sketch.
@@ -74,6 +74,13 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 - A lap's landing bar is drawn in full ink (only its first step is awaited), and the practice log keeps a lap's own bars, never the landing note's bar.
 - Key lights are offered only in a fix lap (the Wait lap too), under ft_Y_06's teacher's policy; passes, walks and the final pass are read alone.
 - A counted final pass, and a plateau, end the session: the screen waits for a key and goes back where the layer was opened. Until slice 4 the metronome mark does not fly to the book.
+
+## Builder's choices (slice 4)
+
+- `tempoRewards` (src/core/autotrain/prizes.ts) gives the mark and each written bar's share of the target (its held tempo over the target, at most 1) with that share's medal by `bronzeFrom` and `silverFrom` (gold at the target); before the layer is won the mark is the target's, faint; once won, the tempo it was won at in its medal, in plain ink when won below bronze.
+- The column (`tempoPrizeColumn`, src/core/layout/tempoPrizes.ts): the mark on one line in its top cell, made smaller only when a three-figure number would leave the room; one tick per written bar under it, four to a row (eight from 25 bars), filled from its foot up to its share; the lit ticks are the run's bars, the lit mark the final pass. A placeholder quarter keeps its head filled, so it never reads as a half note.
+- The screen calls `PlaySession.showTempoPrizes(rewards, focus)` after each run, and `PlaySession.tempoPrizeWon(chartId, before)` when a final pass counts: the mark lifts, grows (moved left as far as it would leave the sheet) and the returned flight goes to the menu as `clefFlight` (`ClefFlight.mark`). A mark won with no medal flies nowhere.
+- The book's card shows the mark before the time signature and the clef once the Tempo progress exists, its outline until won. The map's Tempo stage shows the mark (`MARK` in mapStages.ts); the gate's numbers are the map's: the bars as pips up to 16 bars (ft_1_62 rule 4) and the pass tempo `♩84`.
 
 ## Acceptance criteria
 

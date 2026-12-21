@@ -55,3 +55,30 @@ export function signaturePrize(num: number, den: number, medal: Medal | null): B
   }).join(''));
   return fromAscii(rows, { '.': C.clear, ...COLOURS[medal ?? 'todo'] });
 }
+
+/** The metronome mark's quarter note: a stem up the head's right, the head at the foot; 7 rows, its foot on the number's. */
+const QUARTER = ['..#', '..#', '..#', '..#', '..#', '###', '##.'];
+/** An earned mark with no medal (a target below bronze, ft_1_35): the book's dark ink. */
+const PLAIN = { f: C.umberDark, d: C.ink };
+
+/**
+ * The metronome mark prize of a piece (ft_1_35 rule 13): ♩ = N in the staff's 3 by 5 pixel digits, the quarter's stem rising
+ * over the number, each cell in its medal's fill with the dark outline round it once won (`won`; plain ink for a mark won with
+ * no medal), only the outline before (`medal` null, `won` false). 9 rows high. TODO(painter, R2) in ft_1_35.
+ */
+export function metronomePrize(bpm: number, medal: Medal | null, won: boolean): Bitmap {
+  const text = String(bpm);
+  const number = [0, 1, 2, 3, 4].map((r) => [...text].map((ch) => DIGITS[ch]?.[r] ?? '...').join('.'));
+  const equals = ['...', '...', '...', '###', '...', '###', '...'];
+  const inner = QUARTER.map((note, r) => `${note}.${equals[r]}.${r < 2 ? '.'.repeat(number[0]!.length) : number[r - 2]}`).map((row) => `.${row}.`);
+  const width = inner[0]!.length;
+  const grid = ['.'.repeat(width), ...inner, '.'.repeat(width)];
+  const filled = (x: number, y: number) => grid[y]?.[x] === '#';
+  const rows = grid.map((row, y) => [...row].map((ch, x) => {
+    if (ch === '#') return 'f';
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (filled(x + dx, y + dy)) return 'd';
+    return '.';
+  }).join(''));
+  const colours = medal ? COLOURS[medal] : won ? PLAIN : COLOURS.todo;
+  return fromAscii(rows, { '.': C.clear, ...colours });
+}

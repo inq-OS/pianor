@@ -15,7 +15,9 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { clefPrize, signaturePrize } from './practice/rewardNotes';
+import { clefPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { tempoRewards } from '../core/autotrain/prizes';
+import { autotrainRulesFor } from '../core/autotrain/rules';
 import { CHARACTER_INK } from './ui/pixel/talkArt';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -43,7 +45,7 @@ import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
 import { learnBook } from './ui/pixel/standArt';
 import { CLEF_FLIGHT, clefDrop, type Box } from '../core/layout/clefFlight';
-import { clefSpaceFor, drawMedalClef, drawMedalSignature, signatureSpaceFor } from './practice/prizeGlyphs';
+import { clefSpaceFor, drawMedalClef, drawMedalMark, drawMedalSignature, markSpaceFor, signatureSpaceFor } from './practice/prizeGlyphs';
 import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
@@ -93,6 +95,13 @@ export interface ClefFlight {
   then?: KeriScreen | 'profile' | 'pieceMap';
   /** Pulse won (ft_1_64 rule 9): the piece's own time signature comes instead of the clef, onto its own sign; the medals are its. */
   signature?: { num: number; den: number };
+  /** Tempo won (ft_1_35 rule 13): the piece's metronome mark (♩ = `bpm`) comes instead, onto its own sign; the medals are its. */
+  mark?: { bpm: number };
+}
+
+/** Which sign of the card a flight lands on. */
+function flightKind(flight: ClefFlight): 'mark' | 'signature' | 'clef' {
+  return flight.mark ? 'mark' : flight.signature ? 'signature' : 'clef';
 }
 
 const CARD_HEIGHT = 32;
@@ -1008,9 +1017,11 @@ export class MenuScene extends PixelScene {
     const to = { x: this.root.x + sign.x * k, y: this.root.y + sign.y * k, w: bitmap.width * k, h: bitmap.height * k };
     const { start, end } = clefDrop(flight.from, to);
     const sig = flight.signature;
-    const flyer = (sig
-      ? drawMedalSignature(this, sig.num, sig.den, flight.after, { x: start.x, y: start.y }, signatureSpaceFor(flight.from.h))
-      : drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h))).setName('clefFlight').setDepth(10);
+    const flyer = (flight.mark
+      ? drawMedalMark(this, flight.mark.bpm, flight.after, true, { x: start.x, y: start.y }, markSpaceFor(flight.from.h))
+      : sig
+        ? drawMedalSignature(this, sig.num, sig.den, flight.after, { x: start.x, y: start.y }, signatureSpaceFor(flight.from.h))
+        : drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h))).setName('clefFlight').setDepth(10);
     this.flyer = flyer;
     if (!motionAllowed()) {
       this.landFlight();
@@ -1019,8 +1030,9 @@ export class MenuScene extends PixelScene {
     this.tweens.add({ targets: flyer, x: end.x, y: end.y, scale: end.scale, delay: CLEF_FLIGHT.waitMs, duration: CLEF_FLIGHT.dropMs, ease: 'Quad.easeIn', onComplete: () => this.landFlight() });
   }
 
-  /** The small sign a flight lands as: the book's clef, or the piece's time signature for Pulse. */
+  /** The small sign a flight lands as: the book's clef, the piece's time signature for Pulse, its metronome mark for Tempo. */
   private flightPrize(flight: ClefFlight): Bitmap {
+    if (flight.mark) return metronomePrize(flight.mark.bpm, flight.after, true);
     return flight.signature ? signaturePrize(flight.signature.num, flight.signature.den, flight.after) : clefPrize(flight.after);
   }
 
@@ -1034,7 +1046,7 @@ export class MenuScene extends PixelScene {
       this.flyer = null;
     }
     this.flight = null;
-    this.flightSign?.setBitmap(this.flightPrize(flight)).setName(`${flight.signature ? 'signaturePrize' : 'clefPrize'}:${flight.after}`);
+    this.flightSign?.setBitmap(this.flightPrize(flight)).setName(`${{ mark: 'metronomePrize', signature: 'signaturePrize', clef: 'clefPrize' }[flightKind(flight)]}:${flight.after}`);
     if (this.goOnTo) this.time.delayedCall(CLEF_FLIGHT.afterMs, () => this.goOn());
   }
 
@@ -1160,20 +1172,31 @@ export class MenuScene extends PixelScene {
    * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
    * placeholder before; none in the piece maker or with learning off.
    */
-  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'signature' | 'clef' }[] {
+  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'mark' | 'signature' | 'clef' }[] {
     const context = contextOf(this);
     if (this.maker || !context.flags.learn) return [];
     const profiles = context.profiles;
     // the piece whose prize is coming shows the one it had until the new one lands
     const coming = this.flight?.chartId === piece.chart.id ? this.flight : null;
     const kept = profiles.learnProgressOf(piece.chart.id);
-    const medal = coming && !coming.signature ? coming.before : pieceClef(piece.chart, kept, profiles.learnSettings, profiles.practiceFor(piece.chart.id));
+    const kind = coming ? flightKind(coming) : null;
+    const medal = kind === 'clef' ? coming!.before : pieceClef(piece.chart, kept, profiles.learnSettings, profiles.practiceFor(piece.chart.id));
     const clef = { bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}`, kind: 'clef' as const };
     // Pulse's time signature before the clef once Pulse was played on the piece (ft_1_64 rule 9): its outline, then its medal
     const meter = piece.chart.meterMap[0];
-    if (!kept.pulse || !meter) return [clef];
-    const sig = coming?.signature ? coming.before : kept.pulse.signature ?? null;
-    return [{ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' as const }, clef];
+    const signs: { bitmap: Bitmap; name: string; kind: 'mark' | 'signature' | 'clef' }[] = [clef];
+    if (kept.pulse && meter) {
+      const sig = kind === 'signature' ? coming!.before : kept.pulse.signature ?? null;
+      signs.unshift({ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' });
+    }
+    // Tempo's metronome mark before them once the layer was opened on the piece (ft_1_35 rule 13): its outline, then its medal
+    if (kept.tempo) {
+      const mark = tempoRewards(piece.chart, kept.tempo, autotrainRulesFor(profiles.learnSettings)).mark;
+      const shown = kind === 'mark' ? { ...mark, medal: coming!.before, won: coming!.before !== null } : mark;
+      const state = shown.medal ?? (shown.won ? 'won' : 'empty');
+      signs.unshift({ bitmap: metronomePrize(shown.bpm, shown.medal, shown.won), name: `metronomePrize:${state}`, kind: 'mark' });
+    }
+    return signs;
   }
 
   /**
@@ -1310,7 +1333,7 @@ export class MenuScene extends PixelScene {
     if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
     prizes.forEach((p) => {
       const image = sign(p.bitmap, p.name);
-      if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
+      if (this.flight?.chartId === piece.chart.id && p.kind === flightKind(this.flight)) this.flightSign = image;
     });
     const stars = this.difficultyStars(piece, { cursor, top, flip });
     this.cardButtons(piece, at, mirrored);

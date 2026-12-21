@@ -1,7 +1,7 @@
-// Covers ft_1_32.AC21, ft_1_64.AC8.
+// Covers ft_1_32.AC21, ft_1_64.AC8, ft_1_35.AC6.
 import { describe, expect, it } from 'vitest';
 import { C } from '../ui/pixel/palette';
-import { CLEF_PRIZE_ROWS, clefPrize, signaturePrize } from './rewardNotes';
+import { CLEF_PRIZE_ROWS, clefPrize, metronomePrize, signaturePrize } from './rewardNotes';
 
 const count = (pixels: ArrayLike<number>, colour: number) => Array.from(pixels).filter((p) => p === colour).length;
 
@@ -31,5 +31,24 @@ describe('the time signature prize', () => {
     // twelve-eight is wider than three-four, and its numbers differ from four-four's
     expect(signaturePrize(12, 8, 'silver').width).toBe(9);
     expect(Array.from(signaturePrize(4, 4, 'gold').pixels)).not.toEqual(Array.from(gold.pixels));
+  });
+});
+
+describe('the metronome mark prize', () => {
+  it('ft_1_35.AC6 is the quarter, the equals sign and the number, an outline before it is won and in its medal once won', () => {
+    const empty = metronomePrize(84, null, false);
+    expect(empty.height).toBe(9);
+    // the note (3), the sign (3), two digits (7), a column between each and the outline round them
+    expect(empty.width).toBe(3 + 1 + 3 + 1 + 7 + 2);
+    expect(count(empty.pixels, C.lock)).toBeGreaterThan(0);
+    expect(count(empty.pixels, C.gold)).toBe(0);
+    const gold = metronomePrize(84, 'gold', true);
+    expect(count(gold.pixels, C.gold)).toBeGreaterThan(0);
+    expect(count(gold.pixels, C.lock)).toBe(0);
+    expect(metronomePrize(120, 'silver', true).width).toBe(empty.width + 4);
+    // won below bronze: plain ink, never the faint outline
+    const plain = metronomePrize(60, null, true);
+    expect(count(plain.pixels, C.lock)).toBe(0);
+    expect(count(plain.pixels, C.umberDark)).toBeGreaterThan(0);
   });
 });
