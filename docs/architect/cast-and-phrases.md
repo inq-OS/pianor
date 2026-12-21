@@ -43,6 +43,7 @@ What a test cannot judge, the reviewer checks on every pull request that adds or
 - [ ] The tunes fit the character's spirit (old and folky for a nature spirit; classical is fine when the motif fits), and they are public domain in their arrangement too.
 - [ ] The "who" line teaches something true: folklore, belief, science, Keri's history, philosophy or religion, in words a young student reads.
 - [ ] Each about line tells something true about the piece and who made it (or that nobody knows), without praise or a quiz.
+- [ ] With a voice (ft_1_70, d375), asked how it plays, it names its traits and the history and artists behind its pieces, and after a quote it names the piece.
 - [ ] Estonian first: the Estonian lines read naturally (the `write-ui-text` skill).
 
 ## 2. Difficulty scale 1 to 10 (d138)
