@@ -13,7 +13,7 @@ import type { LearnStep } from '../../core/learn/plan';
 import type { LearnProgress, LearnRewards, LearnRun, RunOutcome } from '../../core/learn/progress';
 import { PULSE_RULES, pulseRun, type PulseRun } from '../../core/learn/pulse';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
-import { afterStageRun } from '../../core/learn/spots';
+import { afterStageRun, withSpots } from '../../core/learn/spots';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import type { PrizeFocus } from '../../core/learn/view';
 import { PRIZE } from '../../core/layout/learnPrizes';
@@ -342,8 +342,7 @@ export class AutotrainSession {
     const { stage, outcomes } = tempoRunOutcomes(this.piece, this.tempoRun, this.pulse, read, before, next);
     const spots = afterStageRun(kept.spots ?? [], stage, outcomes);
     this.sore = soreBars(spots);
-    const saved: LearnProgress = { ...kept, tempo: next, spots };
-    if (spots.length === 0) delete saved.spots;
+    const saved: LearnProgress = withSpots({ ...kept, tempo: next }, spots);
     return this.profile.saveLearnProgress(this.piece.id, saved).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;

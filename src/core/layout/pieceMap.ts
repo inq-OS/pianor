@@ -221,6 +221,30 @@ export function questPlace(stage: { readonly gate: Rect; readonly under: Rect },
 }
 
 /**
+ * The pin with a stage's counted mistakes (ft_1_67 rule 10), in flat cells: its head `head` cells across standing `tall` over
+ * its tip, the tip `off` cells right of the gate, and its count (two digits) `count` cells wide and `line` high beside it.
+ */
+export const MISTAKE_PIN = { off: 1, head: 7, tall: 12, count: 11, line: 8 } as const;
+
+/**
+ * Where a stage's pin stands and its count is written: at the foot of its gate's right side, under a side quest's seal
+ * (`questPlace`), clear of the totem on the hill's left shoulder and of the next stage's gate and name.
+ */
+export function pinPlace(stage: { readonly gate: Rect }): { tip: { x: number; y: number }; pin: Rect; count: Rect } {
+  const { off, head, tall, count, line } = MISTAKE_PIN;
+  const tip = { x: stage.gate.x + stage.gate.w + off, y: stage.gate.y + stage.gate.h };
+  return { tip, pin: { x: tip.x - head / 2, y: tip.y - tall, w: head, h: tall }, count: { x: tip.x + head / 2, y: tip.y - line, w: count, h: line } };
+}
+
+/**
+ * Where a stage's small pin stands on the tucked map, its mark there `mark`: its tip on the mark's right edge, clear of the
+ * brass note on the mark's middle and of the other marks. No count there: nothing is written on the tucked map but the title.
+ */
+export function tuckedPin(mark: Rect): { x: number; y: number } {
+  return { x: mark.x + mark.w + 1, y: mark.y + mark.h / 2 };
+}
+
+/**
  * A long piece's bars as one filled bar under its gate (ft_1_62 rule 4): a track centred in `box` from its top, filled from the
  * left by the share of bars done, so `3/24` never has to be written (TODO(painter, R2) in ft_1_62: a plain track and fill until painted).
  */
