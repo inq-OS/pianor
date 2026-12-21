@@ -1,6 +1,6 @@
 /**
- * Asks the workbench's worker for a draw (ft_1_69 rule 4), one at a time: a new ask while one runs waits for it. Where the
- * browser has no module workers the draw runs here, holding the page for the second or two it takes.
+ * Asks the workbench's worker for a draw (ft_1_69 rule 4); the worker answers its asks in turn. Where the browser has no
+ * module workers, or the worker fails to load, the draw runs here, holding the page for the second or two it takes.
  */
 import { benchDraw, type BenchDraw, type Pins, type PoolContext, type PoolRequest } from '../../core/templates';
 import { benchContext } from './benchContent';
@@ -20,6 +20,8 @@ export class BenchClient {
   private next = 1;
   private waiting = new Map<number, (answer: BenchAnswer) => void>();
   private inline: PoolContext | null = null;
+  /** The worker failed once: every later draw runs here. */
+  private broken = false;
 
   constructor(private readonly avoid: () => ReadonlySet<string>) {}
 
@@ -45,7 +47,7 @@ export class BenchClient {
   }
 
   private start(): Worker | null {
-    if (this.worker || typeof Worker === 'undefined') return this.worker;
+    if (this.worker || this.broken || typeof Worker === 'undefined') return this.worker;
     try {
       this.worker = new Worker(new URL('./benchWorker.ts', import.meta.url), { type: 'module' });
     } catch {
@@ -56,6 +58,16 @@ export class BenchClient {
       this.waiting.delete(event.data.id);
       answer?.(event.data);
     });
+    // a worker that cannot load or answer: the draws waiting on it fail with a reason, the next ones run here
+    const fail = () => {
+      this.broken = true;
+      this.worker?.terminate();
+      this.worker = null;
+      for (const [id, answer] of this.waiting) answer({ id, ok: false, error: 'the worker stopped' });
+      this.waiting.clear();
+    };
+    this.worker.addEventListener('error', fail);
+    this.worker.addEventListener('messageerror', fail);
     return this.worker;
   }
 }
