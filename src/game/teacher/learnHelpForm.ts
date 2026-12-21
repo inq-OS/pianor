@@ -118,6 +118,20 @@ export function tempoNumberText(key: AutotrainNumber, value: number): string {
   return unit === 'percent' ? `${value}%` : String(value);
 }
 
+/** The unit a count is written with, as the string key of its words, or null for a share or a percent (which carry their %). */
+const COUNT_UNIT: Partial<Record<AutotrainNumber, 'laps' | 'bars' | 'passes'>> = {
+  fixLaps: 'laps', fixWaitAfter: 'laps', lapsMax: 'laps', struggleBars: 'bars', holdPasses: 'passes', plateauPasses: 'passes',
+};
+
+/** A Tempo number with its unit as the page shows it: 6%, 2 laps, 3 passes. */
+export function tempoNumberShown(key: AutotrainNumber, value: number): string {
+  const unit = COUNT_UNIT[key];
+  return unit === undefined ? tempoNumberText(key, value) : t(`teacher.learnHelp.unit.${unit}`, { n: value });
+}
+
+/** Whether the aid of `line` has been changed from its default (on). */
+export const helpChanged = (settings: LearnSettings, line: LearnHelpLine): boolean => !helpOn(settings, line);
+
 /** Whether the draft differs from the saved settings in anything the page sets. */
 export function learnHelpChanged(saved: LearnSettings, draft: LearnSettings): boolean {
   return LEARN_HELP_LINES.some((line) => helpOn(saved, line) !== helpOn(draft, line))

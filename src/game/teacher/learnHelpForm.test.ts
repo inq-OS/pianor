@@ -5,8 +5,8 @@ import { setLanguage } from '../../core/text/language';
 import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
 import {
-  canStepTempoNumber, clearTempoNumber, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
-  stepTempoNumber, TEMPO_NUMBERS, tempoNumberText,
+  canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
+  stepTempoNumber, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
 } from './learnHelpForm';
 
 const HELP_AFTER = PULSE_RULES.helpAfter;
@@ -94,6 +94,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberText('slowBy', 0.05)).toBe('5%');
     expect(tempoNumberText('tempoStep', 5)).toBe('5%');
     expect(tempoNumberText('fixLaps', 2)).toBe('2');
+    expect(tempoNumberShown('fixLaps', 2)).toBe('2 laps');
+    expect(tempoNumberShown('holdPasses', 1)).toBe('1 pass');
+    expect(tempoNumberShown('struggleBars', 3)).toBe('3 bars');
+    expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
+    expect(helpChanged({} as never, 'walk')).toBe(false);
+    expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
     expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers']);
     const short = learnHelpPages(8);
     expect(short.map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers', 'numbers']);

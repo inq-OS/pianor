@@ -36,14 +36,14 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click']));
   // the Tempo layer's aids on the next page
   await press(page, 'teacherLearnHelp', 'Next');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help: Tempo', 'Click in passes', 'Final pass without click']));
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Tempo aids', 'Click in passes', 'Final pass without click']));
   await press(page, 'teacherLearnHelp', 'No', 2);
   const draft = () => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { autotrain?: unknown } | null }).learnHelp?.autotrain);
   await expect.poll(draft).toEqual({ aids: { walk: false } });
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-tempo-aids.png` });
   // the numbers on the pages after it: blank shows the System config value; a step sets the player's own
   await press(page, 'teacherLearnHelp', 'Next');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help: Tempo numbers', 'At tempo: slower by at most', '5%']));
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Tempo numbers 1 of 2', 'At tempo: slower by at most', '5%']));
   await press(page, 'teacherLearnHelp', '+');
   await expect.poll(draft).toEqual({ aids: { walk: false }, numbers: { slowBy: 0.06 } });
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-tempo-numbers.png` });

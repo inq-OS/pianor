@@ -78,7 +78,6 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 - A number's line shows the teacher's value in ink, or the live System config value pale while blank; `-` and `+` step it by its tunable's step, disabled where the step would leave the bounds or break an order of `AUTOTRAIN_ORDERS`; `x` clears it back to blank. Shares and the tempo step are written in percent. The System config page's own field is a DOM input, so the teacher's page has its own stepped control with the same bounds.
 - The target and the sore bars are on the teacher's piece page (`TeacherPieceScene`): the target in whole percents from 10% to 100% by 1 and 5 (`stepTempoTarget`), saved with the page's Save into the player's learning records (`withTempoTarget`, src/core/autotrain/teacher.ts; 100% is left out); the sore bars as printed bar numbers in red, `-` for none.
 - `AX-3 provisional:` a target below 100% on a piece whose layer never opened opens its Tempo progress (`startTempo`, from the player's Pulse or Notes tempo, at most the target), so the book's card shows the mark's outline from then on. TODO(R2): check with the maintainer whether the card should wait for the layer to open.
-- TODO(R2): the slice's sketch was shown as screenshots after the build, not before; the ergonomics review (d293) is still to do.
 
 ## Acceptance criteria
 
@@ -97,6 +96,8 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 
 - TODO(R2): slices 2 and 3 (the maintainer started the build); slice 2 sets `built: true` on the Tempo layer.
 - TODO(R2): set the numbers by the sweep (rule 20): with the first numbers a grade-3 player wins few 16-bar pieces in eight sessions, held back by the final pass that needs every bar clean in one pass; the auto-player's catch-up after a wrong key under the click shows as rushing bars.
+- TODO(R2): ergonomics sweep: bigger `-` and `+` boxes on the target page, the sore bars' label as "Bars 2, 4" and read-only, the top bar's Remove styling.
+- TODO(R2): Tempo's results write into the shared mistake-spot record of the Performance stage (LearnProgress spots, once it exists): a wrong key in a pass or fix as a notes spot, an uneven or slow bar as a pulse spot, a plateaued bar as a tempo spot; sore bars are then read from it.
 - TODO(R2): Kiur's sore-bar challenge move (rule 10) in ft_1_21, once the sore bars are kept.
 - TODO(painter, R2): the metronome mark, the bar ticks and the gate's mark are plain shapes until painted; a sketch is shown before the controls are built.
 - IDEA: a fix of a two-hand bar whose mistakes are all in one hand plays one lap of that hand alone first (ft_1_32 rule 13).
