@@ -8,6 +8,7 @@ import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane'
 import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
+import { spotsSchema, type Spot } from './spots';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
 
 /**
@@ -77,6 +78,11 @@ export interface LearnProgress {
   performance?: PerformanceProgress;
   /** The side quests won, each by the day it was first won (ft_1_68): absent none; no version bump (d069.3). */
   quests?: { firstSight?: DayString };
+  /**
+   * The piece's mistakes counted per stage at their spots (ft_1_67 rules 9 and 12, `src/core/learn/spots.ts`): written by the
+   * stages' runs, read by the gates' pins and the grind screen. Absent: none; no version bump (d069.3).
+   */
+  spots?: Spot[];
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -149,6 +155,7 @@ export const learnProgressSchema = z.object({
   tempo: tempoProgressSchema.exactOptional(),
   performance: performanceProgressSchema.exactOptional(),
   quests: z.object({ firstSight: z.string().min(1).exactOptional() }).exactOptional(),
+  spots: spotsSchema.exactOptional(),
 });
 
 /**
@@ -549,6 +556,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.performance ? { performance: progress.performance } : {}),
     // a side quest won stays won (ft_1_68)
     ...(progress.quests ? { quests: progress.quests } : {}),
+    // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)
+    ...(progress.spots ? { spots: progress.spots } : {}),
   };
 }
 

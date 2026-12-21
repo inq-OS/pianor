@@ -2,6 +2,7 @@ import type { Chart } from '../chart';
 import { printedBar } from '../chart/time';
 import type { LearnProgress } from '../learn/progress';
 import { MIN_TEMPO_PERCENT, startTempo } from './director';
+import { soreBars } from './spots';
 
 /**
  * What the teacher sets and reads of a player's Tempo layer per piece (ft_1_35 rules 10, 12, 18): the target, kept in the
@@ -27,9 +28,9 @@ export function withTempoTarget(progress: LearnProgress, piece: Chart, percent: 
   return { ...progress, tempo: target === 100 ? next : { ...next, target } };
 }
 
-/** The piece's sore bars (rule 10) as printed bar numbers, in order; none before a plateau. */
-export function soreBarNumbers(progress: Pick<LearnProgress, 'tempo'>, piece: Chart): number[] {
-  return [...(progress.tempo?.sore ?? [])].sort((a, b) => a - b).map((bar) => printedBar(piece, bar));
+/** The piece's sore bars (rule 10), read from the shared mistake record, as printed bar numbers in order; none before a plateau. */
+export function soreBarNumbers(progress: Pick<LearnProgress, 'spots'>, piece: Chart): number[] {
+  return soreBars(progress.spots).map((bar) => printedBar(piece, bar));
 }
 
 /** A target `by` percent from `target`, kept whole from the slowest tempo to 100 (the teacher's steps, rule 12). */

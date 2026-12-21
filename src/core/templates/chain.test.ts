@@ -49,4 +49,37 @@ describe('the constrained chain (core_21 rule 22)', () => {
     const never: ChainModel<string> = { ...toy, accept: () => false };
     expect(new ExactChain(never).sample(new Random('x'), 99)).toBeNull();
   });
+
+  it('core_21.AC25 sums taken over options that lead on alike, or shared by chains with the same steps ahead, draw the same as each chain on its own', () => {
+    // a and b lead on alike once a letter may follow itself: one state stands for both
+    const loose: ChainModel<string> = {
+      length: 3,
+      each: (_at, _state, visit) => LETTERS.forEach((l, i) => visit(CHANCE[i]!, i, 1, () => l)),
+      accept: (state) => state === 2,
+    };
+    const alike: ChainModel<string> = {
+      ...loose,
+      alike: {
+        each: (_at, _state, visit) => {
+          visit(CHANCE[0]! + CHANCE[1]!, 0, 1);
+          visit(CHANCE[2]!, 2, 1);
+        },
+        of: (state) => (state === 1 ? 0 : state),
+      },
+    };
+    const layers = new Map<number, Map<number, number>>();
+    const shared = (at: number) => {
+      if (!layers.has(at)) layers.set(at, new Map());
+      return layers.get(at)!;
+    };
+    const draws = (chain: ExactChain<string>) => {
+      const random = new Random('alike');
+      return Array.from({ length: 50 }, () => chain.sample(random, 99)!.join(''));
+    };
+    const alone = draws(new ExactChain(loose));
+    expect(new Set(alone).size).toBeGreaterThan(4);
+    expect(draws(new ExactChain(alike))).toEqual(alone);
+    expect(draws(new ExactChain(loose, shared))).toEqual(alone);
+    expect(draws(new ExactChain(alike, shared))).toEqual(alone);
+  });
 });
