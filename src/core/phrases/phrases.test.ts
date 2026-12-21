@@ -174,3 +174,36 @@ describe('the confidence of a pair (core_18 rule 4)', () => {
     expect(pairsOf(chartOf(AU_CLAIR), 'au-clair')[0]!.id).toBe('au-clair@0-1+2-3');
   });
 });
+
+describe('the override in the meta file (core_18 rule 5)', () => {
+  const withPairs = (abc: string, pairs: unknown) => {
+    const m = { ...JSON.parse(meta([[1, 1]])), pairs };
+    return compilePiece({ abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:C\n${abc}`, meta: JSON.stringify(m) });
+  };
+  const EIGHT = `${AU_CLAIR.replace(' |]', ' |')} ${AU_CLAIR}`;
+
+  it('core_18.AC5 the listed pairs stand over the found ones, all sure, their kind read from where each half ends', () => {
+    const chart = withPairs(EIGHT, [{ question: [5, 6], answer: [7, 8] }, { question: [1, 1], answer: [4, 4] }]).chart!;
+    const pairs = pairsForPlay(chart, 't');
+    expect(pairs.map((p) => [p.question.bars, p.answer.bars, p.kind, p.because])).toEqual([
+      [{ from: 4, to: 5 }, { from: 6, to: 7 }, 'question-answer', ['override', 'override']],
+      [{ from: 0, to: 0 }, { from: 3, to: 3 }, 'question-answer', ['override', 'override']],
+    ]);
+    expect(pairs.every((p) => p.confidence === 'sure')).toBe(true);
+    expect(pairs[0]!.id).toBe('t@4-5+6-7');
+  });
+
+  it('core_18.AC5 an empty list says the piece has none', () => {
+    expect(pairsOf(chartOf(EIGHT), 't').length).toBeGreaterThan(0);
+    expect(pairsOf(withPairs(EIGHT, []).chart!, 't')).toEqual([]);
+  });
+
+  it('core_18.AC5 a pair outside the piece, or a question that does not end before its answer, fails the compile (and piece:lint)', () => {
+    const errors = (pairs: unknown) => withPairs(AU_CLAIR, pairs).diagnostics.filter((d) => d.severity === 'error').map((d) => d.message);
+    expect(errors([{ question: [1, 2], answer: [3, 5] }])[0]).toMatch(/do not fit/);
+    expect(errors([{ question: [0, 1], answer: [2, 3] }])[0]).toMatch(/do not fit/);
+    expect(errors([{ question: [1, 2], answer: [2, 3] }])[0]).toMatch(/must end before/);
+    expect(errors([{ question: [1, 2], answer: [3, 4] }, { question: [1, 2], answer: [3, 4] }])[0]).toMatch(/listed twice/);
+    expect(errors([{ question: [1, 2], answer: [3, 4] }])).toEqual([]);
+  });
+});

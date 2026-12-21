@@ -231,6 +231,7 @@ export function phrasesOf(chart: Chart, piece: PieceId): Phrase[] {
 export function pairsOf(chart: Chart, piece: PieceId): Pair[] {
   const found = analyse(chart, piece);
   if (!found) return [];
+  if (chart.pairs) return overridden(chart.pairs, found, piece);
   const [two, four] = found.grids as [Grid, Grid];
   const candidates = (grid: Grid): Pair[] => {
     const out: Pair[] = [];
@@ -269,6 +270,19 @@ export function pairsOf(chart: Chart, piece: PieceId): Pair[] {
     pairs.push(pair);
   }
   return pairs.sort((a, b) => a.question.bars.from - b.question.bars.from);
+}
+
+/** Rule 5: the meta file's pairs stand over the found ones, all sure; their kind is read from where each half ends. */
+function overridden(spans: NonNullable<Chart['pairs']>, found: Analysis, piece: PieceId): Pair[] {
+  return spans.map(({ question: q, answer: a }) => {
+    const question = found.phrase({ from: q.startBar, to: q.endBar }), answer = found.phrase({ from: a.startBar, to: a.endBar });
+    return {
+      id: `${piece}@${q.startBar}-${q.endBar}+${a.startBar}-${a.endBar}`, piece, question, answer,
+      kind: !question.endsHome && answer.endsHome ? 'question-answer' : 'goes-on',
+      confidence: 'sure',
+      because: ['override', 'override'],
+    } satisfies Pair;
+  });
 }
 
 /** The pairs play may use: the sure ones only (rule 4). */
