@@ -116,14 +116,16 @@ import { INTRO } from './intro/introContent';
 import { sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
-import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, type TuckedLayout } from '../core/layout/pieceMap';
+import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
+import { spotStageOf } from '../core/learn/spots';
 import { PAPER } from './ui/sharp/pieceMapShapes';
 import { INKS } from './ui/lettering/lettering';
 import type { StageOnMap } from './ui/pixel/paint/mapPaper';
 import { BRASS_NOTE, paintBrassNote } from './ui/pixel/paint/brassNote';
+import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { totemPalette } from './ui/pixel/paint/totem';
 
 const KIUR_RULES = parseKiurRules(kiurRulesJson);
@@ -814,6 +816,13 @@ export class ProfileDashboardScene extends PixelScene {
       const note = paintBrassNote(), cx = nextMark.x + nextMark.w / 2, cy = nextMark.y + nextMark.h / 2;
       this.fineImage(Math.round(cx * ART_DETAIL - BRASS_NOTE.foot), Math.round(cy * ART_DETAIL + BRASS_NOTE.stand - BRASS_NOTE.h), note, totemPalette(phase)).setName('nextNote');
     }
+    // a small pushpin in the stage's colour where mistakes are counted (ft_1_67 rule 10); how many stands on the map pulled out
+    gates.forEach((gate, i) => {
+      const cause = spotStageOf(gate.layer), mark = marks[i];
+      if (cause === null || gate.mistakes <= 0 || !mark) return;
+      const pin = paintPushpin('tucked'), tip = tuckedPin(mark);
+      this.fineImage(Math.round(tip.x * ART_DETAIL - pin.width / 2), Math.round(tip.y * ART_DETAIL - pin.height), pin, pushpinPalette(cause, phase)).setName(`pin:${gate.layer}`);
+    });
     // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
     // opens its stages; with none, this piece's stages at once
     const hasRoad = (this.road?.roads.length ?? 0) > 0;
