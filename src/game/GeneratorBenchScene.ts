@@ -346,7 +346,7 @@ export class GeneratorBenchScene extends PixelScene {
   }
 
   private switchLabel(name: (typeof SWITCH_NAMES)[number]): string {
-    return name === 'selfBand' ? t('bench.switch.selfBand') : name;
+    return t(name === 'selfBand' ? 'bench.switch.selfBand' : 'bench.switch.tonal');
   }
 
   private knobLabel(name: KnobName): string {
@@ -392,12 +392,18 @@ export class GeneratorBenchScene extends PixelScene {
     const d = pair.derivation;
     const line = t('bench.pairLine', {
       n: n + 1, key: d.key, meter: d.meter, bars: d.bars.length, hand: d.hand, texture: d.texture ?? '', load: Math.round(pair.load.value),
-    }).replace(/ {2,}/g, ' ');
+    }).replace(/ {2,}/g, ' ') + this.tonalWords(pair);
     // a remade pair says what changed and how far its demand went (the remake is held to no level, slice 3)
     if (!d.remade) return line;
     const moved = this.bench.moved[benchKey(pair)];
     const from = this.bench.draw?.pairs.findIndex((p) => p.id === d.remade!.from) ?? -1;
     return `${line}  ${from >= 0 ? `#${from + 1} ` : ''}→ ${changeWords(d.remade.change)} ${moved ? movedWords(moved, ladderName) || '=' : ''}`.trimEnd();
+  }
+
+  /** The pair's key fit and surprise (core_21 rule 31), the surprise where the draw had the books' model. */
+  private tonalWords(pair: MadePair): string {
+    const { keyFit, surprise } = pair.tonal;
+    return `  ${t('bench.tonal', { fit: keyFit.toFixed(2), surprise: surprise === null ? '-' : surprise.toFixed(2) })}`;
   }
 
   private chosenPair(): MadePair | undefined {
@@ -428,7 +434,8 @@ export class GeneratorBenchScene extends PixelScene {
   protected override toolbarItems(): ToolbarItem[] {
     const generate: ToolbarItem = { label: this.busy ? t('bench.generating') : t('bench.generate'), icon: TOOL_ICONS.play, disabled: this.busy, onClick: () => void this.generate() };
     if (this.stage === 'ask') return this.bench.draw ? [generate, { label: t('bench.list'), icon: TOOL_ICONS.pieces, onClick: () => this.go('list') }] : [generate];
-    if (this.stage === 'list' || this.stage === 'remake') return this.stage === 'list' ? [generate] : [];
+    if (this.stage === 'list') return [generate];
+    if (this.stage === 'remake') return [];
     const pair = this.chosenPair();
     const count = this.bench.draw?.pairs.length ?? 0;
     if (!pair) return [];
@@ -586,7 +593,8 @@ export class GeneratorBenchScene extends PixelScene {
 
   private choicesKey(pair: MadePair): string {
     const { remakeKind, remakeBar } = this.bench;
-    return `${benchKey(pair)}/${remakeKind}/${remakeKind === 'cell' || remakeKind === 'figure' ? remakeBar : ''}`;
+    const switches = SWITCH_NAMES.map((name) => (this.bench.switches[name] ? 1 : 0)).join('');
+    return `${benchKey(pair)}/${remakeKind}/${remakeKind === 'cell' || remakeKind === 'figure' ? remakeBar : ''}/${switches}`;
   }
 
   /** Opens the remakes of the chosen pair (R, or the toolbar's ↻). */
@@ -607,7 +615,7 @@ export class GeneratorBenchScene extends PixelScene {
     this.choices = { for: key, found: null };
     this.redraw();
     const { remakeKind, remakeBar } = this.bench;
-    this.client?.choices(pair, remakeKind, remakeBar).then((found) => {
+    this.client?.choices(pair, remakeKind, remakeBar, { ...this.bench.switches }).then((found) => {
       if (this.choices?.for === key) this.choices = { for: key, found };
     }).catch((error: unknown) => {
       if (this.choices?.for === key) this.choices = { for: key, found: { choices: [], tried: 0, refused: error instanceof Error ? error.message : String(error) } };
@@ -624,7 +632,7 @@ export class GeneratorBenchScene extends PixelScene {
     this.status = '';
     this.redraw();
     try {
-      const result = await this.client.remake(pair, change);
+      const result = await this.client.remake(pair, change, { ...this.bench.switches });
       if (!result.ok) {
         this.status = t('bench.remake.none', { why: result.reason });
       } else {

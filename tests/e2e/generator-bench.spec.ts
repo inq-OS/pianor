@@ -49,7 +49,13 @@ test.describe('the generator workbench (ft_1_69)', () => {
     await expect.poll(async () => (await sceneTexts(page, 'generatorBench')).join(' '), { timeout: 30_000 }).toMatch(/of \d+ fit/);
     await page.keyboard.press('1');
     await expect.poll(() => stage(page), { timeout: 30_000 }).toBe('pair');
-    expect((await pairs()).length).toBe(before + 1);
+    const after = await page.evaluate(() => {
+      const bench = (window.__game.scene.getScene('generatorBench') as unknown as { bench: { chosen: number; draw: { pairs: { id: string; derivation: { remade?: { from: string } } }[] } } }).bench;
+      return { count: bench.draw.pairs.length, from: bench.draw.pairs[bench.chosen]?.derivation.remade?.from, before: bench.draw.pairs[bench.chosen - 1]?.id };
+    });
+    expect(after.count).toBe(before + 1);
+    // the remake sits right after the pair it was made from
+    expect(after.from).toBe(after.before);
     expect((await sceneTexts(page, 'generatorBench')).join(' ')).toContain('→');
     // Back returns through the list and the knobs to Admin
     await clickToolbar(page, 'back');

@@ -336,6 +336,8 @@ export const stringsEt: Record<StringKey, string> = {
   'bench.on': 'sees',
   'bench.off': 'väljas',
   'bench.switch.selfBand': 'Raskus hoitud',
+  'bench.switch.tonal': 'Nagu raamatutes',
+  'bench.tonal': 'sobivus {fit} üllatus {surprise}',
   'bench.held': 'raskus hoitud: {by}',
   'bench.notSent': 'Jäi ainult sellesse arvutisse: märgete fail vajab mängu enda serverit.',
   'admin.cast.col.name': 'Tegelane',
