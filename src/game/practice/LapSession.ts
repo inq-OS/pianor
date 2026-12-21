@@ -15,12 +15,15 @@ import { PRIZE } from '../../core/layout/learnPrizes';
 import type { PaceSide } from '../../core/layout/beat';
 import type { PulseMark } from './PulseSession';
 
+/** What every such run says of itself: a Tempo run's shape, of whichever layer. */
+export type LapRun = Omit<TempoRun, 'kind'> & { kind: TempoRun['kind'] | GrindLap['kind'] | 'touch' };
+
 /**
  * A run a director chose, played on the practice screen (ft_1_35, ft_1_67 rule 11): its bars of the piece in Wait mode, with or
- * without the click, measured on the Pulse clock. What the Tempo layer (`AutotrainSession`) and the grind of the mistakes
- * (`GrindSession`) share of what the practice screen reads of a learning layer; what the run was for is theirs.
+ * without the click, measured on the Pulse clock. What the Tempo layer (`AutotrainSession`), the grind of the mistakes
+ * (`GrindSession`) and the Touch quest (`TouchSession`) share of what the practice screen reads of a learning layer; what the run was for is theirs.
  */
-export abstract class LapSession<Run extends TempoRun | GrindLap = TempoRun | GrindLap> {
+export abstract class LapSession<Run extends LapRun = LapRun> {
   private judge: LearnRunJudge | null = null;
   protected readonly events: JudgeEvent[] = [];
   protected played: Chart | null = null;

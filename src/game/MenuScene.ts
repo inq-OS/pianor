@@ -15,7 +15,7 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { barlinePrize, clefPrize, eyePrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { barlinePrize, clefPrize, eyePrize, touchPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
 import { performanceRewards } from '../core/learn/performance';
 import { tempoRewards } from '../core/autotrain/prizes';
 import { autotrainRulesFor } from '../core/autotrain/rules';
@@ -129,6 +129,9 @@ const FINISHED_HAT: Readonly<Record<Medal | 'none', readonly [number, number, nu
   bronze: [C.orangeLight, C.orange, C.orangeDark],
   none: [C.leafLight, C.leaf, C.leafDark],
 };
+/** A prize on a piece's card, by the stage or quest it is of. */
+interface CardSign { bitmap: Bitmap; name: string; kind: 'touch' | 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }
+
 /** Each bookmark's picture (ft_1_12.AC10): the book's whole list, the pencil of an own piece, the teacher's hat, a head for the characters'. */
 const BOOKMARK_ICON: Readonly<Record<Bookmark, () => Bitmap>> = { all: () => TOOL_ICONS.bookOpen, own: () => ICONS.maker, curriculum: () => TOOL_ICONS.teacherHat, character: () => TOOL_ICONS.head, drafts: () => TOOL_ICONS.draftSeal };
 /** Each bookmark's silk in the book's palette (`paintBookmark`): red, green, violet, teal, and orange for the drafts. */
@@ -1178,7 +1181,7 @@ export class MenuScene extends PixelScene {
    * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
    * placeholder before; none in the piece maker or with learning off.
    */
-  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }[] {
+  private clefSigns(piece: Piece): CardSign[] {
     const context = contextOf(this);
     if (this.maker || !context.flags.learn) return [];
     const profiles = context.profiles;
@@ -1190,7 +1193,7 @@ export class MenuScene extends PixelScene {
     const clef = { bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}`, kind: 'clef' as const };
     // Pulse's time signature before the clef once Pulse was played on the piece (ft_1_64 rule 9): its outline, then its medal
     const meter = piece.chart.meterMap[0];
-    const signs: { bitmap: Bitmap; name: string; kind: 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }[] = [clef];
+    const signs: CardSign[] = [clef];
     if (kept.pulse && meter) {
       const sig = kind === 'signature' ? coming!.before : kept.pulse.signature ?? null;
       signs.unshift({ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' });
@@ -1207,10 +1210,23 @@ export class MenuScene extends PixelScene {
       const medal = kind === 'barline' ? coming!.before : performanceRewards(kept.performance).barline.medal;
       signs.unshift({ bitmap: barlinePrize(medal), name: `barlinePrize:${medal ?? 'empty'}`, kind: 'barline' });
     }
-    // the First sight quest's eye before them all once a passage of the piece was counted (ft_1_68 rule 2): its outline, then won
+    return [...this.questSigns(piece), ...signs];
+  }
+
+  /** The side quests' prizes on a card, outside the stages' (ft_1_68): Touch's sign, then First sight's eye, each an outline once begun. */
+  private questSigns(piece: Piece): CardSign[] {
+    const { profiles } = contextOf(this);
+    const kept = profiles.learnProgressOf(piece.chart.id);
+    const signs: CardSign[] = [];
+    // the eye once a passage of the piece was counted (ft_1_68 rule 2): its outline, then won
     const sightWon = kept.quests?.firstSight !== undefined;
     if (sightWon || profiles.sightLog.passages.some((r) => r.focus === `piece-${piece.chart.id}`)) {
       signs.unshift({ bitmap: eyePrize(sightWon), name: `eyePrize:${sightWon ? 'won' : 'empty'}`, kind: 'eye' });
+    }
+    // and the Touch quest's sign once a run of it was played (ft_1_68 rule 3): its outline, then won
+    if (kept.touch && (kept.touch.counted > 0 || kept.touch.missed > 0 || kept.touch.chunks || kept.quests?.touch !== undefined)) {
+      const won = kept.quests?.touch !== undefined;
+      signs.unshift({ bitmap: touchPrize(won, kept.touch.medal ?? null), name: `touchPrize:${won ? 'won' : 'empty'}`, kind: 'touch' });
     }
     return signs;
   }
