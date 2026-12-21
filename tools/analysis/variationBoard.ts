@@ -9,11 +9,9 @@ import { passageChart, profileOf } from '../../src/core/difficulty';
 import { chartToAbc } from '../../src/core/import/toAbc';
 import { pairsForPlay } from '../../src/core/phrases';
 import { Random } from '../../src/core/random';
-import { variation, type Change, type ChangeKind, type GateContent } from '../../src/core/variation';
+import { CHANGE_LADDER, variation, type Change, type ChangeKind, type GateContent } from '../../src/core/variation';
 import { ABCJS_SRI, ABCJS_URL, scriptJson } from '../board/board';
 
-/** The ladder each change serves (core_19 rule 3): an octave is the register, read on the staff; a widened step a leap. */
-export const CHANGE_LADDER: Readonly<Record<ChangeKind, string>> = { octave: 'reading', widen: 'intervals' };
 /** A board's band of levels and the variations it shows of each (rule 5); the pass line is core_21 rule 13's. */
 export const BAND_LEVELS = 10;
 export const PER_LEVEL = 2;
