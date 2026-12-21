@@ -3,8 +3,8 @@ id: "ft_1_35"
 title: "Autotrainer"
 scope: "Learn's Tempo layer: one director that takes a learned piece up to its written tempo with no bar left behind, on the Pulse clock and its bar verdict; a bar with a wrong note is looped until clean and the pass goes on from that bar, bars that clearly lose the pace are walked with the click and the beat lane, the tempo rises only when every bar holds; medals by the share of the written tempo every bar holds, a metronome mark as the piece's prize; every aid switched per player by the teacher"
 effort: "large"
-status: "slice 1 built: the pure core in src/core/autotrain (the bar's verdict on the fixed Pulse clock and its own pace, the struggle rule, the director's pass, fix, walk, final pass and plateau, holds per written bar, the tempo step, the no-ratchet floor, recall, medals, the gate's status), the Tempo progress in the learning progress, the numbers on System config with the teacher's per-player map, the auto-player sweep; the Tempo gate stays hidden (not built) until the screen slice; the numbers not yet set by the sweep (grade 3 rarely wins); nothing tried on the real keyboard"
-completeness: 25
+status: "slices 1 and 4 built: the pure core in src/core/autotrain (the bar's verdict on the fixed Pulse clock and its own pace, the struggle rule, the director's pass, fix, walk, final pass and plateau, holds per written bar, the tempo step, the no-ratchet floor, recall, medals, the gate's status), the Tempo progress in the learning progress, the numbers on System config with the teacher's per-player map, the auto-player sweep; the prizes (the metronome mark and the bar ticks in the column, the mark's flight onto the book's card and the card's mark, the Tempo stage's mark on the map), shown once the screen slice calls them; the Tempo gate stays hidden (not built) until the screen slice; the numbers not yet set by the sweep (grade 3 rarely wins); nothing tried on the real keyboard"
+completeness: 35
 depends_on: ["ft_1_32", "ft_1_62", "ft_1_64", "ft_1_63", "core_01", "core_03", "core_08", "core_10", "core_13", "ft_Y_06"]
 ---
 # ft_1_35: Autotrainer
@@ -43,7 +43,7 @@ AX-0: every lap is read from the staff and played; a mistake is fixed at once, s
 | 1 (built) | Pure core, test first: `paceBpm` per bar and `fixedBpm` in pulse.ts; the struggle rule; the director's states and moves, holds per written bar, the tempo step, the final pass, plateau, the no-ratchet floor, recall, medals; `TempoProgress` in the learning progress (kept by start over and relearn); `AUTOTRAIN_RULES` on System config with its orders and `autotrainRulesFor`; the gate's status; the auto-player sweep (every run ends; the tempo never rises with a bar not held) | large |
 | 2 | The Tempo gate and the pass on the practice screen (`AutotrainSession`): the click and count-in, the fix lap with its landing note, the Wait lap and the resume from the failed bar, the final pass, the lap marks, the progress saved after every run | large |
 | 3 | The walk: the section, the ramp, the beat lane brought in and given back | medium |
-| 4 | Prizes: the metronome mark and the bar ticks in the column, the gate's numbers, the mark into the book's card | medium |
+| 4 (built) | Prizes: the metronome mark and the bar ticks in the column, the gate's numbers, the mark into the book's card | medium |
 | 5 | The teacher's page: a sketch shown first, then the aids, the numbers and the target per piece, an ergonomics review (d293); sore bars on the teacher's view | medium |
 
 Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; slice 5 follows the sketch.
@@ -64,6 +64,13 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 - `AX-3 provisional:` no layer tempo starts below 10% of the written tempo.
 - The target is kept in the Tempo progress; `LearnSettings.autotrain` holds the teacher's numbers and aids.
 - The sweep (`autotrainJourney`, src/core/autoplay/autotrain.ts): the auto-player follows the click in every timed run, the final pass too (it has no memory of a tempo), and plays a Wait lap at its own pace; the unit test plays each bundled piece's first two bars for one session, the rule 20 report the first 16 bars for eight sessions (`AUTOTRAIN_BARS=16 AUTOTRAIN_SESSIONS=8`).
+
+## Builder's choices (slice 4)
+
+- `tempoRewards` (src/core/autotrain/prizes.ts) gives the mark and each written bar's share of the target (its held tempo over the target, at most 1) with that share's medal by `bronzeFrom` and `silverFrom` (gold at the target); before the layer is won the mark is the target's, faint; once won, the tempo it was won at in its medal, in plain ink when won below bronze.
+- The column (`tempoPrizeColumn`, src/core/layout/tempoPrizes.ts): the mark on one line in its top cell, made smaller only when a three-figure number would leave the room; one tick per written bar under it, four to a row (eight from 25 bars), filled from its foot up to its share; the lit ticks are the run's bars, the lit mark the final pass. A placeholder quarter keeps its head filled, so it never reads as a half note.
+- The screen calls `PlaySession.showTempoPrizes(rewards, focus)` after each run, and `PlaySession.tempoPrizeWon(chartId, before)` when a final pass counts: the mark lifts, grows (moved left as far as it would leave the sheet) and the returned flight goes to the menu as `clefFlight` (`ClefFlight.mark`). A mark won with no medal flies nowhere.
+- The book's card shows the mark before the time signature and the clef once the Tempo progress exists, its outline until won. The map's Tempo stage shows the mark (`MARK` in mapStages.ts); the gate's numbers are the map's: the bars as pips up to 16 bars (ft_1_62 rule 4) and the pass tempo `♩84`.
 
 ## Acceptance criteria
 
