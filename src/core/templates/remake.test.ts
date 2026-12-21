@@ -44,7 +44,7 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
   it('core_21.AC33 another key plays the same degrees and moves no ladder but reading', () => {
     const g = ok(remake(cMajor, { kind: 'key', fifths: 1 }, context));
     expect(g.pair.derivation.key).toBe('G major');
-    expect(g.pair.chart.notes.some((n) => n.spelling.step === 'F' && n.spelling.alter === 1) || g.pair.chart.notes.every((n) => n.spelling.step !== 'F')).toBe(true);
+    expect(g.pair.chart.notes.filter((n) => n.spelling.step === 'F').every((n) => n.spelling.alter === 1)).toBe(true); // every F is the key's F sharp
     // each note moved by the same number of letters
     const letters = (p: MadePair) => p.chart.notes.map((n) => n.spelling.octave * 7 + 'CDEFGAB'.indexOf(n.spelling.step));
     const shifts = new Set(letters(g.pair).map((l, i) => l - letters(cMajor)[i]!));

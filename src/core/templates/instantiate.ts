@@ -1559,6 +1559,8 @@ function changedBars(bars: PlacedBar[], change: Extract<RemakeChange, { kind: 'c
   } else {
     const steps = stepsOfFigure(change.figure);
     if (!steps) return `no figure ${change.figure}`;
+    // the last note tied on into the next bar would join two pitches
+    if (endsTied(bar.cell)) return 'a tie keeps the bar\'s notes';
     if (steps.length + 1 !== notes.length) return `the figure holds ${steps.length + 1} notes, the bar ${notes.length}`;
     const pitches = [...bar.pitches];
     struck.forEach((at, j) => (pitches[at] = j === 0 ? notes[0]! : notes[0]! + steps[j - 1]!));
