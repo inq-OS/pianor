@@ -35,8 +35,8 @@ import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 const AHEAD = stagesAhead(builtLayers().length, LEARN_LAYERS.length);
 /** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
 const TITLE = { xHeight: 5.5, least: 4, baseline: 17 } as const;
-/** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, a layer with no prize drawn yet a disc. */
-const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', none: 'disc' };
+/** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, a layer with no prize drawn yet (Tempo's metronome mark, ft_1_35 slice 4) a disc. */
+const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'disc', none: 'disc' };
 
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
@@ -70,7 +70,7 @@ export interface PieceMapData {
 
 /** A gate's numbers as the map writes them (rule 4): bars of the piece's bars, the student's own tempo, a Pulse spread (ft_1_64). */
 export function gateNumbers(gate: Pick<Gate, 'numbers'>): string[] {
-  return gate.numbers.map((n) => (n.kind === 'bars' ? `${n.done}/${n.of}` : n.kind === 'tempo' ? `♩${n.bpm}` : `±${n.percent}%`));
+  return gate.numbers.map((n) => (n.kind === 'bars' ? `${n.done}/${n.of}` : n.kind === 'tempo' || n.kind === 'passTempo' ? `♩${n.bpm}` : `±${n.percent}%`));
 }
 
 /**

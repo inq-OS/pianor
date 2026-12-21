@@ -13,18 +13,25 @@ import { baselineBpm } from './tempo';
 /** A Learn layer: one skill of the piece trained on its own, with its prize (ft_1_32's TODO on layers, ft_1_62 rule 2). */
 export interface LearnLayer {
   readonly id: LayerId;
-  /** What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369); the later ones are to come. */
-  readonly prize: 'clef' | 'timeSignature' | null;
+  /**
+   * What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369), its metronome
+   * mark for Tempo (ft_1_35 rule 13); the later ones are to come.
+   */
+  readonly prize: 'clef' | 'timeSignature' | 'metronomeMark' | null;
   /** Whether the game has the layer yet: only a built layer gives a gate, so the map never shows a dead gate. */
   readonly built: boolean;
 }
 
-export type LayerId = 'notes' | 'pulse' | 'touch' | 'home' | 'ear' | 'readAhead' | 'hands';
+export type LayerId = 'notes' | 'pulse' | 'tempo' | 'touch' | 'home' | 'ear' | 'readAhead' | 'hands';
 
-/** The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes and Pulse (ft_1_64). */
+/**
+ * The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes and Pulse (ft_1_64); Tempo (ft_1_35) has its
+ * core and gets its gate with its screen.
+ */
 export const LEARN_LAYERS: readonly LearnLayer[] = [
   { id: 'notes', prize: 'clef', built: true },
   { id: 'pulse', prize: 'timeSignature', built: true },
+  { id: 'tempo', prize: 'metronomeMark', built: false },
   { id: 'touch', prize: null, built: false },
   { id: 'home', prize: null, built: false },
   { id: 'ear', prize: null, built: false },
@@ -42,7 +49,9 @@ export type GateNumber =
   | { readonly kind: 'bars'; readonly done: number; readonly of: number }
   | { readonly kind: 'tempo'; readonly bpm: number }
   /** Pulse (ft_1_64 rule 14): the spread of the latest counted run, percent of a beat. */
-  | { readonly kind: 'spread'; readonly percent: number };
+  | { readonly kind: 'spread'; readonly percent: number }
+  /** Tempo (ft_1_35 rule 15): the pass tempo, quarter notes a minute at the piece's first tempo mark. */
+  | { readonly kind: 'passTempo'; readonly bpm: number };
 
 /** Where a piece stands in one layer: its medal once won, whether it was begun, its numbers. */
 export interface LayerStatus {

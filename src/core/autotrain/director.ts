@@ -1,0 +1,345 @@
+import type { Chart } from '../chart';
+import type { DayString } from '../contracts';
+import { MAX_PULSE_TESTS } from '../learn/pulse';
+import type { GateNumber, LayerStatus } from '../learn/pieceMap';
+import type { LearnProgress, Medal } from '../learn/progress';
+import { baselineBpm } from '../learn/tempo';
+import { raiseMedal, tempoMedal } from './medal';
+import { freshPass, startTempoProgress, type TempoProgress, type TempoTest } from './progress';
+import { AUTOTRAIN_RULES, type AutotrainRules } from './rules';
+import { struggle, STRUGGLE_WINDOW } from './struggle';
+import type { PlayedBar, TempoVerdict } from './verdict';
+
+/**
+ * The Autotrainer's director (ft_1_35 rules 2 to 16): pure moves from a finished run's bar verdicts to the next run. The screen
+ * asks `nextTempoRun` what to play, reads `tempoStop` after each bar of a pass, and hands the run's bars to `afterTempoRun`;
+ * `tempoSitDown` when the layer opens. Every state lives in the `TempoProgress`, so nothing is lost between runs.
+ */
+
+/** What the director reads besides the progress: the piece (written, repeats not unrolled), the player's rules, each bar's hardness. */
+export interface TempoContext {
+  piece: Chart;
+  rules: AutotrainRules;
+  /** Per written bar, bigger is harder for this player (`barHardness`); absent: the later bar first. */
+  hardness?: readonly number[];
+}
+
+/** `AX-3 provisional`: no layer tempo starts below this percent of the written tempo. */
+export const MIN_TEMPO_PERCENT = 10;
+
+/** The next run of the layer: which written bars, at which share, with which aids. */
+export interface TempoRun {
+  kind: 'pass' | 'final' | 'fix' | 'walk';
+  firstBar: number;
+  lastBar: number;
+  /** The first step of the bar after `lastBar` is played too (`lapSection`). */
+  landing: boolean;
+  /** Percent of the piece's first tempo mark (the screen's tempo percent, core_04). */
+  percent: number;
+  /** The click sounds through the run, and one bar of it counts in. */
+  click: boolean;
+  countIn: boolean;
+  /** Judged for time: false only for a fix's Wait lap. */
+  timed: boolean;
+  /** The Pulse clock fixed at the run's tempo (`pulseRun`'s `fixedBpm`), or locked on starting at it. */
+  clock: 'fixed' | 'lock';
+  /** The beat lane is brought in for the run (a walk); otherwise the player's own setting. */
+  lane: boolean;
+  /** The lap of a fix or walk, from 1, for the lap marks; 0 for a pass. */
+  lap: number;
+}
+
+/** Why the director stops a pass (rules 4, 6, 8): `at` the index of the played bar it stops at. */
+export type TempoStop =
+  | { kind: 'fix'; bar: number; at: number }
+  | { kind: 'rush'; bar: number; at: number }
+  | { kind: 'walk'; firstBar: number; lastBar: number; at: number };
+
+export interface TempoRunResult {
+  bars: readonly PlayedBar[];
+  /** The run reached its last step. */
+  complete: boolean;
+  /** A key was lit for the student in the run (ft_Y_06): a fix lap with one does not count (rule 7). */
+  lit?: boolean;
+}
+
+const targetOf = (p: TempoProgress): number => p.target ?? 100;
+const isWon = (p: TempoProgress): boolean => p.wonAt !== undefined && p.wonAt >= targetOf(p);
+const lastBarOf = (ctx: TempoContext): number => ctx.piece.bars.length - 1;
+const passPercent = (p: TempoProgress): number => Math.min(p.pass, targetOf(p));
+const isClean = (v: TempoVerdict | null): boolean => v === null || v === 'clean';
+const heldCount = (p: TempoProgress, rules: AutotrainRules): number => p.streak.filter((s) => s >= rules.holdPasses).length;
+
+/**
+ * The first pass tempo (rule 3), percent: the share of the last counted Pulse run of the piece, else of the Notes baseline,
+ * else the piece's last tempo percent (core_04), never above the target.
+ */
+export function tempoStartPercent(piece: Chart, learn: Pick<LearnProgress, 'pulse' | 'bpm'>, lastPercent: number | null, target = 100): number {
+  const bpm = learn.pulse?.bpm ?? baselineBpm(learn.bpm ?? []);
+  const share = bpm !== null ? (100 * bpm) / piece.tempoMap[0]!.bpm : lastPercent ?? 100;
+  return Math.max(MIN_TEMPO_PERCENT, Math.min(target, Math.round(share)));
+}
+
+/** The Tempo progress of a piece opened for the first time (rule 3). */
+export function startTempo(piece: Chart, learn: Pick<LearnProgress, 'pulse' | 'bpm'>, lastPercent: number | null, target?: number): TempoProgress {
+  const fresh = startTempoProgress(piece.bars.length, tempoStartPercent(piece, learn, lastPercent, target ?? 100));
+  return target === undefined ? fresh : { ...fresh, target };
+}
+
+/**
+ * The player opens the layer on `today` (rules 10, 14): a won piece offers its final pass again; on a later day than the last
+ * run the first pass is one step slower and must hold again (recall); after a plateau the session starts one step slower.
+ */
+export function tempoSitDown(ctx: TempoContext, progress: TempoProgress, today: DayString): TempoProgress {
+  const bars = ctx.piece.bars.length;
+  const p = fitBars(progress, bars);
+  if (isWon(p)) return noLaps({ ...p, state: 'final', current: freshPass(bars), flat: 0 });
+  const later = p.lastDay !== null && today > p.lastDay;
+  if (later) return drop({ ...settle(lower(p, ctx.rules, today)), state: 'pass', current: freshPass(bars) }, 'fix', 'walk', 'clickFirst');
+  if (p.state === 'plateau') return noLaps({ ...lower(p, ctx.rules, today), state: 'pass', current: freshPass(bars), flat: 0 });
+  return p;
+}
+
+/** The progress with the optional fields `keys` left out. */
+function drop(p: TempoProgress, ...keys: ('fix' | 'walk' | 'clickFirst')[]): TempoProgress {
+  const q = { ...p };
+  for (const key of keys) delete q[key];
+  return q;
+}
+
+/** No fix or walk under way. */
+const noLaps = (p: TempoProgress): TempoProgress => drop(p, 'fix', 'walk');
+
+/** A piece whose bar count changed keeps what fits (a piece edited after its Tempo progress began). */
+function fitBars(p: TempoProgress, bars: number): TempoProgress {
+  if (p.held.length === bars) return p;
+  const fit = (list: readonly number[]) => Array.from({ length: bars }, (_, b) => list[b] ?? 0);
+  return noLaps({ ...p, held: fit(p.held), streak: fit(p.streak), sore: p.sore.filter((b) => b < bars), current: freshPass(bars), state: p.state === 'plateau' ? 'plateau' : 'pass' });
+}
+
+/** Every streak back to none: the bars must hold again at the pass tempo (a new tempo, or a recall). */
+function settle(p: TempoProgress): TempoProgress {
+  return { ...p, streak: p.streak.map(() => 0), passes: 0, bestHeld: 0, flat: 0 };
+}
+
+/** One `tempoStep` slower, at most once a day and never below the start (rule 11). */
+function lower(p: TempoProgress, rules: AutotrainRules, today: DayString): TempoProgress {
+  if (p.loweredOn === today || p.pass <= p.start) return p;
+  return settle({ ...p, pass: Math.max(p.start, p.pass - rules.tempoStep), loweredOn: today });
+}
+
+/** The run to play now; null at a plateau, where the session stops with the sore bars named (rule 10). */
+export function nextTempoRun(ctx: TempoContext, p: TempoProgress): TempoRun | null {
+  const { aids } = ctx.rules;
+  const last = lastBarOf(ctx);
+  const clicked = { click: aids.passClick, countIn: aids.passClick, clock: aids.passClick ? 'fixed' as const : 'lock' as const };
+  switch (p.state) {
+    case 'plateau':
+      return null;
+    case 'final':
+      return { kind: 'final', firstBar: 0, lastBar: last, landing: false, percent: targetOf(p), click: !aids.finalSilent, countIn: true, timed: true, clock: aids.finalSilent ? 'lock' : 'fixed', lane: false, lap: 0 };
+    case 'fix': {
+      const fix = p.fix!;
+      const lap = { kind: 'fix' as const, firstBar: fix.bar, lastBar: fix.bar, landing: fix.bar < last, percent: passPercent(p), lane: false, lap: fix.laps + 1 };
+      if (fix.waitNext && aids.waitLap) return { ...lap, click: false, countIn: false, timed: false, clock: 'lock' };
+      return { ...lap, ...clicked, timed: true };
+    }
+    case 'walk': {
+      const walk = p.walk!;
+      return { kind: 'walk', firstBar: walk.firstBar, lastBar: walk.lastBar, landing: walk.lastBar < last, percent: walk.percent, click: true, countIn: true, timed: true, clock: 'fixed', lane: aids.walkLane, lap: walk.laps + 1 };
+    }
+    case 'pass':
+      return { kind: 'pass', firstBar: Math.min(p.current.from, last), lastBar: last, landing: false, percent: passPercent(p), ...clicked, timed: true, lane: false, lap: 0 };
+  }
+}
+
+/**
+ * The section a walk loops (rule 8): the struggling bars, at most `STRUGGLE_WINDOW` written bars from the first to the last;
+ * when they span more, the hardest for this player first, then the others that still fit.
+ */
+function walkSection(ctx: TempoContext, bars: readonly number[]): { firstBar: number; lastBar: number } | null {
+  const unique = [...new Set(bars)];
+  if (unique.length === 0) return null;
+  const hard = (b: number) => ctx.hardness?.[b] ?? 0;
+  const order = unique.sort((a, b) => hard(b) - hard(a) || b - a);
+  let first = order[0]!;
+  let lastBar = order[0]!;
+  for (const b of order.slice(1)) {
+    if (Math.max(lastBar, b) - Math.min(first, b) + 1 > STRUGGLE_WINDOW) continue;
+    first = Math.min(first, b);
+    lastBar = Math.max(lastBar, b);
+  }
+  return { firstBar: first, lastBar };
+}
+
+/**
+ * Whether a pass stops now (rules 4, 6, 8), from its bars so far in play order: at the first wrong key (a bar not yet fixed in
+ * this pass), at the end of a rushing bar (once per bar), or at the end of the bar where the student clearly struggles (the
+ * walk's section of bars not yet walked in this pass, with the walk switched on). Other runs play through: null.
+ */
+export function tempoStop(ctx: TempoContext, p: TempoProgress, run: TempoRun, bars: readonly PlayedBar[]): TempoStop | null {
+  if (run.kind !== 'pass') return null;
+  const { current } = p;
+  const recent: (TempoVerdict | null)[] = [];
+  for (let at = 0; at < bars.length; at++) {
+    const b = bars[at]!;
+    if (b.verdict === 'wrong' && !current.fixed.includes(b.bar)) return { kind: 'fix', bar: b.bar, at };
+    if (!b.done) break;
+    if (b.verdict === 'rush' && !current.rushed.includes(b.bar)) return { kind: 'rush', bar: b.bar, at };
+    recent.push(b.verdict);
+    if (!ctx.rules.aids.walk) continue;
+    const places = struggle(recent, ctx.rules);
+    const section = places && walkSection(ctx, places.map((i) => bars[i]!.bar).filter((bar) => !current.walked.includes(bar)));
+    if (section) return { kind: 'walk', ...section, at };
+  }
+  return null;
+}
+
+/**
+ * The progress after a run of the layer (`run` what `nextTempoRun` gave, `result` its bars): a pass records its bars and stops
+ * into a fix, a walk or a rush's resume, or ends (rule 9); a fix lap and a walk lap move their loop (rules 6, 8); a final pass
+ * wins or raises the medal (rules 5, 13). A run left before its end (and not stopped by the director) changes nothing.
+ */
+export function afterTempoRun(ctx: TempoContext, progress: TempoProgress, run: TempoRun, result: TempoRunResult, today: DayString): TempoProgress {
+  const p = fitBars(progress, ctx.piece.bars.length);
+  if (result.bars.length === 0) return progress;
+  switch (run.kind) {
+    case 'pass':
+      return (afterPass(ctx, p, run, result, today));
+    case 'final':
+      return result.complete ? (afterFinal(ctx, p, run, result, today)) : progress;
+    case 'fix':
+      return result.complete ? (afterFix(ctx, p, run, result, today)) : progress;
+    case 'walk':
+      return result.complete ? (afterWalk(ctx, p, result, today)) : progress;
+  }
+}
+
+function withTest(p: TempoProgress, test: TempoTest): TempoProgress {
+  return { ...p, tests: [...(p.tests ?? []), test].slice(-MAX_PULSE_TESTS) };
+}
+
+function afterPass(ctx: TempoContext, p: TempoProgress, run: TempoRun, result: TempoRunResult, today: DayString): TempoProgress {
+  const stop = tempoStop(ctx, p, run, result.bars);
+  if (!stop && !result.complete) return p;
+  const upto = stop ? stop.at : result.bars.length - 1;
+  const marks = [...p.current.bars];
+  result.bars.slice(0, upto + 1).forEach((b, i) => {
+    // a rushed bar is asked again, its playing kept nowhere (nothing lost)
+    if (stop?.kind === 'rush' && i === stop.at) return;
+    marks[b.bar] = (marks[b.bar] ?? true) && isClean(b.verdict);
+  });
+  const played = result.bars.slice(0, upto + 1);
+  const test: TempoTest = { day: today, kind: 'pass', percent: run.percent, firstBar: run.firstBar, played: played.length, clean: played.filter((b) => isClean(b.verdict)).length, ...(stop ? { stop: stop.kind } : {}) };
+  const current = { ...p.current, bars: marks };
+  const q = withTest({ ...p, current, lastDay: today }, test);
+  if (!stop) return endPass(ctx, q, today);
+  if (stop.kind === 'fix') return { ...q, state: 'fix', current: { ...current, from: stop.bar, fixed: [...current.fixed, stop.bar] }, fix: { bar: stop.bar, clean: 0, wrongLaps: 0, laps: 0, waitNext: false } };
+  if (stop.kind === 'rush') return { ...q, state: 'pass', current: { ...current, from: stop.bar, rushed: [...current.rushed, stop.bar] } };
+  const walked = Array.from({ length: stop.lastBar - stop.firstBar + 1 }, (_, i) => stop.firstBar + i);
+  const percent = Math.max(1, Math.round(passPercent(p) * ctx.rules.walkStart));
+  return { ...q, state: 'walk', current: { ...current, from: stop.firstBar, walked: [...new Set([...current.walked, ...walked])] }, walk: { firstBar: stop.firstBar, lastBar: stop.lastBar, percent, laps: 0 } };
+}
+
+/** A pass played to its end (rules 9, 10): streaks and holds, then the tempo up a step, the final pass, a plateau or a slower step. */
+function endPass(ctx: TempoContext, p: TempoProgress, today: DayString): TempoProgress {
+  const { rules } = ctx;
+  const bars = ctx.piece.bars.length;
+  const pass = passPercent(p);
+  // a bar holds at the pass tempo once clean `holdPasses` passes in a row there, and keeps it until the pass tempo moves (rule 11)
+  const streak = p.streak.map((s, b) => (s >= rules.holdPasses ? s : p.current.bars[b] !== false ? s + 1 : 0));
+  const held = p.held.map((h, b) => (streak[b]! >= rules.holdPasses ? Math.max(h, pass) : h));
+  const sore = p.sore.filter((b) => streak[b]! < rules.holdPasses);
+  const hard = p.current.walked.length * 3 > bars;
+  const q: TempoProgress = drop({ ...p, streak, held, sore, passes: p.passes + 1, current: freshPass(bars), state: 'pass' }, 'fix', 'walk', 'clickFirst');
+  const now = heldCount(q, rules);
+  if (now === bars) {
+    if (pass < targetOf(q)) return settle({ ...q, pass: Math.min(targetOf(q), pass + rules.tempoStep) });
+    return { ...q, state: 'final' };
+  }
+  const grew = now > q.bestHeld;
+  // before a bar could have held `holdPasses` times, a pass with no held bar is not yet a flat one
+  const flat = grew || q.passes < rules.holdPasses ? 0 : q.flat + 1;
+  const counted: TempoProgress = { ...q, bestHeld: Math.max(q.bestHeld, now), flat: grew ? 0 : flat };
+  if (counted.flat >= rules.plateauPasses) {
+    const stuck = streak.flatMap((s, b) => (s < rules.holdPasses ? [b] : []));
+    return { ...counted, state: 'plateau', sore: [...new Set([...counted.sore, ...stuck])].sort((a, b) => a - b) };
+  }
+  return hard && rules.aids.slowerAfterHard ? lower(counted, rules, today) : counted;
+}
+
+function afterFinal(ctx: TempoContext, p: TempoProgress, run: TempoRun, result: TempoRunResult, today: DayString): TempoProgress {
+  const counts = result.bars.every((b) => isClean(b.verdict));
+  const test: TempoTest = { day: today, kind: 'final', percent: run.percent, firstBar: 0, played: result.bars.length, clean: result.bars.filter((b) => isClean(b.verdict)).length, ...(counts ? { counts: true as const } : {}) };
+  const q = withTest({ ...p, lastDay: today, current: freshPass(ctx.piece.bars.length) }, test);
+  if (counts) {
+    const medal: Medal | undefined = raiseMedal(q.medal, tempoMedal(run.percent, result.bars.map((b) => b.medal), ctx.rules));
+    return drop({ ...q, state: 'final', wonAt: Math.max(q.wonAt ?? 0, run.percent), flat: 0, ...(medal ? { medal } : {}) }, 'clickFirst');
+  }
+  // a final pass that does not count loses nothing: one pass with the click at the target, then the final pass again; it is a
+  // pass with no new held bar, so final passes that never count end in a plateau with their bars named
+  const flat = q.flat + 1;
+  if (flat >= ctx.rules.plateauPasses) {
+    const missed = [...new Set(result.bars.filter((b) => !isClean(b.verdict)).map((b) => b.bar))];
+    return { ...q, flat, state: 'plateau', sore: [...new Set([...q.sore, ...missed])].sort((a, b) => a - b) };
+  }
+  return { ...q, flat, state: 'pass', clickFirst: true };
+}
+
+function afterFix(ctx: TempoContext, p: TempoProgress, run: TempoRun, result: TempoRunResult, today: DayString): TempoProgress {
+  const { rules } = ctx;
+  const fix = p.fix!;
+  const laps = fix.laps + 1;
+  let next = { ...fix, laps };
+  if (!run.timed) next = { ...next, waitNext: false, wrongLaps: 0 };
+  else if (result.bars.some((b) => b.verdict === 'wrong')) {
+    const wrongLaps = fix.wrongLaps + 1;
+    next = { ...next, clean: 0, wrongLaps, waitNext: rules.aids.waitLap && wrongLaps >= rules.fixWaitAfter };
+  } else if (!result.lit && result.bars.every((b) => isClean(b.verdict))) next = { ...next, clean: fix.clean + 1 };
+  else next = { ...next, clean: 0 };
+  const q = { ...p, lastDay: today };
+  if (next.clean >= rules.fixLaps || laps >= rules.lapsMax) return noLaps({ ...q, state: 'pass', current: { ...p.current, from: fix.bar } });
+  return { ...q, fix: next };
+}
+
+function afterWalk(ctx: TempoContext, p: TempoProgress, result: TempoRunResult, today: DayString): TempoProgress {
+  const { rules } = ctx;
+  const walk = p.walk!;
+  const laps = walk.laps + 1;
+  const clean = result.bars.every((b) => isClean(b.verdict));
+  const pass = passPercent(p);
+  const q = { ...p, lastDay: today };
+  if ((clean && walk.percent >= pass) || laps >= rules.lapsMax) return noLaps({ ...q, state: 'pass', current: { ...p.current, from: walk.firstBar } });
+  return { ...q, walk: { ...walk, laps, percent: clean ? Math.min(pass, walk.percent + rules.tempoStep) : walk.percent } };
+}
+
+/** Only a pass played unbroken from the first bar to the end earns XP (rule 16); a resumed pass, fix and walk laps earn none. */
+export function tempoRunEarns(run: TempoRun, result: Pick<TempoRunResult, 'complete'>): boolean {
+  return (run.kind === 'pass' || run.kind === 'final') && run.firstBar === 0 && result.complete;
+}
+
+/**
+ * The Tempo gate (rule 15, ft_1_62 rule 4): won with the medal of its final pass; its numbers the bars held at the pass tempo of
+ * the piece's bars, and the pass tempo (♩ = N).
+ */
+export function tempoStatus(piece: Chart, progress: TempoProgress | undefined, rules: Pick<AutotrainRules, 'holdPasses'> = AUTOTRAIN_RULES): LayerStatus {
+  if (!progress) return { medal: null, started: false, numbers: [] };
+  const done = progress.streak.filter((s) => s >= rules.holdPasses).length;
+  const bpm = Math.max(1, Math.round((piece.tempoMap[0]!.bpm * passPercent(progress)) / 100));
+  const numbers: GateNumber[] = [{ kind: 'bars', done, of: piece.bars.length }, { kind: 'passTempo', bpm }];
+  return { medal: progress.medal ?? null, started: progress.lastDay !== null, numbers };
+}
+
+/** The piece's prize (rule 13): its metronome mark, ♩ = N at the target it was won at, with its medal; null before. */
+export function metronomeMark(piece: Chart, progress: TempoProgress | undefined): { bpm: number; medal: Medal | null } | null {
+  if (progress?.wonAt === undefined) return null;
+  return { bpm: Math.round((piece.tempoMap[0]!.bpm * progress.wonAt) / 100), medal: progress.medal ?? null };
+}
+
+/** Each written bar's hardness for this player (rule 8): core_08's measured gap where measured, else its estimate. */
+export function barHardness(measured: { bars: readonly { bar: number; gap: number | null; prior: number }[]; measured: boolean }): number[] {
+  const out: number[] = [];
+  // a measured piece ranks by the player's own gaps, a bar not measured below every measured one
+  for (const b of measured.bars) out[b.bar] = measured.measured ? b.gap ?? -1 : b.prior;
+  return out;
+}

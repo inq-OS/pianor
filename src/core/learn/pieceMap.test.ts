@@ -34,7 +34,7 @@ describe('the piece in hand (ft_1_62 rule 1)', () => {
 
 describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
   it('ft_1_62.AC2 has the layers in order, and a gate only for a built one', () => {
-    expect(LEARN_LAYERS.map((l) => l.id)).toEqual(['notes', 'pulse', 'touch', 'home', 'ear', 'readAhead', 'hands']);
+    expect(LEARN_LAYERS.map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo', 'touch', 'home', 'ear', 'readAhead', 'hands']);
     expect(builtLayers().map((l) => l.id)).toEqual(['notes', 'pulse']);
     const gates = pieceGates(all({}));
     expect(gates.map((g) => [g.layer, g.n])).toEqual([['notes', 1], ['pulse', 2]]);

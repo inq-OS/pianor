@@ -34,7 +34,7 @@ export async function readPieceInHand(context: Pick<GameContext, 'profiles' | 'p
 
 /** Each layer's name under its gate and in its tooltip. */
 export const LAYER_NAME: Readonly<Record<LayerId, StringKey>> = {
-  notes: 'pieceMap.layer.notes', pulse: 'pieceMap.layer.pulse', touch: 'pieceMap.layer.touch', home: 'pieceMap.layer.home',
+  notes: 'pieceMap.layer.notes', pulse: 'pieceMap.layer.pulse', tempo: 'pieceMap.layer.tempo', touch: 'pieceMap.layer.touch', home: 'pieceMap.layer.home',
   ear: 'pieceMap.layer.ear', readAhead: 'pieceMap.layer.readAhead', hands: 'pieceMap.layer.hands',
 };
 

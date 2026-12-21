@@ -6,6 +6,8 @@ import { LEARN_HANDS, LEARN_RULES, learnUnits, oneHandOnly, type LearnHands, typ
 import { TEMPO_RULES, type RunTempo } from './tempo';
 import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane';
 import { pulseProgressSchema, type PulseProgress } from './pulse';
+import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
+import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
 
 /**
  * Where a player is in learning one piece (ft_1_32.AC2), and what that has earned (AC4). Pure. Saved per player and piece
@@ -68,6 +70,8 @@ export interface LearnProgress {
   clef?: Medal;
   /** Where the piece stands in Learn's second layer, Pulse (ft_1_64 rule 13). Absent before its first run; no version bump (d069.3). */
   pulse?: PulseProgress;
+  /** Where the piece stands in Learn's Tempo layer, the Autotrainer (ft_1_35 rule 17). Absent before it opened; no version bump (d069.3). */
+  tempo?: TempoProgress;
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -137,6 +141,7 @@ export const learnProgressSchema = z.object({
   hands: z.enum(LEARN_HANDS as [LearnHands, ...LearnHands[]]).exactOptional(),
   clef: medalSchema.exactOptional(),
   pulse: pulseProgressSchema.exactOptional(),
+  tempo: tempoProgressSchema.exactOptional(),
 });
 
 /**
@@ -189,6 +194,14 @@ export const learnSettingsSchema = z.object({
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
   pulseHelp: z.boolean().optional(),
+  /**
+   * The teacher's Autotrainer settings for the player (ft_1_35 rule 18): aids switched off and numbers set over the System config
+   * values (`autotrainRulesFor`). Absent: every aid on, every number as configured. An optional field, no version bump (d069.3).
+   */
+  autotrain: z.object({
+    numbers: z.partialRecord(z.enum(Object.keys(AUTOTRAIN_BOUNDS) as [AutotrainNumber, ...AutotrainNumber[]]), z.number()).optional(),
+    aids: z.partialRecord(z.enum(AUTOTRAIN_AIDS), z.boolean()).optional(),
+  }).optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */
@@ -506,8 +519,9 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.bpm ? { bpm: progress.bpm } : {}), ...(progress.tests ? { tests: progress.tests } : {}),
     // a piece learned before and being learned again stays learned, with its clef (ft_1_32.AC24)
     ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
-    // the Pulse layer is its own: starting Notes over keeps it (ft_1_64)
+    // the Pulse and Tempo layers are their own: starting Notes over keeps them (ft_1_64, ft_1_35 rule 17)
     ...(progress.pulse ? { pulse: progress.pulse } : {}),
+    ...(progress.tempo ? { tempo: progress.tempo } : {}),
   };
 }
 
