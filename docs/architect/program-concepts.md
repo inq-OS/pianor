@@ -174,5 +174,4 @@ Parts built beside the programme that it reads, and how:
 - **System config** ([ft_1_63](../features/ft_1_63-system-config.md)): the exchange's numbers are tunables (built), and the concept form's switch will be one, so they can be tried at the home trial without a build.
 - **Kiur's window** ([ft_1_66](../features/ft_1_66-kiur-alive.md)): a concept character with an exchange ready counts as available.
 - **Reviewer agents approve tunes** (d262): made pairs and variations are approved per board by the board-reviewer agent, so stage 2 does not wait on the maintainer's ear.
-- **Two composers.** First sight ([ft_1_49](../features/ft_1_49-first-sight.md)) composes its passages with `src/core/sight`, the phrase generator with `src/core/templates`. TODO(R3): one composer for both, once made pairs are asked in play.
 

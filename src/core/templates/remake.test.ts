@@ -47,6 +47,30 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     expect(Object.keys(g.moved).filter((l) => !l.startsWith('reading-'))).toEqual([]);
   });
 
+  it('core_21.AC33 a key of three or more sharps or flats is written by its name', () => {
+    // every note of the keys is read here, so only the key decides
+    const every: PoolContext = { ...context, ladders: context.ladders.map((l) => ({ ...l, levels: l.levels.map((level) => (level.rule.kind === 'reading' && level.rule.notes ? { ...level, rule: { ...level.rule, notes: level.rule.notes.flatMap((n) => [n, ...['#', 'b'].map((a) => `${n[0]}${a}${n.at(-1)}`)]) } } : level)) })) };
+    for (const [fifths, name] of [[3, 'A major'], [-4, 'Ab major'], [7, 'C# major']] as const) {
+      const { pair } = ok(remake(cMajor, { kind: 'key', fifths }, every));
+      expect(pair.derivation.key).toBe(name);
+      expect(pair.chart.keyMap[0]!.fifths).toBe(fifths);
+    }
+  });
+
+  it('core_21.AC33 the lower neighbours raised keep every other note, and a tune with none is refused with its reason', () => {
+    const every: PoolContext = { ...context, ladders: context.ladders.map((l) => ({ ...l, levels: l.levels.map((level) => (level.rule.kind === 'reading' && level.rule.notes ? { ...level, rule: { ...level.rule, notes: level.rule.notes.flatMap((n) => [n, `${n[0]}#${n.at(-1)}`]) } } : level)) })) };
+    const tunes = poolFor({ ladder: 'intervals', level: 2, levels: { 'reading-c4': 5, values: 3, hands: 1 }, count: 8, seed: 'neighbours' }, context).pairs;
+    const results = tunes.map((p) => ({ p, r: remake(p, { kind: 'neighbours' }, every) }));
+    const raised = results.flatMap(({ p, r }) => (r.ok ? [{ from: p.chart.notes, to: r.pair.chart.notes }] : []));
+    expect(raised.length, results.map(({ r }) => (r.ok ? 'ok' : r.reason)).join('; ')).toBeGreaterThan(0);
+    for (const { from, to } of raised) {
+      const moved = to.map((n, i) => n.midi - from[i]!.midi);
+      expect(new Set(moved)).toEqual(new Set([0, 1]));
+      expect(moved.every((m, i) => m === 0 || to[i + 1]!.midi === to[i]!.midi + 1)).toBe(true);
+    }
+    expect(results.some(({ r }) => !r.ok && r.reason === 'no neighbour to bring closer')).toBe(true);
+  });
+
   it('core_21.AC33 another figure in one bar starts on its first note; another cell keeps the notes in order', () => {
     const at = cMajor.derivation.bars.findIndex((b, i) => i > 0 && b.figures.length === 1 && b.pitches.filter((p) => p !== null).length === 3);
     expect(at).toBeGreaterThan(0);

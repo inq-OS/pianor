@@ -204,6 +204,11 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     // the fifth board's reading 8: two-note bars on the same two pitches
     expect(dullProblem([[-1, 0], [0, -1], [2, 1, 3], [-1, 0]], 7)).toBe('a tune that rocks on two notes');
     expect(dullProblem([[-1, 0], [0, 1], [2, 1, 3], [-1, 0]], 7)).toBeNull();
+    // in a longer pair: three bars in a row on two notes, or a rocking bar played twice
+    const long = [[1, 2, 3], [4, 3], [2, 3, 4], [5, 2]];
+    expect(dullProblem([...long, [1, 0, 1, 0], [1, 0], [0, 1], [3, 1, 0]], 7)).toBe('a tune that rocks on two notes');
+    expect(dullProblem([...long, [1, 0, 1, 0], [1, 0], [0, 2], [3, 1, 0]], 7)).toBeNull();
+    expect(dullProblem([[0, 4], [3, 4, 3, 4], [3, 4, 3, 4], [2, 3], ...long.slice(0, 3), [1, 0]], 7)).toBe('a tune that rocks on two notes');
     for (const [ladder, level] of [['reading-c4', 5], ['reading-c4', 8], ['reading-g2', 1], ['values', 9]] as const) {
       const { pairs } = poolFor({ ladder, level, count: 6, seed: 'ac26' }, context);
       expect(pairs.length, `${ladder} ${level}`).toBe(6);
@@ -453,6 +458,18 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     expect(refused('hands', 8, { 'reading-c4': 6, 'reading-g4': 2, 'reading-c5': 1 })).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the reading level reads one staff at a time', count: 1 }] });
     expect(refused('reading-c3', 5, { hands: 2 }).pairs.length).toBe(3);
   }, 90_000);
+
+  it('core_21.AC36 a request may name its signature and tempo, and a student who reads only the bass staff is given a left hand tune', () => {
+    const own = { 'reading-c4': 0, 'reading-c3': 6 };
+    const { pairs } = poolFor({ ladder: 'intervals', level: 2, levels: own, count: 2, seed: 'ac36' }, { ...withHands, keys: [1], bpm: 72, ladders: withHands.ladders.map((l) => ({ ...l, levels: l.levels.map((x) => (x.rule.kind === 'reading' && x.rule.notes ? { ...x, rule: { ...x.rule, notes: x.rule.notes.map((n) => n.replace(/^F(?=\d)/u, 'F#')) } } : x)) })) });
+    expect(pairs).toHaveLength(2);
+    for (const made of pairs) {
+      expect(made.derivation.hand).toBe('LH');
+      expect(made.derivation.signature.fifths).toBe(1);
+      expect(made.chart.tempoMap[0]!.bpm).toBe(72);
+      expect(made.chart.tracks[0]).toMatchObject({ hand: 'LH', clef: 'bass' });
+    }
+  });
 
   it('core_21.AC31 the hands level sets the textures drawn, and the chords hold three notes under every bar and end on the home chord', () => {
     expect(texturesAllowed(withHands.ladders, { hands: 4 })).toEqual(new Set(['hands-by-turns', 'unison']));

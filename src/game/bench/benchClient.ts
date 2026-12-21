@@ -7,7 +7,7 @@ import {
   BENCH_RULES, benchDraw, remake, remakeChoices, switchedContext,
   type BenchDraw, type BenchSwitches, type MadePair, type Pins, type PoolContext, type PoolRequest, type RemakeChange, type RemakeChoices, type RemakeKind, type RemakeResult,
 } from '../../core/templates';
-import { benchContext } from './benchContent';
+import { generatorContext } from '../generatorContent';
 
 /** A job for the worker, and what it answers. */
 export type BenchJob =
@@ -75,7 +75,7 @@ export class BenchClient {
     const id = this.next++;
     const worker = this.start();
     if (!worker) {
-      this.inline ??= benchContext(this.avoid());
+      this.inline ??= generatorContext(this.avoid());
       return Promise.resolve().then(() => runBenchJob(job, this.inline!) as BenchResults[T]);
     }
     return new Promise<BenchResults[T]>((resolve, reject) => {

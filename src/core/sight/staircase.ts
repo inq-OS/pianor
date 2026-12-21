@@ -1,7 +1,7 @@
 /**
  * The staircase of First sight (ft_1_49 rule 10, AX-1): after each counted passage the next frame is one step harder when
  * enough of the latest passages at this frame reached the line, one step easier when enough were under the lower line.
- * Up goes the tempo, then a bar, then the next level of the table (whose tempo and bars step back by the two before), so
+ * Up goes the tempo, then the longer passage, then the next level of the table (whose tempo and bars step back by the two before), so
  * every step down is the exact way back. At a limit (the fastest tempo, the most bars) a step that cannot be taken is
  * skipped, and from such a frame the way back may differ by that step: every frame stays inside the limits. The student
  * or the teacher may set any frame; a step goes on from it. Pure.
@@ -27,17 +27,28 @@ export function startFrame(rules: SightRules): Frame {
   return { ...rules.start, climb: 0 };
 }
 
+/** A passage's bars as one is written: a length between two (a frame kept from before) takes the longer. */
+export function passageBars(bars: number, rules: SightRules): number {
+  const { min, max, step } = rules.bars;
+  return Math.min(max, min + Math.max(0, Math.ceil((bars - min) / step)) * step);
+}
+
+/** The frame to go on from: the one the log keeps, its bars as passages are written now, else the start. */
+export function heldFrame(kept: Frame | undefined, rules: SightRules): Frame {
+  return kept ? { ...kept, bars: passageBars(kept.bars, rules) } : startFrame(rules);
+}
+
 const same = (a: Frame, b: Frame) => a.level === b.level && a.bars === b.bars && a.bpm === b.bpm;
 
 function up(frame: Frame, rules: SightRules, maxLevel: number): Frame | null {
   const { bpm, bars } = rules;
   if (frame.climb === 0 && frame.bpm + bpm.step <= bpm.max) return { ...frame, bpm: frame.bpm + bpm.step, climb: 1 };
-  if (frame.climb <= 1 && frame.bars < bars.max) return { ...frame, bars: frame.bars + 1, climb: 2 };
+  if (frame.climb <= 1 && frame.bars < bars.max) return { ...frame, bars: Math.min(bars.max, frame.bars + bars.step), climb: 2 };
   if (frame.level >= maxLevel) return null;
   // the next level starts where this one started: the steps of this level are taken back
   return {
     level: frame.level + 1,
-    bars: frame.climb === 2 ? Math.max(bars.min, frame.bars - 1) : frame.bars,
+    bars: frame.climb === 2 ? Math.max(bars.min, frame.bars - bars.step) : frame.bars,
     bpm: frame.climb >= 1 ? Math.max(bpm.min, frame.bpm - bpm.step) : frame.bpm,
     climb: 0,
   };
@@ -45,10 +56,10 @@ function up(frame: Frame, rules: SightRules, maxLevel: number): Frame | null {
 
 function down(frame: Frame, rules: SightRules): Frame | null {
   const { bpm, bars } = rules;
-  if (frame.climb === 2 && frame.bars > bars.min) return { ...frame, bars: frame.bars - 1, climb: 1 };
+  if (frame.climb === 2 && frame.bars > bars.min) return { ...frame, bars: Math.max(bars.min, frame.bars - bars.step), climb: 1 };
   if (frame.climb >= 1 && frame.bpm - bpm.step >= bpm.min) return { ...frame, bpm: frame.bpm - bpm.step, climb: 0 };
   if (frame.level > 1) {
-    return { level: frame.level - 1, bars: Math.min(bars.max, frame.bars + 1), bpm: Math.min(bpm.max, frame.bpm + bpm.step), climb: 2 };
+    return { level: frame.level - 1, bars: Math.min(bars.max, frame.bars + bars.step), bpm: Math.min(bpm.max, frame.bpm + bpm.step), climb: 2 };
   }
   // the first level: only the tempo can still go down
   return frame.bpm - bpm.step >= bpm.min ? { ...frame, bpm: frame.bpm - bpm.step, climb: 0 } : null;
