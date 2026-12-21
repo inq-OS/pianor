@@ -145,6 +145,7 @@ Bring pieces in from files, MusicXML first, then MIDI. Slice 1 (built) reads Mus
 
 ## TODO
 
+- TODO(R2): a grace note on the pitch of its main note makes the MusicXML reader refuse the whole file (the chart rule in `src/core/chart/schema.ts`; two works of CIPI, core_08 rule 15): drop that grace with a warning, with a test from a synthetic file.
 - TODO(R2): a fingering digit read as a note head on the side away from the stem (the 2 over a right hand's stem-down D5 read as F5: Gurlitt Op. 82 Nos 1, 8, 26, 29, 35, 37) is neither mended nor held; try Audiveris's fingering switch, else a hold.
 - TODO(R2): a lost dot and a lost rest that leave the next note at the same place (Beyer Op. 101 No. 55 bar 1, Czerny Op. 599 No. 71 bar 10) are held; a reader that sees the dot or the rest (a second reader, or a closer look at the picture there) could tell them apart. Czerny No. 49 bar 14 also shows a second voice that starts an eighth early (its forward is short), not yet caught.
 - TODO(R2): a bar timed again (AC68) that holds a tuplet other than a triplet (a quintuplet) loses that tuplet; leave such a bar as read.
