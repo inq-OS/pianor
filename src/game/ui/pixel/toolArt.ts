@@ -111,7 +111,7 @@ const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww
 export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool', {
   /** The bubble's staff and learning choices (d323): a ring round a note (the mistake marker), both hands, two staves close and far apart, bar numbers, the timing view's colours and points. */
   markers: art(['..wwww....', '.w....w...', 'w..ww..w..', 'w.wwww.w..', 'w..ww..w..', '.w....w...', '..wwww....']),
-  /** Performance's allowed slips (ft_1_67 rule 5): the recovery arrow (↶) the run's numbers show. TODO(painter, R2) in ft_1_67. */
+  /** Performance's counts-from step (ft_1_67 rule 5): the recovery arrow (↶) the run's numbers show. TODO(painter, R2) in ft_1_67. */
   slips: art(['...wwww...', '..w....w..', '.w......w.', 'www.....w.', '.w.....w..']),
   handsBoth: art(['.w.ww..ww.w.', '.wwww..wwww.', '.wwww..wwww.', '..ww....ww..']),
   gapShort: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),

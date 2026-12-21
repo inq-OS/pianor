@@ -6,7 +6,7 @@ import { t } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
-import { helpOn, LEARN_HELP_LINES, learnHelpChanged, learnHelpNote, setLearnHelp, setTeacherSlips, TEACHER_SLIPS, teacherSlipsOf } from './teacher/learnHelpForm';
+import { helpOn, LEARN_HELP_LINES, learnHelpChanged, learnHelpNote, setLearnHelp, setTeacherCounts, TEACHER_COUNTS, teacherCountsOf } from './teacher/learnHelpForm';
 import { C } from './ui/pixel/palette';
 import { inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
@@ -113,18 +113,18 @@ export class TeacherLearnHelpScene extends TeacherPage {
       choice(t('teacher.keys.yes'), on, () => this.change(setLearnHelp(draft, line, true)));
       choice(t('teacher.keys.no'), !on, () => this.change(setLearnHelp(draft, line, false)));
     });
-    // Performance's allowed slips (ft_1_67 rule 5): the student's own choice, or the teacher's number over it
+    // Performance's lowest counting medal (ft_1_67 rule 5): the student's own choice, or the teacher's medal over it
     const slipsY = first + LEARN_HELP_LINES.length * REGISTER.row;
-    this.label(left.x, slipsY, clipToWidth(t('teacher.learnHelp.line.slips'), left.w, (v) => this.textWidth(v)), C.umberDark);
+    this.label(left.x, slipsY, clipToWidth(t('teacher.learnHelp.line.counts'), left.w, (v) => this.textWidth(v)), C.umberDark);
     let slipsX = right.x;
-    const slipsNow = teacherSlipsOf(draft);
-    for (const slips of TEACHER_SLIPS) {
-      const label = slips === null ? t('teacher.learnHelp.slips.student') : String(slips);
+    const countsNow = teacherCountsOf(draft);
+    for (const medal of TEACHER_COUNTS) {
+      const label = medal === null ? t('teacher.learnHelp.counts.student') : t(`medal.${medal}`);
       const w = this.textWidth(label);
       const at = slipsX + 4;
-      const chosenNow = slips === slipsNow;
+      const chosenNow = medal === countsNow;
       if (chosenNow) this.fineImage(at * 2 - RING_PAD - 4, slipsY * 2 - RING_PAD - 1, inkRing(w * 2 + 8, (REGISTER.row - 4) * 2)).setName('learnHelpChosen');
-      this.button({ x: at + w / 2, y: slipsY + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick: () => this.change(setTeacherSlips(draft, slips)) }).setActive(chosenNow);
+      this.button({ x: at + w / 2, y: slipsY + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick: () => this.change(setTeacherCounts(draft, medal)) }).setActive(chosenNow);
       slipsX += w + CHOICE_GAP;
     }
     const notes = first + (LEARN_HELP_LINES.length + 1) * REGISTER.row;
@@ -132,7 +132,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     // what the aid does under its line on the right page; what is not saved on the last line
     let y = notes;
     for (const line of LEARN_HELP_LINES) y += this.ruledText(right, y, learnHelpNote(line), C.umberDark) * REGISTER.row;
-    this.ruledText(right, y, t('teacher.learnHelp.note.slips'), C.umberDark);
+    this.ruledText(right, y, t('teacher.learnHelp.note.counts'), C.umberDark);
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
     else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: left.w + right.w });
     else if (this.unsaved()) this.label(left.x, last, t('teacher.cast.unsaved'), C.umberDark, { maxWidth: left.w });

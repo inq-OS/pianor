@@ -11,6 +11,7 @@ import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/lea
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
+import { medalValueIcon } from './practice/rewardNotes';
 import { learnsOnOpen } from '../core/learn/route';
 import { takesInHand } from '../core/learn/pieceMap';
 import { baselinePercent } from '../core/learn/tempo';
@@ -80,7 +81,7 @@ import { LearnSession, markersFor } from './practice/LearnSession';
 import { PulseSession } from './practice/PulseSession';
 import { AutotrainSession } from './practice/AutotrainSession';
 import { PerformanceSession, type PerformanceShown } from './practice/PerformanceSession';
-import { MAX_ALLOWED_SLIPS } from '../core/learn/performance';
+import { COUNTS_FROM } from '../core/learn/performance';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
@@ -2510,7 +2511,7 @@ export class PracticeScene extends PixelScene {
     const profiles = contextOf(this).profiles;
     const learn = profiles.learnSettings;
     // Performance has one setting of its own: the allowed slips (ft_1_67 rule 5)
-    if (this.learn instanceof PerformanceSession) return [this.slipsStep(this.learn)];
+    if (this.learn instanceof PerformanceSession) return [this.countsStep(this.learn)];
     const onOff = (name: string, icon: Bitmap, on: boolean, tips: [string, string], save: (value: boolean) => Promise<boolean>) =>
       this.settingStep(name, [{ value: true, icon: valueIcon(icon, 'v'), tip: tips[0] }, { value: false, icon: valueIcon(icon, 'x'), tip: tips[1] }], on, save);
     // the two settings Settings keeps apart are one here: off, or on after this many misses on a note
@@ -2525,15 +2526,16 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * The allowed slips of a Performance run (ft_1_67 rule 5, AC4): the student steps 0 to 3; set by the teacher, the control
-   * shows the teacher's number under the hat, greyed. TODO(painter, R2) in ft_1_67: its look.
+   * The lowest medal a Performance run counts from (ft_1_67 rule 5, AC4): the student steps gold, silver, bronze; set by the
+   * teacher, the control shows the teacher's medal under the hat, greyed. TODO(painter, R2) in ft_1_67: its look.
    */
-  private slipsStep(learn: PerformanceSession): MenuItem {
-    const name = t('settings.performanceSlips');
-    const { slips, byTeacher } = learn.allowance;
-    if (byTeacher) return { label: name, icon: valueIcon(TOOL_ICONS.teacherHat, String(slips)), tooltip: `${name}: ${t('settings.performanceSlipsTeacher', { n: slips })}`, keepCase: true, disabled: true, onPick: () => undefined };
-    const values = Array.from({ length: MAX_ALLOWED_SLIPS + 1 }, (_, n) => ({ value: n, icon: valueIcon(TOOL_ICONS.slips, String(n)), tip: t('settings.performanceSlipsN', { n }) }));
-    return this.settingStep(name, values, slips, (performanceSlips) => contextOf(this).profiles.updateLearnSettings({ performanceSlips }));
+  private countsStep(learn: PerformanceSession): MenuItem {
+    const name = t('settings.performanceCounts');
+    const { medal, byTeacher } = learn.counting;
+    const tip = (m: Medal) => t(`medal.${m}`);
+    if (byTeacher) return { label: name, icon: medalValueIcon(TOOL_ICONS.teacherHat, medal), tooltip: `${name}: ${t('settings.performanceCountsTeacher', { medal: tip(medal) })}`, keepCase: true, disabled: true, onPick: () => undefined };
+    const values = COUNTS_FROM.map((m) => ({ value: m, icon: medalValueIcon(TOOL_ICONS.slips, m), tip: tip(m) }));
+    return this.settingStep(name, values, medal, (performanceCounts) => contextOf(this).profiles.updateLearnSettings({ performanceCounts }));
   }
 
   /** The piano's status as a picture left of the gear: lit while a piano is connected, its name or what to do without one in the tooltip. */
