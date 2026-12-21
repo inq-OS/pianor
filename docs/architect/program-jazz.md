@@ -79,7 +79,7 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 1. **Chromatic notes in made pairs:** a figure step that leaves the key by a half step, spelled by the key, for M1 to M6 and C1. The note's accidental is read on the reading ladder like any other.
 2. **Harmonic minor:** a minor key with its raised seventh (rule 18 holds natural minor only).
 3. **A style's weights:** a request may name a style; its templates are drawn likelier, and the company and tempo follow the style (C6, C7).
-4. **Swing, chord symbols and left-hand chords** as for pieces; the hands ladder has no level for two notes at once yet.
+4. **Swing, chord symbols and left-hand chords** as for pieces; the hands ladder (core_22 rule 18) has levels for two and three notes at once, and the generator holds chords under the tune (core_21 rule 28).
 
 ## 5. Slices
 

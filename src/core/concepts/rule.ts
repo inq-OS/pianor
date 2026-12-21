@@ -11,6 +11,7 @@ import type { Chart } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { barIndexAtTick } from '../chart/time.ts';
 import { thingsByPlace } from './find.ts';
+import { HANDS_THINGS } from './hands.ts';
 import { levelsByThing, type Ladder } from './ladder.ts';
 
 type Hand = 'RH' | 'LH';
@@ -125,6 +126,7 @@ function factsOf(chart: Chart): Fact[] {
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const values = thingsByPlace(chart, 'values');
   const steps = thingsByPlace(chart, 'intervals');
+  const hands = thingsByPlace(chart, 'hands');
   const continued = tieLinks(chart, new Set(play.keys())).continuations;
   const together = new Map<string, number>();
   chart.notes.forEach((n, i) => {
@@ -148,7 +150,7 @@ function factsOf(chart: Chart): Fact[] {
       degree: ((STEPS.indexOf(n.spelling.step) - tonic + 7) % 7) + 1,
       staff: diatonicIndex(n.spelling),
       clef: track.clef,
-      things: [`${track.clef} ${noteName(n.spelling)}`, ...(values.notes.get(i) ?? []), ...(steps.notes.get(i) ?? [])],
+      things: [`${track.clef} ${noteName(n.spelling)}`, ...(values.notes.get(i) ?? []), ...(steps.notes.get(i) ?? []), ...(hands.notes.get(i) ?? [])],
       chord: !continued.has(i) && (together.get(`${track.hand ?? n.track}@${n.tick}`) ?? 0) > 1,
       step,
       sounds: !continued.has(i),
@@ -194,6 +196,8 @@ function prefixOf(kind: Ladder['kind']): (thing: string) => boolean {
       return (t) => t.startsWith('note ') || t.startsWith('rest ') || t === 'tie' || t === 'syncopation' || t === 'triplet' || t.startsWith('tuplet ');
     case 'intervals':
       return (t) => t.startsWith('interval ');
+    case 'hands':
+      return (t) => (HANDS_THINGS as readonly string[]).includes(t);
     case 'ear':
       return () => false;
   }
@@ -223,13 +227,13 @@ function picks(selector: NoteSelector, facts: readonly Fact[]): Fact[] {
 
 /**
  * The facts of a run of bars, read as a passage of its own: the first note of each hand in it lands from nothing, so the
- * step into it from a bar outside is not counted.
+ * step or the turn of the hands into it from a bar outside is not counted.
  */
 function scoped(facts: readonly Fact[], from: number, to: number): Fact[] {
   const inside = facts.filter((f) => f.bar >= from && f.bar <= to);
   const first = new Map<string, number>();
   for (const f of inside) if (f.sounds) first.set(f.hand ?? '-', Math.min(first.get(f.hand ?? '-') ?? Infinity, f.tick));
-  return inside.map((f) => (f.sounds && first.get(f.hand ?? '-') === f.tick ? { ...f, step: null, things: f.things.filter((t) => !t.startsWith('interval ')) } : f));
+  return inside.map((f) => (f.sounds && first.get(f.hand ?? '-') === f.tick ? { ...f, step: null, things: f.things.filter((t) => !t.startsWith('interval ') && t !== 'hands by turns') } : f));
 }
 
 function holdsIn(concept: Concept, facts: readonly Fact[], ladders: readonly Ladder[]): boolean {

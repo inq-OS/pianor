@@ -10,6 +10,7 @@ import { keyAlters } from '../chart/key.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { sliceChart } from '../chart/section.ts';
 import { complexityOf } from '../properties/complexity.ts';
+import { handMotion } from '../concepts/index.ts';
 
 /** What makes one bar hard, measured over the notes the student plays (play tracks; accompaniment is not counted). */
 export interface BarFeatures {
@@ -324,52 +325,6 @@ export function difficultyOf(chart: Chart): Difficulty {
   const score = sumParts(parts);
 
   return { scale: scaleOf(score), points: pointsOf(score), score: round(score), parts: roundParts(parts), bars: barResults, hardest, piece };
-}
-
-type Motion = 'parallel' | 'overHeld' | 'contrary' | 'twoRhythms';
-
-/**
- * How each press moves against the other hand (`BarFeatures.handsParallel` and the three after it): `count` is called
- * once for every press made while another hand sounds. `notes` are every note played (a tied-on note still sounds),
- * `pressed` the keys pressed, `groups` those by hand and moment. O(n^2) over the notes, as the rest: a sorted sweep
- * before long imports (the TODO in core_08).
- */
-function handMotion(
-  notes: readonly ChartNote[],
-  pressed: readonly ChartNote[],
-  groups: ReadonlyMap<string, ReadonlyMap<number, ChartNote[]>>,
-  handOf: (track: string) => string,
-  count: (n: ChartNote, kind: Motion) => void,
-): void {
-  const othersSound = (hand: string, tick: number) => notes.some((m) => handOf(m.track) !== hand && m.tick <= tick && tick < m.tick + m.dur);
-  const otherStarting = (hand: string, tick: number) => [...groups.keys()].find((h) => h !== hand && groups.get(h)!.has(tick));
-  // the direction a hand moves into each of its moments: +1 up, -1 down, 0 the same, null for its first
-  const direction = new Map<string, Map<number, number | null>>();
-  for (const [hand, byTick] of groups) {
-    const ticks = [...byTick.keys()].sort((a, b) => a - b);
-    const height = (tick: number) => byTick.get(tick)!.reduce((sum, n) => sum + diatonicIndex(n.spelling), 0) / byTick.get(tick)!.length;
-    direction.set(hand, new Map(ticks.map((t, i) => [t, i === 0 ? null : Math.sign(height(t) - height(ticks[i - 1]!))])));
-  }
-  // a bar has two rhythms when each of two hands starts a note there while another hand holds one
-  const startsOverHeld = new Map<number, Set<string>>();
-  for (const n of pressed) {
-    const hand = handOf(n.track);
-    if (othersSound(hand, n.tick) && otherStarting(hand, n.tick) === undefined) startsOverHeld.set(n.bar, (startsOverHeld.get(n.bar) ?? new Set()).add(hand));
-  }
-  for (const n of pressed) {
-    const hand = handOf(n.track);
-    if (!othersSound(hand, n.tick)) continue;
-    if ((startsOverHeld.get(n.bar)?.size ?? 0) >= 2) count(n, 'twoRhythms');
-    else {
-      const other = otherStarting(hand, n.tick);
-      if (other === undefined) count(n, 'overHeld');
-      else {
-        const mine = direction.get(hand)!.get(n.tick)!;
-        const theirs = direction.get(other)!.get(n.tick)!;
-        count(n, mine === null || theirs === null || mine === theirs ? 'parallel' : 'contrary');
-      }
-    }
-  }
 }
 
 /** The half star (1 to 50, d157) for an estimator score; 1 to 10 are the steps of d138. A higher score never gets a lower one. */
