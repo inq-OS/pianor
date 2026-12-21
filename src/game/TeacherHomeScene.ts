@@ -451,6 +451,11 @@ export class TeacherHomeScene extends TeacherPage {
     return { label: t('admin.cast'), onClick: () => startScene(this, 'adminCast', { from: 'teacherHome', room: this.from === 'profile' }) };
   }
 
+  /** The generator workbench (ft_1_69 rule 1): beside the characters, only on a power user's errand manager. */
+  private benchPress(): { label: string; onClick: () => void } {
+    return { label: t('bench.title'), onClick: () => startScene(this, 'generatorBench', { from: 'teacherHome', room: this.from === 'profile' }) };
+  }
+
   /**
    * The timing lab (ft_Y_27.AC7), on the toolbar beside the characters: like the characters, among the
    * players' screens only a power user's errand manager has it. It leaves the game for its own page in this tab.
@@ -525,6 +530,8 @@ export class TeacherHomeScene extends TeacherPage {
     const page = (press: { label: string; onClick: () => void }, icon: NonNullable<ToolbarItem['icon']>): ToolbarItem => ({ ...press, icon, iconOnly: true, tooltip: press.label });
     return [
       page(this.charactersPress(), TOOL_ICONS.steps),
+      // AX-3 provisional: the die of the auto-player stands for made phrases until painted (TODO(painter, R2) in ft_1_69)
+      page(this.benchPress(), ICONS.dice),
       page(this.exchangePress(), TOOL_ICONS.bookOpen),
       page(this.timingPress(), ICONS.ear),
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { powerLock.lock(); startScene(this, 'profiles'); } },
