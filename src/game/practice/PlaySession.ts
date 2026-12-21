@@ -330,7 +330,7 @@ export class PlaySession {
    */
   get runPresses(): Press[] {
     const first = this.transport?.timeOfTick(0) ?? null;
-    return first === null ? [] : this.keysOfRun.map((k) => ({ midi: k.midi, ms: k.timeMs - first }));
+    return first === null ? [] : this.keysOfRun.map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first }));
   }
 
   /** The chart the staff draws: the written chart, or what `shown` puts in its place. */

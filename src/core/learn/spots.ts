@@ -40,9 +40,10 @@ export type RunStage = SpotStage | 'performance';
 
 const RANK: Record<RunStage, number> = { notes: 0, pulse: 1, tempo: 2, performance: 3 };
 
-/** A key pressed in a run: its pitch and time, ms from the chart's first beat at the run's tempo. */
+/** A key pressed in a run: its pitch, its time as the judge heard it (`timeMs`), and ms from the chart's first beat. */
 export interface Press {
   midi: number;
+  timeMs: number;
   ms: number;
 }
 
@@ -89,12 +90,15 @@ export function slipCauses(chart: Chart, events: readonly JudgeEvent[], percent:
     return true;
   }));
   const ms = steps.map((s) => (tickToMs(chart.tempoMap, s.tick, chart.ppq) * 100) / percent);
-  // the missed note's key pressed outside every window: between the step before and the step after
+  // the missed note's key pressed outside every window, between the step before and the step after; a key the judge took
+  // (a repeated note played late or early in its own window) is never taken for this one
+  const judged = new Set(events.flatMap((e) => (e.type === 'NoteJudged' ? [`${e.midi}@${e.timeMs}`] : [])));
+  const unjudged = presses.filter((p) => !judged.has(`${p.midi}@${p.timeMs}`));
   missed.forEach((pitches, i) => {
     if (pitches.size === 0 || late.has(i) || early.has(i)) return;
     const before = i > 0 ? ms[i - 1]! : -Infinity;
     const after = i + 1 < steps.length ? ms[i + 1]! : Infinity;
-    for (const p of presses) {
+    for (const p of unjudged) {
       if (!pitches.has(p.midi)) continue;
       if (p.ms > before && p.ms < ms[i]!) early.add(i);
       else if (p.ms >= ms[i]! && p.ms < after) late.add(i);

@@ -69,7 +69,7 @@ describe('PerformanceSession', () => {
     const second = session();
     play(second);
     await second.finish(second.outcomeOf(unrollRepeats(second.chart).chart, false).outcome);
-    expect(kept.progress.spots).toEqual([]);
+    expect(kept.progress.spots).toBeUndefined();
   });
 
   it('ft_1_67.AC4 the teacher\'s medal holds over the student\'s: counting from gold the same run does not count', async () => {

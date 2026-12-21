@@ -227,7 +227,8 @@ export class PerformanceSession {
     const learning = this.profile.learnProgressOf(this.piece.id);
     // each slip counted at its spot under the stage of its cause, each spot played right cleared (rule 9)
     const spots = afterStageRun(learning.spots ?? [], 'performance', performanceOutcomes(this.piece, this.play, this.events, this.percent, this.presses));
-    return this.profile.saveLearnProgress(this.piece.id, { ...learning, performance: this.progress, ...(spots.length > 0 || learning.spots ? { spots } : {}) }).catch((error: unknown) => {
+    const { spots: _before, ...rest } = learning;
+    return this.profile.saveLearnProgress(this.piece.id, { ...rest, performance: this.progress, ...(spots.length > 0 ? { spots } : {}) }).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
     });

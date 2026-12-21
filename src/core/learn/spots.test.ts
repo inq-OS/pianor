@@ -21,15 +21,17 @@ const fast = chartFromAbc('C/4D/4E/4F/4 G/4A/4B/4c/4 c/4B/4A/4G/4 F/4E/4D/4C/4 |
  * What a student plays on the strict clock: each step's keys at `at(written ms, step)` (null: not played), `wrong(step)`
  * a semitone up instead. The judge is Tempo mode with no count-in, as in performance.test.ts.
  */
-function strict(chart: Chart, options: { at?: (ms: number, step: number) => number | null; wrong?: (step: number) => boolean } = {}): { events: JudgeEvent[]; presses: Press[] } {
-  const transport = new Transport(chart, { countInBars: 0 });
+function strict(chart: Chart, options: { at?: (ms: number, step: number) => number | null; wrong?: (step: number) => boolean; percent?: number; countIn?: boolean } = {}): { events: JudgeEvent[]; presses: Press[] } {
+  const transport = new Transport(chart, { countInBars: options.countIn ? 1 : 0, tempoPercent: options.percent ?? 100 });
   transport.start(0);
+  const first = transport.timeOfTick(0)!;
   const mode = new TempoMode(chart, transport);
   const events: JudgeEvent[] = [];
   const keys: NoteEvent[] = [];
   buildSteps(chart).forEach((step, i) => {
-    const time = (options.at ?? ((ms) => ms))(tickToMs(chart.tempoMap, step.tick, chart.ppq), i);
-    if (time === null) return;
+    const at = (options.at ?? ((ms) => ms))(transport.timeOfTick(step.tick)!, i);
+    if (at === null) return;
+    const time = at;
     for (const n of step.noteIndices) {
       const midi = chart.notes[n]!.midi + (options.wrong?.(i) ? 1 : 0);
       keys.push({ kind: 'on', midi, velocity: 80, timeMs: time, source: 'test' }, { kind: 'off', midi, velocity: 0, timeMs: time + 100, source: 'test' });
@@ -38,11 +40,11 @@ function strict(chart: Chart, options: { at?: (ms: number, step: number) => numb
   keys.sort((a, b) => a.timeMs - b.timeMs);
   for (const key of keys) events.push(...mode.advance(key.timeMs), ...mode.handle(key));
   events.push(...mode.advance((keys.at(-1)?.timeMs ?? 0) + 10_000));
-  // no count-in: the clock's first beat is at 0
-  return { events, presses: keys.filter((k) => k.kind === 'on').map((k) => ({ midi: k.midi, ms: k.timeMs })) };
+  // on the chart's own clock, as `PlaySession.runPresses` gives them: from the first beat, after any count-in
+  return { events, presses: keys.filter((k) => k.kind === 'on').map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first })) };
 }
 
-const causes = (chart: Chart, played: { events: JudgeEvent[]; presses: Press[] }) => slipCauses(chart, played.events, 100, played.presses);
+const causes = (chart: Chart, played: { events: JudgeEvent[]; presses: Press[] }, percent = 100) => slipCauses(chart, played.events, percent, played.presses);
 
 describe('each slip of a Performance run is counted under the stage of its cause (ft_1_67 rule 9)', () => {
   it('ft_1_67.AC6 a wrong key is counted under Notes', () => {
@@ -62,6 +64,19 @@ describe('each slip of a Performance run is counted under the stage of its cause
     const c = causes(melody, strict(melody, { at: (ms, i) => (i === 9 ? ms - 400 : ms) }));
     expect(c[9]).toBe('pulse');
     expect(c[8]).toBeNull();
+  });
+
+  it('ft_1_67.AC6 the keys are read on the run\'s own clock: after a bar of count-in at 70 %, an early key is still Pulse', () => {
+    const c = causes(melody, strict(melody, { percent: 70, countIn: true, at: (ms, i) => (i === 9 ? ms - 560 : ms) }), 70);
+    expect(c[9]).toBe('pulse');
+    expect(c.filter((x) => x !== null)).toEqual(['pulse']);
+  });
+
+  it('ft_1_67.AC6 a repeated note played late in its own window is no early key of the next one, which is missed: Notes', () => {
+    const repeated = chartFromAbc('C C C C | G G G G |');
+    const c = causes(repeated, strict(repeated, { at: (ms, i) => (i === 2 ? ms + 300 : i === 3 ? null : ms) }));
+    expect(c[2]).toBeNull();
+    expect(c[3]).toBe('notes');
   });
 
   it('ft_1_67.AC6 a note missed in a run of fast notes is counted under Tempo', () => {
