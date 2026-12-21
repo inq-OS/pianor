@@ -407,7 +407,7 @@
           "why": "a first-year piece: a pick-up, notes tied across the bar, 18 bars in 2/4, right hand figuration over left-hand held notes"
         }
       ],
-      "outlier": "23 points against 11 to 16, most from hands: broken-chord figures over a held left hand, with ties and a pick-up; read with duvernoy-op176-02"
+      "outlier": "24 points against 11 to 16, most from hands: broken-chord figures over a held left hand, with ties and a pick-up; read with duvernoy-op176-02"
     },
     {
       "id": "lemoine-op37-17",
@@ -429,7 +429,7 @@
           "why": "two sharps (D major), chords in the left hand, notes tied over the bar line, a pick-up, 27 bars"
         }
       ],
-      "outlier": "28 points against 13 to 18, most from tempo (fast pairs at 120 in 2/4) on top of hands; the step 8 reading holds no syncopation or tempo change, so the label may be wrong (label, or tempo weight)"
+      "outlier": "30 points against 13 to 18, most from tempo (fast pairs at 120 in 2/4) on top of hands; the step 8 reading holds no syncopation or tempo change, so the label may be wrong (label, or tempo weight)"
     },
     {
       "id": "duvernoy-op176-19",
@@ -451,7 +451,7 @@
           "why": "two flats (B flat major), eighth-note runs and a scale passage in both hands, 40 bars"
         }
       ],
-      "outlier": "26 points against 13 to 18, most from hands: running eighths in both hands in B flat, 40 bars; the length and the two hands together read as more than a step 8 page (feature, or label)"
+      "outlier": "27 points against 13 to 18, most from hands: running eighths in both hands in B flat, 40 bars; the length and the two hands together read as more than a step 8 page (feature, or label)"
     },
     {
       "id": "bach-prelude-in-c-bars-1-16",
@@ -473,7 +473,7 @@
           "why": "a section of a real classic in its own texture: a broken-chord figure in the right hand over held bass notes in the left, a chord change every bar"
         }
       ],
-      "outlier": "41 points against 15 to 20, most from hands: a three to five voice layout of steady broken chords; step 9 (a section of a real classic) does not bound the texture, so the label is probably wrong, it lands in the range of the Bach invention"
+      "outlier": "45 points against 15 to 20, most from hands: a three to five voice layout of steady broken chords; step 9 (a section of a real classic) does not bound the texture, so the label is probably wrong, it lands in the range of the Bach invention"
     },
     {
       "id": "schumann-op68-04-bars-1-16",
@@ -627,7 +627,7 @@
           "why": "the Henle page prints \"ABRSM: Piano Grade 3\" beside No. 8"
         }
       ],
-      "outlier": "28 points against 32 to 40 (Henle 3, ABRSM 3), most from hands: below both graders; its gallop of repeated notes and leaps is cheap to the scorer, so a feature is missing (repetition, leaps at speed)"
+      "outlier": "29 points against 32 to 40 (Henle 3, ABRSM 3), most from hands: below both graders; its gallop of repeated notes and leaps is cheap to the scorer, so a feature is missing (repetition, leaps at speed)"
     }
   ]
 }

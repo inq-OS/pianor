@@ -237,7 +237,9 @@ const PLAIN_INK = { fill: STAFF_INK, edge: STAFF_INK, shine: STAFF_INK } as cons
 export function drawTempoPrizes(scene: Phaser.Scene, column: TempoPrizeColumn, origin: { x: number; y: number }, staffSpace: number, options: { withoutMark?: boolean } = {}): Phaser.GameObjects.Graphics {
   const S = staffSpace;
   const g = scene.add.graphics().setPosition(origin.x, origin.y);
-  for (const p of [column.mark, ...column.ticks]) if (p.lit) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
+  // a lifted mark takes its lit box with it: drawn again over the lifted mark, the box would hide it
+  const lit = [...(options.withoutMark ? [] : [column.mark]), ...column.ticks].filter((p) => p.lit);
+  for (const p of lit) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
   if (!options.withoutMark) metronome(g, column.mark, 0, 0, S, markInk(column.mark), mixed(STAFF_INK, column.mark.lit ? LIT_FILL : PARCHMENT, column.mark.lit ? LIT_ALPHA : PLACEHOLDER_ALPHA));
   for (const t of column.ticks) {
     const faint = mixed(STAFF_INK, t.lit ? LIT_FILL : PARCHMENT, t.lit ? LIT_ALPHA : PLACEHOLDER_ALPHA);

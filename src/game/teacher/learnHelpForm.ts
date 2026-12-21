@@ -1,5 +1,6 @@
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_ORDERS, AUTOTRAIN_RULES, type AutotrainAid, type AutotrainNumber, type AutotrainSettings } from '../../core/autotrain/rules';
 import { learnPulseHelp, tidyCardOn, type LearnSettings } from '../../core/learn/progress';
+import { MAX_ALLOWED_SLIPS } from '../../core/learn/performance';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { TIDY_RULES } from '../../core/progression/worksets';
 import { t } from '../../core/text/strings';
@@ -60,6 +61,24 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
       return on ? next : { ...next, tidyCard: false };
     }
   }
+}
+
+/**
+ * The teacher's allowed slips for the player's Performance runs (ft_1_67 rule 5): the student's own choice (null), or 0 to
+ * `MAX_ALLOWED_SLIPS`, which then holds over it and greys the student's control.
+ */
+export const TEACHER_SLIPS: readonly (number | null)[] = [null, ...Array.from({ length: MAX_ALLOWED_SLIPS + 1 }, (_, n) => n)];
+
+/** The teacher's allowed slips in `settings`; null leaves them to the student. */
+export function teacherSlipsOf(settings: LearnSettings): number | null {
+  return settings.teacherSlips ?? null;
+}
+
+/** The teacher's allowed slips set, or left to the student (null: left out of the save). */
+export function setTeacherSlips(settings: LearnSettings, slips: number | null): LearnSettings {
+  const next: LearnSettings = { ...settings };
+  delete next.teacherSlips;
+  return slips === null ? next : { ...next, teacherSlips: slips };
 }
 
 /** The teacher's own value of a Tempo number for the player, or undefined when blank (the System config value holds). */
@@ -135,7 +154,8 @@ export const helpChanged = (settings: LearnSettings, line: LearnHelpLine): boole
 /** Whether the draft differs from the saved settings in anything the page sets. */
 export function learnHelpChanged(saved: LearnSettings, draft: LearnSettings): boolean {
   return LEARN_HELP_LINES.some((line) => helpOn(saved, line) !== helpOn(draft, line))
-    || TEMPO_NUMBERS.some((key) => ownTempoNumber(saved, key) !== ownTempoNumber(draft, key));
+    || TEMPO_NUMBERS.some((key) => ownTempoNumber(saved, key) !== ownTempoNumber(draft, key))
+    || teacherSlipsOf(saved) !== teacherSlipsOf(draft);
 }
 
 /** What the aid of `line` does, under its line: its numbers read from the rules at call time (System config can change them); none for the Tempo aids, whose names say it. */
@@ -149,10 +169,10 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
   }
 }
 
-/** A line of the page: an aid's Yes and No, or a Tempo number's steps. */
-export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber };
+/** A line of the page: an aid's Yes and No, a Tempo number's steps, or Performance's allowed slips (ft_1_67 rule 5). */
+export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly slips: true };
 
-/** The page's parts, each starting a page of its own: Pulse's and the book's aids, the Tempo layer's aids, its numbers. */
+/** The page's parts, each starting a page of its own: Pulse's and the book's aids with Performance's allowed slips, the Tempo layer's aids, its numbers. */
 export const LEARN_HELP_PARTS = ['learn', 'tempo', 'numbers'] as const;
 export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 
@@ -163,7 +183,7 @@ export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: LearnHelpEntry[] }[] {
   const per = Math.max(1, Math.floor(rows));
   const parts: Record<LearnHelpPart, LearnHelpEntry[]> = {
-    learn: (['pulseClick', 'tidyCard'] as const).map((aid) => ({ aid })),
+    learn: [...(['pulseClick', 'tidyCard'] as const).map((aid) => ({ aid })), { slips: true }],
     tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
     numbers: TEMPO_NUMBERS.map((number) => ({ number })),
   };

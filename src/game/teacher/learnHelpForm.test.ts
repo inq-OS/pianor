@@ -6,7 +6,7 @@ import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
 import {
   canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
-  stepTempoNumber, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
+  setTeacherSlips, stepTempoNumber, TEACHER_SLIPS, teacherSlipsOf, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
 } from './learnHelpForm';
 
 const HELP_AFTER = PULSE_RULES.helpAfter;
@@ -43,6 +43,16 @@ describe('the teacher\'s Learn help page', () => {
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
     expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
     expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
+  });
+
+  it('ft_1_67.AC4 sets the player\'s allowed slips over the student\'s, or leaves them to the student, and says it changed', () => {
+    expect(TEACHER_SLIPS).toEqual([null, 0, 1, 2, 3]);
+    expect(teacherSlipsOf(DEFAULT_LEARN_SETTINGS)).toBeNull();
+    const set = setTeacherSlips({ ...DEFAULT_LEARN_SETTINGS, performanceSlips: 3 }, 0);
+    expect([teacherSlipsOf(set), set.performanceSlips]).toEqual([0, 3]);
+    expect(learnHelpChanged(DEFAULT_LEARN_SETTINGS, set)).toBe(true);
+    const back = setTeacherSlips(set, null);
+    expect('teacherSlips' in back).toBe(false);
   });
 });
 
@@ -101,6 +111,8 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
     expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers']);
+    // Performance's allowed slips is a line of the first page (ft_1_67 rule 5)
+    expect(learnHelpPages(20)[0]!.entries).toContainEqual({ slips: true });
     const short = learnHelpPages(8);
     expect(short.map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers', 'numbers']);
     expect(short.slice(2).map((p) => p.entries.length)).toEqual([6, 6]);

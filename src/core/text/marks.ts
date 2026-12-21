@@ -20,6 +20,8 @@ export const MARK = {
   /** A change from one value to the next (a tempo from 60 to 66): an arrow, never ▶, which reads as play. */
   to: '→',
   lap: '↻',
+  /** Back on the beat after a slip (ft_1_67 rule 7). */
+  recovered: '↶',
   tempo: '♩',
   octave: '8',
   half: '½',
@@ -30,6 +32,15 @@ export const MARK = {
 /** A count against its total: "3/5". */
 export function countMark(right: number, total: number): string {
   return `${right}/${total}`;
+}
+
+/**
+ * A Performance run's numbers (ft_1_67 rule 7): its steps right of the steps judged "48/50", and with a slip that had a step
+ * after it the slips recovered "48/50 ↶2/2".
+ */
+export function performanceMark(numbers: { right: number; judged: number; recovered: number; recoverable: number }): string {
+  const right = countMark(numbers.right, numbers.judged);
+  return numbers.recoverable > 0 ? `${right} ${MARK.recovered}${countMark(numbers.recovered, numbers.recoverable)}` : right;
 }
 
 /** Why a key was wrong, as a mark: an octave off "8▲", the key next door "½▼", another letter only the arrow "▲". */
@@ -94,6 +105,11 @@ export function beatTempo(quarterBpm: number, beatQuarters = 1): number {
 export function tempoMark(bpm: number | string, rose = false, beatQuarters = 1): string {
   const value = typeof bpm === 'number' ? beatTempo(bpm, beatQuarters) : bpm;
   return `${tempoNote(beatQuarters)}${value}${rose ? MARK.up : ''}`;
+}
+
+/** A metronome mark as printed over a score, "♩ = 84" (ft_1_35 rule 15: the Tempo layer's pass tempo), in the beat's note. */
+export function metronomeMarkText(quarterBpm: number, beatQuarters = 1): string {
+  return `${tempoNote(beatQuarters)} = ${beatTempo(quarterBpm, beatQuarters)}`;
 }
 
 /** What a section practised came to, a chip each: its laps, its clean laps and the tempo from and to, "↻4" "✓2" "♩60→66" (in the beat's note). */

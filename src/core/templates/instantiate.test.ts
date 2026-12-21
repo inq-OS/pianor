@@ -19,7 +19,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -56,6 +56,26 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       }
     }
   }, 60_000);
+
+  it('core_21.AC29 a made pair holds what its templates state: its note values are its cells\' stated demand, and its steps reach every figure\'s', () => {
+    const cells = new Map([...repo.cells, ...repo.handCells].map((c) => [c.id, c]));
+    const figures = new Map([...repo.figures, ...repo.beatFigures].map((f) => [f.id, f]));
+    let checked = 0;
+    for (const [ladder, served] of Object.entries(SERVED)) {
+      for (const level of served) {
+        for (const made of poolFor({ ladder, level, count: 2, seed: 'ac29' }, context).pairs) {
+          const used = made.derivation.bars.map((b) => cells.get(b.cell)!);
+          const shown = made.derivation.bars.flatMap((b) => b.figures.flatMap((id) => figures.get(id) ?? []));
+          const values = Math.max(0, ...used.map((c) => statedDemand(c, ladders).values ?? 0));
+          if (made.derivation.texture === null) expect(made.profile.demand.values, `${made.id}\n${made.abc}`).toBe(values);
+          else expect(made.profile.demand.values, made.id).toBeGreaterThanOrEqual(values);
+          for (const f of shown) expect(made.profile.demand.intervals, `${made.id} ${f.id}`).toBeGreaterThanOrEqual(statedDemand(f, ladders).intervals ?? 0);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  }, 120_000);
 
   it('core_21.AC9 the student\'s own levels widen the company: more readable notes are used, and never more than given', () => {
     const { pairs } = poolFor({ ladder: 'values', level: 2, levels: { reading: 7, intervals: 4 }, count: 6, seed: 'wide' }, context);
@@ -101,7 +121,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect([...marksOf(bar([{ ticks: 960, rest: false, tie: true }, { ticks: 480, rest: false }, { ticks: 480, rest: false }]))]).toEqual(['tie']);
     expect([...marksOf(bar([{ ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 1440, rest: false }]))]).toEqual(['triplet']);
     expect([...marksOf(bar([{ ticks: 240, rest: false }, { ticks: 480, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }]))]).toEqual(['syncopation']);
-    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-ht-hr', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: true }], for: { ladder: 'values', level: 9 } }] };
+    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-ht-hr', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: true }], adds: ['note half', 'rest half', 'tie'], for: { ladder: 'values', level: 9 } }] };
     expect(templateProblems(parseTemplates(loose))).toEqual(['4-4-ht-hr: a tie with no note after it']);
     for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac28' }, context).pairs) {
       // the tie crosses the bar line: inside one bar it would only be a dotted note
