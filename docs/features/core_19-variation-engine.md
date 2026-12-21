@@ -31,6 +31,8 @@ AX-0: a variation is read from the staff like any phrase, so it trains reading w
 | 2 | The concept character's warm-up reads it ([ft_1_52](ft_1_52-concept-character.md)) | small |
 | 3 | `slip`: one note moved to a neighbour key, for "Ear, spot the slip" (ft_1_68, when that quest is designed) | small |
 
+- TODO(R2): the sample board (rule 5) takes core_21's hidden controls (three plain phrases that should pass, three broken changes that should be refused); a board counts only when they are marked right.
+
 ## Acceptance criteria
 
 - **core_19.AC1** A change returns the changed phrase with its derivation, or a refusal with its reason; the same phrase, argument and seed give the same answer (rule 1).
