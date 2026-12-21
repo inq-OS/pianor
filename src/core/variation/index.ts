@@ -6,3 +6,5 @@ export * from './contract.ts';
 export { variation } from './variation.ts';
 export { KEYBOARD, MAX_LEAP, MAX_LEDGER, SMALL_HAND, playable } from './gate.ts';
 export { WIDEN_MAX } from './changes.ts';
+export { parseRecipe, rebuild } from './recipe.ts';
+export { WARM_UP_ARGS, warmUpFor, type WarmUp } from './warmUp.ts';
