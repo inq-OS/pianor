@@ -8,9 +8,12 @@ import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { Transport } from '../transport';
 import { learnProgressSchema, START_PROGRESS } from './progress';
 import {
-  afterStageRun, grindOrder, performanceOutcomes, slipCauses, spotCounts, spotsSchema, type Press, type Spot, type StepOutcome,
+  afterStageRun, clearedSpots, grindOrder, keyOutcomes, measuredOutcomes, performanceOutcomes, slipCauses, spotCounts, spotsSchema, type Press, type Spot, type StepOutcome,
 } from './spots';
 import { PERFORMANCE_RULES } from './performance';
+import { pulseRun } from './pulse';
+import { sliceChart } from '../chart/section';
+import { WaitMode } from '../judge/wait';
 
 /** Q:1/4=80: a quarter of 750 ms; 16 steps in four bars. */
 const melody = chartFromAbc('C D E F | G A B c | c B A G | F E D C |');
@@ -159,5 +162,53 @@ describe('the spots record: counted, cleared by a later right play (ft_1_67 rule
     const withSpots = { ...START_PROGRESS, spots: [spot({ bar: 2, tick: 960, stage: 'pulse', count: 2 })] };
     expect(learnProgressSchema.parse(withSpots)).toEqual(withSpots);
     expect(spotsSchema.safeParse([{ bar: 0, tick: 0, stage: 'touch', count: 1 }]).success).toBe(false);
+  });
+});
+
+/** Bars `first` to `last` of `piece` in Wait mode at 750 ms a quarter: `late` moves a step's key, `wrong` plays a wrong key before it, `until` stops there. */
+function waited(piece: Chart, first: number, last: number, o: { late?: Record<number, number>; wrong?: number[]; until?: number } = {}) {
+  const section = sliceChart(piece, first, last);
+  const chart = unrollRepeats(section).chart;
+  const mode = new WaitMode(chart);
+  const events: JudgeEvent[] = [];
+  buildSteps(chart).forEach((step, i) => {
+    if (o.until !== undefined && i > o.until) return;
+    const timeMs = 1000 + (step.tick / 480) * 750 + (o.late?.[i] ?? 0);
+    if (o.wrong?.includes(i)) events.push(...mode.handle({ kind: 'on', midi: 100, velocity: 80, timeMs: timeMs - 20, source: 'test' }));
+    if (o.until === i) return;
+    for (const n of step.noteIndices) events.push(...mode.handle({ kind: 'on', midi: chart.notes[n]!.midi, velocity: 80, timeMs, source: 'test' }));
+  });
+  return { section, events, pulse: pulseRun(chart, events, 80) };
+}
+
+describe('a run of a section in Wait mode counts at the piece\'s own spots (ft_1_67 rule 9)', () => {
+  it('ft_1_67.AC6 a wrong key in a Pulse run counts for Notes and an uneven key for Pulse, at the piece\'s bar and beat', () => {
+    const { section, pulse } = waited(melody, 1, 3, { wrong: [2], late: { 9: 300 } });
+    const slips = measuredOutcomes(melody, section, 1, pulse).filter((o) => o.slip !== null);
+    // the late key, and the key after it on time but its gap short: both off the beat
+    expect(slips).toEqual([at(1, 4 * 480 + 2 * 480, 'notes'), at(3, 12 * 480 + 480, 'pulse'), at(3, 12 * 480 + 960, 'pulse')]);
+  });
+
+  it('ft_1_67.AC6 an even Pulse run has an outcome for every step, the first one too, and none slips', () => {
+    const { section, pulse } = waited(melody, 0, 3);
+    const out = measuredOutcomes(melody, section, 0, pulse);
+    expect(out).toHaveLength(16);
+    expect(out.every((o) => o.slip === null)).toBe(true);
+  });
+
+  it('ft_1_67.AC6 a Notes run clears the spots played right up to where it stopped, and adds no mistake of its own', () => {
+    const { section, events } = waited(melody, 1, 1, { wrong: [2], until: 2 });
+    const outcomes = keyOutcomes(melody, section, 1, events);
+    expect(outcomes).toEqual([at(1, 1920, null), at(1, 2400, null), at(1, 2880, 'notes')]);
+    const spots = [spot({ bar: 1, tick: 1920, count: 2 }), spot({ bar: 1, tick: 2400, stage: 'pulse' }), spot({ bar: 1, tick: 2880, count: 3 }), spot({ bar: 1, tick: 3360 })];
+    expect(clearedSpots(spots, 'notes', outcomes)).toEqual(spots.slice(1));
+  });
+
+  it('ft_1_67.AC6 a section after a repeat, and one that holds the repeat, count at the written spot', () => {
+    const piece = chartFromAbc('C D E F |: G A B c :| c B A G |');
+    const { section, pulse } = waited(piece, 1, 2, { wrong: [5] });
+    const slips = measuredOutcomes(piece, section, 1, pulse).filter((o) => o.slip === 'notes');
+    // played step 5 is the second pass's A of bar 1
+    expect(slips).toEqual([at(1, 1920 + 480, 'notes')]);
   });
 });

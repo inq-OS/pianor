@@ -1,9 +1,8 @@
 import type { Chart } from '../chart';
-import { unrollRepeats } from '../chart/repeats';
 import { sliceChart } from '../chart/section';
 import { buildSteps } from '../judge/steps';
 import type { PulseRun } from '../learn/pulse';
-import type { RunStage, Spot, StepOutcome } from '../learn/spots';
+import { measuredOutcomes, type RunStage, type Spot, type StepOutcome } from '../learn/spots';
 import type { TempoRun, TempoStop } from './director';
 import type { TempoProgress } from './progress';
 import { lapSection, type PlayedBar } from './verdict';
@@ -32,37 +31,12 @@ export function tempoRunOutcomes(
   piece: Chart, run: TempoRun, pulse: PulseRun | null, bars: readonly PlayedBar[], before: TempoProgress, after: TempoProgress,
 ): { stage: RunStage; outcomes: StepOutcome[] } {
   const stage: RunStage = run.timed ? 'tempo' : 'notes';
-  const outcomes: StepOutcome[] = [];
-  if (pulse) {
-    const section = tempoRunChart(piece, run);
-    const play = unrollRepeats(section);
-    const offset = piece.bars[run.firstBar]!.startTick;
-    const wrong = new Set(pulse.wrongSteps.map((w) => w.step));
-    const byStep = new Map(pulse.notes.map((n) => [n.step, n]));
-    buildSteps(play.chart).forEach((step, j) => {
-      const bar = bars[step.bar];
-      if (!bar) return;
-      const at = (): Omit<StepOutcome, 'slip'> => {
-        const note = section.notes[play.writtenNote[step.noteIndices[0]!]!]!;
-        return { bar: (play.writtenBar[step.bar] ?? step.bar) + run.firstBar, tick: note.tick + offset };
-      };
-      if (wrong.has(j)) return void outcomes.push({ ...at(), slip: 'notes' });
-      const note = byStep.get(j);
-      if (!note) return;
-      if (!run.timed) return void outcomes.push({ ...at(), slip: null });
-      // a bar not at tempo has every step off the beat (`playedBars`' count)
-      const slowBar = bar.notes > 0 && bar.offNotes === bar.notes;
-      // a step not judged for time (the run's first, no gap before it): no Pulse mistake, but played right in a bar at tempo it
-      // clears its spot, so a Tempo spot on the piece's first step can clear
-      if (note.band === null) {
-        if (!slowBar) outcomes.push({ ...at(), slip: null });
-        return;
-      }
-      const off = slowBar || note.band === 'out' || note.band === 'stop';
-      if (off) outcomes.push({ ...at(), slip: 'pulse' });
-      else if (note.band === 'gold' || note.band === 'silver' || note.band === 'bronze') outcomes.push({ ...at(), slip: null });
-    });
-  }
+  // a bar not at tempo has every step off the beat (`playedBars`' count)
+  const barOf = (i: number) => {
+    const bar = bars[i];
+    return bar ? { slow: bar.notes > 0 && bar.offNotes === bar.notes } : null;
+  };
+  const outcomes: StepOutcome[] = pulse ? measuredOutcomes(piece, tempoRunChart(piece, run), run.firstBar, pulse, { timed: run.timed, barOf }) : [];
   if (after.state === 'plateau' && before.state !== 'plateau' && after.wonAt === undefined) {
     const missed = new Set([...(after.missed ?? []), ...bars.filter((b) => b.verdict !== null && b.verdict !== 'clean').map((b) => b.bar)]);
     const written = buildSteps(piece);

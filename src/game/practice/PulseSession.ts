@@ -8,6 +8,7 @@ import {
   type PulseFocus, type PulseProgress, type PulseRewards, type PulseRun,
 } from '../../core/learn/pulse';
 import { PRIZE } from '../../core/layout/learnPrizes';
+import { afterStageRun, measuredOutcomes, withSpots } from '../../core/learn/spots';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import { shownWithPiece, type PrizeFocus } from '../../core/learn/view';
@@ -238,11 +239,15 @@ export class PulseSession {
     const run = this.ended;
     this.ended = outcome === 'hinted' ? null : run;
     if (!run || outcome === 'hinted') return Promise.resolve(true);
+    // the bars played, before the run moves the progress on
+    const section = this.chart, firstBar = this.endedFrom;
     const wasWon = pulseWon(this.plan, this.progress);
     this.progress = afterPulseRun(this.plan, this.progress, run, this.today, { helped: this.helped });
     this.won = !wasWon && pulseWon(this.plan, this.progress);
     const kept = this.profile.learnProgressOf(this.piece.id);
-    return this.profile.saveLearnProgress(this.piece.id, { ...kept, pulse: this.progress }).catch((error: unknown) => {
+    // a wrong key counted under Notes and an uneven one under Pulse, each spot played right cleared (ft_1_67 rule 9)
+    const spots = run.complete ? afterStageRun(kept.spots ?? [], 'pulse', measuredOutcomes(this.piece, section, firstBar, run)) : kept.spots ?? [];
+    return this.profile.saveLearnProgress(this.piece.id, withSpots({ ...kept, pulse: this.progress }, spots)).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
     });

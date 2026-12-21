@@ -1,5 +1,5 @@
 import { builtLayers, stageLayers, type Gate, type SideQuest } from '../core/learn/pieceMap';
-import { barMeter, barPips, questPlace, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
+import { barMeter, barPips, pinPlace, questPlace, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
@@ -7,9 +7,10 @@ import { angleOnTable, drawnBox, offTable, onTable, paperOnTable, tableOf, type 
 import { LINE_HEIGHT } from './ui/pixel/font';
 import { iconOnTable } from './ui/sharp/tableParts';
 import { ART_DETAIL } from '../core/layout/frame';
-import { rectCentre, type Rect } from '../core/layout/rect';
+import { around, rectCentre, type Rect } from '../core/layout/rect';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
+import { timesMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { gatesOf, LAYER_NAME, openLayer, questsOf, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
@@ -26,6 +27,8 @@ import type { StageOnMap } from './ui/pixel/paint/mapPaper';
 import type { LegendMark } from './ui/pixel/paint/mapDecor';
 import { INKS } from './ui/lettering/lettering';
 import { fitLettering, letteringWidth } from './ui/lettering/fit';
+import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
+import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { PAPER, questEye } from './ui/sharp/pieceMapShapes';
@@ -160,7 +163,7 @@ export class PieceMapScene extends PixelScene {
     const title = clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
-    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count])];
+    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count]), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : []))];
     // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first; the
     // other rows wait for what the map will do
     const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : null));
@@ -176,7 +179,10 @@ export class PieceMapScene extends PixelScene {
       const place = layout.gates[i];
       if (!place) return;
       const name = t(LAYER_NAME[gate.layer]);
-      const mark = gate.next ? this.totem(table, place.gate, paper.y) : drawnBox(table, place.gate);
+      const stage = gate.next ? this.totem(table, place.gate, paper.y) : drawnBox(table, place.gate);
+      // the pin is part of the stage: one press over both
+      const pin = this.mistakePin(table, gate, place);
+      const mark = pin ? around(stage, pin) : stage;
       this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => openLayer(this, gate.layer, held.chart.id, 'pieceMap') });
       const under = place.under, middle = under.x + under.w / 2;
       const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true });
@@ -242,6 +248,22 @@ export class PieceMapScene extends PixelScene {
     const width = fit ? letteringWidth(fit.text, { set: 'front', xHeight: fit.xHeight }) / zoom : room;
     const lead = Math.max(0, (room - width) / 2);
     lettered.setPosition(from.x + Math.cos(angle) * lead, from.y + Math.sin(angle) * lead).setRotation(angle).setName('pieceMapTitle');
+  }
+
+  /**
+   * The pin with the mistakes counted under `gate`'s stage (ft_1_67 rule 10): a pushpin in the stage's colour stuck in the paper
+   * at its gate, the count inked beside it (`×4`, so it is never read as a stage's number); returns the box both take on the screen, or null with no mistake counted.
+   */
+  private mistakePin(table: Table, gate: Gate, stage: { gate: Rect }): Rect | null {
+    const cause = spotStageOf(gate.layer);
+    if (cause === null || gate.mistakes <= 0) return null;
+    const { tip, count } = pinPlace(stage);
+    const at = onTable(table, tip.x, tip.y), picture = paintPushpin('map');
+    const x = Math.round(at.x * ART_DETAIL - picture.width / 2), y = Math.round(at.y * ART_DETAIL - picture.height);
+    this.fineImage(x, y, picture, pushpinPalette(cause, this.phase)).setName(`pin:${gate.layer}`);
+    const written = this.labelOnTable(table, count.x, count.y, timesMark(gate.mistakes), PAPER.ink, { hang: true }).setName(`pinCount:${gate.layer}`);
+    const width = written.width * written.scaleX;
+    return around({ x: x / ART_DETAIL, y: y / ART_DETAIL, w: picture.width / ART_DETAIL, h: picture.height / ART_DETAIL }, { x: written.x, y: written.y, w: width, h: LINE_HEIGHT * written.scaleY });
   }
 
   /**
