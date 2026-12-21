@@ -107,6 +107,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   // Printed bar numbers (d120, core_09.AC25): with a pick-up it is bar 0 and the first full bar is 1, so bar n is index n.
   const firstPrinted = pickup > 0 ? 0 : 1;
   checkPhrases(meta.phrases, barCount, firstPrinted, metaFile, error);
+  checkPairs(meta.pairs, barCount, firstPrinted, metaFile, error);
   if (hasErrors(diagnostics)) return failedMeta;
 
   const bars = barSpans(pickup, meterMap, barCount, endTick);
@@ -166,6 +167,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     rests,
     bars,
     phrases: meta.phrases.map((p) => ({ name: p.name, startBar: p.bars[0] - firstPrinted, endBar: p.bars[1] - firstPrinted })),
+    ...pairsField(meta.pairs, firstPrinted),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
@@ -216,6 +218,22 @@ function checkPhrases(phrases: PieceMeta['phrases'], barCount: number, firstPrin
   for (const [a, b] of crossingParts(parts)) {
     error(metaFile, `phrases "${a.name}" and "${b.name}" cross; parts may nest but not cross`);
   }
+}
+
+const printedSpan = ([first, last]: readonly [number, number], firstPrinted: number) => ({ startBar: first - firstPrinted, endBar: last - firstPrinted });
+
+/** The meta's pairs as the chart keeps them, 0-based (core_18 rule 5); none written, no field. */
+const pairsField = (pairs: PieceMeta['pairs'], firstPrinted: number): Pick<Chart, 'pairs'> =>
+  pairs ? { pairs: pairs.map((p) => ({ question: printedSpan(p.question, firstPrinted), answer: printedSpan(p.answer, firstPrinted) })) } : {};
+
+/** The meta's pair override (core_18 rule 5, AC5): each half inside the piece, the question before its answer. */
+function checkPairs(pairs: PieceMeta['pairs'], barCount: number, firstPrinted: number, metaFile: string, error: (file: string, message: string) => void): void {
+  const lastPrinted = barCount - 1 + firstPrinted;
+  const fits = ([first, last]: readonly [number, number]) => first <= last && first >= firstPrinted && last <= lastPrinted;
+  (pairs ?? []).forEach(({ question, answer }, i) => {
+    if (!fits(question) || !fits(answer)) error(metaFile, `pair ${i + 1}: bars ${question.join(' to ')} and ${answer.join(' to ')} do not fit a piece of ${firstPrinted === 0 ? `bars 0 to ${lastPrinted}` : `${barCount} bars`}`);
+    else if (question[1] >= answer[0]) error(metaFile, `pair ${i + 1}: the question (bars ${question.join(' to ')}) must end before its answer (bars ${answer.join(' to ')}) begins`);
+  });
 }
 
 interface ResolvedVoice {
