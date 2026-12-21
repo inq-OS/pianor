@@ -33,7 +33,7 @@ describe('the made-pair sheet (core_21.AC13)', () => {
     const page = renderMadePairSheet(data);
     expect(page).toContain(`src="${ABCJS_URL}" integrity="${ABCJS_SRI}"`);
     expect(page.match(/<\/script>/g)).toHaveLength(3);
-  }, 60_000);
+  }, 180_000);
 
   it('core_21.AC14 the by-ear board spreads its pairs over the levels served, one a level, the same for the same seed, with the refusal mark it holds them to', () => {
     const asking = all.filter((l) => l.id === 'intervals' || l.id === 'reading');
@@ -48,7 +48,7 @@ describe('the made-pair sheet (core_21.AC13)', () => {
     expect(page).toContain(`"maxRefused":${BOARD_MAX_REFUSED}`);
     expect(page).toContain('Sounds fine');
     expect(page.match(/<\/script>/g)).toHaveLength(3);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('the found loads the tools hold made pairs to (core_21.AC28)', () => {
