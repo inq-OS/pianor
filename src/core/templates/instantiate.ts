@@ -90,6 +90,11 @@ export interface PoolContext {
   readonly found?: FoundLoads;
   /** Draws tried per pair before giving up. Default 400. */
   readonly maxAttempts?: number;
+  /**
+   * Where neither `band` nor the books' found phrases give a band: hold the load inside the level by drawing
+   * `SELF_BAND_DRAW` times the count and keeping the pairs nearest their median load (core_21 rule 27). Default on.
+   */
+  readonly selfBand?: boolean;
 }
 
 /** What a made pair is made of (4.6 item 6): enough to make it again, or again with one argument changed. */
@@ -124,6 +129,11 @@ export interface MadePair {
 
 export interface PoolResult {
   readonly pairs: readonly MadePair[];
+  /**
+   * How the pairs' load is held inside the level (rule 27): by the band given, by the books' band (rule 25), by their own
+   * (`selfBand`, drawn in full), or not at all (a thin level, or `selfBand: false` with no band).
+   */
+  readonly held: 'given' | 'books' | 'self' | 'none';
   /** Why draws were refused, most frequent first: what the repository lacks at this level. */
   readonly refused: readonly { reason: string; count: number }[];
 }
@@ -1097,7 +1107,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const hand = handFor(context.ladders, request);
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
-  const band = context.band ?? (context.found ? bandFor(context.found, request.ladder, request.level, levels, scorer.id) : undefined);
+  const band = bandOf(context, request, levels, scorer.id);
   const fresh = newThingOf(context.ladders, request);
   const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh, (k) => allowedAt(context.ladders, levels, hand, k.fifths, true, true));
   const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;
@@ -1106,9 +1116,10 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const refuse = (reason: string) => refused.set(reason, (refused.get(reason) ?? 0) + 1);
   const seen = new Set<string>();
   const pairs: MadePair[] = [];
+  const { selfBand, wanted } = drawPlan(band, context, request.count);
   const maxAttempts = (context.maxAttempts ?? 400) * request.count;
   const cache: ChainCache = new Map();
-  for (let attempt = 0; attempt < maxAttempts && pairs.length < request.count; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts && pairs.length < wanted; attempt++) {
     const random = Random.derive(request.seed, 'made-pair', request.ladder, request.level, attempt);
     if (keys.length === 0) {
       refuse(request.style ? 'no key places a figure of the style' : 'no key spells the new note');
@@ -1181,5 +1192,57 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       },
     });
   }
-  return { pairs, refused: [...refused.entries()].sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, count })) };
+  return { pairs: selfBand ? nearestMedian(pairs, request.count) : pairs, held: heldBy(band, context, selfBand && pairs.length >= wanted), refused: [...refused.entries()].sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, count })) };
+}
+
+/** The band a pair's load must fall in: the one given, else the books' at its level and levels (rule 25), else none. */
+function bandOf(context: PoolContext, request: PoolRequest, levels: Readonly<Record<string, number>>, scorer: string): { low: number; high: number } | undefined {
+  return context.band ?? (context.found ? bandFor(context.found, request.ladder, request.level, levels, scorer) : undefined);
+}
+
+/** How many pairs to draw: the count, or `SELF_BAND_DRAW` times it where the pairs hold their own band (rule 27). */
+function drawPlan(band: unknown, context: PoolContext, count: number): { selfBand: boolean; wanted: number } {
+  const selfBand = !band && context.selfBand !== false;
+  return { selfBand, wanted: selfBand ? count * SELF_BAND_DRAW : count };
+}
+
+/** What held the pairs' load inside the level (`PoolResult.held`). */
+function heldBy(band: unknown, context: PoolContext, selfHeld: boolean): PoolResult['held'] {
+  if (band) return context.band ? 'given' : 'books';
+  return selfHeld ? 'self' : 'none';
+}
+
+/**
+ * AX-3 provisional (TODO(R2) in core_21): a level with no band from the books draws three times the pairs asked and keeps
+ * those nearest the median load, so the questions of one level are about as hard as each other.
+ */
+export const SELF_BAND_DRAW = 3;
+
+/**
+ * The `count` pairs whose load is nearest the median, in the order they were made; the earlier made wins a tie. Each way the
+ * hands play (one hand, or each texture) is held apart, to its own median, in the share it was drawn: a second hand is on no
+ * ladder yet (TODO(R2) in core_21: the hands ladder), so its load would otherwise push every two-hand pair out of the band.
+ */
+export function nearestMedian(pairs: readonly MadePair[], count: number): MadePair[] {
+  if (pairs.length <= count) return [...pairs];
+  const groups = new Map<string, number[]>();
+  pairs.forEach((p, i) => groups.set(p.derivation.texture ?? 'one', [...(groups.get(p.derivation.texture ?? 'one') ?? []), i]));
+  // each group's share of the count, the largest remainders rounded up
+  const shares = [...groups.values()].map((among) => ({ among, exact: (count * among.length) / pairs.length }));
+  const kept = shares.map((g) => Math.floor(g.exact));
+  const byRemainder = shares.map((g, i) => ({ i, rest: g.exact - Math.floor(g.exact) })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (let left = count - kept.reduce((a, b) => a + b, 0), k = 0; left > 0; left--, k++) kept[byRemainder[k]!.i]!++;
+  const keep = new Set(shares.flatMap((g, i) => nearest(pairs, g.among, kept[i]!)));
+  return pairs.filter((_, i) => keep.has(i));
+}
+
+function nearest(pairs: readonly MadePair[], among: readonly number[], count: number): number[] {
+  if (among.length === 0 || count <= 0) return [];
+  const sorted = among.map((i) => pairs[i]!.load.value).sort((a, b) => a - b);
+  const median = sorted[Math.floor((sorted.length - 1) / 2)]!;
+  return among
+    .map((i) => ({ i, off: Math.abs(pairs[i]!.load.value - median) }))
+    .sort((a, b) => a.off - b.off || a.i - b.i)
+    .slice(0, count)
+    .map((x) => x.i);
 }

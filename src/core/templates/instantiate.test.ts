@@ -19,7 +19,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { levelsFor, madeSource, nearestMedian, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -76,6 +76,31 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
     expect(checked).toBeGreaterThan(100);
   }, 120_000);
+
+  it('core_21.AC30 a level with no band from the books holds its pairs\' load by their own: three drawn for each asked, the nearest the median kept', () => {
+    const request = { ladder: 'reading', level: 24, count: 6, seed: 'ac30' };
+    const plain = poolFor(request, { ...context, selfBand: false });
+    const all = poolFor({ ...request, count: 18 }, { ...context, selfBand: false });
+    const held = poolFor(request, context);
+    expect([plain.held, held.held]).toEqual(['none', 'self']);
+    expect(held.pairs.map((p) => p.id)).toEqual(nearestMedian(all.pairs, 6).map((p) => p.id));
+    const spread = (pairs: readonly { load: { value: number } }[]) => Math.max(...pairs.map((p) => p.load.value)) - Math.min(...pairs.map((p) => p.load.value));
+    expect(spread(held.pairs)).toBeLessThanOrEqual(spread(all.pairs));
+    expect(poolFor(request, context).pairs.map((p) => p.abc)).toEqual(held.pairs.map((p) => p.abc));
+    expect(poolFor({ ...request, count: 1 }, context).held).toBe('self');
+    expect(poolFor(request, { ...context, band: { low: 0, high: 99 } }).held).toBe('given');
+  }, 60_000);
+
+  it('core_21.AC30 the made-question source gives the exchange checked pairs at the asked level, held when their load is, the same for the same seed', () => {
+    const source = madeSource(context);
+    const asked = { ladder: 'intervals', level: 3, count: 2, seed: 'ac30' };
+    const questions = source(asked);
+    expect(questions).toHaveLength(2);
+    for (const q of questions) expect([q.level, q.held, q.pair.confidence, q.id.startsWith('made-')]).toEqual([3, true, 'sure', true]);
+    expect(source(asked).map((q) => q.id)).toEqual(questions.map((q) => q.id));
+    expect(source({ ...asked, ladder: 'ear' })).toEqual([]);
+    expect(madeSource({ ...context, selfBand: false })(asked).every((q) => !q.held)).toBe(true);
+  }, 60_000);
 
   it('core_21.AC9 the student\'s own levels widen the company: more readable notes are used, and never more than given', () => {
     const { pairs } = poolFor({ ladder: 'values', level: 2, levels: { reading: 7, intervals: 4 }, count: 6, seed: 'wide' }, context);
