@@ -214,6 +214,13 @@ export const learnSettingsSchema = z.object({
    * as on). AX-3 provisional (TODO(R2) in ft_1_65): kept with the Learn aids, on the teacher's one page of a player's aids.
    */
   tidyCard: z.boolean().optional(),
+  /**
+   * Learn's Performance stage (ft_1_67 rule 5): the slips a counted run may have, 0 to 3, as the student set them on the
+   * settings bar; and the teacher's number for the player, which holds over the student's. Absent: the System config default.
+   * Optional fields, no version bump (d069.3).
+   */
+  performanceSlips: z.int().min(0).max(3).optional(),
+  teacherSlips: z.int().min(0).max(3).optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */

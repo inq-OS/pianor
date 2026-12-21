@@ -20,6 +20,8 @@ export const MARK = {
   /** A change from one value to the next (a tempo from 60 to 66): an arrow, never ▶, which reads as play. */
   to: '→',
   lap: '↻',
+  /** Back on the beat after a slip (ft_1_67 rule 7). */
+  recovered: '↶',
   tempo: '♩',
   octave: '8',
   half: '½',
@@ -30,6 +32,15 @@ export const MARK = {
 /** A count against its total: "3/5". */
 export function countMark(right: number, total: number): string {
   return `${right}/${total}`;
+}
+
+/**
+ * A Performance run's numbers (ft_1_67 rule 7): its steps right of the steps judged "48/50", and with a slip that had a step
+ * after it the slips recovered "48/50 ↶2/2".
+ */
+export function performanceMark(numbers: { right: number; judged: number; recovered: number; recoverable: number }): string {
+  const right = countMark(numbers.right, numbers.judged);
+  return numbers.recoverable > 0 ? `${right} ${MARK.recovered}${countMark(numbers.recovered, numbers.recoverable)}` : right;
 }
 
 /** Why a key was wrong, as a mark: an octave off "8▲", the key next door "½▼", another letter only the arrow "▲". */
