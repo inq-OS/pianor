@@ -98,6 +98,8 @@ const changeWords = (change: RemakeChange): string => {
     case 'cell': return `${change.bar + 1}| ${change.cell}`;
     case 'figure': return `${change.bar + 1}| ${figureSteps(change.figure)}`;
     case 'texture': return t(TEXTURE_KEYS[change.texture ?? 'one']);
+    // the workbench offers no remake of this kind (First sight asks it)
+    case 'neighbours': return change.kind;
   }
 };
 const PIN_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
