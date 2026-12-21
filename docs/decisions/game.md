@@ -700,6 +700,8 @@ Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse w
 
 Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's own challenge move asks for (d351). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
 
+The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts.
+
 Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrain/medal.test.ts, "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
 
 ## d373
@@ -717,3 +719,11 @@ Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/per
 A branch adds the white keys of one position (middle C, C5, G, F, the bass C and the others the pieces need), then its black keys and ledger notes, so one high note raises only its own branch and a position learned out of order counts. The player's card shows a row per branch (d361). Why: beginners read and play by position, and the old books open in a position far from middle C.
 
 Check: untestable: until core_22's branch slice; then a test in src/core/concepts/ladder.test.ts, "core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line"
+
+## d375
+
+**A character has a voice: the musical traits of a set of pieces (its own tunes and pieces that fit it), drawn by the phrase generator; its phrases now and then quote one of those pieces, and the character tells its traits and the history and artists of its pieces when asked.** Features: ft_1_70, ft_1_22, core_21.
+
+The first sets are the fisherman's sea songs and regilaul lines, the oak spirit's old folk tunes and the border guard's public-domain jazz tunes with the manouche figures. A quote is welcome at a small share so the student meets the real tune, and the character names it; outside a quote no phrase copies its set. One real player's style is the same engine on that player's pieces and comes second. Why: characters should sound like the music they stand for and connect the student to real music, and they teach music history and its artists.
+
+Check: untestable: until ft_1_70 slice 4; then ft_1_70.AC1 and AC4 in src/core/voices/

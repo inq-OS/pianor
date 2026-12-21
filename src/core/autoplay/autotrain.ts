@@ -37,9 +37,9 @@ export interface Journey {
   /** The tempo the layer started at, and where it ended, percent. */
   start: number;
   end: number;
-  /** A session that hit `maxRuns`, and each time the tempo rose with a bar not held at the pass tempo (both must be none). */
+  /** A session that hit `maxRuns`, and each time the tempo rose but not after `holdPasses` counted passes in a row (both must be none). */
   endless: number;
-  risesUnheld: number;
+  risesUncounted: number;
   /** How the bars of the passes were judged, played up to where the director stopped them: what holds the climb back. */
   verdicts: Record<TempoVerdict | 'none', number>;
   progress: TempoProgress;
@@ -71,7 +71,7 @@ export function autotrainJourney(piece: Chart, grade: AbilityGrade, options: Jou
   let runs = 0;
   let ms = 0;
   let endless = 0;
-  let risesUnheld = 0;
+  let risesUncounted = 0;
   let wonIn: number | null = null;
   const verdicts: Journey['verdicts'] = { clean: 0, wrong: 0, stop: 0, rush: 0, uneven: 0, slow: 0, none: 0 };
   let s = 0;
@@ -99,12 +99,13 @@ export function autotrainJourney(piece: Chart, grade: AbilityGrade, options: Jou
       runs++;
       // a pass played to its end, whole or resumed after a fix, walk or rush
       if (run.kind === 'pass' && !stop && played.completed) passes++;
-      if (p.pass > before.pass && !before.held.every((_, b) => (p.held[b] ?? 0) >= before.pass)) risesUnheld++;
+      const counted = run.kind === 'pass' && p.tests?.at(-1)?.counts === true;
+      if (p.pass > before.pass && !(counted && (before.counted ?? 0) + 1 >= rules.holdPasses)) risesUncounted++;
       if (p.wonAt !== undefined) {
         wonIn = s + 1;
         break;
       }
     }
   }
-  return { won: wonIn !== null, sessions: s, wonIn, passes, runs, minutes: ms / 60_000, start, end: p.pass, endless, risesUnheld, verdicts, progress: p };
+  return { won: wonIn !== null, sessions: s, wonIn, passes, runs, minutes: ms / 60_000, start, end: p.pass, endless, risesUncounted, verdicts, progress: p };
 }

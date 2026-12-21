@@ -48,8 +48,9 @@ describe('the teacher\'s target tempo per piece (ft_1_35 rule 12)', () => {
 });
 
 describe('the sore bars on the teacher\'s view (ft_1_35 rule 10)', () => {
-  it('ft_1_35.AC8 gives the bars that did not hold as printed bar numbers, in order', () => {
+  it('ft_1_35.AC8 ft_1_35.AC11 gives the bars with a Tempo mistake in the shared record as printed bar numbers, in order', () => {
     expect(soreBarNumbers(START_PROGRESS, piece)).toEqual([]);
-    expect(soreBarNumbers(opened({ sore: [3, 0] }), piece)).toEqual([1, 4]);
+    const spots = [{ bar: 3, tick: 5760, stage: 'tempo' as const, count: 1 }, { bar: 1, tick: 1920, stage: 'notes' as const, count: 2 }, { bar: 0, tick: 0, stage: 'tempo' as const, count: 1 }];
+    expect(soreBarNumbers({ ...opened({ sore: [2] }), spots }, piece)).toEqual([1, 4]);
   });
 });

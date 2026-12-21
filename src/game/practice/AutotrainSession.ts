@@ -2,17 +2,18 @@ import { afterTempoRun, barHardness, nextTempoRun, startTempo, tempoRunEarns, te
 import { tempoRewards, type TempoRewards } from '../../core/autotrain/prizes';
 import type { TempoProgress } from '../../core/autotrain/progress';
 import { autotrainRulesFor } from '../../core/autotrain/rules';
-import { lapSection, playedBars, type PlayedBar } from '../../core/autotrain/verdict';
+import { soreBars, stoppedBarsRead, tempoRunChart, tempoRunOutcomes } from '../../core/autotrain/spots';
+import { playedBars, type PlayedBar } from '../../core/autotrain/verdict';
 import { MS_PER_MINUTE, type Chart } from '../../core/chart';
 import { unrollRepeats } from '../../core/chart/repeats';
-import { sliceChart } from '../../core/chart/section';
 import { difficultyOf } from '../../core/difficulty/estimator';
 import type { JudgeEvent } from '../../core/judge';
 import { learnPace, type LearnPace } from '../../core/learn/livePace';
 import type { LearnStep } from '../../core/learn/plan';
-import type { LearnRewards, LearnRun, RunOutcome } from '../../core/learn/progress';
+import type { LearnProgress, LearnRewards, LearnRun, RunOutcome } from '../../core/learn/progress';
 import { PULSE_RULES, pulseRun, type PulseRun } from '../../core/learn/pulse';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
+import { afterStageRun } from '../../core/learn/spots';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import type { PrizeFocus } from '../../core/learn/view';
 import { PRIZE } from '../../core/layout/learnPrizes';
@@ -44,6 +45,8 @@ export class AutotrainSession {
   private namesWereShown = false;
   private won = false;
   private plateau = false;
+  /** The piece's sore bars once the run ended: the bars with a Tempo mistake in the shared record (rule 10). */
+  private sore: number[] = [];
   /** The next run is a walk lap one step faster than this one (the ramp's ▲). */
   private ramped = false;
   /** A key was lit for the student in this run (ft_Y_06): a fix lap with one does not count (rule 7). Set by the screen. */
@@ -63,8 +66,7 @@ export class AutotrainSession {
     readonly tempoRun: TempoRun,
     private readonly today: string,
   ) {
-    const whole = tempoRun.firstBar === 0 && tempoRun.lastBar === piece.bars.length - 1;
-    this.chart = tempoRun.landing ? lapSection(piece, tempoRun.firstBar, tempoRun.lastBar) : whole ? sliceChart(piece, 0, tempoRun.lastBar) : sliceChart(piece, tempoRun.firstBar, tempoRun.lastBar);
+    this.chart = tempoRunChart(piece, tempoRun);
     this.written = unrollRepeats(this.chart).writtenBar.map((b) => b + tempoRun.firstBar);
   }
 
@@ -294,7 +296,7 @@ export class AutotrainSession {
    * bars that were not clean, even and at tempo, a bar with a wrong key apart (`wrongKeyBars`), as Pulse's red bracket.
    */
   get unevenBars(): number[] {
-    if (this.plateau) return [...this.progress.sore];
+    if (this.plateau) return [...this.sore];
     return [...new Set((this.ended ?? []).filter((b) => b.verdict !== null && b.verdict !== 'clean' && b.verdict !== 'wrong').map((b) => b.bar))];
   }
 
@@ -323,11 +325,12 @@ export class AutotrainSession {
     const stopped = this.stopped;
     if (!stopped) return Promise.resolve(true);
     const bars = stopped.bars.slice(0, stopped.stop.at + 1);
-    return this.keep(bars, afterTempoRun(this.ctx, this.progress, this.tempoRun, { bars: stopped.bars, complete: false, lit: this.lit }, this.today));
+    return this.keep(bars, afterTempoRun(this.ctx, this.progress, this.tempoRun, { bars: stopped.bars, complete: false, lit: this.lit }, this.today), stoppedBarsRead(stopped.bars, stopped.stop));
   }
 
-  private keep(bars: PlayedBar[], next: TempoProgress): Promise<boolean> {
+  private keep(bars: PlayedBar[], next: TempoProgress, read: readonly PlayedBar[] = bars): Promise<boolean> {
     this.ended = bars;
+    const before = this.progress;
     this.progress = next;
     // a counted final pass wins the layer or raises its medal (rule 13); the screen then goes back, as a won layer does
     this.won = this.tempoRun.kind === 'final' && next.tests?.at(-1)?.counts === true;
@@ -335,7 +338,13 @@ export class AutotrainSession {
     const after = nextTempoRun(this.ctx, next);
     this.ramped = this.tempoRun.kind === 'walk' && after?.kind === 'walk' && after.percent > this.tempoRun.percent;
     const kept = this.profile.learnProgressOf(this.piece.id);
-    return this.profile.saveLearnProgress(this.piece.id, { ...kept, tempo: next }).catch((error: unknown) => {
+    // the run's mistakes at their spots in the shared record, a step played right clearing its own (rules 10 and 17)
+    const { stage, outcomes } = tempoRunOutcomes(this.piece, this.tempoRun, this.pulse, read, before, next);
+    const spots = afterStageRun(kept.spots ?? [], stage, outcomes);
+    this.sore = soreBars(spots);
+    const saved: LearnProgress = { ...kept, tempo: next, spots };
+    if (spots.length === 0) delete saved.spots;
+    return this.profile.saveLearnProgress(this.piece.id, saved).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
     });

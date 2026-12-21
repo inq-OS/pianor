@@ -25,8 +25,8 @@ describe('the Tempo layer driven by the auto-player (ft_1_35 rule 20)', () => {
     expect(journeys.flatMap(({ grade, runs }) => runs.filter((r) => r.j.endless > 0).map((r) => `grade ${grade} ${r.id}`))).toEqual([]);
   });
 
-  it('ft_1_35.AC4 the tempo never rises with a bar not held, and stays between the first start and the target', () => {
-    expect(journeys.flatMap(({ grade, runs }) => runs.filter((r) => r.j.risesUnheld > 0 || r.j.end < r.j.start || r.j.end > 100).map((r) => `grade ${grade} ${r.id}`))).toEqual([]);
+  it('ft_1_35.AC4 the tempo rises only after holdPasses counted passes in a row, and stays between the first start and the target', () => {
+    expect(journeys.flatMap(({ grade, runs }) => runs.filter((r) => r.j.risesUncounted > 0 || r.j.end < r.j.start || r.j.end > 100).map((r) => `grade ${grade} ${r.id}`))).toEqual([]);
   });
 
   it('reports passes and minutes to win per grade', () => {
@@ -36,7 +36,8 @@ describe('the Tempo layer driven by the auto-player (ft_1_35 rule 20)', () => {
       return { grade, won: `${won.length}/${runs.length}`, passes: median(won.map((j) => j.passes)), minutes: Math.round(median(won.map((j) => j.minutes)) * 10) / 10, sessions: median(won.map((j) => j.wonIn!)), start: median(runs.map((r) => r.j.start)) };
     });
     if (process.env.AUTOTRAIN_BARS) console.table(rows);
-    // the clean player wins every piece
+    // the clean player wins every piece, never in one pass (AX-1)
     expect(rows.find((r) => r.grade === 5)!.won).toBe(`${pieces.length}/${pieces.length}`);
+    expect(journeys.find((g) => g.grade === 5)!.runs.filter((r) => r.j.passes < 2).map((r) => r.id)).toEqual([]);
   });
 });

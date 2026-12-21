@@ -100,14 +100,22 @@ export function turnKnob(request: PoolRequest, name: KnobName, by: number, conte
 }
 
 /**
- * The switches of the draw's context the bench offers (ft_1_69 rule 2): each a yes or no of `PoolContext`. `selfBand` off
- * shows the raw spread of load a level draws, which helps judging. A new switch joins by its name here.
+ * The switches of the draw's context the bench offers (ft_1_69 rule 2): a yes or no of `PoolContext`, or whether a part of
+ * the context is given. `selfBand` off shows the raw spread of load a level draws; `tonal` off draws without the books'
+ * tonal model (core_21 rule 31), so no pair is refused for its key fit or surprise. A new switch joins by its name here.
  */
-export type BenchSwitches = Required<Pick<PoolContext, 'selfBand'>>;
-export const SWITCH_NAMES = ['selfBand'] as const satisfies readonly (keyof BenchSwitches)[];
+export type BenchSwitches = Required<Pick<PoolContext, 'selfBand'>> & { readonly tonal: boolean };
+export const SWITCH_NAMES = ['selfBand', 'tonal'] as const satisfies readonly (keyof BenchSwitches)[];
 export type SwitchName = (typeof SWITCH_NAMES)[number];
-/** The generator's own defaults. */
-export const DEFAULT_SWITCHES: BenchSwitches = { selfBand: true };
+/** The generator's own defaults (the tools draw with the books' tonal model). */
+export const DEFAULT_SWITCHES: BenchSwitches = { selfBand: true, tonal: true };
+
+/** The context a draw or a remake runs in with the bench's switches: the tonal model left out where it is off. */
+export function switchedContext(base: PoolContext, switches: BenchSwitches): PoolContext {
+  const context: PoolContext = { ...base, selfBand: switches.selfBand };
+  if (switches.tonal) return context;
+  return Object.fromEntries(Object.entries(context).filter(([key]) => key !== 'tonal')) as unknown as PoolContext;
+}
 
 /** The fields of a made pair's derivation that hold one word: what the bench may pin (ft_1_69 rule 3). */
 export type PinName = { [K in keyof Derivation]-?: Derivation[K] extends string | null | undefined ? K : never }[keyof Derivation];

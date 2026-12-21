@@ -84,6 +84,8 @@ export interface PulseRun {
   complete: boolean;
   /** Every note was right the first time. */
   clean: boolean;
+  /** Each step with a wrong key played at it, once, with its bar (the Tempo layer's final pass counts them, ft_1_35 rule 5). */
+  wrongSteps: readonly { step: number; bar: number }[];
   /** The tempo's change from the run's first gap to its last (Theil-Sen, as `RunTempo.drift`): above 0 the student sped up. */
   drift: number;
   /** The root mean square of the judged deviations, shares of a beat. */
@@ -162,7 +164,7 @@ interface Pending {
  */
 export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: number | null, options: PulseOptions = {}): PulseRun {
   const steps = buildSteps(chart);
-  const { times, wrongBars } = stepTimes(chart, events);
+  const { times, wrongBars, wrongSteps } = stepTimes(chart, events);
   const notes: PulseNote[] = [...times].sort(([a], [b]) => a - b)
     .map(([index, timeMs]) => ({ step: index, tick: steps[index]!.tick, bar: steps[index]!.bar, timeMs, deviation: null, band: null }));
   const fermata = (index: number) => [...steps[index]!.noteIndices, ...steps[index]!.tiedNoteIndices].some((i) => chart.notes[i]!.articulations?.includes('fermata'));
@@ -174,21 +176,24 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
   }
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
-  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
+  const wrong = [...wrongSteps].map(([step, bar]) => ({ step, bar })).sort((a, b) => a.step - b.step);
+  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, wrongSteps: wrong, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
 }
 
 /**
  * Each step's time from the judge's events: the middle of each hand's first right key, so two hands a little apart do not
  * make every change between a one-hand step and a two-hand step uneven; and the bars with a wrong key.
  */
-function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<number, number>; wrongBars: Set<number> } {
+function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<number, number>; wrongBars: Set<number>; wrongSteps: Map<number, number> } {
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand ?? 'RH']));
   const firstByHand = new Map<number, Map<string, number>>();
   const wrongBars = new Set<number>();
+  const wrongSteps = new Map<number, number>();
   for (const e of events) {
     if (e.type !== 'NoteJudged') continue;
     if (e.verdict === 'wrong') {
       wrongBars.add(e.bar);
+      if (!wrongSteps.has(e.stepIndex)) wrongSteps.set(e.stepIndex, e.bar);
       continue;
     }
     const hands = firstByHand.get(e.stepIndex) ?? new Map<string, number>();
@@ -197,7 +202,7 @@ function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<nu
     firstByHand.set(e.stepIndex, hands);
   }
   const times = new Map([...firstByHand].map(([step, hands]) => [step, [...hands.values()].reduce((a, b) => a + b, 0) / hands.size]));
-  return { times, wrongBars };
+  return { times, wrongBars, wrongSteps };
 }
 
 /** The Pulse clock over one run's gaps (rule 4): it locks on, then holds, and judges each gap as it comes. */
@@ -273,7 +278,7 @@ class PulseClock {
 }
 
 /** The run's verdict from its notes and bars (rule 8). */
-function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; paces: readonly { x: number; pace: number }[]; quarterMs: number | null }): PulseRun {
+function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; wrongSteps: PulseRun['wrongSteps']; paces: readonly { x: number; pace: number }[]; quarterMs: number | null }): PulseRun {
   const { paces } = run;
   const judged = notes.filter((n) => isMedal(n.band) || n.band === 'out');
   const trend = theilSen(paces.map(({ x, pace }) => ({ x, y: Math.log(pace) })));
@@ -282,7 +287,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
   const drift = Number.isFinite(raw) ? raw : 0;
   const counts = run.complete && run.clean && bars.some((b) => b !== null) && bars.every((b) => b === null || b.even) && Math.abs(drift) < PULSE_RULES.driftMax;
   return {
-    notes, bars, complete: run.complete, clean: run.clean, drift,
+    notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop').length,
     quarterMs: run.quarterMs,

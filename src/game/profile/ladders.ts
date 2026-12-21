@@ -1,5 +1,6 @@
 /** The concept ladders as the game ships them (core_22), read once for every screen. */
 import earJson from '../../../content/ladders/ear.json';
+import handsJson from '../../../content/ladders/hands.json';
 import intervalsJson from '../../../content/ladders/intervals.json';
 import acrossJson from '../../../content/ladders/reading-across.json';
 import c2Json from '../../../content/ladders/reading-c2.json';
@@ -19,3 +20,5 @@ export const EAR_LADDER = parseLadder(earJson);
 /** The note values and the steps and leaps ladders (core_22 rule 16): played pieces raise them. */
 export const VALUES_LADDER = parseLadder(valuesJson);
 export const INTERVALS_LADDER = parseLadder(intervalsJson);
+/** The hands ladder (core_22 rule 18): the workbench asks it; a player has no level on it yet. */
+export const HANDS_LADDER = parseLadder(handsJson);

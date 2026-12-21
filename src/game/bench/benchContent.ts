@@ -12,14 +12,15 @@ import styleFiguresJson from '../../../content/templates/style-figures.json';
 import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import foundJson from '../../../content/bank/found-loads.json';
+import tonalJson from '../../../content/bank/tonal-model.json';
 import { levelsFileSchema } from '../../core/chart';
 import type { Ladder } from '../../core/concepts';
 import { parseStyleList } from '../../core/properties/styles';
-import { parseFoundLoads, parseTemplates, type MakingRepository, type PoolContext } from '../../core/templates';
-import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../profile/ladders';
+import { parseFoundLoads, parseTemplates, parseTonalModel, type MakingRepository, type PoolContext } from '../../core/templates';
+import { EAR_LADDER, HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../profile/ladders';
 
 /** Every concept ladder the game ships: the knobs read the made ones from them. */
-export const BENCH_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+export const BENCH_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER, HANDS_LADDER];
 
 /** The context of a draw, without the runs to avoid (the page's pieces give them). */
 export function benchContext(avoid?: ReadonlySet<string>): PoolContext {
@@ -29,8 +30,9 @@ export function benchContext(avoid?: ReadonlySet<string>): PoolContext {
     styleFigures: read(styleFiguresJson), forms: read(formsJson), cadences: read(cadencesJson),
   } as unknown as MakingRepository;
   const found = parseFoundLoads(foundJson);
+  const tonal = parseTonalModel(tonalJson);
   return {
     ladders: BENCH_LADDERS, repo, levels: levelsFileSchema.parse(levelsJson).levels, styles: parseStyleList(stylesJson),
-    ...(avoid ? { avoid } : {}), ...(found.ok ? { found: found.found } : {}),
+    ...(avoid ? { avoid } : {}), ...(found.ok ? { found: found.found } : {}), ...(tonal.ok ? { tonal: tonal.model } : {}),
   };
 }
