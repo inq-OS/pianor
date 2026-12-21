@@ -1,5 +1,6 @@
 // Covers ft_1_35.AC2 (the fix lap and the resume), ft_1_35.AC3 (the walk), ft_1_35.AC6 (the final pass's silent click),
-// ft_1_35.AC7 (a restart between runs loses nothing), ft_1_35.AC9 (XP only for an unbroken pass) on the practice screen's session.
+// ft_1_35.AC7 (a restart between runs loses nothing), ft_1_35.AC9 (XP only for an unbroken pass), ft_1_35.AC11 (the shared
+// mistake record) on the practice screen's session.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { startTempoProgress, type TempoProgress } from '../../core/autotrain/progress';
@@ -85,6 +86,8 @@ describe('AutotrainSession', () => {
     await s.finishStop();
     expect(s.wrongKeyBars).toEqual([1]);
     expect(kept.progress.tempo).toMatchObject({ state: 'fix', fix: { bar: 1, laps: 0, clean: 0 } });
+    // ft_1_35.AC11 the wrong key is a Notes mistake at its spot in the shared record
+    expect(kept.progress.spots).toEqual([{ bar: 1, tick: 2400, stage: 'notes', count: 1 }]);
     // the screen starts again: the fix lap, from the progress kept
     for (const sitDown of [false, true]) {
       const lap = session(sitDown);
@@ -168,6 +171,18 @@ describe('AutotrainSession', () => {
     expect(kept.progress.tempo).toMatchObject({ state: 'plateau', sore: [3] });
     expect(s.learned).toBe(true);
     expect(s.unevenBars).toEqual([3]);
+    // ft_1_35.AC11 the plateaued bar is a Tempo mistake at its first step, its keys off the beat Pulse mistakes
+    expect(kept.progress.spots?.filter((x) => x.stage === 'tempo')).toEqual([{ bar: 3, tick: 5760, stage: 'tempo', count: 1 }]);
+    expect(kept.progress.spots?.some((x) => x.stage === 'pulse' && x.bar === 3)).toBe(true);
+  });
+
+  it('ft_1_35.AC11 a step played right and on the beat in a later run clears its spot; a clean record is left out of the save', async () => {
+    const spots = [{ bar: 1, tick: 2400, stage: 'notes' as const, count: 2 }, { bar: 3, tick: 5760, stage: 'tempo' as const, count: 1 }];
+    const { kept, session } = open({ ...LEARNED, spots });
+    const s = session(true);
+    playRun(s, quarterOf(s));
+    await s.finish(s.outcomeOf(s.chart, false).outcome);
+    expect(kept.progress.spots).toBeUndefined();
   });
 
   it('ft_1_35.AC7 a restart that drops learnNext after a failed final pass on a won piece stays on the pass with the click', async () => {
