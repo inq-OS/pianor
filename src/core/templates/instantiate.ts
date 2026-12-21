@@ -23,6 +23,7 @@ import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell, StyleFigure, StyleName } from './schema.ts';
 import { bandFor, type FoundLoads } from './bands.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
+import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
 
 /** A rhythm cell read from music, or entered by hand for a ladder level (rule 14). */
 type Cell = RhythmCell | HandCell;
@@ -89,6 +90,8 @@ export interface PoolContext {
   readonly band?: { readonly low: number; readonly high: number };
   /** The phrases found in the books (core_21 rule 25): when `band` is not given, the band of their loads at the asked level and the levels the pair is made to (`raisedLevels`, `bandFor`), read with this scorer. */
   readonly found?: FoundLoads;
+  /** The books' move counts and tails (rule 31, `content/bank/tonal-model.json`): a pair beyond the tails is refused, and every pair's surprise is read against it. */
+  readonly tonal?: TonalModel;
   /** Draws tried per pair before giving up. Default 400. */
   readonly maxAttempts?: number;
   /**
@@ -143,6 +146,8 @@ export interface MadePair {
   readonly meta: string;
   readonly profile: Profile;
   readonly load: { readonly scorer: string; readonly fitted: boolean; readonly value: number };
+  /** Its melody's fit to a key and its surprise against the books (rule 31). */
+  readonly tonal: TonalNumbers;
   readonly derivation: Derivation;
 }
 
@@ -1297,9 +1302,9 @@ function notesProblem(drawn: Draw, allowed: Allowed, style?: StyleName): string 
 
 /** The checks of an instance written out (rule 10): the piece check, its demand, and the pair the phrase rules read back. */
 function checkMade(
-  made: { abc: string; meta: string; id: string; half: number; request: PoolRequest | null; levels: Readonly<Record<string, number>>; ladders: readonly Ladder[] },
+  made: { abc: string; meta: string; id: string; half: number; hand: 'RH' | 'LH'; request: PoolRequest | null; levels: Readonly<Record<string, number>>; ladders: readonly Ladder[] },
   context: PoolContext,
-): { chart: Chart; profile: Profile; pair: Pair } | string {
+): { chart: Chart; profile: Profile; pair: Pair; tonal: TonalNumbers } | string {
   const { request, levels, half } = made;
   const check = checkPiece({ folder: null, abc: made.abc, meta: made.meta, levels: context.levels, styles: context.styles });
   const chart = check.compiled.chart;
@@ -1315,7 +1320,10 @@ function checkMade(
   if (read.length !== 1 || !pair || pair.question.endsHome || !pair.answer.endsHome || pair.question.bars.from !== 0 || pair.question.bars.to !== half - 1 || pair.answer.bars.to !== 2 * half - 1) {
     return 'the phrase rules do not read one sure pair';
   }
-  return { chart, profile, pair };
+  // rule 31: as tonal and as expected as the books' phrases, where their model is given
+  const tonal = tonalNumbers(handNotes(chart, made.hand), context.tonal);
+  const off = context.tonal ? tonalProblem(context.tonal, tonal) : null;
+  return off ?? { chart, profile, pair, tonal };
 }
 
 /** Refuses a request no ladder can serve: an unknown ladder or level, or the ear ladder. */
@@ -1415,12 +1423,12 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     const id = `made-${request.ladder}-${request.level}-${slug(request.seed)}-${pairs.length + 1}`;
     const abc = abcOf(drawn.bars, drawn.meter, hand, id, allowed, hands);
     const meta = madeMeta(id, tableLevel, { twoHands: [hands.kind !== null], hand }, drawn.form.bars, request);
-    const checked = checkMade({ abc, meta, id, half: drawn.form.bars, request, levels, ladders }, context);
+    const checked = checkMade({ abc, meta, id, half: drawn.form.bars, hand, request, levels, ladders }, context);
     if (typeof checked === 'string') {
       refuse(checked);
       continue;
     }
-    const { chart, profile, pair } = checked;
+    const { chart, profile, pair, tonal } = checked;
     if (context.avoid && melodiesOf(chart).some((m) => sharesWindow(m, context.avoid!))) {
       refuse('copies eight notes of a written piece');
       continue;
@@ -1439,6 +1447,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       meta,
       profile,
       load: { scorer: scorer.id, fitted: scorer.fitted, value: load },
+      tonal,
       derivation: {
         seed: request.seed,
         attempt,
@@ -1629,10 +1638,10 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   const abc = abcOf(bars, drawn.meter, d.hand, id, allowed, hands);
   const meta = madeMeta(id, Math.max(...context.levels.map((l) => l.level)), { twoHands: [hands.kind !== null], hand: d.hand }, form.bars, { seed: d.seed, ...(d.style ? { style: d.style } : {}) });
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
-  const checked = checkMade({ abc, meta, id, half: form.bars, request: null, levels: d.levels, ladders }, context);
+  const checked = checkMade({ abc, meta, id, half: form.bars, hand: d.hand, request: null, levels: d.levels, ladders }, context);
   if (typeof checked === 'string') return refuse(checked);
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
-  const { chart, profile, pair } = checked;
+  const { chart, profile, pair, tonal } = checked;
   const moved = demandMoved(made.profile.demand, profile.demand);
   return {
     ok: true,
@@ -1640,6 +1649,7 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
     pair: {
       id, chart, pair, abc, meta, profile,
       load: { scorer: scorer.id, fitted: scorer.fitted, value: scorer.load(chart) },
+      tonal,
       derivation: { ...d, key: keyLabel(allowed), bars: derivedBars(bars), texture: hands.kind, signature: sig, remade: { from: made.id, change } },
     },
   };
