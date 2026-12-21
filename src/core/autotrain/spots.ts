@@ -4,7 +4,7 @@ import { sliceChart } from '../chart/section';
 import { buildSteps } from '../judge/steps';
 import type { PulseRun } from '../learn/pulse';
 import type { RunStage, Spot, StepOutcome } from '../learn/spots';
-import type { TempoRun } from './director';
+import type { TempoRun, TempoStop } from './director';
 import type { TempoProgress } from './progress';
 import { lapSection, type PlayedBar } from './verdict';
 
@@ -51,7 +51,11 @@ export function tempoRunOutcomes(
       if (!note) return;
       if (!run.timed) return void outcomes.push({ ...at(), slip: null });
       // a bar not at tempo has every step off the beat (`playedBars`' count)
-      const off = (bar.notes > 0 && bar.offNotes === bar.notes) || note.band === 'out' || note.band === 'stop';
+      const slowBar = bar.notes > 0 && bar.offNotes === bar.notes;
+      // a step not judged for time (the run's first, no gap before it): no Pulse mistake, but played right in a bar at tempo it
+      // clears its spot, so a Tempo spot on the piece's first step can clear
+      if (note.band === null) return void (slowBar ? undefined : outcomes.push({ ...at(), slip: null }));
+      const off = slowBar || note.band === 'out' || note.band === 'stop';
       if (off) outcomes.push({ ...at(), slip: 'pulse' });
       else if (note.band === 'gold' || note.band === 'silver' || note.band === 'bronze') outcomes.push({ ...at(), slip: null });
     });
@@ -65,6 +69,14 @@ export function tempoRunOutcomes(
     }
   }
   return { stage, outcomes };
+}
+
+/**
+ * The bars of a pass the director stopped that feed the mistake record: those up to its stop, but on a rush stop not the rushed
+ * bar, whose playing the director keeps nowhere (rules 4 and 17).
+ */
+export function stoppedBarsRead(bars: readonly PlayedBar[], stop: TempoStop): PlayedBar[] {
+  return bars.slice(0, stop.kind === 'rush' ? stop.at : stop.at + 1);
 }
 
 /** The piece's sore bars (rule 10): the written bars with a mistake counted under Tempo in the shared record, in order. */

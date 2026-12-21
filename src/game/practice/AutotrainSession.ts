@@ -2,7 +2,7 @@ import { afterTempoRun, barHardness, nextTempoRun, startTempo, tempoRunEarns, te
 import { tempoRewards, type TempoRewards } from '../../core/autotrain/prizes';
 import type { TempoProgress } from '../../core/autotrain/progress';
 import { autotrainRulesFor } from '../../core/autotrain/rules';
-import { soreBars, tempoRunChart, tempoRunOutcomes } from '../../core/autotrain/spots';
+import { soreBars, stoppedBarsRead, tempoRunChart, tempoRunOutcomes } from '../../core/autotrain/spots';
 import { playedBars, type PlayedBar } from '../../core/autotrain/verdict';
 import { MS_PER_MINUTE, type Chart } from '../../core/chart';
 import { unrollRepeats } from '../../core/chart/repeats';
@@ -325,10 +325,10 @@ export class AutotrainSession {
     const stopped = this.stopped;
     if (!stopped) return Promise.resolve(true);
     const bars = stopped.bars.slice(0, stopped.stop.at + 1);
-    return this.keep(bars, afterTempoRun(this.ctx, this.progress, this.tempoRun, { bars: stopped.bars, complete: false, lit: this.lit }, this.today));
+    return this.keep(bars, afterTempoRun(this.ctx, this.progress, this.tempoRun, { bars: stopped.bars, complete: false, lit: this.lit }, this.today), stoppedBarsRead(stopped.bars, stopped.stop));
   }
 
-  private keep(bars: PlayedBar[], next: TempoProgress): Promise<boolean> {
+  private keep(bars: PlayedBar[], next: TempoProgress, read: readonly PlayedBar[] = bars): Promise<boolean> {
     this.ended = bars;
     const before = this.progress;
     this.progress = next;
@@ -339,7 +339,7 @@ export class AutotrainSession {
     this.ramped = this.tempoRun.kind === 'walk' && after?.kind === 'walk' && after.percent > this.tempoRun.percent;
     const kept = this.profile.learnProgressOf(this.piece.id);
     // the run's mistakes at their spots in the shared record, a step played right clearing its own (rules 10 and 17)
-    const { stage, outcomes } = tempoRunOutcomes(this.piece, this.tempoRun, this.pulse, bars, before, next);
+    const { stage, outcomes } = tempoRunOutcomes(this.piece, this.tempoRun, this.pulse, read, before, next);
     const spots = afterStageRun(kept.spots ?? [], stage, outcomes);
     this.sore = soreBars(spots);
     const saved: LearnProgress = { ...kept, tempo: next, spots };

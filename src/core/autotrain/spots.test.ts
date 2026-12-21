@@ -12,7 +12,7 @@ import { afterStageRun, type Spot } from '../learn/spots';
 import type { TempoRun } from './director';
 import { startTempoProgress, type TempoProgress } from './progress';
 import { AUTOTRAIN_RULES } from './rules';
-import { soreBars, tempoRunChart, tempoRunOutcomes } from './spots';
+import { soreBars, stoppedBarsRead, tempoRunChart, tempoRunOutcomes } from './spots';
 import { playedBars } from './verdict';
 
 /** Four bars of quarter notes at 120 BPM as written. */
@@ -23,7 +23,7 @@ const PROGRESS = startTempoProgress(4, 100);
 
 /**
  * The run played at the written tempo: `late` moves a step's key, `wrongBefore` adds a wrong key first. The first step has no
- * gap before it, so it is not judged for time and gives no outcome.
+ * gap before it, so it is not judged for time: played right in a bar at tempo it only clears its spot.
  */
 function played(source: Chart, run: TempoRun, o: { late?: Record<number, number>; wrongBefore?: number[] } = {}) {
   const chart = unrollRepeats(tempoRunChart(source, run)).chart;
@@ -49,7 +49,7 @@ describe('a Tempo run into the shared mistake record (ft_1_35 rules 10 and 17)',
   it('ft_1_35.AC11 a wrong key is a Notes slip, a key off the beat a Pulse slip, a right even step clears its spot', () => {
     const { stage, outcomes } = outcomesOf(piece, PASS, { wrongBefore: [5], late: { 9: 300 } });
     expect(stage).toBe('tempo');
-    expect(outcomes).toHaveLength(15);
+    expect(outcomes).toHaveLength(16);
     // the late key, and the key after it on time but a gap short, both off by Pulse's reading
     expect(outcomes.filter((o) => o.slip !== null)).toEqual([{ bar: 1, tick: 2400, slip: 'notes' }, { bar: 2, tick: 4320, slip: 'pulse' }, { bar: 2, tick: 4800, slip: 'pulse' }]);
     const spots = afterStageRun([], stage, outcomes);
@@ -63,13 +63,13 @@ describe('a Tempo run into the shared mistake record (ft_1_35 rules 10 and 17)',
   it('ft_1_35.AC11 a run stopped by the director reads only the bars up to its stop', () => {
     const { pulse, bars } = played(piece, PASS, { wrongBefore: [5] });
     const { outcomes } = tempoRunOutcomes(piece, PASS, pulse, bars.slice(0, 2), PROGRESS, PROGRESS);
-    expect(outcomes.map((o) => o.bar)).toEqual([0, 0, 0, 1, 1, 1, 1]);
+    expect(outcomes.map((o) => o.bar)).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
   });
 
   it('ft_1_35.AC11 a fix lap reads its written bar, its landing note after it; a Wait lap counts only keys and clears as Notes', () => {
     const lap: TempoRun = { ...PASS, kind: 'fix', firstBar: 1, lastBar: 1, landing: true, lap: 1 };
     const { outcomes } = outcomesOf(piece, lap, { wrongBefore: [1] });
-    expect(outcomes.map((o) => [o.bar, o.tick, o.slip])).toEqual([[1, 2400, 'notes'], [1, 2880, null], [1, 3360, null], [2, 3840, null]]);
+    expect(outcomes.map((o) => [o.bar, o.tick, o.slip])).toEqual([[1, 1920, null], [1, 2400, 'notes'], [1, 2880, null], [1, 3360, null], [2, 3840, null]]);
     const wait = outcomesOf(piece, { ...lap, timed: false, click: false }, { late: { 2: 300 } });
     expect(wait.stage).toBe('notes');
     expect(wait.outcomes.every((o) => o.slip === null)).toBe(true);
@@ -85,7 +85,7 @@ describe('a Tempo run into the shared mistake record (ft_1_35 rules 10 and 17)',
     const { outcomes } = outcomesOf(repeated, whole, { wrongBefore: [5] });
     const step = buildSteps(repeated)[1]!;
     expect(outcomes.filter((o) => o.slip !== null)).toEqual([{ bar: 0, tick: step.tick, slip: 'notes' }]);
-    expect(outcomes).toHaveLength(11);
+    expect(outcomes).toHaveLength(12);
   });
 
   it('ft_1_35.AC5 ft_1_35.AC11 a plateau writes each bar missed since the last counted pass as a Tempo slip, the sore bars read from them', () => {
@@ -98,6 +98,27 @@ describe('a Tempo run into the shared mistake record (ft_1_35 rules 10 and 17)',
     // a won piece adds none (rule 10), and a run after the plateau adds none again
     expect(outcomesOf(piece, PASS, {}, before, { ...after, wonAt: 100 }).outcomes.some((o) => o.slip === 'tempo')).toBe(false);
     expect(outcomesOf(piece, PASS, {}, after, after).outcomes.some((o) => o.slip === 'tempo')).toBe(false);
+  });
+
+  it('ft_1_35.AC11 a Tempo spot on the piece\'s first step clears when a later run plays it right with its bar at tempo', () => {
+    const sore: Spot = { bar: 0, tick: 0, stage: 'tempo', count: 1 };
+    const clean = outcomesOf(piece, PASS);
+    expect(clean.outcomes[0]).toEqual({ bar: 0, tick: 0, slip: null });
+    expect(afterStageRun([sore], clean.stage, clean.outcomes)).toEqual([]);
+  });
+
+  it('ft_1_35.AC11 the run\'s first step in a bar not at tempo gives no Pulse mistake and clears nothing', () => {
+    const { pulse, bars } = played(piece, PASS);
+    const slow = bars.map((b, i) => (i === 0 ? { ...b, offNotes: b.notes, verdict: 'slow' as const } : b));
+    const { outcomes } = tempoRunOutcomes(piece, PASS, pulse, slow, PROGRESS, PROGRESS);
+    expect(outcomes.some((o) => o.bar === 0 && o.tick === 0)).toBe(false);
+    expect(outcomes.filter((o) => o.bar === 0).every((o) => o.slip === 'pulse')).toBe(true);
+  });
+
+  it('ft_1_35.AC11 a rush stop leaves the rushed bar out of the record; other stops read up to and with their bar', () => {
+    const { bars } = played(piece, PASS);
+    expect(stoppedBarsRead(bars, { kind: 'rush', bar: 2, at: 2 }).map((b) => b.bar)).toEqual([0, 1]);
+    expect(stoppedBarsRead(bars, { kind: 'fix', bar: 2, at: 2 }).map((b) => b.bar)).toEqual([0, 1, 2]);
   });
 
   it('ft_1_35 rule 10 the sore bars are the bars with a Tempo spot, each once, in order', () => {
