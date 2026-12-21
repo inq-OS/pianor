@@ -567,7 +567,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.learnHelp': 'Õppimise abi',
   'teacher.learnHelp.line.pulseClick': 'Pulss: abiklõps',
   'teacher.learnHelp.line.tidyCard': 'Raamat: korrastamise kaart',
-  'teacher.learnHelp.note.tidyCard': 'Kord päevas, kui valikus on üle {n} loo, pakub raamat välja võtta lood, mis puhkavad. Õpetaja lugusid ja pooleli õpitud lugusid ei pakuta kunagi.',
+  'teacher.learnHelp.note.tidyCard': 'Üle {n} loo valikus: raamat pakub kord päevas seda korrastada.',
   'teacher.learnHelp.note.pulseClick': 'Pärast {n} ebaühtlast katset ühel sammul hoiab klõps mängija enda tempot. Abiga katse loeb kõige rohkem pronksina.',
   'teacher.young.line.young': 'Noor mängija',
   'teacher.young.line.lightAfter': 'Klahvituli pärast',

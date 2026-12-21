@@ -37,6 +37,6 @@ describe('the teacher\'s Learn help page', () => {
     const off = setLearnHelp(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'pulseClick', false), 'tidyCard', false);
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
     expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
-    expect(learnHelpNote('tidyCard')).toContain('more than 20 pieces');
+    expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
   });
 });

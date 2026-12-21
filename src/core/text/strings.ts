@@ -582,7 +582,7 @@ export const strings = {
   'teacher.learnHelp': 'Learn help',
   'teacher.learnHelp.line.pulseClick': 'Pulse: help click',
   'teacher.learnHelp.line.tidyCard': 'Book: tidy card',
-  'teacher.learnHelp.note.tidyCard': 'Once a day, when a workset holds more than {n} pieces, the book offers to take out the pieces that rest. The teacher\'s pieces and half-learned ones are never offered.',
+  'teacher.learnHelp.note.tidyCard': 'Over {n} pieces in a workset: the book offers, once a day, to tidy it.',
   'teacher.learnHelp.note.pulseClick': 'After {n} uneven {n|run|runs} of a step, a click keeps the pace the player played. A helped run counts at bronze at most.',
   'teacher.young.line.young': 'Young player',
   'teacher.young.line.lightAfter': 'Key light after',

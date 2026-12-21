@@ -117,7 +117,8 @@ export function drawTidyCard(host: TidyCardHost): PixelButton[] {
     both.pixels[row * both.width + col + minus.width + 2] = p;
   });
   buttons.push(new PixelButton(scene, root, {
-    x: right - 24 - 6 - 14, y: footY, width: 28, height: FOOT - 2, look: 'ink', inkBox: true, iconOnly: true, icon: both,
+    // well apart from the tick, so a press meant to keep the rest never takes them all out
+    x: right - 24 - 16 - 14, y: footY, width: 28, height: FOOT - 2, look: 'ink', inkBox: true, iconOnly: true, icon: both,
     label: t('menu.tidy.all', { n }), tooltip: t('menu.tidy.all', { n }), onClick: () => host.all(),
   }));
   buttons.push(new PixelButton(scene, root, {

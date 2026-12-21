@@ -49,5 +49,6 @@ The book holds every piece that is on, many pages of them. A workset is the play
 - TODO(R2): ergonomics review: after the ribbon with a minus takes a piece out, keep its card faint for a moment with an undo; tie the choices 1 2 3 to their ribbons (a ring on the ribbon when a piece goes in or out).
 - TODO(R2): ergonomics review of rule 6: a song's part as a card in a workset shows nothing of its song but its title; the open choices' slip covers the row's name, so which part they belong to is read only from the row.
 - TODO(R2): ergonomics review of rule 7: the score screen's button could move its ribbon when pressed, so the press reads as put in.
+- TODO(R2): ergonomics review of rule 8: the card's head could say why it came (the workset's count over the limit); the bare days beside a clock read only to grown-ups; each note on the teacher's aids page could stand under its own line.
 - TODO(painter, R2): the ribbon with a plus and the small numerals on the choices are plain ink sketches; paint them finer.
 - NEEDS-HUMAN: AC6 on the laptop and the tablet.
