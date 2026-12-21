@@ -75,6 +75,8 @@ export interface LearnProgress {
   tempo?: TempoProgress;
   /** Where the piece stands in Learn's fourth stage, Performance (ft_1_67 rule 12). Absent before its first run; no version bump (d069.3). */
   performance?: PerformanceProgress;
+  /** The side quests won, each by the day it was first won (ft_1_68): absent none; no version bump (d069.3). */
+  quests?: { firstSight?: DayString };
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -146,6 +148,7 @@ export const learnProgressSchema = z.object({
   pulse: pulseProgressSchema.exactOptional(),
   tempo: tempoProgressSchema.exactOptional(),
   performance: performanceProgressSchema.exactOptional(),
+  quests: z.object({ firstSight: z.string().min(1).exactOptional() }).exactOptional(),
 });
 
 /**
@@ -537,6 +540,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.pulse ? { pulse: progress.pulse } : {}),
     ...(progress.tempo ? { tempo: progress.tempo } : {}),
     ...(progress.performance ? { performance: progress.performance } : {}),
+    // a side quest won stays won (ft_1_68)
+    ...(progress.quests ? { quests: progress.quests } : {}),
   };
 }
 
