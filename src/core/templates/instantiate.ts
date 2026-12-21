@@ -139,6 +139,8 @@ export interface MadePair {
   readonly chart: Chart;
   readonly pair: Pair;
   readonly abc: string;
+  /** Its meta file: a draft exercise, licence CC0, its seed named; with `abc`, a piece folder (ft_1_69 rule 7). */
+  readonly meta: string;
   readonly profile: Profile;
   readonly load: { readonly scorer: string; readonly fitted: boolean; readonly value: number };
   readonly derivation: Derivation;
@@ -1434,6 +1436,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       chart,
       pair,
       abc,
+      meta,
       profile,
       load: { scorer: scorer.id, fitted: scorer.fitted, value: load },
       derivation: {
