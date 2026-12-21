@@ -15,6 +15,7 @@ import { TouchWatch } from '../../core/trainer/touchWatch';
 import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch } from '../../core/trainer/touch';
 import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
+import { meterAt } from '../../core/chart/time';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
@@ -33,7 +34,7 @@ import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
-import type { Press } from '../../core/learn/spots';
+import type { Press, SpotStage } from '../../core/learn/spots';
 import type { AwaitedStep, KeyboardInput, KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
@@ -671,6 +672,7 @@ export class PlaySession {
     this.drawTouch();
     if (this.colourLook) this.view.setColourLook(this.colourLook);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
+    if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
   }
 
@@ -680,6 +682,17 @@ export class PlaySession {
     this.wrongKeyBars = wrong;
     this.view?.setUnevenBars(bars, wrong);
   }
+
+  /** The counted mistakes marked on the staff (ft_1_67 rule 11): each chip's written ticks, its stage and count; kept for every staff drawn again. */
+  setSpots(spots: readonly { ticks: readonly number[]; stage: SpotStage; count: number; current: boolean }[]): void {
+    this.spots = spots;
+    const { drawn } = this;
+    this.view?.setSpots(spots.map(({ ticks, ...spot }) => ({
+      ...spot, meter: meterAt(drawn.meterMap, ticks[0] ?? 0),
+      steps: ticks.map((tick) => drawn.notes.flatMap((n, i) => (n.tick === tick ? [i] : []))),
+    })));
+  }
+  private spots: Parameters<PlaySession['setSpots']>[0] = [];
   private unevenBars: readonly number[] = [];
   private wrongKeyBars: readonly number[] = [];
 

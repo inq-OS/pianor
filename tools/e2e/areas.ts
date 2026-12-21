@@ -20,7 +20,7 @@ export const E2E_AREAS: E2eArea[] = [
     name: 'practice',
     specs: ['practice', 'practice-tools', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'young-player', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble', 'power-user-autoplay', 'touch-practice', 'autotrainer', 'performance', 'mistakes'],
     sources: [
-      'src/game/PracticeScene.ts', 'src/core/autotrain/', 'src/core/learn/performance.ts', 'src/core/learn/spots.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
+      'src/game/PracticeScene.ts', 'src/core/autotrain/', 'src/core/learn/performance.ts', 'src/core/learn/spots.ts', 'src/core/learn/grind.ts', 'src/game/GateChoiceScene.ts', 'src/game/ui/sharp/grindShapes.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
       'src/game/ui/staff/', 'src/core/judge/', 'src/core/scoring/', 'src/core/transport/', 'src/core/layout/',
       'src/core/listen/', 'src/io/audio/mic/', 'src/core/young/', 'src/game/young/', 'src/game/ui/young/', 'src/game/ColourRowScene.ts', 'src/game/TeacherYoungScene.ts', 'src/game/teacher/youngForm.ts',
     ],

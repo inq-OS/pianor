@@ -8,11 +8,11 @@ import { parseSightRules } from '../../core/sight/rules';
 import { pulseStatus, START_PULSE } from '../../core/learn/pulse';
 import { tempoStatus } from '../../core/autotrain/director';
 import { performanceStatus } from '../../core/learn/performance';
-import { spotCounts } from '../../core/learn/spots';
+import { spotCounts, spotStageOf, type SpotStage } from '../../core/learn/spots';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
 import { loadRoad } from '../road/roadData';
-import { startScene } from '../scenes';
+import { openOverlay, startScene } from '../scenes';
 import type { StringKey } from '../../core/text/strings';
 
 /** The piece in hand as the room and the map show it (ft_1_62 rule 1): its chart and where it came from. */
@@ -85,4 +85,25 @@ export function openLayer(scene: Phaser.Scene, layer: LayerId, chartId: string, 
   if (layer === 'notes') startScene(scene, 'practice', { chartId, learn: true, learnFrom: from });
   else if (layer === 'pulse' || layer === 'tempo' || layer === 'performance') startScene(scene, 'practice', { chartId, learn: true, layer, learnFrom: from });
   else if (layer === 'firstSight') startScene(scene, 'firstSight', { piece: chartId, from });
+}
+
+/** Grind the mistakes of the piece `chartId` (ft_1_67 rule 11), first those of `stage`'s gate; Back, and the last one cleared, return to `from`. */
+export function openGrindScreen(scene: Phaser.Scene, stage: SpotStage, chartId: string, from: 'pieceMap' | 'profile'): void {
+  startScene(scene, 'practice', { chartId, learn: true, layer: 'grind', grindFrom: stage, learnFrom: from });
+}
+
+/**
+ * A press on `gate` (ft_1_67 rule 10), its middle at `at` on the screen (art pixels): with mistakes counted under its stage the
+ * choice to play it again or grind them (`GateChoiceScene`); with none its layer opens at once. Nothing starts by itself.
+ */
+export function pressGate(scene: Phaser.Scene, gate: Gate, chartId: string, from: 'pieceMap' | 'profile', at: { x: number; y: number }): void {
+  const stage = spotStageOf(gate.layer);
+  if (stage === null || gate.mistakes <= 0) {
+    openLayer(scene, gate.layer, chartId, from);
+    return;
+  }
+  void openOverlay(scene, 'gateChoice', { stage, count: gate.mistakes, at }).then((choice) => {
+    if (choice === 'play') openLayer(scene, gate.layer, chartId, from);
+    else if (choice === 'grind') openGrindScreen(scene, stage, chartId, from);
+  });
 }
