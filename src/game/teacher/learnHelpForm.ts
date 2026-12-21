@@ -1,5 +1,6 @@
-import { learnPulseHelp, type LearnSettings } from '../../core/learn/progress';
+import { learnPulseHelp, tidyCardOn, type LearnSettings } from '../../core/learn/progress';
 import { PULSE_RULES } from '../../core/learn/pulse';
+import { TIDY_RULES } from '../../core/progression/worksets';
 import { t } from '../../core/text/strings';
 
 /**
@@ -8,7 +9,7 @@ import { t } from '../../core/text/strings';
  * left out of the save (absent reads as on, d069.3). Later layers add their lines here.
  */
 
-export const LEARN_HELP_LINES = ['pulseClick'] as const;
+export const LEARN_HELP_LINES = ['pulseClick', 'tidyCard'] as const;
 export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
 
 /** Whether the aid of `line` is on in `settings`. */
@@ -16,6 +17,8 @@ export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
   switch (line) {
     case 'pulseClick':
       return learnPulseHelp(settings);
+    case 'tidyCard':
+      return tidyCardOn(settings);
   }
 }
 
@@ -26,6 +29,11 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
       const next: LearnSettings = { ...settings };
       delete next.pulseHelp;
       return on ? next : { ...next, pulseHelp: false };
+    }
+    case 'tidyCard': {
+      const next: LearnSettings = { ...settings };
+      delete next.tidyCard;
+      return on ? next : { ...next, tidyCard: false };
     }
   }
 }
@@ -38,5 +46,7 @@ export function learnHelpNote(line: LearnHelpLine): string {
   switch (line) {
     case 'pulseClick':
       return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
+    case 'tidyCard':
+      return t('teacher.learnHelp.note.tidyCard', { n: TIDY_RULES.overPieces });
   }
 }

@@ -1,4 +1,4 @@
-// Covers ft_1_64.AC9: the teacher's switch for Pulse's help click.
+// Covers ft_1_64.AC9, ft_1_65.AC10: the teacher's switches for Pulse's help click and the book's tidy card.
 import { afterEach, describe, expect, it } from 'vitest';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { setLanguage } from '../../core/text/language';
@@ -30,5 +30,13 @@ describe('the teacher\'s Learn help page', () => {
     setLanguage('et');
     PULSE_RULES.helpAfter = 4;
     expect(learnHelpNote('pulseClick')).toContain('Pärast 4 ebaühtlast katset');
+  });
+
+  it('ft_1_65.AC10 has the tidy card on unless the teacher turns it off for the player, the other aid kept', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'tidyCard')).toBe(true);
+    const off = setLearnHelp(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'pulseClick', false), 'tidyCard', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
+    expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
+    expect(learnHelpNote('tidyCard')).toContain('more than 20 pieces');
   });
 });

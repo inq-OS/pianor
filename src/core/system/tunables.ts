@@ -19,9 +19,10 @@ import { MIDI_LATENCY } from '../transport/latency';
 import { HOLD_RULES } from '../young/hold';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
 import { ROW_RULES } from '../young/rowTunes';
+import { TIDY_RULES, WORKSET_RULES } from '../progression/worksets';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
 
-export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's';
+export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's' | 'days';
 
 export interface Tunable {
   /** Stable id, kept in the saved record: `<group>.<object>.<field>`. Never renamed without a migration. */
@@ -56,7 +57,7 @@ export interface Tunable {
  */
 export type TunableMeasure = 'delay' | 'velocity' | 'notesSpread';
 
-export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young'] as const;
+export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young', 'book'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 
 type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
@@ -178,6 +179,16 @@ export const TUNABLES: readonly Tunable[] = [
     shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
     goOnMs: { feature: 'ft_1_61', note: 'A colour-row tune over goes on by itself after this long (the next if clean, else the same again)', unit: 'ms', min: 1000, max: 30000, step: 500 },
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
+  ...fieldsOf('book', 'TIDY_RULES', 'tidy', TIDY_RULES, {
+    overPieces: { feature: 'ft_1_65', note: 'The tidy card is offered when the open workset holds more pieces than this', unit: 'count', min: 5, max: 100, step: 1 },
+    masteredDays: { feature: 'ft_1_65', note: 'A piece with a gold clef is offered for taking out after this many days unplayed', unit: 'days', min: 1, max: 90, step: 1 },
+    idleDays: { feature: 'ft_1_65', note: 'Any piece is offered for taking out after this many days unplayed', unit: 'days', min: 1, max: 180, step: 1 },
+    unplayedDays: { feature: 'ft_1_65', note: 'A piece never played is offered after this many days in the workset', unit: 'days', min: 1, max: 180, step: 1 },
+    rows: { feature: 'ft_1_65', note: 'Most pieces one tidy card offers', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['WORKSET_RULES'] }),
+  ...fieldsOf('book', 'WORKSET_RULES', 'workset', WORKSET_RULES, {
+    firstFillDays: { feature: 'ft_1_65', note: 'The first fill of workset 1 takes the pieces played within this many days', unit: 'days', min: 1, max: 90, step: 1 },
+  }, { context: ['TIDY_RULES'] }),
 ];
 
 /**
