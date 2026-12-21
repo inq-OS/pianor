@@ -29,7 +29,7 @@ const ask = (level: number, made: MadeSource, top = 15) => conceptQuestions({ co
 const madeLevels = (q: ReturnType<typeof ask>) => q.flatMap((x) => (x.kind === 'made' ? [x.made.level] : []));
 
 describe('the concept character (ft_1_52)', () => {
-  it('ft_1_52 rule 8 a concept file is checked: the engine\'s change kinds only, a schema version', () => {
+  it('ft_1_52 rule 9 a concept file is checked: the engine\'s change kinds only, a schema version', () => {
     expect(parseConcept({ ...concept })).toEqual(concept);
     expect(() => parseConcept({ ...concept, change: { kind: 'slip', arg: 1 } })).toThrow();
     expect(() => parseConcept({ ...concept, change: { kind: 'widen', arg: 9 } })).toThrow();
