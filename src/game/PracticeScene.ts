@@ -6,7 +6,7 @@ import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart,
 import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards } from '../core/learn/progress';
+import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type Medal } from '../core/learn/progress';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
@@ -1758,22 +1758,7 @@ export class PracticeScene extends PixelScene {
     const clefBefore = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
     const markBefore = this.playSession.tempoPrizesShown?.mark;
     this.redraw(); // the new note shows at once
-    // learned: the clef lifts off the column and grows, on its way to the book (ft_1_32.AC22)
-    // won Pulse: the piece's time signature lifts, grows and flies into the book the same way (ft_1_64 rule 9)
-    if (learn.learned && !this.intro && learn instanceof PulseSession) {
-      const from = this.playSession.liftSignature();
-      const glyph = this.playSession.pulsePrizesShown.find((p) => p.kind === 'signature');
-      this.clefFlight = from && glyph?.medal ? { chartId: this.fullChart.id, before: null, after: glyph.medal, from, signature: { num: glyph.num ?? 4, den: glyph.den ?? 4 } } : null;
-    }
-    // a counted final pass: the metronome mark lifts, grows and flies into the book the same way (ft_1_35 rule 13); a plateau
-    // and a mark won with no medal go straight back
-    else if (learn instanceof AutotrainSession) {
-      if (learn.counted && !this.intro) this.clefFlight = this.playSession.tempoPrizeWon(this.fullChart.id, markBefore?.won ? markBefore.medal : null);
-    } else if (learn.learned && !this.intro) {
-      const from = this.playSession.liftClef();
-      const after = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
-      this.clefFlight = from && after ? { chartId: this.fullChart.id, before: clefBefore, after, from } : null;
-    }
+    this.liftPrize(learn, clefBefore, markBefore);
     this.loopTimer = this.time.delayedCall(LEARN_NEXT_MS, () => {
       this.loopTimer = null;
       void allSettled([this.pendingPass, this.barsSaved, saved]).then(() => {
@@ -1794,6 +1779,30 @@ export class PracticeScene extends PixelScene {
         };
       });
     });
+  }
+
+  /** The stage's prize a run won lifts off the column and grows, on its way to the book as `clefFlight` once the student goes on. */
+  private liftPrize(learn: LearnLayerSession, clefBefore: Medal | null, markBefore: { won: boolean; medal: Medal | null } | undefined): void {
+    // learned: the clef lifts off the column and grows, on its way to the book (ft_1_32.AC22)
+    // won Pulse: the piece's time signature lifts, grows and flies into the book the same way (ft_1_64 rule 9)
+    if (learn.learned && !this.intro && learn instanceof PulseSession) {
+      const from = this.playSession.liftSignature();
+      const glyph = this.playSession.pulsePrizesShown.find((p) => p.kind === 'signature');
+      this.clefFlight = from && glyph?.medal ? { chartId: this.fullChart.id, before: null, after: glyph.medal, from, signature: { num: glyph.num ?? 4, den: glyph.den ?? 4 } } : null;
+    }
+    // a counted final pass: the metronome mark lifts, grows and flies into the book the same way (ft_1_35 rule 13); a plateau
+    // and a mark won with no medal go straight back
+    else if (learn instanceof AutotrainSession) {
+      if (learn.counted && !this.intro) this.clefFlight = this.playSession.tempoPrizeWon(this.fullChart.id, markBefore?.won ? markBefore.medal : null);
+    }
+    // a run that won or raised Performance's medal: the final barline lifts, grows and flies into the book (ft_1_67 rule 8)
+    else if (learn instanceof PerformanceSession) {
+      if (learn.learned && !this.intro) this.clefFlight = this.playSession.performancePrizeWon(this.fullChart.id, learn.barlineBefore);
+    } else if (learn.learned && !this.intro) {
+      const from = this.playSession.liftClef();
+      const after = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
+      this.clefFlight = from && after ? { chartId: this.fullChart.id, before: clefBefore, after, from } : null;
+    }
   }
 
   /**
@@ -3008,6 +3017,11 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof AutotrainSession) {
       const tempo = this.learn.tempoRewards();
       this.playSession.showTempoPrizes(tempo, this.learn.tempoFocus);
+      return;
+    }
+    // Performance's final double barline (ft_1_67 rule 8); every run is for it
+    if (this.learn instanceof PerformanceSession) {
+      this.playSession.showPerformancePrizes(this.learn.performanceRewards(), { barline: true });
       return;
     }
     // Pulse's rests and time signature (ft_1_64 rule 9)

@@ -268,3 +268,14 @@ export function performanceStatus(progress: PerformanceProgress | undefined): La
   const numbers: GateNumber[] = [{ kind: 'days', done: Math.min(clean, PERFORMANCE_RULES.goldDays), of: PERFORMANCE_RULES.goldDays }];
   return { medal: progress?.medal ?? null, started: progress?.lastDay !== null && progress?.lastDay !== undefined, numbers };
 }
+
+/** What Performance has painted on a piece (rule 8), for the prize column, the book and the map. */
+export interface PerformanceRewards {
+  /** The piece's final double barline in the stage's medal; null before the stage is won. */
+  barline: { medal: Medal | null };
+}
+
+/** The rewards of a piece from its Performance progress (none: no run yet). */
+export function performanceRewards(progress: PerformanceProgress | undefined): PerformanceRewards {
+  return { barline: { medal: progress?.medal ?? null } };
+}

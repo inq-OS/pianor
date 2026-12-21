@@ -47,6 +47,7 @@ import type { ProfilesData } from './ProfilesScene';
 import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
 import type { AdminCastData } from './AdminCastScene';
+import type { GeneratorBenchData } from './GeneratorBenchScene';
 import type { PowerUserData } from './PowerUserGateScene';
 
 /**
@@ -74,6 +75,7 @@ export interface SceneData {
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;
   'adminCast': AdminCastData | undefined;
+  'generatorBench': GeneratorBenchData | undefined;
   'adminPlayer': AdminPlayerData;
   'adminPassword': undefined;
   'teacher': TeacherData | undefined;

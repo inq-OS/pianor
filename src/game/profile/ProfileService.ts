@@ -41,6 +41,7 @@ import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
 import type { Chart } from '../../core/chart';
+import { withTempoTarget } from '../../core/autotrain/teacher';
 import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
@@ -820,6 +821,18 @@ export class ProfileService {
     if (id === this.active.id) return this.learnProgressOf(pieceId);
     const profile = await this.loadOk(id);
     return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
+  }
+
+  /**
+   * Set a player's Tempo target for a piece (the teacher's piece page, ft_1_35 rule 12) and save: the active player's as
+   * `saveLearnProgress`, another's in its save; false when it failed.
+   */
+  async setTempoTargetOf(id: string, piece: Chart, percent: number): Promise<boolean> {
+    if (id === this.active.id) return this.saveLearnProgress(piece.id, withTempoTarget(this.learnProgressOf(piece.id), piece, percent));
+    const base = await this.loadOk(id).catch(() => null);
+    if (!base) return false;
+    const progress = learnProgressSchema.parse(withTempoTarget(base.learning?.[piece.id] ?? START_PROGRESS, piece, percent));
+    return this.options.repository.save({ ...base, learning: { ...base.learning, [piece.id]: progress } }).then(() => true).catch(() => false);
   }
 
   /**

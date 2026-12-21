@@ -107,3 +107,37 @@ describe('PerformanceSession', () => {
     expect(s.unevenBars).toEqual([1]);
   });
 });
+
+describe('the barline flies only when the stage medal is won or raised (ft_1_67 rule 8, AC9)', () => {
+  const performance = (medal: 'bronze' | 'silver', days: { day: string; medal: 'gold' | 'silver' | 'bronze' }[]): LearnProgress => ({
+    ...START_PROGRESS, lastDay: days.at(-1)!.day, performance: { medal, days, lastDay: days.at(-1)!.day },
+  });
+  const ended = async (s: PerformanceSession, wrong: readonly number[] = [], hinted = false) => {
+    play(s, wrong);
+    const { outcome } = s.outcomeOf(unrollRepeats(s.chart).chart, hinted);
+    await s.finish(outcome);
+    return s;
+  };
+
+  it('ft_1_67.AC9 the first counted run wins the stage: the barline flies from nothing', async () => {
+    const s = await ended(open().session());
+    expect([s.learned, s.barlineBefore]).toEqual([true, null]);
+  });
+
+  it('ft_1_67.AC9 a run that raises bronze to silver flies the barline from bronze', async () => {
+    const s = await ended(open(performance('bronze', [{ day: '2000-01-04', medal: 'silver' }])).session());
+    expect([s.learned, s.barlineBefore]).toEqual([true, 'bronze']);
+  });
+
+  it('ft_1_67.AC9 a counted run that keeps the medal does not fly it', async () => {
+    const s = await ended(open(performance('bronze', [{ day: '2000-01-05', medal: 'bronze' }])).session(), [5]);
+    expect(s.learned).toBe(false);
+  });
+
+  it('ft_1_67.AC9 a run that does not count, or one with note names shown, flies nothing', async () => {
+    const uncounted = await ended(open().session(), [2, 6, 10]);
+    expect(uncounted.learned).toBe(false);
+    const hinted = await ended(open().session(), [], true);
+    expect(hinted.learned).toBe(false);
+  });
+});

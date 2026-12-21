@@ -8,3 +8,5 @@ export * from './bands.ts';
 export * from './requirements.ts';
 export * from './source.ts';
 export * from './motif.ts';
+export * from './knobs.ts';
+export * from './bench.ts';
