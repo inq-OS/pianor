@@ -13,7 +13,7 @@ import {
 import { clipToWidth } from '../core/text/clip';
 import { t, type StringKey } from '../core/text/strings';
 import { guardAdmin, guardPowerUser } from './adminGuard';
-import { BENCH_LADDERS } from './bench/benchContent';
+import { GENERATOR_LADDERS } from './generatorContent';
 import { BenchClient } from './bench/benchClient';
 import { contextOf } from './context';
 import { ChartPlayer } from './preview/ChartPlayer';
@@ -76,12 +76,12 @@ let session: BenchSession | null = null;
 /** A ladder's name on the knobs: its kind, and a reading branch's mark (`reading C5`). */
 const LADDER_KEYS: Readonly<Partial<Record<string, StringKey>>> = { reading: 'bench.ladder.reading', values: 'bench.ladder.values', intervals: 'bench.ladder.intervals', hands: 'bench.ladder.hands' };
 const ladderName = (id: string) => {
-  const ladder = BENCH_LADDERS.find((l) => l.id === id);
+  const ladder = GENERATOR_LADDERS.find((l) => l.id === id);
   const key = ladder && LADDER_KEYS[ladder.kind];
   if (!key) return id;
   return ladder.branch ? `${t(key)} ${ladder.branch.mark}` : t(key);
 };
-const branchMark = (id: string): string | undefined => BENCH_LADDERS.find((l) => l.id === id)?.branch?.mark;
+const branchMark = (id: string): string | undefined => GENERATOR_LADDERS.find((l) => l.id === id)?.branch?.mark;
 const TEXTURE_KEYS: Readonly<Record<TextureKind | 'one', StringKey>> = {
   one: 'bench.texture.one', 'hands-by-turns': 'bench.texture.byTurns', unison: 'bench.texture.unison', 'held-home': 'bench.texture.heldHome',
   'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords',
@@ -151,7 +151,7 @@ export class GeneratorBenchScene extends PixelScene {
   }
 
   override create(): void {
-    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, branch: '', draw: null, drawnWith: null, chosen: 0, seeds: 1, remakeKind: 'key', remakeBar: 0, moved: {} };
+    session ??= { request: firstRequest({ ladders: GENERATOR_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, branch: '', draw: null, drawnWith: null, chosen: 0, seeds: 1, remakeKind: 'key', remakeBar: 0, moved: {} };
     super.create();
     if (this.powerUser) guardPowerUser(this, this.powerUser);
     else guardAdmin(this);
@@ -274,7 +274,7 @@ export class GeneratorBenchScene extends PixelScene {
   }
 
   private get knobContext() {
-    return { ladders: BENCH_LADDERS };
+    return { ladders: GENERATOR_LADDERS };
   }
 
   protected draw(): void {

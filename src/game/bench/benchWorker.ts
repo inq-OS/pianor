@@ -3,7 +3,7 @@
  * content is read once per worker; the runs of eight notes to avoid come with the first ask.
  */
 import type { PoolContext } from '../../core/templates';
-import { benchContext } from './benchContent';
+import { generatorContext } from '../generatorContent';
 import { runBenchJob, type BenchAsk, type BenchAnswer } from './benchClient';
 
 let context: PoolContext | null = null;
@@ -12,7 +12,7 @@ const reply = (answer: BenchAnswer) => (globalThis as unknown as { postMessage(m
 globalThis.addEventListener('message', (event: MessageEvent<BenchAsk>) => {
   const ask = event.data;
   try {
-    context ??= benchContext(new Set(ask.avoid));
+    context ??= generatorContext(new Set(ask.avoid));
     reply({ id: ask.id, ok: true, result: runBenchJob(ask.job, context) });
   } catch (error) {
     reply({ id: ask.id, ok: false, error: error instanceof Error ? error.message : String(error) });

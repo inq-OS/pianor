@@ -378,9 +378,6 @@ function canShow(rule: Ladder['levels'][number]['rule'], hand: Wish['hand']): bo
   return true;
 }
 
-/** The bars of a passage the generator writes: two phrases of two bars or of four (an older frame between them takes the longer). */
-export const passageBars = (bars: number): 4 | 8 => (bars <= 4 ? 4 : 8);
-
 /** The first pair with a lower neighbour to raise by a half step, raised; none where no pair has one. */
 function raisedOne(pairs: readonly MadePair[], context: PoolContext): MadePair | undefined {
   for (const pair of pairs) {
@@ -396,7 +393,8 @@ export function composePassage(request: PassageRequest, context: PoolContext): P
   const levelNo = passageLevel(focus, frame.level, context.levels);
   const row = context.levels.find((l) => l.level === levelNo);
   if (!row) throw new PassageError(`level ${levelNo} is not in the level table`);
-  const half = passageBars(frame.bars) / 2;
+  // two phrases of two bars or of four
+  const half = frame.bars <= 4 ? 2 : 4;
   const reasons = new Map<string, number>();
   for (let attempt = 0; attempt < STAGES * TRIES; attempt++) {
     const random = Random.derive(seed, 'first-sight', focusId(focus), frame.level, half, attempt);

@@ -1,10 +1,9 @@
-import { PPQ, noteName, type LevelDefinition } from '../chart';
+import { PPQ, midiToSpelling, noteName, type LevelDefinition } from '../chart';
 import type { Finger } from '../fingering/costs';
 import { bestFingering } from '../fingering/search';
 import { handSlices } from '../fingering/slices';
 import type { FingerFor } from './abcWriter';
 import type { Draft, Hand } from './model';
-import { spellInKey } from './theory';
 
 /**
  * The fingers a generated piece writes (ft_1_30): the level's hand-position finger of a note, only where the best fingering
@@ -19,7 +18,7 @@ export function positionFingers(draft: Draft, level: LevelDefinition): FingerFor
     let at = 0;
     for (const slot of voice.bars.flat()) {
       const end = at + slot.beats * PPQ;
-      if (slot.midi !== null) notes.push({ midi: slot.midi, start: at, end, preferred: table?.[noteName(spellInKey(slot.midi, draft.fifths ?? 0))] as Finger | undefined });
+      if (slot.midi !== null) notes.push({ midi: slot.midi, start: at, end, preferred: table?.[noteName(midiToSpelling(slot.midi))] as Finger | undefined });
       at = end;
     }
     const { slices, places } = handSlices(notes);

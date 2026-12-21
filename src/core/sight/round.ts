@@ -7,7 +7,7 @@ import type { ProgressionConfig } from '../progression/config';
 import { addSightRecord, baselineOf, localDay, pulseShare, rightShare, sightRecord, type Baseline, type SightLog, type SightRecord } from './log';
 import type { SightMeasures } from './measures';
 import type { SightRules } from './rules';
-import { nextFrame, type Frame } from './staircase';
+import { nextFrame, passageBars, type Frame } from './staircase';
 import { sightXp, type SightXp } from './xp';
 
 /** A passage just played, as the round knows it. */
@@ -62,7 +62,7 @@ export function countPassage(log: SightLog, played: PlayedPassage, rules: SightR
 /** A frame the student or the teacher set (rule 10: any frame, any time), inside the limits, at the start of its level's climb. */
 export function chosenFrame(frame: Pick<Frame, 'level' | 'bars' | 'bpm'>, rules: SightRules, maxLevel: number): Frame {
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)));
-  return { level: clamp(frame.level, 1, maxLevel), bars: clamp(frame.bars, rules.bars.min, rules.bars.max), bpm: clamp(frame.bpm, rules.bpm.min, rules.bpm.max), climb: 0 };
+  return { level: clamp(frame.level, 1, maxLevel), bars: passageBars(frame.bars, rules), bpm: clamp(frame.bpm, rules.bpm.min, rules.bpm.max), climb: 0 };
 }
 
 /**

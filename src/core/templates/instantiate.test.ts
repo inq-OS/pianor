@@ -454,6 +454,18 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     expect(refused('reading-c3', 5, { hands: 2 }).pairs.length).toBe(3);
   }, 90_000);
 
+  it('core_21.AC36 a request may name its signature and tempo, and a student who reads only the bass staff is given a left hand tune', () => {
+    const own = { 'reading-c4': 0, 'reading-c3': 6 };
+    const { pairs } = poolFor({ ladder: 'intervals', level: 2, levels: own, count: 2, seed: 'ac36' }, { ...withHands, keys: [1], bpm: 72, ladders: withHands.ladders.map((l) => ({ ...l, levels: l.levels.map((x) => (x.rule.kind === 'reading' && x.rule.notes ? { ...x, rule: { ...x.rule, notes: x.rule.notes.map((n) => n.replace(/^F(?=\d)/u, 'F#')) } } : x)) })) });
+    expect(pairs).toHaveLength(2);
+    for (const made of pairs) {
+      expect(made.derivation.hand).toBe('LH');
+      expect(made.derivation.signature.fifths).toBe(1);
+      expect(made.chart.tempoMap[0]!.bpm).toBe(72);
+      expect(made.chart.tracks[0]).toMatchObject({ hand: 'LH', clef: 'bass' });
+    }
+  });
+
   it('core_21.AC31 the hands level sets the textures drawn, and the chords hold three notes under every bar and end on the home chord', () => {
     expect(texturesAllowed(withHands.ladders, { hands: 4 })).toEqual(new Set(['hands-by-turns', 'unison']));
     expect(texturesAllowed(withHands.ladders, { hands: 8 }).has('chords')).toBe(true);
