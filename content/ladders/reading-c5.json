@@ -112,6 +112,51 @@
     },
     {
       "level": 6,
+      "adds": "A5 above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "A5"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "B5 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B5"
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "C6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C6"
+        ]
+      }
+    },
+    {
+      "level": 9,
       "adds": "the black keys of the position from C5 to G5 as sharps, treble staff",
       "sources": [
         "pillars",
@@ -129,7 +174,7 @@
       }
     },
     {
-      "level": 7,
+      "level": 10,
       "adds": "the black keys of the position from C5 to G5 as flats, treble staff",
       "sources": [
         "pillars",
@@ -142,51 +187,6 @@
           "Db5",
           "Eb5",
           "Gb5"
-        ]
-      }
-    },
-    {
-      "level": 8,
-      "adds": "A5 above the treble staff",
-      "sources": [
-        "pillars",
-        "note-trainer"
-      ],
-      "rule": {
-        "kind": "reading",
-        "clef": "treble",
-        "notes": [
-          "A5"
-        ]
-      }
-    },
-    {
-      "level": 9,
-      "adds": "B5 high above the treble staff",
-      "sources": [
-        "pillars",
-        "note-trainer"
-      ],
-      "rule": {
-        "kind": "reading",
-        "clef": "treble",
-        "notes": [
-          "B5"
-        ]
-      }
-    },
-    {
-      "level": 10,
-      "adds": "C6 high above the treble staff",
-      "sources": [
-        "pillars",
-        "note-trainer"
-      ],
-      "rule": {
-        "kind": "reading",
-        "clef": "treble",
-        "notes": [
-          "C6"
         ]
       }
     },

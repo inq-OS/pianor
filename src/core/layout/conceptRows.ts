@@ -5,7 +5,7 @@
  */
 export interface ConceptCell {
   readonly line: number;
-  /** From the rows' left edge, and the room the row has (its number stands at the right end). */
+  /** From the rows' left edge, and the room the row has. */
   readonly x: number;
   readonly w: number;
   /** Whether the row draws its ladder's symbol: a branch only at the start of the block. */

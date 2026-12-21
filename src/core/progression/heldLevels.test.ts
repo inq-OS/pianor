@@ -1,5 +1,6 @@
 // Covers core_22.AC19: a save from before the reading branches keeps everything its reading level had reached.
 import { describe, expect, it } from 'vitest';
+import oldLine from '../../../tests/fixtures/ladders/reading-line.json';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { ladderRows, playerLevel, readingBranches } from '../concepts';
 import { heldLevels, withLadderLevels, type ProfileData } from './profile';
@@ -15,9 +16,17 @@ describe('a saved reading level on the branches (core_22.AC19)', () => {
     expect(heldLevels(saved({ reading: 54 }))).toEqual({ 'reading-c4': 10, 'reading-c3': 7, 'reading-g4': 3, 'reading-c5': 11, 'reading-g2': 4, 'reading-c2': 6, 'reading-c6': 9, 'reading-across': 8 });
   });
 
-  it('core_22.AC19 the player level stays as it was for every old reading level up to 39', () => {
-    for (let level = 1; level <= 39; level++) expect(playerLevel(ladderRows(branches, heldLevels(saved({ reading: level }))))).toBeGreaterThanOrEqual(level);
-    for (let level = 1; level <= 16; level++) expect(playerLevel(ladderRows(branches, heldLevels(saved({ reading: level }))))).toBe(level);
+  it('core_22.AC19 every note an old reading level had reached is still read, and the player level is never lower', () => {
+    // spelled, by staff: A sharp and B flat are two notes to read
+    const notesOf = (rule: { clef?: string; notes?: readonly string[]; bothStaves?: boolean }) => (rule.bothStaves ? ['both staves'] : (rule.notes ?? []).map((n) => `${rule.clef} ${n}`));
+    const met: string[] = [];
+    oldLine.forEach((rule, i) => {
+      met.push(...notesOf(rule));
+      const levels = heldLevels(saved({ reading: i + 1 }));
+      const read = new Set(branches.flatMap((b) => b.levels.filter((l) => l.level <= (levels[b.id] ?? 0)).flatMap((l) => (l.rule.kind === 'reading' ? notesOf(l.rule as Parameters<typeof notesOf>[0]) : []))));
+      expect(met.filter((m) => !read.has(m)), `old level ${i + 1}`).toEqual([]);
+      expect(playerLevel(ladderRows(branches, levels)), `old level ${i + 1}`).toBeGreaterThanOrEqual(i + 1);
+    });
   });
 
   it('core_22.AC19 a branch\'s own level counts once it is higher, and a save with neither holds none', () => {

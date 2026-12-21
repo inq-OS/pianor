@@ -180,10 +180,11 @@ const CARD_STATS_GAP = 4;
 /** The skill chart's rim radius (ft_1_47), and the width the stats' lines keep on the card's left: the chart stands to their right. */
 const CARD_CHART_RADIUS = 22;
 const CARD_STATS_WIDTH = 150;
-/** The concept ladders' rows under the stats (d361, `conceptRowsLayout`): a line's height, the gap between two rows of a line, the room of a branch's mark. */
+/** The concept ladders' rows under the stats (d361, `conceptRowsLayout`): a line's height, the gap between two rows of a line, the room of a branch's mark and of the number after it. */
 const CARD_ROW = 11;
 const CARD_ROW_GAP = 5;
-const CARD_MARK_WIDTH = 20;
+const CARD_MARK_WIDTH = 19;
+const CARD_NUMBER_WIDTH = 12;
 /** The room the backpack takes over the card's top right corner. */
 const CARD_CORNER = 20;
 const CLOSE = { width: 22, height: 16 } as const;
@@ -2696,6 +2697,7 @@ export class ProfileDashboardScene extends PixelScene {
     const symbols = rows.map((row) => symbolBitmap(row.kind, row.reached > 0, 'card'));
     // every row's dots start at one line, past the widest symbol
     const symbolRoom = Math.max(0, ...symbols.map((b) => b.width)) + 2;
+    const symbolHeight = Math.max(0, ...symbols.map((b) => b.height));
     const conceptLayout = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
     const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + statsBlock + CARD_STATS_GAP + CARD_ROW * conceptLayout.lines;
     const { width, height } = this.px;
@@ -2723,8 +2725,8 @@ export class ProfileDashboardScene extends PixelScene {
       const shown = this.label(0, lineY, value, C.white, { sharp: true });
       shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
     });
-    // each concept ladder's row: its symbol, or for a reading branch the note its hand position is named by, a dot per level
-    // and the level reached (d361)
+    // each concept ladder's row: its symbol, or for a reading branch the note its hand position is named by, the level reached
+    // and a dot per level (d361)
     // the letters give way to small pictures: TODO(painter, R2) in core_22
     const rowsTop = statsTop + statsBlock + CARD_STATS_GAP;
     rows.forEach((row, i) => {
@@ -2736,12 +2738,12 @@ export class ProfileDashboardScene extends PixelScene {
       if (cell.symbol) this.root.add(new PixelImage(this, rowX, rowY, symbol));
       const textX = rowX + (cell.symbol ? symbolRoom : 0);
       if (row.mark !== undefined) this.label(textX, rowY + 1, row.mark, ink, { sharp: true });
+      // the number stands between the mark and its dots, so it is never taken for the next row's
+      const numberX = textX + (row.mark === undefined ? 0 : CARD_MARK_WIDTH);
+      const reached = this.label(0, rowY + 1, String(row.reached), row.reached > 0 ? C.gold : C.dim, { sharp: true }).setName(`card:ladder:${row.id}:${row.reached}`);
+      reached.x = numberX + CARD_NUMBER_WIDTH - reached.width;
       const dots = ladderDots(row.reached, row.top);
-      const dotsX = textX + (row.mark === undefined ? 0 : CARD_MARK_WIDTH);
-      this.root.add(new PixelImage(this, dotsX, rowY + Math.floor((symbol.height - dots.height) / 2), dots));
-      const reached = this.label(0, rowY + 1, String(row.reached), ink, { sharp: true }).setName(`card:ladder:${row.id}:${row.reached}`);
-      // a long ladder's dots push its number out, never under it
-      reached.x = Math.max(rowX + cell.w - reached.width, dotsX + dots.width + 3);
+      this.root.add(new PixelImage(this, numberX + CARD_NUMBER_WIDTH + 3, rowY + Math.floor((symbolHeight - dots.height) / 2), dots));
     });
     // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
     const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;

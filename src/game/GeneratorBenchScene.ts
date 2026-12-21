@@ -39,7 +39,7 @@ const STEP = { w: 14, gap: 3 } as const;
 const BIG_STEP = 5;
 const VALUE_ROOM = 14;
 /** The width of the button that picks the company's reading branch. */
-const BRANCH_WIDTH = 38;
+const BRANCH_WIDTH = 32;
 /** Layout rows above the staff for the pair's line. */
 const STAFF_TOP = 22;
 /** Where the keys' line sits under the pair's line. */
@@ -322,7 +322,7 @@ export class GeneratorBenchScene extends PixelScene {
             const word = t('bench.knob.with');
             const at = left.x + this.textWidth(word) + 4;
             this.button({
-              x: at + BRANCH_WIDTH / 2, y: y + 3, width: BRANCH_WIDTH, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: `${branchMark(l.id)!} ↻`, tooltip: ladderName(l.id),
+              x: at + BRANCH_WIDTH / 2, y: y + 3, width: BRANCH_WIDTH, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: `${branchMark(l.id)!}›`, tooltip: ladderName(l.id),
               onClick: () => { this.bench.branch = branches[(branches.indexOf(l) + 1) % branches.length]!.id; this.redraw(); },
             });
             row(left, word, String(companyLevel(request, l.id)), (by) => set(turnKnob(request, name, by, ctx, l.id)), false, l.max - l.min > BIG_STEP);
