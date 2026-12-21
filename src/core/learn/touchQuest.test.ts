@@ -18,6 +18,14 @@ describe('what the Touch quest asks (ft_1_68 rule 3)', () => {
     expect(questTouches(piece)).toEqual(['staccato', null, 'legato', 'legato', null, null, 'portato', 'portato', null, null]);
   });
 
+  it('ft_1_68.AC3 at a repeat a note is asked only what both its passes can give: a slur over the repeat sign ends at the jump', () => {
+    const piece = { ...chartFromAbc('C D E (F | G) A B c |'), repeats: [{ startBar: 0, endBar: 0 }] };
+    expect(questTouches(piece)).toEqual(Array.from({ length: 8 }, () => null));
+    // under every note legato the bar's last note runs into the same key again at the jump
+    const back = { ...chartFromAbc('C D E C | G A B c |'), repeats: [{ startBar: 0, endBar: 0 }] };
+    expect(questTouches(back, 'legato').slice(0, 5)).toEqual(['legato', 'legato', 'legato', null, 'legato']);
+  });
+
   it('ft_1_68.AC3 every note portato asks it of every note, but not of the last, whose release comes after the run', () => {
     expect(questTouches(chartFromAbc('C D E F | G4 |'), 'portato')).toEqual(['portato', 'portato', 'portato', 'portato', null]);
   });
@@ -75,7 +83,7 @@ describe('the Touch quest\'s runs (ft_1_68 rules 3 and 4)', () => {
     p = after(p, run(1, 5)); // a chunk that does not count is played again
     expect(p.chunks).toHaveLength(2);
     p = after(after(p, run(5, 5)), run(5, 5));
-    expect(p).toEqual({ counted: 0, missed: 0 });
+    expect(p).toEqual({ counted: 0, missed: 0, played: true });
   });
 
   it('a piece of one chunk stays whole', () => {
@@ -93,6 +101,16 @@ describe('the Touch quest\'s runs (ft_1_68 rules 3 and 4)', () => {
     // back to it, its counted run is still there
     expect(askTouch(legato, 'portato')).toEqual(p);
     expect(askTouch({ ...legato, counted: 1 }, 'portato')).toEqual({ ...p, aside: { legato: 1 } });
+  });
+
+  it('a run played leaves its trace, through the help and another touch, so the card keeps the sign', () => {
+    let p: TouchProgress = askTouch(undefined, 'portato');
+    expect(p.played).toBeUndefined();
+    const at = { chunks: [{ firstBar: 0, lastBar: 3 }, { firstBar: 4, lastBar: 7 }], weak: [0] };
+    for (let i = 0; i < 3; i++) p = afterTouchRun(p, run(0, 20), at);
+    p = afterTouchRun(p, run(20, 20), at);
+    expect(p).toEqual({ asked: 'portato', counted: 0, missed: 0, played: true });
+    expect(askTouch(p, null)).toEqual({ counted: 0, missed: 0, played: true });
   });
 
   it('the chunks are those the piece is learned in', () => {

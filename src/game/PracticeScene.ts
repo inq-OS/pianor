@@ -2530,7 +2530,8 @@ export class PracticeScene extends PixelScene {
     const { touch: kept, ...rest } = profiles.learnProgressOf(this.fullChart.id);
     if (!kept && touch === null) return;
     const next = askTouch(kept, touch);
-    const begun = next.asked !== undefined || next.medal !== undefined || rest.quests?.touch !== undefined;
+    if (next === kept) return;
+    const begun = next.asked !== undefined || next.played === true;
     void this.watchSave(`learn:${this.fullChart.id}`, profiles.saveLearnProgress(this.fullChart.id, begun ? { ...rest, touch: next } : rest));
   }
 

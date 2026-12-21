@@ -1224,7 +1224,7 @@ export class MenuScene extends PixelScene {
       signs.unshift({ bitmap: eyePrize(sightWon), name: `eyePrize:${sightWon ? 'won' : 'empty'}`, kind: 'eye' });
     }
     // and the Touch quest's sign once a run of it was played (ft_1_68 rule 3): its outline, then won
-    if (kept.touch && (kept.touch.counted > 0 || kept.touch.missed > 0 || kept.touch.chunks || kept.quests?.touch !== undefined)) {
+    if (kept.touch?.played) {
       const won = kept.quests?.touch !== undefined;
       signs.unshift({ bitmap: touchPrize(won, kept.touch.medal ?? null), name: `touchPrize:${won ? 'won' : 'empty'}`, kind: 'touch' });
     }

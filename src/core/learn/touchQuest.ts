@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Chart } from '../chart';
 import { portatoNotes } from '../chart/articulations';
+import { unrollRepeats } from '../chart/repeats';
 import { tieChain, tieLinks } from '../chart/ties';
 import type { NoteTouch, Touch } from '../trainer/touch';
 import { TRAINER_TOUCHES, type TrainerTouch } from '../trainer/touchTrainer';
@@ -32,6 +33,8 @@ export interface TouchProgress {
   aside?: Partial<Record<TrainerTouch | 'written', number>>;
   /** Whole runs in a row that did not count, toward the help (`touchHelpAfter`). */
   missed: number;
+  /** A run was played to its end, counted or not: the piece's card shows the quest's sign (rule 3). */
+  played?: true;
   /** The best medal of a counted run. */
   medal?: Medal;
   /** The chunks still to be played on their own before the whole piece comes back; absent: none. */
@@ -45,6 +48,7 @@ export const touchProgressSchema = z.object({
   counted: z.int().nonnegative(),
   aside: z.partialRecord(z.enum([...TRAINER_TOUCHES, 'written']), z.int().positive()).exactOptional(),
   missed: z.int().nonnegative(),
+  played: z.literal(true).exactOptional(),
   medal: z.enum(['gold', 'silver', 'bronze']).exactOptional(),
   chunks: z.array(z.object({ firstBar: z.int().nonnegative(), lastBar: z.int().nonnegative() })).min(1).exactOptional(),
 });
@@ -66,9 +70,18 @@ function writtenTouches(chart: Chart): (Touch | null)[] {
 /**
  * The touch asked of each written note of `chart` (rule 3): `every` of them all, or without it what the piece marks. A note no
  * run can judge fairly is asked none: one still sounding when the last keys go down (its release comes after the run), one
- * under a fermata, and under legato one that the same key or a rest follows, which cannot be tied over.
+ * under a fermata, and under legato one that the same key or a rest follows, which cannot be tied over. Judged on the piece as
+ * played: a repeat's note is asked only what every pass asks of it, so none where the slur or the next key is lost at the jump.
  */
 export function questTouches(chart: Chart, every?: Touch): (Touch | null)[] {
+  const play = unrollRepeats(chart), asked = playedTouches(play.chart, every);
+  const passes = chart.notes.map((): Set<Touch | null> => new Set());
+  play.writtenNote.forEach((written, i) => passes[written]!.add(asked[i]!));
+  return passes.map((touches) => (touches.size === 1 ? [...touches][0]! : null));
+}
+
+/** `questTouches` over a chart with no repeats. */
+function playedTouches(chart: Chart, every?: Touch): (Touch | null)[] {
   const played = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
   const links = tieLinks(chart, played);
   const keysAt = new Map<number, Set<number>>();
@@ -139,7 +152,8 @@ const better = (a: Medal | undefined, b: Medal | undefined) => MEDAL_ORDER[Math.
  * each until it counts once, and then the whole piece again.
  */
 export function afterTouchRun(progress: TouchProgress, run: TouchRun, at: { chunks: readonly TouchChunk[]; weak: readonly number[] }): TouchProgress {
-  const { chunks, ...rest } = progress;
+  const { chunks, ...kept } = progress;
+  const rest = { ...kept, played: true as const };
   if (chunks) {
     const left = run.counts ? chunks.slice(1) : chunks;
     return left.length > 0 ? { ...rest, chunks: left } : rest;
@@ -160,7 +174,7 @@ export function askTouch(progress: TouchProgress | undefined, asked: TrainerTouc
   const { [asked ?? 'written']: counted = 0, ...others } = progress?.aside ?? {};
   const aside = { ...others, ...(progress && progress.counted > 0 ? { [progress.asked ?? 'written']: progress.counted } : {}) };
   return {
-    ...START_TOUCH, counted, ...(asked ? { asked } : {}), ...(Object.keys(aside).length > 0 ? { aside } : {}), ...(progress?.medal ? { medal: progress.medal } : {}),
+    ...START_TOUCH, counted, ...(asked ? { asked } : {}), ...(Object.keys(aside).length > 0 ? { aside } : {}), ...(progress?.played ? { played: true as const } : {}), ...(progress?.medal ? { medal: progress.medal } : {}),
   };
 }
 
