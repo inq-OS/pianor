@@ -6,6 +6,7 @@ import readingJson from '../../../content/ladders/reading.json';
 import valuesJson from '../../../content/ladders/values.json';
 import intervalsJson from '../../../content/ladders/intervals.json';
 import earJson from '../../../content/ladders/ear.json';
+import handsJson from '../../../content/ladders/hands.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -19,7 +20,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { levelsFor, madeSource, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -63,7 +64,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     let checked = 0;
     for (const [ladder, served] of Object.entries(SERVED)) {
       for (const level of served) {
-        for (const made of poolFor({ ladder, level, count: 2, seed: 'ac29' }, context).pairs) {
+        for (const made of poolFor({ ladder, level, count: 2, seed: 'ac29' }, { ...context, selfBand: false }).pairs) {
           const used = made.derivation.bars.map((b) => cells.get(b.cell)!);
           const shown = made.derivation.bars.flatMap((b) => b.figures.flatMap((id) => figures.get(id) ?? []));
           const values = Math.max(0, ...used.map((c) => statedDemand(c, ladders).values ?? 0));
@@ -76,6 +77,40 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
     expect(checked).toBeGreaterThan(100);
   }, 120_000);
+
+  it('core_21.AC30 a level with no band from the books holds its pairs\' load by their own: three drawn for each asked, the nearest the median kept', () => {
+    const request = { ladder: 'reading', level: 24, count: 6, seed: 'ac30' };
+    const plain = poolFor(request, { ...context, selfBand: false });
+    const all = poolFor({ ...request, count: 18 }, { ...context, selfBand: false });
+    const held = poolFor(request, context);
+    expect([plain.held, held.held]).toEqual(['none', 'self']);
+    expect(held.pairs.map((p) => p.id)).toEqual(nearestMedian(all.pairs, 6).map((p) => p.id));
+    const spread = (pairs: readonly { load: { value: number } }[]) => Math.max(...pairs.map((p) => p.load.value)) - Math.min(...pairs.map((p) => p.load.value));
+    expect(spread(held.pairs)).toBeLessThanOrEqual(spread(all.pairs));
+    expect(poolFor(request, context).pairs.map((p) => p.abc)).toEqual(held.pairs.map((p) => p.abc));
+    expect(poolFor({ ...request, count: 1 }, context).held).toBe('self');
+    expect(poolFor(request, { ...context, band: { low: 0, high: 99 } }).held).toBe('given');
+  }, 60_000);
+
+  it('core_21.AC30 each way the hands play keeps its share and its own median, and a thin level says its load was not held', () => {
+    const base = poolFor({ ladder: 'intervals', level: 3, count: 1, seed: 'ac30-share' }, { ...context, selfBand: false }).pairs[0]!;
+    const pair = (load: number, texture: 'held-home' | null) => ({ ...base, load: { ...base.load, value: load }, derivation: { ...base.derivation, texture } });
+    const pairs = [pair(1, null), pair(5, null), pair(6, null), pair(9, null), pair(20, 'held-home'), pair(12, 'held-home')];
+    expect(nearestMedian(pairs, 3).map((p) => p.load.value)).toEqual([5, 6, 12]);
+    expect(nearestMedian(pairs, 1).map((p) => p.load.value)).toEqual([5]);
+    expect(poolFor({ ladder: 'intervals', level: 1, count: 2, seed: 'ac30' }, context).held).toBe('none');
+  });
+
+  it('core_21.AC30 the made-question source gives the exchange checked pairs at the asked level, held when their load is, the same for the same seed', () => {
+    const source = madeSource(context);
+    const asked = { ladder: 'intervals', level: 3, count: 2, seed: 'ac30' };
+    const questions = source(asked);
+    expect(questions).toHaveLength(2);
+    for (const q of questions) expect([q.level, q.held, q.pair.confidence, q.id.startsWith('made-')]).toEqual([3, true, 'sure', true]);
+    expect(source(asked).map((q) => q.id)).toEqual(questions.map((q) => q.id));
+    expect(source({ ...asked, ladder: 'ear' })).toEqual([]);
+    expect(madeSource({ ...context, selfBand: false })(asked).every((q) => !q.held)).toBe(true);
+  }, 60_000);
 
   it('core_21.AC9 the student\'s own levels widen the company: more readable notes are used, and never more than given', () => {
     const { pairs } = poolFor({ ladder: 'values', level: 2, levels: { reading: 7, intervals: 4 }, count: 6, seed: 'wide' }, context);
@@ -357,6 +392,48 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
   }, 60_000);
 });
 
+describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
+  const withHands: PoolContext = { ...context, ladders: [...ladders, parseLadder(handsJson)], selfBand: false };
+  const shows: Record<number, readonly (string | null)[]> = { 1: [null], 2: [null], 3: ['hands-by-turns'], 4: ['unison'], 5: ['held-home', 'home-fifth'], 6: ['open-fifth'], 7: ['broken-fifth'], 8: ['chords'] };
+
+  it('core_21.AC31 each hands level up to three notes at once is shown by one hand alone or by its own texture, at exactly that level', () => {
+    for (const [level, textures] of Object.entries(shows)) {
+      const { pairs } = poolFor({ ladder: 'hands', level: Number(level), count: 2, seed: 'ac31' }, withHands);
+      expect(pairs, `hands ${level}`).toHaveLength(2);
+      for (const made of pairs) {
+        expect(textures, `hands ${level}\n${made.abc}`).toContain(made.derivation.texture);
+        expect(made.profile.demand.hands, made.abc).toBe(Number(level));
+        expect(made.derivation.hand).toBe(level === '2' ? 'LH' : 'RH');
+        expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+      }
+    }
+    for (const level of [9, 10, 11]) {
+      const { pairs, refused } = poolFor({ ladder: 'hands', level, count: 2, seed: 'ac31' }, withHands);
+      expect(pairs).toEqual([]);
+      expect(refused[0]!.reason).toMatch(/^no texture shows /u);
+    }
+  }, 120_000);
+
+  it('core_21.AC31 the hands level sets the textures drawn, and the chords hold three notes under every bar and end on the home chord', () => {
+    expect(texturesAllowed(withHands.ladders, { hands: 4 })).toEqual(new Set(['hands-by-turns', 'unison']));
+    expect(texturesAllowed(withHands.ladders, { hands: 8 }).has('chords')).toBe(true);
+    expect(texturesAllowed(ladders, {})).toEqual(new Set(['hands-by-turns', 'held-home', 'home-fifth', 'broken-fifth'])); // no hands ladder: as before it
+    const below = poolFor({ ladder: 'reading', level: 15, levels: { hands: 4 }, count: 6, seed: 'ac31' }, withHands).pairs;
+    expect(below).toHaveLength(6);
+    for (const made of below) expect(made.derivation.texture).toBe('unison');
+    for (const made of poolFor({ ladder: 'hands', level: 8, count: 4, seed: 'chords' }, withHands).pairs) {
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!.id;
+      const notes = made.chart.notes.filter((n) => n.track === left);
+      const byTick = new Map<number, string[]>();
+      for (const n of notes) byTick.set(n.tick, [...(byTick.get(n.tick) ?? []), n.spelling.step]);
+      for (const chord of byTick.values()) expect(chord, made.abc).toHaveLength(3);
+      const last = Math.max(...byTick.keys());
+      const home = made.derivation.key === 'A minor' ? ['A', 'C', 'E'] : ['C', 'E', 'G'];
+      if (made.derivation.key === 'C major' || made.derivation.key === 'A minor') expect(new Set(byTick.get(last)), made.abc).toEqual(new Set(home));
+    }
+  }, 120_000);
+});
+
 describe('style figures (ft_1_58)', () => {
   const styled: PoolContext = { ...context, repo: { ...repo, styleFigures: t<StyleFigure>(styleFiguresJson) } };
   const company = { reading: 17, intervals: 6 };
@@ -432,7 +509,8 @@ describe('style figures (ft_1_58)', () => {
 
   it('ft_1_58.AC7 the cool style\'s pairs keep their tune within an eleventh, ten letter steps', () => {
     for (const seed of ['ac7a', 'ac7b', 'ac7c']) {
-      const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 20, intervals: 8 }, count: 10, seed, style: 'cool' }, styled).pairs;
+      // the style's span is checked, not the load: drawn unheld, a third of the work
+      const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 20, intervals: 8 }, count: 10, seed, style: 'cool' }, { ...styled, selfBand: false }).pairs;
       expect(pairs.length).toBe(10);
       for (const made of pairs) {
         const tune = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track);

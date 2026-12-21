@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { parseNoteName, spellingToMidi } from '../chart/pitch.ts';
 import { NOTE_TICKS, type NoteLength } from '../chart/time.ts';
+import { HANDS_THINGS } from './hands.ts';
 
 /** The marks of the values ladder that are not a length: a tie, a note off the beat held past the next, a triplet. */
 export const VALUE_MARKS = ['tie', 'syncopation', 'triplet'] as const;
@@ -57,8 +58,14 @@ const earRuleSchema = z
   })
   .refine((rule) => rule.notes !== undefined || rule.semitones !== undefined, 'an ear level adds notes or intervals');
 
+/** The rule of a hands level (rule 18): the things of `HANDS_THINGS` it adds, a hand, a way the hands move, keys at once, a voice. */
+const handsRuleSchema = z.strictObject({
+  kind: z.literal('hands'),
+  things: z.array(z.enum(HANDS_THINGS)).min(1),
+});
+
 /** A level's rule, by the ladder's kind. A new kind is one more member here, one more case in `thingsOf` and a finder in find.ts. */
-const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema, valuesRuleSchema, intervalsRuleSchema, earRuleSchema]);
+const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema, valuesRuleSchema, intervalsRuleSchema, earRuleSchema, handsRuleSchema]);
 
 const sourceSchema = z.strictObject({
   /** How a level names it. */
@@ -84,7 +91,7 @@ export const ladderSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z][a-z0-9-]*$/),
-    kind: z.enum(['reading', 'values', 'intervals', 'ear']),
+    kind: z.enum(['reading', 'values', 'intervals', 'ear', 'hands']),
     title: z.string().min(1),
     /** `drafted`: ordered from books, no teacher has read it yet; `read`: a teacher has (program-difficulty section 5.3). */
     status: z.enum(['drafted', 'read']),
@@ -124,6 +131,8 @@ export function thingsOf(rule: LadderLevel['rule']): string[] {
       return rule.steps.map((steps) => `interval ${steps}`);
     case 'ear':
       return [...(rule.notes ?? []).map((note) => `ear note ${note}`), ...(rule.semitones ?? []).map((n) => `ear interval ${n}`)];
+    case 'hands':
+      return [...rule.things];
   }
 }
 
@@ -137,14 +146,16 @@ export function levelsByThing(ladder: Ladder): Map<string, number> {
 /**
  * The practice record's item of a note value or a step a finder names (`thingsOf`'s keys): "note quarter" is `value:quarter`,
  * "rest half" `rest:half`, a mark `value:tie`, "interval 2" `step:2`. Null for a thing no ladder level holds (an odd length,
- * a tuplet other than the triplet, a step wider than two octaves) and for the other kinds.
+ * a tuplet other than the triplet, a step wider than two octaves) and for reading and ear. A hands thing is `hands:` and
+ * its words after "hands" joined by dashes (`hands:over-held`, `hands:right-hand`).
  */
 export function itemOfThing(thing: string): string | null {
   const m = /^(note|rest) ([A-Za-z]+)$/u.exec(thing);
   if (m) return m[1] === 'note' ? `value:${m[2]}` : `rest:${m[2]}`;
   if ((VALUE_MARKS as readonly string[]).includes(thing)) return `value:${thing}`;
   const step = /^interval (\d+)$/u.exec(thing);
-  return step ? `step:${step[1]}` : null;
+  if (step) return `step:${step[1]}`;
+  return (HANDS_THINGS as readonly string[]).includes(thing) ? `hands:${thing.replace(/^hands /u, '').replaceAll(' ', '-')}` : null;
 }
 
 /**
@@ -159,6 +170,7 @@ export function recordItemsOf(rule: LadderLevel['rule']): string[] {
       return (rule.notes ?? []).map((note) => `note:${spelledToMidi(note)}`);
     case 'values':
     case 'intervals':
+    case 'hands':
       return thingsOf(rule).flatMap((thing) => itemOfThing(thing) ?? []);
     case 'ear':
       return [...(rule.notes ?? []).map((note) => `ear:${spelledToMidi(note)}`), ...(rule.semitones ?? []).flatMap((n) => [`ear:up${n}`, `ear:down${n}`])];
