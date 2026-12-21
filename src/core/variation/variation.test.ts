@@ -81,6 +81,9 @@ describe('the gate (core_19 rule 2)', () => {
   it("core_19.AC2 refuses notes together in one hand wider than a small hand's span", () => {
     expect(playable(phraseOf('D [C d] c d |]'))).toMatchObject({ reason: 'hand-span' });
     expect(playable(phraseOf('D [C c] c d |]'))).toBeNull();
+    // a note held under a melody: the leap is read voice by voice, the span at each instant
+    expect(playable(phraseOf('E F G c & C4 |]'))).toBeNull();
+    expect(playable(phraseOf('E F G d & C4 |]'))).toMatchObject({ reason: 'hand-span' });
   });
 
   it('core_19.AC2 refuses more ledger lines than the staff of the level draws', () => {
@@ -133,6 +136,14 @@ describe('octave (core_19 rule 3)', () => {
     expect(before.ornaments.length).toBeGreaterThan(0);
     expect(result.phrase.chart.graces!.map((g) => g.pitch.midi)).toEqual(before.graces.map((g) => g.pitch.midi + 12));
     expect(result.phrase.chart.ornaments!.map((o) => o.upper?.midi)).toEqual(before.ornaments.map((o) => (o.upper ? o.upper.midi + 12 : undefined)));
+  });
+
+  it('core_19.AC3 is refused when a grace it moved leaves the keyboard', () => {
+    expect(variation(octaveUp, phraseOf("c' {c''}b c' b |]"), 's')).toMatchObject({ ok: false, reason: 'keyboard' });
+  });
+
+  it('core_19.AC4 widens no note that another voice of its hand sounds beside', () => {
+    expect(variation({ kind: 'widen', arg: 3 }, phraseOf('C D C E & G,4 | D4 & G,4 |]'), 's')).toMatchObject({ ok: false, reason: 'nothing-to-change' });
   });
 
   it("core_19.AC3 is refused at the keyboard's edge and past the staff's ledger lines", () => {

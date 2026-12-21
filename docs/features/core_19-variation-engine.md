@@ -24,7 +24,7 @@ AX-0: a variation is read from the staff like any phrase, so it trains reading w
 
 `AX-3 provisional:` `SMALL_HAND` (an octave), `MAX_LEDGER` (three), the board's pass line (as core_21 rule 13), `OCTAVE_LEDGER_SHARE` (a half), `AFTER_LEAP` (a major third), `RUN_NOTES` (four), the widenings a board draws (a third to a fifth). TODO(R2): settle each when a board or a student first meets it.
 
-TODO(R2): `widen` serves about a fifth of the shipped pieces' pairs and `octave` about a third (the gate and rule 6 refuse the rest); a figure that comes again could be widened in every copy instead of refused. The last widen board's single findings, each to become a rule if a second board meets it: the widened note dips below the home note in a well-known tune; it removes a note's repeated twin (Twinkle's F F); it breaks a sequence the bars before set up. The octave boards hold only right hands moved up (the pieces of reading levels 1 to 10): a band with left hands and moves down still needs its board.
+TODO(R2): `widen` serves about a fifth of the shipped pieces' pairs and `octave` about a third (the gate and rule 6 refuse the rest); a figure that comes again could be widened in every copy instead of refused. The last widen board's single findings, each to become a rule if a second board meets it: the widened note dips below the home note in a well-known tune; it removes a note's repeated twin (Twinkle's F F); it breaks a sequence the bars before set up. A recipe gets its `schemaVersion` and a migration test when slice 2 first saves one (rule 4). The octave boards hold only right hands moved up (the pieces of reading levels 1 to 10): a band with left hands and moves down still needs its board.
 
 ## Slices
 

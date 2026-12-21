@@ -7,7 +7,7 @@ import { ledgerLinePositions, staffPosition } from '../chart/pitch.ts';
 import { passageChart, profileOf } from '../difficulty/index.ts';
 import { chartToAbc } from '../import/toAbc.ts';
 import { checkPiece } from '../piece/check.ts';
-import type { GateContent, Hand, KnownPhrase, Refusal, VariationOptions } from './contract.ts';
+import type { GateContent, GateLimits, Hand, KnownPhrase, Refusal, VariationOptions } from './contract.ts';
 
 /** The keys of the EZ-220, the reference keyboard (CLAUDE.md). */
 export const KEYBOARD = { low: 36, high: 96 } as const;
@@ -37,38 +37,59 @@ const at = (n: ChartNote) => `bar ${n.bar + 1}, tick ${n.tick}`;
 /** Passes the changed phrase (null), or refuses it with the first reason of rule 2 that holds. */
 export function playable(phrase: KnownPhrase, options: VariationOptions = {}): Refusal | null {
   const notes = notesIn(phrase);
-  const tracks = new Map(phrase.chart.tracks.map((t) => [t.id, t]));
   const limits = options.limits ?? {};
+  const refused = outOfRange(phrase, notes, limits.range) ?? handProblem(phrase, notes) ?? tooManyLedgers(phrase, notes, limits.maxLedger ?? MAX_LEDGER);
+  if (refused || !options.content) return refused;
+  const demand = demandAbove(phrase, options.content, limits.demand);
+  if (demand) return refuse('demand', demand);
+  const check = pieceProblem(phrase, options.content);
+  return check ? refuse('piece-check', check) : null;
+}
+
+/** A note, grace or ornament note off the keyboard, or a note outside the student's range. */
+function outOfRange(phrase: KnownPhrase, notes: readonly ChartNote[], range: GateLimits['range']): Refusal | null {
   for (const n of notes) if (n.midi < KEYBOARD.low || n.midi > KEYBOARD.high) return refuse('keyboard', `${at(n)}: MIDI ${n.midi} is off the keyboard (${KEYBOARD.low} to ${KEYBOARD.high})`);
-  const range = limits.range;
+  const ticks = new Set(notes.map((n) => `${n.track}@${n.tick}`));
+  const extra = [
+    ...(phrase.chart.graces ?? []).filter((g) => ticks.has(`${g.track}@${g.tick}`)).map((g) => g.pitch.midi),
+    ...(phrase.chart.ornaments ?? []).filter((o) => ticks.has(`${o.track}@${o.tick}`)).flatMap((o) => [o.upper?.midi, o.lower?.midi]),
+  ].filter((m): m is number => m !== undefined);
+  for (const m of extra) if (m < KEYBOARD.low || m > KEYBOARD.high) return refuse('keyboard', `a grace or ornament note, MIDI ${m}, is off the keyboard`);
   if (range) for (const n of notes) if (n.midi < range.low || n.midi > range.high) return refuse('level-range', `${at(n)}: MIDI ${n.midi} is outside the level's ${range.low} to ${range.high}`);
+  return null;
+}
+
+/** A leap wider than an octave within a voice of a hand, then notes sounding together wider than a small hand. */
+function handProblem(phrase: KnownPhrase, notes: readonly ChartNote[]): Refusal | null {
+  const tracks = new Map(phrase.chart.tracks.map((t) => [t.id, t]));
   const byHand = new Map<Hand, ChartNote[]>();
   for (const n of notes) {
     const track = tracks.get(n.track);
     if (!track || track.role !== 'play') continue;
-    const list = byHand.get(handOf(track)) ?? [];
-    list.push(n);
-    byHand.set(handOf(track), list);
+    byHand.set(handOf(track), [...(byHand.get(handOf(track)) ?? []), n]);
   }
   for (const [hand, list] of byHand) {
-    const leap = leapIn(list);
-    if (leap) return refuse('leap', `${hand} ${leap}`);
+    // a leap is read voice by voice: a held note under a melody is not a step of it
+    for (const voice of new Set(list.map((n) => `${n.track}#${n.voice}`))) {
+      const leap = leapIn(list.filter((n) => `${n.track}#${n.voice}` === voice));
+      if (leap) return refuse('leap', `${hand} ${leap}`);
+    }
   }
   for (const [hand, list] of byHand) {
     const span = spanIn(list);
     if (span) return refuse('hand-span', `${hand} ${span}`);
   }
-  const maxLedger = limits.maxLedger ?? MAX_LEDGER;
+  return null;
+}
+
+function tooManyLedgers(phrase: KnownPhrase, notes: readonly ChartNote[], maxLedger: number): Refusal | null {
+  const clefOf = new Map(phrase.chart.tracks.map((t) => [t.id, t.clef]));
   for (const n of notes) {
-    const clef = tracks.get(n.track)?.clef ?? 'treble';
+    const clef = clefOf.get(n.track) ?? 'treble';
     const lines = ledgerLinePositions(staffPosition(n.spelling, clef)).length;
     if (lines > maxLedger) return refuse('ledger', `${at(n)}: ${lines} ledger lines on the ${clef} staff, at most ${maxLedger}`);
   }
-  if (!options.content) return null;
-  const demand = demandAbove(phrase, options.content, limits.demand);
-  if (demand) return refuse('demand', demand);
-  const check = pieceProblem(phrase, options.content);
-  return check ? refuse('piece-check', check) : null;
+  return null;
 }
 
 /** The top and the bottom line of a hand's notes, one note per onset each, in time order. */
@@ -93,7 +114,8 @@ function leapIn(notes: readonly ChartNote[]): string | null {
 
 function spanIn(notes: readonly ChartNote[]): string | null {
   for (const n of notes) {
-    const together = notes.filter((o) => o.tick < n.tick + n.dur && n.tick < o.tick + o.dur);
+    // the notes sounding at this note's start: a note held under a moving line counts only with what sounds beside it
+    const together = notes.filter((o) => o.tick <= n.tick && n.tick < o.tick + o.dur);
     const midis = together.map((o) => o.midi);
     const span = Math.max(...midis) - Math.min(...midis);
     if (span > SMALL_HAND) return `${at(n)}: notes together span ${span} semitones, a small hand takes ${SMALL_HAND}`;

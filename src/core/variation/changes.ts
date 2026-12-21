@@ -106,7 +106,9 @@ function lineOf(phrase: KnownPhrase, tracks: ReadonlySet<string>): { note: Chart
   for (const n of notes) if (!tiedOn(n)) byTick.set(n.tick, [...(byTick.get(n.tick) ?? []), n]);
   return [...byTick.keys()].sort((a, b) => a - b).map((t) => {
     const group = byTick.get(t)!;
-    return { note: group.reduce((a, b) => (b.midi > a.midi ? b : a)), single: group.length === 1 };
+    // a note is single when nothing else of the hand, in any voice, sounds at its start
+    const sounding = phrase.chart.notes.filter((o) => tracks.has(o.track) && o.voice !== 1 && o.tick <= t && t < o.tick + o.dur);
+    return { note: group.reduce((a, b) => (b.midi > a.midi ? b : a)), single: group.length === 1 && sounding.length === 0 };
   });
 }
 
