@@ -63,7 +63,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     let checked = 0;
     for (const [ladder, served] of Object.entries(SERVED)) {
       for (const level of served) {
-        for (const made of poolFor({ ladder, level, count: 2, seed: 'ac29' }, context).pairs) {
+        for (const made of poolFor({ ladder, level, count: 2, seed: 'ac29' }, { ...context, selfBand: false }).pairs) {
           const used = made.derivation.bars.map((b) => cells.get(b.cell)!);
           const shown = made.derivation.bars.flatMap((b) => b.figures.flatMap((id) => figures.get(id) ?? []));
           const values = Math.max(0, ...used.map((c) => statedDemand(c, ladders).values ?? 0));
@@ -466,7 +466,8 @@ describe('style figures (ft_1_58)', () => {
 
   it('ft_1_58.AC7 the cool style\'s pairs keep their tune within an eleventh, ten letter steps', () => {
     for (const seed of ['ac7a', 'ac7b', 'ac7c']) {
-      const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 20, intervals: 8 }, count: 10, seed, style: 'cool' }, styled).pairs;
+      // the style's span is checked, not the load: drawn unheld, a third of the work
+      const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 20, intervals: 8 }, count: 10, seed, style: 'cool' }, { ...styled, selfBand: false }).pairs;
       expect(pairs.length).toBe(10);
       for (const made of pairs) {
         const tune = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track);

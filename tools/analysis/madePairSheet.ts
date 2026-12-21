@@ -124,10 +124,10 @@ export const BOARD_MAX_REFUSED = 4;
  * The by-ear board (core_21 rule 13): `size` pairs spread evenly over every level the ladders serve, one pair a level, so
  * the listener hears the whole range. The same seed gives the same board.
  */
-export function madePairBoardData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { size: number; seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads }, ladders: readonly Ladder[] = asking): BoardPair[] {
+export function madePairBoardData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { size: number; seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads; selfBand?: boolean }, ladders: readonly Ladder[] = asking): BoardPair[] {
   const made = asking.flatMap((ladder) =>
     ladder.levels.flatMap((at) => {
-      const result = poolFor({ ladder: ladder.id, level: at.level, count: 1, seed: options.seed }, { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}) });
+      const result = poolFor({ ladder: ladder.id, level: at.level, count: 1, seed: options.seed }, { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}), ...(options.selfBand === false ? { selfBand: false } : {}) });
       return result.pairs.map((p) => ({ ...sheetPair(p, ladder, at.level), ladder: ladder.id, level: at.level, adds: at.adds }));
     }),
   );
