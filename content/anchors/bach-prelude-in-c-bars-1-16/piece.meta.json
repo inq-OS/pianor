@@ -1,0 +1,53 @@
+{
+  "id": "bach-prelude-in-c-bars-1-16",
+  "title": "Prelude in C major, BWV 846, bars 1 to 16",
+  "composer": "J. S. Bach",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "classical",
+    "imported"
+  ],
+  "source": "Prelude in C major, BWV 846, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 5, edition: unknown, public domain); converted to MusicXML by our own script and checked against its MIDI, then imported; bars 1 to 16 only",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

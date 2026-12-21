@@ -31,6 +31,12 @@ describe('anchor pieces (core_08.AC19)', () => {
     expect(standing(f.anchors[4]!, f).why).toContain('disagree');
   });
 
+  it('core_08.AC19 an entry marked outlier is a candidate whatever its graders say, with the reason printed', () => {
+    const f = file([{ ...entry('a', [1, 4], [own]), outlier: 'hands: a held note costs too much' }, entry('b', [1, 4], [own])]);
+    expect(f.anchors.map((a) => standing(a, f).counted)).toEqual([false, true]);
+    expect(standing(f.anchors[0]!, f).why).toBe('outlier: hands: a held note costs too much');
+  });
+
   it('core_08.AC19 finds faults in the file: an unknown grader, a source with no address, a source outside its band, an id twice', () => {
     const f = file([entry('a', [1, 4], [own, { ...rcm([1, 4]), url: undefined, grader: 'RCM' }]), entry('a', [27, 33], [{ ...rcm([40, 46]) }, { ...henle([27, 33]), grader: 'Nobody' }])]);
     const problems = fileProblems(f).join('\n');

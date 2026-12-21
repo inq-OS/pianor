@@ -1,0 +1,38 @@
+{
+  "id": "yankee-doodle-eighths",
+  "title": "Yankee Doodle, eighth notes",
+  "level": 3,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Line 1",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Line 2",
+      "bars": [
+        3,
+        4
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "eighths",
+    "one-hand",
+    "rest"
+  ],
+  "source": "Traditional American tune \"Yankee Doodle\" (18th century), public domain; the first two lines, then the first line again and a close, our arrangement",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
