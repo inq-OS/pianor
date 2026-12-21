@@ -5,6 +5,7 @@
  * student who plays it already reads. Plain HTML; abcjs draws; the ABC is in the page's JSON for the reviewer.
  */
 import type { Chart } from '../../src/core/chart';
+import { furthestReading } from '../../src/core/concepts';
 import { passageChart, profileOf } from '../../src/core/difficulty';
 import { chartToAbc } from '../../src/core/import/toAbc';
 import { pairsForPlay } from '../../src/core/phrases';
@@ -71,7 +72,9 @@ export function variationBoardData(
     for (const pair of pairsForPlay(chart, id)) {
       const from = pair.question.bars.from;
       const to = pair.answer.bars.to;
-      const level = profileOf(chart, content.ladders, [{ first: from, last: to }]).demand[ladder] ?? 0;
+      const { demand } = profileOf(chart, content.ladders, [{ first: from, last: to }]);
+      // the reading branches count as one line in teaching order (core_22 rule 19)
+      const level = ladder === 'reading' ? (furthestReading(content.ladders, demand)?.place ?? 0) : (demand[ladder] ?? 0);
       if (level >= low && level <= high) byLevel.set(level, [...(byLevel.get(level) ?? []), { piece: id, chart, from, to }]);
     }
   }

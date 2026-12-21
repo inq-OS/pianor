@@ -175,14 +175,15 @@ function thingsIn(facts: readonly Fact[]): Set<string> {
   return things;
 }
 
-/** The demand of a scope on one ladder: its highest level met; a thing no level holds counts above every level. */
-function levelIn(ladder: Ladder, things: ReadonlySet<string>): number {
+/** The demand of a scope on one ladder: its highest level met; a thing no ladder of its kind holds counts above every level, one another branch holds (rule 19) counts there. */
+function levelIn(ladder: Ladder, things: ReadonlySet<string>, ladders: readonly Ladder[]): number {
   const levelOf = levelsByThing(ladder);
+  const branches = ladders.filter((l) => l.kind === ladder.kind && l !== ladder).map(levelsByThing);
   const prefix = prefixOf(ladder.kind);
   let top = 0;
   for (const thing of things) {
     if (!prefix(thing)) continue;
-    top = Math.max(top, levelOf.get(thing) ?? Infinity);
+    top = Math.max(top, levelOf.get(thing) ?? (branches.some((b) => b.has(thing)) ? 0 : Infinity));
   }
   return top;
 }
@@ -247,7 +248,7 @@ function holdsIn(concept: Concept, facts: readonly Fact[], ladders: readonly Lad
   if ('level' in concept) {
     const ladder = ladders.find((l) => l.id === concept.level.ladder);
     if (!ladder) throw new Error(`no ladder ${concept.level.ladder}`);
-    return inRange(levelIn(ladder, thingsIn(facts)), concept.level.min, concept.level.max);
+    return inRange(levelIn(ladder, thingsIn(facts), ladders), concept.level.min, concept.level.max);
   }
   if ('notes' in concept) return inRange(picks(concept.notes, facts).length, concept.min ?? (concept.max === undefined ? 1 : 0), concept.max);
   const reach = new Map<string, number[]>();

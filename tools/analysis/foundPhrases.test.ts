@@ -1,6 +1,7 @@
 // Covers core_21.AC28 and AC34: the phrases found in the books, with their profiles, give each level its band of load and the tonal model its tunes.
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { furthestReading } from '../../src/core/concepts';
 import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
 import { listCorpus } from '../corpus/corpus';
@@ -19,7 +20,7 @@ describe('phrases found in the books (core_21 rule 25)', () => {
     for (const f of found) {
       expect(f.piece).toBe('gurlitt-op82-07');
       expect(f.load).toBeGreaterThan(0);
-      expect(f.demand['reading']).toBeGreaterThan(0);
+      expect(furthestReading(ladders, f.demand)!.place).toBeGreaterThan(0);
       expect(f.bars[1]).toBeGreaterThanOrEqual(f.bars[0]);
     }
     // the right hand alone is never harder than both hands

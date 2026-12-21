@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "id": "reading-c5",
+  "kind": "reading",
+  "title": "Reading notes: the right hand from C5 to G5",
+  "status": "drafted",
+  "branch": {
+    "mark": "C5",
+    "order": 4,
+    "after": {
+      "reading-c4": 4,
+      "reading-g4": 2
+    }
+  },
+  "sources": [
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
+    },
+    {
+      "id": "note-trainer",
+      "name": "the note trainer steps, content/trainer/steps.json (ft_0_17)",
+      "what": "white keys around middle C first, then the black keys from C3 to C5, then the whole keyboard (C2 to C7)"
+    },
+    {
+      "id": "books",
+      "name": "the first numbers of the old books (Beyer op. 101, Czerny op. 599), content/corpus",
+      "what": "the hands open in the position from C5 to G5, so it is a branch of its own"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "C5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer",
+        "books"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C5"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "D5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer",
+        "books"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "D5"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "E5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer",
+        "books"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E5"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "F5 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer",
+        "books"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "F5"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "G5 above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer",
+        "books"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G5"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "A5 above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "A5"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "B5 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B5"
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "C6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C6"
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "the black keys of the position from C5 to G5 as sharps, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#5",
+          "D#5",
+          "F#5",
+          "G#5"
+        ]
+      }
+    },
+    {
+      "level": 10,
+      "adds": "the black keys of the position from C5 to G5 as flats, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "Db5",
+          "Eb5",
+          "Gb5"
+        ]
+      }
+    },
+    {
+      "level": 11,
+      "adds": "the black keys around A5 and B5, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "A#5",
+          "Ab5",
+          "Bb5"
+        ]
+      }
+    }
+  ]
+}

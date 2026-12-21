@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
-import { parseLadder } from '../../src/core/concepts';
+import { readingBranches } from '../../src/core/concepts';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { playedCharts } from '../../src/core/autoplay/views';
@@ -110,7 +110,8 @@ if (check) {
   process.exitCode = trainers.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--levels')) {
   const days = Number(arg('levels', '14'));
-  const ladders = ['reading', 'values', 'intervals'].map((name) => parseLadder(JSON.parse(readFileSync(`content/ladders/${name}.json`, 'utf-8'))));
+  const all = loadLadders('content/ladders');
+  const ladders = [...readingBranches(all), ...all.filter((l) => l.kind === 'values' || l.kind === 'intervals')];
   const ranks = (JSON.parse(readFileSync('content/curriculum/progression.json', 'utf-8')) as { levels: number[] }).levels;
   const started = Date.now();
   const report = sweepLevels(pieces, ladders, { runs, seed, days, perDay: 5, ranks });

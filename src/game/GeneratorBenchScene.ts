@@ -38,6 +38,8 @@ const STEP = { w: 14, gap: 3 } as const;
 /** The big step of a number knob (« »), and the least room its value keeps. */
 const BIG_STEP = 5;
 const VALUE_ROOM = 14;
+/** The width of the button that picks the company's reading branch. */
+const BRANCH_WIDTH = 32;
 /** Layout rows above the staff for the pair's line. */
 const STAFF_TOP = 22;
 /** Where the keys' line sits under the pair's line. */
@@ -56,6 +58,8 @@ interface BenchSession {
   request: PoolRequest;
   pins: Partial<Record<PinName, string>>;
   switches: BenchSwitches;
+  /** The reading branch whose company level is turned: the branches share one row, or the page would not hold them. */
+  branch: string;
   draw: BenchDraw | null;
   /** The request and pins the draw was made with, which a mark's line carries. */
   drawnWith: { request: PoolRequest; pins: Pins; switches: BenchSwitches } | null;
@@ -69,13 +73,15 @@ interface BenchSession {
 }
 let session: BenchSession | null = null;
 
-const LADDER_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
-  reading: 'bench.ladder.reading', values: 'bench.ladder.values', intervals: 'bench.ladder.intervals', hands: 'bench.ladder.hands',
-};
+/** A ladder's name on the knobs: its kind, and a reading branch's mark (`reading C5`). */
+const LADDER_KEYS: Readonly<Partial<Record<string, StringKey>>> = { reading: 'bench.ladder.reading', values: 'bench.ladder.values', intervals: 'bench.ladder.intervals', hands: 'bench.ladder.hands' };
 const ladderName = (id: string) => {
-  const key = LADDER_KEYS[id];
-  return key ? t(key) : id;
+  const ladder = BENCH_LADDERS.find((l) => l.id === id);
+  const key = ladder && LADDER_KEYS[ladder.kind];
+  if (!key) return id;
+  return ladder.branch ? `${t(key)} ${ladder.branch.mark}` : t(key);
 };
+const branchMark = (id: string): string | undefined => BENCH_LADDERS.find((l) => l.id === id)?.branch?.mark;
 const TEXTURE_KEYS: Readonly<Record<TextureKind | 'one', StringKey>> = {
   one: 'bench.texture.one', 'hands-by-turns': 'bench.texture.byTurns', unison: 'bench.texture.unison', 'held-home': 'bench.texture.heldHome',
   'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords',
@@ -143,7 +149,7 @@ export class GeneratorBenchScene extends PixelScene {
   }
 
   override create(): void {
-    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, draw: null, drawnWith: null, chosen: 0, seeds: 1, remakeKind: 'key', remakeBar: 0, moved: {} };
+    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, branch: '', draw: null, drawnWith: null, chosen: 0, seeds: 1, remakeKind: 'key', remakeBar: 0, moved: {} };
     super.create();
     if (this.powerUser) guardPowerUser(this, this.powerUser);
     else guardAdmin(this);
@@ -288,7 +294,9 @@ export class GeneratorBenchScene extends PixelScene {
     const row = (page: { x: number; w: number }, name: string, value: string, turn: ((by: number) => void) | null, seed = false, big = false) => {
       const steps = big ? [-BIG_STEP, -1, 1, BIG_STEP] : [-1, 1];
       const room = turn ? steps.length * (STEP.w + STEP.gap) : 0;
-      const valueAt = page.x + Math.min(page.w / 2, page.w - room - VALUE_ROOM);
+      // the value stands at the page's middle, or as far left of it as a long one needs and the name leaves free
+      const middle = page.x + Math.min(page.w / 2, page.w - room - VALUE_ROOM);
+      const valueAt = Math.min(middle, Math.max(page.x + this.textWidth(name) + 4, page.x + page.w - room - this.textWidth(value) - 3));
       this.label(page.x, y, clipToWidth(name, valueAt - page.x - 2, (s) => this.textWidth(s)), C.umberDark);
       this.label(valueAt, y, clipToWidth(value, page.x + page.w - room - valueAt - 2, (s) => this.textWidth(s)), C.ink);
       if (turn && seed) {
@@ -305,7 +313,21 @@ export class GeneratorBenchScene extends PixelScene {
     for (const name of KNOB_NAMES) {
       const knob: Knob = REQUEST_KNOBS[name];
       if (knob.kind === 'levels') {
-        for (const l of knob.ladders(ctx, request)) {
+        const company = knob.ladders(ctx, request);
+        const branches = company.filter((l) => branchMark(l.id) !== undefined);
+        const branch = branches.find((l) => l.id === this.bench.branch) ?? branches[0];
+        for (const l of company) {
+          if (branches.includes(l)) {
+            if (l !== branch) continue;
+            const word = t('bench.knob.with');
+            const at = left.x + this.textWidth(word) + 4;
+            this.button({
+              x: at + BRANCH_WIDTH / 2, y: y + 3, width: BRANCH_WIDTH, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: `${branchMark(l.id)!}›`, tooltip: ladderName(l.id),
+              onClick: () => { this.bench.branch = branches[(branches.indexOf(l) + 1) % branches.length]!.id; this.redraw(); },
+            });
+            row(left, word, String(companyLevel(request, l.id)), (by) => set(turnKnob(request, name, by, ctx, l.id)), false, l.max - l.min > BIG_STEP);
+            continue;
+          }
           row(left, t('bench.knob.levels', { ladder: ladderName(l.id) }), String(companyLevel(request, l.id)), (by) => set(turnKnob(request, name, by, ctx, l.id)), false, l.max - l.min > BIG_STEP);
         }
         continue;
@@ -317,13 +339,18 @@ export class GeneratorBenchScene extends PixelScene {
       const shown = name === 'ladder' ? ladderName(request.ladder) : knobValue(request, name, ctx);
       row(left, this.knobLabel(name), shown, (by) => set(turnKnob(request, name, by, ctx)), false, knob.kind === 'number');
     }
-    // the context's switches (selfBand: the load held near the level's own median, or the raw spread)
-    for (const name of SWITCH_NAMES) {
-      row(left, this.switchLabel(name), this.bench.switches[name] ? t('bench.on') : t('bench.off'), () => {
-        this.bench.switches = { ...this.bench.switches, [name]: !this.bench.switches[name] };
-        this.redraw();
+    // the context's switches (the load held near the level's own median, the books' tonal model), two to a row: a press turns one
+    const half = Math.floor((left.w - STEP.gap) / 2);
+    SWITCH_NAMES.forEach((name, i) => {
+      const words = this.switchLabel(name);
+      this.button({
+        x: left.x + (i % 2) * (half + STEP.gap) + half / 2, y: y + 3 + Math.floor(i / 2) * REGISTER.row, width: half, height: REGISTER.row - 2, look: 'ink', inkBox: true, labelWidth: half - 4,
+        label: `${this.bench.switches[name] ? '✓' : '✗'} ${words.word}`, tooltip: words.name, onClick: () => {
+          this.bench.switches = { ...this.bench.switches, [name]: !this.bench.switches[name] };
+          this.redraw();
+        },
       });
-    }
+    });
     // the pins: their choices are read from the last draw (rule 3), so before one there is nothing to pin
     y = this.registerTitle(right, book.top, t('bench.keepOnly')) + 2;
     const derivations = this.bench.draw?.pairs.map((p) => p.derivation) ?? [];
@@ -345,8 +372,9 @@ export class GeneratorBenchScene extends PixelScene {
     if (this.status) this.ruledText(right, Math.max(y, book.bottom - 2 * REGISTER.row), this.status, C.redDark);
   }
 
-  private switchLabel(name: (typeof SWITCH_NAMES)[number]): string {
-    return t(name === 'selfBand' ? 'bench.switch.selfBand' : 'bench.switch.tonal');
+  /** A switch's word on its button, and its whole name in the tooltip. */
+  private switchLabel(name: (typeof SWITCH_NAMES)[number]): { word: string; name: string } {
+    return name === 'selfBand' ? { word: t('bench.switch.selfBandShort'), name: t('bench.switch.selfBand') } : { word: t('bench.switch.tonalShort'), name: t('bench.switch.tonal') };
   }
 
   private knobLabel(name: KnobName): string {

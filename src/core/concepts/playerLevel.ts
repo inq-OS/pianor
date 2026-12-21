@@ -4,9 +4,11 @@
  */
 import type { Ladder } from './ladder.ts';
 
-/** One ladder's row: its id, the level reached and how many levels it has. */
+/** One ladder's row: its id and kind, a branch's mark (`C5`), the level reached and how many levels it has. */
 export interface LadderRow {
   readonly id: string;
+  readonly kind: Ladder['kind'];
+  readonly mark?: string;
   readonly reached: number;
   readonly top: number;
 }
@@ -15,7 +17,7 @@ export interface LadderRow {
 export function ladderRows(ladders: readonly Ladder[], levels: Readonly<Record<string, number>> | undefined): LadderRow[] {
   return ladders.map((ladder) => {
     const top = ladder.levels.length;
-    return { id: ladder.id, top, reached: Math.max(0, Math.min(top, Math.floor(levels?.[ladder.id] ?? 0))) };
+    return { id: ladder.id, kind: ladder.kind, ...(ladder.branch ? { mark: ladder.branch.mark } : {}), top, reached: Math.max(0, Math.min(top, Math.floor(levels?.[ladder.id] ?? 0))) };
   });
 }
 

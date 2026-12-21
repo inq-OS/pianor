@@ -19,6 +19,7 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Chart } from '../../src/core/chart';
+import { furthestReading } from '../../src/core/concepts';
 import { profileOf } from '../../src/core/difficulty';
 import { BOOK_INDEX_FILE, readBookIndex } from '../corpus/bookCheck';
 import { listCorpus } from '../corpus/corpus';
@@ -58,12 +59,11 @@ const bookPieces = () => {
   const plays = new Set(readBookIndex(join('content/corpus', BOOK_INDEX_FILE)).numbers.filter((n) => n.verdict === 'plays').map((n) => n.id));
   return listCorpus('content/corpus').filter((p) => plays.has(p.folder));
 };
-/** A found phrase is shown at its reading level, as a made pair of the reading ladder is. */
+/** A found phrase is shown at its level on the furthest reading branch it asks for, as a made pair of that branch is. */
 const readingLabel = (chart: Chart) => {
-  const reading = all.find((l) => l.kind === 'reading');
-  const level = reading ? profileOf(chart, all).demand[reading.id] : undefined;
-  const at = reading?.levels.find((l) => l.level === level);
-  return reading && at ? { ladder: reading.id, level: at.level, adds: at.adds } : null;
+  const at = furthestReading(all, profileOf(chart, all).demand);
+  const level = at?.ladder.levels.find((l) => l.level === at.level);
+  return at && level ? { ladder: at.ladder.id, level: at.level, adds: level.adds } : null;
 };
 const charts = listPieceFolders('content/pieces').flatMap((f) => checkPieceFolder('content/pieces', f, levels).compiled?.chart ?? []);
 const tonal = loadTonalModel();
