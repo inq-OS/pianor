@@ -2510,7 +2510,7 @@ export class PracticeScene extends PixelScene {
   private learnLook(): MenuItem[] {
     const profiles = contextOf(this).profiles;
     const learn = profiles.learnSettings;
-    // Performance has one setting of its own: the allowed slips (ft_1_67 rule 5)
+    // Performance has one setting of its own: the lowest medal that counts (ft_1_67 rule 5)
     if (this.learn instanceof PerformanceSession) return [this.countsStep(this.learn)];
     const onOff = (name: string, icon: Bitmap, on: boolean, tips: [string, string], save: (value: boolean) => Promise<boolean>) =>
       this.settingStep(name, [{ value: true, icon: valueIcon(icon, 'v'), tip: tips[0] }, { value: false, icon: valueIcon(icon, 'x'), tip: tips[1] }], on, save);
@@ -2534,7 +2534,7 @@ export class PracticeScene extends PixelScene {
     const { medal, byTeacher } = learn.counting;
     const tip = (m: Medal) => t(`medal.${m}`);
     if (byTeacher) return { label: name, icon: medalValueIcon(TOOL_ICONS.teacherHat, medal), tooltip: `${name}: ${t('settings.performanceCountsTeacher', { medal: tip(medal) })}`, keepCase: true, disabled: true, onPick: () => undefined };
-    const values = COUNTS_FROM.map((m) => ({ value: m, icon: medalValueIcon(TOOL_ICONS.slips, m), tip: tip(m) }));
+    const values = COUNTS_FROM.map((m) => ({ value: m, icon: medalValueIcon(TOOL_ICONS.ribbon, m), tip: tip(m) }));
     return this.settingStep(name, values, medal, (performanceCounts) => contextOf(this).profiles.updateLearnSettings({ performanceCounts }));
   }
 

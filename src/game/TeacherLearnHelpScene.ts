@@ -114,18 +114,18 @@ export class TeacherLearnHelpScene extends TeacherPage {
       choice(t('teacher.keys.no'), !on, () => this.change(setLearnHelp(draft, line, false)));
     });
     // Performance's lowest counting medal (ft_1_67 rule 5): the student's own choice, or the teacher's medal over it
-    const slipsY = first + LEARN_HELP_LINES.length * REGISTER.row;
-    this.label(left.x, slipsY, clipToWidth(t('teacher.learnHelp.line.counts'), left.w, (v) => this.textWidth(v)), C.umberDark);
-    let slipsX = right.x;
+    const countsY = first + LEARN_HELP_LINES.length * REGISTER.row;
+    this.label(left.x, countsY, clipToWidth(t('teacher.learnHelp.line.counts'), left.w, (v) => this.textWidth(v)), C.umberDark);
+    let countsX = right.x;
     const countsNow = teacherCountsOf(draft);
     for (const medal of TEACHER_COUNTS) {
       const label = medal === null ? t('teacher.learnHelp.counts.student') : t(`medal.${medal}`);
       const w = this.textWidth(label);
-      const at = slipsX + 4;
+      const at = countsX + 4;
       const chosenNow = medal === countsNow;
-      if (chosenNow) this.fineImage(at * 2 - RING_PAD - 4, slipsY * 2 - RING_PAD - 1, inkRing(w * 2 + 8, (REGISTER.row - 4) * 2)).setName('learnHelpChosen');
-      this.button({ x: at + w / 2, y: slipsY + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick: () => this.change(setTeacherCounts(draft, medal)) }).setActive(chosenNow);
-      slipsX += w + CHOICE_GAP;
+      if (chosenNow) this.fineImage(at * 2 - RING_PAD - 4, countsY * 2 - RING_PAD - 1, inkRing(w * 2 + 8, (REGISTER.row - 4) * 2)).setName('learnHelpChosen');
+      this.button({ x: at + w / 2, y: countsY + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick: () => this.change(setTeacherCounts(draft, medal)) }).setActive(chosenNow);
+      countsX += w + CHOICE_GAP;
     }
     const notes = first + (LEARN_HELP_LINES.length + 1) * REGISTER.row;
     const last = this.ruleToFoot(book, first);
