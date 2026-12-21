@@ -813,7 +813,7 @@ export async function becomePowerUser(page: Page): Promise<void> {
 
 /**
  * A book card's stars pressed with the real mouse (ft_1_12 rule 7): the piece's details screen opens at its info tab;
- * with `tab` 'stats', Escape then closes the info card to the stats.
+ * with `tab` 'stats', its stats tab is then pressed (Escape would go back to the book).
  */
 export async function openDetails(page: Page, chartId: string, tab: 'info' | 'stats' = 'info'): Promise<void> {
   const point = await page.evaluate((id) => {
@@ -828,6 +828,6 @@ export async function openDetails(page: Page, chartId: string, tab: 'info' | 'st
   await waitForScene(page, 'results');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab)).toBe('info');
   if (tab === 'info') return;
-  await page.keyboard.press('Escape');
+  await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tabButtons: Map<string, { press(): void }> }).tabButtons.get('stats')!.press());
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab)).toBe('stats');
 }

@@ -24,6 +24,7 @@ import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
+import { panelBitmap } from './ui/pixel/frames';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { complexityOf } from '../core/properties/complexity';
@@ -1038,7 +1039,7 @@ export class MenuScene extends PixelScene {
     const open = this.workset;
     if (open !== null) {
       const out = this.own(new PixelButton(this, this.root, {
-        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), look: 'ink', inkBox: true, icon: TOOL_ICONS.hide, iconOnly: true,
+        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), look: 'ink', inkBox: true, icon: TOOL_ICONS.fromWorkset, iconOnly: true,
         onClick: this.orGoOn(() => {
           void profiles.setInWorkset(open, id, false).then(() => {
             if (this.scene.isActive()) this.redraw();
@@ -1059,8 +1060,13 @@ export class MenuScene extends PixelScene {
     toggle.setActive(shown || WORKSETS.some((n) => profiles.worksetIds(n).includes(id)));
     this.hideButtons.set(id, toggle);
     if (!shown) return;
-    // 1 2 3 from left to right on either page; the workset the piece is in is drawn solid, its numeral cut out
+    // 1 2 3 from left to right on either page, on a slip of their own so they never read as the card's other buttons;
+    // the workset the piece is in is drawn solid, its numeral cut out
     const xs = [...places].sort((a, b) => a.x - b.x);
+    const slipLeft = Math.round(xs[0]!.x - INFO_SIZE / 2 - 3), slipTop = Math.round(xs[0]!.y - INFO_SIZE / 2 - 3);
+    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(Math.round(xs.at(-1)!.x + INFO_SIZE / 2 + 3) - slipLeft, INFO_SIZE + 6, 'bubble')).setName('worksetSlip');
+    slip.setInteractive(); // a press between the choices never reaches the card under it
+    this.root.add(slip);
     WORKSETS.forEach((n, i) => {
       const inside = profiles.worksetIds(n).includes(id);
       const choice = this.own(new PixelButton(this, this.root, {
@@ -1261,7 +1267,8 @@ export class MenuScene extends PixelScene {
     this.root.add(image);
     const label = complexity === null ? t('menu.details') : t('info.difficulty', { grade: t(`grade.${complexity.grade}`) });
     const button = this.own(new PixelButton(this, this.root, {
-      x: flip(cursor + INSIGNIA_WIDTH / 2), y: top + CARD_HEIGHT / 4, width: INSIGNIA_WIDTH, height: CARD_HEIGHT / 2, label, tooltip: label, iconOnly: true, picture: createBitmap(INSIGNIA_WIDTH, CARD_HEIGHT / 2),
+      // a box drawn by hand round the insignia, as round the card's other buttons, so it reads as something to press
+      x: flip(cursor + INSIGNIA_WIDTH / 2), y: top + CARD_HEIGHT / 4, width: INSIGNIA_WIDTH + 4, height: CARD_HEIGHT / 2 + 2, label, tooltip: label, look: 'ink', inkBox: true, iconOnly: true, icon: createBitmap(1, 1),
       onClick: this.orGoOn(() => startScene(this, 'results', { chartId: piece.chart.id, tab: 'info' })),
     }));
     this.starsButtons.set(piece.chart.id, button);

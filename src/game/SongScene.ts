@@ -23,6 +23,7 @@ import { learnPick, type MenuData } from './MenuScene';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
+import { panelBitmap } from './ui/pixel/frames';
 import { PixelImage, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -952,16 +953,15 @@ export class SongScene extends PixelScene {
     return what?.kind === 'piece' ? what.piece : null;
   }
 
-  /** The room a part row's workset button, and its choices while open, take before the play button's gap. */
+  /** The room a part row's workset button takes before the play button's gap; its choices open on a slip over the name, which keeps its room. */
   private worksetRoom(outline: ResolvedSong, row: SongRow): number {
-    const sets = this.worksetPiece(outline, row);
-    return sets === null ? 0 : (this.setsOpenFor === sets ? 4 : 1) * (SMALL + GAP) + GAP + PLAY_GAP;
+    return this.worksetPiece(outline, row) === null ? 0 : SMALL + 2 * GAP + PLAY_GAP;
   }
 
   /**
    * A part row's workset button, left of its play button and twice the name's gap from it, so a press meant for one never plays (ft_1_65 rule 6), as on a book card: the ribbon with a plus, lit
-   * while the piece is in a workset; a press opens the choices 1 2 3 to its left, the one the piece is in drawn solid, and a
-   * press on a choice puts the piece in or takes it out.
+   * while the piece is in a workset; a press opens the choices 1 2 3 to its left on a slip over the row's name (which keeps
+   * its room, ft_1_65 rule 6), the one the piece is in drawn solid, and a press on a choice puts the piece in or takes it out.
    */
   private worksetButtons(pieceId: string, x: number, y: number): void {
     const { profiles } = contextOf(this);
@@ -975,6 +975,10 @@ export class SongScene extends PixelScene {
     });
     toggle.setActive(shown || WORKSETS.some((n) => profiles.worksetIds(n).includes(pieceId)));
     if (!shown) return;
+    const slipLeft = x - WORKSETS.length * (SMALL + GAP) - SMALL / 2 - 3, slipTop = y - SMALL / 2 - 3;
+    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(x - SMALL / 2 - slipLeft, SMALL + 6, 'bubble')).setName('worksetSlip');
+    slip.setInteractive(); // a press on the slip between the choices never reaches the name under it
+    this.root.add(slip);
     WORKSETS.forEach((n, i) => {
       const inside = profiles.worksetIds(n).includes(pieceId);
       const choice = this.button({

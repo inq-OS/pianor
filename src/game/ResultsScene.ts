@@ -20,6 +20,8 @@ import { OutcomeScene } from './results/OutcomeScene';
 import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { WORKSETS, type Workset } from '../core/progression/worksets';
+import { worksetAddIcon } from './menu/worksetIcons';
 import { ICONS } from './ui/pixel/iconArt';
 import { startScene } from './scenes';
 
@@ -29,6 +31,8 @@ const MASCOT_Y = 30;
 const STARS_GAP = 2;
 const STARS_WIDTH = (GRADE_STARS * (STAR_FULL.width + STARS_GAP) - STARS_GAP) * 2;
 const STARS_Y = 76;
+/** The score screen's workset button (ft_1_65 rule 7): larger than the strip's icons, a child's first target after playing. */
+const ADD_SIZE = { w: 32, h: 22 };
 /** Between the stars and the auto-player's hand under them. */
 const AUTO_GAP = 6;
 /** The ribbon's face reaches this far past its title on each side (art pixels). */
@@ -97,6 +101,15 @@ export class ResultsScene extends OutcomeScene {
   protected infoClose: PixelButton | null = null;
   /** The two tabs as drawn, by tab (kept for the tests). */
   protected tabButtons = new Map<DetailsTab, PixelButton>();
+  /** Opened at the info tab from a book card's stars, and not turned since: Close and Esc go back to the book (ft_1_12 rule 7). */
+  private infoFromBook = false;
+  /**
+   * After a session of a piece in no workset (ft_1_65 rule 7): the workset one press puts it into (the one opened last, else
+   * 1), kept for the screen's visit so a second press takes it out again; null when the screen offers none.
+   */
+  protected addTo: Workset | null = null;
+  /** The score screen's workset button (ft_1_65 rule 7), kept for the tests. */
+  protected addButton: PixelButton | null = null;
 
   constructor() {
     super('results');
@@ -112,11 +125,21 @@ export class ResultsScene extends OutcomeScene {
     this.fromSong = data.fromSong;
     this.autoShown = data.auto === true;
     this.tab = data.tab ?? 'stats';
+    this.infoFromBook = data.tab === 'info';
+    this.addTo = null;
+    const profiles = contextOf(this).profiles;
+    const session = this.summary !== null || this.outcome !== null;
+    // a book piece played from outside every workset: the screen offers to put it in (ft_1_65 rule 7)
+    if (session && !this.autoShown && profiles.worksetsMade && contextOf(this).pieces.find(this.chartId) !== undefined
+      && !WORKSETS.some((n) => profiles.worksetIds(n).includes(this.chartId))) this.addTo = profiles.lastWorkset ?? 1;
   }
 
-  /** Esc and Back close the info tab first, to the stats (ft_1_12 rule 7). */
+  /**
+   * Esc and Back close the info tab first (ft_1_12 rule 7): back to the book when the screen was opened at it from a card's
+   * stars, else to the stats.
+   */
   protected override back(): void {
-    if (this.infoClose !== null) {
+    if (this.infoClose !== null && !this.infoFromBook) {
       this.showTab('stats');
       return;
     }
@@ -126,10 +149,11 @@ export class ResultsScene extends OutcomeScene {
   /** While the info card is open only its Close is reachable (ft_Y_13.AC2); otherwise the screen's buttons and the two tabs. */
   protected override focusables(): PixelButton[] {
     if (this.infoClose !== null) return [this.infoClose];
-    return [...super.focusables(), ...this.tabButtons.values()];
+    return [...super.focusables(), ...(this.addButton ? [this.addButton] : []), ...this.tabButtons.values()];
   }
 
   private showTab(tab: DetailsTab): void {
+    if (tab !== this.tab) this.infoFromBook = false;
     this.tab = tab;
     this.redraw();
   }
@@ -142,7 +166,7 @@ export class ResultsScene extends OutcomeScene {
    */
   private detailsTabs(column: Rect): void {
     this.tabButtons.clear();
-    const size = 16, gap = 4;
+    const size = 22, gap = 6;
     const tabs: { tab: DetailsTab; label: string; icon?: Bitmap }[] = [
       { tab: 'info', label: t('results.tab.info') },
       { tab: 'stats', label: t('results.tab.stats'), icon: TOOL_ICONS.statsPane },
@@ -206,10 +230,37 @@ export class ResultsScene extends OutcomeScene {
     } : undefined);
     this.playsColumn(numbers, session, mascotX);
     this.infoClose = null;
-    if (session) return;
+    this.addButton = null;
+    if (session) {
+      // under the stars, in the middle of the left column (the strip holds again and the pieces)
+      if (this.addTo !== null) this.worksetAdd({ x: Math.round(left.x + (left.w - ADD_SIZE.w) / 2), y: more.y + more.h - ADD_SIZE.h, ...ADD_SIZE }, this.addTo);
+      return;
+    }
     this.detailsTabs(left);
     const piece = contextOf(this).pieces.find(this.chartId);
-    if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, close: () => this.showTab('stats') }, piece));
+    if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, outsideCloses: false, close: () => this.back() }, piece));
+  }
+
+  /**
+   * The score screen's workset button (ft_1_65 rule 7), under the stars: the ribbon with a plus and the numeral of the
+   * workset it goes to; a press puts the piece in, and the button then shows that numeral drawn solid, lit; a second press
+   * takes it out again.
+   */
+  private worksetAdd(at: Rect, n: Workset): void {
+    const { profiles } = contextOf(this);
+    const inside = profiles.worksetIds(n).includes(this.chartId);
+    const button = this.own(new PixelButton(this, this.root, {
+      x: at.x + at.w / 2, y: at.y + at.h / 2, width: at.w, height: at.h, look: 'ink', inkBox: true, iconOnly: true,
+      icon: worksetAddIcon(n, inside), label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }),
+      onClick: () => {
+        // read again at the press: a press before the screen redrew must not repeat the last one
+        void profiles.setInWorkset(n, this.chartId, !profiles.worksetIds(n).includes(this.chartId)).then(() => {
+          if (this.scene.isActive()) this.redraw();
+        });
+      },
+    }));
+    button.setActive(inside);
+    this.addButton = button;
   }
 
   /** Right: the session (or the piece's numbers), what it earned, then the piece's development graph to the bottom. */
