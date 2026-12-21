@@ -10,7 +10,7 @@
  */
 import type { Chart, LevelDefinition } from '../chart';
 import { abcPitch, type Step } from '../chart/pitch.ts';
-import { NOTE_TICKS, PPQ, noteLengthOf } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ } from '../chart/time.ts';
 import { readingAllowed, type Ladder } from '../concepts/index.ts';
 import { difficultyOf, profileOf, type Profile } from '../difficulty/index.ts';
 import { melodiesOf, sharesWindow } from '../generate/similarity.ts';
@@ -22,6 +22,7 @@ import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell, StyleFigure, StyleName } from './schema.ts';
 import { bandFor, type FoundLoads } from './bands.ts';
+import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
 
 /** A rhythm cell read from music, or entered by hand for a ladder level (rule 14). */
 type Cell = RhythmCell | HandCell;
@@ -189,6 +190,8 @@ interface Allowed {
   altered(d: number): boolean;
   /** The readable notes as spelled ("F#4"), sharps and flats outside the key among them (ft_1_58). */
   spelled: ReadonlySet<string>;
+  /** Whether the levels hold everything a template states it adds (its requirement, core_21 rule 26). */
+  fits(template: StatingTemplate): boolean;
 }
 
 function levelOf(ladders: readonly Ladder[], id: string): Ladder {
@@ -230,6 +233,7 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
     degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
     altered: (d) => alterIn(letterOf(d), fifths) !== 0,
     spelled: readable,
+    fits: (template) => fitsLevels(template, ladders, levels),
   };
 }
 
@@ -264,41 +268,11 @@ interface Slot {
   tiedFrom: boolean;
 }
 
-const pulseOf = (meter: { num: number; den: number }) => (meter.den === 8 && meter.num % 3 === 0 ? 720 : 1920 / meter.den);
-
-/** A cell whose lengths all are allowed, with its slots. */
+/** The cells of a meter whose stated values the levels hold. */
 function cellsFor(repo: MakingRepository, allowed: Allowed, meter: string): Cell[] {
-  const lengthOk = (l: Cell['lengths'][number]) =>
-    l.ticks === TRIPLET_EIGHTH ? !l.rest : (l.rest ? allowed.rests.has(l.ticks) : allowed.lengths.has(l.ticks)) && noteLengthOf(l.ticks) !== undefined;
-  return [...repo.cells, ...(repo.handCells ?? [])].filter(
-    (c) => `${c.meter.num}-${c.meter.den}` === meter && c.lengths.every(lengthOk) && [...marksOf(c)].every((m) => allowed.marks.has(m)),
-  );
-}
-
-/** An eighth of a triplet: three in the time of a quarter (core_21 rule 16). */
-export const TRIPLET_EIGHTH = PPQ / 3;
-
-/** The values ladder's marks a cell writes: a tie, a note off the pulse held past the next, a triplet. */
-export function marksOf(cell: Cell): Set<string> {
-  const marks = new Set<string>();
-  const pulse = pulseOf(cell.meter);
-  let at = 0;
-  cell.lengths.forEach((l, i) => {
-    if (l.tie) marks.add('tie');
-    if (l.ticks === TRIPLET_EIGHTH) marks.add('triplet');
-    // a tied note sounds on through the next length
-    const end = at + l.ticks + (cell.lengths[i - 1]?.tie ? 0 : tiedOn(cell.lengths, i));
-    if (!l.rest && !cell.lengths[i - 1]?.tie && at % pulse !== 0 && Math.floor(at / pulse) < Math.floor((end - 1) / pulse)) marks.add('syncopation');
-    at += l.ticks;
-  });
-  return marks;
-}
-
-/** How long the lengths tied on after length `i` last. */
-function tiedOn(lengths: Cell['lengths'], i: number): number {
-  let sum = 0;
-  for (let j = i; lengths[j]?.tie && j + 1 < lengths.length; j++) sum += lengths[j + 1]!.ticks;
-  return sum;
+  // the writer sets no rest inside a triplet
+  const writable = (c: Cell) => c.lengths.every((l) => !(l.rest && l.ticks === TRIPLET_EIGHTH));
+  return [...repo.cells, ...(repo.handCells ?? [])].filter((c) => `${c.meter.num}-${c.meter.den}` === meter && writable(c) && allowed.fits(c));
 }
 
 const slotsOf = (cell: Cell): Slot[] => {
@@ -337,7 +311,6 @@ const endsTied = (cell: Cell) => cell.lengths.at(-1)!.tie === true;
 /** The slots of a placed bar, its first tied from the bar before where it is. */
 const placedSlots = (bar: { cell: Cell; tiedIn?: boolean }) => slotsOf(bar.cell).map((s, i) => (i === 0 && bar.tiedIn ? { ...s, tiedFrom: true } : s));
 
-const movesAllowed = (steps: readonly number[], allowed: Allowed) => steps.every((s, i) => i === 0 || allowed.steps.has(Math.abs(s - steps[i - 1]!)));
 
 /** The tune checks of 4.6 item 5: a leap (a fourth or more) is followed by a step back, no note four times in a row. */
 export function tuneProblems(notes: readonly number[]): string | null {
@@ -694,7 +667,7 @@ function placementsOf(figures: readonly Figure[], allowed: Allowed, fresh: NewTh
   const out = new Map<number, Placement[]>([[1, allowed.notes.map((n) => placementOf([n], null, allowed, fresh))]]);
   const add = (o: Placement) => out.set(o.notes.length, [...(out.get(o.notes.length) ?? []), o]);
   for (const figure of figures) {
-    if (!movesAllowed(figure.steps, allowed)) continue;
+    if (!allowed.fits(figure)) continue;
     for (const s of allowed.notes) {
       const notes = figure.steps.map((x) => s + x);
       if (notes.every((n) => readable.has(n))) add(placementOf(notes, figure, allowed, fresh));
@@ -722,7 +695,7 @@ function stylePlacements(figures: readonly StyleFigure[], allowed: Allowed, fres
   const readable = new Set(allowed.notes);
   for (const figure of figures) {
     if (figure.mode !== 'any' && (figure.mode === 'minor') !== allowed.minor) continue;
-    if (!movesAllowed(figure.steps, allowed)) continue;
+    if (!allowed.fits(figure)) continue;
     for (const a of allowed.notes) {
       if (!figure.degrees.includes(allowed.degree(a))) continue;
       const first = a - figure.steps[figure.anchor]!;
