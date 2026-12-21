@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import type { Chart } from '../chart';
+import type { Pair } from '../phrases/index.ts';
+import { EXCHANGE_RULES } from './answer';
+import {
+  askedLevel, conceptAvailable, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, parseConcept,
+  type ConceptDef, type MadeQuestion, type MadeRequest, type MadeSource,
+} from './concept';
+
+const rules = { ...EXCHANGE_RULES };
+const concept: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2 };
+const askable = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, piece: `p-${id}` }));
+const fakePair = (id: string) => ({ id }) as unknown as Pair;
+const fakeChart = {} as Chart;
+
+/** A source that records what it was asked and makes `count` pairs, the ones in `unheld` not held to their level. */
+function source(unheld: readonly number[] = []): { made: MadeSource; asked: MadeRequest[] } {
+  const asked: MadeRequest[] = [];
+  const made: MadeSource = (request) => {
+    asked.push(request);
+    return Array.from({ length: request.count }, (_, i): MadeQuestion => ({
+      id: `made-${request.level}-${i}`, pair: fakePair(`m${request.level}${i}`), chart: fakeChart, level: request.level, held: !unheld.includes(request.level),
+    }));
+  };
+  return { made, asked };
+}
+
+const ask = (level: number, made: MadeSource, top = 15) => conceptQuestions({ concept, level, top, askable, rules, seed: 's', made })!;
+const madeLevels = (q: ReturnType<typeof ask>) => q.flatMap((x) => (x.kind === 'made' ? [x.made.level] : []));
+
+describe('the concept character (ft_1_52)', () => {
+  it('ft_1_52 rule 8 a concept file is checked: the engine\'s change kinds only, a schema version', () => {
+    expect(parseConcept({ ...concept })).toEqual(concept);
+    expect(() => parseConcept({ ...concept, change: { kind: 'slip', arg: 1 } })).toThrow();
+    expect(() => parseConcept({ ...concept, change: { kind: 'widen', arg: 9 } })).toThrow();
+    expect(() => parseConcept({ ...concept, schemaVersion: 2 })).toThrow();
+  });
+
+  it('ft_1_52.AC1 asks at the student\'s level on the ladder, the first level at nothing reached, the top at most', () => {
+    expect([askedLevel(0, 15), askedLevel(4, 15), askedLevel(4.7, 15), askedLevel(20, 15)]).toEqual([1, 4, 4, 15]);
+    const before = source();
+    ask(4, before.made);
+    const after = source();
+    ask(5, after.made);
+    expect(before.asked.map((r) => [r.ladder, r.level, r.count])).toEqual([['intervals', 4, 1], ['intervals', 5, 1]]);
+    expect(after.asked.map((r) => r.level)).toEqual([5, 6]);
+  });
+
+  it('ft_1_52.AC2 gives madeQuestions turns to made pairs, the next level\'s last, never the first turn; the rest are the book\'s', () => {
+    const q = ask(4, source().made);
+    expect(q).toHaveLength(5);
+    expect(madeLevels(q)).toEqual([4, 5]);
+    expect(q[0]!.kind).toBe('book');
+    const book = q.flatMap((x) => (x.kind === 'book' ? [x.id] : []));
+    expect(book.every((id) => askable.some((a) => a.id === id))).toBe(true);
+    // the same seed gives the same exchange
+    expect(ask(4, source().made)).toEqual(q);
+  });
+
+  it('ft_1_52.AC2 at the ladder\'s top both made pairs are at the top', () => {
+    const { made, asked } = source();
+    expect(madeLevels(ask(15, made))).toEqual([15, 15]);
+    expect(asked).toEqual([expect.objectContaining({ level: 15, count: 2 })]);
+  });
+
+  it('ft_1_52.AC2 a made pair not held to its level leaves its turn to the book', () => {
+    const q = ask(4, source([5]).made);
+    expect(madeLevels(q)).toEqual([4]);
+    expect(q.filter((x) => x.kind === 'book')).toHaveLength(4);
+    const none = ask(4, source([4, 5]).made);
+    expect(none.every((x) => x.kind === 'book')).toBe(true);
+  });
+
+  it('ft_1_52 rule 2 waits as a stage 1 visitor does while the book cannot carry an exchange', () => {
+    expect(conceptQuestions({ concept, level: 4, top: 15, askable: askable.slice(0, 2), rules, seed: 's', made: source().made })).toBeNull();
+  });
+
+  it('ft_1_52 rule 2 with no made questions the exchange is the stage 1 one', () => {
+    const q = conceptQuestions({ concept: { ...concept, madeQuestions: 0 }, level: 4, top: 15, askable, rules, seed: 's', made: source().made })!;
+    expect(q.every((x) => x.kind === 'book')).toBe(true);
+  });
+
+  it('ft_1_52.AC4 a won exchange gives the rung of its level, glowing when no token was lost', () => {
+    expect([1, 3, 4, 6, 7, 13, 15, 20].map((l) => conceptRung(l, 5))).toEqual([1, 1, 2, 2, 3, 5, 5, 5]);
+    const turn = (token: 'student' | 'visitor') => ({ pair: 'a', wrong: 0, firstTry: 4, notes: 4, token, cracked: false });
+    expect(conceptPrize({ outcome: 'won', turns: [turn('student'), turn('student'), turn('student')] }, 7, 5)).toEqual({ rung: 3, glow: true });
+    expect(conceptPrize({ outcome: 'won', turns: [turn('student'), turn('visitor'), turn('student'), turn('student')] }, 7, 5)).toEqual({ rung: 3, glow: false });
+    expect(conceptPrize({ outcome: 'lost', turns: [] }, 7, 5)).toBeNull();
+    expect(conceptPrize({ outcome: 'won', turns: [] }, 7, 0)).toBeNull();
+  });
+
+  it('ft_1_52.AC5 is available when it stands in an open scene and the book carries an exchange', () => {
+    expect(conceptAvailable({ standing: true, askable, rules })).toBe(true);
+    expect(conceptAvailable({ standing: false, askable, rules })).toBe(false);
+    expect(conceptAvailable({ standing: true, askable: [...askable.slice(0, 2), askable[0]!], rules })).toBe(false);
+  });
+
+  it('ft_1_52.AC6 the concept form is off until switched on; the teacher\'s word for the player wins', () => {
+    expect(conceptFormOn(undefined)).toBe(false);
+    expect(conceptFormOn(true)).toBe(true);
+    expect(conceptFormOn(false, true)).toBe(false);
+    expect(conceptFormOn(undefined, true)).toBe(true);
+  });
+});

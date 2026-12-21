@@ -3,8 +3,8 @@ id: "ft_1_52"
 title: "Concept character: a character that asks at the student's level on one concept ladder"
 scope: "A character stands for one concept ladder (core_22) and its level is the student's level on it; its exchange asks pairs from the student's book and pairs made at that level (core_21), held inside the level's load band; a warm-up plays a known pair plain, then changed by the concept's change (core_19); a won exchange gives a rung of the character's prize ladder by the level it was won at; a character with an exchange ready counts as available for Kiur's window; the concept form is switched per player and off until the maintainer's word; the package contract a concept is written to"
 effort: "large"
-status: "planned: the file and its rules; the rules in the core (slice 1) are next, the screen waits on the maintainer's choice of the first concept and a picture of how its level shows"
-completeness: 0
+status: "in progress: the rules in the core (slice 1) are built against two seams, `MadeSource` (the phrase generator's pool with its band and board drops in) and core_19's `Change`; the simulated players run over a stand-in source; the first concept file (steps and leaps on the oak spirit, AX-3 provisional until the maintainer's choice). The screen (slice 2) waits on that choice and a picture of how its level shows; nothing is switched on"
+completeness: 20
 depends_on: ["ft_1_21", "ft_1_22", "core_18", "core_19", "core_21", "core_22", "ft_1_66", "ft_1_62"]
 ---
 # ft_1_52: Concept character
@@ -37,11 +37,13 @@ AX-0: every question is read from the staff and played, and the made ones are ne
 
 ## Acceptance criteria
 
-- **ft_1_52.AC1** The character's level is the student's level on its ladder; a rise on the ladder changes the made questions at once (rules 1, 2).
-- **ft_1_52.AC2** An exchange asks `madeQuestions` made pairs at the student's level, one at the next level while there is one, and the rest from the book; a made pair outside its band, or of a band whose board has not passed, is replaced by a book pair (rules 2, 3).
-- **ft_1_52.AC3** The four simulated players of program-concepts section 7 run over the concept exchange as over the stage 1 exchange.
-- **ft_1_52.AC4** A won exchange gives the rung for its level, glowing with no token lost (rule 5).
-- **ft_1_52.AC5** A character with an exchange ready counts as available (rule 6).
-- **ft_1_52.AC6** With the switch off the character runs the stage 1 exchange; on, the concept exchange (rule 7).
+Built (slice 1): `src/core/exchange/concept.ts` (`conceptQuestions`, `askedLevel`, `conceptRung`, `conceptPrize`, `conceptAvailable`, `conceptFormOn`, `parseConcept`, the `MadeSource` seam), its tests, `content/concepts/steps-and-leaps.json` and the contract test `tests/content/concepts.test.ts`; the simulated players in `tests/content/exchange.test.ts` over a stand-in that hands shipped pairs out as made ones. Made pairs take seeded turns after the first, the next level's last (AX-3 provisional). TODO(R2): wire `MadeSource` to core_21's `poolFor` with its band and board check once the engines settle them.
+
+- **ft_1_52.AC1** (built, slice 1 core) The character's level is the student's level on its ladder; a rise on the ladder changes the made questions at once (rules 1, 2).
+- **ft_1_52.AC2** (built, slice 1 core) An exchange asks `madeQuestions` made pairs at the student's level, one at the next level while there is one, and the rest from the book; a made pair outside its band, or of a band whose board has not passed, is replaced by a book pair (rules 2, 3).
+- **ft_1_52.AC3** (built, slice 1 core) The four simulated players of program-concepts section 7 run over the concept exchange as over the stage 1 exchange.
+- **ft_1_52.AC4** (built, slice 1 core) A won exchange gives the rung for its level, glowing with no token lost (rule 5).
+- **ft_1_52.AC5** (core built; Kiur's window reads it in slice 2) A character with an exchange ready counts as available (rule 6).
+- **ft_1_52.AC6** (core built; the scene and the switch on the pages in slice 2) With the switch off the character runs the stage 1 exchange; on, the concept exchange (rule 7).
 - **ft_1_52.AC7** A student reaches the concept exchange from the menu, loses once, wins once, and sees the level's mark (slice 2, end-to-end).
 - **ft_1_52.AC8** The warm-up plays a pair plain and changed and takes the echo of the changed answer (slice 3).
