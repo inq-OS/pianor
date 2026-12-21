@@ -28,6 +28,21 @@ describe('the Autotrainer\'s rules for one player (ft_1_35 rules 18 and 20)', ()
     expect([rules.bronzeFrom, rules.silverFrom, rules.slowBy, rules.rushBy]).toEqual([0.8, 0.9, 0.05, 0.15]);
   });
 
+  it('ft_1_35.AC8 reverts only the teacher\'s number that breaks an order, keeping the other', () => {
+    const rules = autotrainRulesFor({ autotrain: { numbers: { slowBy: 0.02, rushBy: 0.01, bronzeFrom: 0.85, silverFrom: 0.82 } } });
+    expect([rules.slowBy, rules.rushBy, rules.bronzeFrom, rules.silverFrom]).toEqual([0.02, 0.15, 0.85, 0.9]);
+    expect(autotrainRulesFor({ autotrain: { numbers: { silverFrom: 0.75 } } }).silverFrom).toBe(0.9);
+  });
+
+  it('ft_1_35.AC8 a fix\'s clean laps and its Wait lap come before the laps that end it', () => {
+    const rules = autotrainRulesFor({ autotrain: { numbers: { lapsMax: 2, fixLaps: 3 } } });
+    expect(rules.fixLaps).toBeLessThan(rules.lapsMax);
+    expect(rules.fixWaitAfter).toBeLessThan(rules.lapsMax);
+    expect(autotrainRulesFor({ autotrain: { numbers: { fixWaitAfter: 15 } } }).fixWaitAfter).toBe(AUTOTRAIN_RULES.fixWaitAfter);
+    expect(brokenOrders({ 'learn.autotrain.fixLaps': 9, 'learn.autotrain.lapsMax': 9 })).toHaveLength(1);
+    expect(brokenOrders({ 'learn.autotrain.fixWaitAfter': 12 })).toHaveLength(1);
+  });
+
   it('ft_1_35.AC8 has every aid on unless the teacher switched it off', () => {
     expect(Object.values(autotrainRulesFor(undefined).aids).every(Boolean)).toBe(true);
     const aids = autotrainRulesFor({ autotrain: { aids: { walk: false } } }).aids;

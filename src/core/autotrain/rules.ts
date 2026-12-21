@@ -57,7 +57,11 @@ export interface AutotrainSettings {
 }
 
 /** Numbers that must rise in this order (rule 20), for the System config page and a teacher's set alike. */
-export const AUTOTRAIN_ORDERS: readonly (readonly AutotrainNumber[])[] = [['bronzeFrom', 'silverFrom'], ['slowBy', 'rushBy']];
+export const AUTOTRAIN_ORDERS: readonly (readonly AutotrainNumber[])[] = [
+  ['bronzeFrom', 'silverFrom'], ['slowBy', 'rushBy'],
+  // a fix ends by its clean laps, and its Wait lap comes, before the guard's last lap
+  ['fixLaps', 'lapsMax'], ['fixWaitAfter', 'lapsMax'],
+];
 
 const clamp = (key: AutotrainNumber, value: number): number => {
   const b = AUTOTRAIN_BOUNDS[key];
@@ -67,19 +71,31 @@ const clamp = (key: AutotrainNumber, value: number): number => {
 
 /**
  * The rules for one player now (rule 18): the teacher's numbers over the live `AUTOTRAIN_RULES` (read at each call, never
- * copied at load), each kept within its bounds; a pair the teacher's numbers would put out of order keeps the live values.
+ * copied at load), each kept within its bounds; a teacher's number that would put a pair out of order keeps its live value.
  * Every aid is on unless the teacher switched it off.
  */
 export function autotrainRulesFor(settings: { autotrain?: AutotrainSettings | undefined } | undefined): AutotrainRules {
-  const own = settings?.autotrain;
+  const teacher = settings?.autotrain;
   const numbers = { ...AUTOTRAIN_RULES };
   for (const key of Object.keys(AUTOTRAIN_RULES) as AutotrainNumber[]) {
-    const set = own?.numbers?.[key];
+    const set = teacher?.numbers?.[key];
     if (set !== undefined && Number.isFinite(set)) numbers[key] = clamp(key, set);
   }
-  for (const order of AUTOTRAIN_ORDERS) {
-    if (order.some((key, i) => i > 0 && !(numbers[key] > numbers[order[i - 1]!]))) for (const key of order) numbers[key] = AUTOTRAIN_RULES[key];
+  // a pair out of order keeps the live value of the teacher's number that breaks it (the later one when both are set), until none is
+  const own = (key: AutotrainNumber) => numbers[key] !== AUTOTRAIN_RULES[key];
+  // each round puts one more number back to its live value, and the live values keep every order (`TUNABLE_ORDERS`)
+  for (let broken = true, round = 0; broken && round <= AUTOTRAIN_ORDERS.length * 2; round++) {
+    broken = false;
+    for (const order of AUTOTRAIN_ORDERS) {
+      order.forEach((key, i) => {
+        const before = order[i - 1];
+        if (before === undefined || numbers[key] > numbers[before]) return;
+        const revert = own(key) ? key : before;
+        numbers[revert] = AUTOTRAIN_RULES[revert];
+        broken = true;
+      });
+    }
   }
-  const aids = Object.fromEntries(AUTOTRAIN_AIDS.map((aid) => [aid, own?.aids?.[aid] !== false])) as Record<AutotrainAid, boolean>;
+  const aids = Object.fromEntries(AUTOTRAIN_AIDS.map((aid) => [aid, teacher?.aids?.[aid] !== false])) as Record<AutotrainAid, boolean>;
   return { ...numbers, aids };
 }

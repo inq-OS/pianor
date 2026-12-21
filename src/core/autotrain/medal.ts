@@ -29,6 +29,8 @@ export function shareMedal(targetPercent: number, rules: Pick<AutotrainRules, 'b
  */
 export function tempoMedal(targetPercent: number, barMedals: readonly (Medal | null)[], rules: Pick<AutotrainRules, 'bronzeFrom' | 'silverFrom'>): Medal | null {
   const medals = barMedals.filter((m): m is Medal => m !== null);
-  const steadiness = medals.length === 0 ? null : medals.reduce((a, b) => (RANK[b] < RANK[a] ? b : a));
-  return lowerMedal(shareMedal(targetPercent, rules), steadiness);
+  const share = shareMedal(targetPercent, rules);
+  // a pass with no bar measured for steadiness (rests and held notes only) takes the share's medal
+  if (medals.length === 0) return share;
+  return lowerMedal(share, medals.reduce((a, b) => (RANK[b] < RANK[a] ? b : a)));
 }

@@ -59,7 +59,7 @@ import { backpackOf, keptEntries } from './backpack';
 import { TeachView } from './teachView';
 import { ExchangeView, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { tugStaff } from './tugStaff';
-import { exchangeRecord, exchangeXp, type ExchangeState } from '../../core/exchange/answer';
+import { exchangeRecord, type ExchangeState } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
 import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from '../../core/exchange/exchangePlay';
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
@@ -1529,13 +1529,13 @@ export class AdventureScene extends PixelScene {
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
   private async keepExchange(def: CharacterDef, state: ExchangeState, asked: { piece: string; heardOn: Map<string, string> }, player: string): Promise<void> {
     const { profiles } = contextOf(this);
-    if (profiles.profile.id !== player || state.turns.length === 0) return;
+    if (profiles.profile.id !== player) return;
     const at = new Date().toISOString();
+    // every exchange is kept, a left one too, even before its first answer: the trial reads it (ft_1_21.AC36); a left one
+    // keeps its XP as a lesson's notes do (AX-1)
     const record = exchangeRecord(state, at);
-    if (record) await profiles.completeExchange({ ...record, turns: [...record.turns] });
-    // a left exchange keeps its XP as a lesson's notes do (AX-1)
-    else await profiles.addTrainerXp(exchangeXp(state));
-    if (!this.world || !this.worldSaves) return;
+    if (record) await profiles.completeExchange({ ...record, turns: record.turns.map((turn) => ({ ...turn })) });
+    if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
     const before = this.world.items.length;
     this.world = exchangeAfter(this.world, { character: def.id, state, piece: asked.piece, item: prizeFor(def, 1), at, day: this.todayString(), heardOn: (pair) => asked.heardOn.get(pair) });
     if (this.world.items.length !== before && this.sys.isActive()) this.redraw();
