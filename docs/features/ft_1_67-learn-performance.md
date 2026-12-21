@@ -3,8 +3,8 @@ id: "ft_1_67"
 title: "Learn stage 4: Performance"
 scope: "The last Learn stage of a piece: the whole piece played from the staff on the strict clock at the tempo won in Tempo, nothing waiting for a wrong key, counted when it reaches the end with no breakdown and no more slips than the player allows (0 to 3); the run's medal from its slips, the stage's medal from counted runs on separate days; its prize the piece's final double barline; every slip in it, and the earlier stages' slips, counted per stage at its spot so the student can grind the mistakes on a screen of proposed A-to-B loops"
 effort: "large"
-status: "slice 1 built: the pure core in src/core/learn/performance.ts (a step's verdict on the strict clock, the run's numbers, whether it counts and its medal, the allowed slips with the teacher's over the student's, the stage's medal over days, the run's tempo, the gate's number, the progress in the learning progress, PERFORMANCE_RULES on System config) and the auto-player sweep; the run screen waits on the Tempo stage's screen (ft_1_35); nothing tried on the real keyboard"
-completeness: 15
+status: "slices 1 and 2 built: the pure core in src/core/learn/performance.ts and the auto-player sweep; the run on the practice screen from the gate (src/game/practice/PerformanceSession.ts: the whole piece in Tempo mode on the strict clock at the tempo won earlier, one bar of click counting in, no auto reset, its numbers and a bracket under each slipped bar after it, saved to the learning progress), the allowed-slips step on the settings bar and the teacher's number on the Learn help page; the prize drawing (slice 3) and the mistakes per stage (slice 4) are not built; nothing tried on the real keyboard"
+completeness: 35
 depends_on: ["ft_1_32", "ft_1_35", "ft_1_49", "ft_1_51", "ft_1_62", "ft_1_63", "ft_1_64", "core_01", "core_03"]
 ---
 # ft_1_67: Learn stage 4: Performance
@@ -37,14 +37,15 @@ AX-0: every run reads the whole piece from the staff, and its slips send the stu
 |---|---|---|
 | 0 | This file, ft_1_68, d373, the stages and side quests in ft_1_62 (built) | small |
 | 1 | Pure core: a step's verdict, the run's numbers, its count and medal, the counted days, progress, the gate's number, `PERFORMANCE_RULES`; tests first, then the auto-player sweep (built) | medium |
-| 2 | The run on the practice screen from the gate: strict clock with count-in, the numbers and brackets after it, the allowed-slips control and the teacher's override; `performance` built in `LEARN_LAYERS` | medium |
+| 2 | The run on the practice screen from the gate: strict clock with count-in, the numbers and brackets after it, the allowed-slips control and the teacher's override; `performance` built in `LEARN_LAYERS` (built) | medium |
 | 3 | The final barline drawn in the prize column and dropped onto the book card | small |
 | 4 | Mistakes per stage: each slip's cause and spot from every stage, the shared sore-bar record, the counts on the gates, the two-choice press, the grind screen with its proposed loops and the director; a sketch and an ergonomics review first | large |
 
-- TODO(R2): slice 2: a fermata stops the strict clock until the student plays on (core_09's open fermata TODO); no bundled piece has one yet, and until then a fermata's step is only left unjudged.
-- TODO(R2): slice 2: the practice screen's auto reset (core_01 rule 19) stays off in a Performance run, so a breakdown plays on to the end.
-- TODO(R2): slice 2: the keyboard's delay drifts between sessions (up to 52 ms, docs/hardware-notes.md) and Tempo mode cuts a step's window to half the gap to its neighbour, so a lag left after calibration slips fast notes: the sweep finds a steady player clean with 30 ms left over where steps are 150 ms apart or more, but not in the Fantaisie-Impromptu at its written tempo, even at 10 ms. Proposed: the run takes off the student's own steady offset as well (the median timing error of their latest Performance run), a phase the silent clock cannot hear.
+- TODO(R2): a fermata stops the strict clock until the student plays on (core_09's open fermata TODO); no bundled piece has one yet, and until then a fermata's step is only left unjudged.
+- TODO(R2): the allowed slips are a count for the whole piece (`runAllowance`, `AX-3 provisional:`); they are read per hundred notes once the shared error-rate rule (`slipsAllowed`) lands.
+- TODO(R2): the keyboard's delay drifts between sessions (up to 52 ms, docs/hardware-notes.md) and Tempo mode cuts a step's window to half the gap to its neighbour, so a lag left after calibration slips fast notes: the sweep finds a steady player clean with 30 ms left over where steps are 150 ms apart or more, but not in the Fantaisie-Impromptu at its written tempo, even at 10 ms. Proposed: the run takes off the student's own steady offset as well (the median timing error of their latest Performance run), a phase the silent clock cannot hear.
 - TODO(painter, R2): the final barline prize, the three cause symbols and the count pin are plain shapes until painted.
+- TODO(painter, R2): the allowed-slips step on the settings bar (the markers icon with its digit, the teacher's hat with theirs when greyed) and the `↶` mark are plain until painted.
 - IDEA: a Keri character as the audience, so a counted performance is also a showcase; the teacher's switch for a click through the run.
 - NEEDS-HUMAN: the student's first Performance runs on the EZ-220, and whether one allowed slip feels right.
 

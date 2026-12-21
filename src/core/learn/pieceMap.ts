@@ -15,22 +15,24 @@ export interface LearnLayer {
   readonly id: LayerId;
   /**
    * What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369), its metronome
-   * mark for Tempo (ft_1_35 rule 13); the later ones are to come.
+   * mark for Tempo (ft_1_35 rule 13), its final double barline for Performance (ft_1_67 rule 8); the later ones are to come.
    */
-  readonly prize: 'clef' | 'timeSignature' | 'metronomeMark' | null;
+  readonly prize: 'clef' | 'timeSignature' | 'metronomeMark' | 'finalBarline' | null;
   /** Whether the game has the layer yet: only a built layer gives a gate, so the map never shows a dead gate. */
   readonly built: boolean;
 }
 
-export type LayerId = 'notes' | 'pulse' | 'tempo' | 'touch' | 'home' | 'ear' | 'readAhead' | 'hands';
+export type LayerId = 'notes' | 'pulse' | 'tempo' | 'performance' | 'touch' | 'home' | 'ear' | 'readAhead' | 'hands';
 
 /**
- * The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes, Pulse (ft_1_64) and Tempo (ft_1_35).
+ * The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes, Pulse (ft_1_64), Tempo (ft_1_35) and
+ * Performance (ft_1_67).
  */
 export const LEARN_LAYERS: readonly LearnLayer[] = [
   { id: 'notes', prize: 'clef', built: true },
   { id: 'pulse', prize: 'timeSignature', built: true },
   { id: 'tempo', prize: 'metronomeMark', built: true },
+  { id: 'performance', prize: 'finalBarline', built: true },
   { id: 'touch', prize: null, built: false },
   { id: 'home', prize: null, built: false },
   { id: 'ear', prize: null, built: false },
