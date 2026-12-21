@@ -3,8 +3,8 @@ id: "ft_1_35"
 title: "Autotrainer"
 scope: "Learn's Tempo layer: one director that takes a learned piece up to its written tempo with no bar left behind, on the Pulse clock and its bar verdict; a bar with a wrong note is looped until clean and the pass goes on from that bar, bars that clearly lose the pace are walked with the click and the beat lane, the tempo rises only when every bar holds; medals by the share of the written tempo every bar holds, a metronome mark as the piece's prize; every aid switched per player by the teacher"
 effort: "large"
-status: "designed as Learn's Tempo layer on the piece map; the maintainer started the build"
-completeness: 0
+status: "slice 1 built: the pure core in src/core/autotrain (the bar's verdict on the fixed Pulse clock and its own pace, the struggle rule, the director's pass, fix, walk, final pass and plateau, holds per written bar, the tempo step, the no-ratchet floor, recall, medals, the gate's status), the Tempo progress in the learning progress, the numbers on System config with the teacher's per-player map, the auto-player sweep; the Tempo gate stays hidden (not built) until the screen slice; the numbers not yet set by the sweep (grade 3 rarely wins); nothing tried on the real keyboard"
+completeness: 25
 depends_on: ["ft_1_32", "ft_1_62", "ft_1_64", "ft_1_63", "core_01", "core_03", "core_08", "core_10", "core_13", "ft_Y_06"]
 ---
 # ft_1_35: Autotrainer
@@ -40,13 +40,30 @@ AX-0: every lap is read from the staff and played; a mistake is fixed at once, s
 
 | Slice | What | Effort |
 |---|---|---|
-| 1 | Pure core, test first: `paceBpm` per bar and `fixedBpm` in pulse.ts; the struggle rule; the director's states and moves, holds per written bar, the tempo step, the final pass, plateau, the no-ratchet floor, recall, medals; `TempoProgress` in the learning progress (kept by start over and relearn); `AUTOTRAIN_RULES` on System config with its orders and `autotrainRulesFor`; the gate's status; the auto-player sweep (every run ends; the tempo never rises with a bar not held) | large |
+| 1 (built) | Pure core, test first: `paceBpm` per bar and `fixedBpm` in pulse.ts; the struggle rule; the director's states and moves, holds per written bar, the tempo step, the final pass, plateau, the no-ratchet floor, recall, medals; `TempoProgress` in the learning progress (kept by start over and relearn); `AUTOTRAIN_RULES` on System config with its orders and `autotrainRulesFor`; the gate's status; the auto-player sweep (every run ends; the tempo never rises with a bar not held) | large |
 | 2 | The Tempo gate and the pass on the practice screen (`AutotrainSession`): the click and count-in, the fix lap with its landing note, the Wait lap and the resume from the failed bar, the final pass, the lap marks, the progress saved after every run | large |
 | 3 | The walk: the section, the ramp, the beat lane brought in and given back | medium |
 | 4 | Prizes: the metronome mark and the bar ticks in the column, the gate's numbers, the mark into the book's card | medium |
 | 5 | The teacher's page: a sketch shown first, then the aids, the numbers and the target per piece, an ergonomics review (d293); sore bars on the teacher's view | medium |
 
 Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; slice 5 follows the sketch.
+
+## Builder's choices (slice 1)
+
+- The director's API (src/core/autotrain/director.ts): `tempoSitDown` when the layer opens, `nextTempoRun` (null at a plateau), `tempoStop` after each bar of a pass, `afterTempoRun` with the run's bars (`playedBars` over `pulseRun`, each played bar mapped by `sectionWrittenBars`; a lap's chart is `lapSection`), `tempoRunEarns`, `tempoStatus`, `metronomeMark`; the numbers and aids per player by `autotrainRulesFor(settings.learn)`.
+- A bar holds at the pass tempo once clean `holdPasses` passes in a row there and keeps the hold until the pass tempo moves (rule 11's "holds already reached are kept"); a step up, a slower step and a recall start every streak again.
+- Every playing of a bar in a pass counts toward its verdict, the one before a fix too (AX-1): a bar fixed in a pass is not clean in that pass.
+- In one pass each bar is fixed, walked and asked again for a rush at most once; after that it is noted and the pass goes on, so every pass ends. A rushed bar's playing is kept nowhere (nothing lost).
+- `AX-3 provisional:` `lapsMax` 12 in `AUTOTRAIN_RULES`: a fix or a walk ends after that many laps and the pass goes on, so no session runs without end.
+- The recall is one step below the pass tempo: rule 11's one step a day decides where rule 14's "the last tempo every bar held" would be two steps down.
+- The final pass touches no hold; one that does not count is a pass with no new held bar, so final passes that never count end in a plateau, its sore bars the ones not clean in it.
+- A plateau counts passes from the `holdPasses`-th at a tempo on: before it no bar can have held.
+- The walk always has its click (the walk aid switches the walk itself); the `passClick` aid is the click of passes and fix laps, and with it off the Pulse clock locks on at the pass tempo with no count-in.
+- `AX-3 provisional:` a target below `bronzeFrom` earns no medal: a final pass counted there wins the metronome mark at that target, and the gate stays started.
+- A bar's pace uses the gaps of its Pulse verdict, stops and fermatas left out; a struggle's walk is at most four written bars, the hardest first (`barHardness`: core_08's measured gap where measured, else its estimate) when the struggling bars span more.
+- `AX-3 provisional:` no layer tempo starts below 10% of the written tempo.
+- The target is kept in the Tempo progress; `LearnSettings.autotrain` holds the teacher's numbers and aids.
+- The sweep (`autotrainJourney`, src/core/autoplay/autotrain.ts): the auto-player follows the click in every timed run, the final pass too (it has no memory of a tempo), and plays a Wait lap at its own pace; the unit test plays each bundled piece's first two bars for one session, the rule 20 report the first 16 bars for eight sessions (`AUTOTRAIN_BARS=16 AUTOTRAIN_SESSIONS=8`).
 
 ## Acceptance criteria
 
@@ -63,7 +80,8 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 
 ## TODO
 
-- TODO(R2): slice 1, the pure core (a new src/core/autotrain), test first; then slices 2 to 5 (the maintainer started the build).
+- TODO(R2): slices 2 to 5 (the maintainer started the build); slice 2 sets `built: true` on the Tempo layer.
+- TODO(R2): set the numbers by the sweep (rule 20): with the first numbers a grade-3 player wins few 16-bar pieces in eight sessions, held back by the final pass that needs every bar clean in one pass; the auto-player's catch-up after a wrong key under the click shows as rushing bars.
 - TODO(R2): Kiur's sore-bar challenge move (rule 10) in ft_1_21, once the sore bars are kept.
 - TODO(painter, R2): the metronome mark, the bar ticks and the gate's mark are plain shapes until painted; a sketch is shown before the controls are built.
 - IDEA: a fix of a two-hand bar whose mistakes are all in one hand plays one lap of that hand alone first (ft_1_32 rule 13).

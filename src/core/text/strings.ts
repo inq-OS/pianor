@@ -1318,6 +1318,7 @@ export const strings = {
   'stats.toLearning': 'Learning tempo',
   'pieceMap.layer.notes': 'Notes',
   'pieceMap.layer.pulse': 'Pulse',
+  'pieceMap.layer.tempo': 'Tempo',
   'pieceMap.layer.touch': 'Touch',
   'pieceMap.layer.home': 'Home',
   'pieceMap.layer.ear': 'Ear',

@@ -7,6 +7,7 @@
  * and written into the rules object once when a page starts (`applyTunables`). A tunable's field must never be copied into
  * another constant at load (`tunables.test.ts` checks the ones it can).
  */
+import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
@@ -162,6 +163,10 @@ export const TUNABLES: readonly Tunable[] = [
     lockBars: { feature: 'ft_1_64', note: 'Pulse clock: bars of locking on before it holds', unit: 'bars', min: 1, max: 4, step: 1 },
     lockGaps: { feature: 'ft_1_64', note: 'Pulse clock: and at least this many gaps, so a first bar of one long note still locks', unit: 'count', min: 1, max: 12, step: 1 },
   }, { context: ['DEFAULT_FOLLOW_RULES'] }),
+  ...fieldsOf('learn', 'AUTOTRAIN_RULES', 'autotrain', AUTOTRAIN_RULES, Object.fromEntries((Object.keys(AUTOTRAIN_BOUNDS) as AutotrainNumber[]).map((key) => {
+    const { unit, min, max, step, note } = AUTOTRAIN_BOUNDS[key];
+    return [key, { feature: 'ft_1_35', note, unit, min, max, step }];
+  })), { context: ['PULSE_RULES', 'TEMPO_RULES', 'MAX_PULSE_TESTS'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },
@@ -200,6 +205,9 @@ export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
   // the Pulse bands widen from gold to bronze (ft_1_64)
   ['learn.pulse.bandGold', 'learn.pulse.bandSilver', 'learn.pulse.bandBronze'],
+  // the Autotrainer's medals by share rise to gold at 1 (silverFrom's bound keeps it below), and slow lies below rush (ft_1_35)
+  ['learn.autotrain.bronzeFrom', 'learn.autotrain.silverFrom'],
+  ['learn.autotrain.slowBy', 'learn.autotrain.rushBy'],
   // the light's wait shrinks below and grows at a count within the notes looked at
   ['young.lightWait.backBelow', 'young.lightWait.growAt'],
   ['young.row.minNotes', 'young.row.maxNotes'],

@@ -1299,6 +1299,7 @@ export const stringsEt: Record<StringKey, string> = {
   'stats.toLearning': 'Õppimise tempo',
   'pieceMap.layer.notes': 'Noodid',
   'pieceMap.layer.pulse': 'Pulss',
+  'pieceMap.layer.tempo': 'Tempo',
   'pieceMap.layer.touch': 'Puudutus',
   'pieceMap.layer.home': 'Kodu',
   'pieceMap.layer.ear': 'Kuulmine',
