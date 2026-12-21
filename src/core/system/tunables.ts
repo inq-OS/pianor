@@ -17,6 +17,7 @@ import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
+import { EXCHANGE_RULES } from '../exchange/answer';
 import { TOUCH_RULES } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
 import { HOLD_RULES } from '../young/hold';
@@ -60,7 +61,7 @@ export interface Tunable {
  */
 export type TunableMeasure = 'delay' | 'velocity' | 'notesSpread';
 
-export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young', 'book'] as const;
+export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young', 'book', 'exchange'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 
 type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
@@ -208,6 +209,12 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('book', 'WORKSET_RULES', 'workset', WORKSET_RULES, {
     firstFillDays: { feature: 'ft_1_65', note: 'The first fill of workset 1 takes the pieces played within this many days', unit: 'days', min: 1, max: 90, step: 1 },
   }, { context: ['TIDY_RULES'] }),
+  ...fieldsOf('exchange', 'EXCHANGE_RULES', 'rules', EXCHANGE_RULES, {
+    tokensToWin: { feature: 'ft_1_21', note: 'First to this many tokens wins the exchange (it lasts at most twice this less one turns)', unit: 'count', min: 1, max: 5, step: 1 },
+    wrongToLose: { feature: 'ft_1_21', note: 'The answer\'s wrong key that sends the token to the visitor (one fewer cracks it)', unit: 'count', min: 1, max: 5, step: 1 },
+    weekShare: { feature: 'ft_1_21', note: 'At least this share of the questions come from the piece in hand', unit: 'share', min: 0, max: 1, step: 0.1 },
+    minPairs: { feature: 'ft_1_21', note: 'A visitor offers the exchange from this many askable pairs; fewer, it offers teaching', unit: 'count', min: 1, max: 9, step: 1 },
+  }, { context: ['TEACH_TRIES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
 ];
 
 /**

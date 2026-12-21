@@ -119,6 +119,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const play: Chart = {
     ...chart,
     repeats: undefined,
+    // the meta's pairs (core_18 rule 5) name written bars: a played-through chart has none, so they are never misread
+    pairs: undefined,
     slurs: slurs.length > 0 ? slurs : undefined,
     tempoMap: unrollMap(chart.tempoMap, segments),
     meterMap: unrollMap(chart.meterMap, segments),
