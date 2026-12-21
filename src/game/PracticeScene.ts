@@ -791,7 +791,9 @@ export class PracticeScene extends PixelScene {
    */
   protected override settingsReturnData(): object {
     const keys = this.listening || this.leaving || this.locked ? [] : this.playSession.passKeys;
-    return { ...this.startData, ...this.carry(), ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart) } } : {}) };
+    // the grind goes on from the lap just ended, with what it held or cleared (ft_1_67 rule 11)
+    const grind = this.learn instanceof GrindSession ? { grind: this.learn.next } : {};
+    return { ...this.startData, ...this.carry(), ...grind, ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart) } } : {}) };
   }
 
   /** The check-up, the intro and learning play the piece as given: Wait mode, no mode, tempo or section buttons. */
@@ -1154,6 +1156,16 @@ export class PracticeScene extends PixelScene {
       if (!this.wrapping) this.stopMetronome();
     });
     super.create();
+    this.beginPlay();
+  }
+
+  /** What the drawn screen begins with: the piece played to the student, the intro's words, or the pass it goes on with. */
+  private beginPlay(): void {
+    // no mistake is left to work on, as after Settings from the last one cleared: back to the gate (ft_1_67 rule 11)
+    if (this.startData.layer === 'grind' && !(this.learn instanceof GrindSession)) {
+      this.afterLearned();
+      return;
+    }
     if (this.listening) this.startListening();
     else this.introAfterCreate();
     this.resumeAfterCreate();
@@ -2063,8 +2075,11 @@ export class PracticeScene extends PixelScene {
       void (this.pendingPass ?? Promise.resolve(undefined)).then(() => startScene(this, 'profile'));
       return;
     }
+    // a lap of the grind that waits for its start goes on waiting (ft_1_67 rule 11)
+    if (this.grindWaits) return;
     this.guarded.setMuted(false);
-    if (this.transport) {
+    // a director's run with a count-in starts again too: its click stopped at the door
+    if (this.transport || (this.learn instanceof LapSession && this.learn.tempoRun.countIn)) {
       this.scene.restart({ ...this.startData, ...this.carry() });
       return;
     }
@@ -3065,7 +3080,7 @@ export class PracticeScene extends PixelScene {
   /** ▶, Enter, the space bar or any key: the click counts the lap in. */
   private startGrindLap(): void {
     const learn = this.learn;
-    if (!this.grindWaits || this.leaving || !(learn instanceof GrindSession)) return;
+    if (!this.grindWaits || this.leaving || this.atDoor || !(learn instanceof GrindSession)) return;
     this.grindWaits = false;
     if (this.picking !== null) this.cancelPicking();
     this.guarded.setMuted(false);

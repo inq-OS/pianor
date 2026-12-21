@@ -81,6 +81,8 @@ describe('GrindSession', () => {
       await playLap(s);
     }
     expect(s.learned).toBe(true);
+    // opened again from there, as after Settings, there is nothing to work on
+    expect(session(s.next)).toBeNull();
     expect(kept.progress.spots ?? []).toEqual([]);
   });
 

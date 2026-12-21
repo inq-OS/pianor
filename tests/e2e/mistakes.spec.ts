@@ -1,7 +1,7 @@
 // Covers ft_1_67.AC6 (the pins with each stage's counted mistakes on the room's strip and the piece's map) and ft_1_67.AC7 (the two choices on a gate with some, and the grind screen).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, openGame, sceneTexts, waitForScene } from './helpers';
+import { activeScenes, clickButton, clickToolbar, expectNoErrors, openGame, openSettings, sceneTexts, waitForScene } from './helpers';
 import { playInTime, playThrough, press, probe, runNow } from './lapRuns';
 
 const PIECE = 'lantern-waltz';
@@ -130,5 +130,55 @@ test('ft_1_67.AC7 the grind plays each mistake\'s loop until it is held twice in
   await waitForScene(page, 'pieceMap');
   expect(await spotsKept(page)).toEqual([]);
   expect(await named(page, 'pieceMap', 'pin:')).toEqual([]);
+  expectNoErrors(errors);
+});
+
+/** The grind opened from the room at the chips of `stage`, as its gate's second choice opens it. */
+async function toGrind(page: Page, stage: string): Promise<void> {
+  await page.evaluate(([id, stage]) => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('practice', { chartId: id, learn: true, layer: 'grind', grindFrom: stage, learnFrom: 'pieceMap' });
+  }, [PIECE, stage]);
+  await waitForScene(page, 'practice');
+}
+
+test('ft_1_67.AC7 a Tempo mistake that waits for its start goes on waiting after the beat dots\' editor and starts no click while the game plays the bars', async ({ page }) => {
+  const errors = await toRoom(page);
+  await toGrind(page, 'tempo');
+  const clicking = () => page.evaluate(() => window.__game.registry.get('context').audio.metronome.running as boolean);
+  const waits = () => named(page, 'practice', 'grindStart');
+  await expect.poll(waits).toEqual(['grindStart']);
+  // a key played in the editor over the screen starts nothing under it
+  await press(page, 'practice', 'Beat dots');
+  await waitForScene(page, 'beat-lanes');
+  await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).not.toContain('beat-lanes');
+  expect(await waits()).toEqual(['grindStart']);
+  expect(await clicking()).toBe(false);
+  // the game plays the bars without the click, then the lap waits again
+  await press(page, 'practice', 'Listen');
+  await expect.poll(waits).toEqual([]);
+  expect(await clicking()).toBe(false);
+  await expect.poll(waits, { timeout: 20_000 }).toEqual(['grindStart']);
+  // any key starts it, and that key is not judged: the lap played then holds
+  await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
+  await expect.poll(clicking).toBe(true);
+  await playThrough(page);
+  await expect.poll(() => named(page, 'practice', 'rings:')).toEqual(['rings:1/2']);
+  expectNoErrors(errors);
+});
+
+test('ft_1_67.AC7 back from the settings the grind stands where the last lap left it', async ({ page }) => {
+  const errors = await toRoom(page);
+  await toGrind(page, 'notes');
+  await playThrough(page);
+  await playInTime(page, await runNow(page));
+  // the lap that clears the bar has just ended: the settings opened at that moment lose nothing
+  await expect.poll(async () => (await probe(page)).going).toBe(false);
+  await openSettings(page);
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'practice');
+  await expect.poll(() => named(page, 'practice', 'chip:')).toEqual(['chip:notes:2:cleared', 'chip:notes:6:current', 'chip:pulse:4:open', 'chip:tempo:5:open']);
   expectNoErrors(errors);
 });

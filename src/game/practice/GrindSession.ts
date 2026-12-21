@@ -32,11 +32,11 @@ export class GrindSession extends LapSession<GrindLap> {
     this.spots = profile.learnProgressOf(context.piece.id).spots ?? [];
   }
 
-  /** The visit goes on where `state` stands, or opens at the chips of the gate of `from`; null for a piece with no mistake counted. */
+  /** The visit goes on where `state` stands, or opens at the chips of the gate of `from`; null with no mistake left to work on. */
   static open(profile: LearnProfile, piece: Chart, at: { state?: GrindState | undefined; from?: SpotStage | undefined }): GrindSession | null {
     const kept = profile.learnProgressOf(piece.id);
     const state = at.state ?? openGrind(piece, kept.spots ?? [], at.from);
-    if (!state) return null;
+    if (!state || state.chips.every((chip) => chipCleared(kept.spots ?? [], chip))) return null;
     return new GrindSession(profile, { piece, target: performancePercent(piece, kept).percent, tempoStep: autotrainRulesFor(profile.learnSettings).tempoStep }, state);
   }
 
