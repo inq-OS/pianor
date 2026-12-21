@@ -3,7 +3,7 @@ import { unrollRepeats } from '../../core/chart/repeats';
 import type { JudgeEvent } from '../../core/judge';
 import type { LearnPace } from '../../core/learn/livePace';
 import {
-  afterPerformanceRun, performancePercent, performanceRun, runAllowance, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRun,
+  afterPerformanceRun, performancePercent, performanceRewards, performanceRun, runAllowance, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRewards, type PerformanceRun,
 } from '../../core/learn/performance';
 import type { LearnStep } from '../../core/learn/plan';
 import type { LearnRewards, LearnRun, Medal, RunOutcome } from '../../core/learn/progress';
@@ -39,6 +39,9 @@ export class PerformanceSession {
   private played: Chart | null = null;
   private ended: PerformanceRun | null = null;
   private namesWereShown = false;
+  /** The stage's medal before the run just ended, and whether that run won or raised it (rule 8: the barline flies). */
+  private medalBefore: Medal | null = null;
+  private raised = false;
   /** Each played bar's written bar of the piece (repeats played as written, rule 3). */
   private readonly written: number[];
   /** The run's tempo, percent of the piece's first tempo mark (rule 2), fixed when the stage opens. */
@@ -76,9 +79,19 @@ export class PerformanceSession {
     return { chart: this.piece, faint: [], offset: 0 };
   }
 
-  /** The staff leaves the prize column's room at the right, as the other stages do (the final barline, slice 3). */
+  /** The staff leaves the prize column's room at the right, as the other stages do, for the final barline (rule 8). */
   get prizeRoom(): number {
     return PRIZE.room;
+  }
+
+  /** What Performance has painted on the piece (rule 8): its final double barline in the stage's medal. */
+  performanceRewards(): PerformanceRewards {
+    return performanceRewards(this.progress);
+  }
+
+  /** The stage's medal the run just ended won or raised from (null: none before), for the barline's flight into the book. */
+  get barlineBefore(): Medal | null {
+    return this.medalBefore;
   }
 
   rewards(): LearnRewards {
@@ -101,9 +114,12 @@ export class PerformanceSession {
     this.namesWereShown = true;
   }
 
-  /** The stage never sends the screen back by itself: the student plays again or leaves (any number of runs a day, rule 6). */
+  /**
+   * A run that won or raised the stage's medal sends the screen on to the book, where the final barline drops onto the piece's
+   * card (rule 8); any other run is followed by the next (any number of runs a day, rule 6).
+   */
   get learned(): boolean {
-    return false;
+    return this.raised;
   }
 
   /** Every run is a pass of the whole piece. */
@@ -200,7 +216,9 @@ export class PerformanceSession {
       return Promise.resolve(true);
     }
     const kept = { ...run, slipBars: this.writtenBars(run.slipBars) };
+    this.medalBefore = this.progress.medal ?? null;
     this.progress = afterPerformanceRun(this.progress, kept, { allowed: this.allowance.slips, percent: this.percent, today: this.today });
+    this.raised = (this.progress.medal ?? null) !== this.medalBefore;
     const learning = this.profile.learnProgressOf(this.piece.id);
     return this.profile.saveLearnProgress(this.piece.id, { ...learning, performance: this.progress }).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);

@@ -41,7 +41,9 @@ import { STAFF_FONT } from '../ui/staff/staffFont';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
 import { PracticeController } from './PracticeController';
-import { drawMedalClef, drawMedalMark, drawMedalSignature, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
+import { drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
+import { performancePrizeColumn, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
+import type { PerformanceRewards } from '../../core/learn/performance';
 import { pulsePrizeColumn, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
 import { tempoPrizeColumn, type TempoFocus, type TempoPrizeColumn } from '../../core/layout/tempoPrizes';
 import type { TempoRewards } from '../../core/autotrain/prizes';
@@ -238,6 +240,8 @@ export class PlaySession {
   pulsePrizesShown: readonly PulsePrizeGlyph[] = [];
   /** Tempo's prizes drawn (ft_1_35 rule 13), read by the tests and the mark's flight. */
   tempoPrizesShown: TempoPrizeColumn | null = null;
+  /** Performance's prize drawn (ft_1_67 rule 8), read by the tests and the barline's flight. */
+  performancePrizesShown: PerformancePrizeColumn | null = null;
   private bubble: SpeechBubble | null = null;
   private onBubbleLines: ((lines: number) => void) | undefined;
   private mascot: Mascot | null = null;
@@ -1028,6 +1032,46 @@ export class PlaySession {
     if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: grow, x, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
     else this.clef.setScale(grow).setX(x);
     return { chartId, before, after: mark.medal, from: { ...grown, x: grown.x - shift }, mark: { bpm: mark.bpm } };
+  }
+
+  /**
+   * Performance's prize in the same column at the sheet's top right (ft_1_67 rule 8): the piece's final double barline, in the
+   * stage's medal once won; it stays until the staff is drawn again.
+   */
+  showPerformancePrizes(rewards: PerformanceRewards, focus: { barline: boolean }): void {
+    this.prizes?.destroy();
+    const layout = this.layoutNow;
+    const view = this.view;
+    if (!layout || !view) return;
+    this.performancePrizesShown = performancePrizeColumn(layout.staffSpace, this.areaWidth - view.origin.x - 1.2 * layout.staffSpace, rewards, focus);
+    this.prizes = drawPerformancePrizes(this.scene, this.performancePrizesShown, view.origin, layout.staffSpace, { withoutBarline: this.clef !== null });
+    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
+  }
+
+  /**
+   * The hook the Performance screen calls when a run won or raised the stage's medal (ft_1_67 rule 8), after
+   * `showPerformancePrizes` with the progress it won: the barline lifts off the column and grows where it stands, as the
+   * learned piece's clef; the flight into the book it returns goes to the menu as `clefFlight`. Null with no medal shown.
+   */
+  performancePrizeWon(chartId: string, before: ClefFlight['before'] = null): Omit<ClefFlight, 'then'> | null {
+    const column = this.performancePrizesShown;
+    const barline = column?.barline;
+    const layout = this.layoutNow;
+    const view = this.view;
+    if (!column || !barline?.medal || !layout || !view) return null;
+    const S = layout.staffSpace;
+    const box = { x: view.origin.x + barline.box.x, y: view.origin.y + barline.box.y, w: barline.box.w, h: barline.box.h };
+    this.clef?.destroy();
+    this.clef = drawMedalBarline(this.scene, barline.medal, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH : 3);
+    this.prizes?.destroy();
+    this.prizes = drawPerformancePrizes(this.scene, column, view.origin, S, { withoutBarline: true });
+    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
+    const grown = grownBox(box);
+    const shift = Math.max(0, grown.x + grown.w - (view.origin.x + this.areaWidth - 0.5 * S));
+    const x = this.clef.x - shift;
+    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: CLEF_FLIGHT.grow, x, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
+    else this.clef.setScale(CLEF_FLIGHT.grow).setX(x);
+    return { chartId, before, after: barline.medal, from: { ...grown, x: grown.x - shift }, barline: true };
   }
 
   /**
