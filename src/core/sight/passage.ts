@@ -173,7 +173,7 @@ export function sightLadders(ladders: readonly Ladder[], reading: SightReading):
 function topLevel(ladder: Ladder, row: LevelDefinition): number {
   const bothHands = row.hands.length > 1;
   const fits = (rule: Ladder['levels'][number]['rule']): boolean => {
-    if (rule.kind === 'values') return (rule.notes ?? []).every((n) => row.noteValues.includes(n));
+    if (rule.kind === 'values') return (rule.notes ?? []).every((n) => row.noteValues.includes(n)) && (rule.marks ?? []).every((m) => (m === 'triplet' ? row.tuplets : m === 'tie' ? row.ties : true));
     if (rule.kind === 'intervals') return rule.steps.every((s) => s <= Math.max(1, row.maxLeapSteps));
     // before the eighth notes the left hand takes its turn or holds a note; no texture shows the levels past three together yet
     if (rule.kind === 'hands') return rule.things.every((t) => t === 'right hand' || t === 'left hand' || (bothHands && !BEYOND_TEXTURES.has(t) && (row.level >= BLACK_KEYS_FROM || !MOVING_HANDS.has(t))));
