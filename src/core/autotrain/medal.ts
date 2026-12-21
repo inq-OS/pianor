@@ -1,3 +1,4 @@
+import { accuracyMedal } from '../learn/accuracy';
 import type { Medal } from '../learn/progress';
 import type { AutotrainRules } from './rules';
 
@@ -24,13 +25,18 @@ export function shareMedal(targetPercent: number, rules: Pick<AutotrainRules, 'b
 }
 
 /**
- * The medal of a counted final pass (rule 13, d372): the lower of the target's share of the written tempo and the pass's
- * steadiness, the lowest Pulse medal of its bars.
+ * A complete pass's accuracy (ft_1_35 rules 5 and 9, d372): the lower of the accuracy medals (`accuracyMedal`, the shared lines of
+ * src/core/learn/accuracy.ts) of its steps with a wrong key and of its steps off the beat, each counted apart over its `steps`;
+ * null when either is past the bronze line. A pass counts (toward the climb, or as the final pass) only with one.
  */
-export function tempoMedal(targetPercent: number, barMedals: readonly (Medal | null)[], rules: Pick<AutotrainRules, 'bronzeFrom' | 'silverFrom'>): Medal | null {
-  const medals = barMedals.filter((m): m is Medal => m !== null);
-  const share = shareMedal(targetPercent, rules);
-  // a pass with no bar measured for steadiness (rests and held notes only) takes the share's medal
-  if (medals.length === 0) return share;
-  return lowerMedal(share, medals.reduce((a, b) => (RANK[b] < RANK[a] ? b : a)));
+export function passAccuracy(steps: number, wrong: number, off: number): Medal | null {
+  return lowerMedal(accuracyMedal(steps, wrong), accuracyMedal(steps, off));
+}
+
+/**
+ * The medal of a counted final pass (rule 13, d372): the lower of the target's share of the written tempo and the pass's
+ * accuracy (`passAccuracy`: its wrong keys and its steadiness, the steps off the beat).
+ */
+export function tempoMedal(targetPercent: number, accuracy: Medal | null, rules: Pick<AutotrainRules, 'bronzeFrom' | 'silverFrom'>): Medal | null {
+  return lowerMedal(shareMedal(targetPercent, rules), accuracy);
 }

@@ -73,13 +73,13 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   await waitForScene(page, 'teacher');
   const saved = () => page.evaluate(({ id, p }) => window.__game.registry.get('context').profiles.learnProgressFor(id, p).then((l: { tempo?: { target?: number } } | null) => l?.tempo?.target), { id: player, p: piece });
   await expect.poll(saved).toBe(90);
-  // bars that would not hold at a plateau show on the piece's page by their printed numbers
+  // bars with a Tempo mistake in the shared record (a plateau's) show on the piece's page by their printed numbers
   await page.evaluate(async ({ id, p }) => {
     const { profiles } = window.__game.registry.get('context');
     const progress = await profiles.learnProgressFor(id, p);
     const base = await profiles.loadOk(id);
-    await profiles.options.repository.save({ ...base, learning: { ...base.learning, [p]: { ...progress, tempo: { ...progress.tempo, sore: [1, 3] } } } });
-    if (profiles.active.id === id) profiles.active = { ...profiles.active, learning: { ...profiles.active.learning, [p]: { ...progress, tempo: { ...progress.tempo, sore: [1, 3] } } } };
+    await profiles.options.repository.save({ ...base, learning: { ...base.learning, [p]: { ...progress, spots: [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }] } } });
+    if (profiles.active.id === id) profiles.active = { ...profiles.active, learning: { ...profiles.active.learning, [p]: { ...progress, spots: [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }] } } };
     window.__game.scene.stop('teacher');
     window.__game.scene.start('teacherPiece', { player: id, piece: p });
   }, { id: player, p: piece });

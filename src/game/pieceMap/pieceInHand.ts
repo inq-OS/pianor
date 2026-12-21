@@ -9,7 +9,6 @@ import { pulseStatus, START_PULSE } from '../../core/learn/pulse';
 import { tempoStatus } from '../../core/autotrain/director';
 import { performanceStatus } from '../../core/learn/performance';
 import { spotCounts } from '../../core/learn/spots';
-import { autotrainRulesFor } from '../../core/autotrain/rules';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
 import { loadRoad } from '../road/roadData';
@@ -56,7 +55,7 @@ export function gatesOf(context: Pick<GameContext, 'profiles'>, chart: Chart): G
   const status = (layer: LayerId): LayerStatus => {
     if (layer === 'notes') return { ...notesStatus(chart, kept, profiles.learnSettings, profiles.practiceFor(chart.id)), mistakes: mistakes.notes };
     if (layer === 'pulse') return { ...pulseStatus(chart, kept.pulse ?? START_PULSE), mistakes: mistakes.pulse };
-    if (layer === 'tempo') return { ...tempoStatus(chart, kept.tempo, autotrainRulesFor(profiles.learnSettings)), mistakes: mistakes.tempo };
+    if (layer === 'tempo') return { ...tempoStatus(chart, kept.tempo), mistakes: mistakes.tempo };
     if (layer === 'performance') return performanceStatus(kept.performance);
     return NOT_BEGUN;
   };

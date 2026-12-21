@@ -28,6 +28,32 @@ export interface PlayedBar {
   medal: Medal | null;
   /** The run has gone past the bar (or ended), so its verdict will not change. */
   done: boolean;
+  /**
+   * The error rate of passes and the final pass (rules 5 and 9): the bar's steps played, those with a wrong key, those off the
+   * beat (out of Pulse's bronze band or a stop, or every step of a bar not at tempo), and whether a stop was made in it.
+   */
+  notes: number;
+  wrongNotes: number;
+  offNotes: number;
+  stopped: boolean;
+}
+
+/** The bar's own pace is at tempo: no slower than `slowBy` below and no faster than `rushBy` above the pass tempo (rule 4). */
+const atTempo = (paceBpm: number | null, passBpm: number, rules: Pick<AutotrainRules, 'slowBy' | 'rushBy'>): boolean =>
+  paceBpm === null || (paceBpm <= passBpm * (1 + rules.rushBy) + 1e-9 && paceBpm >= passBpm * (1 - rules.slowBy) - 1e-9);
+
+/** A run's error tally (rules 5 and 9, d372): steps played, those with a wrong key, those off the beat, and whether it stopped. */
+export interface RunTally {
+  steps: number;
+  wrong: number;
+  off: number;
+  stopped: boolean;
+}
+
+/** The tally of `bars`, each counted apart; a stop is a bar with a stop in it or its verdict. */
+export function tallyOf(bars: readonly PlayedBar[]): RunTally {
+  const sum = (f: (b: PlayedBar) => number) => bars.reduce((n, b) => n + f(b), 0);
+  return { steps: sum((b) => b.notes), wrong: sum((b) => b.wrongNotes), off: sum((b) => b.offNotes), stopped: bars.some((b) => b.stopped || b.verdict === 'stop') };
 }
 
 /**
@@ -41,7 +67,13 @@ export function playedBars(chart: Chart, run: PulseRun, percent: number, written
   const out: PlayedBar[] = [];
   for (let bar = 0; bar <= last; bar++) {
     const b = run.bars[bar] ?? null;
-    out.push({ bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar });
+    const notes = run.notes.filter((n) => n.bar === bar);
+    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules);
+    out.push({
+      bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
+      notes: notes.length, wrongNotes: run.wrongSteps.filter((w) => w.bar === bar).length,
+      offNotes: slow ? notes.length : notes.filter((n) => n.band === 'out' || n.band === 'stop').length, stopped: b?.stopped ?? false,
+    });
   }
   return out;
 }

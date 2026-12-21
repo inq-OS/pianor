@@ -21,13 +21,16 @@ const piece = quarters(4);
 const ctxOf = (autotrain?: AutotrainSettings, chart: Chart = piece): TempoContext => ({ piece: chart, rules: autotrainRulesFor(autotrain ? { autotrain } : undefined) });
 const ctx = ctxOf();
 
+/** A played bar of four steps with `verdict`: a wrong key at one step, one step off the beat, every step of a slow or rushed bar. */
+function barOf(bar: number, verdict: TempoVerdict | null, done = true): PlayedBar {
+  const off = verdict === 'uneven' || verdict === 'stop' ? 1 : verdict === 'slow' || verdict === 'rush' ? 4 : 0;
+  return { bar, verdict, medal: verdict === 'clean' ? 'gold' : null, done, notes: 4, wrongNotes: verdict === 'wrong' ? 1 : 0, offNotes: off, stopped: verdict === 'stop' };
+}
+
 /** The bars of `run` played with `verdict(bar)` each (its landing note's bar too), every one done. */
 function barsOf(run: TempoRun, verdict: (bar: number) => TempoVerdict = () => 'clean'): PlayedBar[] {
   const last = run.landing ? run.lastBar + 1 : run.lastBar;
-  return Array.from({ length: last - run.firstBar + 1 }, (_, i) => {
-    const v = verdict(run.firstBar + i);
-    return { bar: run.firstBar + i, verdict: v, medal: v === 'clean' ? 'gold' : null, done: true };
-  });
+  return Array.from({ length: last - run.firstBar + 1 }, (_, i) => barOf(run.firstBar + i, verdict(run.firstBar + i)));
 }
 
 /** Plays the next run with `verdict` per bar; gives the run and the progress after it. */
@@ -62,43 +65,62 @@ describe('the pass (ft_1_35 rules 3, 4, 9)', () => {
     expect(startTempo(piece, learn({}), 90, 85)).toMatchObject({ pass: 85, start: 85, target: 85 });
   });
 
-  it('ft_1_35.AC4 the tempo rises one step only when every written bar held twice', () => {
+  it('ft_1_35.AC4 the tempo rises one step after holdPasses counted passes in a row', () => {
     let p = play(ctx, at(70)).p;
-    expect(p.pass).toBe(70);
-    expect(p.streak).toEqual([1, 1, 1, 1]);
+    expect([p.pass, p.counted]).toEqual([70, 1]);
+    expect(p.tests!.at(-1)).toMatchObject({ kind: 'pass', counts: true });
     p = play(ctx, p).p;
     expect(p.pass).toBe(75);
     expect(p.held).toEqual([70, 70, 70, 70]);
-    expect(p.streak).toEqual([0, 0, 0, 0]);
+    expect(p.counted).toBeUndefined();
   });
 
-  it('ft_1_35.AC4 the tempo never rises while one bar is not held', () => {
-    let p = play(ctx, at(70)).p;
-    // a pass where bar 3 wobbles once (one uneven bar alone: noted, the pass goes on)
-    p = play(ctx, p, (b) => (b === 3 ? 'uneven' : 'clean')).p;
-    expect(p.pass).toBe(70);
-    expect(p.streak).toEqual([2, 2, 2, 0]);
+  it('ft_1_35.AC4 a pass counts with slips within the accuracy line; a slipped bar is not held, and the gate counts the bars held', () => {
+    // one bar uneven (one step off the beat in sixteen) is within the bronze line
+    let p = play(ctx, at(70), (b) => (b === 3 ? 'uneven' : 'clean')).p;
+    expect([p.pass, p.counted, p.held]).toEqual([70, 1, [70, 70, 70, 0]]);
     expect(tempoStatus(piece, p).numbers).toEqual([{ kind: 'bars', done: 3, of: 4 }, { kind: 'passTempo', bpm: 84 }]);
+    p = play(ctx, p, (b) => (b === 3 ? 'uneven' : 'clean')).p;
+    expect([p.pass, p.held]).toEqual([75, [70, 70, 70, 0]]);
   });
 
-  it('ft_1_35.AC4 a held bar that fails a pass at the pass tempo holds again only after holdPasses clean passes; the next tempo starts every streak again', () => {
+  it('ft_1_35.AC4 a pass past the accuracy line does not count and starts the row again', () => {
     let p = play(ctx, at(70)).p;
-    p = play(ctx, p, (b) => (b === 3 ? 'uneven' : 'clean')).p;
-    expect(p.streak).toEqual([2, 2, 2, 0]);
-    p = play(ctx, p, (b) => (b === 0 ? 'uneven' : 'clean')).p;
-    expect([p.pass, p.streak]).toEqual([70, [0, 2, 2, 1]]);
+    // a slow bar alone (no walk) puts its four steps off the beat: past the bronze line of sixteen steps
+    p = play(ctx, p, (b) => (b === 3 ? 'slow' : 'clean')).p;
+    expect([p.pass, p.counted, p.missed]).toEqual([70, undefined, [3]]);
     p = play(ctx, p).p;
-    expect([p.pass, p.streak]).toEqual([70, [1, 2, 2, 2]]);
+    expect([p.pass, p.counted]).toEqual([70, 1]);
     p = play(ctx, p).p;
-    expect([p.pass, p.streak]).toEqual([75, [0, 0, 0, 0]]);
+    expect(p.pass).toBe(75);
+  });
+
+  it('ft_1_35.AC4 a long and a short piece with the same error rate climb alike, wrong keys and off-beat steps counted apart', () => {
+    /** One complete pass of a piece of `bars` bars at 70%: a wrong key in each of `wrong` bars (each fixed), `off` bars uneven, eight bars apart. */
+    const rate = (bars: number, wrong: number, off: number) => {
+      const c = ctxOf(undefined, quarters(bars));
+      const bad = (n: number, from: number) => (b: number) => b >= from && (b - from) % 8 === 0 && (b - from) / 8 < n;
+      let p = startTempoProgress(bars, 70);
+      for (let i = 0; i < 50; i++) {
+        const fixed = p.current.fixed;
+        const r = play(c, p, (b) => (bad(wrong, 0)(b) && !fixed.includes(b) ? 'wrong' : bad(off, 4)(b) ? 'uneven' : 'clean'));
+        p = r.p;
+        if (r.run.kind === 'pass' && p.tests!.at(-1)!.stop === undefined) break;
+      }
+      return p.counted ?? 0;
+    };
+    // 200 and 400 steps: bronze lines of 5 and 10 slips (ACCURACY_RULES)
+    expect([rate(50, 5, 5), rate(100, 10, 10)]).toEqual([1, 1]);
+    expect([rate(50, 5, 0), rate(100, 0, 10)]).toEqual([1, 1]);
+    expect([rate(50, 6, 0), rate(50, 0, 6), rate(100, 11, 0), rate(100, 0, 11)]).toEqual([0, 0, 0, 0]);
   });
 
   it('ft_1_35.AC4 a bar played twice in a pass (a repeat) holds only when every playing of it does', () => {
     const p = at(70);
     const run = nextTempoRun(ctx, p)!;
-    const bars: PlayedBar[] = [0, 1, 1, 2, 3].map((bar, i) => ({ bar, verdict: i === 2 ? 'uneven' : 'clean', medal: null, done: true }));
+    const bars: PlayedBar[] = [0, 1, 1, 2, 3].map((bar, i) => ({ ...barOf(bar, i === 2 ? 'uneven' : 'clean'), medal: null }));
     const after = afterTempoRun(ctx, p, run, { bars, complete: true }, DAY);
-    expect(after.streak).toEqual([1, 0, 1, 1]);
+    expect([after.counted, after.held]).toEqual([1, [70, 0, 70, 70]]);
   });
 
   it('ft_1_35.AC4 never rises above the target', () => {
@@ -128,8 +150,9 @@ describe('the pass (ft_1_35 rules 3, 4, 9)', () => {
     expect(run.kind).toBe('pass');
     expect(nextTempoRun(ctx, after)).toMatchObject({ kind: 'pass', firstBar: 2 });
     expect(after.current.bars).toEqual([true, true, null, null]);
+    // the rushed bar played again rushes (noted, the pass goes on): its four steps off the beat, so the pass does not count
     const again = play(ctx, after, (b) => (b === 2 ? 'rush' : 'clean')).p;
-    expect(again.streak).toEqual([1, 1, 0, 1]);
+    expect([again.counted, again.missed]).toEqual([undefined, [2]]);
   });
 });
 
@@ -150,10 +173,10 @@ describe('the fix (ft_1_35 rule 6)', () => {
 
   it('ft_1_35.AC2 after three laps with a wrong key one lap is played in Wait mode with no click, then the laps go on', () => {
     let p = play(ctx, at(70), (b) => (b === 2 ? 'wrong' : 'clean')).p;
-    const before = { held: p.held, streak: p.streak, pass: p.pass };
+    const before = { held: p.held, counted: p.counted, pass: p.pass };
     for (let i = 0; i < 3; i++) p = play(ctx, p, () => 'wrong').p;
     // a wrong key in a lap takes nothing away
-    expect({ held: p.held, streak: p.streak, pass: p.pass }).toEqual(before);
+    expect({ held: p.held, counted: p.counted, pass: p.pass }).toEqual(before);
     expect(nextTempoRun(ctx, p)).toMatchObject({ kind: 'fix', timed: false, click: false, countIn: false, lap: 4 });
     p = play(ctx, p, () => 'wrong').p;
     expect(nextTempoRun(ctx, p)).toMatchObject({ kind: 'fix', timed: true, click: true });
@@ -163,7 +186,8 @@ describe('the fix (ft_1_35 rule 6)', () => {
     let p = play(ctx, at(70), (b) => (b === 0 ? 'wrong' : 'clean')).p;
     p = play(ctx, play(ctx, p).p).p;
     p = play(ctx, p).p;
-    expect(p.streak).toEqual([0, 1, 1, 1]);
+    // the pass resumed from the fixed bar counts (one wrong key in sixteen steps), the fixed bar not held
+    expect([p.counted, p.held]).toEqual([1, [0, 70, 70, 70]]);
   });
 
   it('ft_1_35.AC8 a lap with a lit key does not count toward the clean laps', () => {
@@ -201,7 +225,7 @@ describe('the walk (ft_1_35 rule 8)', () => {
   it('ft_1_35.AC3 the pass stops at the end of the bar, not before it is done', () => {
     const p = at(70);
     const run = nextTempoRun(ctx, p)!;
-    const bars: PlayedBar[] = [{ bar: 0, verdict: 'uneven', medal: null, done: true }, { bar: 1, verdict: 'uneven', medal: null, done: false }];
+    const bars: PlayedBar[] = [barOf(0, 'uneven'), barOf(1, 'uneven', false)];
     expect(tempoStop(ctx, p, run, bars)).toBeNull();
     expect(tempoStop(ctx, p, run, bars.map((b) => ({ ...b, done: true })))).toEqual({ kind: 'walk', firstBar: 0, lastBar: 1, at: 1 });
   });
@@ -211,7 +235,7 @@ describe('the walk (ft_1_35 rule 8)', () => {
     while (p.state === 'walk') p = play(ctx, p).p;
     p = play(ctx, p, (b) => (b < 2 ? 'uneven' : 'clean')).p;
     expect(p.state).toBe('pass');
-    expect(p.streak).toEqual([0, 0, 1, 1]);
+    expect([p.counted, p.missed]).toEqual([undefined, [0, 1]]);
   });
 
   it('ft_1_35.AC3 when the struggling bars span more than four written bars, the hardest are walked', () => {
@@ -219,28 +243,27 @@ describe('the walk (ft_1_35 rule 8)', () => {
     const c = { ...ctxOf(undefined, long), hardness: [0, 5, 0, 0, 0, 0, 1, 0] };
     const p = startTempoProgress(8, 70);
     const run = nextTempoRun(c, p)!;
-    const bars: PlayedBar[] = [1, 6, 7].map((bar) => ({ bar, verdict: 'uneven', medal: null, done: true }));
+    const bars: PlayedBar[] = [1, 6, 7].map((bar) => barOf(bar, 'uneven'));
     expect(tempoStop(c, p, { ...run, firstBar: 0 }, bars)).toMatchObject({ kind: 'walk', firstBar: 1, lastBar: 1 });
     expect(barHardness({ measured: true, bars: [{ bar: 0, gap: 0.2, prior: 9 }, { bar: 1, gap: null, prior: 9 }] })).toEqual([0.2, -1]);
   });
 });
 
 describe('the plateau and the floor (ft_1_35 rules 10, 11)', () => {
-  const sore = (b: number): TempoVerdict => (b === 2 ? 'wrong' : 'clean');
-  /** Passes with bar 2 always wrong and every fix ending without a clean lap. */
+  const sore = (b: number): TempoVerdict => (b === 1 || b === 2 ? 'wrong' : 'clean');
+  /** Passes with bars 1 and 2 always wrong (four wrong keys in sixteen steps: past the line) and every fix ending without a clean lap. */
   function stuck(c: TempoContext, p0: TempoProgress, day = DAY): TempoProgress {
     let p = p0;
     for (let i = 0; i < 200 && p.state !== 'plateau'; i++) p = play(c, p, p.state === 'fix' ? () => 'wrong' : sore, day).p;
     return p;
   }
 
-  it('ft_1_35.AC5 three complete passes at one tempo with no new held bar stop the session with those bars kept as sore bars', () => {
+  it('ft_1_35.AC5 three complete passes at one tempo with none counted stop the session with the bars missed in them kept as sore bars', () => {
     const p = stuck(ctx, { ...at(80), start: 70 });
     expect(p.state).toBe('plateau');
-    expect(p.sore).toEqual([2]);
+    expect(p.sore).toEqual([1, 2]);
     expect(nextTempoRun(ctx, p)).toBeNull();
-    // the first pass can hold nothing yet, the second holds three bars, the next three add none
-    expect(p.tests!.filter((t) => t.kind === 'pass' && t.firstBar === 0).length).toBe(5);
+    expect(p.tests!.filter((t) => t.kind === 'pass' && t.firstBar === 0).length).toBe(3);
   });
 
   it('ft_1_35.AC5 the next session is one step slower, at most one step a day, never below the first start', () => {
@@ -256,10 +279,10 @@ describe('the plateau and the floor (ft_1_35 rules 10, 11)', () => {
     expect(p.pass).toBe(70);
   });
 
-  it('ft_1_35.AC5 a sore bar is kept until it holds', () => {
+  it('ft_1_35.AC5 a sore bar is kept until a counted pass has it clean', () => {
     let p = tempoSitDown(ctx, stuck(ctx, { ...at(80), start: 70 }), DAY);
-    p = cleanPasses(ctx, p, 1);
-    expect(p.sore).toEqual([2]);
+    p = play(ctx, p, (b) => (b === 2 ? 'uneven' : 'clean')).p;
+    expect([p.counted, p.sore]).toEqual([1, [2]]);
     p = cleanPasses(ctx, p, 1);
     expect(p.sore).toEqual([]);
   });
@@ -274,21 +297,53 @@ describe('the final pass and the medal (ft_1_35 rules 5, 12, 13)', () => {
     expect(nextTempoRun(ctx, p)).toEqual({ kind: 'final', firstBar: 0, lastBar: 3, landing: false, percent: 100, click: false, countIn: true, timed: true, clock: 'lock', lane: false, lap: 0 });
   });
 
-  it('ft_1_35.AC6 a counted final pass wins the layer with the lower medal, and a medal is never lowered', () => {
+  it('ft_1_35.AC6 a counted final pass wins the layer with the lower medal of the share and the accuracy, and a medal is never lowered', () => {
     let p = won(90);
     const run = nextTempoRun(ctx, p)!;
-    const bars = barsOf(run).map((b) => ({ ...b, medal: b.bar === 1 ? 'silver' as const : 'gold' as const }));
-    p = afterTempoRun(ctx, p, run, { bars, complete: true }, DAY);
+    p = afterTempoRun(ctx, p, run, { bars: barsOf(run), complete: true }, DAY);
     expect(p.medal).toBe('silver');
     expect(tempoStatus(piece, p).medal).toBe('silver');
     expect(metronomeMark(piece, p)).toEqual({ bpm: 108, medal: 'silver' });
-    const bronze = afterTempoRun(ctx, p, run, { bars: barsOf(run).map((b) => ({ ...b, medal: 'bronze' as const })), complete: true }, DAY);
-    expect(bronze.medal).toBe('silver');
+    // three wrong keys in sixteen steps: bronze by accuracy, the medal kept
+    const bronze = afterTempoRun(ctx, p, run, { bars: barsOf(run, (b) => (b < 3 ? 'wrong' : 'clean')), complete: true }, DAY);
+    expect([bronze.wonAt, bronze.medal]).toEqual([90, 'silver']);
+    // at the written tempo one wrong key in sixteen is silver, an off-beat step too
+    const at100 = won(100);
+    const r100 = nextTempoRun(ctx, at100)!;
+    expect(afterTempoRun(ctx, at100, r100, { bars: barsOf(r100, (b) => (b === 1 ? 'wrong' : 'clean')), complete: true }, DAY).medal).toBe('silver');
+    expect(afterTempoRun(ctx, at100, r100, { bars: barsOf(r100, (b) => (b === 1 ? 'uneven' : 'clean')), complete: true }, DAY).medal).toBe('silver');
+    expect(afterTempoRun(ctx, at100, r100, { bars: barsOf(r100), complete: true }, DAY).medal).toBe('gold');
+  });
+
+  it('ft_1_35.AC6 the final pass counts by error rate: a long and a short piece with the same rate pass alike', () => {
+    const rate = (bars: number, wrong: number, off: number) => {
+      const c = ctxOf(undefined, quarters(bars));
+      const p = cleanPasses(c, startTempoProgress(bars, 100), 2);
+      const run = nextTempoRun(c, p)!;
+      const played = barsOf(run).map((b) => ({ ...b, wrongNotes: b.bar < wrong ? 1 : 0, offNotes: b.bar >= bars - off ? 1 : 0 }));
+      return afterTempoRun(c, p, run, { bars: played, complete: true }, DAY).wonAt;
+    };
+    // 200 and 400 steps: bronze lines of 5 and 10 slips, each kind counted apart; a short piece keeps the floor of 3
+    expect([rate(50, 5, 5), rate(100, 10, 10), rate(4, 3, 3)]).toEqual([100, 100, 100]);
+    expect([rate(50, 6, 0), rate(50, 0, 6), rate(100, 11, 0), rate(4, 4, 0)]).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it('ft_1_35.AC6 a stop fails the final pass whatever the rate', () => {
+    const long = quarters(25);
+    const c = ctxOf(undefined, long);
+    const p = cleanPasses(c, startTempoProgress(25, 100), 2);
+    const run = nextTempoRun(c, p)!;
+    const stopped = barsOf(run).map((b) => (b.bar === 3 ? barOf(3, 'stop') : b));
+    expect(afterTempoRun(c, p, run, { bars: stopped, complete: true }, DAY).wonAt).toBeUndefined();
+    // two wrong keys in a hundred steps: within silver's line
+    const slipped = barsOf(run, (b) => (b === 3 || b === 9 ? 'wrong' : 'clean'));
+    const won = afterTempoRun(c, p, run, { bars: slipped, complete: true }, DAY);
+    expect([won.wonAt, won.medal]).toEqual([100, 'silver']);
   });
 
   it('ft_1_35.AC6 a final pass that does not count loses nothing: one pass with the click at the target, then the final pass again', () => {
     let p = won();
-    p = play(ctx, p, (b) => (b === 1 ? 'uneven' : 'clean')).p;
+    p = play(ctx, p, (b) => (b === 1 ? 'slow' : 'clean')).p;
     expect(p.medal).toBeUndefined();
     expect(nextTempoRun(ctx, p)).toMatchObject({ kind: 'pass', percent: 100, click: true });
     p = play(ctx, p).p;
@@ -305,7 +360,7 @@ describe('the final pass and the medal (ft_1_35 rules 5, 12, 13)', () => {
 
   it('ft_1_35.AC6 after a failed final pass the pass with the click comes first, even with the teacher\'s click of passes off', () => {
     const c = ctxOf({ aids: { passClick: false } });
-    const p = play(c, cleanPasses(c, at(100), 2), (b) => (b === 1 ? 'uneven' : 'clean')).p;
+    const p = play(c, cleanPasses(c, at(100), 2), (b) => (b === 1 ? 'slow' : 'clean')).p;
     expect(p.clickFirst).toBe(true);
     expect(nextTempoRun(c, p)).toMatchObject({ kind: 'pass', percent: 100, click: true, countIn: true, clock: 'fixed' });
     const after = play(c, p).p;
@@ -314,13 +369,13 @@ describe('the final pass and the medal (ft_1_35 rules 5, 12, 13)', () => {
 
   it('ft_1_35.AC6 a failed final pass on a won piece adds no sore bars', () => {
     let p = tempoSitDown(ctx, play(ctx, won()).p, NEXT_DAY);
-    for (let i = 0; i < 20 && p.state !== 'plateau'; i++) p = play(ctx, p, (b) => (b === 1 ? 'uneven' : 'clean'), NEXT_DAY).p;
+    for (let i = 0; i < 20 && p.state !== 'plateau'; i++) p = play(ctx, p, (b) => (b === 1 ? 'slow' : 'clean'), NEXT_DAY).p;
     expect(p.sore).toEqual([]);
   });
 
   it('ft_1_35.AC7 sitting down twice in a day changes nothing: a won piece\'s failed final pass is followed by its pass with the click', () => {
     let p = tempoSitDown(ctx, play(ctx, won()).p, NEXT_DAY);
-    p = play(ctx, p, (b) => (b === 1 ? 'uneven' : 'clean'), NEXT_DAY).p;
+    p = play(ctx, p, (b) => (b === 1 ? 'slow' : 'clean'), NEXT_DAY).p;
     expect(nextTempoRun(ctx, tempoSitDown(ctx, p, NEXT_DAY))).toMatchObject({ kind: 'pass', click: true });
     const recall = tempoSitDown(ctx, play(ctx, at(80)).p, NEXT_DAY);
     expect(tempoSitDown(ctx, recall, NEXT_DAY)).toEqual(recall);
@@ -351,6 +406,13 @@ describe('what is kept (ft_1_35 rules 2, 14, 17)', () => {
     expect(nextTempoRun(ctx, tempoSitDown(ctx, back, DAY))).toEqual(nextTempoRun(ctx, p));
   });
 
+  it('ft_1_35.AC7 a save from before the climb by error rate keeps its holds and tempo, its per-bar streaks dropped', () => {
+    const old = { ...at(75), held: [70, 70, 70, 70], streak: [1, 2, 0, 1], passes: 3, bestHeld: 2 };
+    const back = tempoProgressSchema.parse(JSON.parse(JSON.stringify(old)));
+    expect(back).toEqual({ ...at(75), held: [70, 70, 70, 70] });
+    expect(nextTempoRun(ctx, back)).toMatchObject({ kind: 'pass', percent: 75 });
+  });
+
   it('ft_1_35.AC7 a target or a won tempo above the written tempo is not read back', () => {
     expect(tempoProgressSchema.safeParse({ ...at(70), target: 101 }).success).toBe(false);
     expect(tempoProgressSchema.safeParse({ ...at(70), wonAt: 120 }).success).toBe(false);
@@ -367,9 +429,9 @@ describe('what is kept (ft_1_35 rules 2, 14, 17)', () => {
   it('ft_1_35.AC7 on a later day the first pass is one step below and must hold before the climb goes on', () => {
     let p = cleanPasses(ctx, { ...at(75), start: 60 }, 2);
     p = play(ctx, p).p;
-    expect([p.pass, p.streak]).toEqual([80, [1, 1, 1, 1]]);
+    expect([p.pass, p.counted]).toEqual([80, 1]);
     p = tempoSitDown(ctx, p, NEXT_DAY);
-    expect([p.pass, p.streak]).toEqual([75, [0, 0, 0, 0]]);
+    expect([p.pass, p.counted]).toEqual([75, undefined]);
     p = play(ctx, p, undefined, NEXT_DAY).p;
     expect(p.pass).toBe(75);
   });
