@@ -13,6 +13,7 @@ import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from 
 import { FOCUS_RULES } from '../learn/stats';
 import { LEARN_RULES } from '../learn/plan';
 import { PERFORMANCE_RULES } from '../learn/performance';
+import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
@@ -175,6 +176,11 @@ export const TUNABLES: readonly Tunable[] = [
     breakdownSteps: { feature: 'ft_1_67', note: 'Performance: slipped steps in a row that are a breakdown (the run does not count)', unit: 'count', min: 2, max: 20, step: 1 },
     missionRuns: { feature: 'ft_1_67', note: 'Performance: laps in a row a spot of the grind screen holds before the next spot', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS'] }),
+  ...fieldsOf('learn', 'SIDE_QUEST_RULES', 'sideQuests', SIDE_QUEST_RULES, {
+    sightPassages: { feature: 'ft_1_68', note: 'First sight quest: counted passages of the piece\'s focus whose median must reach the player\'s own', unit: 'count', min: 1, max: 50, step: 1 },
+    touchCount: { feature: 'ft_1_68', note: 'Touch quest: share of the asked notes in band for a run to count', unit: 'share', min: 0.5, max: 1, step: 0.01 },
+    touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before each chunk is offered on its own', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },
@@ -216,6 +222,9 @@ export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   // the Autotrainer's medals by share rise to gold at 1 (silverFrom's bound keeps it below), and slow lies below rush (ft_1_35)
   ['learn.autotrain.bronzeFrom', 'learn.autotrain.silverFrom'],
   ['learn.autotrain.slowBy', 'learn.autotrain.rushBy'],
+  // a fix's clean laps and its Wait lap come before the guard that ends it
+  ['learn.autotrain.fixLaps', 'learn.autotrain.lapsMax'],
+  ['learn.autotrain.fixWaitAfter', 'learn.autotrain.lapsMax'],
   // the light's wait shrinks below and grows at a count within the notes looked at
   ['young.lightWait.backBelow', 'young.lightWait.growAt'],
   ['young.row.minNotes', 'young.row.maxNotes'],

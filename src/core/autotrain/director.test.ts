@@ -4,7 +4,7 @@ import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, learnSettingsSchema, relearn, START_PROGRESS, startOver, type LearnProgress } from '../learn/progress';
 import {
-  afterTempoRun, barHardness, metronomeMark, nextTempoRun, startTempo, tempoRunEarns, tempoSitDown, tempoStartPercent, tempoStatus, tempoStop,
+  afterTempoRun, barHardness, DEFAULT_START_PERCENT, metronomeMark, nextTempoRun, startTempo, tempoRunEarns, tempoSitDown, tempoStartPercent, tempoStatus, tempoStop,
   type TempoContext, type TempoRun,
 } from './director';
 import { startTempoProgress, tempoProgressSchema, type TempoProgress } from './progress';
@@ -55,8 +55,11 @@ describe('the pass (ft_1_35 rules 3, 4, 9)', () => {
     expect(tempoStartPercent(piece, learn({ pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [], bpm: 84 }, bpm: [60] }), 50)).toBe(70);
     expect(tempoStartPercent(piece, learn({ bpm: [60, 60, 60] }), 50)).toBe(50);
     expect(tempoStartPercent(piece, learn({}), 65)).toBe(65);
+    // with no Pulse run, no Notes baseline and no last tempo, a modest start, never the written tempo
+    expect(tempoStartPercent(piece, learn({}), null)).toBe(DEFAULT_START_PERCENT);
+    expect(DEFAULT_START_PERCENT).toBeLessThan(100);
     expect(tempoStartPercent(piece, learn({ bpm: [150, 150, 150] }), null, 90)).toBe(90);
-    expect(startTempo(piece, learn({}), null, 85)).toMatchObject({ pass: 85, start: 85, target: 85 });
+    expect(startTempo(piece, learn({}), 90, 85)).toMatchObject({ pass: 85, start: 85, target: 85 });
   });
 
   it('ft_1_35.AC4 the tempo rises one step only when every written bar held twice', () => {
@@ -78,11 +81,14 @@ describe('the pass (ft_1_35 rules 3, 4, 9)', () => {
     expect(tempoStatus(piece, p).numbers).toEqual([{ kind: 'bars', done: 3, of: 4 }, { kind: 'passTempo', bpm: 84 }]);
   });
 
-  it('ft_1_35.AC4 a bar that held keeps its hold at that tempo; the next tempo starts every streak again', () => {
+  it('ft_1_35.AC4 a held bar that fails a pass at the pass tempo holds again only after holdPasses clean passes; the next tempo starts every streak again', () => {
     let p = play(ctx, at(70)).p;
     p = play(ctx, p, (b) => (b === 3 ? 'uneven' : 'clean')).p;
+    expect(p.streak).toEqual([2, 2, 2, 0]);
     p = play(ctx, p, (b) => (b === 0 ? 'uneven' : 'clean')).p;
-    expect([p.pass, p.streak]).toEqual([70, [2, 2, 2, 1]]);
+    expect([p.pass, p.streak]).toEqual([70, [0, 2, 2, 1]]);
+    p = play(ctx, p).p;
+    expect([p.pass, p.streak]).toEqual([70, [1, 2, 2, 2]]);
     p = play(ctx, p).p;
     expect([p.pass, p.streak]).toEqual([75, [0, 0, 0, 0]]);
   });
@@ -289,6 +295,39 @@ describe('the final pass and the medal (ft_1_35 rules 5, 12, 13)', () => {
     expect(nextTempoRun(ctx, p)?.kind).toBe('final');
   });
 
+  it('ft_1_35.AC6 a raise of the target on the day the piece was won opens the climb again at once', () => {
+    const p = play(ctx, won(90)).p;
+    expect(p.wonAt).toBe(90);
+    const raised = tempoSitDown(ctx, { ...p, target: 100 }, DAY);
+    expect(nextTempoRun(ctx, raised)).toMatchObject({ kind: 'pass', percent: 90 });
+    expect(tempoSitDown(ctx, raised, DAY)).toEqual(raised);
+  });
+
+  it('ft_1_35.AC6 after a failed final pass the pass with the click comes first, even with the teacher\'s click of passes off', () => {
+    const c = ctxOf({ aids: { passClick: false } });
+    const p = play(c, cleanPasses(c, at(100), 2), (b) => (b === 1 ? 'uneven' : 'clean')).p;
+    expect(p.clickFirst).toBe(true);
+    expect(nextTempoRun(c, p)).toMatchObject({ kind: 'pass', percent: 100, click: true, countIn: true, clock: 'fixed' });
+    const after = play(c, p).p;
+    expect(after.clickFirst).toBeUndefined();
+  });
+
+  it('ft_1_35.AC6 a failed final pass on a won piece adds no sore bars', () => {
+    let p = tempoSitDown(ctx, play(ctx, won()).p, NEXT_DAY);
+    for (let i = 0; i < 20 && p.state !== 'plateau'; i++) p = play(ctx, p, (b) => (b === 1 ? 'uneven' : 'clean'), NEXT_DAY).p;
+    expect(p.sore).toEqual([]);
+  });
+
+  it('ft_1_35.AC7 sitting down twice in a day changes nothing: a won piece\'s failed final pass is followed by its pass with the click', () => {
+    let p = tempoSitDown(ctx, play(ctx, won()).p, NEXT_DAY);
+    p = play(ctx, p, (b) => (b === 1 ? 'uneven' : 'clean'), NEXT_DAY).p;
+    expect(nextTempoRun(ctx, tempoSitDown(ctx, p, NEXT_DAY))).toMatchObject({ kind: 'pass', click: true });
+    const recall = tempoSitDown(ctx, play(ctx, at(80)).p, NEXT_DAY);
+    expect(tempoSitDown(ctx, recall, NEXT_DAY)).toEqual(recall);
+    const plateau = tempoSitDown(ctx, { ...at(80), start: 70, state: 'plateau' }, DAY);
+    expect(tempoSitDown(ctx, plateau, DAY)).toEqual(plateau);
+  });
+
   it('ft_1_35.AC6 a later raise of the target opens the climb again', () => {
     let p = play(ctx, won(90)).p;
     expect(p.wonAt).toBe(90);
@@ -310,6 +349,12 @@ describe('what is kept (ft_1_35 rules 2, 14, 17)', () => {
     expect(back).toEqual(p);
     expect(tempoProgressSchema.parse(back)).toEqual(p);
     expect(nextTempoRun(ctx, tempoSitDown(ctx, back, DAY))).toEqual(nextTempoRun(ctx, p));
+  });
+
+  it('ft_1_35.AC7 a target or a won tempo above the written tempo is not read back', () => {
+    expect(tempoProgressSchema.safeParse({ ...at(70), target: 101 }).success).toBe(false);
+    expect(tempoProgressSchema.safeParse({ ...at(70), wonAt: 120 }).success).toBe(false);
+    expect(tempoProgressSchema.safeParse({ ...at(70), target: 100, wonAt: 100 }).success).toBe(true);
   });
 
   it('ft_1_35.AC7 starting Notes over or learning the piece again keeps the Tempo progress', () => {

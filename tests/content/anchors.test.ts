@@ -15,11 +15,17 @@ describe('the anchor pieces (core_08.AC20)', () => {
   });
 
   it('core_08.AC20 every anchor in the Beginner grade lands inside its band', () => {
-    const beginner = results.filter((r) => r.band.max <= BEGINNER_TOP);
+    const outliers = new Set(file.anchors.filter((a) => a.outlier).map((a) => a.id));
+    const beginner = results.filter((r) => r.band.max <= BEGINNER_TOP && !outliers.has(r.id));
     expect(beginner.length).toBeGreaterThan(0);
     expect(beginner.every((r) => r.counted)).toBe(true);
     const outside = results.filter((r) => r.counted && r.band.max <= BEGINNER_TOP && !r.inside).map((r) => `${r.id}: ${r.points} points, band ${r.band.min} to ${r.band.max}`);
     expect(outside).toEqual([]);
+  });
+
+  it('core_08.AC20 an entry marked outlier lies outside its band, so one that now lands inside becomes an anchor', () => {
+    const stale = results.filter((r) => file.anchors.find((a) => a.id === r.id)?.outlier && r.inside).map((r) => `${r.id}: ${r.points} points inside ${r.band.min} to ${r.band.max}`);
+    expect(stale, 'drop the `outlier` line of each in content/anchors/anchors.json').toEqual([]);
   });
 
   it('core_08.AC20 the anchors above the Beginner grade inside their bands never fall below the ratchet, and the ratchet is raised when more land', () => {
