@@ -73,10 +73,10 @@ describe('slurs across repeats (core_09.AC26)', () => {
   // Covers core_09.AC26 (ft_1_68 rule 3: Touch asks a slurred note its touch in every pass).
   it('splits a slur that reaches out of a repeat at the repeat: each pass keeps its part of two notes or more', () => {
     const chart = { ...chartOf('C4 |: D4 | E4 :| F4 |]'), slurs: [{ track: 'rh', voice: 1, startTick: 1920, endTick: 5760 }] };
-    // D-E in each pass of the repeat; F alone after it is no slur
+    // D-E in the first pass, cut at the jump back; the second pass plays straight on into F, so its part goes on to F
     expect(unrollRepeats(chart).chart.slurs).toEqual([
       { track: 'rh', voice: 1, startTick: 1920, endTick: 3840 },
-      { track: 'rh', voice: 1, startTick: 5760, endTick: 7680 },
+      { track: 'rh', voice: 1, startTick: 5760, endTick: 9600 },
     ]);
   });
 
@@ -84,8 +84,29 @@ describe('slurs across repeats (core_09.AC26)', () => {
   it('splits a slur that runs into a repeat from before it', () => {
     const chart = { ...chartOf('C2 D2 |: E2 F2 :| G4 |]'), slurs: [{ track: 'rh', voice: 1, startTick: 0, endTick: 3840 }] };
     const play = unrollRepeats(chart).chart;
-    // the first pass plays on from C to F as written; the second pass keeps E-F; G after the repeat alone is no slur
-    expect(play.slurs?.map((s) => [s.startTick, s.endTick])).toEqual([[0, 2880], [3840, 4800]]);
+    // the first pass plays on from C to F as written; the second pass plays E-F and on into G
+    expect(play.slurs?.map((s) => [s.startTick, s.endTick])).toEqual([[0, 2880], [3840, 5760]]);
+  });
+
+  // Covers core_09.AC26, core_09.AC46.
+  it('splits a slur over first and second endings at each jump, and the play chart keeps to the schema', () => {
+    // bars: C | D | 1: E | 2: F | G; the slur from D to G
+    const written = chartOf('C4 |: D4 |1 E4 :|2 F4 | G4 |]');
+    const d = written.notes.find((n) => n.midi === 62)!.tick;
+    const g = written.notes.find((n) => n.midi === 67)!.tick;
+    const play = unrollRepeats({ ...written, slurs: [{ track: 'rh', voice: 1, startTick: d, endTick: g }] }).chart;
+    const midiAt = (tick: number) => play.notes.find((n) => n.tick === tick)!.midi;
+    // pass 1: D-E, cut at the jump back; pass 2: D alone before the jump to the second ending is no slur; then F-G
+    expect(play.slurs?.map((s) => [midiAt(s.startTick), midiAt(s.endTick)])).toEqual([[62, 64], [65, 67]]);
+    expect(() => chartSchema.parse(play)).not.toThrow();
+  });
+
+  // Covers core_09.AC26.
+  it('leaves another voice\'s and another track\'s notes out of a slur\'s split', () => {
+    const chart = { ...chartOf('C4 |: D2 E2 :| F4 |]'), slurs: [{ track: 'rh', voice: 1, startTick: 1920, endTick: 3840 }] };
+    const other = { ...chart, notes: chart.notes.map((n) => (n.midi === 65 ? { ...n, voice: 2 } : n)) };
+    // F in voice 2: the second pass's part is D-E alone
+    expect(unrollRepeats(other).chart.slurs?.map((s) => [s.startTick, s.endTick])).toEqual([[1920, 2880], [3840, 4800]]);
   });
 });
 
