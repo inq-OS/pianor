@@ -1,0 +1,90 @@
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { clickButton, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { TARGET_VIEW } from './targetView';
+
+// Covers ft_1_35.AC8: the teacher's Tempo settings for a player, reached from the menu (slice 5).
+
+/** Where the pictures for the maintainer go, when asked for (`TEMPO_SHOTS=<folder>`). */
+const SHOTS = process.env.TEMPO_SHOTS;
+test.use({ viewport: TARGET_VIEW.viewport, deviceScaleFactor: 2 });
+
+async function press(page: Page, key: string, label: string, nth = 0): Promise<void> {
+  if (nth === 0) {
+    await expect.poll(() => sceneButton(page, key, label)).toBeGreaterThanOrEqual(0);
+    await clickButton(page, key, await sceneButton(page, key, label));
+    return;
+  }
+  const all = await page.evaluate(({ k, text }) => (window.__game.scene.getScene(k).buttons as { options: { label: string } }[]).flatMap((b, i) => (b.options.label === text ? [i] : [])), { k: key, text: label });
+  await clickButton(page, key, all[nth]!);
+}
+
+async function toTeacher(page: Page): Promise<void> {
+  await goToMainMenu(page);
+  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+}
+
+test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for a player on the Learn help page, and Save keeps them', async ({ page }) => {
+  const errors = await openGame(page);
+  await toTeacher(page);
+  await press(page, 'teacher', 'Learn help');
+  await waitForScene(page, 'teacherLearnHelp');
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Performance: counts from']));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
+  // the Tempo layer's aids on the next page
+  await press(page, 'teacherLearnHelp', 'Next');
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Tempo aids', 'Click in passes', 'Final pass without click']));
+  await press(page, 'teacherLearnHelp', 'No', 2);
+  const draft = () => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { autotrain?: unknown } | null }).learnHelp?.autotrain);
+  await expect.poll(draft).toEqual({ aids: { walk: false } });
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-tempo-aids.png` });
+  // the numbers on the pages after it: blank shows the System config value; a step sets the player's own
+  await press(page, 'teacherLearnHelp', 'Next');
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Tempo numbers 1 of 2', 'At tempo: slower by at most', '5%']));
+  await press(page, 'teacherLearnHelp', '+');
+  await expect.poll(draft).toEqual({ aids: { walk: false }, numbers: { slowBy: 0.06 } });
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-tempo-numbers.png` });
+  await press(page, 'teacherLearnHelp', 'Save');
+  const player = await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { player: string }).player);
+  await expect.poll(() => page.evaluate((id) => window.__game.registry.get('context').profiles.learnSettingsOf(id).then((s: { autotrain?: unknown } | null) => s?.autotrain), player))
+    .toEqual({ aids: { walk: false }, numbers: { slowBy: 0.06 } });
+  expectNoErrors(errors);
+});
+
+test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees its sore bars', async ({ page }) => {
+  const errors = await openGame(page);
+  await toTeacher(page);
+  const player = await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { player: string }).player);
+  await press(page, 'teacher', 'Add');
+  await waitForScene(page, 'teacherPiece');
+  const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
+  await clickButton(page, 'teacherPiece', first);
+  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '100%', 'Sore bars']));
+  const piece: string = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { piece: string } }).draft.piece);
+  const target = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { tempoTarget: number | null }).tempoTarget);
+  await press(page, 'teacherPiece', '-5');
+  await press(page, 'teacherPiece', '-5');
+  await expect.poll(target).toBe(90);
+  await press(page, 'teacherPiece', 'Save');
+  await waitForScene(page, 'teacher');
+  const saved = () => page.evaluate(({ id, p }) => window.__game.registry.get('context').profiles.learnProgressFor(id, p).then((l: { tempo?: { target?: number } } | null) => l?.tempo?.target), { id: player, p: piece });
+  await expect.poll(saved).toBe(90);
+  // bars that would not hold at a plateau show on the piece's page by their printed numbers
+  await page.evaluate(async ({ id, p }) => {
+    const { profiles } = window.__game.registry.get('context');
+    const progress = await profiles.learnProgressFor(id, p);
+    const base = await profiles.loadOk(id);
+    await profiles.options.repository.save({ ...base, learning: { ...base.learning, [p]: { ...progress, tempo: { ...progress.tempo, sore: [1, 3] } } } });
+    if (profiles.active.id === id) profiles.active = { ...profiles.active, learning: { ...profiles.active.learning, [p]: { ...progress, tempo: { ...progress.tempo, sore: [1, 3] } } } };
+    window.__game.scene.stop('teacher');
+    window.__game.scene.start('teacherPiece', { player: id, piece: p });
+  }, { id: player, p: piece });
+  await waitForScene(page, 'teacherPiece');
+  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '90%', 'Sore bars', expect.stringMatching(/^[0-9]+ [0-9]+$/)]));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-tempo-target.png` });
+  expectNoErrors(errors);
+});

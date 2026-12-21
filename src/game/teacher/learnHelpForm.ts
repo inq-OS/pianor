@@ -1,3 +1,4 @@
+import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_ORDERS, AUTOTRAIN_RULES, type AutotrainAid, type AutotrainNumber, type AutotrainSettings } from '../../core/autotrain/rules';
 import { learnPulseHelp, tidyCardOn, type LearnSettings, type Medal } from '../../core/learn/progress';
 import { COUNTS_FROM } from '../../core/learn/performance';
 import { PULSE_RULES } from '../../core/learn/pulse';
@@ -5,16 +6,34 @@ import { TIDY_RULES } from '../../core/progression/worksets';
 import { t } from '../../core/text/strings';
 
 /**
- * The teacher's Learn help page for one player (ft_1_64 rule 10): the aids of Learn's layers, each on or off for the player.
- * Every press changes the draft the page shows; Save keeps it (d286). Pure; `TeacherLearnHelpScene` draws it. An aid on is
- * left out of the save (absent reads as on, d069.3). Later layers add their lines here.
+ * The teacher's Learn help page for one player (ft_1_64 rule 10, ft_1_35 rule 18): the aids of Learn's layers, each on or
+ * off for the player, and the Tempo layer's numbers over the System config values. Every press changes the draft the page
+ * shows; Save keeps it (d286). Pure; `TeacherLearnHelpScene` draws it. An aid on and a blank number are left out of the save
+ * (absent reads as on, or as the System config value, d069.3).
  */
 
-export const LEARN_HELP_LINES = ['pulseClick', 'tidyCard'] as const;
+/** The aids, a Yes and No line each: Pulse's and the book's, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
+export const LEARN_HELP_LINES = ['pulseClick', 'tidyCard', ...AUTOTRAIN_AIDS] as const;
 export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
+
+/** The Tempo layer's numbers, a stepped line each, in the order of `AUTOTRAIN_RULES`. */
+export const TEMPO_NUMBERS = Object.keys(AUTOTRAIN_RULES) as AutotrainNumber[];
+
+const isTempoAid = (line: LearnHelpLine): line is AutotrainAid => (AUTOTRAIN_AIDS as readonly string[]).includes(line);
+
+/** `settings` with the teacher's Tempo map `autotrain`, empty parts left out. */
+function withAutotrain(settings: LearnSettings, autotrain: AutotrainSettings): LearnSettings {
+  const next: LearnSettings = { ...settings };
+  delete next.autotrain;
+  const numbers = autotrain.numbers && Object.keys(autotrain.numbers).length > 0 ? autotrain.numbers : undefined;
+  const aids = autotrain.aids && Object.keys(autotrain.aids).length > 0 ? autotrain.aids : undefined;
+  if (numbers === undefined && aids === undefined) return next;
+  return { ...next, autotrain: { ...(numbers ? { numbers } : {}), ...(aids ? { aids } : {}) } };
+}
 
 /** Whether the aid of `line` is on in `settings`. */
 export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
+  if (isTempoAid(line)) return settings.autotrain?.aids?.[line] !== false;
   switch (line) {
     case 'pulseClick':
       return learnPulseHelp(settings);
@@ -25,6 +44,11 @@ export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
 
 /** The aid of `line` on or off; on leaves it out of the save. */
 export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: boolean): LearnSettings {
+  if (isTempoAid(line)) {
+    const aids = { ...settings.autotrain?.aids };
+    delete aids[line];
+    return withAutotrain(settings, { ...settings.autotrain, aids: on ? aids : { ...aids, [line]: false } });
+  }
   switch (line) {
     case 'pulseClick': {
       const next: LearnSettings = { ...settings };
@@ -57,16 +81,116 @@ export function setTeacherCounts(settings: LearnSettings, medal: Medal | null): 
   return medal === null ? next : { ...next, teacherCounts: medal };
 }
 
-/** Whether the draft's aids differ from the saved ones. */
-export const learnHelpChanged = (saved: LearnSettings, draft: LearnSettings): boolean =>
-  LEARN_HELP_LINES.some((line) => helpOn(saved, line) !== helpOn(draft, line)) || teacherCountsOf(saved) !== teacherCountsOf(draft);
+/** The teacher's own value of a Tempo number for the player, or undefined when blank (the System config value holds). */
+export function ownTempoNumber(settings: LearnSettings, key: AutotrainNumber): number | undefined {
+  return settings.autotrain?.numbers?.[key];
+}
 
-/** What the aid of `line` does, under its line: its numbers read from the rules at call time (System config can change them). */
-export function learnHelpNote(line: LearnHelpLine): string {
+/** The value the line shows: the teacher's own, else the live System config value (read at each call, never copied). */
+export function shownTempoNumber(settings: LearnSettings, key: AutotrainNumber): number {
+  return ownTempoNumber(settings, key) ?? AUTOTRAIN_RULES[key];
+}
+
+/** `value` on its tunable's grid: a whole number, or a share kept to its step's decimals. */
+const onGrid = (key: AutotrainNumber, value: number): number => {
+  const { unit, step } = AUTOTRAIN_BOUNDS[key];
+  if (unit !== 'share') return Math.round(value);
+  return Math.round(Math.round(value / step) * step * 10000) / 10000;
+};
+
+/** The number `key` one step (`by` -1 or 1) from the value shown, or null when that leaves its bounds or breaks an order (rule 20). */
+function stepped(settings: LearnSettings, key: AutotrainNumber, by: number): number | null {
+  const { min, max, step } = AUTOTRAIN_BOUNDS[key];
+  const value = onGrid(key, shownTempoNumber(settings, key) + by * step);
+  if (value < min - 1e-9 || value > max + 1e-9) return null;
+  for (const order of AUTOTRAIN_ORDERS) {
+    const i = order.indexOf(key);
+    if (i < 0) continue;
+    const below = order[i - 1], above = order[i + 1];
+    if (below !== undefined && !(value > shownTempoNumber(settings, below))) return null;
+    if (above !== undefined && !(value < shownTempoNumber(settings, above))) return null;
+  }
+  return value;
+}
+
+/** Whether a step of `by` is allowed: it keeps the number within its tunable's bounds and the orders. */
+export const canStepTempoNumber = (settings: LearnSettings, key: AutotrainNumber, by: number): boolean => stepped(settings, key, by) !== null;
+
+/** The number `key` set one step (`by`) from the value shown, kept within its bounds; unchanged when it cannot move. */
+export function stepTempoNumber(settings: LearnSettings, key: AutotrainNumber, by: number): LearnSettings {
+  const value = stepped(settings, key, by);
+  if (value === null) return settings;
+  return withAutotrain(settings, { ...settings.autotrain, numbers: { ...settings.autotrain?.numbers, [key]: value } });
+}
+
+/** The number `key` back to blank: the System config value holds again. */
+export function clearTempoNumber(settings: LearnSettings, key: AutotrainNumber): LearnSettings {
+  const numbers = { ...settings.autotrain?.numbers };
+  delete numbers[key];
+  return withAutotrain(settings, { ...settings.autotrain, numbers });
+}
+
+/** A Tempo number as the page writes it: a share or a step in percent, a count as it is. */
+export function tempoNumberText(key: AutotrainNumber, value: number): string {
+  const { unit } = AUTOTRAIN_BOUNDS[key];
+  if (unit === 'share') return `${Math.round(value * 100)}%`;
+  return unit === 'percent' ? `${value}%` : String(value);
+}
+
+/** The unit a count is written with, as the string key of its words, or null for a share or a percent (which carry their %). */
+const COUNT_UNIT: Partial<Record<AutotrainNumber, 'laps' | 'bars' | 'passes'>> = {
+  fixLaps: 'laps', fixWaitAfter: 'laps', lapsMax: 'laps', struggleBars: 'bars', holdPasses: 'passes', plateauPasses: 'passes',
+};
+
+/** A Tempo number with its unit as the page shows it: 6%, 2 laps, 3 passes. */
+export function tempoNumberShown(key: AutotrainNumber, value: number): string {
+  const unit = COUNT_UNIT[key];
+  return unit === undefined ? tempoNumberText(key, value) : t(`teacher.learnHelp.unit.${unit}`, { n: value });
+}
+
+/** Whether the aid of `line` has been changed from its default (on). */
+export const helpChanged = (settings: LearnSettings, line: LearnHelpLine): boolean => !helpOn(settings, line);
+
+/** Whether the draft differs from the saved settings in anything the page sets. */
+export function learnHelpChanged(saved: LearnSettings, draft: LearnSettings): boolean {
+  return LEARN_HELP_LINES.some((line) => helpOn(saved, line) !== helpOn(draft, line))
+    || TEMPO_NUMBERS.some((key) => ownTempoNumber(saved, key) !== ownTempoNumber(draft, key))
+    || teacherCountsOf(saved) !== teacherCountsOf(draft);
+}
+
+/** What the aid of `line` does, under its line: its numbers read from the rules at call time (System config can change them); none for the Tempo aids, whose names say it. */
+export function learnHelpNote(line: LearnHelpLine): string | null {
+  if (isTempoAid(line)) return null;
   switch (line) {
     case 'pulseClick':
       return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
     case 'tidyCard':
       return t('teacher.learnHelp.note.tidyCard', { n: TIDY_RULES.overPieces });
   }
+}
+
+/** A line of the page: an aid's Yes and No, a Tempo number's steps, or Performance's lowest counting medal (ft_1_67 rule 5). */
+export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly counts: true };
+
+/** The page's parts, each starting a page of its own: Pulse's and the book's aids with Performance's lowest counting medal, the Tempo layer's aids, its numbers. */
+export const LEARN_HELP_PARTS = ['learn', 'tempo', 'numbers'] as const;
+export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
+
+/**
+ * The page's pages for `rows` ruled lines a page: each part from a new page, a part longer than `rows` cut evenly over as
+ * few pages as it takes. Pure, so the scene only draws them.
+ */
+export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: LearnHelpEntry[] }[] {
+  const per = Math.max(1, Math.floor(rows));
+  const parts: Record<LearnHelpPart, LearnHelpEntry[]> = {
+    learn: [...(['pulseClick', 'tidyCard'] as const).map((aid) => ({ aid })), { counts: true }],
+    tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
+    numbers: TEMPO_NUMBERS.map((number) => ({ number })),
+  };
+  return LEARN_HELP_PARTS.flatMap((part) => {
+    const entries = parts[part];
+    // a long part is cut evenly, so each of its pages keeps room under its lines for the part's note
+    const size = Math.ceil(entries.length / Math.ceil(entries.length / per));
+    return Array.from({ length: Math.ceil(entries.length / size) }, (_, i) => ({ part, entries: entries.slice(i * size, (i + 1) * size) }));
+  });
 }

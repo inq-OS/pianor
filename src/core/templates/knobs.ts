@@ -1,0 +1,130 @@
+/**
+ * The generator's knobs (ft_1_69 rule 2): one for every field of `PoolRequest`, typed against it, so a new field fails the
+ * typecheck until its knob is written here and the workbench then offers it with no screen work. Pure.
+ */
+import type { Ladder } from '../concepts';
+import { DEFAULT_COMPANY, MADE_LADDERS, type Derivation, type PoolRequest } from './instantiate.ts';
+import { STYLES } from './schema.ts';
+
+/** What a knob's choices and ranges are read from. */
+export interface KnobContext {
+  readonly ladders: readonly Ladder[];
+}
+
+/**
+ * A knob: a choice among words (`null`, not set, where the field is optional), a whole number in a range, a level on each
+ * ladder of the company, or a seed (a word, turned by the screen to a new one).
+ */
+export type Knob =
+  | { readonly kind: 'choice'; choices(context: KnobContext, request: PoolRequest): readonly (string | null)[] }
+  | { readonly kind: 'number'; range(context: KnobContext, request: PoolRequest): { readonly min: number; readonly max: number } }
+  | { readonly kind: 'levels'; ladders(context: KnobContext, request: PoolRequest): readonly { readonly id: string; readonly min: number; readonly max: number }[] }
+  | { readonly kind: 'seed' };
+
+/** The ladders the generator writes pairs for, as the context has them. */
+const madeLadders = (context: KnobContext) => context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
+const levelRange = (ladder: Ladder | undefined) => {
+  const levels = (ladder?.levels ?? []).map((l) => l.level);
+  return levels.length ? { min: Math.min(...levels), max: Math.max(...levels) } : { min: 0, max: 0 };
+};
+
+/** `AX-3 provisional:` how many pairs one Generate may ask (ft_1_69 rule 8). */
+export const MAX_BENCH_COUNT = 40;
+
+/** Every field of the request, its knob; the workbench shows them in this order. */
+export const REQUEST_KNOBS = {
+  ladder: { kind: 'choice', choices: (context) => madeLadders(context).map((l) => l.id) },
+  level: { kind: 'number', range: (context, request) => levelRange(context.ladders.find((l) => l.id === request.ladder)) },
+  levels: {
+    kind: 'levels',
+    // the company: a level on every other ladder the pair is held to (the asked ladder is the level knob)
+    ladders: (context, request) => madeLadders(context).filter((l) => l.id !== request.ladder).map((l) => ({ id: l.id, ...levelRange(l) })),
+  },
+  style: { kind: 'choice', choices: () => [null, ...STYLES] },
+  count: { kind: 'number', range: () => ({ min: 1, max: MAX_BENCH_COUNT }) },
+  seed: { kind: 'seed' },
+} as const satisfies { readonly [K in keyof Required<PoolRequest>]: Knob };
+
+export type KnobName = keyof typeof REQUEST_KNOBS;
+export const KNOB_NAMES = Object.keys(REQUEST_KNOBS) as KnobName[];
+
+/** A request to start from: the first made ladder's first level, the default company, eight pairs. */
+export function firstRequest(context: KnobContext, seed: string): PoolRequest {
+  const ladder = madeLadders(context)[0];
+  return { ladder: ladder?.id ?? 'reading', level: levelRange(ladder).min, count: 8, seed };
+}
+
+/** A company level as the request holds it, or the generator's default company. */
+export function companyLevel(request: PoolRequest, ladder: string): number {
+  return request.levels?.[ladder] ?? DEFAULT_COMPANY[ladder] ?? 0;
+}
+
+/** The value of a knob as the screen writes it; a levels knob writes its ladders' levels in a row. */
+export function knobValue(request: PoolRequest, name: KnobName, context: KnobContext): string {
+  const knob: Knob = REQUEST_KNOBS[name];
+  if (knob.kind === 'levels') return knob.ladders(context, request).map((l) => String(companyLevel(request, l.id))).join(' ');
+  const value = request[name];
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '-';
+}
+
+const clampTo = (value: number, range: { min: number; max: number }) => Math.min(range.max, Math.max(range.min, value));
+
+/**
+ * The request with one knob turned by `by` (a choice moves to the next or previous word, round; a number by `by` within its
+ * range). `ladder` names the company ladder a levels knob turns. A new asked ladder starts at its first level.
+ */
+export function turnKnob(request: PoolRequest, name: KnobName, by: number, context: KnobContext, ladder?: string): PoolRequest {
+  const knob: Knob = REQUEST_KNOBS[name];
+  switch (knob.kind) {
+    case 'choice': {
+      const choices = knob.choices(context, request);
+      if (choices.length === 0) return request;
+      const at = choices.indexOf((request[name] as string | undefined) ?? null);
+      const next = choices[(((at + by) % choices.length) + choices.length) % choices.length] ?? null;
+      const rest = Object.fromEntries(Object.entries(request).filter(([k]) => k !== name));
+      const turned = (next === null ? rest : { ...rest, [name]: next }) as unknown as PoolRequest;
+      return name === 'ladder' ? { ...turned, level: levelRange(context.ladders.find((l) => l.id === next)).min } : turned;
+    }
+    case 'number': {
+      const value = request[name] as number;
+      return { ...request, [name]: clampTo(value + by, knob.range(context, request)) };
+    }
+    case 'levels': {
+      const company = knob.ladders(context, request).find((l) => l.id === ladder);
+      if (!company) return request;
+      return { ...request, levels: { ...request.levels, [company.id]: clampTo(companyLevel(request, company.id) + by, company) } };
+    }
+    case 'seed':
+      return request;
+  }
+}
+
+/** The fields of a made pair's derivation that hold one word: what the bench may pin (ft_1_69 rule 3). */
+export type PinName = { [K in keyof Derivation]-?: Derivation[K] extends string | null | undefined ? K : never }[keyof Derivation];
+
+/** The pinnable fields a pair has, in the derivation's order; `seed` is left out (every pair has its own). */
+export function pinNames(derivations: readonly Derivation[]): PinName[] {
+  const names = new Set<string>();
+  for (const d of derivations) {
+    for (const [key, value] of Object.entries(d)) if (key !== 'seed' && (typeof value === 'string' || value === null)) names.add(key);
+  }
+  return [...names] as PinName[];
+}
+
+/** What a pin reads: a field's word, `-` for none. */
+export const pinWord = (derivation: Derivation, name: PinName): string => {
+  const value = derivation[name];
+  return typeof value === 'string' ? value : '-';
+};
+
+/** The values seen for a pin, sorted; with the pinned value kept even when the last draws did not show it. */
+export function pinChoices(derivations: readonly Derivation[], name: PinName, pinned?: string): string[] {
+  const seen = new Set(derivations.map((d) => pinWord(d, name)));
+  if (pinned !== undefined) seen.add(pinned);
+  return [...seen].sort();
+}
+
+/** The pins a pair matches: every pinned field holds the pinned word. */
+export function matchesPins(derivation: Derivation, pins: Readonly<Partial<Record<PinName, string>>>): boolean {
+  return Object.entries(pins).every(([name, word]) => word === undefined || pinWord(derivation, name as PinName) === word);
+}

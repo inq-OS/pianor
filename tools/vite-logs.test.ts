@@ -2,13 +2,14 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_API, CONFIG_KEEP, LOG_KEEP, dayName, localHost, logHandler, logPath, namePart, nodeLogIo, type LogIo } from './vite-logs';
+import { CONFIG_API, CONFIG_KEEP, MARKS_API, LOG_KEEP, dayName, localHost, logHandler, logPath, namePart, nodeLogIo, type LogIo } from './vite-logs';
 
 function fakeIo() {
   const files = new Map<string, string>();
   const folderOf = (f: string) => f.slice(0, f.lastIndexOf(f.includes('/') ? '/' : '\\'));
   const io: LogIo = {
     write: (f, t) => void files.set(f, t),
+    append: (f, t) => void files.set(f, (files.get(f) ?? '') + t),
     list: (folder) => [...files.keys()].filter((f) => folderOf(f) === folder).map((f) => f.slice(folder.length + 1)).sort(),
     days: () => [...new Set([...files.keys()].map((f) => folderOf(f).slice('playlogs'.length + 1)))].sort(),
     remove: (f) => void files.delete(f),
@@ -89,6 +90,21 @@ describe('the play logs written to a folder', () => {
   });
 });
 
+describe('the generator workbench\'s marks (ft_1_69 rule 6)', () => {
+  it('ft_1_69.AC3 a posted mark is one line appended to the day\'s file; a broken line or a foreign host is refused', () => {
+    const { files, io } = fakeIo();
+    const handler = (body: string, host = '127.0.0.1:5173') => call(io, 'POST', MARKS_API, host, body).code;
+    expect(handler('{"pairId":"made-a","mark":"fine"}')).toBe(204);
+    expect(handler('{"pairId":"made-b","mark":"refuse"}')).toBe(204);
+    expect(handler('[1]')).toBe(400);
+    expect(handler('{')).toBe(400);
+    expect(handler('{}', 'evil.example')).toBe(403);
+    const [file, text] = [...files.entries()][0]!;
+    expect(file).toMatch(/^generator-marks[\\/]\d{4}-\d{2}-\d{2}\.jsonl$/);
+    expect(text.trim().split('\n').map((l) => (JSON.parse(l) as { pairId: string }).pairId)).toEqual(['made-a', 'made-b']);
+  });
+});
+
 describe('the logs folder on disk', () => {
   it('writes a log into a day folder that does not exist yet, making it first', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pianor-logs-'));
@@ -97,6 +113,9 @@ describe('the logs folder on disk', () => {
       io.write(join('playlogs', '2000-01-02', 'a.csv'), 'x');
       expect(readFileSync(join(dir, 'logs', 'playlogs', '2000-01-02', 'a.csv'), 'utf8')).toBe('x');
       expect(io.list(join('playlogs', '2000-01-02'))).toEqual(['a.csv']);
+      io.append(join('generator-marks', '2000-01-02.jsonl'), 'a\n');
+      io.append(join('generator-marks', '2000-01-02.jsonl'), 'b\n');
+      expect(readFileSync(join(dir, 'logs', 'generator-marks', '2000-01-02.jsonl'), 'utf8')).toBe('a\nb\n');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
