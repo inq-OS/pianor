@@ -100,22 +100,41 @@ describe('composing a First sight passage', () => {
       const { chart } = composePassage({ seed: `wide-${steps}`, frame: frame(1), focus: { kind: 'intervals', widest: steps } }, context);
       expect(widest(chart)).toBe(steps);
     }
+    // also where the level reads wider steps and plays both hands
+    for (const steps of [1, 2, 3]) {
+      for (const level of [3, 4, 6]) {
+        for (const seed of ['f1', 'f2', 'f3']) {
+          const { chart } = composePassage({ seed, frame: frame(level, 8), focus: { kind: 'intervals', widest: steps } }, context);
+          expect(widest(chart), `${steps} at level ${level}, ${seed}`).toBeLessThanOrEqual(steps);
+          expect(chart.tracks.filter((t) => t.role === 'play')).toHaveLength(1);
+        }
+      }
+    }
   });
 
-  it('both staves play in the staves focus, and a passage with chromatic neighbours holds one a half step under its note', () => {
+  it('both staves play in the staves focus', () => {
     for (const level of [1, 4, 7]) {
       const { chart } = composePassage({ seed: 'both', frame: frame(level), focus: { kind: 'staves' } }, context);
       const hands = new Set(chart.tracks.filter((t) => t.role === 'play' && chart.notes.some((n) => n.track === t.id)).map((t) => t.hand));
       expect(hands).toEqual(new Set(['RH', 'LH']));
     }
-    for (const fifths of [0, 3, -4]) {
-      const { chart } = composePassage({ seed: 'chrom', frame: frame(1), focus: { kind: 'key', fifths, chromatic: true } }, context);
-      const outside = chart.notes.filter((n) => !inKey(n, fifths));
-      expect(outside.length).toBeGreaterThan(0);
-      const midis = chart.notes.map((n) => n.midi);
-      for (const n of outside) expect(midis[chart.notes.indexOf(n) + 1]).toBe(n.midi + 1);
-    }
   });
+
+  it('every key gives a passage at the first level and at a wide one, with its chromatic neighbours a half step from their note', () => {
+    for (let fifths = -7; fifths <= 7; fifths++) {
+      for (const [level, seed] of [[1, 'c1'], [1, 'c2'], [1, 'c3'], [5, 'c1']] as const) {
+        const plain = composePassage({ seed, frame: frame(level), focus: { kind: 'key', fifths, chromatic: false } }, context);
+        expect(plain.chart.keyMap[0]!.fifths).toBe(fifths);
+        expect(plain.chart.notes.every((n) => inKey(n, fifths)), `${fifths} at level ${level}`).toBe(true);
+        const { chart } = composePassage({ seed, frame: frame(level), focus: { kind: 'key', fifths, chromatic: true } }, context);
+        expect(chart.keyMap[0]!.fifths).toBe(fifths);
+        const outside = chart.notes.filter((n) => !inKey(n, fifths));
+        expect(outside.length, `${fifths} at level ${level}, ${seed}`).toBeGreaterThan(0);
+        if (chart.tracks.filter((t) => t.role === 'play').length > 1) continue; // two hands' notes are in one list
+        for (const n of outside) expect(Math.abs(chart.notes[chart.notes.indexOf(n) + 1]!.midi - n.midi)).toBe(1);
+      }
+    }
+  }, 60_000);
 
   it('a rhythm passage keeps to a few cells', () => {
     for (let s = 0; s < 6; s++) {

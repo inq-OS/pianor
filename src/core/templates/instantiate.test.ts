@@ -204,6 +204,11 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     // the fifth board's reading 8: two-note bars on the same two pitches
     expect(dullProblem([[-1, 0], [0, -1], [2, 1, 3], [-1, 0]], 7)).toBe('a tune that rocks on two notes');
     expect(dullProblem([[-1, 0], [0, 1], [2, 1, 3], [-1, 0]], 7)).toBeNull();
+    // in a longer pair: three bars in a row on two notes, or a rocking bar played twice
+    const long = [[1, 2, 3], [4, 3], [2, 3, 4], [5, 2]];
+    expect(dullProblem([...long, [1, 0, 1, 0], [1, 0], [0, 1], [3, 1, 0]], 7)).toBe('a tune that rocks on two notes');
+    expect(dullProblem([...long, [1, 0, 1, 0], [1, 0], [0, 2], [3, 1, 0]], 7)).toBeNull();
+    expect(dullProblem([[0, 4], [3, 4, 3, 4], [3, 4, 3, 4], [2, 3], ...long.slice(0, 3), [1, 0]], 7)).toBe('a tune that rocks on two notes');
     for (const [ladder, level] of [['reading-c4', 5], ['reading-c4', 8], ['reading-g2', 1], ['values', 9]] as const) {
       const { pairs } = poolFor({ ladder, level, count: 6, seed: 'ac26' }, context);
       expect(pairs.length, `${ladder} ${level}`).toBe(6);

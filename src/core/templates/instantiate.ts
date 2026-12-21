@@ -480,6 +480,9 @@ export function dullProblem(bars: readonly (readonly number[])[], readable: numb
   // one pitch that ends a bar, fills the next and opens the third (rule 23, from the fifth board)
   if (bars.some((b, i) => i > 0 && i + 1 < bars.length && b.length > 0 && new Set(b).size === 1 && bars[i - 1]!.at(-1) === b[0] && bars[i + 1]![0] === b[0])) return 'one note held across three bars';
   if (bars.filter((b, i) => i > 0 && b.length > 0 && b.join() === bars[i - 1]!.join()).length > Math.floor(bars.length * PLAYED_TWICE_SHARE)) return 'a bar played twice in a row';
+  // three bars in a row on the same two notes, or a bar rocking on two played twice (2.5 % and 0.9 % of the books' phrases)
+  if (readable >= SAME_TWO_READABLE && bars.some((_, i) => i + 3 <= bars.length && bars.slice(i, i + 3).every((b) => b.length > 0) && new Set(bars.slice(i, i + 3).flat()).size <= 2)) return 'a tune that rocks on two notes';
+  if (bars.some((b, i) => i > 0 && b.length >= 3 && new Set(b).size === 2 && b.join() === bars[i - 1]!.join())) return 'a tune that rocks on two notes';
   const want = Math.min(MIN_PITCHES[bars.length] ?? MIN_PITCHES[4]!, readable);
   if (new Set(bars.flat()).size < want) return 'too few different notes';
   return null;
@@ -1707,7 +1710,7 @@ function derivedBars(bars: readonly PlacedBar[]): DerivedBar[] {
 /**
  * One argument of a made pair changed (program-difficulty 3.4, core_21 rule 30): the same degrees in another key, another
  * rhythm cell in one bar (as many notes struck), another figure in one bar (on its first note), another second hand, or
- * the lower neighbours of the tune raised to a half step below their note.
+ * the neighbours of the tune brought to a half step from their note.
  */
 export type RemakeChange =
   | { readonly kind: 'key'; readonly fifths: number; readonly minor?: boolean }
@@ -1765,22 +1768,28 @@ function changedBars(bars: PlacedBar[], change: Extract<RemakeChange, { kind: 'c
 
 /**
  * Every lower neighbour of the tune (a note a whole step below the note before and after it) raised by a half step, as a
- * chromatic neighbour is written; null where the tune has none, or its sharp would be a double one.
+ * chromatic neighbour is written; where it has none, or its sharp would be a double one (C sharp under D sharp in B major),
+ * every upper neighbour lowered by one. Null where the tune has neither.
  */
 function chromaticNeighbours(bars: readonly PlacedBar[], allowed: Allowed): PlacedBar[] | null {
+  return neighboursCloser(bars, allowed, 1) ?? neighboursCloser(bars, allowed, -1);
+}
+
+/** The neighbours below their note raised (`by` 1), or those above it lowered (-1), or null for none. */
+function neighboursCloser(bars: readonly PlacedBar[], allowed: Allowed, by: 1 | -1): PlacedBar[] | null {
   const struck = bars.flatMap((b, bar) => struckOf(b.cell, b.tiedIn).map((slot) => ({ bar, slot, note: b.pitches[slot]!, alter: b.alters?.[slot] ?? 0 })));
   const out = bars.map((b) => ({ ...b, alters: b.pitches.map((_, i) => b.alters?.[i] ?? 0) }));
-  let raised = 0;
+  let moved = 0;
   struck.forEach(({ bar, slot, note, alter }, i) => {
     const before = struck[i - 1];
     const next = struck[i + 1];
-    if (!before || before.note !== note + 1 || next?.note !== note + 1 || alter !== 0 || before.alter !== 0 || next.alter !== 0) return;
-    // a note tied on would need its sharp in every slot it sounds in
-    if (bars[bar]!.cell.lengths[slot]!.tie || allowed.base(note) > 0 || semitoneIn(note + 1, allowed) - semitoneIn(note, allowed) !== 2) return;
-    out[bar]!.alters[slot] = 1;
-    raised++;
+    if (!before || before.note !== note + by || next?.note !== note + by || alter !== 0 || before.alter !== 0 || next.alter !== 0) return;
+    // a note tied on would need its accidental in every slot it sounds in
+    if (bars[bar]!.cell.lengths[slot]!.tie || allowed.base(note) === by || (semitoneIn(note + by, allowed) - semitoneIn(note, allowed)) * by !== 2) return;
+    out[bar]!.alters[slot] = by;
+    moved++;
   });
-  return raised > 0 ? out : null;
+  return moved > 0 ? out : null;
 }
 
 /** The same degrees in another key: the shift of letters, up or down, that leaves the most notes readable. */
@@ -1824,7 +1833,7 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   }
   if (change.kind === 'neighbours') {
     const changed = chromaticNeighbours(bars, allowed);
-    if (!changed) return refuse('no lower neighbour to raise');
+    if (!changed) return refuse('no neighbour to bring closer');
     bars = changed;
   }
   const [num, den] = d.meter.split('/').map(Number) as [number, number];

@@ -318,8 +318,11 @@ export async function closeBubble(page: Page, sceneKey: string): Promise<void> {
  * ("Note names", "Ear training"), which opens its trainer.
  */
 export async function openFromStand(page: Page, name: string): Promise<void> {
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-  await expect.poll(() => sceneButton(page, 'profile', name)).toBeGreaterThanOrEqual(0);
+  // a line of Kiur's can open as the room is read and take the first press: the stand is pressed again until its panel is open
+  await expect(async () => {
+    if ((await sceneButton(page, 'profile', name)) < 0) await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
+    await expect.poll(() => sceneButton(page, 'profile', name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
+  }).toPass();
   await clickButton(page, 'profile', await sceneButton(page, 'profile', name));
 }
 

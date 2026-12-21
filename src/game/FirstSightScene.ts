@@ -179,7 +179,9 @@ export class FirstSightScene extends PixelScene {
     if (!this.session) return;
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
-    this.session.drawStaff({ top, width: this.scale.width, height }, profiles);
+    // the whole passage in view, to look through before the first key (rule 3)
+    const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = profiles;
+    this.session.drawStaff({ top, width: this.scale.width, height }, { staffSettings: { ...profiles.staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels });
     if (!this.session.transport?.started) this.session.breatheCursor(true);
     this.coverNow();
   }

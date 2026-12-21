@@ -68,7 +68,7 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
       expect(new Set(moved)).toEqual(new Set([0, 1]));
       expect(moved.every((m, i) => m === 0 || to[i + 1]!.midi === to[i]!.midi + 1)).toBe(true);
     }
-    expect(results.some(({ r }) => !r.ok && r.reason === 'no lower neighbour to raise')).toBe(true);
+    expect(results.some(({ r }) => !r.ok && r.reason === 'no neighbour to bring closer')).toBe(true);
   });
 
   it('core_21.AC33 another figure in one bar starts on its first note; another cell keeps the notes in order', () => {

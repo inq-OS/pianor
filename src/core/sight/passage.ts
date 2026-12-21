@@ -68,8 +68,8 @@ const TRIES = 30;
 const STAGES = 3;
 /** Draws of the generator in one try. */
 const DRAWS = 24;
-/** Tunes drawn in one try of a passage with chromatic neighbours: about one in three has a neighbour to raise. */
-const TUNES_TO_RAISE = 3;
+/** Tunes drawn in one try of a passage with chromatic neighbours: about one in three has a neighbour to write so. */
+const TUNES_FOR_NEIGHBOURS = 3;
 /** `AX-3 provisional:` the first row of the level table whose passages read black keys in C (a key focus writes its own). */
 export const BLACK_KEYS_FROM = 5;
 /** `AX-3 provisional:` two ledger lines under the treble staff (A3) and over the bass staff (E4), below the last row. */
@@ -131,8 +131,8 @@ function inSignature(note: string, fifths: number): string {
   const at = fifths > 0 ? SHARPS.indexOf(note[0]!) : 6 - SHARPS.indexOf(note[0]!);
   return at < Math.abs(fifths) ? `${note[0]}${fifths > 0 ? '#' : 'b'}${note.slice(1)}` : note;
 }
-/** A note a half step up on its own letter: Bb4 to B4, F4 to F#4 (a sharp one stays: a double sharp is never written). */
-const raisedOf = (note: string) => (note.includes('b') ? note.replace('b', '') : isWhite(note) ? `${note[0]}#${note.slice(1)}` : note);
+/** A note and its half steps up and down on its own letter: Bb4 and B4, F4 with F#4 and Fb4 (never a double sharp or flat). */
+const halfSteps = (note: string) => (isWhite(note) ? [note, `${note[0]}#${note.slice(1)}`, `${note[0]}b${note.slice(1)}`] : [note, `${note[0]}${note.slice(2)}`]);
 const isWhite = (note: string) => /^[A-G]\d$/u.test(note);
 
 /** What a passage may read: the notes of each staff in midi (none for a hand that does not play), black keys or not, and the signature. */
@@ -141,8 +141,8 @@ export interface SightReading {
   bass: Span | null;
   blackKeys: boolean;
   fifths: number;
-  /** The chromatic neighbours are read as well: each note a half step up. */
-  raised?: boolean;
+  /** The chromatic neighbours are read as well: each note a half step up and down. */
+  neighbours?: boolean;
 }
 
 /**
@@ -162,7 +162,7 @@ export function sightLadders(ladders: readonly Ladder[], reading: SightReading):
         const midi = spelledToMidi(n);
         return span !== null && midi >= span.low && midi <= span.high;
       });
-      const spelled = (n: string) => [n, inSignature(n, reading.fifths), ...(reading.raised ? [raisedOf(inSignature(n, reading.fifths))] : [])];
+      const spelled = (n: string) => [n, ...(reading.neighbours ? halfSteps(inSignature(n, reading.fifths)) : [inSignature(n, reading.fifths)])];
       const notes = [...new Set(read.flatMap((n) => (isWhite(n) ? spelled(n) : reading.blackKeys ? [n] : [])))];
       return { ...level, rule: { ...rule, notes } };
     }),
@@ -202,14 +202,14 @@ interface Wish {
 
 const meterId = (m: { num: number; den: number }) => `${m.num}/${m.den}`;
 
-/** The frame's row as a wish: one hand of the row's, its staff, its key C. */
-function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Random): Wish {
+/** The frame's row as a wish: its hands (or one of them, `alone`), their staff, its key C. */
+function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Random, alone = false): Wish {
   const last = !Number.isFinite(row.maxLeapSteps) || row.maxLeapSteps > 7;
   const span = { low: row.range.low, high: row.range.high };
   const treble = { low: last ? span.low : Math.max(span.low, LEDGERS.treble), high: span.high };
   const bass = { low: span.low, high: last ? span.high : Math.min(span.high, LEDGERS.bass) };
   // two hands of a row: together (the generator then draws how), or the left hand alone as often as the row asks one
-  const hand: Wish['hand'] = row.hands.length > 1 ? random.weighted([['both', 2], ['LH', 1]] as const) : row.hands[0]!;
+  const hand: Wish['hand'] = row.hands.length > 1 ? random.weighted([[alone ? 'RH' : 'both', 2], ['LH', 1]] as const) : row.hands[0]!;
   return {
     hand,
     reading: { treble: hand === 'LH' ? null : treble, bass: hand === 'RH' ? null : bass, blackKeys: row.level >= BLACK_KEYS_FROM, fifths: 0 },
@@ -227,14 +227,14 @@ function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Rando
  * in the last only any music of the row, in the piece's key: a piece can lack a home note or be in a meter not written yet.
  */
 function wishOf(focus: SightFocus, row: LevelDefinition, ladders: readonly Ladder[], random: Random, stage: number): Wish {
+  // an interval is read in one line, so its passage plays one hand and never a step wider
+  if (focus.kind === 'intervals') return intervalsWish(Math.min(focus.widest, row.maxLeapSteps), rowWish(row, ladders, random, true), ladders, stage);
   const wish = rowWish(row, ladders, random);
   const less = stage > 0;
   if (stage >= 2) return focus.kind === 'piece' || focus.kind === 'key' ? inKey(wish, focus.kind === 'piece' ? focus.piece.fifths : focus.fifths) : wish;
   switch (focus.kind) {
     case 'any':
       return wish;
-    case 'intervals':
-      return { ...wish, ask: { kind: 'steps', widest: Math.min(focus.widest, row.maxLeapSteps) } };
     case 'rhythm':
       return { ...wish, ask: { kind: 'values' }, few: less ? CELLS.any : CELLS.rhythm };
     case 'key':
@@ -246,8 +246,22 @@ function wishOf(focus: SightFocus, row: LevelDefinition, ladders: readonly Ladde
   }
 }
 
+/** A passage whose widest step is this one; in the last tries any music with none wider. */
+function intervalsWish(widest: number, wish: Wish, ladders: readonly Ladder[], stage: number): Wish {
+  const at = intervalAt(ladders, widest);
+  if (stage < 2 || !at) return { ...wish, ask: { kind: 'steps', widest } };
+  return { ...wish, levels: { ...wish.levels, [at.ladder]: at.level } };
+}
+
+/** The level of the intervals ladder that teaches a step of this many letters. */
+function intervalAt(ladders: readonly Ladder[], steps: number): { ladder: string; level: number } | null {
+  const ladder = ladders.find((l) => l.kind === 'intervals');
+  const at = ladder?.levels.find((l) => l.rule.kind === 'intervals' && l.rule.steps.includes(steps));
+  return ladder && at ? { ladder: ladder.id, level: at.level } : null;
+}
+
 /** The row's passage in a key, on the notes its signature spells. */
-const inKey = (wish: Wish, fifths: number): Wish => ({ ...wish, reading: holdingAltered({ ...wish.reading, fifths, blackKeys: false }) });
+const inKey = (wish: Wish, fifths: number): Wish => ({ ...wish, reading: holdingKey({ ...wish.reading, fifths, blackKeys: false }) });
 
 /** Both staves of a row, whatever hand was drawn. */
 const rowBoth = (row: LevelDefinition) => ({ treble: { low: Math.max(row.range.low, LEDGERS.treble), high: row.range.high }, bass: { low: row.range.low, high: Math.min(row.range.high, LEDGERS.bass) } });
@@ -269,19 +283,22 @@ function pieceWish(piece: PieceTraits, wish: Wish, random: Random, less: boolean
   };
 }
 
-/** A key's reading holds a note the signature alters: where a hand's place has none (B in F major, under C4 to G4), it reaches down to the next. */
-function holdingAltered(reading: SightReading): SightReading {
+/**
+ * A key's reading holds its home note and a note the signature alters: where a hand's place has none (B in B major or in
+ * F major, under C4 to G4), it reaches down to the next.
+ */
+function holdingKey(reading: SightReading): SightReading {
   const { fifths } = reading;
-  const reach = (span: Span | null): Span | null => {
-    if (!span || fifths === 0) return span;
-    const altered = (midi: number) => {
-      const letter = 'C D EF G A B'[((midi % 12) + 12) % 12]!;
-      return letter !== ' ' && inSignature(letter, fifths) !== letter;
-    };
-    for (let low = span.high; low > 0; low--) if (altered(low)) return { ...span, low: Math.min(span.low, low) };
-    return span;
+  const home = 'CDEFGAB'[(((fifths * 4) % 7) + 7) % 7]!;
+  const letterAt = (midi: number) => 'C D EF G A B'[((midi % 12) + 12) % 12]!;
+  const reach = (span: Span | null, holds: (letter: string) => boolean): Span | null => {
+    if (!span) return null;
+    let low = span.high;
+    while (low > 0 && !(letterAt(low) !== ' ' && holds(letterAt(low)))) low--;
+    return { ...span, low: Math.min(span.low, low) };
   };
-  return { ...reading, treble: reach(reading.treble), bass: reach(reading.bass) };
+  const hold = (span: Span | null) => (fifths === 0 ? span : reach(reach(span, (l) => l === home), (l) => inSignature(l, fifths) !== l));
+  return { ...reading, treble: hold(reading.treble), bass: hold(reading.bass) };
 }
 
 /**
@@ -358,12 +375,7 @@ function askedOf(wish: Wish, ladders: readonly Ladder[], random: Random): { ladd
     return each.length > 0 ? random.pick(random.pick(each)) : null;
   };
   switch (wish.ask.kind) {
-    case 'steps': {
-      const { widest } = wish.ask;
-      const intervals = ladders.find((l) => l.kind === 'intervals');
-      const at = intervals?.levels.find((l) => l.rule.kind === 'intervals' && l.rule.steps.includes(widest));
-      return intervals && at ? { ladder: intervals.id, level: at.level } : null;
-    }
+    case 'steps': return intervalAt(ladders, wish.ask.widest);
     case 'values': return from(['values']);
     case 'hands': return from(['hands']);
     default: return from(['reading', 'values', 'intervals', ...(wish.hand === 'both' ? ['hands'] : [])]);
@@ -378,11 +390,11 @@ function canShow(rule: Ladder['levels'][number]['rule'], hand: Wish['hand']): bo
   return true;
 }
 
-/** The first pair with a lower neighbour to raise by a half step, raised; none where no pair has one. */
-function raisedOne(pairs: readonly MadePair[], context: PoolContext): MadePair | undefined {
+/** The first pair with a neighbour a half step can bring closer, so written; none where no pair has one. */
+function withNeighbours(pairs: readonly MadePair[], context: PoolContext): MadePair | undefined {
   for (const pair of pairs) {
-    const raised = remake(pair, { kind: 'neighbours' }, context);
-    if (raised.ok) return raised.pair;
+    const closer = remake(pair, { kind: 'neighbours' }, context);
+    if (closer.ok) return closer.pair;
   }
   return undefined;
 }
@@ -413,8 +425,8 @@ export function composePassage(request: PassageRequest, context: PoolContext): P
       ...context, ladders, keys: [wish.reading.fifths], bpm: frame.bpm, maxAttempts: wish.chromatic ? DRAWS / 2 : DRAWS, selfBand: false,
       repo: { ...repo, ...onePlan(repo, half, random), cells: repo.cells.filter(fits), handCells: (repo.handCells ?? []).filter(fits) },
     };
-    const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_TO_RAISE : 1, seed: `${seed}-${attempt}` }, made);
-    const pair = wish.chromatic ? raisedOne(drawn.pairs, { ...made, ladders: sightLadders(context.ladders, { ...reading, raised: true }) }) : drawn.pairs[0];
+    const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_FOR_NEIGHBOURS : 1, seed: `${seed}-${attempt}` }, made);
+    const pair = wish.chromatic ? withNeighbours(drawn.pairs, { ...made, ladders: sightLadders(context.ladders, { ...reading, neighbours: true }) }) : drawn.pairs[0];
     if (pair) return { seed, level: levelNo, abc: pair.abc, meta: pair.meta, chart: pair.chart, derivation: pair.derivation };
     for (const r of drawn.refused) reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + r.count);
   }
