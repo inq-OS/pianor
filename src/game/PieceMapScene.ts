@@ -70,7 +70,7 @@ export interface PieceMapData {
 
 /** A gate's numbers as the map writes them (rule 4): bars of the piece's bars, the student's own tempo, a Pulse spread (ft_1_64). */
 export function gateNumbers(gate: Pick<Gate, 'numbers'>): string[] {
-  return gate.numbers.map((n) => (n.kind === 'bars' ? `${n.done}/${n.of}` : n.kind === 'tempo' || n.kind === 'passTempo' ? `♩${n.bpm}` : `±${n.percent}%`));
+  return gate.numbers.map((n) => (n.kind === 'bars' || n.kind === 'days' ? `${n.done}/${n.of}` : n.kind === 'tempo' || n.kind === 'passTempo' ? `♩${n.bpm}` : `±${n.percent}%`));
 }
 
 /**

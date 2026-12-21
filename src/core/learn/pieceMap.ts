@@ -51,7 +51,9 @@ export type GateNumber =
   /** Pulse (ft_1_64 rule 14): the spread of the latest counted run, percent of a beat. */
   | { readonly kind: 'spread'; readonly percent: number }
   /** Tempo (ft_1_35 rule 15): the pass tempo, quarter notes a minute at the piece's first tempo mark. */
-  | { readonly kind: 'passTempo'; readonly bpm: number };
+  | { readonly kind: 'passTempo'; readonly bpm: number }
+  /** Performance (ft_1_67 rule 8): the days with a clean run, of the days that win gold. */
+  | { readonly kind: 'days'; readonly done: number; readonly of: number };
 
 /** Where a piece stands in one layer: its medal once won, whether it was begun, its numbers. */
 export interface LayerStatus {
