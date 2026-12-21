@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { formatDiagnostic, type Diagnostic } from '../src/core/piece/diagnostics.ts';
 import { checkPieceFolder, listPieceFolders } from './piece/folder.ts';
 import { previewHandler } from './piece/previewApi.ts';
+import { madeDraftHandler } from './piece/madeDraftApi.ts';
 import { loadLevelsFile } from './piece/levels.ts';
 import { unlimitedLevels } from '../src/core/piece/levelsTable.ts';
 import { shownPoints } from '../src/core/difficulty/index.ts';
@@ -106,16 +107,22 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       // the end-to-end tests play a bundle on the preview server (playwright.config.ts), and `npm run start:local` serves the
       // game from it: a superuser's approval in the book is written into the piece's meta file there (ft_0_11 rule 5)
       server.middlewares.use(preview());
+      // the generator workbench's drafts (ft_1_69 rule 7), shown after the next start: the bundle holds the pieces it was built with
+      server.middlewares.use(madeDraftHandler(ownDir));
     },
     configureServer(server) {
       // The preview tool's two requests (piece list, approve or send back to draft). Dev server only (and the end-to-end
       // tests' preview server, above): a production build has no server to ask.
       server.middlewares.use(preview());
+      server.middlewares.use(madeDraftHandler(ownDir));
       server.watcher.add([dir, ...(ownDir ? [ownDir] : []), levelsFile]);
       const reload = (file: string) => {
         if (!resolve(file).startsWith(dir) && !(ownDir && resolve(file).startsWith(ownDir)) && resolve(file) !== levelsFile) return;
         const module = server.moduleGraph.getModuleById(RESOLVED_ID);
         if (module) server.moduleGraph.invalidateModule(module);
+        // a draft the generator workbench just wrote shows on the next page load: reloading now would throw the superuser
+        // out of the pairs they are marking (ft_1_69 rule 7)
+        if (ownDir && /^made-/.test(relative(ownDir, resolve(file)))) return;
         server.ws.send({ type: 'full-reload' });
       };
       for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, reload);

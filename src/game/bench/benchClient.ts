@@ -2,13 +2,14 @@
  * Asks the workbench's worker for a draw (ft_1_69 rule 4); the worker answers its asks in turn. Where the browser has no
  * module workers, or the worker fails to load, the draw runs here, holding the page for the second or two it takes.
  */
-import { benchDraw, type BenchDraw, type Pins, type PoolContext, type PoolRequest } from '../../core/templates';
+import { BENCH_RULES, benchDraw, type BenchDraw, type BenchSwitches, type Pins, type PoolContext, type PoolRequest } from '../../core/templates';
 import { benchContext } from './benchContent';
 
 export interface BenchAsk {
   readonly id: number;
   readonly request: PoolRequest;
   readonly pins: Pins;
+  readonly switches: BenchSwitches;
   /** The runs of eight notes of the page's pieces (`referenceWindows`); read with the first ask only. */
   readonly avoid: readonly string[];
 }
@@ -25,16 +26,16 @@ export class BenchClient {
 
   constructor(private readonly avoid: () => ReadonlySet<string>) {}
 
-  draw(request: PoolRequest, pins: Pins): Promise<BenchDraw> {
+  draw(request: PoolRequest, pins: Pins, switches: BenchSwitches): Promise<BenchDraw> {
     const id = this.next++;
     const worker = this.start();
     if (!worker) {
       this.inline ??= benchContext(this.avoid());
-      return Promise.resolve().then(() => benchDraw(request, pins, this.inline!));
+      return Promise.resolve().then(() => benchDraw(request, pins, this.inline!, BENCH_RULES.maxDrawn, switches));
     }
     return new Promise<BenchDraw>((resolve, reject) => {
       this.waiting.set(id, (answer) => (answer.ok ? resolve(answer.draw) : reject(new Error(answer.error))));
-      const ask: BenchAsk = { id, request, pins, avoid: id === 1 ? [...this.avoid()] : [] };
+      const ask: BenchAsk = { id, request, pins, switches, avoid: id === 1 ? [...this.avoid()] : [] };
       worker.postMessage(ask);
     });
   }

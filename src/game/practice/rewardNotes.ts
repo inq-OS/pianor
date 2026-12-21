@@ -1,5 +1,5 @@
 import type { Medal } from '../../core/learn/progress';
-import { fromAscii, type Bitmap } from '../ui/pixel/bitmap';
+import { blit, createBitmap, fromAscii, type Bitmap } from '../ui/pixel/bitmap';
 import { C } from '../ui/pixel/palette';
 import { DIGITS } from '../ui/staff/glyphs';
 
@@ -23,6 +23,32 @@ const COLOURS: Record<Medal | 'todo', { f: number; d: number }> = {
 };
 
 export const CLEF_PRIZE_ROWS = CLEF.length;
+
+/** A medal as a round chip, 7 by 7, its place written on it (gold 1, silver 2, bronze 3) so it reads where a plate inks a picture in one colour. */
+const CHIP = ['.fffff.', 'fffffff', 'fffffff', 'fffffff', 'fffffff', 'fffffff', '.fffff.'];
+const PLACE: Record<Medal, readonly string[]> = {
+  gold: ['.k.', 'kk.', '.k.', '.k.', 'kkk'],
+  silver: ['kk.', '..k', '.k.', 'k..', 'kkk'],
+  bronze: ['kk.', '..k', '.k.', '..k', 'kk.'],
+};
+
+/** The chip of `medal`: its fill in the medal's colour, its place in ink (`tinted` inks it in the plate's outline colour). */
+export function medalChip(medal: Medal): Bitmap {
+  const rows = CHIP.map((row, y) => [...row].map((cell, x) => PLACE[medal][y - 1]?.[x - 2] === 'k' ? 'k' : cell).join(''));
+  return fromAscii(rows, { '.': C.clear, f: COLOURS[medal].f, k: C.ink });
+}
+
+/**
+ * A setting's picture with a medal chip under it (ft_1_67 rule 5, the lowest medal that counts): as `valueIcon` writes a
+ * number under a picture, a press of the plate moves it to the next medal. AX-3 provisional: TODO(painter, R2) in ft_1_67.
+ */
+export function medalValueIcon(icon: Bitmap, medal: Medal): Bitmap {
+  const chip = medalChip(medal);
+  const out = createBitmap(Math.max(icon.width, chip.width), icon.height + 1 + chip.height);
+  blit(out, icon, Math.floor((out.width - icon.width) / 2), 0);
+  blit(out, chip, Math.floor((out.width - chip.width) / 2), icon.height + 1);
+  return out;
+}
 
 /** The clef of a piece learned with `medal`, or the placeholder of one not learned yet (null). */
 export function clefPrize(medal: Medal | null): Bitmap {
