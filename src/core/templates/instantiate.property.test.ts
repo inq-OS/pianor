@@ -7,6 +7,7 @@ import readingJson from '../../../content/ladders/reading.json';
 import valuesJson from '../../../content/ladders/values.json';
 import intervalsJson from '../../../content/ladders/intervals.json';
 import earJson from '../../../content/ladders/ear.json';
+import handsJson from '../../../content/ladders/hands.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -20,7 +21,7 @@ import { MADE_LADDERS, parseTemplates, poolFor, type Cadence, type Figure, type 
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
-const ladders = [readingJson, valuesJson, intervalsJson, earJson].map(parseLadder);
+const ladders = [readingJson, valuesJson, intervalsJson, earJson, handsJson].map(parseLadder);
 const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[];
 const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson), handCells: t<HandCell>(handCellsJson) };
 const context: PoolContext = { ladders, repo, levels, styles };
@@ -32,7 +33,7 @@ const request = fc.constantFrom(...MADE_LADDERS).chain((ladder) => {
     level: fc.integer({ min: 1, max: top }),
     seed: fc.string({ maxLength: 12 }),
     count: fc.integer({ min: 1, max: 3 }),
-    levels: fc.record({ reading: fc.integer({ min: 1, max: 12 }), values: fc.integer({ min: 1, max: 8 }), intervals: fc.integer({ min: 1, max: 8 }) }),
+    levels: fc.record({ reading: fc.integer({ min: 1, max: 12 }), values: fc.integer({ min: 1, max: 8 }), intervals: fc.integer({ min: 1, max: 8 }), hands: fc.integer({ min: 1, max: 8 }) }),
   });
 });
 const RUNS = { numRuns: 25 };

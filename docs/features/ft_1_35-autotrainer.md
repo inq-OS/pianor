@@ -3,8 +3,8 @@ id: "ft_1_35"
 title: "Autotrainer"
 scope: "Learn's Tempo layer: one director that takes a learned piece up to its written tempo with no bar left behind, on the Pulse clock and its bar verdict; a bar with a wrong note is looped until clean and the pass goes on from that bar, bars that clearly lose the pace are walked with the click and the beat lane, the tempo rises only when every bar holds; medals by the share of the written tempo every bar holds, a metronome mark as the piece's prize; every aid switched per player by the teacher"
 effort: "large"
-status: "slices 1 to 4 built: the pure core in src/core/autotrain (the bar's verdict on the fixed Pulse clock and its own pace, the struggle rule, the director's pass, fix, walk, final pass and plateau, holds per written bar, the tempo step, the no-ratchet floor, recall, medals, the gate's status), the Tempo progress in the learning progress, the numbers on System config with the teacher's per-player map, the auto-player sweep; the Tempo gate on the strip and the map opens the layer on the practice screen (`AutotrainSession`): passes with the click and its count-in, the fix lap with its landing note, the Wait lap, the resume from the failed bar, the rushed bar asked again, the final pass with the click silent and struck through, the walk with its ramp and the beat lane, plateau's sore bars marked, the pass tempo on the strip, the looped bars framed with their mark on a pill, XP only for an unbroken pass, the progress saved after every run; the prizes in the column after every run and the won mark's flight into the book; not built: the teacher's page (slice 5); the numbers not yet set by the sweep (grade 3 rarely wins); nothing tried on the real keyboard"
-completeness: 70
+status: "slices 1 to 5 built: the pure core in src/core/autotrain (the bar's verdict on the fixed Pulse clock and its own pace, the struggle rule, the director's pass, fix, walk, final pass and plateau, holds per written bar, the tempo step, the no-ratchet floor, recall, medals, the gate's status), the Tempo progress in the learning progress, the numbers on System config with the teacher's per-player map, the auto-player sweep; the Tempo gate on the strip and the map opens the layer on the practice screen (`AutotrainSession`): passes with the click and its count-in, the fix lap with its landing note, the Wait lap, the resume from the failed bar, the rushed bar asked again, the final pass with the click silent and struck through, the walk with its ramp and the beat lane, plateau's sore bars marked, the pass tempo on the strip, the looped bars framed with their mark on a pill, XP only for an unbroken pass, the progress saved after every run; the prizes in the column after every run and the won mark's flight into the book; the teacher's settings (the aids and numbers per player on the Learn help page, the target and the sore bars on the teacher's piece page); the numbers not yet set by the sweep (grade 3 rarely wins); nothing tried on the real keyboard"
+completeness: 80
 depends_on: ["ft_1_32", "ft_1_62", "ft_1_64", "ft_1_63", "core_01", "core_03", "core_08", "core_10", "core_13", "ft_Y_06"]
 ---
 # ft_1_35: Autotrainer
@@ -44,7 +44,7 @@ AX-0: every lap is read from the staff and played; a mistake is fixed at once, s
 | 2 (built) | The Tempo gate and the pass on the practice screen (`AutotrainSession`): the click and count-in, the fix lap with its landing note, the Wait lap and the resume from the failed bar, the final pass, the lap marks, the progress saved after every run | large |
 | 3 (built) | The walk: the section, the ramp, the beat lane brought in and given back | medium |
 | 4 (built) | Prizes: the metronome mark and the bar ticks in the column, the gate's numbers, the mark into the book's card | medium |
-| 5 | The teacher's page: a sketch shown first, then the aids, the numbers and the target per piece, an ergonomics review (d293); sore bars on the teacher's view | medium |
+| 5 (built) | The teacher's page: a sketch shown first, then the aids, the numbers and the target per piece, an ergonomics review (d293); sore bars on the teacher's view | medium |
 
 Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; slice 5 follows the sketch.
 
@@ -88,6 +88,13 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 - The screen calls `PlaySession.showTempoPrizes(rewards, focus)` after each run, and `PlaySession.tempoPrizeWon(chartId, before)` when a final pass counts: the mark lifts, grows (moved left as far as it would leave the sheet) and the returned flight goes to the menu as `clefFlight` (`ClefFlight.mark`). A mark won with no medal flies nowhere.
 - The book's card shows the mark before the time signature and the clef once the Tempo progress exists, its outline until won. The map's Tempo stage shows the mark (`MARK` in mapStages.ts); the gate's numbers are the map's: the bars as pips up to 16 bars (ft_1_62 rule 4) and the pass tempo `♩84`.
 
+## Builder's choices (slice 5)
+
+- The Learn help page (`TeacherLearnHelpScene`, rules in `teacher/learnHelpForm.ts`) is cut into parts, each from a new page with the pager: Pulse's and the book's aids with Performance's allowed slips (ft_1_67 rule 5, a line of choices), the Tempo layer's six aids (Yes and No, as Pulse's line), and every number of `AUTOTRAIN_RULES` (`learnHelpPages`, a long part cut evenly so each page keeps room for its note).
+- A number's line shows the teacher's value in ink, or the live System config value pale while blank; `-` and `+` step it by its tunable's step, disabled where the step would leave the bounds or break an order of `AUTOTRAIN_ORDERS`; `x` clears it back to blank. Shares and the tempo step are written in percent. The System config page's own field is a DOM input, so the teacher's page has its own stepped control with the same bounds.
+- The target and the sore bars are on the teacher's piece page (`TeacherPieceScene`): the target in whole percents from 10% to 100% by 1 and 5 (`stepTempoTarget`), saved with the page's Save into the player's learning records (`withTempoTarget`, src/core/autotrain/teacher.ts; 100% is left out); the sore bars as printed bar numbers in red, `-` for none.
+- `AX-3 provisional:` a target below 100% on a piece whose layer never opened opens its Tempo progress (`startTempo`, from the player's Pulse or Notes tempo, at most the target), so the book's card shows the mark's outline from then on. TODO(R2): check with the maintainer whether the card should wait for the layer to open.
+
 ## Acceptance criteria
 
 - **ft_1_35.AC1** With the click, the clock is fixed at the pass tempo; a bar is at tempo when Pulse's verdict calls it even and its own pace is no slower than `slowBy` below the pass tempo; the verdict is a pure function of the bar's judge events (slice 1).
@@ -103,9 +110,10 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 
 ## TODO
 
-- TODO(R2): slice 5 (the maintainer started the build).
 - TODO(R2): ergonomics sweep: with the beat lane shown, a run's mark stands under the staff (no room above the lane for a mark bigger than a section's); watch whether the student finds it there, and the review's low findings.
 - TODO(R2): set the numbers by the sweep (rule 20), `DEFAULT_START_PERCENT` too: with the first numbers a grade-3 player wins few 16-bar pieces in eight sessions, held back by the final pass that needs every bar clean in one pass; the auto-player's catch-up after a wrong key under the click shows as rushing bars.
+- TODO(R2): ergonomics sweep: bigger `-` and `+` boxes on the target page, the sore bars' label as "Bars 2, 4" and read-only, the top bar's Remove styling.
+- TODO(R2): Tempo's results write into the shared mistake-spot record of the Performance stage (LearnProgress spots, once it exists): a wrong key in a pass or fix as a notes spot, an uneven or slow bar as a pulse spot, a plateaued bar as a tempo spot; sore bars are then read from it.
 - TODO(R2): Kiur's sore-bar challenge move (rule 10) in ft_1_21, once the sore bars are kept.
 - TODO(painter, R2): the metronome mark, the bar ticks and the gate's mark are plain shapes until painted; a sketch is shown before the controls are built.
 - IDEA: a fix of a two-hand bar whose mistakes are all in one hand plays one lap of that hand alone first (ft_1_32 rule 13).

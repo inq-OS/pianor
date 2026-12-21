@@ -6,5 +6,6 @@ export * from './form.ts';
 export * from './instantiate.ts';
 export * from './bands.ts';
 export * from './requirements.ts';
+export * from './source.ts';
 export * from './knobs.ts';
 export * from './bench.ts';
