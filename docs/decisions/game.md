@@ -709,3 +709,11 @@ Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrai
 A stage puts a new measured demand on every piece; anything else is a side quest, never the lit next gate and never needed to win (first sight and touch first; touch asks only marked notes, or every note the touch chosen for that piece). Sight reading is the First sight quest on fresh passages, never a cover in Performance. A run's medal is by its slips (none gold, one silver, two or three bronze); the stage needs silver runs on two days and clean runs on three for silver and gold. Grinding is offered, never started for the student.
 
 Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/performance.test.ts, "ft_1_67.AC2 a run counts only with no more slips than allowed"
+
+## d374
+
+**The reading ladder grows as branches: a short ladder per five-key hand position from a middle-C trunk, with a passage's reading demand and the student's reading level kept per branch.** Features: core_22.
+
+A branch adds the white keys of one position (middle C, C5, G, F, the bass C and the others the pieces need), then its black keys and ledger notes, so one high note raises only its own branch and a position learned out of order counts. The player's card shows a row per branch (d361). Why: beginners read and play by position, and the old books open in a position far from middle C.
+
+Check: untestable: until core_22's branch slice; then a test in src/core/concepts/ladder.test.ts, "core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line"
