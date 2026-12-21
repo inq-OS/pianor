@@ -439,8 +439,14 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await waitForScene(page, 'teacherHome');
     // the exchange readout (ft_1_21.AC32): a line per player, the book's pairs and what the exchange still needs; Done closes it
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Exchange'));
-    await expect.poll(async () => await sceneTexts(page, 'teacherHome'), { timeout: 15_000 }).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today', '0+0', '0', '✗ +3', 'Last 3', 'Echo', 'Early', 'Days', 'none yet'])); // the trial's table too (ft_1_21.AC36)
+    await expect.poll(async () => await sceneTexts(page, 'teacherHome'), { timeout: 15_000 }).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today', '0+0', '0', '✗ +3']));
     await page.screenshot({ path: 'test-results/power-user-exchange-readout.png' });
+    // Trial turns to the home trial (ft_1_21.AC36): a line per player, none played yet; Pairs turns back
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Trial'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHome')).some((text) => text.includes('no exchange yet'))).toBe(true);
+    await page.screenshot({ path: 'test-results/power-user-exchange-trial.png' });
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Pairs'));
+    await expect.poll(async () => await sceneTexts(page, 'teacherHome')).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today']));
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
     await expect.poll(async () => (await sceneTexts(page, 'teacherHome')).includes('Today')).toBe(false);
     // Back leads back to the room, and the main menu's gear still asks the password (ft_Y_20.AC6)
