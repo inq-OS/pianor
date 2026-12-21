@@ -6,6 +6,7 @@ import readingJson from '../../../content/ladders/reading.json';
 import valuesJson from '../../../content/ladders/values.json';
 import intervalsJson from '../../../content/ladders/intervals.json';
 import earJson from '../../../content/ladders/ear.json';
+import handsJson from '../../../content/ladders/hands.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -18,7 +19,7 @@ import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import {
   BENCH_MARKS_SCHEMA_VERSION, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
-  MADE_DRAFT_ID, madeDraft, markLine, matchesPins, parseBenchMarks, parseTemplates, pinChoices, pinNames, serializeBenchMarks, turnKnob, withMark,
+  MADE_DRAFT_ID, figureSteps, keyName, madeDraft, movedWords, remake, remakeCandidates, remakeChoices, markLine, matchesPins, parseBenchMarks, parseTemplates, pinChoices, pinNames, serializeBenchMarks, turnKnob, withMark,
   type MakingRepository, type PoolContext, type PoolRequest,
 } from './index';
 
@@ -136,5 +137,38 @@ describe('a made pair as a draft piece (ft_1_69 rule 7)', () => {
     const compiled = compilePiece({ abc: draft.abc, meta: draft.meta });
     expect(compiled.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     expect(compiled.chart!.notes.map((n) => [n.tick, n.midi])).toEqual(pair.chart.notes.map((n) => [n.tick, n.midi]));
+  });
+});
+
+describe('a made pair remade with one argument changed (ft_1_69 slice 3)', () => {
+  const withHands: PoolContext = { ...context, ladders: [...ladders, parseLadder(handsJson)], selfBand: false };
+  const pair = benchDraw({ ladder: 'values', level: 3, levels: { reading: 12, intervals: 4 }, count: 2, seed: 'bench-remake' }, {}, withHands).pairs[0]!;
+
+  it('ft_1_69.AC6 offers only the remakes the generator makes, each with how far the demand moved, as a Make gives it', () => {
+    for (const kind of ['key', 'texture', 'figure'] as const) {
+      const found = remakeChoices(pair, kind, 1, withHands);
+      expect(found.tried).toBe(remakeCandidates(pair, kind, 1, withHands).length);
+      expect(found.choices.length).toBeGreaterThan(0);
+      for (const choice of found.choices.slice(0, 3)) {
+        const made = remake(pair, choice.change, withHands);
+        expect(made.ok && made.moved).toEqual(choice.moved);
+      }
+    }
+  });
+
+  it('leaves the pair\'s own key, cell, figure and texture out of the choices', () => {
+    const d = pair.derivation;
+    expect(remakeCandidates(pair, 'key', 0, withHands)).not.toContainEqual({ kind: 'key', fifths: d.signature.fifths, minor: d.signature.minor });
+    expect(remakeCandidates(pair, 'cell', 0, withHands).map((c) => c.kind === 'cell' && c.cell)).not.toContain(d.bars[0]!.cell);
+    expect(remakeCandidates(pair, 'texture', 0, withHands)).not.toContainEqual({ kind: 'texture', texture: d.texture });
+    expect(remakeCandidates(pair, 'cell', 99, withHands).length).toBeGreaterThan(0);
+    expect(remakeChoices(pair, 'cell', 99, withHands)).toMatchObject({ choices: [], refused: 'no bar 100' });
+  });
+
+  it('names keys, figures and moves as a musician reads them', () => {
+    expect([keyName(0, false), keyName(1, false), keyName(-6, false), keyName(0, true), keyName(1, true), keyName(9, false)]).toEqual(['C', 'G', 'Gb', 'Am', 'Em', '9']);
+    expect([figureSteps('fig-u2-0-d1'), figureSteps('fig-0'), figureSteps('walk')]).toEqual(['↑2 0 ↓1', '0', 'walk']);
+    expect(movedWords({ reading: 13, hands: -2 })).toBe('reading +13 hands -2');
+    expect(movedWords({})).toBe('');
   });
 });
