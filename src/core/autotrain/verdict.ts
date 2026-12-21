@@ -1,5 +1,6 @@
 import { buildSteps } from '../judge/steps';
 import { chartSchema, sliceChart, unrollRepeats, type Chart } from '../chart';
+import { slipsAllowed } from '../learn/plan';
 import type { PulseBar, PulseRun } from '../learn/pulse';
 import type { Medal } from '../learn/progress';
 import type { AutotrainRules } from './rules';
@@ -28,6 +29,35 @@ export interface PlayedBar {
   medal: Medal | null;
   /** The run has gone past the bar (or ended), so its verdict will not change. */
   done: boolean;
+  /**
+   * The final pass's error rate (rule 5): the bar's steps played, those with a wrong key, those off the beat (out of Pulse's
+   * bronze band or a stop, or every step of a bar not at tempo), and whether a stop was made in it.
+   */
+  notes: number;
+  wrongNotes: number;
+  offNotes: number;
+  stopped: boolean;
+}
+
+/** The bar's own pace is at tempo: no slower than `slowBy` below and no faster than `rushBy` above the pass tempo (rule 4). */
+const atTempo = (paceBpm: number | null, passBpm: number, rules: Pick<AutotrainRules, 'slowBy' | 'rushBy'>): boolean =>
+  paceBpm === null || (paceBpm <= passBpm * (1 + rules.rushBy) + 1e-9 && paceBpm >= passBpm * (1 - rules.slowBy) - 1e-9);
+
+/**
+ * The final pass counts by error rate (ft_1_35 rule 5, outside review point 7): played to its end with no stop, its steps with a
+ * wrong key at most `slipsAllowed` of its steps, and its steps off the beat or in a bar not at tempo at most as many, each
+ * counted apart. `per100` the gates' rate (`LEARN_RULES.slipsPer100`).
+ */
+export function finalPassCounts(bars: readonly PlayedBar[], per100?: number): boolean {
+  if (bars.some((b) => b.stopped || b.verdict === 'stop')) return false;
+  const sum = (f: (b: PlayedBar) => number) => bars.reduce((n, b) => n + f(b), 0);
+  const allowed = slipsAllowed(sum((b) => b.notes), per100);
+  return sum((b) => b.wrongNotes) <= allowed && sum((b) => b.offNotes) <= allowed;
+}
+
+/** A bar's steadiness in a counted final pass (rule 13): its Pulse medal, bronze when it holds an allowed slip. */
+export function steadiness(bar: PlayedBar): Medal | null {
+  return bar.wrongNotes > 0 || bar.offNotes > 0 ? 'bronze' : bar.medal;
 }
 
 /**
@@ -41,7 +71,13 @@ export function playedBars(chart: Chart, run: PulseRun, percent: number, written
   const out: PlayedBar[] = [];
   for (let bar = 0; bar <= last; bar++) {
     const b = run.bars[bar] ?? null;
-    out.push({ bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar });
+    const notes = run.notes.filter((n) => n.bar === bar);
+    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules);
+    out.push({
+      bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
+      notes: notes.length, wrongNotes: run.wrongSteps.filter((w) => w.bar === bar).length,
+      offNotes: slow ? notes.length : notes.filter((n) => n.band === 'out' || n.band === 'stop').length, stopped: b?.stopped ?? false,
+    });
   }
   return out;
 }

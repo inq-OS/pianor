@@ -17,9 +17,18 @@ import { chartSchema } from '../chart/schema.ts';
 
 /**
  * The chunk length in units (`AX-3 provisional`, ft_1_32 rule 7) and the perfect runs of the whole piece in a row that
- * finish the learning (ft_1_32 rule 2: three, AX-1).
+ * finish the learning (ft_1_32 rule 2: three, AX-1); `slipsPer100`, the gates' error rate (`AX-3 provisional`: one wrong key
+ * per hundred notes, outside review point 7), read by `slipsAllowed`. TODO(R2) in ft_1_32: Notes, Pulse and Performance read it.
  */
-export const LEARN_RULES = { chunkUnits: 4, wholeRuns: 3 } as const;
+export const LEARN_RULES = { chunkUnits: 4, wholeRuns: 3, slipsPer100: 1 } as const;
+
+/**
+ * The slips a gate allows in a run of `noteCount` notes (outside review point 7): `per100` per hundred notes, rounded down, so a
+ * short and a long piece are asked the same accuracy. Reads the live `LEARN_RULES` (a System config tunable) at each call.
+ */
+export function slipsAllowed(noteCount: number, per100: number = LEARN_RULES.slipsPer100): number {
+  return Math.max(0, Math.floor((noteCount * per100) / 100 + 1e-9));
+}
 
 /** Units a step adds: 1 bar (the beginner's step), or 2. Slice 5 takes it from a difficulty budget. */
 export type LearnStepSize = 1 | 2;

@@ -8,7 +8,7 @@ import { raiseMedal, tempoMedal } from './medal';
 import { freshPass, startTempoProgress, type TempoProgress, type TempoTest } from './progress';
 import { AUTOTRAIN_RULES, type AutotrainRules } from './rules';
 import { struggle, STRUGGLE_WINDOW } from './struggle';
-import type { PlayedBar, TempoVerdict } from './verdict';
+import { finalPassCounts, steadiness, type PlayedBar, type TempoVerdict } from './verdict';
 
 /**
  * The Autotrainer's director (ft_1_35 rules 2 to 16): pure moves from a finished run's bar verdicts to the next run. The screen
@@ -288,11 +288,11 @@ function withSore(p: TempoProgress, bars: readonly number[]): number[] {
 }
 
 function afterFinal(ctx: TempoContext, p: TempoProgress, run: TempoRun, result: TempoRunResult, today: DayString): TempoProgress {
-  const counts = result.bars.every((b) => isClean(b.verdict));
+  const counts = finalPassCounts(result.bars);
   const test: TempoTest = { day: today, kind: 'final', percent: run.percent, firstBar: 0, played: result.bars.length, clean: result.bars.filter((b) => isClean(b.verdict)).length, ...(counts ? { counts: true as const } : {}) };
   const q = withTest({ ...p, lastDay: today, current: freshPass(ctx.piece.bars.length) }, test);
   if (counts) {
-    const medal: Medal | undefined = raiseMedal(q.medal, tempoMedal(run.percent, result.bars.map((b) => b.medal), ctx.rules));
+    const medal: Medal | undefined = raiseMedal(q.medal, tempoMedal(run.percent, result.bars.map(steadiness), ctx.rules));
     return drop({ ...q, state: 'final', wonAt: Math.max(q.wonAt ?? 0, run.percent), flat: 0, ...(medal ? { medal } : {}) }, 'clickFirst');
   }
   // a final pass that does not count loses nothing: one pass with the click at the target, then the final pass again; it is a
