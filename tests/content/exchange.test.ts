@@ -3,9 +3,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import rulesJson from '../../content/exchange/rules.json';
 import { sliceChart, type Chart } from '../../src/core/chart';
-import { answer, countAnswer, exchangeRulesSchema, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
+import { answer, countAnswer, EXCHANGE_RULES, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
 import { abilityGrade, playPiece, wrongKey } from '../../src/core/autoplay';
@@ -18,7 +17,7 @@ import { checkPieceFolder } from '../../tools/piece/folder';
 const root = join(import.meta.dirname, '../..');
 const folder = join(root, 'content/pieces');
 const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
-const rules = exchangeRulesSchema.parse(rulesJson);
+const rules = { ...EXCHANGE_RULES };
 const charts = new Map<string, Chart>();
 const pairs: Pair[] = [];
 for (const d of readdirSync(folder, { withFileTypes: true }).filter((e) => e.isDirectory())) {

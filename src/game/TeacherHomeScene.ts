@@ -7,6 +7,7 @@ import { REGISTER } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
 import { EXCHANGE_RULES } from './adventure/scenesData';
 import { exchangeReadout, studentBook, type ExchangeReadout } from '../core/exchange/studentBook';
+import { pairsNeeded } from '../core/exchange/picker';
 import { trialReadout, type TrialReadout } from '../core/exchange/trial';
 import { dayString } from '../io/teacher/teacherDesk';
 import { language } from '../core/text/language';
@@ -381,7 +382,7 @@ export class TeacherHomeScene extends TeacherPage {
         if (!sources) return { name: player.name, readout: null };
         const dayOf = (iso: string) => dayString(new Date(iso));
         const book = studentBook({ ...sources, world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf });
-        return { name: player.name, readout: exchangeReadout(book, EXCHANGE_RULES.minPairs), trial: trialReadout(sources.exchanges, dayString(new Date(context.flags.sky.now ?? Date.now())), dayOf) };
+        return { name: player.name, readout: exchangeReadout(book, pairsNeeded(EXCHANGE_RULES)), trial: trialReadout(sources.exchanges, dayString(new Date(context.flags.sky.now ?? Date.now())), dayOf) };
       }),
     );
     // closed again (Done or Back) while the saves were read: nothing to show
@@ -411,7 +412,7 @@ export class TeacherHomeScene extends TeacherPage {
     // the title and what the numbers mean on the right page, so eight players' rows and the presses fit on the left
     const title = this.exchangeTrial ? 'teacherHome.exchange.trialTitle' : 'teacherHome.exchange.title';
     const titleRows = this.ruledText(right, this.firstRow, t(title), C.ink);
-    const noteText = this.exchangeTrial ? t('teacherHome.exchange.trialNote') : t('teacherHome.exchange.note', { n: EXCHANGE_RULES.minPairs });
+    const noteText = this.exchangeTrial ? t('teacherHome.exchange.trialNote') : t('teacherHome.exchange.note', { n: pairsNeeded(EXCHANGE_RULES) });
     this.note(right, this.firstRow + titleRows * REGISTER.row, noteText, C.umberDark);
     // the presses first and in the same place on both pages, so a long list never pushes them off and a second click lands
     let y = presses(done, turn(!this.exchangeTrial));
