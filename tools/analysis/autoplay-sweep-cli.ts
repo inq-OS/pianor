@@ -173,7 +173,7 @@ function madePairs(count: number, shard: Shard): { id: string; chart: Chart }[] 
   const found = loadFoundLoads();
   const asks = ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind)).flatMap((l) => l.levels.map((at) => ({ ladder: l.id, level: at.level })));
   return asks.filter((_, i) => i % shard.count === shard.index).flatMap((ask) =>
-    poolFor({ ...ask, count, seed: `check-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200, ...(found ? { found } : {}) }).pairs.map((p, k) => ({ id: `made ${ask.ladder} ${ask.level} #${k + 1}`, chart: p.chart })));
+    poolFor({ ...ask, count, seed: `check-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200, selfBand: false, ...(found ? { found } : {}) }).pairs.map((p, k) => ({ id: `made ${ask.ladder} ${ask.level} #${k + 1}`, chart: p.chart })));
 }
 
 /** One worker's share of the check (ft_1_57.AC15): its pieces' charts swept, played the likely ways and held to timing truth. */

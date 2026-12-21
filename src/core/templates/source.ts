@@ -6,7 +6,7 @@
  */
 import type { Chart } from '../chart';
 import type { Pair } from '../phrases/index.ts';
-import { poolFor, type PoolContext } from './instantiate.ts';
+import { poolFor, PoolRequestError, type PoolContext } from './instantiate.ts';
 
 export interface MadeRequest {
   readonly ladder: string;
@@ -28,14 +28,15 @@ export interface MadeQuestion {
 
 export type MadeSource = (request: MadeRequest) => readonly MadeQuestion[];
 
-/** A source of made questions over one repository and set of ladders; a level the generator cannot serve gives none. */
+/** A source of made questions over one repository and set of ladders; a ladder or level the generator cannot serve gives none. */
 export function madeSource(context: PoolContext): MadeSource {
   return (request) => {
     let result;
     try {
       result = poolFor({ ladder: request.ladder, level: request.level, count: request.count, seed: request.seed, ...(request.levels ? { levels: request.levels } : {}) }, context);
-    } catch {
-      return [];
+    } catch (error) {
+      if (error instanceof PoolRequestError) return [];
+      throw error;
     }
     const held = result.held !== 'none';
     return result.pairs.map((p) => ({ id: p.id, pair: p.pair, chart: p.chart, level: request.level, held }));

@@ -91,6 +91,15 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(poolFor(request, { ...context, band: { low: 0, high: 99 } }).held).toBe('given');
   }, 60_000);
 
+  it('core_21.AC30 each way the hands play keeps its share and its own median, and a thin level says its load was not held', () => {
+    const base = poolFor({ ladder: 'intervals', level: 3, count: 1, seed: 'ac30-share' }, { ...context, selfBand: false }).pairs[0]!;
+    const pair = (load: number, texture: 'held-home' | null) => ({ ...base, load: { ...base.load, value: load }, derivation: { ...base.derivation, texture } });
+    const pairs = [pair(1, null), pair(5, null), pair(6, null), pair(9, null), pair(20, 'held-home'), pair(12, 'held-home')];
+    expect(nearestMedian(pairs, 3).map((p) => p.load.value)).toEqual([5, 6, 12]);
+    expect(nearestMedian(pairs, 1).map((p) => p.load.value)).toEqual([5]);
+    expect(poolFor({ ladder: 'intervals', level: 1, count: 2, seed: 'ac30' }, context).held).toBe('none');
+  });
+
   it('core_21.AC30 the made-question source gives the exchange checked pairs at the asked level, held when their load is, the same for the same seed', () => {
     const source = madeSource(context);
     const asked = { ladder: 'intervals', level: 3, count: 2, seed: 'ac30' };

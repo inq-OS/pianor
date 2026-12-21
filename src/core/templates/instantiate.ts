@@ -1117,7 +1117,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const seen = new Set<string>();
   const pairs: MadePair[] = [];
   const { selfBand, wanted } = drawPlan(band, context, request.count);
-  const maxAttempts = (context.maxAttempts ?? 400) * request.count;
+  const maxAttempts = (context.maxAttempts ?? 400) * wanted;
   const cache: ChainCache = new Map();
   for (let attempt = 0; attempt < maxAttempts && pairs.length < wanted; attempt++) {
     const random = Random.derive(request.seed, 'made-pair', request.ladder, request.level, attempt);
