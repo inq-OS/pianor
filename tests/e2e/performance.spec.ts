@@ -1,5 +1,6 @@
-// Covers ft_1_67.AC5 (from the room's strip the Performance gate plays the whole piece after one bar of count-in; a run with
-// one wrong note goes on and ends with its numbers and a bracket under that bar, counted at silver) and the allowed slips'
+// Covers ft_1_67.AC5 and AC9 (from the room's strip the Performance gate plays the whole piece after one bar of count-in; a run with
+// one wrong note goes on and ends with its numbers and a bracket under that bar, counted at silver; its first medal's
+// final barline then drops onto the piece's card in the book, rule 8) and the allowed slips'
 // step on the settings bar with the teacher's number greyed over it (ft_1_67.AC4).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -43,6 +44,7 @@ const look = (page: Page) => page.evaluate(() => {
     started: scene.transport?.started === true, countInBars: scene.transport?.countInBars as number | undefined,
     clicking: window.__game.registry.get('context').audio.metronome.running as boolean,
     uneven: (scene.playSession.staffView?.unevenShown ?? 0) as number,
+    barline: (scene.playSession.performancePrizesShown?.barline.medal ?? null) as string | null,
   };
 });
 
@@ -76,7 +78,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 
-test('ft_1_67.AC5 the Performance gate plays the whole piece after one bar of count-in; a wrong note goes on, the run ends with its numbers and the bar bracketed, at silver', async ({ page }) => {
+test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after one bar of count-in; a wrong note goes on, the run ends with its numbers and the bar bracketed, at silver; the stage\'s first medal drops its barline onto the book card', async ({ page }) => {
   test.setTimeout(90_000);
   const errors = await toRoom(page);
   // the room's strip pulls out the piece's map (its one lit gate is the next stage, Notes here); its Performance gate
@@ -100,8 +102,21 @@ test('ft_1_67.AC5 the Performance gate plays the whole piece after one bar of co
   await waitForScene(page, 'practice');
   await expect.poll(async () => (await sceneTexts(page, 'practice')).some((text) => text.startsWith('10/11'))).toBe(true);
   await expect.poll(async () => (await look(page)).uneven).toBeGreaterThan(0);
+  // the final barline in the prize column takes the stage's medal: one counted day is bronze (ft_1_67 rules 6, 8)
+  await expect.poll(async () => (await look(page)).barline).toBe('bronze');
   await page.waitForTimeout(500);
   await shot(page, 'performance-run-end');
+  // the stage's first medal (ft_1_67 rule 8): a key goes on to the book, where the final barline drops onto the piece's card
+  await expect.poll(async () => page.evaluate(() => window.__game.scene.getScene('practice').learnedGoOn !== null)).toBe(true);
+  await page.evaluate(() => { window.__virtualDevice!.press(48, 80); window.__virtualDevice!.release(48); });
+  await waitForScene(page, 'menu');
+  const signs = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
+    return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => /^(clefFlight|barlinePrize)/.test(n));
+  });
+  await expect.poll(async () => (await signs()).filter((n) => n === 'barlinePrize:bronze'), { timeout: 5_000 }).toHaveLength(1);
+  await expect.poll(signs, { timeout: 5_000 }).not.toContain('clefFlight');
+  await shot(page, 'performance-book-card');
   expectNoErrors(errors);
 });
 

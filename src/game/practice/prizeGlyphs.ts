@@ -6,6 +6,7 @@ import type { Medal } from '../../core/learn/progress';
 import { C, PALETTE } from '../ui/pixel/palette';
 import { DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from '../ui/staff/glyphs';
 import { PULSE_PRIZE, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
+import { BARLINE_PRIZE, performancePrizeColumn, type BarlineGlyph, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
 import { TEMPO_PRIZE, tempoPrizeColumn, type TempoMarkGlyph, type TempoPrizeColumn } from '../../core/layout/tempoPrizes';
 
 /**
@@ -300,4 +301,48 @@ function metronome(g: Phaser.GameObjects.Graphics, m: TempoMarkGlyph, dx: number
   const text = String(m.bpm);
   const cell = d.height / 5;
   digits(g, m.bpm, d.x + dx + ((text.length * 4 - 1) * cell) / 2, d.y + dy, d.height, ink, faint);
+}
+
+/**
+ * Draws Performance's prize (ft_1_67 rule 8) from `performancePrizeColumn` as the other stages' prizes are drawn: the piece's
+ * final double barline in the stage's medal once won, a faint outline of it before; on a soft box while the run is for it.
+ * `withoutBarline`: the barline has lifted off the column on its way to the book.
+ */
+export function drawPerformancePrizes(scene: Phaser.Scene, column: PerformancePrizeColumn, origin: { x: number; y: number }, staffSpace: number, options: { withoutBarline?: boolean } = {}): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setPosition(origin.x, origin.y);
+  const b = column.barline;
+  // once the barline has lifted off, its box goes with it: an empty lit box would read as a prize still standing there
+  if (options.withoutBarline) return g;
+  if (b.lit) g.fillStyle(LIT_FILL, 1).fillRoundedRect(b.box.x, b.box.y, b.box.w, b.box.h, staffSpace * 0.4);
+  barline(g, b, 0, 0, staffSpace, b.medal ? MEDAL_INK[b.medal] : null, mixed(STAFF_INK, b.lit ? LIT_FILL : PARCHMENT, b.lit ? LIT_ALPHA : PLACEHOLDER_ALPHA));
+  return g;
+}
+
+/** The final double barline in its medal (a faint placeholder before it is won), drawn about its centre, for its flight to the book. */
+export function drawMedalBarline(scene: Phaser.Scene, medal: Medal | null, centre: { x: number; y: number }, staffSpace: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setPosition(centre.x, centre.y);
+  const b = performancePrizeColumn(staffSpace, 0, { barline: { medal } }, { barline: false }).barline;
+  barline(g, b, -(b.box.x + b.box.w / 2), -(b.box.y + b.box.h / 2), staffSpace, medal ? MEDAL_INK[medal] : null, mixed(STAFF_INK, PARCHMENT, PLACEHOLDER_ALPHA));
+  return g;
+}
+
+/** The staff space a barline of `drawMedalBarline` takes to fill a box `height` tall (its column box, padding in). */
+export function barlineSpaceFor(height: number): number {
+  return height / (BARLINE_PRIZE.height + 2 * BARLINE_PRIZE.pad);
+}
+
+/** The two lines shifted by (dx, dy): each filled in the medal with its dark edge round it, or the faint ink before. */
+function barline(g: Phaser.GameObjects.Graphics, b: BarlineGlyph, dx: number, dy: number, S: number, ink: Ink, faint: number): void {
+  const h = b.bottom - b.top;
+  for (const line of [b.thin, b.thick]) {
+    const x = line.x + dx, y = b.top + dy;
+    if (!ink) {
+      g.lineStyle(Math.max(1, 0.1 * S), faint, 1).strokeRect(x, y, line.w, h);
+      continue;
+    }
+    const edge = Math.max(1, 0.12 * S);
+    g.fillStyle(ink.edge, 1).fillRect(x - edge, y - edge, line.w + 2 * edge, h + 2 * edge);
+    g.fillStyle(ink.fill, 1).fillRect(x, y, line.w, h);
+    if (line.w >= 0.5 * S) g.fillStyle(ink.shine, 1).fillRect(x + line.w * 0.2, y + 0.3 * S, line.w * 0.25, h * 0.4);
+  }
 }
