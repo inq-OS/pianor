@@ -439,7 +439,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await waitForScene(page, 'teacherHome');
     // the exchange readout (ft_1_21.AC32): a line per player, the book's pairs and what the exchange still needs; Done closes it
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Exchange'));
-    await expect.poll(async () => await sceneTexts(page, 'teacherHome'), { timeout: 15_000 }).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today', '0+0', '0', '✗ +3']));
+    await expect.poll(async () => await sceneTexts(page, 'teacherHome'), { timeout: 15_000 }).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today', '0+0', '0', '✗ +3', 'Last 3', 'Echo', 'Early', 'Days', 'none yet'])); // the trial's table too (ft_1_21.AC36)
     await page.screenshot({ path: 'test-results/power-user-exchange-readout.png' });
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
     await expect.poll(async () => (await sceneTexts(page, 'teacherHome')).includes('Today')).toBe(false);

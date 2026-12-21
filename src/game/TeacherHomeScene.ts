@@ -7,6 +7,7 @@ import { REGISTER } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
 import { EXCHANGE_RULES } from './adventure/scenesData';
 import { exchangeReadout, studentBook, type ExchangeReadout } from '../core/exchange/studentBook';
+import { trialReadout, type TrialReadout } from '../core/exchange/trial';
 import { dayString } from '../io/teacher/teacherDesk';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -45,6 +46,8 @@ const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
  */
 /** Where the exchange readout's columns start, as shares of the page's width: the player, heard+mine, to ask, today. */
 const EXCHANGE_COLUMNS = [0, 0.3, 0.54, 0.71] as const;
+/** The trial's table on the right page (ft_1_21.AC36): name, last outcomes, echoes, early keys, days. */
+const TRIAL_COLUMNS = [0, 0.3, 0.55, 0.7, 0.85] as const;
 
 export class TeacherHomeScene extends TeacherPage {
   protected override keepsToolbar = true;
@@ -63,7 +66,7 @@ export class TeacherHomeScene extends TeacherPage {
    * The exchange readout (ft_1_21.AC32): one line per player of this laptop, read from their saves when opened; null while
    * closed, 'reading' while the saves are read. It takes the page's lines like the ring.
    */
-  private exchangeRows: readonly { readonly name: string; readonly readout: ExchangeReadout | null }[] | 'reading' | null = null;
+  private exchangeRows: readonly { readonly name: string; readonly readout: ExchangeReadout | null; readonly trial?: TrialReadout | null }[] | 'reading' | null = null;
   private fetched = false;
   /** The first ruled line under the title, which the right page's writing keeps to as well. */
   private firstRow = 0;
@@ -374,8 +377,9 @@ export class TeacherHomeScene extends TeacherPage {
       profiles.profiles.map(async (player) => {
         const [sources, world] = await Promise.all([profiles.bookSourcesOf(player.id), profiles.worldOf(player.id)]);
         if (!sources) return { name: player.name, readout: null };
-        const book = studentBook({ ...sources, world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf: (iso) => dayString(new Date(iso)) });
-        return { name: player.name, readout: exchangeReadout(book, EXCHANGE_RULES.minPairs) };
+        const dayOf = (iso: string) => dayString(new Date(iso));
+        const book = studentBook({ ...sources, world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf });
+        return { name: player.name, readout: exchangeReadout(book, EXCHANGE_RULES.minPairs), trial: trialReadout(sources.exchanges, dayString(new Date(context.flags.sky.now ?? Date.now())), dayOf) };
       }),
     );
     // closed again (Done or Back) while the saves were read: nothing to show
@@ -397,7 +401,27 @@ export class TeacherHomeScene extends TeacherPage {
   ): void {
     // the title and what the numbers mean on the right page, so eight players' rows and Done fit on the left
     const titleRows = this.ruledText(right, this.firstRow, t('teacherHome.exchange.title'), C.ink);
-    this.note(right, this.firstRow + titleRows * REGISTER.row, t('teacherHome.exchange.note', { n: EXCHANGE_RULES.minPairs }), C.umberDark);
+    let y = this.firstRow + titleRows * REGISTER.row;
+    y += this.note(right, y, t('teacherHome.exchange.note', { n: EXCHANGE_RULES.minPairs }), C.umberDark) * REGISTER.row;
+    // the home trial read from the game (ft_1_21.AC36): each player's last exchanges, on the right page under the note
+    const trialRow = (cells: readonly string[], color: number) => {
+      cells.forEach((text, i) => {
+        const at = TRIAL_COLUMNS[i]!;
+        const room = ((TRIAL_COLUMNS[i + 1] ?? 1) - at) * right.w - 4;
+        this.label(right.x + at * right.w, y, clipToWidth(text, room, (v) => this.textWidth(v)), color);
+      });
+      y += REGISTER.row;
+    };
+    if (rows !== 'reading') {
+      y += REGISTER.row;
+      trialRow(['', t('teacherHome.exchange.last'), t('teacherHome.exchange.echo'), t('teacherHome.exchange.early'), t('teacherHome.exchange.days')], C.umberDark);
+      for (const { name, trial } of rows) {
+        if (trial === undefined) continue;
+        if (trial === null) trialRow([name, t('teacherHome.exchange.none')], C.umberDark);
+        else trialRow([name, trial.last.map((o) => t(`teacherHome.exchange.${o}`)).join(' '), String(trial.echoes), String(trial.early), String(trial.days)], C.ink);
+      }
+      this.note(right, y, t('teacherHome.exchange.trialNote'), C.umberDark);
+    }
     columns(['', t('teacherHome.exchange.book'), t('teacherHome.exchange.ask'), t('teacherHome.exchange.today')], C.umberDark);
     if (rows !== 'reading') {
       for (const { name, readout } of rows) {
