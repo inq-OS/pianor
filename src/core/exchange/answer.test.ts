@@ -58,10 +58,22 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     let s = answer(start(), turn(3, 8), rules);
     s = leave(s);
     expect(s.done).toBe('left');
-    expect(exchangeRecord(s, '2000-01-10T08:00:00Z')).toBeNull();
     expect(exchangeXp(s)).toBe(5);
     let lost = start();
     for (const w of [2, 2, 2]) lost = answer(lost, turn(w, 6), rules);
     expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 12 });
+  });
+
+  it('ft_1_21.AC36 a left exchange is kept as left, with its XP, even before its first answer', () => {
+    const s = leave(answer(start(), turn(3, 8), rules));
+    expect(exchangeRecord(s, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'left', turns: s.turns, xp: 5 });
+    expect(exchangeRecord(leave(start()), '2000-01-10T08:00:00Z')).toMatchObject({ outcome: 'left', turns: [], xp: 0 });
+    expect(exchangeRecord(start(), '2000-01-10T08:00:00Z')).toBeNull();
+  });
+
+  it('ft_1_21.AC36 an answer keeps the keys pressed in the visitor\'s turn and the echoes of the question', () => {
+    const s = answer(start(), { ...turn(2), outOfTurn: 3, echoes: 2 }, rules);
+    expect(s.turns[0]).toMatchObject({ outOfTurn: 3, echoes: 2 });
+    expect(answer(start(), turn(0), rules).turns[0]).not.toHaveProperty('outOfTurn');
   });
 });

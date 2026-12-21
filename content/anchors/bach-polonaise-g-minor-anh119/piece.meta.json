@@ -1,0 +1,24 @@
+{
+  "id": "bach-polonaise-g-minor-anh119",
+  "title": "Polonaise in G minor, BWV Anh. 119",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [],
+  "styles": [],
+  "tags": [
+    "imported"
+  ],
+  "source": "Polonaise in G minor, BWV Anh. 119 from the Notebook for Anna Magdalena Bach, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 1016, edition: Bach-Gesellschaft, public domain); converted to MusicXML by our own script and checked note for note against its MIDI file, then imported",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "anh119.xml"
+    }
+  }
+}

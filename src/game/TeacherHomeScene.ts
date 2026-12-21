@@ -7,6 +7,7 @@ import { REGISTER } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
 import { EXCHANGE_RULES } from './adventure/scenesData';
 import { exchangeReadout, studentBook, type ExchangeReadout } from '../core/exchange/studentBook';
+import { trialReadout, type TrialReadout } from '../core/exchange/trial';
 import { dayString } from '../io/teacher/teacherDesk';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -63,7 +64,9 @@ export class TeacherHomeScene extends TeacherPage {
    * The exchange readout (ft_1_21.AC32): one line per player of this laptop, read from their saves when opened; null while
    * closed, 'reading' while the saves are read. It takes the page's lines like the ring.
    */
-  private exchangeRows: readonly { readonly name: string; readonly readout: ExchangeReadout | null }[] | 'reading' | null = null;
+  /** The readout's other page: the home trial (ft_1_21.AC36) instead of the pairs. */
+  private exchangeTrial = false;
+  private exchangeRows: readonly { readonly name: string; readonly readout: ExchangeReadout | null; readonly trial?: TrialReadout | null }[] | 'reading' | null = null;
   private fetched = false;
   /** The first ruled line under the title, which the right page's writing keeps to as well. */
   private firstRow = 0;
@@ -273,6 +276,7 @@ export class TeacherHomeScene extends TeacherPage {
         x += width + 16;
       }
       y += REGISTER.row;
+      return y;
     };
     /** One ruled line of a small table: each cell at its share of the page's width, cut to the next cell. */
     const columns = (cells: readonly string[], color: number) => {
@@ -287,7 +291,7 @@ export class TeacherHomeScene extends TeacherPage {
     this.ruleToFoot(book, y);
     if (!this.fetched) return;
     if (this.exchangeRows) {
-      this.drawExchange(this.exchangeRows, right, columns, presses);
+      this.drawExchange(this.exchangeRows, { left, right, bottom: book.bottom }, columns, presses);
       return;
     }
     if (this.trouble) lines(this.trouble, C.redDark);
@@ -367,6 +371,7 @@ export class TeacherHomeScene extends TeacherPage {
   /** Reads every player's book from their save (the active player's from memory) and shows the readout. */
   private async openExchange(): Promise<void> {
     this.exchangeRows = 'reading';
+    this.exchangeTrial = false;
     this.redraw();
     const context = contextOf(this);
     const { profiles } = context;
@@ -374,8 +379,9 @@ export class TeacherHomeScene extends TeacherPage {
       profiles.profiles.map(async (player) => {
         const [sources, world] = await Promise.all([profiles.bookSourcesOf(player.id), profiles.worldOf(player.id)]);
         if (!sources) return { name: player.name, readout: null };
-        const book = studentBook({ ...sources, world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf: (iso) => dayString(new Date(iso)) });
-        return { name: player.name, readout: exchangeReadout(book, EXCHANGE_RULES.minPairs) };
+        const dayOf = (iso: string) => dayString(new Date(iso));
+        const book = studentBook({ ...sources, world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf });
+        return { name: player.name, readout: exchangeReadout(book, EXCHANGE_RULES.minPairs), trial: trialReadout(sources.exchanges, dayString(new Date(context.flags.sky.now ?? Date.now())), dayOf) };
       }),
     );
     // closed again (Done or Back) while the saves were read: nothing to show
@@ -387,17 +393,40 @@ export class TeacherHomeScene extends TeacherPage {
   /**
    * The readout (ft_1_21.AC32, a grown-ups' screen, plain, d338): per player the pairs in their book, heard and mine, how many a
    * visitor can ask, and ✓ when a visitor offers the exchange today, else how many askable pairs are missing; a note on how a
-   * pair enters the book. AX-3 provisional look, TODO(painter, R2) in ft_1_21.
+   * pair enters the book. Its Trial press turns to the home trial read from the game (ft_1_21.AC36), Pairs turns back.
+   * AX-3 provisional look, TODO(painter, R2) in ft_1_21.
    */
   private drawExchange(
     rows: NonNullable<typeof this.exchangeRows>,
-    right: { x: number; w: number },
+    page: { left: { x: number; w: number }; right: { x: number; w: number }; bottom: number },
     columns: (cells: readonly string[], color: number) => void,
-    presses: (...buttons: { label: string; onClick: () => void }[]) => void,
+    presses: (...buttons: { label: string; onClick: () => void }[]) => number,
   ): void {
-    // the title and what the numbers mean on the right page, so eight players' rows and Done fit on the left
-    const titleRows = this.ruledText(right, this.firstRow, t('teacherHome.exchange.title'), C.ink);
-    this.note(right, this.firstRow + titleRows * REGISTER.row, t('teacherHome.exchange.note', { n: EXCHANGE_RULES.minPairs }), C.umberDark);
+    const { left, right, bottom } = page;
+    const done = { label: t('teacherHome.ring.done'), onClick: () => { this.exchangeRows = null; this.exchangeTrial = false; this.redraw(); } };
+    const turn = (trial: boolean) => ({
+      label: t(trial ? 'teacherHome.exchange.trial' : 'teacherHome.exchange.pairs'),
+      onClick: () => { this.exchangeTrial = trial; this.redraw(); },
+    });
+    // the title and what the numbers mean on the right page, so eight players' rows and the presses fit on the left
+    const title = this.exchangeTrial ? 'teacherHome.exchange.trialTitle' : 'teacherHome.exchange.title';
+    const titleRows = this.ruledText(right, this.firstRow, t(title), C.ink);
+    const noteText = this.exchangeTrial ? t('teacherHome.exchange.trialNote') : t('teacherHome.exchange.note', { n: EXCHANGE_RULES.minPairs });
+    this.note(right, this.firstRow + titleRows * REGISTER.row, noteText, C.umberDark);
+    if (this.exchangeTrial) {
+      // the presses first, so a long list never pushes them off the page; a line per player under them, as many as the page holds
+      let y = presses(done, turn(false));
+      if (rows === 'reading') return;
+      for (const { name, trial } of rows) {
+        if (trial === undefined) continue;
+        const line = trial === null
+          ? t('teacherHome.exchange.trialNone', { name })
+          : t('teacherHome.exchange.trialLine', { name, last: trial.last.map((o) => t(`teacherHome.exchange.${o}`)).join(' '), echo: trial.echoes, early: trial.early, days: trial.days });
+        if (y + 2 * REGISTER.row > bottom) break; // a line may wrap to two rows
+        y += this.note(left, y, line, trial === null ? C.umberDark : C.ink) * REGISTER.row;
+      }
+      return;
+    }
     columns(['', t('teacherHome.exchange.book'), t('teacherHome.exchange.ask'), t('teacherHome.exchange.today')], C.umberDark);
     if (rows !== 'reading') {
       for (const { name, readout } of rows) {
@@ -409,7 +438,7 @@ export class TeacherHomeScene extends TeacherPage {
         columns([name, `${readout.heard}+${readout.mine}`, String(readout.askable), state], readout.offered ? C.ink : C.redDark);
       }
     }
-    presses({ label: t('teacherHome.ring.done'), onClick: () => { this.exchangeRows = null; this.redraw(); } });
+    presses(done, turn(true));
   }
 
   private sheetsPress(): { label: string; onClick: () => void } {

@@ -75,9 +75,9 @@ const REPEAT_CHECK_MS = 250;
 const keyClock = () => performance.now();
 /** Keys that are never pressed alone on purpose: they do not continue (ft_1_10.AC11). */
 /** A note event this soon after a quiz answer key is the same key (the computer keyboard piano uses the digits). */
-const ANSWER_KEY_MS = 40;
+const ANSWER_KEY_MS = 250; // a slow or busy machine delivers the two events of one key far apart (a stall of 40 ms was enough to continue instead of answer)
 /** How long a note met while the quiz is open waits to see whether its key is an answer key (the two events may come in either order). */
-const ANSWER_KEY_WAIT_MS = 15;
+const ANSWER_KEY_WAIT_MS = 60;
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Escape', 'Tab']);
 
 /** A note's name with its octave, as the trainer names it (C4 is middle C). */

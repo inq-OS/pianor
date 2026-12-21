@@ -19,6 +19,11 @@ describe('the Tempo layer\'s medal (ft_1_35 rule 13)', () => {
     expect(tempoMedal(75, ['gold'], rules)).toBeNull();
   });
 
+  it('ft_1_35.AC6 a pass with no bar measured for steadiness takes the share\'s medal', () => {
+    expect(tempoMedal(90, [], rules)).toBe('silver');
+    expect(tempoMedal(100, [null, null], rules)).toBe('gold');
+  });
+
   it('ft_1_35.AC6 never lowers a medal', () => {
     expect(raiseMedal('silver', 'bronze')).toBe('silver');
     expect(raiseMedal('silver', 'gold')).toBe('gold');
