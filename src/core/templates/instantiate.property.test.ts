@@ -40,7 +40,7 @@ const RUNS = { numRuns: 25 };
 // A bounded attempt budget: the properties hold for any budget, and a few requests (high intervals levels) take seconds
 // each at the default 400 attempts, which ran past the time limit on CI's slower runners. The default budget is tested
 // in instantiate.test.ts.
-const bounded: PoolContext = { ...context, maxAttempts: 40 };
+const bounded: PoolContext = { ...context, maxAttempts: 40, selfBand: false };
 
 describe('made pairs, properties (core_21.AC9)', () => {
   it('core_21.AC9 every pair shows the asked level, nothing beyond the company, and has the pair shape', () => {
