@@ -45,4 +45,15 @@ describe('the lint boundary of src/core', () => {
     expect(await rules('src/core/sight/boundaryProbe.ts', probe('../templates'))).not.toContain('no-restricted-imports');
     expect(await rules('src/core/templates/boundaryProbe.ts', probe('../concepts'))).not.toContain('no-restricted-imports');
   }, 60_000);
+
+  it('core_19.AC1 lets the rest of core reach src/core/variation only by its door, and keeps concepts, difficulty and templates below it', async () => {
+    const probe = (from: string) => `import { x } from '${from}';\nexport const y = x;\n`;
+    expect(await rules('src/core/learn/boundaryProbe.ts', probe('../variation/contract'))).toContain('no-restricted-imports');
+    expect(await rules('src/core/learn/boundaryProbe.ts', probe('../variation'))).not.toContain('no-restricted-imports');
+    for (const below of ['concepts', 'difficulty', 'templates']) {
+      expect(await rules(`src/core/${below}/boundaryProbe.ts`, probe('../variation'))).toContain('no-restricted-imports');
+    }
+    expect(await rules('src/core/variation/boundaryProbe.ts', probe('../templates/instantiate'))).toContain('no-restricted-imports');
+    expect(await rules('src/core/variation/boundaryProbe.ts', probe('../templates'))).not.toContain('no-restricted-imports');
+  }, 60_000);
 });
