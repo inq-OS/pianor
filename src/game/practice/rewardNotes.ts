@@ -126,6 +126,19 @@ export function barlinePrize(medal: Medal | null): Bitmap {
   return fromAscii(rows, { '.': C.clear, ...COLOURS[medal ?? 'todo'] });
 }
 
+/** The Touch quest's portato sign: three notes (two of them over dots and a slur read as a face), a dot under each, a slur under all; 10 rows as the clef. d: the stems, dots and slur; f: the heads. */
+const TOUCH = [
+  '...d...d...d', '...d...d...d', '...d...d...d', '.ddd.ddd.ddd', 'dffddffddffd', '.dd..dd..dd.', '............', '.dd..dd..dd.', 'd..........d', '.dddddddddd.',
+];
+
+/**
+ * The Touch quest's prize on a piece's card (ft_1_68 rule 3): the portato sign, its notes in the best counted run's medal with
+ * the dark outline round them once the quest is won, only its outline before. TODO(painter, R2) in ft_1_68.
+ */
+export function touchPrize(won: boolean, medal: Medal | null): Bitmap {
+  return fromAscii(TOUCH, { '.': C.clear, ...(won ? COLOURS[medal ?? 'bronze'] : COLOURS.todo) });
+}
+
 /** The First sight quest's eye: lids round a round iris; 10 rows as the clef. d: the lids' line; f: the iris. */
 const EYE = [
   '...........', '...........', '....ddd....', '..dd...dd..', '.d..fff..d.', 'd..fffff..d', '.d..fff..d.', '..dd...dd..', '....ddd....', '...........',

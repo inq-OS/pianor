@@ -74,18 +74,20 @@ describe('the side quests of a piece (ft_1_68 rule 1)', () => {
   it('ft_1_68.AC1 lists each built side quest beside its stage, First sight beside Notes, and none of them as a gate', () => {
     expect(LEARN_LAYERS.find((l) => l.id === 'firstSight')).toMatchObject({ kind: 'sideQuest', beside: 'notes', built: true });
     expect(LEARN_LAYERS.filter((l) => l.kind === 'sideQuest').every((l) => l.beside !== undefined)).toBe(true);
-    expect(pieceQuests(() => quest(false, 3), fitsAll)).toEqual([{ layer: 'firstSight', beside: 'notes', prize: 'eye', won: false, numbers: [{ kind: 'count', done: 3, of: 10 }] }]);
+    const numbers = [{ kind: 'count', done: 3, of: 10 }];
+    expect(pieceQuests(() => quest(false, 3), fitsAll)).toEqual([{ layer: 'firstSight', beside: 'notes', prize: 'eye', won: false, numbers }, { layer: 'touch', beside: 'pulse', prize: 'touch', won: false, numbers }]);
     // a side quest never becomes a gate, so never the lit next one
     expect(pieceGates(all({})).map((g) => g.layer)).not.toContain('firstSight');
   });
 
   it('ft_1_68.AC1 shows a side quest only on a piece it fits, and only beside a stage that has a gate', () => {
-    expect(pieceQuests(() => quest(false), (layer) => layer !== 'firstSight')).toEqual([]);
+    expect(pieceQuests(() => quest(false), (layer) => layer !== 'firstSight').map((q) => q.layer)).toEqual(['touch']);
     const noNotes = LEARN_LAYERS.map((l) => (l.id === 'notes' ? { ...l, built: false } : l));
-    expect(pieceQuests(() => quest(false), fitsAll, noNotes)).toEqual([]);
-    // First sight fits every piece; Touch is not built yet (slice 2)
+    expect(pieceQuests(() => quest(false), fitsAll, noNotes).map((q) => q.layer)).toEqual(['touch']);
+    // First sight fits every piece; Touch one with touches marked or one chosen for it (`touchQuest.test.ts`)
     expect(sideQuestFits('firstSight', eight)).toBe(true);
-    expect(pieceQuests(() => quest(false), fitsAll).map((q) => q.layer)).not.toContain('touch');
+    expect(sideQuestFits('touch', eight)).toBe(false);
+    expect(sideQuestFits('touch', eight, { touch: { asked: 'portato', counted: 0, missed: 0 } })).toBe(true);
   });
 
   it('ft_1_68.AC1 leaves the gates and the lit next one as they are whether the quest is won or not', () => {

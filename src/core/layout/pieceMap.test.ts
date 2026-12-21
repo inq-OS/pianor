@@ -190,7 +190,7 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
 });
 
 describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
-  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under it, clear of every stage, the words under them and the title', () => {
+  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under or beside it, clear of every stage, the words under them and the title', () => {
     const paper = roomMapPaper(SCREEN);
     const layout = roomMapLayout(paper, 4);
     expect(QUEST.size).toBeLessThan(MAP.gate);
@@ -198,7 +198,8 @@ describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
       const { mark, count } = questPlace(stage, i % 2 === 0, 0);
       for (const box of [mark, count]) {
         expect(inside(box, paper)).toBe(true);
-        expect(overlap(box, layout.title)).toBe(false);
+        // clear of the title's letters down to their tails, however long the title is
+        expect(overlap(box, { ...layout.title, h: ROOM_MAP.title.foot })).toBe(false);
         for (const [j, other] of layout.gates.entries()) {
           expect(overlap(box, other.gate)).toBe(false);
           // another stage's gate keeps its distance, so the count is never read as that stage's (ergonomics review)
@@ -214,6 +215,10 @@ describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
     // the count sits under its own seal, as wide as the seal or wider
     expect(one!.count.y).toBeGreaterThan(one!.mark.y + one!.mark.h - 1);
     expect(one!.count.x).toBeLessThanOrEqual(one!.mark.x);
+    // at a high stage it stands right beside the seal
+    const high = questPlace(layout.gates[1]!, false, 0);
+    expect(high.count.x).toBe(high.mark.x + high.mark.w);
+    expect(overlap({ ...high.count, x: high.mark.x }, high.mark)).toBe(true);
   });
 });
 

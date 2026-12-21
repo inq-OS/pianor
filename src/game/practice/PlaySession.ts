@@ -116,6 +116,8 @@ export interface PlaySessionOptions {
    * tick of `chart`'s start in it (0 when absent).
    */
   shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim' };
+  /** The Touch quest (ft_1_68 rule 3): the touch asked of each note of `chart` ('written', `setTouch`), in place of what the piece marks; its hold bars stand over a learning run too. */
+  askedTouches?: readonly (Touch | null)[];
   /** A song's part names and folds over the staff (ft_1_36 rule 7), by the bars of `chart`. */
   partMarks?: PartMarks;
   /** Staff spaces left free right of the staff (the column of the prizes of learning, ft_1_32.AC19). */
@@ -287,7 +289,7 @@ export class PlaySession {
   /** The live fill and target point over the hold bars (ft_1_60 rule 7), a switch; the live shares by written note. */
   private touchHelpOn = true;
   private touchLive: ReadonlyMap<number, number> = new Map();
-  private markedNow: (Touch | null)[] | null = null;
+  private markedNow: readonly (Touch | null)[] | null = null;
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
   private readonly timingLog: PlayTimingLog | null;
@@ -757,18 +759,18 @@ export class PlaySession {
   }
 
   /** The touch the written notes' own marks ask, by written note. */
-  private marked(): (Touch | null)[] {
-    this.markedNow ??= markedTouches(this.written);
+  private marked(): readonly (Touch | null)[] {
+    this.markedNow ??= this.options.askedTouches ?? markedTouches(this.written);
     return this.markedNow;
   }
 
-  /** Whether hold bars stand over the staff: a touch asked (by the marks, where there are any), not over a learning run's own chart. */
+  /** Whether hold bars stand over the staff: a touch asked (by the marks, where there are any), not over a learning run's own chart, but over the Touch quest's. */
   private get touchShown(): boolean {
-    return this.touchAsked !== null && !this.options.shown && (this.touchAsked !== 'written' || this.touchMarked);
+    return this.touchAsked !== null && (!this.options.shown || this.options.askedTouches !== undefined) && (this.touchAsked !== 'written' || this.touchMarked);
   }
 
   /** The touch asked of the judge's notes: one for all, or by play note from the written marks. */
-  private askedPlay(): Touch | (Touch | null)[] {
+  private askedPlay(): Touch | readonly (Touch | null)[] {
     if (this.touchAsked !== 'written') return this.touchAsked ?? [];
     const marks = this.marked();
     return this.play.chart === this.written ? marks : this.play.writtenNote.map((w) => marks[w] ?? null);
@@ -786,6 +788,11 @@ export class PlaySession {
   /** The notes held with the asked touch, of the notes judged this pass; null with no touch asked. */
   touchCount(): { right: number; judged: number } | null {
     return this.touchShown ? touchCount(this.touchWatch.touches(this.askedPlay())) : null;
+  }
+
+  /** Every key of the pass so far as its note was held against the touch asked, each by its written note (the Touch quest's run). */
+  playedTouches(): { written: number; touch: NoteTouch | null }[] {
+    return this.touchWatch.touches(this.askedPlay()).map((touch, i) => ({ written: this.play.writtenNote[i] ?? i, touch }));
   }
 
   /** The hold bars over the notes, or none: not with no touch asked, nor over a learning run's own chart. */

@@ -10,6 +10,10 @@ import { isSection, sectionHasNotes, sliceChart } from './section.ts';
 const chart = chartSchema.parse(littleSteps); // four bars of 4/4 at 70 bpm, 11 notes, one phrase
 
 describe('sliceChart', () => {
+  it('ft_1_68.AC4 a section that holds every bar is titled as the piece, with no bars named', () => {
+    expect(sliceChart(chart, 0, chart.bars.length - 1).title).toBe(chart.title);
+  });
+
   it('core_09.AC25 titles a section of a piece with a pick-up by its printed bars (the pick-up is 0); the id keeps its index name', () => {
     const up = chartSchema.parse({ ...structuredClone(littleSteps), bars: chart.bars.map((b, i) => (i === 0 ? { ...b, endTick: 480 } : { ...b, startTick: b.startTick - 1440, endTick: b.endTick - 1440 })), notes: [] });
     expect(sliceChart(up, 1, 2)).toMatchObject({ id: 'little-steps#bars-2-3', title: 'Little Steps (bars 1 to 2)' });

@@ -98,7 +98,8 @@ function tuckedReach(table: Table, flat: Rect, foot: number): number {
  * foot and both sides running off it, only its top left corner shown, curled up (the maintainer's sketch): its flat plan,
  * in cells of a 320 by 180 screen, centred on others; laid on the table (`table.ts`) its far edge is drawn narrower, so
  * the far corners come in onto the screen. `head` is the room over the top row: the words there stand upright on the flat
- * paper. Its middle lies `right` cells right of the screen's, so its far left corner comes in onto the screen while its far
+ * paper. The title's letters stand on a line `baseline` rows under the title's top, their tails ending `foot` rows under it.
+ * Its middle lies `right` cells right of the screen's, so its far left corner comes in onto the screen while its far
  * right one runs off. `curl` keeps the title clear of the curled-up far left corner (`paint/mapPaper.ts`). `side` keeps the stages that
  * far in from the paper's sides, on the screen. The stages zig-zag `swing` rows apart, each with `under` rows of words
  * under it. `stages` is how many stages the road shows, built or still ahead (the maintainer's call: three for now). `legend`
@@ -107,7 +108,7 @@ function tuckedReach(table: Table, flat: Rect, foot: number): number {
  * in from the paper's (inside the frame), or further in as keeps its foot `screen` cells in from the screen's right side;
  * the stages kept `gap` cells left of it.
  */
-export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, curl: 38, side: 40, swing: 18, under: 26, stages: 3, legend: { w: 60, row: 11, rows: 4, pad: 3, up: 0, side: 12, gap: 48, screen: 4 } } as const;
+export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, title: { baseline: 17, foot: 20 }, curl: 38, side: 40, swing: 18, under: 26, stages: 3, legend: { w: 60, row: 11, rows: 4, pad: 3, up: 0, side: 12, gap: 48, screen: 4 } } as const;
 
 /** How many places the road shows for layers not built yet, of `layers` in all with `built` of them built: up to `ROOM_MAP.stages`. */
 export function stagesAhead(built: number, layers: number): number {
@@ -201,23 +202,25 @@ export function roomMapLayout(paper: Rect, gates: number, ahead = 0, screenW = I
 
 /**
  * A side quest's mark on the room's map (ft_1_68 rule 1): a seal `size` cells across, smaller than a gate (`MAP.gate`), its
- * count `count` cells wide and `line` high under it (one object, so the count never reads as a stage's), `gap` cells off the
- * stage, `apart` cells between two quests beside one stage, and at least `clear` cells from every other stage's gate.
+ * count `count` cells wide and `line` high under it, or beside it at a high stage (one object, so the count never reads as a
+ * stage's), `gap` cells off a low stage, its foot `reach` cells under a high stage's top, `apart` cells between two quests beside one stage, and at least `clear` cells from every other stage's gate.
  */
-export const QUEST = { size: 16, count: 22, line: 8, gap: 6, apart: 4, clear: 8 } as const;
+export const QUEST = { size: 16, count: 22, line: 8, gap: 2, reach: 8, apart: 4, clear: 8 } as const;
 
 /**
- * Where the `k`th side quest beside the stage `stage` (its gate and the words under it) lies, off the path: over a low stage's
- * gate at its right, clear of its prize, of the totem on the hill's left shoulder and the prize on its top; at a high stage's gate's upper
- * right, over the path down to the next stage (the zig-zag leaves that room free). The seal, then its count under it.
+ * Where the `k`th side quest beside the stage `stage` (its gate and the words under it) lies, off the path and under the
+ * title's letters: over a low stage's gate at its right, clear of its prize, of the totem on the hill's left shoulder and the
+ * prize on its top, the count under the seal; at a high stage's gate's upper right, over the path down to the next stage (the
+ * zig-zag leaves that room free), the count beside the seal, since the title leaves no room for both rows.
  */
 export function questPlace(stage: { readonly gate: Rect; readonly under: Rect }, low: boolean, k: number): { mark: Rect; count: Rect } {
-  const tall = QUEST.size + 1 + QUEST.line;
-  const from = low ? stage.gate.x + stage.gate.w / 2 + MAP.prize / 2 + 2 : stage.gate.x + stage.gate.w + 1;
-  const x = from + k * (QUEST.count + QUEST.apart);
-  const y = low ? stage.gate.y - tall - QUEST.gap : stage.gate.y - tall + 9;
-  const mark = { x: x + (QUEST.count - QUEST.size) / 2, y, w: QUEST.size, h: QUEST.size };
-  return { mark, count: { x, y: y + QUEST.size + 1, w: QUEST.count, h: QUEST.line } };
+  const { size, count: w, line: h, gap, reach, apart } = QUEST;
+  if (low) {
+    const x = stage.gate.x + stage.gate.w / 2 + MAP.prize / 2 + 2 + k * (w + apart), y = stage.gate.y - gap - h - 1 - size;
+    return { mark: { x: x + (w - size) / 2, y, w: size, h: size }, count: { x, y: y + size + 1, w, h } };
+  }
+  const x = stage.gate.x + stage.gate.w + 1 + k * (size + w + apart), y = stage.gate.y + reach - size;
+  return { mark: { x, y, w: size, h: size }, count: { x: x + size, y: y + (size - h) / 2, w, h } };
 }
 
 /**
