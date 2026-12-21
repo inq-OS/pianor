@@ -6,7 +6,7 @@ import { TempoMode } from '../judge/tempo';
 import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { Transport } from '../transport';
 import {
-  afterPerformanceRun, allowedSlips, performancePercent, performanceProgressSchema, performanceRun, performanceStatus, PERFORMANCE_RULES,
+  afterPerformanceRun, allowedSlips, performanceRewards, performancePercent, performanceProgressSchema, performanceRun, performanceStatus, PERFORMANCE_RULES,
   runCounts, runMedal, stageMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRun,
 } from './performance';
 import { START_PROGRESS, learnProgressSchema, startOver, DEFAULT_LEARN_SETTINGS, type LearnProgress } from './progress';
@@ -218,5 +218,13 @@ describe('where Performance is kept (ft_1_67 rule 12)', () => {
     expect(learnProgressSchema.parse(progress)).toEqual(progress);
     expect(learnProgressSchema.parse(START_PROGRESS).performance).toBeUndefined();
     expect(startOver(progress, DEFAULT_LEARN_SETTINGS, '2000-01-02').performance).toEqual(performance);
+  });
+});
+
+describe('the prize (ft_1_67 rule 8)', () => {
+  it('ft_1_67 rule 8: the final double barline in the stage\'s medal, an outline before it is won', () => {
+    expect(performanceRewards(undefined)).toEqual({ barline: { medal: null } });
+    expect(performanceRewards(START_PERFORMANCE)).toEqual({ barline: { medal: null } });
+    expect(performanceRewards({ ...START_PERFORMANCE, medal: 'gold' })).toEqual({ barline: { medal: 'gold' } });
   });
 });

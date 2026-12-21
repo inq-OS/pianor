@@ -1,7 +1,7 @@
 // Covers ft_1_32.AC21, ft_1_64.AC8, ft_1_35.AC6.
 import { describe, expect, it } from 'vitest';
 import { C } from '../ui/pixel/palette';
-import { CLEF_PRIZE_ROWS, clefPrize, metronomePrize, signaturePrize } from './rewardNotes';
+import { barlinePrize, CLEF_PRIZE_ROWS, clefPrize, metronomePrize, signaturePrize } from './rewardNotes';
 
 const count = (pixels: ArrayLike<number>, colour: number) => Array.from(pixels).filter((p) => p === colour).length;
 
@@ -50,5 +50,21 @@ describe('the metronome mark prize', () => {
     const plain = metronomePrize(60, null, true);
     expect(count(plain.pixels, C.lock)).toBe(0);
     expect(count(plain.pixels, C.umberDark)).toBeGreaterThan(0);
+  });
+});
+
+describe('the final barline prize', () => {
+  it('ft_1_67 rule 8 is a thin and a thick line as tall as the clef, an outline before it is won and in its medal once won', () => {
+    const empty = barlinePrize(null);
+    expect(empty.height).toBe(CLEF_PRIZE_ROWS);
+    expect(count(empty.pixels, C.lock)).toBeGreaterThan(0);
+    expect(count(empty.pixels, C.silver)).toBe(0);
+    const silver = barlinePrize('silver');
+    expect(count(silver.pixels, C.silver)).toBeGreaterThan(0);
+    expect(count(silver.pixels, C.lock)).toBe(0);
+    // the thick line has more fill than the thin one: three columns against one
+    const fillAt = (x: number) => Array.from({ length: silver.height }, (_, y) => silver.pixels[y * silver.width + x]).filter((p) => p === C.silver).length;
+    expect(fillAt(2)).toBeGreaterThan(0);
+    expect(fillAt(4) + fillAt(5) + fillAt(6)).toBe(3 * fillAt(2));
   });
 });

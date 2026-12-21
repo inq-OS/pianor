@@ -84,7 +84,7 @@ type PairState = 'heard' | 'mine';
 type BookPair = { pair: string; state: PairState; heardOn: DayString; mineOn?: DayString };
 
 // ft_1_21: the exchange
-type ExchangeRules = { schemaVersion: 1; tokensToWin: number; wrongToLose: number; weekShare: number; minPairs: number };   // content/exchange/rules.json
+type ExchangeRules = { tokensToWin: number; wrongToLose: number; weekShare: number; minPairs: number };   // EXCHANGE_RULES, tunables on System config (ft_1_63)
 type Token = 'whole' | 'cracked';
 type ExchangeTurn = { pair: string; wrong: number; firstTry: number; notes: number; token: 'student' | 'visitor'; cracked: boolean };
 type ExchangeState = { visitor: string; seed: string; questions: readonly string[]; turns: readonly ExchangeTurn[]; student: number; visitorTokens: number; done?: 'won' | 'lost' | 'left' };
@@ -93,7 +93,7 @@ type ExchangeRecord = { at: string; visitor: string; outcome: 'won' | 'lost'; tu
 
 Save documents (core_11): no version step in stage 1. The `world` document gains an optional record of the days each pair was heard and answered clean (beside `MetRecord.taughtOn`); the profile gains optional `exchanges` beside the tug records (d069.3). A pair of a piece the student has learned (ft_1_32's `learning` record) is mine from the day it was learned, so a save of today starts with its learned pieces in the book and needs no migration.
 
-Content: `content/exchange/rules.json` (the numbers of section 8). Stage 2 adds one file per concept, stage 3 one file per visitor family; each is checked when loaded, and a contract test in CI rejects a file that breaks the package rules.
+The numbers of section 8 are tunables on the System config page (the exchange group), so the home trial can try others with no build. Content: stage 2 adds one file per concept, stage 3 one file per visitor family; each is checked when loaded, and a contract test in CI rejects a file that breaks the package rules.
 
 **A concept package** (ft_Y_28 onward) is one data file, one finding rule and at most one change rule; it may not touch the judge, the staff, the exchange or a scene. Its **N half** (so the piece can be learned): what the staff must draw and the judge must judge, the finding rule with bars where it must and must not fire, tester runs. Its **C half** (the character): the change rule with every refusal case, its levels and forms, the family that carries it, what it does as an ally, the lesson and trainer it leans on, a sample board per level, a check that each level yields enough playable pairs, and an end-to-end test that reaches it from the menu, loses once, learns an answer and wins. <!-- docs:ignore: reserved ids -->
 
@@ -105,7 +105,7 @@ Each slice is one thread and one pull request; each leaves the game working. Siz
 |---|---|---|---|
 | 0 Paper | 0.1 this plan and the stage 1 feature files; 0.2 three sketches of the exchange screen | nothing new | gate 0, passed: the maintainer chose the sketched look (section 3) |
 | 1 First exchange | 1.1 phrases and pairs with sheets (core_18, S); 1.2 owned pairs (ft_1_22, S); 1.3 exchange rules and picker (ft_1_21, M); 1.4 exchange screen with one visitor (ft_1_21, L); 1.5 the book in the backpack (ft_1_22, M); after gate 1, 1.6 the tug goes (M) | exchange phrases of their own learned pieces with one visitor; the tug is gone | gate 1: the home trial, three exchanges with nobody explaining |
-| 2 First concept character | 2.1 the trial readout (ft_1_21.AC36); 2.2 the piece in hand first and the exchange's numbers on System config; 2.3 variation engine (core_19 slice 1); 2.4 concept character's rules (ft_1_52 slice 1); 2.5 its screen on the oak spirit (ft_1_52 slice 2); 2.6 its warm-up (core_19 slice 2, ft_1_52 slice 3); 2.7 the mistake spots asked first (ft_1_52 slice 4, after ft_1_67 slice 4); later the lead and a new pair taught, the concept map (core_18) | meet a character that asks new music at their level on one concept, beside their own pairs, rising as they play | gate 2: each change's and each band's sample board passed by the board-reviewer agent (d262); the concept form switched on per player on the maintainer's word after gate 1 |
+| 2 First concept character | 2.1 the trial readout (ft_1_21.AC36); 2.2 the piece in hand first and the exchange's numbers on System config; 2.3 variation engine (core_19 slice 1); 2.4 concept character's rules (ft_1_52 slice 1); 2.5 its screen on the oak spirit (ft_1_52 slice 2); 2.6 its warm-up (core_19 slice 2, ft_1_52 slice 3); 2.7 the mistake spots asked first (ft_1_52 slice 4, after ft_1_67 slice 4); later the lead and a new pair taught, the concept map (core_18) | meet a character that asks new music at their level on one concept, beside their own pairs, rising as they play | gate 2: each change's and each band's sample board passed by the board-reviewer agent (d262); the concept form on from its build (the maintainer's word), off per player by the teacher |
 | 3 The world fills | 3.1 visitors (ft_1_53); 3.2 guest book and sails; 3.3 two answers and the fork; 3.4 a third concept | meet different visitors on different days | names for the families (KERI-TODO) <!-- docs:ignore: reserved ids --> |
 | 4 Depth | allies, parties, the sign form (ft_1_54); concept packages on order | win with an ally, face a pair | packages ordered <!-- docs:ignore: reserved ids --> |
 
@@ -137,10 +137,10 @@ The simulated players, as fixed tests: the perfect player always wins three to n
 Each is `AX-3 provisional` until the maintainer or the home trial says otherwise.
 
 1. **The word.** "Exchange" in the repo; the characters call it whatever their line says, through string keys. TODO(R2): the maintainer's word.
-2. **The numbers** (`content/exchange/rules.json`): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 3 (d362: an exchange is at most five turns; with fewer pairs a pair comes back at most once, never twice in a row). TODO(R2): tune at the home trial.
-3. **The week's piece** is the assigned piece with the nearest due day (core_16), else the piece learned or practised most recently. TODO(R2): settle with the home trial.
+2. **The numbers** (`EXCHANGE_RULES`, System config's exchange group): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 3 (d362: an exchange is at most five turns; with fewer pairs a pair comes back at most once, never twice in a row, so a visitor waits for at least half its turns in pairs, `pairsNeeded`). TODO(R2): tune at the home trial.
+3. **The week's piece** is the piece in hand (ft_1_62), else the assigned piece with the nearest due day (core_16), else the piece learned or practised most recently. TODO(R2): settle with the home trial.
 4. **The stage 1 visitor** (the maintainer's choice): Puuvaim on the knoll, from his talk: his menu offers the exchange in place of the tug once the student's book holds `minPairs` askable pairs; the tug stays for a smaller book until slice 1.6.
-5. **First concepts:** steps and leaps first, carried by the oak spirit, the only character in an open scene: it has a ladder of fifteen levels, a level the student already earns from played pieces, and made pairs at every level; register (no ladder, needs core_19 first) and note values (needs rhythm in the exchange, spike B.1) after it. TODO(R2): the maintainer's word on the first concept and its carrier.
+5. **First concepts:** steps and leaps first, carried by the oak spirit, the only character in an open scene: it has a ladder of fifteen levels, a level the student already earns from played pieces, and made pairs at every level; register (no ladder, needs core_19 first) and note values (needs rhythm in the exchange, spike B.1) after it. The maintainer chose it, switched on as soon as it is built, without waiting for the home trial.
 6. **The cast:** the oak spirit register, the fisherman note values, the border guard syncopation, the teacher scales and evenness, Kiur none (he shows every change first and plays the other side), every other concept a family. TODO(R2): the maintainer's word before stage 2.
 7. **Approving variations** follows d262: one sample board of twenty per change and band of ten levels (two phrases a level) is marked by the board-reviewer agent, after which that band's variations and made pairs show without a per-item yes; the maintainer may still refuse by ear.
 8. **Helpers and errands:** one mechanism underneath, two faces: helpers for music, errands for chores, never sharing a carrier. TODO(R2): the maintainer's word before A.2.
@@ -167,11 +167,11 @@ Not planned. Games that music traditions already play share one shape, a frame t
 
 Parts built beside the programme that it reads, and how:
 
-- **The piece in hand** ([ft_1_62](../features/ft_1_62-piece-map.md)) is the clearest sign of the student's piece: the exchange's week's piece is the piece in hand first (choice 3).
+- **The piece in hand** ([ft_1_62](../features/ft_1_62-piece-map.md)) is the clearest sign of the student's piece: the exchange's week's piece is the piece in hand first (choice 3, built).
 - **The mistake spots** ([ft_1_67](../features/ft_1_67-learn-performance.md) rule 9): one record per piece of the bars the student keeps getting wrong, with their cause. An exchange is played as Wait mode is, so it trains the Notes cause: a character asks a pair holding a Notes spot of the piece in hand first, and a clean answer there counts as a right play of the spot (ft_1_52 slice 4). The exchange keeps no record of its own.
 - **Pulse and the note-values ladder** judge rhythm at the student's own pace, which is spike B.1's measure (section 7).
 - **"Ear, spot the slip"** and **"Home"** ([ft_1_68](../features/ft_1_68-learn-side-quests.md) ideas) share parts with this programme: spot the slip is a variation (core_19 slice 3), and Home and the improvised form (ft_1_56) judge by one set of concept rules (core_21's TODO on concepts as named parts). <!-- docs:ignore: reserved ids -->
-- **System config** ([ft_1_63](../features/ft_1_63-system-config.md)): the exchange's numbers and the concept form's switch are tunables, so they can be tried at the home trial without a build.
+- **System config** ([ft_1_63](../features/ft_1_63-system-config.md)): the exchange's numbers are tunables (built), and the concept form's switch will be one, so they can be tried at the home trial without a build.
 - **Kiur's window** ([ft_1_66](../features/ft_1_66-kiur-alive.md)): a concept character with an exchange ready counts as available.
 - **Reviewer agents approve tunes** (d262): made pairs and variations are approved per board by the board-reviewer agent, so stage 2 does not wait on the maintainer's ear.
 - **Two composers.** First sight ([ft_1_49](../features/ft_1_49-first-sight.md)) composes its passages with `src/core/sight`, the phrase generator with `src/core/templates`. TODO(R3): one composer for both, once made pairs are asked in play.

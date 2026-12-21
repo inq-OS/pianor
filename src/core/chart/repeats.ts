@@ -60,6 +60,24 @@ function unrollMap<T extends { tick: number }>(map: readonly T[], segments: read
 }
 
 /**
+ * The slurs of the play chart from each slur's parts per stretch, in play order: a part joins the one before it when its stretch
+ * goes straight on in the written bars from that one's (the music plays on with no jump); a slur that ends up over one note is
+ * no slur.
+ */
+function joinSlurParts(chart: Chart, parts: readonly { slur: number; segment: number; startTick: number; endTick: number }[], segments: readonly PlaySegment[]): NonNullable<Chart['slurs']> {
+  const out: (NonNullable<Chart['slurs']>[number] & { slur: number; segment: number })[] = [];
+  for (const part of parts) {
+    const before = [...out].reverse().find((o) => o.slur === part.slur);
+    const straightOn = before !== undefined && before.segment === part.segment - 1 && segments[before.segment]!.lastBar + 1 === segments[part.segment]!.firstBar;
+    if (straightOn) {
+      before.endTick = part.endTick;
+      before.segment = part.segment;
+    } else out.push({ ...chart.slurs![part.slur]!, startTick: part.startTick, endTick: part.endTick, slur: part.slur, segment: part.segment });
+  }
+  return out.filter((o) => o.endTick > o.startTick).sort((a, b) => a.startTick - b.startTick).map((o) => ({ track: o.track, voice: o.voice, startTick: o.startTick, endTick: o.endTick }));
+}
+
+/**
  * The flat chart the judge, the audio and the Tempo transport play: the written bars with each repeat played twice
  * (core_09.AC18), the second time through its second ending when it has endings (core_09.AC46). A chart without repeats comes back as it is. The staff keeps drawing the written chart.
  */
@@ -75,7 +93,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const writtenNote: number[] = [];
   const rests: Chart['rests'] = [];
   const phrases: Chart['phrases'] = [];
-  const slurs: NonNullable<Chart['slurs']> = [];
+  const slurParts: { slur: number; segment: number; startTick: number; endTick: number }[] = [];
   const graces: ChartGrace[] = [];
   const ornaments: NonNullable<Chart['ornaments']> = [];
   const tuplets: NonNullable<Chart['tuplets']> = [];
@@ -99,10 +117,15 @@ export function unrollRepeats(chart: Chart): PlayChart {
       writtenNote.push(i);
     });
     for (const r of chart.rests) if (r.bar >= firstBar && r.bar <= lastBar) rests.push({ ...r, tick: r.tick + shift, bar: r.bar + barShift });
-    // A slur is copied into each stretch that holds all of it; one that reaches out of the stretch is dropped (core_09.AC26).
-    for (const s of chart.slurs ?? []) {
-      if (s.startTick >= writtenStart && s.endTick < writtenEnd) slurs.push({ ...s, startTick: s.startTick + shift, endTick: s.endTick + shift });
-    }
+    // A slur is copied into each stretch it lies in (core_09.AC26): its part from its first note there to its last, joined below
+    // with its part in the stretch before when the music plays straight on, else split at the jump (ft_1_68 rule 3)
+    (chart.slurs ?? []).forEach((s, slur) => {
+      if (s.endTick < writtenStart || s.startTick >= writtenEnd) return;
+      const onsets = chart.notes
+        .filter((n) => n.track === s.track && n.voice === s.voice && n.tick >= Math.max(s.startTick, writtenStart) && n.tick <= Math.min(s.endTick, writtenEnd - 1))
+        .map((n) => n.tick);
+      if (onsets.length > 0) slurParts.push({ slur, segment: segments.length - 1, startTick: Math.min(...onsets) + shift, endTick: Math.max(...onsets) + shift });
+    });
     // graces and ornament signs go with their note
     graces.push(...marksIn(chart.graces, writtenStart, writtenEnd, shift));
     ornaments.push(...marksIn(chart.ornaments, writtenStart, writtenEnd, shift));
@@ -116,9 +139,12 @@ export function unrollRepeats(chart: Chart): PlayChart {
     }
     playStart += writtenEnd - writtenStart;
   }
+  const slurs = joinSlurParts(chart, slurParts, segments);
   const play: Chart = {
     ...chart,
     repeats: undefined,
+    // the meta's pairs (core_18 rule 5) name written bars: a played-through chart has none, so they are never misread
+    pairs: undefined,
     slurs: slurs.length > 0 ? slurs : undefined,
     tempoMap: unrollMap(chart.tempoMap, segments),
     meterMap: unrollMap(chart.meterMap, segments),

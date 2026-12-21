@@ -67,7 +67,7 @@ describe('mining beat figures (core_21.AC8)', () => {
 
   it('core_21.AC8 keeps a beat figure met in at least MIN_PIECES pieces and prints the share of beats it matches', () => {
     const mined = mineTemplates(pieces, 3);
-    expect(mined.beatFigures).toEqual([{ id: 'fig-u1', steps: [0, 1], from: { pieces: 3, places: [{ piece: 'a', bar: 1 }, { piece: 'b', bar: 1 }, { piece: 'c', bar: 1 }] } }]);
+    expect(mined.beatFigures).toEqual([{ id: 'fig-u1', steps: [0, 1], adds: ['interval 1'], from: { pieces: 3, places: [{ piece: 'a', bar: 1 }, { piece: 'b', bar: 1 }, { piece: 'c', bar: 1 }] } }]);
     expect(templateProblems({ schemaVersion: 1, kind: 'beat-figures', templates: mined.beatFigures })).toEqual([]);
     expect(shareByGroup(pieces, mined, [])[0]).toMatchObject({ beats: 4, beatFigures: 3 / 4 });
   });

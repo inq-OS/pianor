@@ -130,6 +130,15 @@ export function allowedSlips(own: number | undefined, teacher: number | undefine
   return { slips: keep(PERFORMANCE_RULES.allowedSlips), byTeacher: false };
 }
 
+/**
+ * The slips a player's run may have (rule 5) from their learning settings: the teacher's number over the student's own.
+ * `AX-3 provisional:` a count for the whole piece; the one place where it is read per hundred notes once the shared
+ * error-rate rule lands (TODO(R2) in ft_1_67).
+ */
+export function runAllowance(settings: { performanceSlips?: number | undefined; teacherSlips?: number | undefined }): { slips: number; byTeacher: boolean } {
+  return allowedSlips(settings.performanceSlips, settings.teacherSlips);
+}
+
 /** Where a run's tempo came from (rule 2). */
 export type PerformanceTempoFrom = 'tempo' | 'held' | 'pulse' | 'notes' | 'written';
 
@@ -143,9 +152,10 @@ export function performancePercent(piece: Chart, kept: LearnProgress): { percent
   const written = piece.tempoMap[0]!.bpm;
   const of = (bpm: number) => Math.max(1, Math.min(100, Math.round((100 * bpm) / written)));
   const tempo = kept.tempo;
-  if (tempo?.medal !== undefined && tempo.wonAt !== undefined) return { percent: Math.min(100, tempo.wonAt), from: 'tempo' };
+  const keep = (percent: number) => Math.max(1, Math.min(100, Math.round(percent)));
+  if (tempo?.medal !== undefined && tempo.wonAt !== undefined) return { percent: keep(tempo.wonAt), from: 'tempo' };
   const held = tempo && tempo.held.length > 0 ? Math.min(...tempo.held) : 0;
-  if (held > 0) return { percent: Math.min(100, held), from: 'held' };
+  if (held > 0) return { percent: keep(held), from: 'held' };
   if (kept.pulse?.bpm !== undefined) return { percent: of(kept.pulse.bpm), from: 'pulse' };
   const notes = baselineBpm(kept.bpm ?? []);
   if (notes !== null) return { percent: of(notes), from: 'notes' };
@@ -257,4 +267,15 @@ export function performanceStatus(progress: PerformanceProgress | undefined): La
   const clean = progress ? daysAt(progress.days, 'gold') : 0;
   const numbers: GateNumber[] = [{ kind: 'days', done: Math.min(clean, PERFORMANCE_RULES.goldDays), of: PERFORMANCE_RULES.goldDays }];
   return { medal: progress?.medal ?? null, started: progress?.lastDay !== null && progress?.lastDay !== undefined, numbers };
+}
+
+/** What Performance has painted on a piece (rule 8), for the prize column, the book and the map. */
+export interface PerformanceRewards {
+  /** The piece's final double barline in the stage's medal; null before the stage is won. */
+  barline: { medal: Medal | null };
+}
+
+/** The rewards of a piece from its Performance progress (none: no run yet). */
+export function performanceRewards(progress: PerformanceProgress | undefined): PerformanceRewards {
+  return { barline: { medal: progress?.medal ?? null } };
 }

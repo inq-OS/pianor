@@ -55,10 +55,10 @@ export interface TrialReadout {
 export const TRIAL_LAST = 3;
 export const TRIAL_DAYS = 7;
 
-/** The readout of a player's exchange records, or null when they have none. */
 /** What the readout reads of a record: a saved one (its optional counts may read as undefined) or one just made. */
 export type TrialRecord = Pick<ExchangeRecord, 'at' | 'outcome'> & { readonly turns: readonly { readonly outOfTurn?: number | undefined; readonly echoes?: number | undefined }[] };
 
+/** The readout of a player's exchange records, or null when they have none. */
 export function trialReadout(records: readonly TrialRecord[], today: DayString, dayOf: (iso: string) => DayString): TrialReadout | null {
   if (records.length === 0) return null;
   const newest = [...records].sort((a, b) => b.at.localeCompare(a.at));
