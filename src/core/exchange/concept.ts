@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { Chart } from '../chart';
 import type { CharacterId, PieceId } from '../contracts';
 import type { Pair } from '../phrases/index.ts';
-import { CHANGE_KINDS, type Change } from '../variation/index.ts';
+import type { Change } from '../variation/index.ts';
 import { maxTurns, type ExchangeRecord, type ExchangeRules } from './answer';
 import { pairsNeeded, pickQuestions, type Askable } from './picker';
 import { Random } from '../random';
@@ -46,10 +46,8 @@ export interface ConceptDef {
 }
 
 export function parseConcept(data: unknown): ConceptDef {
-  const parsed = conceptSchema.parse(data);
-  // the engine's kinds are the only ones a concept may name (core_19 rule 3)
-  if (!(CHANGE_KINDS as readonly string[]).includes(parsed.change.kind)) throw new Error(`unknown change ${parsed.change.kind}`);
-  return parsed as ConceptDef;
+  // the schema names only the engine's kinds (core_19 rule 3), so a parsed change is a `Change`
+  return conceptSchema.parse(data) as ConceptDef;
 }
 
 /** The concept form's numbers (ft_1_52 rule 5). `AX-3 provisional:` three ladder levels a rung, five rungs over fifteen levels. */
@@ -82,7 +80,7 @@ export type MadeSource = (request: MadeRequest) => readonly MadeQuestion[];
 export type ConceptQuestion = { readonly kind: 'book'; readonly id: string } | { readonly kind: 'made'; readonly made: MadeQuestion };
 
 /** The level the character asks at (rule 1): the student's level on its ladder, at least its first; the ladder's top at most. */
-export const askedLevel = (level: number, top: number): number => Math.max(1, Math.min(top, Math.floor(level)));
+export const askedLevel = (level: number, top: number): number => (Number.isFinite(level) ? Math.max(1, Math.min(top, Math.floor(level))) : 1);
 
 /**
  * The questions of a concept exchange (rules 2 and 3, ft_1_52.AC1, AC2): the book's questions as the stage 1 exchange picks
@@ -113,7 +111,7 @@ export function conceptQuestions(input: {
   const level = askedLevel(input.level, input.top);
   const up = level < input.top ? 1 : 0;
   const company = input.levels ? { levels: input.levels } : {};
-  const atLevel = input.made({ ladder: concept.ladder, level, count: count - up, seed: `${seed}#at`, ...company }).filter((m) => m.held);
+  const atLevel = count - up === 0 ? [] : input.made({ ladder: concept.ladder, level, count: count - up, seed: `${seed}#at`, ...company }).filter((m) => m.held);
   const next = up ? input.made({ ladder: concept.ladder, level: level + 1, count: 1, seed: `${seed}#up`, ...company }).filter((m) => m.held) : [];
   const made = [...atLevel.slice(0, count - up), ...next.slice(0, up)];
   // the made turns at seeded places after the first, the next level's last: the student starts on a pair of their own
@@ -140,7 +138,7 @@ export const conceptRung = (level: number, rungs: number, levelsPerRung = CONCEP
 /** The prize of a finished concept exchange: none unless won; the rung for its level, glowing when no token went to the visitor. */
 export function conceptPrize(record: Pick<ExchangeRecord, 'outcome' | 'turns'>, level: number, rungs: number): { readonly rung: number; readonly glow: boolean } | null {
   if (record.outcome !== 'won' || rungs < 1) return null;
-  return { rung: conceptRung(level, rungs), glow: record.turns.every((t) => t.token === 'student') };
+  return { rung: conceptRung(level, rungs), glow: record.turns.length > 0 && record.turns.every((t) => t.token === 'student') };
 }
 
 /**

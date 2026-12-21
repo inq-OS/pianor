@@ -37,7 +37,7 @@ describe('the concept character (ft_1_52)', () => {
   });
 
   it('ft_1_52.AC1 asks at the student\'s level on the ladder, the first level at nothing reached, the top at most', () => {
-    expect([askedLevel(0, 15), askedLevel(4, 15), askedLevel(4.7, 15), askedLevel(20, 15)]).toEqual([1, 4, 4, 15]);
+    expect([askedLevel(0, 15), askedLevel(4, 15), askedLevel(4.7, 15), askedLevel(20, 15), askedLevel(Number.NaN, 15)]).toEqual([1, 4, 4, 15, 1]);
     const before = source();
     ask(4, before.made);
     const after = source();
@@ -79,6 +79,12 @@ describe('the concept character (ft_1_52)', () => {
     expect(conceptQuestions({ concept, level: 4, top: 15, askable: askable.slice(0, 2), rules, seed: 's', made: source().made })).toBeNull();
   });
 
+  it('ft_1_52.AC2 one made question below the top is the next level\'s, and nothing is asked at the level', () => {
+    const { made, asked } = source();
+    expect(madeLevels(conceptQuestions({ concept: { ...concept, madeQuestions: 1 }, level: 4, top: 15, askable, rules, seed: 's', made })!)).toEqual([5]);
+    expect(asked.map((r) => r.level)).toEqual([5]);
+  });
+
   it('ft_1_52 rule 2 with no made questions the exchange is the stage 1 one', () => {
     const q = conceptQuestions({ concept: { ...concept, madeQuestions: 0 }, level: 4, top: 15, askable, rules, seed: 's', made: source().made })!;
     expect(q.every((x) => x.kind === 'book')).toBe(true);
@@ -90,6 +96,7 @@ describe('the concept character (ft_1_52)', () => {
     expect(conceptPrize({ outcome: 'won', turns: [turn('student'), turn('student'), turn('student')] }, 7, 5)).toEqual({ rung: 3, glow: true });
     expect(conceptPrize({ outcome: 'won', turns: [turn('student'), turn('visitor'), turn('student'), turn('student')] }, 7, 5)).toEqual({ rung: 3, glow: false });
     expect(conceptPrize({ outcome: 'lost', turns: [] }, 7, 5)).toBeNull();
+    expect(conceptPrize({ outcome: 'won', turns: [] }, 7, 5)).toEqual({ rung: 3, glow: false });
     expect(conceptPrize({ outcome: 'won', turns: [] }, 7, 0)).toBeNull();
   });
 
