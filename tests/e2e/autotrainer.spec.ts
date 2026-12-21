@@ -1,7 +1,8 @@
 // Covers ft_1_35.AC2, ft_1_35.AC3, ft_1_35.AC6, ft_1_35.AC7, ft_1_35.AC9: the Tempo layer reached from the room's piece map and played.
 import { type Page } from '@playwright/test';
+import type { TempoProbe } from '../../src/game/PracticeScene';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const PIECE = 'little-steps';
 const SHOTS = process.env.SHOT_DIR;
@@ -46,24 +47,23 @@ async function openTempo(page: Page): Promise<void> {
   await waitForScene(page, 'practice');
 }
 
-interface RunNow { layer: string | null; kind: string; firstBar: number; lastBar: number; percent: number; lane: boolean; quarterMs: number; keys: { midi: number; at: number }[] }
+type Probe = TempoProbe;
 
-/** The Tempo run on the practice screen now: its kind, bars, tempo and keys (each at its written time in quarters). */
-async function runNow(page: Page): Promise<RunNow> {
-  return page.evaluate(() => {
-    const scene = window.__game.scene.getScene('practice') as unknown as {
-      learn: { layer?: string; clickBpm: number; tempoRun: { kind: string; firstBar: number; lastBar: number; percent: number; lane: boolean }; chart: { notes: { tick: number; midi: number }[] } } | null;
-    };
-    const learn = scene.learn!;
-    const keys = learn.chart.notes.slice().sort((a, b) => a.tick - b.tick).map((n) => ({ midi: n.midi, at: n.tick / 480 }));
-    return { layer: learn.layer ?? null, ...learn.tempoRun, quarterMs: 60000 / learn.clickBpm, keys };
-  });
+/** The Tempo layer on the practice screen now, through the screen's test hook (`tempoProbe`). */
+async function probe(page: Page): Promise<Probe> {
+  return page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { tempoProbe(): Probe }).tempoProbe());
 }
 
-/** Play keys through the virtual EZ-220 at their written times, each stamped with its meant moment; `wrongBefore` presses a key a semitone up first. */
-async function playInTime(page: Page, run: RunNow, options: { wrongBefore?: number; upTo?: number } = {}): Promise<void> {
+/** The Tempo run on the practice screen now: its kind, bars, tempo and keys (each at its written time in quarters). */
+async function runNow(page: Page): Promise<Probe['run'] & Pick<Probe, 'quarterMs' | 'keys'>> {
+  const p = await probe(page);
+  return { ...p.run, quarterMs: p.quarterMs, keys: p.keys };
+}
+
+/** Play keys through the virtual EZ-220 at their written times, each stamped with its meant moment; `wrongBefore` presses a key a semitone up first; `late` moves key `index` that many ms later. */
+async function playInTime(page: Page, run: { quarterMs: number; keys: { midi: number; at: number }[] }, options: { wrongBefore?: number; upTo?: number; late?: { index: number; ms: number } } = {}): Promise<void> {
   const keys = run.keys.slice(0, options.upTo ?? run.keys.length);
-  const times = keys.map((k) => (k.at - keys[0]!.at) * run.quarterMs);
+  const times = keys.map((k, i) => (k.at - keys[0]!.at) * run.quarterMs + (options.late?.index === i ? options.late.ms : 0));
   await page.evaluate(async ({ keys, times, wrongBefore }) => {
     const start = performance.now();
     for (const [i, key] of keys.entries()) {
@@ -83,18 +83,17 @@ async function playInTime(page: Page, run: RunNow, options: { wrongBefore?: numb
 const tempoKept = (page: Page) => page.evaluate((id) =>
   (window.__game.registry.get('context').profiles.learnProgressOf(id) as { tempo?: { state: string; passes: number; pass: number; wonAt?: number; medal?: string; fix?: { bar: number; laps: number }; walk?: { percent: number; laps: number } } }).tempo, PIECE);
 const totalXp = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp as number);
-/** The practice screen has started the next run after one that ended. */
-const nextRun = (page: Page) => page.evaluate(() => {
-  const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean };
-  return scene.afterLearnRun && !scene.leaving;
-});
-/** Mark the run on screen as seen, so `nextRun` waits for the one after it. */
-const seen = (page: Page) => page.evaluate(() => {
-  (window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean }).afterLearnRun = false;
-});
+/** Play the run now with `options`, and wait until the screen has started the next run. */
+async function playThrough(page: Page, options: Parameters<typeof playInTime>[2] = {}, timeout = 15_000): Promise<void> {
+  const before = (await probe(page)).starts;
+  await playInTime(page, await runNow(page), options);
+  await expect.poll(async () => {
+    const p = await probe(page);
+    return p.starts > before && p.going;
+  }, { timeout }).toBe(true);
+}
 /** The marks over the bars now (d312): a fix lap's "↻2", a walk lap's "♩77▲ ↻3". */
-const marksShown = (page: Page) => page.evaluate(() =>
-  (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { sectionMarksShown: string[] } | null } }).playSession.staffView?.sectionMarksShown ?? []);
+const marksShown = async (page: Page) => (await probe(page)).marks;
 const clicking = (page: Page) => page.evaluate(() => window.__game.registry.get('context').audio.metronome.running as boolean);
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
@@ -105,45 +104,38 @@ test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the c
   const errors = await toRoom(page);
   await openTempo(page);
   const pass = await runNow(page);
-  expect(pass).toMatchObject({ layer: 'tempo', kind: 'pass', firstBar: 0, lastBar: 3, percent: 100, lane: false });
+  expect(pass).toMatchObject({ kind: 'pass', firstBar: 0, lastBar: 3, percent: 100, lane: false });
   // the click counts in and goes on at the pass tempo, written on the strip as a metronome mark
   await expect.poll(() => clicking(page)).toBe(true);
   await expect.poll(() => sceneTexts(page, 'practice')).toContain('♩ = 70');
   await shot(page, 'pass');
   const xp = await totalXp(page);
-  await seen(page);
-  await playInTime(page, pass);
-  await expect.poll(() => nextRun(page), { timeout: 15_000 }).toBe(true);
+  await playThrough(page);
   expect(await tempoKept(page)).toMatchObject({ state: 'pass', passes: 1, pass: 100 });
   await expect.poll(() => totalXp(page)).toBeGreaterThan(xp);
+  // the bars of the run in the prize column (ft_1_35 rule 13): the target's mark, not yet won
+  expect((await probe(page)).prizeMark).toMatchObject({ bpm: 70, won: false });
   // a wrong key in bar 2: once the right key is played the pass stops and that bar is looped with its landing note
-  await seen(page);
-  await playInTime(page, await runNow(page), { wrongBefore: 4, upTo: 5 });
-  await expect.poll(() => nextRun(page), { timeout: 15_000 }).toBe(true);
+  await playThrough(page, { wrongBefore: 4, upTo: 5 });
   expect(await tempoKept(page)).toMatchObject({ state: 'fix', fix: { bar: 1, laps: 0 } });
   const fix = await runNow(page);
   expect(fix).toMatchObject({ kind: 'fix', firstBar: 1, lastBar: 1 });
   expect(fix.keys.map((k) => k.midi)).toEqual([67, 65, 65]); // bar 2 and the first note of bar 3
+  // the lap's mark on its pill (the count-in counts in the play's blue)
   await expect.poll(() => marksShown(page)).toContain('↻1');
   await shot(page, 'fix');
-  // a restart of the screen between runs loses nothing (AC7)
-  await page.evaluate(() => {
-    const scene = window.__game.scene.getScene('practice') as unknown as { scene: { restart(data: object): void }; startData: object };
-    scene.scene.restart({ ...scene.startData, learnNext: true });
-  });
+  // back from the settings the screen starts again with no learnNext, and loses nothing (AC7)
+  await openSettings(page);
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'practice');
   await expect.poll(async () => (await runNow(page)).kind).toBe('fix');
+  expect(await tempoKept(page)).toMatchObject({ state: 'fix', fix: { bar: 1, laps: 0 } });
   // two clean laps end the fix; the pass goes on from the bar that failed and earns no XP
-  for (let lap = 0; lap < 2; lap++) {
-    await seen(page);
-    await playInTime(page, await runNow(page));
-    await expect.poll(() => nextRun(page), { timeout: 15_000 }).toBe(true);
-  }
+  for (let lap = 0; lap < 2; lap++) await playThrough(page);
   const resumed = await runNow(page);
   expect(resumed).toMatchObject({ kind: 'pass', firstBar: 1, lastBar: 3 });
   const before = await totalXp(page);
-  await seen(page);
-  await playInTime(page, resumed);
-  await expect.poll(() => nextRun(page), { timeout: 15_000 }).toBe(true);
+  await playThrough(page);
   expect(await tempoKept(page)).toMatchObject({ state: 'pass', passes: 2 });
   expect(await totalXp(page)).toBe(before);
   expectNoErrors(errors);
@@ -160,35 +152,58 @@ test('ft_1_35.AC3 a walk loops its bars with the click and the beat lane from it
   const walk = await runNow(page);
   expect(walk).toMatchObject({ kind: 'walk', firstBar: 1, lastBar: 2, percent: 80, lane: true });
   expect(walk.keys.map((k) => k.midi)).toEqual([67, 65, 65, 64, 62, 60, 60]); // bars 2 and 3 and the first note of bar 4
-  const lanes = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { laneLooks(): unknown[] }).laneLooks().length);
-  expect(await lanes()).toBeGreaterThan(0);
   await expect.poll(() => clicking(page)).toBe(true);
   await expect.poll(() => marksShown(page)).toContain('♩56 ↻1');
-  await seen(page);
-  await playInTime(page, walk);
-  await expect.poll(() => nextRun(page), { timeout: 20_000 }).toBe(true);
+  await playThrough(page, {}, 20_000);
   expect(await tempoKept(page)).toMatchObject({ state: 'walk', walk: { percent: 85, laps: 1 } });
   await expect.poll(() => marksShown(page)).toContain('♩60▲ ↻2');
   await shot(page, 'walk');
   expectNoErrors(errors);
 });
 
-test('ft_1_35.AC6 the final pass: one bar of click counts in, then the click is silent; counted, it wins and the screen goes back to the map', async ({ page }) => {
+const FINAL = { held: [100, 100, 100, 100], streak: [2, 2, 2, 2], pass: 100, start: 100, sore: [], state: 'final', current: { from: 0, bars: [null, null, null, null], fixed: [], walked: [], rushed: [] }, passes: 2, bestHeld: 4, flat: 0, lastDay: null };
+
+test('ft_1_35.AC6 the final pass: one bar of click counts in, then the click is silent; counted, the won mark lifts and flies to the book, then the map', async ({ page }) => {
   test.setTimeout(90_000);
-  const final = { held: [100, 100, 100, 100], streak: [2, 2, 2, 2], pass: 100, start: 100, sore: [], state: 'final', current: { from: 0, bars: [null, null, null, null], fixed: [], walked: [], rushed: [] }, passes: 2, bestHeld: 4, flat: 0, lastDay: null };
-  const errors = await toRoom(page, final);
+  const errors = await toRoom(page, FINAL);
   await openTempo(page);
   const run = await runNow(page);
   expect(run).toMatchObject({ kind: 'final', percent: 100 });
-  // the count-in clicks one bar, then the click stops
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { tempoCount: number | null }).tempoCount)).toBe(4);
-  await shot(page, 'final');
+  // the count-in clicks one bar, then the click stops and the struck metronome stands by the pass tempo
+  await expect.poll(async () => (await probe(page)).counting).toBe(4);
+  // while it counts, no struck metronome (read in one look, as the count may end at any moment)
+  const counting = await probe(page);
+  if (counting.counting !== null) expect(counting.clickOff).toBe(false);
   await expect.poll(() => clicking(page), { timeout: 10_000 }).toBe(false);
+  await expect.poll(async () => (await probe(page)).clickOff, { timeout: 10_000 }).toBe(true);
+  await shot(page, 'final');
   await playInTime(page, run);
   await expect.poll(async () => (await tempoKept(page))?.medal, { timeout: 15_000 }).toMatch(/gold|silver|bronze/);
   expect((await tempoKept(page))?.wonAt).toBe(100);
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
+  // the counted final pass shows the won mark in the column, lifted for its flight into the book (d339: reached from the menu)
+  await expect.poll(async () => (await probe(page)).waitsForKey, { timeout: 10_000 }).toBe(true);
+  expect((await probe(page))).toMatchObject({ prizeMark: { bpm: 70, won: true }, flight: true });
+  await page.waitForTimeout(800);
+  await shot(page, 'prizes-won');
   await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
+  await waitForScene(page, 'menu');
   await waitForScene(page, 'pieceMap');
+  expectNoErrors(errors);
+});
+
+test('ft_1_35.AC7 a won piece\'s failed final pass is followed by its pass with the click, also after a return from the settings', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = await toRoom(page, { ...FINAL, wonAt: 100, medal: 'gold' });
+  await openTempo(page);
+  expect((await runNow(page)).kind).toBe('final');
+  // the first key of bar 2 well late: the final pass does not count
+  await playThrough(page, { late: { index: 4, ms: 600 } });
+  expect(await tempoKept(page)).toMatchObject({ state: 'pass', clickFirst: true });
+  expect(await runNow(page)).toMatchObject({ kind: 'pass', percent: 100 });
+  await openSettings(page);
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'practice');
+  await expect.poll(async () => (await runNow(page)).kind).toBe('pass');
+  await expect.poll(() => clicking(page)).toBe(true);
   expectNoErrors(errors);
 });

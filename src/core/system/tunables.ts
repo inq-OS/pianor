@@ -208,6 +208,9 @@ export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   // the Autotrainer's medals by share rise to gold at 1 (silverFrom's bound keeps it below), and slow lies below rush (ft_1_35)
   ['learn.autotrain.bronzeFrom', 'learn.autotrain.silverFrom'],
   ['learn.autotrain.slowBy', 'learn.autotrain.rushBy'],
+  // a fix's clean laps and its Wait lap come before the guard that ends it
+  ['learn.autotrain.fixLaps', 'learn.autotrain.lapsMax'],
+  ['learn.autotrain.fixWaitAfter', 'learn.autotrain.lapsMax'],
   // the light's wait shrinks below and grows at a count within the notes looked at
   ['young.lightWait.backBelow', 'young.lightWait.growAt'],
   ['young.row.minNotes', 'young.row.maxNotes'],

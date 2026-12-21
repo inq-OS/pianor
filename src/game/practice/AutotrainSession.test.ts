@@ -169,6 +169,33 @@ describe('AutotrainSession', () => {
     expect(s.unevenBars).toEqual([3]);
   });
 
+  it('ft_1_35.AC7 a restart that drops learnNext after a failed final pass on a won piece stays on the pass with the click', async () => {
+    const won: TempoProgress = { ...startTempoProgress(4, 100), state: 'final', streak: [2, 2, 2, 2], held: [100, 100, 100, 100], wonAt: 100, medal: 'gold', lastDay: '2000-01-09' };
+    const { kept, session } = open(withTempo(won));
+    const s = session(true);
+    expect(s.tempoRun.kind).toBe('final');
+    // the first key of bar 2 late: the final pass does not count
+    playRun(s, 500, { late: { 4: 300 } });
+    await s.finish(s.outcomeOf(s.chart, false).outcome);
+    expect(kept.progress.tempo).toMatchObject({ state: 'pass', clickFirst: true });
+    // the screen restarts with no learnNext (back from the settings, a toggle): the opened marker keeps it from sitting down
+    const back = { tempoOpened: true as const };
+    expect(AutotrainSession.sitsDown(back)).toBe(false);
+    expect(AutotrainSession.sitsDown({})).toBe(true);
+    expect(AutotrainSession.sitsDown({ learnNext: true })).toBe(false);
+    expect(session(AutotrainSession.sitsDown(back)).tempoRun).toMatchObject({ kind: 'pass', click: true, percent: 100 });
+    // and a sit-down on the same day would change nothing either
+    expect(session(true).tempoRun).toMatchObject({ kind: 'pass', click: true });
+  });
+
+  it('ft_1_35 rule 10 a restart after a plateau opens the next session one step slower, never plain practice; an empty piece has no layer', () => {
+    const stopped: TempoProgress = { ...startTempoProgress(4, 80), start: 70, state: 'plateau', sore: [3], lastDay: DAY };
+    const { session } = open(withTempo(stopped));
+    expect(session(false).tempoRun).toMatchObject({ kind: 'pass', percent: 75 });
+    const profile = { learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => LEARNED, practiceFor: () => [], recordFor: () => undefined, saveLearnProgress: () => Promise.resolve(true) };
+    expect(AutotrainSession.open(profile, { ...piece, notes: [] }, DAY, { lastPercent: null, sitDown: true })).toBeNull();
+  });
+
   it('ft_1_35.AC9 a run with note names shown changes nothing and is never stopped', async () => {
     const { kept, session } = open();
     const s = session(true);

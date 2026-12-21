@@ -1,4 +1,5 @@
 import { afterTempoRun, barHardness, nextTempoRun, startTempo, tempoRunEarns, tempoSitDown, tempoStop, type TempoContext, type TempoRun, type TempoStop } from '../../core/autotrain/director';
+import { tempoRewards, type TempoRewards } from '../../core/autotrain/prizes';
 import type { TempoProgress } from '../../core/autotrain/progress';
 import { autotrainRulesFor } from '../../core/autotrain/rules';
 import { lapSection, playedBars, type PlayedBar } from '../../core/autotrain/verdict';
@@ -15,6 +16,7 @@ import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import type { PrizeFocus } from '../../core/learn/view';
 import { PRIZE } from '../../core/layout/learnPrizes';
+import type { TempoFocus } from '../../core/layout/tempoPrizes';
 import type { PaceSide } from '../../core/layout/beat';
 import { measuredDifficulty } from '../../core/progression/measuredDifficulty';
 import type { LearnProfile } from './LearnSession';
@@ -67,8 +69,8 @@ export class AutotrainSession {
   }
 
   /**
-   * The Tempo layer of `piece` for this player on `today` (rule 1: on any piece); null for a piece with nothing to play, or
-   * when the director has no run (a plateau). `sitDown` when the layer was just opened from its gate (recall, a won piece's
+   * The Tempo layer of `piece` for this player on `today` (rule 1: on any piece); null only for a piece with nothing to play.
+   * `sitDown` when the layer was just opened from its gate (recall, a won piece's
    * final pass, the step after a plateau, rules 10 and 14); a restart between runs goes on where the progress stands.
    * `lastPercent` is the piece's last tempo percent (core_04), for a first opening with no Pulse or Notes tempo.
    */
@@ -78,9 +80,23 @@ export class AutotrainSession {
     const measured = measuredDifficulty(profile.practiceFor(piece.id), piece.id, difficultyOf(piece));
     const ctx: TempoContext = { piece, rules: autotrainRulesFor(profile.learnSettings), hardness: barHardness(measured) };
     const begun = kept.tempo ?? startTempo(piece, kept, options.lastPercent);
-    const progress = options.sitDown || !kept.tempo ? tempoSitDown(ctx, begun, today) : begun;
-    const run = nextTempoRun(ctx, progress);
+    let progress = options.sitDown || !kept.tempo ? tempoSitDown(ctx, begun, today) : begun;
+    // a restart after the session stopped at a plateau (the settings left while the screen waited for a key) sits down as the
+    // gate would, one step slower (rule 10): the screen never falls back to plain practice
+    let run = nextTempoRun(ctx, progress);
+    if (!run) {
+      progress = tempoSitDown(ctx, progress, today);
+      run = nextTempoRun(ctx, progress);
+    }
     return run ? new AutotrainSession(profile, piece, ctx, progress, run, today) : null;
+  }
+
+  /**
+   * Whether a start of the practice screen sits the layer down (rules 10, 14): only the start the gate opened, never a restart
+   * after it (the next run carries `learnNext`; a return from the settings or a toggle carries `tempoOpened`).
+   */
+  static sitsDown(data: { learnNext?: true; tempoOpened?: true }): boolean {
+    return data.learnNext !== true && data.tempoOpened !== true;
   }
 
   /** The run's written bars, as a learning run names them; the step is the run's bars for the faint rest of the piece. */
@@ -114,7 +130,7 @@ export class AutotrainSession {
    * The whole piece with the bars outside the run faint (ft_1_32 rule 20); a lap's landing note is awaited in the bar after the
    * run, which stays in full ink. The judge's notes come first in the same order, so a note's index is the same in both.
    */
-  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number } {
+  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number; look: 'dim' } {
     const { firstBar, lastBar } = this.tempoRun;
     const offset = this.piece.bars[firstBar]!.startTick;
     const landingTicks = new Set(this.chart.notes.filter((n) => n.bar > lastBar - firstBar).map((n) => n.tick + offset));
@@ -123,12 +139,25 @@ export class AutotrainSession {
     const last = this.piece.bars.length - 1;
     const end = landingTicks.size > 0 ? lastBar + 1 : lastBar;
     const faint = [...(firstBar > 0 ? [{ from: 0, to: firstBar - 1 }] : []), ...(end < last ? [{ from: end + 1, to: last }] : [])];
-    return { chart: { ...this.piece, notes }, faint, offset };
+    // the bars outside the run only lightly dimmed, the looped bars framed (the run's mark, ft_1_35 rule 15)
+    return { chart: { ...this.piece, notes }, faint, offset, look: 'dim' };
   }
 
   /** The staff leaves the prize column's room at the right, as the other layers do (rule 13). */
   get prizeRoom(): number {
     return PRIZE.room;
+  }
+
+  /** What the layer has painted on the piece (rule 13): the metronome mark and each written bar's share of the target. */
+  tempoRewards(): TempoRewards {
+    return tempoRewards(this.piece, this.progress, this.ctx.rules);
+  }
+
+  /** What the run on the staff is for, lit in the column: the mark in the final pass, else the run's written bars. */
+  get tempoFocus(): TempoFocus {
+    const { kind, firstBar, lastBar } = this.tempoRun;
+    if (kind === 'final') return { mark: true, bars: [] };
+    return { mark: false, bars: Array.from({ length: lastBar - firstBar + 1 }, (_, i) => firstBar + i) };
   }
 
   rewards(): LearnRewards {
@@ -149,6 +178,11 @@ export class AutotrainSession {
 
   namesShown(): void {
     this.namesWereShown = true;
+  }
+
+  /** The run just ended was a counted final pass: it won the layer or could raise its medal (rule 13). */
+  get counted(): boolean {
+    return this.won;
   }
 
   /** The run just ended was a counted final pass (it won the layer or could raise its medal), or stopped the session at a plateau: the screen goes back. */
