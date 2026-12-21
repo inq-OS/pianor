@@ -693,3 +693,11 @@ Check: `src/core/progression/worksets.test.ts` "ft_1_65.AC1 a piece is put into 
 The room shows without words that somebody can be met. Which characters count: any a presence draw places in an open scene inside its hours, any wanderer sent for today and the teacher's helper (`AX-3 provisional`). The window is the lighthouse window, the leftmost (the sea window over the desk stays shut: the desk and its mug stand under it), painted open as a second look over the shut room (like the desk at work), and the curtains follow the room's wind.
 
 Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today"
+
+## d372
+
+**Learn's Tempo layer (the autotrainer) comes right after Pulse: the click runs through every pass and the final pass shows the tempo alone after a one-bar count-in; its medal is the lower of the share of the target tempo every bar holds and the final pass's steadiness; the teacher configures every aid and number of it per player, and the target tempo per piece.** Features: ft_1_35, ft_1_62.
+
+Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's own challenge move asks for (d351). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
+
+Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrain/medal.test.ts, "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
