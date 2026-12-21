@@ -3,8 +3,8 @@ id: "ft_1_68"
 title: "Learn side quests: First sight and Touch"
 scope: "Small quests that branch off a piece's map beside the stage they help, shown only on a piece that has what they need, never the lit next gate and never needed to win the piece: First sight passages in the piece's key, meter and rhythm cells; Touch, the piece's marked articulation or the touch the teacher asked for it, judged note by note"
 effort: "medium"
-status: "designed"
-completeness: 0
+status: "slice 1 in progress: the First sight quest's pure core (its count, median against the player's own, the win kept in the learning progress) and SIDE_QUEST_RULES on System config are built; the LEARN_LAYERS kinds, the map's side-quest marks and opening First sight from the quest wait on the Tempo stage's screen (same files)"
+completeness: 15
 depends_on: ["ft_1_49", "ft_1_60", "ft_1_62", "ft_1_67"]
 ---
 # ft_1_68: Learn side quests: First sight and Touch
@@ -16,7 +16,7 @@ A stage puts a new measured demand on every piece; a side quest trains one skill
 ## Rules
 
 1. **A side quest** is a layer of kind side quest in `LEARN_LAYERS` with a rule for when it appears. It is drawn off the map's path beside its stage, smaller than a gate, and only on a piece it fits. It is never the lit next gate, never needed for the piece's medals, and opens with one press.
-2. **First sight** (beside Notes, every piece). It opens First sight (ft_1_49) with its focus on the piece being learned: passages in the piece's key, meter, range and rhythm cells, never its bars, each played once on the strict clock, the cover as the player sets it. Won with `sightPassages` counted passages whose median share of steps right is at least the player's own First sight median at that level. Prize: an eye sign on the piece's card. The piece's own first play as its true sight-read is ft_1_49 slice 3.
+2. **First sight** (beside Notes, every piece). It opens First sight (ft_1_49) with its focus on the piece being learned: passages in the piece's key, meter, range and rhythm cells, never its bars, each played once on the strict clock, the cover as the player sets it. Won with the latest `sightPassages` counted passages of the piece's focus whose median share right on time is at least the player's own First sight median at that level (their other counted passages there; `AX-3 provisional:` with none, the latest baseline at that level, else the staircase's step-up share). Once won it stays won, kept by its day in the learning progress (`quests.firstSight`). Prize: an eye sign on the piece's card. The piece's own first play as its true sight-read is ft_1_49 slice 3.
 3. **Touch** (beside Pulse). It appears when the piece marks at least one note per bar on average (a dot under a slur portato, a dot staccato, a slur legato, the slur's last note not judged), or when a touch was chosen for the piece ("every note portato", as the teacher asked of one piece). A choice row as in practice's play-mode drop-down: as marked, every note portato, legato or staccato, saved per piece. Unmarked notes under "as marked" are not judged. Runs are the whole piece in Wait mode at the student's own pace (ft_1_60 rule 5); after `touchHelpAfter` runs that did not count, each chunk is offered on its own. A run counts with every key right first time and at least `touchCount` of the asked notes in band (a pause or slip counts as out); its medal by share: 90% bronze, 95% silver, every note gold. Won with the whole piece counted twice. Prize: the touch mark on the piece's card. The slur that crosses a repeat (unrollRepeats drops it today) is split at the repeat first.
 4. `AX-3 provisional:` every number; `SIDE_QUEST_RULES` in the Learn group of the System config page: `sightPassages` 10, `touchCount` 0.9, `touchHelpAfter` 3.
 
