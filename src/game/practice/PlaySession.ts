@@ -20,7 +20,7 @@ import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
-import { CLEF_FLIGHT, grownBox } from '../../core/layout/clefFlight';
+import { CLEF_FLIGHT, grownBox, growWithin } from '../../core/layout/clefFlight';
 import type { LearnRewards } from '../../core/learn/progress';
 import type { PrizeFocus } from '../../core/learn/view';
 import { passScorePlace } from '../../core/layout/passScore';
@@ -111,7 +111,7 @@ export interface PlaySessionOptions {
    * very faint; its first notes are `chart`'s, in the same order, so the judge's note indexes are its own; `offset` is the
    * tick of `chart`'s start in it (0 when absent).
    */
-  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number };
+  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim' };
   /** A song's part names and folds over the staff (ft_1_36 rule 7), by the bars of `chart`. */
   partMarks?: PartMarks;
   /** Staff spaces left free right of the staff (the column of the prizes of learning, ft_1_32.AC19). */
@@ -640,7 +640,7 @@ export class PlaySession {
     this.view.setLanes(this.laneLooks.map((look) => ({ dots: laneDots(layout, drawn, look.place, look.offset), look })), drawn.ppq);
     // where the hand moves, shown with the finger numbers (ft_1_30.AC10)
     this.view.setHandShifts(handShiftMap(drawn, LEVELS.find((l) => l.level === drawn.level)));
-    this.view.veil(this.options.shown?.faint ?? []);
+    this.view.veil(this.options.shown?.faint ?? [], this.options.shown?.look);
     this.view.setFollow(followOf(settings));
     // the sheet drawn again stands where it stood (ft_0_16 rule 10); the play's line then decides from there
     if (this.scrollKept !== null) this.view.scrollTo(this.scrollKept);
@@ -1014,16 +1014,19 @@ export class PlaySession {
     const S = layout.staffSpace;
     const box = { x: view.origin.x + mark.box.x, y: view.origin.y + mark.box.y, w: mark.box.w, h: mark.box.h };
     this.clef?.destroy();
-    this.clef = drawMedalMark(this.scene, mark.bpm, mark.medal, true, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH : 3);
+    // over the column even when it is drawn again after the lift (a redraw of the screen)
+    this.clef = drawMedalMark(this.scene, mark.bpm, mark.medal, true, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH + 1 : 3);
     this.prizes?.destroy();
     this.prizes = drawTempoPrizes(this.scene, this.tempoPrizesShown, view.origin, S, { withoutMark: true });
     if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
-    // the mark is wider than a clef: grown, it moves left as far as it would stand past the sheet's right edge
-    const grown = grownBox(box);
-    const shift = Math.max(0, grown.x + grown.w - (view.origin.x + this.areaWidth - 0.5 * S));
+    // the mark is wider than a clef: it grows only as far as the column's room, so it stays on the sheet and off the notes, and
+    // moves left only if it would still stand past the column's right edge
+    const grow = growWithin(box, (PRIZE.room - 0.4) * S);
+    const grown = grownBox(box, grow);
+    const shift = Math.max(0, grown.x + grown.w - (view.origin.x + this.areaWidth - 1.2 * S));
     const x = this.clef.x - shift;
-    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: CLEF_FLIGHT.grow, x, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
-    else this.clef.setScale(CLEF_FLIGHT.grow).setX(x);
+    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: grow, x, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
+    else this.clef.setScale(grow).setX(x);
     return { chartId, before, after: mark.medal, from: { ...grown, x: grown.x - shift }, mark: { bpm: mark.bpm } };
   }
 
