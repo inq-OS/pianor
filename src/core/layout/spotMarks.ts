@@ -5,7 +5,7 @@ import type { StaffLayout } from './staffTypes';
  * chip's steps on each line its tag (the stage's symbol and the count), the tags of one line side by side. Pure, in layout
  * pixels; sizes in staff spaces. `AX-3 provisional:` the sizes.
  */
-export const SPOT_MARK = { pad: 0.55, reach: 0.9, tagHeight: 1.7, tagGap: 0.25, tagClear: 0.3, dotReach: 0.3 } as const;
+export const SPOT_MARK = { pad: 0.55, reach: 0.9, tagHeight: 1.7, tagLeast: 1 / 28, tagGap: 0.25, tagClear: 0.3, dotReach: 0.3 } as const;
 
 /** One chip's steps on the staff, each step the chart's note indexes in it, and how wide its tag is. */
 export interface SpotSteps {
@@ -21,8 +21,20 @@ export interface SpotPlace {
   tag: SpotColumn | null;
 }
 
-/** Where each of `spots` stands on `layout`; `dots` the beat lane's dots as drawn, which a tag keeps off where there is room. */
-export function spotMarks(layout: StaffLayout, spots: readonly SpotSteps[], dots: readonly { system: number; y: number }[] = []): SpotPlace[] {
+/** How tall a tag is on a staff of `staffSpace`: never so small on a small staff that its count cannot be read on a screen `screen` pixels high. */
+export function spotTagHeight(staffSpace: number, screen: number): number {
+  return Math.max(SPOT_MARK.tagHeight * staffSpace, SPOT_MARK.tagLeast * screen);
+}
+
+/** What else the tags' places read: the beat lane's `dots` as drawn, which a tag keeps off where there is room; `top` where the sheet begins under its torn edge; the tags' height. */
+export interface SpotRoom {
+  dots?: readonly { system: number; y: number }[];
+  top?: number;
+  tagHeight?: number;
+}
+
+/** Where each of `spots` stands on `layout`. */
+export function spotMarks(layout: StaffLayout, spots: readonly SpotSteps[], { dots = [], top = 0, tagHeight }: SpotRoom = {}): SpotPlace[] {
   const S = layout.staffSpace, M = SPOT_MARK;
   const taken = new Map<number, { x: number; w: number }[]>();
   return spots.map(({ steps, tagWidth }) => {
@@ -38,15 +50,15 @@ export function spotMarks(layout: StaffLayout, spots: readonly SpotSteps[], dots
     });
     const at = columns[0];
     if (!at) return { columns, tag: null };
-    const h = M.tagHeight * S;
+    const h = tagHeight ?? M.tagHeight * S;
     const line = layout.systems[at.system]!, before = layout.systems[at.system - 1];
-    const ceiling = before && before.page === line.page ? before.bottomLineY + M.reach * S : 0;
+    const ceiling = before && before.page === line.page ? before.bottomLineY + M.reach * S : top;
     let y = at.y - M.tagClear * S - h;
     // over the lane's dots, not on them, where the room over them allows
     const over = dots.filter((d) => d.system === at.system && d.y < line.topLineY).map((d) => d.y);
-    const top = over.length > 0 ? Math.min(...over) - M.dotReach * S - h : y;
-    if (over.some((d) => d > y - M.dotReach * S && d < y + h + M.dotReach * S) && top >= ceiling) y = top;
-    y = Math.max(0, y);
+    const clear = over.length > 0 ? Math.min(...over) - M.dotReach * S - h : y;
+    if (over.some((d) => d > y - M.dotReach * S && d < y + h + M.dotReach * S) && clear >= ceiling) y = clear;
+    y = Math.max(top, y);
     // beside the tags already on the line, never over one
     const row = taken.get(at.system) ?? [];
     let x = at.x + at.w / 2 - tagWidth / 2;

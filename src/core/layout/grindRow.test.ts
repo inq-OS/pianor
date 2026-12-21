@@ -21,7 +21,7 @@ describe('the grind screen\'s row under the staff (ft_1_67 rule 11)', () => {
   });
 
   it('more chips than fit stand between two arrows, clear of the rings', () => {
-    const row = grindRow(WIDTH, 150, 20, 5, 6);
+    const row = grindRow(WIDTH, 150, 20, 5, GRIND_ROW.ringsMost);
     expect(row.arrows).not.toBeNull();
     expect(row.chips[0]!.index).toBe(5);
     expect(row.chips[0]!.box.x).toBeGreaterThan(rectRight(row.arrows!.before));

@@ -46,7 +46,7 @@ import { BarRecorder } from './practice/BarRecorder';
 import type { BarPlay } from '../core/progression/practiceLog';
 import { NowPlayingWriter, playFor } from './teacher/nowPlayingWriter';
 import { ListenAlong } from './practice/ListenAlong';
-import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type StaffPrefs, type WrongKey } from './practice/PlaySession';
+import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type WrongKey } from './practice/PlaySession';
 import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput } from './practice/hotkeys';
 import { carryOver, metronomeAtCreate } from './practice/metronomeStart';
 import { CountInGrace } from './practice/countInGrace';
@@ -80,7 +80,7 @@ import { afterPlay, type PlayStage, type PracticeSpot } from '../core/intro/intr
 import { INTRO } from './intro/introContent';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { LAYER_NAME } from './pieceMap/pieceInHand';
-import { chipShape, playShape, ringsShape } from './ui/sharp/grindShapes';
+import { arrowShape, chipShape, playShape, ringsShape } from './ui/sharp/grindShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { circleItem } from './CircleOfFifthsScene';
@@ -225,7 +225,7 @@ function chartNotes(chart: Chart): string {
 /** A young player's counted notes of a practice session and the wait it began with (ft_1_61.AC5). */
 interface YoungWaitRun { notes: { reachMs: number | null; beat: boolean }[]; startS: number; fromS: number | null; toS: number | null; lamps: boolean }
 
-/** The Tempo layer on the screen as the end-to-end tests read it (`PracticeScene.tempoProbe`, ft_1_35). */
+/** A director's run on the screen, the Tempo layer's (ft_1_35) or the grind's (ft_1_67), as the end-to-end tests read it (`PracticeScene.tempoProbe`). */
 export interface TempoProbe {
   run: { kind: string; firstBar: number; lastBar: number; percent: number; lane: boolean };
   quarterMs: number;
@@ -713,16 +713,12 @@ export class PracticeScene extends PixelScene {
     this.startData = { ...data, ...(data.learnNext ? { resumeAsked: true } : {}) };
     // the Tempo layer sat down once on this visit: no restart sits down again (ft_1_35 rules 10, 14)
     if (this.learn instanceof AutotrainSession) this.startData.tempoOpened = true;
-    // the grind's visit goes on from one lap to the next (ft_1_67 rule 11)
-    if (this.learn instanceof GrindSession) this.startData.grind = this.learn.state;
     // the focus lasts through the restarts of this visit (a lap, a tempo change, a learning run): the screen is drawn whole
     this.staffFocus = data.focus === true;
     this.focusPress = false;
     this.focusFrom = Number.NEGATIVE_INFINITY;
     this.wholeScreen = this.staffFocus;
     this.takeLearnCarry(data);
-    this.grindWaits = false;
-    this.grindFirst = null;
     delete this.startData.sectionChips;
     delete this.startData.passScore;
     delete this.startData.emptyPass;
@@ -1031,8 +1027,7 @@ export class PracticeScene extends PixelScene {
       context.audio.metronome.start(startPlan);
       this.metronomeOn = true;
     }
-    if (this.learn instanceof GrindSession && this.learn.waits && !this.listening) this.waitForGrind();
-    else if (this.learn instanceof LapSession && !this.listening) this.startTempoClick(this.learn);
+    this.startLap();
     this.starts++;
 
     const midiChanged = () => this.redraw();
@@ -2103,7 +2098,7 @@ export class PracticeScene extends PixelScene {
     // clef and the notes never change size when a section is chosen.
     this.staffOrigin = staffTop;
     this.playSession.setLanes(this.laneLooks());
-    const staffView = this.playSession.drawStaff({ top: staffTop, width: this.scale.width, height: staffHeight }, this.staffPrefs());
+    const staffView = this.playSession.drawStaff({ top: staffTop, width: this.scale.width, height: staffHeight }, contextOf(this).profiles);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
     const layout = this.playSession.layout!;
@@ -2213,7 +2208,7 @@ export class PracticeScene extends PixelScene {
     const mapRows = this.songMap ? MAP_ROWS + mapGap : 0;
     this.staffOrigin = this.mainTop + (strip.rows + mapRows) * scale;
     this.playSession.setLanes(this.laneLooks());
-    const staffView = this.playSession.drawStaff({ top: this.staffOrigin, width: this.scale.width, height: Math.max(1, (foot - strip.rows - mapRows) * scale) }, this.staffPrefs());
+    const staffView = this.playSession.drawStaff({ top: this.staffOrigin, width: this.scale.width, height: Math.max(1, (foot - strip.rows - mapRows) * scale) }, contextOf(this).profiles);
     this.drawSongMap(staffView, this.mainTopRows + strip.rows + mapGap);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
@@ -2296,7 +2291,7 @@ export class PracticeScene extends PixelScene {
     this.liveLabels = null;
     this.staffOrigin = this.mainTop;
     this.playSession.setLanes(this.laneLooks());
-    const staffView = this.playSession.drawStaff({ top: this.staffOrigin, width: this.scale.width, height: Math.max(1, this.mainRows * this.px.scale) }, this.staffPrefs());
+    const staffView = this.playSession.drawStaff({ top: this.staffOrigin, width: this.scale.width, height: Math.max(1, this.mainRows * this.px.scale) }, contextOf(this).profiles);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
@@ -2635,6 +2630,10 @@ export class PracticeScene extends PixelScene {
 
   /** What a restart between learning runs carries: that it is one, and the wrong key. */
   private takeLearnCarry(data: PracticeData): void {
+    this.grindWaits = false;
+    this.grindFirst = null;
+    // the grind's visit goes on from one lap to the next (ft_1_67 rule 11)
+    if (this.learn instanceof GrindSession) this.startData.grind = this.learn.state;
     this.afterLearnRun = data.learnNext === true;
     this.carriedWrong = data.learnWrong ?? null;
     this.carriedUneven = data.pulseUneven ?? [];
@@ -2783,7 +2782,7 @@ export class PracticeScene extends PixelScene {
    */
   tempoProbe(): TempoProbe | null {
     const learn = this.learn;
-    if (!(learn instanceof AutotrainSession)) return null;
+    if (!(learn instanceof LapSession)) return null;
     const { kind, firstBar, lastBar, percent, lane } = learn.tempoRun;
     const keys = learn.chart.notes.slice().sort((a, b) => a.tick - b.tick).map((n) => ({ midi: n.midi, at: n.tick / learn.chart.ppq }));
     const mark = this.playSession.tempoPrizesShown?.mark;
@@ -3044,17 +3043,6 @@ export class PracticeScene extends PixelScene {
     add(unit(ramp.targetUnit), t('practice.unitHint'), () => set(toggleUnit(ramp, 'target', base)));
   }
 
-  /**
-   * How the staff is drawn: as the player likes it; the grind with every line of the piece that fits, so the marked mistakes are
-   * in sight together (ft_1_67 rule 11).
-   */
-  private staffPrefs(): StaffPrefs {
-    const { profiles } = contextOf(this);
-    if (!(this.learn instanceof GrindSession)) return profiles;
-    const { staffSettings, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = profiles;
-    return { staffSettings: { ...staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels };
-  }
-
   /** Art rows of the grind's row under the staff (ft_1_67 rule 11); none on any other play. */
   private get grindRows(): number {
     return this.learn instanceof GrindSession ? GRIND_ROW.rows : 0;
@@ -3065,10 +3053,13 @@ export class PracticeScene extends PixelScene {
   /** The first chip in sight of the grind's row once an arrow turned it; null: where the chip worked on is in sight. */
   private grindFirst: number | null = null;
 
-  private waitForGrind(): void {
-    this.grindWaits = true;
-    this.guarded.setMuted(true);
-    this.redraw();
+  /** A director's run begins with its click (ft_1_35 rule 4), or waits for the student's start (`grindWaits`); not while the game plays the piece. */
+  private startLap(): void {
+    if (!(this.learn instanceof LapSession) || this.listening) return;
+    if (this.learn instanceof GrindSession && this.learn.waits) {
+      this.grindWaits = true;
+      this.guarded.setMuted(true);
+    } else this.startTempoClick(this.learn);
   }
 
   /** ▶, Enter, the space bar or any key: the click counts the lap in. */
@@ -3145,12 +3136,14 @@ export class PracticeScene extends PixelScene {
     }
     if (row.arrows) {
       const last = chips.length - row.chips.length, by = Math.max(1, row.chips.length - 1);
-      const turn = (box: Rect, label: string, icon: Bitmap, to: number) => make({
-        ...rectCentre(box), label, tooltip: label, icon, iconOnly: true, disabled: to === first,
-        onClick: () => { this.grindFirst = to; this.redraw(); },
-      });
-      turn(row.arrows.before, t('grind.earlier'), TOOL_ICONS.pageUp, Math.max(0, first - by));
-      turn(row.arrows.after, t('grind.later'), TOOL_ICONS.pageDown, Math.min(last, first + by));
+      const turn = (box: Rect, label: string, way: -1 | 1, to: number) => {
+        // no arrow at the row's end
+        if (to === first) return;
+        picture(box, arrowShape(box, way), `turn:${way < 0 ? 'before' : 'after'}`);
+        press(box, label, () => { this.grindFirst = to; this.redraw(); });
+      };
+      turn(row.arrows.before, t('grind.earlier'), -1, Math.max(0, first - by));
+      turn(row.arrows.after, t('grind.later'), 1, Math.min(last, first + by));
     }
     const area = row.ringsBox, held = `rings:${rings.held}/${rings.of}`;
     if (row.rings.length > 0) picture(area, { width: area.w, height: area.h, parts: ringsShape(row.rings.map((r) => ({ ...r, cx: r.cx - area.x, cy: r.cy - area.y })), rings.held) }, held);

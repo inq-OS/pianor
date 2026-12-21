@@ -5,7 +5,7 @@ import type { Rect } from './rect';
  * side when they do not all fit, and at its right end the rings of the laps held and, for a lap with the click, its start.
  * Pure, in layout cells. `AX-3 provisional:` the sizes (a young student's finger, d293).
  */
-export const GRIND_ROW = { rows: 21, chip: { w: 31, h: 17 }, gap: 4, side: 5, arrow: 11, ring: 7, ringGap: 2, start: 19, ringsMost: 6 } as const;
+export const GRIND_ROW = { rows: 21, chip: { w: 31, h: 17 }, gap: 4, side: 5, arrow: 11, ring: 11, ringGap: 2, start: 19, ringsMost: 4 } as const;
 
 export interface GrindRowLayout {
   /** The chips in sight, each by its place in the row of all. */

@@ -64,7 +64,13 @@ const tick = (cx: number, cy: number, size: number, ink: number): SharpPart[] =>
 export function ringsShape(rings: readonly { cx: number; cy: number; r: number }[], held: number): SharpPart[] {
   return rings.flatMap(({ cx, cy, r }, i) => (i < held
     ? [ellipse(cx, cy, r, r, { fill: C.leafDark }), ...tick(cx, cy, r * 1.1, C.white)]
-    : [ellipse(cx, cy, r - 0.5, r - 0.5, { fill: C.cream, stroke: C.brownDark, width: 1 })]));
+    : [ellipse(cx, cy, r - 0.5, r - 0.5, { fill: C.brownDark, stroke: C.cream, width: 1 })]));
+}
+
+/** The arrow that turns the row to the chips before (-1) or after (1): a plain triangle, no plate, so it is not taken for ▶. */
+export function arrowShape({ w, h }: { w: number; h: number }, way: -1 | 1): SharpIcon {
+  const cx = w / 2, cy = h / 2, a = Math.min(w, h) * 0.38;
+  return { width: w, height: h, parts: [polygon([pt(cx - way * a * 0.7, cy - a), pt(cx + way * a * 0.8, cy), pt(cx - way * a * 0.7, cy + a)], C.cream)] };
 }
 
 /** ▶ on a round plate `size` across, its rim gold when it is the lit choice. */

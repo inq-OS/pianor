@@ -24,7 +24,7 @@ import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
 import { MARK, timesMark } from '../../../core/text/marks';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
-import { SPOT_MARK, spotMarks } from '../../../core/layout/spotMarks';
+import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { SpotStage } from '../../../core/learn/spots';
 import type { Dynamic } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
@@ -730,8 +730,8 @@ export class StaffView {
   private drawSpots(): void {
     for (const o of this.spotObjects) o.object.destroy();
     this.spotObjects = [];
-    const S = this.layout.staffSpace, h = SPOT_MARK.tagHeight * S;
-    const places = spotMarks(this.layout, this.spots.map((s) => ({ steps: s.steps, tagWidth: tagWidth(h, s.count) })), this.lanes.flatMap((lane) => lane.dots));
+    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height);
+    const places = spotMarks(this.layout, this.spots.map((s) => ({ steps: s.steps, tagWidth: tagWidth(h, s.count) })), { dots: this.lanes.flatMap((lane) => lane.dots), top: this.sheet.edges.top, tagHeight: h });
     this.spots.forEach((spot, i) => {
       const { columns, tag } = places[i]!;
       const colour = PALETTE[STAGE_COLOUR[spot.stage]]!;

@@ -60,7 +60,7 @@ export function grindChips(piece: Chart, spots: readonly Spot[]): GrindChip[] {
     const chip = chips.get(key) ?? { bar: s.bar, stage: s.stage, ticks: [], count: 0 };
     chips.set(key, { ...chip, ticks: [...chip.ticks, s.tick].sort((a, b) => a - b), count: chip.count + s.count });
   }
-  return grindOrder([...chips.values()].map((c) => ({ ...c, tick: c.ticks[0]! }))).map(({ bar, stage, count }) => chips.get(`${stage}:${bar}`)!).map((c) => ({ ...c }));
+  return grindOrder([...chips.values()].map((c) => ({ ...c, tick: c.ticks[0]! }))).map(({ bar, stage }) => chips.get(`${stage}:${bar}`)!);
 }
 
 /** The screen opened from the gate of `from`: at that stage's first chip, else at the first; null with no mistake to work on. */
