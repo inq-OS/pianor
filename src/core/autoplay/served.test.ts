@@ -58,6 +58,14 @@ describe('simulated students served made phrases (ft_1_57.AC20)', () => {
     expect(pay.served).toBeGreaterThan(2 * pay.same);
   });
 
+  it('ft_1_57.AC20 the sweep reports the level held against the level read, and names a set held more than one too high', () => {
+    const short = { ...trunk, levels: trunk.levels.slice(0, 4) };
+    // every student starts held at level 3, and a level is never lowered: those who read level 1 stay two too high
+    const report = sweepServed(source, [short], { runs: 2, seed: 1, days: 1, minutes: 1, from: 3, ...day });
+    expect(report.settle.slice(0, 3).map(({ reads, held, truth, over }) => [reads, held, truth, over])).toEqual([[1, 3, 1, 2], [2, 3, 2, 1], [3, 3, 3, 0]]);
+    expect(report.findings.filter((f) => f.kind === 'level').map((f) => f.detail)).toEqual(['students who read level 1.0 were held at 3.0']);
+  });
+
   it('ft_1_57.AC20 the sweep names a ladder whose easiest phrase out-earns what is served', () => {
     // a source with one phrase only: whatever is served is the easiest phrase again
     const one: PhraseSource = ({ level, count }) => (count > 0 && level <= 2 ? [{ id: 'only', chart: phrase(BY_LEVEL[1]![0]!) }] : []);

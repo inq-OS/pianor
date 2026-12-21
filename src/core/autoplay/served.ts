@@ -252,7 +252,7 @@ export function sweepServed(source: PhraseSource, ladders: readonly Ladder[], op
       const ends = runs.map((run) => ({ held: run.levels.at(-1) ?? 0, truth: run.reads.at(-1) ?? 0 }));
       const row = { ladder: ladder.id, reads, held: mean(ends.map((e) => e.held)), truth: mean(ends.map((e) => e.truth)), over: Math.max(...ends.map((e) => e.held - e.truth)) };
       settle.push(row);
-      if (row.held - row.truth > 1) add(ladder, 'level', `students who read level ${row.truth} were held at ${row.held.toFixed(1)}`);
+      if (row.held - row.truth > 1) add(ladder, 'level', `students who read level ${row.truth.toFixed(1)} were held at ${row.held.toFixed(1)}`);
       const earned = payPerMinute(source, ladder, reads, options);
       pay.push({ ladder: ladder.id, ...earned });
       if (earned.same >= earned.served) add(ladder, 'xp', `at level ${reads} the easiest phrase again and again pays ${earned.same.toFixed(1)} XP a minute, the phrases served ${earned.served.toFixed(1)}`);

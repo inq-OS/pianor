@@ -337,7 +337,7 @@ function renderServed(r: ServedReport, days: number, seconds: number): string {
     '| --- | --- | --- | --- | --- | --- | --- |',
     ...r.settle.map((row, i) => `| ${row.ladder} | ${n(row.truth)} | ${n(row.held)} | ${row.over} | ${n(r.pay[i]!.same)} | ${n(r.pay[i]!.easy)} | ${n(r.pay[i]!.served)} |`),
     '',
-    r.findings.length === 0 ? 'No findings: every level settles within one of what the student reads, and no easiest phrase again and again pays as much as what is served.' : `## ${r.findings.length} findings`,
+    r.findings.length === 0 ? 'No findings: no set of students is held more than one level above what they read, and no easiest phrase again and again pays as much as what is served.' : `## ${r.findings.length} findings`,
     '',
     ...r.findings.map((f) => `- ${f.kind} in ${f.piece}: ${f.detail}`),
     '',
