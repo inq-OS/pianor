@@ -156,12 +156,19 @@ export const tugRecordSchema = z.object({
   xp: count,
 });
 
-/** One finished exchange (ft_1_21.AC28, program-concepts section 5): the visitor, won or lost, its turns and the XP it paid. */
+/**
+ * One finished exchange (ft_1_21.AC28, program-concepts section 5): the visitor, won, lost or left, its turns and the XP it
+ * paid. `left` and each turn's `outOfTurn` and `echoes` (the trial readout, ft_1_21.AC36) came later: an older save holds
+ * neither and reads as before (d069.3).
+ */
 export const exchangeRecordSchema = z.object({
   at: z.string().min(1),
   visitor: z.string().min(1),
-  outcome: z.enum(['won', 'lost']),
-  turns: z.array(z.object({ pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean() })),
+  outcome: z.enum(['won', 'lost', 'left']),
+  turns: z.array(z.object({
+    pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
+    outOfTurn: count.optional(), echoes: count.optional(),
+  })),
   xp: count,
 });
 export type ExchangeRecordData = z.infer<typeof exchangeRecordSchema>;

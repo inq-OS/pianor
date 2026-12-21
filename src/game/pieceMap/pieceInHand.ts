@@ -3,6 +3,8 @@ import type { Chart } from '../../core/chart';
 import { pieceDues, weekPiece } from '../../core/exchange/picker';
 import { notesStatus, pieceGates, pieceInHand, type Gate, type LayerId, type LayerStatus } from '../../core/learn/pieceMap';
 import { pulseStatus, START_PULSE } from '../../core/learn/pulse';
+import { tempoStatus } from '../../core/autotrain/director';
+import { autotrainRulesFor } from '../../core/autotrain/rules';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
 import { loadRoad } from '../road/roadData';
@@ -46,6 +48,7 @@ export function gatesOf(context: Pick<GameContext, 'profiles'>, chart: Chart): G
   const status = (layer: LayerId): LayerStatus => {
     if (layer === 'notes') return notesStatus(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings, profiles.practiceFor(chart.id));
     if (layer === 'pulse') return pulseStatus(chart, profiles.learnProgressOf(chart.id).pulse ?? START_PULSE);
+    if (layer === 'tempo') return tempoStatus(chart, profiles.learnProgressOf(chart.id).tempo, autotrainRulesFor(profiles.learnSettings));
     return NOT_BEGUN;
   };
   return pieceGates(status);
@@ -53,10 +56,10 @@ export function gatesOf(context: Pick<GameContext, 'profiles'>, chart: Chart): G
 
 /**
  * Open `layer` of the piece `chartId` (ft_1_62 rules 3 and 7): Notes is Kiur's learning bar by bar, Pulse its runs on the Pulse
- * clock (ft_1_64); Back and the layer won return to `from`.
+ * clock (ft_1_64), Tempo the Autotrainer's runs up to the written tempo (ft_1_35); Back and the layer won return to `from`.
  */
 export function openLayer(scene: Phaser.Scene, layer: LayerId, chartId: string, from: 'pieceMap' | 'profile'): void {
   // only built layers give gates (`LEARN_LAYERS`); each new layer adds its screen here
   if (layer === 'notes') startScene(scene, 'practice', { chartId, learn: true, learnFrom: from });
-  else if (layer === 'pulse') startScene(scene, 'practice', { chartId, learn: true, layer: 'pulse', learnFrom: from });
+  else if (layer === 'pulse' || layer === 'tempo') startScene(scene, 'practice', { chartId, learn: true, layer, learnFrom: from });
 }

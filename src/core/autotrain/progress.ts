@@ -58,8 +58,8 @@ export interface TempoProgress {
   /** Per written bar: the highest tempo (percent of the written) it has held; 0 none. Never lowered (rule 11). */
   held: number[];
   /**
-   * Per written bar: clean passes in a row at the pass tempo; from `holdPasses` on the bar holds there, and keeps the hold until
-   * the pass tempo moves (a step up, a slower step, a recall), when every streak starts again.
+   * Per written bar: clean passes in a row at the pass tempo, counted up to `holdPasses`, where the bar holds; a pass it fails
+   * starts it again, and so does a move of the pass tempo (a step up, a slower step, a recall) for every bar.
    */
   streak: number[];
   /** The pass tempo, percent of the piece's first tempo mark (rule 3). */
@@ -105,15 +105,17 @@ export function startTempoProgress(bars: number, percent: number): TempoProgress
 const medalSchema = z.enum(['gold', 'silver', 'bronze']);
 const count = z.int().nonnegative();
 const percent = z.int().positive();
+/** A target and the tempo the layer was won at are shares of the written tempo, at most all of it (rule 12). */
+const share = percent.max(100);
 
 export const tempoProgressSchema = z.object({
   held: z.array(count),
   streak: z.array(count),
   pass: percent,
   start: percent,
-  target: percent.exactOptional(),
+  target: share.exactOptional(),
   medal: medalSchema.exactOptional(),
-  wonAt: percent.exactOptional(),
+  wonAt: share.exactOptional(),
   sore: z.array(count),
   state: z.enum(['pass', 'fix', 'walk', 'final', 'plateau']),
   current: z.object({ from: count, bars: z.array(z.boolean().nullable()), fixed: z.array(count), walked: z.array(count), rushed: z.array(count) }),

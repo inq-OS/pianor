@@ -96,6 +96,11 @@ export function tempoMark(bpm: number | string, rose = false, beatQuarters = 1):
   return `${tempoNote(beatQuarters)}${value}${rose ? MARK.up : ''}`;
 }
 
+/** A metronome mark as printed over a score, "♩ = 84" (ft_1_35 rule 15: the Tempo layer's pass tempo), in the beat's note. */
+export function metronomeMarkText(quarterBpm: number, beatQuarters = 1): string {
+  return `${tempoNote(beatQuarters)} = ${beatTempo(quarterBpm, beatQuarters)}`;
+}
+
 /** What a section practised came to, a chip each: its laps, its clean laps and the tempo from and to, "↻4" "✓2" "♩60→66" (in the beat's note). */
 export function sectionLogChips(log: { laps: number; clean: number; from: number; to: number }, beatQuarters = 1): string[] {
   return [lapMark(log.laps), `${MARK.right}${log.clean}`, `${tempoNote(beatQuarters)}${beatTempo(log.from, beatQuarters)}${MARK.to}${beatTempo(log.to, beatQuarters)}`];
