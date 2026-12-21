@@ -1,9 +1,9 @@
-// Covers ft_1_62.AC1, ft_1_62.AC2, ft_1_62.AC3, ft_1_62.AC9.
+// Covers ft_1_62.AC1, ft_1_62.AC2, ft_1_62.AC3, ft_1_62.AC9, ft_1_68.AC1.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { learnPlan } from './plan';
 import { afterRun, DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress } from './progress';
-import { builtLayers, LEARN_LAYERS, notesStatus, pieceGates, pieceInHand, takesInHand, type LayerId, type LayerStatus } from './pieceMap';
+import { builtLayers, LEARN_LAYERS, notesStatus, pieceGates, pieceInHand, pieceQuests, sideQuestFits, takesInHand, type LayerId, type LayerStatus, type QuestStatus } from './pieceMap';
 
 const bars = (n: number) => chartWith(Array.from({ length: n }, (_, bar) => ({ tick: bar * 1920, dur: 480, midi: 60 + bar })));
 const eight = bars(8);
@@ -34,19 +34,19 @@ describe('the piece in hand (ft_1_62 rule 1)', () => {
 
 describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
   it('ft_1_62.AC2 has the layers in order, and a gate only for a built one', () => {
-    expect(LEARN_LAYERS.map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo', 'performance', 'touch', 'home', 'ear', 'readAhead', 'hands']);
+    expect(LEARN_LAYERS.filter((l) => l.kind === 'stage').map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo', 'performance']);
     expect(builtLayers().map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo', 'performance']);
     const gates = pieceGates(all({}));
     expect(gates.map((g) => [g.layer, g.n])).toEqual([['notes', 1], ['pulse', 2], ['tempo', 3], ['performance', 4]]);
   });
 
   it('ft_1_62.AC2 numbers the built gates in order and lights the first not won', () => {
-    const layers = LEARN_LAYERS.map((l) => ({ ...l, built: l.id === 'notes' || l.id === 'pulse' || l.id === 'touch' }));
+    const layers = LEARN_LAYERS.map((l) => ({ ...l, built: l.id === 'notes' || l.id === 'pulse' || l.id === 'tempo' }));
     const gates = pieceGates(all({ notes: status('gold'), pulse: status(null, true) }), layers);
     expect(gates.map((g) => ({ layer: g.layer, n: g.n, state: g.state, next: g.next }))).toEqual([
       { layer: 'notes', n: 1, state: 'won', next: false },
       { layer: 'pulse', n: 2, state: 'started', next: true },
-      { layer: 'touch', n: 3, state: 'ahead', next: false },
+      { layer: 'tempo', n: 3, state: 'ahead', next: false },
     ]);
     expect(gates[0]!.medal).toBe('gold');
   });
@@ -57,6 +57,34 @@ describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
     // a later gate won before an earlier one: the earlier is still the next, the later keeps its medal
     const gates = pieceGates(all({ pulse: status('silver') }), layers);
     expect(gates.map((g) => [g.state, g.next])).toEqual([['ahead', true], ['won', false]]);
+  });
+});
+
+describe('the side quests of a piece (ft_1_68 rule 1)', () => {
+  const quest = (won: boolean, done = 0): QuestStatus => ({ won, numbers: [{ kind: 'count', done, of: 10 }] });
+  const fitsAll = () => true;
+
+  it('ft_1_68.AC1 lists each built side quest beside its stage, First sight beside Notes, and none of them as a gate', () => {
+    expect(LEARN_LAYERS.find((l) => l.id === 'firstSight')).toMatchObject({ kind: 'sideQuest', beside: 'notes', built: true });
+    expect(LEARN_LAYERS.filter((l) => l.kind === 'sideQuest').every((l) => l.beside !== undefined)).toBe(true);
+    expect(pieceQuests(() => quest(false, 3), fitsAll)).toEqual([{ layer: 'firstSight', beside: 'notes', prize: 'eye', won: false, numbers: [{ kind: 'count', done: 3, of: 10 }] }]);
+    // a side quest never becomes a gate, so never the lit next one
+    expect(pieceGates(all({})).map((g) => g.layer)).not.toContain('firstSight');
+  });
+
+  it('ft_1_68.AC1 shows a side quest only on a piece it fits, and only beside a stage that has a gate', () => {
+    expect(pieceQuests(() => quest(false), (layer) => layer !== 'firstSight')).toEqual([]);
+    const noNotes = LEARN_LAYERS.map((l) => (l.id === 'notes' ? { ...l, built: false } : l));
+    expect(pieceQuests(() => quest(false), fitsAll, noNotes)).toEqual([]);
+    // First sight fits every piece; Touch is not built yet (slice 2)
+    expect(sideQuestFits('firstSight', eight)).toBe(true);
+    expect(pieceQuests(() => quest(false), fitsAll).map((q) => q.layer)).not.toContain('touch');
+  });
+
+  it('ft_1_68.AC1 leaves the gates and the lit next one as they are whether the quest is won or not', () => {
+    const stages = all({ notes: status('gold') });
+    expect(pieceQuests(() => quest(true, 10), fitsAll)[0]!.won).toBe(true);
+    expect(pieceGates(stages).map((g) => [g.layer, g.next])).toEqual([['notes', false], ['pulse', true], ['tempo', false], ['performance', false]]);
   });
 });
 

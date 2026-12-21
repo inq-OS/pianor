@@ -200,6 +200,27 @@ export function roomMapLayout(paper: Rect, gates: number, ahead = 0, screenW = I
 }
 
 /**
+ * A side quest's mark on the room's map (ft_1_68 rule 1): a seal `size` cells across, smaller than a gate (`MAP.gate`), its
+ * count `count` cells wide and `line` high under it (one object, so the count never reads as a stage's), `gap` cells off the
+ * stage, `apart` cells between two quests beside one stage, and at least `clear` cells from every other stage's gate.
+ */
+export const QUEST = { size: 16, count: 22, line: 8, gap: 6, apart: 4, clear: 8 } as const;
+
+/**
+ * Where the `k`th side quest beside the stage `stage` (its gate and the words under it) lies, off the path: over a low stage's
+ * gate at its right, clear of its prize, of the totem on the hill's left shoulder and the prize on its top; at a high stage's gate's upper
+ * right, over the path down to the next stage (the zig-zag leaves that room free). The seal, then its count under it.
+ */
+export function questPlace(stage: { readonly gate: Rect; readonly under: Rect }, low: boolean, k: number): { mark: Rect; count: Rect } {
+  const tall = QUEST.size + 1 + QUEST.line;
+  const from = low ? stage.gate.x + stage.gate.w / 2 + MAP.prize / 2 + 2 : stage.gate.x + stage.gate.w + 1;
+  const x = from + k * (QUEST.count + QUEST.apart);
+  const y = low ? stage.gate.y - tall - QUEST.gap : stage.gate.y - tall + 9;
+  const mark = { x: x + (QUEST.count - QUEST.size) / 2, y, w: QUEST.size, h: QUEST.size };
+  return { mark, count: { x, y: y + QUEST.size + 1, w: QUEST.count, h: QUEST.line } };
+}
+
+/**
  * A long piece's bars as one filled bar under its gate (ft_1_62 rule 4): a track centred in `box` from its top, filled from the
  * left by the share of bars done, so `3/24` never has to be written (TODO(painter, R2) in ft_1_62: a plain track and fill until painted).
  */
