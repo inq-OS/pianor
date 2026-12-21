@@ -189,6 +189,11 @@ export const learnSettingsSchema = z.object({
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
   pulseHelp: z.boolean().optional(),
+  /**
+   * The book's tidy card for a long workset (ft_1_65 rule 8), off when false (the teacher's switch per player; absent reads
+   * as on). AX-3 provisional (TODO(R2) in ft_1_65): kept with the Learn aids, on the teacher's one page of a player's aids.
+   */
+  tidyCard: z.boolean().optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */
@@ -225,6 +230,11 @@ export function learnPaceClick(settings: LearnSettings): boolean {
 /** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */
 export function learnPulseHelp(settings: LearnSettings): boolean {
   return settings.pulseHelp !== false;
+}
+
+/** Whether the book offers the tidy card for a long workset (ft_1_65 rule 8): unless the teacher switched it off. */
+export function tidyCardOn(settings: LearnSettings): boolean {
+  return settings.tidyCard !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;
