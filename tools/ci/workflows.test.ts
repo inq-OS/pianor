@@ -96,6 +96,16 @@ describe('the CI workflows (d042, d090)', () => {
     expect(ci).toContain("github.event.schedule == '0 2 * * *'");
     expect(ci).not.toContain("'0 3 * * 1'");
   });
+
+  it('runs the smoke tests on every push to main, and a red one or a red nightly run opens an issue (d090)', () => {
+    const smoke = file('main-smoke.yml');
+    expect(triggers('main-smoke.yml')).toContain('branches: [main]');
+    expect(smoke).toContain('npm run test:e2e:smoke');
+    expect(smoke).toContain('gh issue create');
+    const alert = job('ci.yml', 'nightly-alert');
+    expect(alert).toContain("github.event.schedule == '0 2 * * *'");
+    expect(alert).toContain('gh issue create');
+  });
 });
 
 describe('the weekly test audit (docs/testing.md section 12)', () => {

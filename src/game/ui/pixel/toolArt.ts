@@ -327,3 +327,19 @@ export function valueIcon(icon: Bitmap, value: string): Bitmap {
   const name = iconNameOf(icon);
   return name && !name.recolour ? nameIcon(out, `${name.id}.value.${value}`) : out;
 }
+
+/**
+ * `icon` struck through from its foot at the left to its head at the right in `colour` (the click off: a metronome struck
+ * through, ft_1_35 rule 5), one pixel wide.
+ */
+export function struckThrough(icon: Bitmap, colour: number = C.red): Bitmap {
+  const out = createBitmap(icon.width, icon.height);
+  out.pixels.set(icon.pixels);
+  const steps = Math.max(icon.width, icon.height);
+  for (let i = 0; i < steps; i++) {
+    const x = Math.round((i * (icon.width - 1)) / (steps - 1));
+    const y = Math.round(icon.height - 1 - (i * (icon.height - 1)) / (steps - 1));
+    out.pixels[y * icon.width + x] = colour;
+  }
+  return out;
+}
