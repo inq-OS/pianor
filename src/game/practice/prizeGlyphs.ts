@@ -6,6 +6,7 @@ import type { Medal } from '../../core/learn/progress';
 import { C, PALETTE } from '../ui/pixel/palette';
 import { DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from '../ui/staff/glyphs';
 import { PULSE_PRIZE, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
+import { TEMPO_PRIZE, tempoPrizeColumn, type TempoMarkGlyph, type TempoPrizeColumn } from '../../core/layout/tempoPrizes';
 
 /**
  * Draws the prizes of learning a piece on the staff (ft_1_32.AC19, d287) from `prizeColumn`: notes and a clef at the staff's
@@ -222,4 +223,79 @@ function chunkRest(g: Phaser.GameObjects.Graphics, kind: PulsePrizeGlyph['kind']
     g.fillStyle(ink.shine, 1).fillRect(block.x + 0.15 * S, block.y + 0.1 * S, 0.4 * S, 0.15 * S);
   }
   if (kind === 'dotted-half') g.fillStyle(line, 1).fillCircle(cx + w / 2 + 0.45 * S, block.y + h / 2, 0.18 * S);
+}
+
+/** An earned mark with no medal (a target below bronze, ft_1_35): the staff's own ink, solid. */
+const PLAIN_INK = { fill: STAFF_INK, edge: STAFF_INK, shine: STAFF_INK } as const;
+
+/**
+ * Draws the Tempo layer's prizes (ft_1_35 rule 13) from `tempoPrizeColumn` as Notes' and Pulse's are drawn: the metronome mark
+ * in its medal once won (a faint outline of the target's mark before), each bar's tick filled up to the share of the target it
+ * holds in that share's medal (the staff's ink below bronze), only its faint outline while it holds nothing; the prizes the run
+ * is for on a soft box. `withoutMark`: the mark has lifted off the column on its way to the book.
+ */
+export function drawTempoPrizes(scene: Phaser.Scene, column: TempoPrizeColumn, origin: { x: number; y: number }, staffSpace: number, options: { withoutMark?: boolean } = {}): Phaser.GameObjects.Graphics {
+  const S = staffSpace;
+  const g = scene.add.graphics().setPosition(origin.x, origin.y);
+  for (const p of [column.mark, ...column.ticks]) if (p.lit) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
+  if (!options.withoutMark) metronome(g, column.mark, 0, 0, S, markInk(column.mark), mixed(STAFF_INK, column.mark.lit ? LIT_FILL : PARCHMENT, column.mark.lit ? LIT_ALPHA : PLACEHOLDER_ALPHA));
+  for (const t of column.ticks) {
+    const faint = mixed(STAFF_INK, t.lit ? LIT_FILL : PARCHMENT, t.lit ? LIT_ALPHA : PLACEHOLDER_ALPHA);
+    const left = t.x - t.w / 2, top = t.y - t.h / 2;
+    if (t.share <= 0) {
+      g.lineStyle(Math.max(1, 0.1 * S), faint, 1).strokeRect(left, top, t.w, t.h);
+      continue;
+    }
+    const ink = t.medal ? MEDAL_INK[t.medal] : null;
+    // the outline of the whole tick, then its fill from the foot up to the share it holds
+    g.lineStyle(Math.max(1, 0.1 * S), ink?.edge ?? faint, 1).strokeRect(left, top, t.w, t.h);
+    const h = t.h * t.share;
+    g.fillStyle(ink?.fill ?? mixed(STAFF_INK, PARCHMENT, 0.75), 1).fillRect(left, top + t.h - h, t.w, h);
+    if (ink) g.fillStyle(ink.shine, 1).fillRect(left + t.w * 0.2, top + t.h - h + 0.12 * S, t.w * 0.25, Math.min(h * 0.4, 0.5 * S));
+  }
+  return g;
+}
+
+/** The metronome mark in its medal (a faint placeholder before it is won), drawn about its centre, for its flight to the book. */
+export function drawMedalMark(scene: Phaser.Scene, bpm: number, medal: Medal | null, won: boolean, centre: { x: number; y: number }, staffSpace: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setPosition(centre.x, centre.y);
+  const mark = tempoPrizeColumn(staffSpace, 0, { mark: { bpm, medal, won }, bars: [] }, { mark: false, bars: [] }).mark;
+  metronome(g, mark, -(mark.box.x + mark.box.w / 2), -(mark.box.y + mark.box.h / 2), staffSpace, markInk(mark), mixed(STAFF_INK, PARCHMENT, PLACEHOLDER_ALPHA));
+  return g;
+}
+
+/** The staff space a metronome mark of `drawMedalMark` takes to fill a box `height` tall (its column box, padding in). */
+export function markSpaceFor(height: number): number {
+  return height / (TEMPO_PRIZE.stem + TEMPO_PRIZE.headRy + 2 * TEMPO_PRIZE.pad);
+}
+
+function markInk(mark: TempoMarkGlyph): Ink {
+  return mark.medal ? MEDAL_INK[mark.medal] : mark.won ? PLAIN_INK : null;
+}
+
+/** The mark ♩ = N shifted by (dx, dy): the quarter's head and stem, the equals sign, the number in the staff's pixel digits. */
+function metronome(g: Phaser.GameObjects.Graphics, m: TempoMarkGlyph, dx: number, dy: number, S: number, ink: Ink, faint: number): void {
+  const { note, equals, digits: d } = m;
+  const x = note.x + dx, y = note.y + dy;
+  const stemX = x + note.rx - S * 0.08;
+  if (!ink) {
+    // a quarter's head is filled even as a placeholder: an empty head would read as a half note
+    g.fillStyle(faint, 1).fillEllipse(x, y, note.rx * 2, note.ry * 2);
+    g.lineStyle(S * 0.12, faint, 1).lineBetween(stemX, y, stemX, note.stemTop + dy);
+  } else {
+    g.lineStyle(S * 0.3, ink.edge, 1).lineBetween(stemX, y, stemX, note.stemTop + dy);
+    g.lineStyle(S * 0.12, ink.fill, 1).lineBetween(stemX, y - S * 0.1, stemX, note.stemTop + dy + S * 0.1);
+    g.fillStyle(ink.fill, 1).fillEllipse(x, y, note.rx * 2, note.ry * 2);
+    g.lineStyle(S * 0.14, ink.edge, 1).strokeEllipse(x, y, note.rx * 2, note.ry * 2);
+    g.fillStyle(ink.shine, 1).fillEllipse(x - note.rx * 0.35, y - note.ry * 0.35, note.rx * 0.6, note.ry * 0.45);
+  }
+  // the equals sign: two short bars about the number's middle
+  const bar = d.height * 0.16, apart = d.height * 0.22;
+  for (const by of [d.y + dy - apart, d.y + dy + apart]) {
+    if (ink) g.fillStyle(ink.edge, 1).fillRect(equals.x + dx - bar * 0.3, by - bar * 0.8, equals.w + bar * 0.6, bar * 1.6);
+    g.fillStyle(ink?.fill ?? faint, 1).fillRect(equals.x + dx, by - bar / 2, equals.w, bar);
+  }
+  const text = String(m.bpm);
+  const cell = d.height / 5;
+  digits(g, m.bpm, d.x + dx + ((text.length * 4 - 1) * cell) / 2, d.y + dy, d.height, ink, faint);
 }

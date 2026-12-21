@@ -1,4 +1,4 @@
-// Covers ft_1_62.AC5, ft_1_62.AC7.
+// Covers ft_1_62.AC5, ft_1_62.AC7, ft_1_35.AC6.
 import { describe, expect, it } from 'vitest';
 import { hillTop, inkStages, STAGE_INK, totemFoot, type StagePlace } from './mapStages';
 
@@ -41,7 +41,7 @@ describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
   });
 
   it('draws the stage worked on as its prize\'s outline in ink on a hill, no medal paint', () => {
-    for (const prize of ['clef', 'beacon'] as const) {
+    for (const prize of ['clef', 'beacon', 'mark'] as const) {
       const marks = inked([stage(60, 'outline', { prize })]);
       expect(within(marks, 40, 80, top - 70, top - 2, INKS.sepia)).toBeGreaterThan(60);
       expect([...marks.values()].some((p) => p >= 4)).toBe(false);
@@ -54,6 +54,12 @@ describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
       expect(within(marks, 40, 80, top - 70, top - 2, paint.mid)).toBeGreaterThan(40);
       expect(within(marks, 40, 80, top - 70, top - 2, paint.light)).toBeGreaterThan(5);
     }
+  });
+
+  it('ft_1_35.AC6 paints Tempo\'s won stage, its metronome mark, in its medal', () => {
+    const marks = inked([stage(60, 'won', { prize: 'mark', medal: 'gold' })]);
+    expect(within(marks, 40, 80, top - 70, top - 2, GOLD.mid)).toBeGreaterThan(20);
+    expect(within(marks, 40, 80, top - 70, top - 2, GOLD.light)).toBeGreaterThan(5);
   });
 
   it('moves the prize right of the hill top where the totem stands beside it', () => {

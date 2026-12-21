@@ -35,8 +35,8 @@ import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 const AHEAD = stagesAhead(builtLayers().length, LEARN_LAYERS.length);
 /** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
 const TITLE = { xHeight: 5.5, least: 4, baseline: 17 } as const;
-/** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, a layer with no prize drawn yet (Tempo's metronome mark, ft_1_35 slice 4) a disc. */
-const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'disc', none: 'disc' };
+/** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, Tempo its metronome mark (ft_1_35 rule 13), a layer with no prize drawn yet a disc. */
+const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', none: 'disc' };
 
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {

@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_35.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -312,6 +312,42 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
   // then back to the map, Pulse's stage its beacon painted in the medal
   await waitForScene(page, 'pieceMap');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { stagesShown: { look: string; prize: string }[] }).stagesShown[1])).toEqual(expect.objectContaining({ look: 'won', prize: 'beacon' }));
+  expectNoErrors(errors);
+});
+
+test('ft_1_35.AC6 the book\'s card shows the metronome mark beside the time signature and the clef, and a won mark flies onto it', async ({ page }) => {
+  const errors = await toRoom(page);
+  // seeded through the save: Pulse played, Tempo opened and its final pass counted in silver (the screen's run is slice 2)
+  await page.evaluate(() => {
+    const profiles = window.__game.registry.get('context').profiles;
+    const bars = window.__game.registry.get('context').pieces.find('little-steps').chart.bars.length as number;
+    const row = <T,>(v: T) => Array.from({ length: bars }, () => v);
+    return profiles.saveLearnProgress('little-steps', {
+      ...profiles.learnProgressOf('little-steps'),
+      pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [], bpm: 100 },
+      tempo: {
+        held: row(100), streak: row(2), pass: 100, start: 80, medal: 'silver', wonAt: 100, sore: [], state: 'final',
+        current: { from: 0, bars: row(null), fixed: [], walked: [], rushed: [] }, passes: 0, bestHeld: bars, flat: 0, lastDay: '2000-01-10',
+      },
+    });
+  });
+  // where the practice screen left the grown mark, on the screen
+  const box = { x: 600, y: 80, w: 120, h: 80 };
+  await page.evaluate((from) => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('menu', { clefFlight: { chartId: 'little-steps', before: null, after: 'silver', from, mark: { bpm: 100 } } });
+  }, box);
+  await waitForScene(page, 'menu');
+  const signs = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
+    return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => /^(clefFlight|metronomePrize|signaturePrize|clefPrize)/.test(n));
+  });
+  // the mark's outline waits on the card while the won one drops onto it, then shows its medal, beside Pulse's sign and the clef
+  await expect.poll(async () => (await signs()).filter((n) => n === 'metronomePrize:silver'), { timeout: 5_000 }).toHaveLength(1);
+  await expect.poll(signs).not.toContain('clefFlight');
+  const shown = await signs();
+  expect(shown.some((n) => n.startsWith('signaturePrize:'))).toBe(true);
+  expect(shown.some((n) => n.startsWith('clefPrize:'))).toBe(true);
   expectNoErrors(errors);
 });
 
