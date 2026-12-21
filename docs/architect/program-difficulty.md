@@ -39,25 +39,25 @@ The Rules model of core_08 (`difficultyOf`, the weights as they are) scored the 
 
 ### 2.1 Above the Beginner grade
 
-The same Rules model scored the 652 works of the publisher-graded research set (nine levels; core_08 rules 13 and 15), on the maintainer's machine, where its files stay. Every file was read. A work of several movements counts by its hardest.
+The same Rules model scored the 652 works of the publisher-graded research set (nine levels; core_08 rules 13 and 15), on the maintainer's machine, where its files stay. A work of several movements counts by its hardest. Two works are not read: a grace note on the pitch of its main note breaks a chart rule.
 
 | Works | Today's score: rank correlation, pairs right | Notes counted |
 |---|---|---|
-| all nine levels (652) | 0.73, 0.81 | 0.74, 0.82 |
-| levels 1 to 3 (109) | 0.51, 0.76 | 0.49, 0.76 |
+| all nine levels (650) | 0.75, 0.83 | 0.74, 0.82 |
+| levels 1 to 3 (109) | 0.51, 0.77 | 0.49, 0.76 |
 
 | Publisher's level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
-| Works | 15 | 42 | 52 | 94 | 129 | 147 | 99 | 45 | 29 |
-| Points, mean | 25 | 34 | 41 | 48 | 54 | 63 | 71 | 76 | 84 |
-| Points, spread (one deviation) | 7 | 11 | 10 | 12 | 12 | 14 | 13 | 14 | 13 |
+| Works | 15 | 42 | 52 | 94 | 129 | 147 | 98 | 44 | 29 |
+| Points, mean | 22 | 33 | 39 | 50 | 56 | 64 | 71 | 76 | 85 |
+| Points, spread (one deviation) | 5 | 9 | 10 | 12 | 11 | 13 | 13 | 15 | 14 |
 
-- Here too the score orders the set as well as counting notes and no better. The means rise level by level without a break, so the scale's shape holds; a single work lands a deviation of 10 to 14 points from its level's mean, more than half a grade, and 56 in 100 land in the right grade. The fitted `tail` is 54.6 against today's 55: nothing to change.
-- A plain learned model on the prior's features (rule 12), with whole composers held out, is within one level for 83 works in 100 and exact for 37, close to what the neural models of 3.1 report on this set (their splits differ, so the two are not the same test). The features hold more than the hand-set weights use, as in section 2. That model is private and stays so.
-- The outliers fall into kinds that name the missing features. Scored far too hard: slow music in broken chords that repeat one figure, in keys of many flats or sharps, and long sets of variations (Bach's Prelude in C major BWV 846, level 2, lands at 62 points; Debussy's Rêverie, Clair de lune and first Arabesque and Ravel's Pavane, levels 4 to 6, at 78 to 96). Scored far too easy: fast music that looks plain on the page, wide broken chords across the keyboard, and fugues (Chopin's Prelude op. 28 no. 24 and Etude op. 10 no. 1, level 9, land at 38 and 62; his Waltz op. 64 no. 1, level 6, at 40). So: how much a passage repeats, the hand's cost of a stretch and a fast change of position (ft_1_30), and the independence of voices are the features to add, and the tempo a file carries must be checked before speed is trusted.
+- Here too the score orders the set about as well as counting notes. The means rise level by level without a break, so the scale's shape holds; a single work lands a deviation of 5 to 15 points from its level's mean, and 60 in 100 land in the right grade. These numbers are with the `tail` of 40.6 fitted on this set (mean error 10.7 points).
+- A plain learned model on the prior's features (rule 12), with whole composers held out, is within one level for 85 works in 100 and exact for 38, close to what the neural models of 3.1 report on this set (their splits differ, so the two are not the same test). The features hold more than the hand-set weights use, as in section 2. That model is private and stays so.
+- The outliers fall into kinds that name the missing features. Scored far too hard: slow music in broken chords that repeat one figure, in keys of many flats or sharps, and long sets of variations (Bach's Prelude in C major BWV 846, level 2, lands at 50 points; Debussy's Rêverie, Clair de lune and first Arabesque and Ravel's Pavane, levels 4 to 6, at 84 to 99). Scored far too easy: fast music that looks plain on the page, wide broken chords across the keyboard, and fugues (Chopin's Prelude op. 28 no. 24 and Etude op. 10 no. 1, level 9, land at 43 and 63; his Waltz op. 64 no. 1, level 6, at 50). So: how much a passage repeats, the hand's cost of a stretch and a fast change of position (ft_1_30), and the independence of voices are the features to add, and the tempo a file carries must be checked before speed is trusted. The count of meter, key and tempo changes is unbounded: in 31 works it is over half the score (one file has 872 tempo changes), and these are the farthest outliers.
 - Limits: one publisher's levels; scores engraved by many hands; the set holds one work twice; nothing below the top of the Beginner grade.
 
-- TODO(R3): the outlier kinds above as features tried in the fit of section 4.4: repetition, the hand's cost of stretches and fast changes of position, the independence of voices.
+- TODO(R3): the outlier kinds above as features tried in the fit of section 4.4: repetition, the hand's cost of stretches and fast changes of position, the independence of voices; a cap on what the changes of meter, key and tempo add.
 
 ### 2.2 Reading the old books: by machine or by hand
 
@@ -367,7 +367,7 @@ Read from the code and measured with its own tools; each fault is a tagged item 
 |---|---|---|
 | 0 Ground | the property tests, the bench with its outliers, how the hands move, the anchor check | two properties still fail (rhythm, range); position shifts are not yet the hand's cost of ft_1_30; nine anchors of the two dozen, at Beginner steps 1, 2, 5 and 6 only, three of them one tune, none at a tenth point of d157 |
 | 1 Demand | four ladders, the finding rules, `profileOf`, `stretch`, the sheets, the student's level on every ladder | the reading ladder is one line and the first pages of both old books sit at its level 30; the level-rise rule is diluted by clean play; `stretch` has no reader ([core_22](../features/core_22-concept-ladders.md)) |
-| 2 Books | the trial of twenty pieces, the fit with a book held out | the corpus is in and checked as the game plays it (ft_1_59 slice 1); the acceptance is built and the fit, on first halves with Beyer's floor waived, passes the books; its weights and refitted cut-offs are in the game (all nine Beginner anchors in their bands); the private collection's check and the tail on CIPI wait for the maintainer's machine; the load is as it was measured in section 2, but for the hands |
+| 2 Books | the trial of twenty pieces, the fit with a book held out | the corpus is in and checked as the game plays it (ft_1_59 slice 1); the acceptance is built and the fit, on first halves with Beyer's floor waived, passes the books; its weights and refitted cut-offs are in the game (all nine Beginner anchors in their bands); the tail is fitted on CIPI; the private collection's check fails the weights (first book 0.70 to 0.65, all 147 pieces 0.863 to 0.859, worse in 16 of 23 stretches than before the fit) |
 | 3 Bank | templates mined from the game's pieces, reflection of shapes, made pairs at 79 of 86 levels, the made-pair sheet and the by-ear board | the band of load from the books' found phrases holds made pairs (core_21 rule 25); no bank of found phrases for the characters yet; templates state no requirements; the change rule; six of seventeen note-value levels unserved ([core_21](../features/core_21-templates.md)) |
 | 4 Loop | a player model for tests (the auto-player) | everything on the loop of serving, levelling and paying |
 
