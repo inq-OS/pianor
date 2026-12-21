@@ -3,7 +3,7 @@
  * typecheck until its knob is written here and the workbench then offers it with no screen work. Pure.
  */
 import { readingBranches, type Ladder } from '../concepts/index.ts';
-import { DEFAULT_COMPANY, MADE_LADDERS, type Derivation, type PoolContext, type PoolRequest } from './instantiate.ts';
+import { DEFAULT_COMPANY, MADE_BPM, MADE_LADDERS, type Derivation, type PoolContext, type PoolRequest } from './instantiate.ts';
 import { STYLES } from './schema.ts';
 
 /** What a knob's choices and ranges are read from. */
@@ -104,15 +104,34 @@ export function turnKnob(request: PoolRequest, name: KnobName, by: number, conte
  * the context is given. `selfBand` off shows the raw spread of load a level draws; `tonal` off draws without the books'
  * tonal model (core_21 rule 31), so no pair is refused for its key fit or surprise. A new switch joins by its name here.
  */
-export type BenchSwitches = Required<Pick<PoolContext, 'selfBand'>> & { readonly tonal: boolean };
+export type BenchSwitches = Required<Pick<PoolContext, 'selfBand'>> & {
+  readonly tonal: boolean;
+  /** The one signature every pair is written in, by its fifths (`PoolContext.keys`), or null for the generator's own keys. */
+  readonly key: number | null;
+  /** The tempo written, in quarters a minute (`PoolContext.bpm`). */
+  readonly bpm: number;
+};
 export const SWITCH_NAMES = ['selfBand', 'tonal'] as const satisfies readonly (keyof BenchSwitches)[];
 export type SwitchName = (typeof SWITCH_NAMES)[number];
 /** The generator's own defaults (the tools draw with the books' tonal model). */
-export const DEFAULT_SWITCHES: BenchSwitches = { selfBand: true, tonal: true };
+export const DEFAULT_SWITCHES: BenchSwitches = { selfBand: true, tonal: true, key: null, bpm: MADE_BPM };
+/** `AX-3 provisional:` the tempos the bench offers, in quarters a minute. */
+export const BENCH_BPM = { min: 40, max: 160 } as const;
+/** The signatures the bench offers for `key`, by fifths: six flats to six sharps. */
+export const BENCH_KEY_FIFTHS = 6;
+
+/** A context knob turned by `by`: the key round through the flats, any (null), C and the sharps, so any is one press from C; the tempo within `BENCH_BPM`. */
+export function turnContextKnob(switches: BenchSwitches, name: 'key' | 'bpm', by: number): BenchSwitches {
+  if (name === 'bpm') return { ...switches, bpm: Math.max(BENCH_BPM.min, Math.min(BENCH_BPM.max, switches.bpm + by)) };
+  const keys: (number | null)[] = [];
+  for (let f = -BENCH_KEY_FIFTHS; f <= BENCH_KEY_FIFTHS; f++) keys.push(...(f === 0 ? [null, 0] : [f]));
+  const at = keys.indexOf(switches.key);
+  return { ...switches, key: keys[(((at + by) % keys.length) + keys.length) % keys.length] ?? null };
+}
 
 /** The context a draw or a remake runs in with the bench's switches: the tonal model left out where it is off. */
 export function switchedContext(base: PoolContext, switches: BenchSwitches): PoolContext {
-  const context: PoolContext = { ...base, selfBand: switches.selfBand };
+  const context: PoolContext = { ...base, selfBand: switches.selfBand, bpm: switches.bpm, ...(switches.key === null ? {} : { keys: [switches.key] }) };
   if (switches.tonal) return context;
   return Object.fromEntries(Object.entries(context).filter(([key]) => key !== 'tonal')) as unknown as PoolContext;
 }

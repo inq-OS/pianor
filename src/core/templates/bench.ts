@@ -164,7 +164,7 @@ export function markLine(pair: MadePair, request: PoolRequest, pins: Pins, mark:
 }
 
 /** What a remake changes (ft_1_69 slice 3, core_21 rule 30): the key, one bar's rhythm cell or figure, or the second hand. */
-export const REMAKE_KINDS = ['key', 'cell', 'figure', 'texture'] as const satisfies readonly RemakeChange['kind'][];
+export const REMAKE_KINDS = ['key', 'cell', 'figure', 'texture', 'neighbours'] as const satisfies readonly RemakeChange['kind'][];
 export type RemakeKind = (typeof REMAKE_KINDS)[number];
 
 /** `AX-3 provisional:` the keys a remake offers, by signature: up to six flats or sharps, major and minor. */
@@ -206,6 +206,8 @@ export function remakeCandidates(pair: MadePair, kind: RemakeKind, bar: number, 
       const ids = [...context.repo.figures, ...context.repo.beatFigures, ...(context.repo.styleFigures ?? [])].map((f) => f.id).filter((id) => id.startsWith('fig-') && id !== own);
       return [...new Set(ids)].map((figure) => ({ kind: 'figure', bar, figure }));
     }
+    case 'neighbours':
+      return [{ kind: 'neighbours' }];
     case 'texture':
       return [null, ...TEXTURE_KINDS].filter((texture) => texture !== d.texture).map((texture) => ({ kind: 'texture', texture }));
   }

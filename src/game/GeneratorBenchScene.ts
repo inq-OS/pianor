@@ -5,7 +5,7 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows } from '../core/layout/register';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import {
-  BENCH_RULES, DEFAULT_SWITCHES, EMPTY_BENCH_MARKS, REMAKE_KINDS, SWITCH_NAMES, KNOB_NAMES, REQUEST_KNOBS, benchKey, companyLevel, figureSteps, firstRequest, keyName, knobValue, markLine,
+  BENCH_RULES, BENCH_BPM, DEFAULT_SWITCHES, turnContextKnob, EMPTY_BENCH_MARKS, REMAKE_KINDS, SWITCH_NAMES, KNOB_NAMES, REQUEST_KNOBS, benchKey, companyLevel, figureSteps, firstRequest, keyName, knobValue, markLine,
   movedWords, pinChoices, pinNames, turnKnob, withMark, madeDraft,
   type BenchDraw, type BenchSwitches, type BenchMark, type BenchMarks, type Knob, type KnobName, type MadePair, type PinName, type Pins, type PoolRequest, type RemakeChange,
   type RemakeChoice, type RemakeChoices, type RemakeKind, type TextureKind,
@@ -86,8 +86,9 @@ const TEXTURE_KEYS: Readonly<Record<TextureKind | 'one', StringKey>> = {
   one: 'bench.texture.one', 'hands-by-turns': 'bench.texture.byTurns', unison: 'bench.texture.unison', 'held-home': 'bench.texture.heldHome',
   'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords',
 };
-const REMAKE_KIND_KEYS: Readonly<Record<RemakeKind, StringKey>> = {
-  key: 'bench.remake.key', cell: 'bench.remake.cell', figure: 'bench.remake.figure', texture: 'bench.remake.texture',
+// typed by every kind the generator remakes: a new kind fails the typecheck here until the page offers it
+const REMAKE_KIND_KEYS: Readonly<Record<RemakeChange['kind'], StringKey>> = {
+  key: 'bench.remake.key', cell: 'bench.remake.cell', figure: 'bench.remake.figure', texture: 'bench.remake.texture', neighbours: 'bench.remake.neighbours',
 };
 /** How far a remake moves the demand, all ladders together. */
 const movedSize = (moved: Readonly<Record<string, number>>) => Object.values(moved).reduce((sum, by) => sum + Math.abs(by), 0);
@@ -98,8 +99,7 @@ const changeWords = (change: RemakeChange): string => {
     case 'cell': return `${change.bar + 1}| ${change.cell}`;
     case 'figure': return `${change.bar + 1}| ${figureSteps(change.figure)}`;
     case 'texture': return t(TEXTURE_KEYS[change.texture ?? 'one']);
-    // the workbench offers no remake of this kind (First sight asks it)
-    case 'neighbours': return change.kind;
+    case 'neighbours': return t('bench.remake.neighbours');
   }
 };
 const PIN_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
@@ -360,7 +360,9 @@ export class GeneratorBenchScene extends PixelScene {
     if (names.length === 0) {
       this.ruledText(right, y, t('bench.pinsLater'), C.umberDark);
     }
-    for (const name of names) {
+    // the write rows below keep their place: pins that would reach them are left for the next page's turn
+    const pinRoom = Math.max(0, Math.floor((book.bottom - 2 * REGISTER.row - y) / REGISTER.row));
+    for (const name of names.slice(0, pinRoom)) {
       const pinned = this.bench.pins[name];
       const choices = [undefined, ...pinChoices(derivations, name, pinned)];
       row(right, pinName(name), pinned ?? t('bench.any'), (by) => {
@@ -371,7 +373,14 @@ export class GeneratorBenchScene extends PixelScene {
         this.redraw();
       });
     }
-    if (this.status) this.ruledText(right, Math.max(y, book.bottom - 2 * REGISTER.row), this.status, C.redDark);
+    // what every pair is written in (the context's keys and bpm), at the foot of the right page
+    const sw = this.bench.switches;
+    const turnContext = (name: 'key' | 'bpm') => (by: number) => { this.bench.switches = turnContextKnob(this.bench.switches, name, by); this.redraw(); };
+    y = book.bottom - 2 * REGISTER.row;
+    if (this.status) this.ruledText(right, Math.max(y - 2 * REGISTER.row, book.top), this.status, C.redDark);
+    const signature = (fifths: number) => (fifths === 0 ? '' : ` ${Math.abs(fifths)}${fifths > 0 ? '♯' : '♭'}`);
+    row(right, t('bench.knob.key'), sw.key === null ? t('bench.any') : `${keyName(sw.key, false)}${signature(sw.key)}`, turnContext('key'));
+    row(right, t('bench.knob.bpm'), `♩=${sw.bpm}`, turnContext('bpm'), false, BENCH_BPM.max - BENCH_BPM.min > BIG_STEP);
   }
 
   /** A switch's word on its button, and its whole name in the tooltip. */
@@ -623,7 +632,7 @@ export class GeneratorBenchScene extends PixelScene {
 
   private choicesKey(pair: MadePair): string {
     const { remakeKind, remakeBar } = this.bench;
-    const switches = SWITCH_NAMES.map((name) => (this.bench.switches[name] ? 1 : 0)).join('');
+    const switches = JSON.stringify(this.bench.switches);
     return `${benchKey(pair)}/${remakeKind}/${remakeKind === 'cell' || remakeKind === 'figure' ? remakeBar : ''}/${switches}`;
   }
 

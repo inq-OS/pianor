@@ -14,7 +14,7 @@ import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 import {
-  BENCH_MARKS_SCHEMA_VERSION, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
+  BENCH_MARKS_SCHEMA_VERSION, DEFAULT_SWITCHES, turnContextKnob, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
   MADE_DRAFT_ID, figureSteps, keyName, madeDraft, movedWords, remake, remakeCandidates, remakeChoices, markLine, matchesPins, parseBenchMarks, parseTemplates, parseTonalModel, pinChoices, switchedContext, pinNames, serializeBenchMarks, turnKnob, withMark,
   type MakingRepository, type PoolContext, type PoolRequest,
 } from './index';
@@ -82,7 +82,7 @@ describe('the workbench draws (ft_1_69 rule 3)', () => {
 
   it('a switch of the context reaches the draw: the load held by the pairs\' own band, or not held', () => {
     expect(benchDraw(request, {}, context).held).not.toBe('none');
-    expect(benchDraw(request, {}, context, 200, { selfBand: false, tonal: true }).held).toBe('none');
+    expect(benchDraw(request, {}, context, 200, { ...DEFAULT_SWITCHES, selfBand: false }).held).toBe('none');
   });
 
   it('the tonal switch draws with the books\' tonal model or without it: the surprise is read only with it', () => {
@@ -90,12 +90,30 @@ describe('the workbench draws (ft_1_69 rule 3)', () => {
     if (!model.ok) throw new Error(model.error);
     const withModel: PoolContext = { ...context, tonal: model.model };
     const on = benchDraw(request, {}, withModel);
-    const off = benchDraw(request, {}, withModel, 200, { selfBand: true, tonal: false });
+    const off = benchDraw(request, {}, withModel, 200, { ...DEFAULT_SWITCHES, tonal: false });
     expect(on.pairs.every((p) => p.tonal.surprise !== null)).toBe(true);
     expect(off.pairs.every((p) => p.tonal.surprise === null && p.tonal.keyFit > 0)).toBe(true);
     expect(off.refused.some((r) => /books do/.test(r.reason))).toBe(false);
-    expect('tonal' in switchedContext(withModel, { selfBand: true, tonal: false })).toBe(false);
+    expect('tonal' in switchedContext(withModel, { ...DEFAULT_SWITCHES, tonal: false })).toBe(false);
     expect(markLine(on.pairs[0]!, request, {}, null, 'at').tonal).toEqual(on.pairs[0]!.tonal);
+  });
+
+  it('the key and tempo knobs write every pair in the one signature and at the tempo asked', () => {
+    const asked = { ...DEFAULT_SWITCHES, key: 0, bpm: 96 };
+    const pairs = benchDraw(request, {}, context, 200, asked).pairs;
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const p of pairs) expect(p.derivation.signature.fifths).toBe(0);
+    expect(pairs.every((p) => /^Q:.*96/m.test(p.abc))).toBe(true);
+    expect(switchedContext(context, asked)).toMatchObject({ keys: [0], bpm: 96 });
+    expect('keys' in switchedContext(context, DEFAULT_SWITCHES)).toBe(false);
+  });
+
+  it('turns the key round from six flats through any and C to six sharps, and holds the tempo in its range', () => {
+    expect(turnContextKnob(DEFAULT_SWITCHES, 'key', 1).key).toBe(0);
+    expect(turnContextKnob(DEFAULT_SWITCHES, 'key', -1).key).toBe(-1);
+    expect(turnContextKnob({ ...DEFAULT_SWITCHES, key: 6 }, 'key', 1).key).toBe(-6);
+    expect(turnContextKnob({ ...DEFAULT_SWITCHES, bpm: 158 }, 'bpm', 5).bpm).toBe(160);
+    expect(turnContextKnob({ ...DEFAULT_SWITCHES, bpm: 42 }, 'bpm', -5).bpm).toBe(40);
   });
 
   it('keeps fewer than asked when no draw matches, and stops at the most it may draw', () => {
