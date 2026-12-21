@@ -12,6 +12,8 @@ import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
 import { LEARN_RULES } from '../learn/plan';
+import { PERFORMANCE_RULES } from '../learn/performance';
+import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
@@ -167,6 +169,18 @@ export const TUNABLES: readonly Tunable[] = [
     const { unit, min, max, step, note } = AUTOTRAIN_BOUNDS[key];
     return [key, { feature: 'ft_1_35', note, unit, min, max, step }];
   })), { context: ['PULSE_RULES', 'TEMPO_RULES', 'MAX_PULSE_TESTS'] }),
+  ...fieldsOf('learn', 'PERFORMANCE_RULES', 'performance', PERFORMANCE_RULES, {
+    allowedSlips: { feature: 'ft_1_67', note: 'Performance: slips a counted run may have when neither the student nor the teacher set them', unit: 'count', min: 0, max: 3, step: 1 },
+    silverDays: { feature: 'ft_1_67', note: 'Performance: different days with a silver run or better that make the stage silver', unit: 'days', min: 1, max: 10, step: 1 },
+    goldDays: { feature: 'ft_1_67', note: 'Performance: different days with a clean run that make the stage gold', unit: 'days', min: 1, max: 10, step: 1 },
+    breakdownSteps: { feature: 'ft_1_67', note: 'Performance: slipped steps in a row that are a breakdown (the run does not count)', unit: 'count', min: 2, max: 20, step: 1 },
+    missionRuns: { feature: 'ft_1_67', note: 'Performance: laps in a row a spot of the grind screen holds before the next spot', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS'] }),
+  ...fieldsOf('learn', 'SIDE_QUEST_RULES', 'sideQuests', SIDE_QUEST_RULES, {
+    sightPassages: { feature: 'ft_1_68', note: 'First sight quest: counted passages of the piece\'s focus whose median must reach the player\'s own', unit: 'count', min: 1, max: 50, step: 1 },
+    touchCount: { feature: 'ft_1_68', note: 'Touch quest: share of the asked notes in band for a run to count', unit: 'share', min: 0.5, max: 1, step: 0.01 },
+    touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before each chunk is offered on its own', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },
