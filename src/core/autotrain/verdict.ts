@@ -1,6 +1,5 @@
 import { buildSteps } from '../judge/steps';
 import { chartSchema, sliceChart, unrollRepeats, type Chart } from '../chart';
-import { slipsAllowed } from '../learn/plan';
 import type { PulseBar, PulseRun } from '../learn/pulse';
 import type { Medal } from '../learn/progress';
 import type { AutotrainRules } from './rules';
@@ -30,8 +29,8 @@ export interface PlayedBar {
   /** The run has gone past the bar (or ended), so its verdict will not change. */
   done: boolean;
   /**
-   * The final pass's error rate (rule 5): the bar's steps played, those with a wrong key, those off the beat (out of Pulse's
-   * bronze band or a stop, or every step of a bar not at tempo), and whether a stop was made in it.
+   * The error rate of passes and the final pass (rules 5 and 9): the bar's steps played, those with a wrong key, those off the
+   * beat (out of Pulse's bronze band or a stop, or every step of a bar not at tempo), and whether a stop was made in it.
    */
   notes: number;
   wrongNotes: number;
@@ -43,21 +42,18 @@ export interface PlayedBar {
 const atTempo = (paceBpm: number | null, passBpm: number, rules: Pick<AutotrainRules, 'slowBy' | 'rushBy'>): boolean =>
   paceBpm === null || (paceBpm <= passBpm * (1 + rules.rushBy) + 1e-9 && paceBpm >= passBpm * (1 - rules.slowBy) - 1e-9);
 
-/**
- * The final pass counts by error rate (ft_1_35 rule 5, outside review point 7): played to its end with no stop, its steps with a
- * wrong key at most `slipsAllowed` of its steps, and its steps off the beat or in a bar not at tempo at most as many, each
- * counted apart. `per100` the gates' rate (`LEARN_RULES.slipsPer100`).
- */
-export function finalPassCounts(bars: readonly PlayedBar[], per100?: number): boolean {
-  if (bars.some((b) => b.stopped || b.verdict === 'stop')) return false;
-  const sum = (f: (b: PlayedBar) => number) => bars.reduce((n, b) => n + f(b), 0);
-  const allowed = slipsAllowed(sum((b) => b.notes), per100);
-  return sum((b) => b.wrongNotes) <= allowed && sum((b) => b.offNotes) <= allowed;
+/** A run's error tally (rules 5 and 9, d372): steps played, those with a wrong key, those off the beat, and whether it stopped. */
+export interface RunTally {
+  steps: number;
+  wrong: number;
+  off: number;
+  stopped: boolean;
 }
 
-/** A bar's steadiness in a counted final pass (rule 13): its Pulse medal, bronze when it holds an allowed slip. */
-export function steadiness(bar: PlayedBar): Medal | null {
-  return bar.wrongNotes > 0 || bar.offNotes > 0 ? 'bronze' : bar.medal;
+/** The tally of `bars`, each counted apart; a stop is a bar with a stop in it or its verdict. */
+export function tallyOf(bars: readonly PlayedBar[]): RunTally {
+  const sum = (f: (b: PlayedBar) => number) => bars.reduce((n, b) => n + f(b), 0);
+  return { steps: sum((b) => b.notes), wrong: sum((b) => b.wrongNotes), off: sum((b) => b.offNotes), stopped: bars.some((b) => b.stopped || b.verdict === 'stop') };
 }
 
 /**

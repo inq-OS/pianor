@@ -74,7 +74,7 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     expect(read()).toEqual(read());
   });
 
-  it('ft_1_35.AC6 counts each bar\'s steps, its steps with a wrong key and its steps off the beat for the final pass\'s error rate', () => {
+  it('ft_1_35.AC6 counts each bar\'s steps, its steps with a wrong key and its steps off the beat for the error rate of passes and the final pass', () => {
     const chart = quarters(4);
     // a wrong key before step 9 (bar 3), step 6 late (bar 2), bar 4 played a fifth slower than the click
     const events = played(chart, at(chart, 600, (i) => (i === 6 ? 150 : 0) + (i >= 12 ? (i - 11) * 150 : 0)), [9]);

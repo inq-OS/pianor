@@ -127,7 +127,6 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('learn', 'LEARN_RULES', 'plan', LEARN_RULES, {
     chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
     wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },
-    slipsPer100: { feature: 'ft_1_32', note: 'Slips a gate allows per hundred notes, rounded down (the Tempo layer\'s final pass reads it)', unit: 'count', min: 0, max: 10, step: 1 },
   }, { context: ['MARKER_RULES', 'MEDAL_RULES'] }),
   ...fieldsOf('learn', 'TEMPO_RULES', 'tempo', TEMPO_RULES, {
     tolerance: { feature: 'ft_1_32', note: 'A gap is even within this share of the run\'s own pace', unit: 'share', min: 0.05, max: 1, step: 0.05 },

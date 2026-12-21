@@ -70,7 +70,7 @@ describe('AutotrainSession', () => {
     expect(outcome).toBe('perfect');
     expect(s.wholePiece).toBe(true);
     await s.finish(outcome);
-    expect(kept.progress.tempo).toMatchObject({ pass: 70, passes: 1, streak: [1, 1, 1, 1], lastDay: DAY, state: 'pass' });
+    expect(kept.progress.tempo).toMatchObject({ pass: 70, counted: 1, held: [70, 70, 70, 70], lastDay: DAY, state: 'pass' });
     expect(kept.progress.pulse?.bpm).toBe(84); // Pulse's own progress stays as it was
     expect(s.unevenBars).toEqual([]);
   });
@@ -145,7 +145,7 @@ describe('AutotrainSession', () => {
   });
 
   it('ft_1_35.AC6 the final pass is counted in by one bar of click, then the click is silent and the clock locks on; counted, it wins and the screen goes back', async () => {
-    const final: TempoProgress = { ...startTempoProgress(4, 100), state: 'final', streak: [2, 2, 2, 2], held: [100, 100, 100, 100], lastDay: DAY };
+    const final: TempoProgress = { ...startTempoProgress(4, 100), state: 'final', held: [100, 100, 100, 100], lastDay: DAY };
     const { kept, session } = open(withTempo(final));
     const s = session();
     expect(s.tempoRun).toMatchObject({ kind: 'final', percent: 100, click: false, countIn: true, clock: 'lock' });
@@ -158,11 +158,12 @@ describe('AutotrainSession', () => {
   });
 
   it('ft_1_35 rule 10 a pass that ends at a plateau ends the session with the sore bars marked', async () => {
-    const flat: TempoProgress = { ...startTempoProgress(4, 70), streak: [2, 2, 2, 0], held: [70, 70, 70, 0], passes: 4, bestHeld: 3, flat: 2, lastDay: DAY };
+    const flat: TempoProgress = { ...startTempoProgress(4, 70), held: [70, 70, 70, 0], missed: [3], flat: 2, lastDay: DAY };
     const { kept, session } = open(withTempo(flat));
     const s = session();
-    // the first key of bar 4 late, the next early: bar 4 alone uneven, a wobble the pass plays through
-    expect(playRun(s, quarterOf(s), { late: { 12: 300 } }).every((stop) => stop === null)).toBe(true);
+    // the first and third keys of bar 4 late, the others early: bar 4 alone uneven, a wobble the pass plays through, with its
+    // steps off the beat past the accuracy line, so the pass does not count
+    expect(playRun(s, quarterOf(s), { late: { 12: 300, 14: 300 } }).every((stop) => stop === null)).toBe(true);
     await s.finish(s.outcomeOf(s.chart, false).outcome);
     expect(kept.progress.tempo).toMatchObject({ state: 'plateau', sore: [3] });
     expect(s.learned).toBe(true);
@@ -170,12 +171,12 @@ describe('AutotrainSession', () => {
   });
 
   it('ft_1_35.AC7 a restart that drops learnNext after a failed final pass on a won piece stays on the pass with the click', async () => {
-    const won: TempoProgress = { ...startTempoProgress(4, 100), state: 'final', streak: [2, 2, 2, 2], held: [100, 100, 100, 100], wonAt: 100, medal: 'gold', lastDay: '2000-01-09' };
+    const won: TempoProgress = { ...startTempoProgress(4, 100), state: 'final', held: [100, 100, 100, 100], wonAt: 100, medal: 'gold', lastDay: '2000-01-09' };
     const { kept, session } = open(withTempo(won));
     const s = session(true);
     expect(s.tempoRun.kind).toBe('final');
-    // the first key of bar 2 late: the final pass does not count
-    playRun(s, 500, { late: { 4: 300 } });
+    // the first and third keys of bar 2 late: steps off the beat past the accuracy line, the final pass does not count
+    playRun(s, 500, { late: { 4: 300, 6: 300 } });
     await s.finish(s.outcomeOf(s.chart, false).outcome);
     expect(kept.progress.tempo).toMatchObject({ state: 'pass', clickFirst: true });
     // the screen restarts with no learnNext (back from the settings, a toggle): the opened marker keeps it from sitting down

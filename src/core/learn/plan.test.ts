@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
 import { buildSteps } from '../judge/steps';
-import { handChart, handsOf, LEARN_RULES, learnPlan, learnUnits, oneHand, oneHandOnly, slipsAllowed, type LearnStep } from './plan';
+import { handChart, handsOf, learnPlan, learnUnits, oneHand, oneHandOnly, type LearnStep } from './plan';
 
 /** A chart of `bars` 4/4 bars with one quarter note at the start of each bar listed in `played` (default every bar). */
 function piece(bars: number, played?: readonly number[]): Chart {
@@ -242,31 +242,5 @@ describe('one hand in practice', () => {
     expect(handsOf(rightOnly)).toEqual(['RH']);
     expect(oneHand(rightOnly, 'LH')).toEqual({ chart: rightOnly, resting: [] });
     expect(handsOf(twoHands(2))).toEqual(['RH', 'LH']);
-  });
-});
-
-describe('slipsAllowed: the gates by error rate (outside review point 7)', () => {
-  it('allows slipsPer100 wrong keys per hundred notes, rounded down', () => {
-    expect(LEARN_RULES.slipsPer100).toBe(1);
-    expect([0, 30, 99, 100, 199, 200, 350].map((n) => slipsAllowed(n))).toEqual([0, 0, 0, 1, 1, 2, 3]);
-  });
-
-  it('reads the rate it is given, and none at a rate of nothing', () => {
-    expect(slipsAllowed(250, 2)).toBe(5);
-    expect(slipsAllowed(1000, 0)).toBe(0);
-  });
-
-  it('asks the same accuracy of a short and a long piece', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 20 }), fc.integer({ min: 0, max: 5 }), (hundreds, per100) => slipsAllowed(100 * hundreds, per100) === hundreds * per100));
-  });
-
-  it('reads the live rules, so the System config page moves it', () => {
-    const rules = LEARN_RULES as { slipsPer100: number };
-    rules.slipsPer100 = 3;
-    try {
-      expect(slipsAllowed(100)).toBe(3);
-    } finally {
-      rules.slipsPer100 = 1;
-    }
   });
 });
