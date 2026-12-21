@@ -1,0 +1,182 @@
+// Covers ft_1_35.AC2 (the fix lap and the resume), ft_1_35.AC3 (the walk), ft_1_35.AC6 (the final pass's silent click),
+// ft_1_35.AC7 (a restart between runs loses nothing), ft_1_35.AC9 (XP only for an unbroken pass) on the practice screen's session.
+import { describe, expect, it } from 'vitest';
+import { chartWith } from '../../../tests/helpers/charts';
+import { startTempoProgress, type TempoProgress } from '../../core/autotrain/progress';
+import { buildSteps } from '../../core/judge/steps';
+import { WaitMode } from '../../core/judge/wait';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress } from '../../core/learn/progress';
+import { START_PULSE } from '../../core/learn/pulse';
+import { AutotrainSession } from './AutotrainSession';
+import type { LearnProfile } from './LearnSession';
+
+const DAY = '2000-01-10';
+
+/** Four bars of quarter notes at 120 BPM as written. */
+const piece = chartWith(Array.from({ length: 16 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65][i % 4]! })));
+
+/** The player's last counted Pulse run of the piece was at 84 BPM: the first pass is at 70% (rule 3). */
+const LEARNED: LearnProgress = { ...START_PROGRESS, pulse: { ...START_PULSE, bpm: 84 } };
+
+function open(saved: LearnProgress = LEARNED) {
+  const kept = { progress: saved };
+  const profile: LearnProfile = {
+    learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
+    saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
+  };
+  /** The layer opened from its gate (`sitDown`), or the next run after a restart. */
+  const session = (sitDown = false) => AutotrainSession.open(profile, piece, DAY, { lastPercent: null, sitDown })!;
+  return { kept, session };
+}
+
+const withTempo = (tempo: TempoProgress): LearnProgress => ({ ...LEARNED, tempo });
+
+/**
+ * Play the run's steps at `quarterMs` a quarter (`late` moves a step's key, `slow` stretches every gap into a step), with an
+ * optional wrong key before a step; `until` stops before that step (the screen stopped the run). Gives the director's stop
+ * after each step.
+ */
+function playRun(s: AutotrainSession, quarterMs: number, o: { late?: Record<number, number>; slow?: (step: number) => number; wrongBefore?: number; until?: number } = {}) {
+  const chart = s.chart;
+  const mode = new WaitMode(chart);
+  const stops: (string | null)[] = [];
+  let at = 1000;
+  buildSteps(chart).forEach((step, i) => {
+    if (o.until !== undefined && i >= o.until) return;
+    if (i > 0) at += ((step.tick - buildSteps(chart)[i - 1]!.tick) / 480) * quarterMs * (o.slow?.(i) ?? 1);
+    const time = at + (o.late?.[i] ?? 0);
+    if (i === o.wrongBefore) {
+      s.push(mode.handle({ kind: 'on', midi: 100, velocity: 80, timeMs: time - 20, source: 'test' }), chart);
+      stops.push(s.stop?.kind ?? null);
+    }
+    for (const n of step.noteIndices) s.push(mode.handle({ kind: 'on', midi: chart.notes[n]!.midi, velocity: 80, timeMs: time, source: 'test' }), chart);
+    stops.push(s.stop?.kind ?? null);
+  });
+  return stops;
+}
+
+/** A quarter at the run's tempo, in ms. */
+const quarterOf = (s: AutotrainSession) => 60000 / s.clickBpm;
+
+describe('AutotrainSession', () => {
+  it('ft_1_35.AC9 ft_1_35.AC7 opens at the last Pulse run\'s share with the click and its count-in; a clean unbroken pass is kept and earns', async () => {
+    const { kept, session } = open();
+    const s = session(true);
+    expect(s.tempoRun).toMatchObject({ kind: 'pass', firstBar: 0, lastBar: 3, percent: 70, click: true, countIn: true, clock: 'fixed', lane: false });
+    expect(s.clickBpm).toBeCloseTo(84, 6);
+    expect(s.countInOnly).toBe(false);
+    expect(playRun(s, quarterOf(s)).every((stop) => stop === null)).toBe(true);
+    const { outcome } = s.outcomeOf(s.chart, false);
+    expect(outcome).toBe('perfect');
+    expect(s.wholePiece).toBe(true);
+    await s.finish(outcome);
+    expect(kept.progress.tempo).toMatchObject({ pass: 70, passes: 1, streak: [1, 1, 1, 1], lastDay: DAY, state: 'pass' });
+    expect(kept.progress.pulse?.bpm).toBe(84); // Pulse's own progress stays as it was
+    expect(s.unevenBars).toEqual([]);
+  });
+
+  it('ft_1_35.AC2 ft_1_35.AC7 a wrong key stops the pass once the right key is played; the fix lap is that bar and its landing note, kept through a restart', async () => {
+    const { kept, session } = open();
+    const s = session(true);
+    const stops = playRun(s, quarterOf(s), { wrongBefore: 5, until: 6 });
+    expect(stops.at(-2)).toBeNull(); // the wrong key alone stops nothing: the right key is waited for
+    expect(stops.at(-1)).toBe('fix');
+    expect(s.stop).toMatchObject({ kind: 'fix', bar: 1 });
+    await s.finishStop();
+    expect(s.wrongKeyBars).toEqual([1]);
+    expect(kept.progress.tempo).toMatchObject({ state: 'fix', fix: { bar: 1, laps: 0, clean: 0 } });
+    // the screen starts again: the fix lap, from the progress kept
+    for (const sitDown of [false, true]) {
+      const lap = session(sitDown);
+      expect(lap.tempoRun).toMatchObject({ kind: 'fix', firstBar: 1, lastBar: 1, landing: true, percent: 70, click: true, countIn: true, lap: 1 });
+      expect(lap.chart.notes.map((n) => n.midi)).toEqual([60, 62, 64, 65, 60]); // bar 2 and the first note of bar 3
+      expect(lap.wholePiece).toBe(false);
+      expect(lap.shown.chart.notes.slice(0, 5).map((n) => n.tick)).toEqual([1920, 2400, 2880, 3360, 3840]);
+    }
+  });
+
+  it('ft_1_35.AC2 two clean laps end the fix, a lit lap does not count, and the pass goes on from the bar that failed with no XP', async () => {
+    const fixing: TempoProgress = { ...startTempoProgress(4, 70), state: 'fix', fix: { bar: 1, clean: 0, wrongLaps: 0, laps: 0, waitNext: false }, current: { from: 1, bars: [true, null, null, null], fixed: [1], walked: [], rushed: [] }, lastDay: DAY };
+    const { kept, session } = open(withTempo(fixing));
+    const lapWith = async (lit: boolean) => {
+      const lap = session();
+      playRun(lap, quarterOf(lap));
+      lap.lit = lit;
+      await lap.finish(lap.outcomeOf(lap.chart, false).outcome);
+    };
+    await lapWith(true);
+    expect(kept.progress.tempo?.fix).toMatchObject({ clean: 0, laps: 1 });
+    await lapWith(false);
+    await lapWith(false);
+    expect(kept.progress.tempo).toMatchObject({ state: 'pass', current: { from: 1 } });
+    const resumed = session();
+    expect(resumed.tempoRun).toMatchObject({ kind: 'pass', firstBar: 1, lastBar: 3 });
+    playRun(resumed, quarterOf(resumed));
+    expect(resumed.outcomeOf(resumed.chart, false).outcome).toBe('perfect');
+    expect(resumed.wholePiece).toBe(false);
+  });
+
+  it('ft_1_35.AC3 two slow bars stop the pass at the bar\'s end into a walk with the beat lane, from walkStart, raised on a clean lap', async () => {
+    const { kept, session } = open();
+    const s = session(true);
+    // bars 2 and 3 (steps 4 to 11) played a third slower than the click
+    const stops = playRun(s, quarterOf(s), { slow: (i) => (i >= 4 && i <= 11 ? 1.35 : 1), until: 12 });
+    expect(stops.slice(0, 11).every((stop) => stop === null)).toBe(true);
+    expect(stops.at(-1)).toBe('walk');
+    await s.finishStop();
+    expect(s.unevenBars).toEqual([1, 2]);
+    expect(kept.progress.tempo).toMatchObject({ state: 'walk', walk: { firstBar: 1, lastBar: 2, percent: 56, laps: 0 } });
+    const walk = session();
+    expect(walk.tempoRun).toMatchObject({ kind: 'walk', firstBar: 1, lastBar: 2, landing: true, percent: 56, click: true, countIn: true, lane: true, lap: 1 });
+    playRun(walk, quarterOf(walk));
+    await walk.finish(walk.outcomeOf(walk.chart, false).outcome);
+    expect(walk.rampsUp).toBe(true);
+    expect(session().tempoRun).toMatchObject({ kind: 'walk', percent: 61, lap: 2 });
+  });
+
+  it('ft_1_35.AC3 a clean walk lap at the pass tempo ends the walk: the lane goes back and the pass resumes at the section\'s first bar', async () => {
+    const walking: TempoProgress = { ...startTempoProgress(4, 70), state: 'walk', walk: { firstBar: 1, lastBar: 2, percent: 70, laps: 3 }, current: { from: 1, bars: [true, false, false, null], fixed: [], walked: [1, 2], rushed: [] }, lastDay: DAY };
+    const { session } = open(withTempo(walking));
+    const walk = session();
+    playRun(walk, quarterOf(walk));
+    await walk.finish(walk.outcomeOf(walk.chart, false).outcome);
+    expect(walk.rampsUp).toBe(false);
+    expect(session().tempoRun).toMatchObject({ kind: 'pass', firstBar: 1, lane: false });
+  });
+
+  it('ft_1_35.AC6 the final pass is counted in by one bar of click, then the click is silent and the clock locks on; counted, it wins and the screen goes back', async () => {
+    const final: TempoProgress = { ...startTempoProgress(4, 100), state: 'final', streak: [2, 2, 2, 2], held: [100, 100, 100, 100], lastDay: DAY };
+    const { kept, session } = open(withTempo(final));
+    const s = session();
+    expect(s.tempoRun).toMatchObject({ kind: 'final', percent: 100, click: false, countIn: true, clock: 'lock' });
+    expect(s.countInOnly).toBe(true);
+    playRun(s, 500);
+    expect(s.wholePiece).toBe(true);
+    await s.finish(s.outcomeOf(s.chart, false).outcome);
+    expect(kept.progress.tempo).toMatchObject({ wonAt: 100, medal: 'gold' });
+    expect(s.learned).toBe(true);
+  });
+
+  it('ft_1_35 rule 10 a pass that ends at a plateau ends the session with the sore bars marked', async () => {
+    const flat: TempoProgress = { ...startTempoProgress(4, 70), streak: [2, 2, 2, 0], held: [70, 70, 70, 0], passes: 4, bestHeld: 3, flat: 2, lastDay: DAY };
+    const { kept, session } = open(withTempo(flat));
+    const s = session();
+    // the first key of bar 4 late, the next early: bar 4 alone uneven, a wobble the pass plays through
+    expect(playRun(s, quarterOf(s), { late: { 12: 300 } }).every((stop) => stop === null)).toBe(true);
+    await s.finish(s.outcomeOf(s.chart, false).outcome);
+    expect(kept.progress.tempo).toMatchObject({ state: 'plateau', sore: [3] });
+    expect(s.learned).toBe(true);
+    expect(s.unevenBars).toEqual([3]);
+  });
+
+  it('ft_1_35.AC9 a run with note names shown changes nothing and is never stopped', async () => {
+    const { kept, session } = open();
+    const s = session(true);
+    s.namesShown();
+    expect(playRun(s, quarterOf(s), { wrongBefore: 5 }).every((stop) => stop === null)).toBe(true);
+    const { outcome } = s.outcomeOf(s.chart, false);
+    expect(outcome).toBe('hinted');
+    await s.finish(outcome);
+    expect(kept.progress.tempo).toBeUndefined();
+  });
+});

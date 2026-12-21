@@ -26,7 +26,7 @@ import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound,
 import { t, type StringKey } from '../core/text/strings';
 import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
-import { barsMark, countMark, lapMark, MARK, sectionLogChips, tempoMark } from '../core/text/marks';
+import { barsMark, countMark, lapMark, MARK, metronomeMarkText, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
 import { helperPlay, helperTicks } from '../core/plans/helper';
@@ -78,6 +78,7 @@ import { circleItem } from './CircleOfFifthsScene';
 import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
 import { PulseSession } from './practice/PulseSession';
+import { AutotrainSession } from './practice/AutotrainSession';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
@@ -183,8 +184,14 @@ const BAND_STRIP_DROP = 1;
 /** How long Kiur's one hint about the bubble stays before the start message. */
 const BUBBLE_HINT_MS = 6000;
 
+/** A Learn layer's session on the practice screen: Notes (ft_1_32), Pulse (ft_1_64) or Tempo (ft_1_35). */
+type LearnLayerSession = LearnSession | PulseSession | AutotrainSession;
+
+/** The layers judged on the Pulse clock, whose uneven bars are marked under the staff after a run (ft_1_64 rule 12, ft_1_35 rule 15). */
+const onPulseClock = (learn: LearnLayerSession | null): learn is PulseSession | AutotrainSession => learn instanceof PulseSession || learn instanceof AutotrainSession;
+
 /** A learning run carries the student's pace from the run before it in the sitting (core_13 rule 9). */
-function carryPace(learn: LearnSession | PulseSession | null, bpm: number | undefined): LearnSession | PulseSession | null {
+function carryPace(learn: LearnLayerSession | null, bpm: number | undefined): LearnLayerSession | null {
   if (learn) learn.carriedBpm = bpm ?? null;
   return learn;
 }
@@ -238,8 +245,8 @@ export interface PracticeData {
    * piece in hand as it is; absent, the piece learned becomes the piece in hand.
    */
   oneOff?: boolean;
-  /** With `learn`: the Learn layer opened, Pulse (ft_1_64); absent, Notes (ft_1_32). */
-  layer?: 'pulse';
+  /** With `learn`: the Learn layer opened, Pulse (ft_1_64) or Tempo (ft_1_35); absent, Notes (ft_1_32). */
+  layer?: 'pulse' | 'tempo';
   /**
    * A character teaches this piece (ft_1_32.AC15): it opens in learning with `learn`, and Back, or the piece learned, goes
    * back to the character's scene of Keri, which keeps the learned piece as taught.
@@ -418,7 +425,7 @@ export class PracticeScene extends PixelScene {
    * Learning the piece bar by bar (ft_1_32 slice 2): a new piece is learned before it is practised. The staff shows only the
    * run's bars in Wait mode, the first wrong key ends the run and the same step starts again; null for any other play.
    */
-  private learn: LearnSession | PulseSession | null = null;
+  private learn: LearnLayerSession | null = null;
   /** The mistake markers of the chart shown, by note index (ft_1_32.AC5). */
   private markers: ReadonlyMap<number, number> = new Map();
   /** The reward notes as drawn (kept for the tests); null while the piece is not being learned. */
@@ -609,6 +616,8 @@ export class PracticeScene extends PixelScene {
     const percent = this.asWritten ? 100 : (data.percent ?? own ?? profiles.startPercent(this.fullChart.id));
     // a section's tempo ramp may go past the -/+ range, up to RAMP_MAX_PERCENT
     this.percent = data.section && percent > TEMPO_PERCENT.max ? Math.min(RAMP_MAX_PERCENT, percent) : clampTempoPercent(percent);
+    // the Tempo layer's run tempo overrides the piece's tempo percent while the layer runs (ft_1_35 rule 3)
+    if (this.learn instanceof AutotrainSession) this.percent = this.learn.percent;
     this.picking = null;
     this.chord = IDLE;
     this.chordTimer = null;
@@ -691,7 +700,7 @@ export class PracticeScene extends PixelScene {
    * piece picked at the piano that is not a character's (the piano is a sandbox, rule 14), or for a piece that is learned
    * (or, unless Kiur was asked, was played well before learning came, `LearnSession.open`).
    */
-  private openLearning(data: PracticeData): LearnSession | PulseSession | null {
+  private openLearning(data: PracticeData): LearnLayerSession | null {
     const context = contextOf(this);
     // the intro's learn stage learns the lesson's bars bar by bar, kept only for the intro (ft_1_31.AC8)
     if (this.intro?.stage === 'learn' && data.section && context.flags.learn) {
@@ -706,6 +715,11 @@ export class PracticeScene extends PixelScene {
     if (asked && takesInHand(data.teacher ? 'character' : data.oneOff ? 'oneOff' : 'inHand')) void this.watchSave(`profile:${context.profiles.profile.id}`, context.profiles.holdPiece(this.fullChart.id));
     // the Pulse gate opens Learn's second layer on any piece (ft_1_64 rule 1)
     if (asked && data.layer === 'pulse') return PulseSession.open(context.profiles, this.fullChart, dayString(new Date()));
+    // the Tempo gate opens the Autotrainer (ft_1_35 rule 1); a restart between its runs goes on where its progress stands
+    if (asked && data.layer === 'tempo') {
+      const sitDown = data.learnNext !== true;
+      return AutotrainSession.open(context.profiles, this.fullChart, dayString(new Date()), { lastPercent: context.profiles.startPercent(this.fullChart.id), sitDown });
+    }
     return LearnSession.open(context.profiles, this.fullChart, dayString(new Date()), undefined, asked);
   }
 
@@ -781,6 +795,8 @@ export class PracticeScene extends PixelScene {
       waitNote: (reachMs: number | null) => this.waitNote(reachMs),
     };
     if (kind === 'standalone') return { keyLights: output };
+    // in the Tempo layer only a fix is a teaching run with key lights (ft_1_35 rule 7); a pass, a walk and the final pass read alone
+    if (this.learn instanceof AutotrainSession && this.learn.tempoRun.kind !== 'fix') return {};
     // a teaching run is lit only as the teacher offers it, the sanctuary included; until her policy is read, not at all
     const run: LightRun = { kind, playerLevel: context.profiles.progress.level.level, ...(data.chartId ? { piece: data.chartId } : {}), ...(data.teacher?.character ? { character: data.teacher.character } : {}) };
     return {
@@ -945,6 +961,7 @@ export class PracticeScene extends PixelScene {
       context.audio.metronome.start(startPlan);
       this.metronomeOn = true;
     }
+    if (this.learn instanceof AutotrainSession) this.startTempoClick(this.learn);
 
     const midiChanged = () => this.redraw();
     this.game.events.on(MIDI_CHANGED, midiChanged);
@@ -1042,6 +1059,7 @@ export class PracticeScene extends PixelScene {
     this.heardBeat = null;
     const offBeat = contextOf(this).audio.metronome.onBeat((beat) => {
       if (this.metronomeOn) this.heardBeat = { beatInBar: beat.beatInBar, atMs: beat.atMs };
+      this.countTempoIn(beat.index, beat.beatInBar);
     });
     this.events.once('shutdown', offBeat);
     // the phone's playing-now line (ft_Y_18 step 10): this play, or the same piece's going on; ended on leaving
@@ -1552,7 +1570,10 @@ export class PracticeScene extends PixelScene {
 
   /** Log the bars the judge has just finished (core_10); a failed save is reported, never shown to the student. */
   private recordBars(events: readonly JudgeEvent[]): void {
-    const plays = this.markAuto(this.barRecorder?.push(events) ?? []);
+    // a lap's landing note is not a play of its bar (ft_1_35 rule 6): the log keeps the lap's own bars
+    const learn = this.learn;
+    const past = learn instanceof AutotrainSession ? learn.tempoRun.lastBar : Number.POSITIVE_INFINITY;
+    const plays = this.markAuto((this.barRecorder?.push(events) ?? []).filter((p) => p.bar <= past));
     if (plays.length === 0) return;
     this.playBars.push(...plays);
     this.nowPlaying?.bars(plays);
@@ -1597,7 +1618,9 @@ export class PracticeScene extends PixelScene {
     }
     const verdict = learn.push(events, this.playSession.chart);
     this.showLiveTempo();
-    if (verdict.state === 'stopped') this.stopLearnRun(verdict.wrong);
+    if (learn instanceof AutotrainSession && events.some((e) => e.type === 'NoteJudged')) this.endTempoCount();
+    if (learn instanceof AutotrainSession && learn.stop) this.stopTempoRun(learn);
+    else if (verdict.state === 'stopped') this.stopLearnRun(verdict.wrong);
     else if (verdict.state === 'rushed') this.stopRushedRun();
     else {
       this.markPace();
@@ -1670,9 +1693,11 @@ export class PracticeScene extends PixelScene {
       this.pendingPass = contextOf(this).profiles.completePiece(pass, { mode: 'wait', tempoPercent: this.percent }, 'none', playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
         .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     }
-    void this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
-    // a Pulse run marks its uneven bars until the next run starts (ft_1_64 rule 12)
-    if (learn instanceof PulseSession) this.playSession.setUnevenBars(learn.unevenBars, learn.wrongKeyBars);
+    // a key lit inside a fix lap keeps the lap from counting (ft_1_35 rule 7)
+    if (learn instanceof AutotrainSession) learn.lit = this.playSession.keyLightUse !== 'none';
+    const saved = this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
+    // a Pulse or Tempo run marks its uneven bars until the next run starts (ft_1_64 rule 12, ft_1_35 rule 15)
+    if (onPulseClock(learn)) this.playSession.setUnevenBars(learn.unevenBars, learn.wrongKeyBars);
     const clefBefore = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
     this.redraw(); // the new note shows at once
     // learned: the clef lifts off the column and grows, on its way to the book (ft_1_32.AC22)
@@ -1682,19 +1707,22 @@ export class PracticeScene extends PixelScene {
       const glyph = this.playSession.pulsePrizesShown.find((p) => p.kind === 'signature');
       this.clefFlight = from && glyph?.medal ? { chartId: this.fullChart.id, before: null, after: glyph.medal, from, signature: { num: glyph.num ?? 4, den: glyph.den ?? 4 } } : null;
     }
-    else if (learn.learned && !this.intro) {
+    // the Tempo layer's metronome mark flies with its prize slice (ft_1_35 slice 4): until then the screen goes straight back
+    else if (learn.learned && !this.intro && !(learn instanceof AutotrainSession)) {
       const from = this.playSession.liftClef();
       const after = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
       this.clefFlight = from && after ? { chartId: this.fullChart.id, before: clefBefore, after, from } : null;
     }
     this.loopTimer = this.time.delayedCall(LEARN_NEXT_MS, () => {
       this.loopTimer = null;
-      void allSettled([this.pendingPass, this.barsSaved]).then(() => {
+      void allSettled([this.pendingPass, this.barsSaved, saved]).then(() => {
         if (!this.scene.isActive() || this.loopTimer !== null) return;
         this.pendingPass = null;
         if (!learn.learned) {
-          const uneven = learn instanceof PulseSession && learn.unevenBars.length > 0 ? { pulseUneven: learn.unevenBars } : {};
-          this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven });
+          const uneven = onPulseClock(learn) && learn.unevenBars.length > 0 ? { pulseUneven: learn.unevenBars } : {};
+          // a walk's next lap one step faster carries the ramp's ▲ (ft_1_35 rule 15)
+          const ramp = learn instanceof AutotrainSession && learn.rampsUp ? { rampedUp: true as const } : {};
+          this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven, ...ramp });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
@@ -2112,7 +2140,14 @@ export class PracticeScene extends PixelScene {
     if (paging) this.drawPageButtons(staffView, strip.rows / 2, previousRight, nextRight, make);
     const bubbleLeft = mascotX + MASCOT_SIZE.w + 2;
     const bubbleRight = paging ? previousRight - PAGE_BUTTON_WIDTH - 4 : nextRight;
-    const header = this.drawHeader(layer, bubbleLeft, bubbleRight, strip.rows);
+    // the Tempo layer's pass tempo stands at the strip's right end, the title beside it (ft_1_35 rule 15)
+    const passTempo = this.learn instanceof AutotrainSession ? this.passTempoText(this.learn) : null;
+    if (passTempo) {
+      passTempo.x = Math.floor(bubbleRight - passTempo.width);
+      passTempo.y = Math.max(0, Math.floor((strip.rows - passTempo.height) / 2));
+      layer.add(passTempo);
+    }
+    const header = this.drawHeader(layer, bubbleLeft, passTempo ? passTempo.x - BAR_GAP : bubbleRight, strip.rows);
     // the prizes are on the sheet (d287); the piece's title gives way while Kiur says something
     this.playSession.drawBubble(layer, { x: bubbleLeft, y: BAND_STRIP_DROP + 1, width: bubbleRight - bubbleLeft }, (lines) => {
       for (const text of header) text.setVisible(lines === 0);
@@ -2498,7 +2533,7 @@ export class PracticeScene extends PixelScene {
     const same = wrong && this.learn && this.learn.run.firstBar === wrong.firstBar && this.learn.run.lastBar === wrong.lastBar;
     // the whole piece with the bars outside the run very faint, and room at the right for the prizes (ft_1_32.AC19, AC20)
     const learnView = this.learn ? { shown: this.learn.shown, roomRight: this.learn.prizeRoom } : {};
-    const uneven = this.learn instanceof PulseSession && this.carriedUneven.length > 0 ? { unevenBars: this.carriedUneven } : {};
+    const uneven = onPulseClock(this.learn) && this.carriedUneven.length > 0 ? { unevenBars: this.carriedUneven } : {};
     return { ...(resting.length > 0 ? { restingTracks: resting } : {}), ...(same ? { wrongKey: wrong.key } : {}), ...learnView, ...uneven };
   }
 
@@ -2537,7 +2572,9 @@ export class PracticeScene extends PixelScene {
   private laneLooks(): LaneLook[] {
     if (this.preview || this.listening) return [];
     const settings = contextOf(this).profiles.learnSettings;
-    // Pulse's help click shows as its beat dots even where the player turned the lanes off (ft_1_64 rule 10)
+    // Pulse's help click shows as its beat dots even where the player turned the lanes off (ft_1_64 rule 10); a Tempo walk
+    // brings the lane in the same way, and the next run gives the player's own setting back (ft_1_35 rule 8)
+    if (this.learn instanceof AutotrainSession) return pulseHelpLanes(settings, this.learn.tempoRun.lane);
     return this.learn instanceof PulseSession ? pulseHelpLanes(settings, this.learn.helped) : learnBeatLanes(settings);
   }
 
@@ -2580,8 +2617,8 @@ export class PracticeScene extends PixelScene {
 
   /** Keep the latest key's colour against the student's own pace (core_13.AC5): it stays on its dot for the run. */
   private markPace(): void {
-    // a Pulse run colours every key the clock has judged, the lock-on's too once it has locked on (ft_1_64 rule 12)
-    if (this.learn instanceof PulseSession) {
+    // a Pulse run colours every key the clock has judged, the lock-on's too once it has locked on (ft_1_64 rule 12), as Tempo's
+    if (onPulseClock(this.learn)) {
       for (const { tick, mark } of this.learn.marks()) this.paceMarks.set(this.playSession.staffTick(tick), mark);
       return;
     }
@@ -2601,6 +2638,8 @@ export class PracticeScene extends PixelScene {
       this.pulseHelpClick(learn);
       return;
     }
+    // the Tempo layer's click is the director's, started with the run (ft_1_35 rule 4)
+    if (learn instanceof AutotrainSession) return;
     if (!learn || !learnPaceClick(contextOf(this).profiles.learnSettings)) return;
     const pace = learn.pace;
     if (!pace?.press || pace.press.atMs === this.paceClickFrom) return;
@@ -2609,6 +2648,86 @@ export class PracticeScene extends PixelScene {
     this.paceClickFrom = pace.press.atMs;
     contextOf(this).audio.metronome.start(plan);
     this.metronomeOn = true;
+  }
+
+  /** The count-in of a Tempo run: the clicks of its first bar, counted over the first note; null once it is over. */
+  private tempoCount: number | null = null;
+
+  /**
+   * The Tempo layer's click (ft_1_35 rules 4 to 8): at the run's tempo, one bar counting in and going on through the run; the
+   * final pass's stops after its count-in; a Wait lap has none. Wait mode does not wait for the count: the clock that judges
+   * is fixed at the click's tempo and measures gaps, so an early first key loses nothing (`AX-3 provisional:`).
+   */
+  private startTempoClick(learn: AutotrainSession): void {
+    const run = learn.tempoRun;
+    this.tempoCount = null;
+    if (!run.click && !run.countIn) return;
+    const plan = clickPlan(this.chart, run.percent, 0);
+    contextOf(this).audio.metronome.start({ ...plan, ...(learn.countInOnly ? { beats: plan.beatsPerBar } : {}) });
+    this.metronomeOn = true;
+    if (run.countIn) this.tempoCount = plan.beatsPerBar;
+  }
+
+  /** A click of the count-in: its number over the first note (d312), as Tempo mode counts; gone with the bar or the first key. */
+  private countTempoIn(index: number, beatInBar: number): void {
+    if (this.tempoCount === null || this.leaving) return;
+    if (index >= this.tempoCount) {
+      this.endTempoCount();
+      return;
+    }
+    this.playSession.breatheCursor(false);
+    this.playSession.staffView?.setCountIn(beatInBar + 1);
+  }
+
+  private endTempoCount(): void {
+    if (this.tempoCount === null) return;
+    this.tempoCount = null;
+    this.playSession.staffView?.setCountIn(null);
+  }
+
+  /**
+   * The director stopped a pass (ft_1_35 rules 4, 6, 8): into a fix of the bar with the wrong key, a walk of the bars that lost
+   * the pace, or the rushed bar asked again. The bars played are marked, the progress is saved, and the next run starts.
+   */
+  private stopTempoRun(learn: AutotrainSession): void {
+    this.leaving = true;
+    this.endTempoCount();
+    this.stopMetronome();
+    this.playSession.stop();
+    learn.lit = this.playSession.keyLightUse !== 'none';
+    const saved = this.watchSave(`learn:${learn.piece.id}`, learn.finishStop());
+    this.playSession.setUnevenBars(learn.unevenBars, learn.wrongKeyBars);
+    this.loopTimer = this.time.delayedCall(LEARN_STOP_MS, () => {
+      this.loopTimer = null;
+      void allSettled([saved, this.barsSaved]).then(() => {
+        if (!this.scene.isActive() || this.loopTimer !== null) return;
+        const uneven = learn.unevenBars.length > 0 ? { pulseUneven: learn.unevenBars } : {};
+        this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven });
+      });
+    });
+  }
+
+  /** The pass tempo as a metronome mark (ft_1_35 rule 15): "♩ = 84". */
+  private passTempoText(learn: AutotrainSession): SceneText {
+    return this.sceneText(0, 0, metronomeMarkText(learn.passBpm, this.beatQuarters), { color: C.white, shadow: C.groove }).setName('passTempo');
+  }
+
+  /** The pass tempo on the strip under the top bar (the screen without the band). */
+  private drawPassTempo(learn: AutotrainSession): void {
+    const text = this.passTempoText(learn);
+    text.setPosition(BAR_EDGE, TOP_BAR + TOOLS_BAR / 2 - TEXT_RISE);
+    this.root.add(text);
+  }
+
+  /**
+   * The Tempo run's mark over its first bar (ft_1_35 rule 15, d312): a fix lap its lap "↻2", a walk lap its tempo and lap with
+   * ▲ when the ramp stepped up "♩77▲ ↻3"; a pass and the final pass none (their tempo stands on the strip).
+   */
+  private tempoRunMarks(learn: AutotrainSession): SectionMarks | null {
+    const run = learn.tempoRun;
+    if (run.kind === 'fix') return { tint: [], letters: [{ bar: run.firstBar, text: lapMark(run.lap) }] };
+    if (run.kind === 'walk') return { tint: [], letters: [{ bar: run.firstBar, text: `${tempoMark(learn.clickBpm, this.rampedUp, this.beatQuarters)} ${lapMark(run.lap)}` }] };
+    return null;
   }
 
   /**
@@ -2724,7 +2843,8 @@ export class PracticeScene extends PixelScene {
 
   /** The prizes earned in learning the piece, in a column at the top right of the staff's sheet (ft_1_32.AC4, AC19, d287). */
   private drawPrizes(): void {
-    if (!this.learn) return;
+    // the Tempo layer's metronome mark and bar ticks are its prize slice's (ft_1_35 slice 4)
+    if (!this.learn || this.learn instanceof AutotrainSession) return;
     // Pulse's rests and time signature (ft_1_64 rule 9)
     if (this.learn instanceof PulseSession) {
       const pulse = this.learn.pulseRewards();
@@ -2746,7 +2866,8 @@ export class PracticeScene extends PixelScene {
   /** The strip under the top bar: the metronome click, the tempo percent, and marking a section to practise. */
   private drawTools(): void {
     if (this.asWritten) return;
-    // learning has nothing to set here: its prizes are on the staff (d287)
+    // learning has nothing to set here: its prizes are on the staff (d287); the Tempo layer shows its pass tempo (ft_1_35 rule 15)
+    if (this.learn instanceof AutotrainSession) this.drawPassTempo(this.learn);
     if (this.learn) return;
     const y = TOP_BAR + TOOLS_BAR / 2;
     const h = BAR_BUTTON_HEIGHT;
@@ -2893,6 +3014,7 @@ export class PracticeScene extends PixelScene {
 
   /** The marks of the section, the start mark or the start over, with no bar pressed once. */
   private plainSectionMarks(): SectionMarks | null {
+    if (this.learn instanceof AutotrainSession) return this.tempoRunMarks(this.learn);
     if (this.picking === 'last') {
       return { tint: [this.firstPicked], letters: [{ bar: this.firstPicked, text: t('practice.markStart') }] };
     } else if (this.picking === null && this.startData.section?.from) {
