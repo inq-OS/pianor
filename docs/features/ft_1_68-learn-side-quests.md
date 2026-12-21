@@ -32,7 +32,7 @@ A stage puts a new measured demand on every piece; a side quest trains one skill
 - IDEA: **Home** (beside Tempo, a piece with a clear key): find the home note, then finish a stopped phrase under a rule shared with the improvised exchange. Needs its own design.
 - IDEA: dynamics, once pieces mark loud and soft and loudness is unshelved.
 - TODO(painter, R2): the side quests' marks and prizes are plain shapes until painted.
-- IDEA: a slow glint on a side quest's seal so a young player sees it can be pressed (ergonomics review); add only if the child misses it.
+- IDEA: a slow glint on a side quest's seal so a young player sees it can be pressed (ergonomics review); add only if the student misses it.
 
 ## Acceptance criteria
 
