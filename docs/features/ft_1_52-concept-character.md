@@ -3,7 +3,7 @@ id: "ft_1_52"
 title: "Concept character: a character that asks at the student's level on one concept ladder"
 scope: "A character stands for one concept ladder (core_22) and its level is the student's level on it; its exchange asks pairs from the student's book and pairs made at that level (core_21), held inside the level's load band; a warm-up plays a known pair plain, then changed by the concept's change (core_19); a won exchange gives a rung of the character's prize ladder by the level it was won at; a character with an exchange ready counts as available for Kiur's window; the concept form is switched per player, on from its build; the package contract a concept is written to"
 effort: "large"
-status: "in progress: the rules in the core (slice 1) are built against two seams, `MadeSource` (the phrase generator's pool with its band and board drops in) and core_19's `Change`; the simulated players run over a stand-in source; the first concept file (steps and leaps on the oak spirit, the maintainer's choice, on from its build). The screen (slice 2) waits on a picture of how its level shows"
+status: "in progress: the rules in the core (slice 1) are built against two seams, `MadeSource` (the phrase generator's pool with its band and board drops in) and core_19's `Change`; the simulated players run over a stand-in source; the first concept file (steps and leaps on the oak spirit, the maintainer's choice, on from its build). The screen (slice 2) is next, its look chosen (rule 8)"
 completeness: 20
 depends_on: ["ft_1_21", "ft_1_22", "core_18", "core_19", "core_21", "core_22", "ft_1_66", "ft_1_62"]
 ---
@@ -22,7 +22,8 @@ AX-0: every question is read from the staff and played, and the made ones are ne
 5. **The prize.** A won exchange gives the rung of the character's prize ladder (ft_1_21.AC18) for the level it was won at, `levelsPerRung` levels a rung; the rung glows when no token was lost. Every rung stays (AX-1.1).
 6. **Available.** A concept character whose exchange can be offered today (the book holds `minPairs`, and the scene and hours allow) counts as available for Kiur's window (ft_1_66 rule 1).
 7. **Switched per player.** The concept form is on or off per player (System config's exchange group, overridden per player by the teacher); off, the character runs the stage 1 exchange. It is on from its build, without waiting for the home trial (the maintainer's word).
-8. **A concept is data** (`content/concepts/<id>.json`, with a `schemaVersion`, checked by a contract test): the ladder, the change (core_19), the character that carries it, `madeQuestions`. A concept may not touch the judge, the staff, the exchange or a scene (program-concepts section 5).
+8. **How the level shows** (the maintainer chose the sketched look): over the exchange's parchment, top left, a plate in the visitor's colour with the concept's mark (for steps and leaps, a note, a step up and a leap up on a small staff), the student's level on its ladder as a number, and a dot per level of the ladder, the reached ones filled and the next one ringed; a made question carries an oak leaf over its first bar, with ▲ beside it when it is the next level's. No words (d312).
+9. **A concept is data** (`content/concepts/<id>.json`, with a `schemaVersion`, checked by a contract test): the ladder, the change (core_19), the character that carries it, `madeQuestions`. A concept may not touch the judge, the staff, the exchange or a scene (program-concepts section 5).
 
 `AX-3 provisional:` `madeQuestions` 2 of the exchange's 5, one at the next level up, `levelsPerRung` 3 (five rungs over a ladder of fifteen), the warm-up once a day. TODO(R2): settle with the first weeks of play.
 
@@ -31,7 +32,7 @@ AX-0: every question is read from the staff and played, and the made ones are ne
 | Slice | What | Effort |
 |---|---|---|
 | 1 | The rules in the core: the questions mixed from the book and made at the level, the band, the prize rung, the availability, the switch; the four simulated players | medium |
-| 2 | The screen: the oak spirit's exchange asking made questions (the exchange view already draws any pair with its chart), the level shown as a picture approved first, the switch on System config and the teacher's page | large |
+| 2 | The screen: the oak spirit's exchange asking made questions (the exchange view already draws any pair with its chart), the level shown as rule 8 draws it, the switch on System config and the teacher's page | large |
 | 3 | The warm-up, on core_19 | medium |
 | 4 | The piece's mistake spots asked first (after ft_1_67 slice 4) | small |
 

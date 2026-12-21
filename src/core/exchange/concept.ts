@@ -22,7 +22,7 @@ const changeSchema = z.union([
 ]);
 
 /**
- * A concept (ft_1_52 rule 8, `content/concepts/<id>.json`): the ladder it stands for, the change its warm-up plays, the
+ * A concept (ft_1_52 rule 9, `content/concepts/<id>.json`): the ladder it stands for, the change its warm-up plays, the
  * character that carries it and how many of an exchange's questions are made. It touches no judge, staff, exchange or scene.
  */
 export const conceptSchema = z

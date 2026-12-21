@@ -1,4 +1,4 @@
-// The concept package contract (ft_1_52 rule 8, program-concepts section 5): every shipped concept parses, stands for a
+// The concept package contract (ft_1_52 rule 9, program-concepts section 5): every shipped concept parses, stands for a
 // ladder there is, is carried by a character with a prize ladder, and asks no more made pairs than an exchange has turns.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ const root = join(import.meta.dirname, '../..');
 const read = (path: string): unknown => JSON.parse(readFileSync(join(root, path), 'utf8'));
 const files = readdirSync(join(root, 'content/concepts')).filter((f) => f.endsWith('.json'));
 
-describe('the shipped concepts (ft_1_52 rule 8)', () => {
+describe('the shipped concepts (ft_1_52 rule 9)', () => {
   it('there is at least one', () => {
     expect(files.length).toBeGreaterThan(0);
   });
