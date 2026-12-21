@@ -100,6 +100,8 @@ export class AdminScene extends AdminAskScene {
       { label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') },
       // the character dashboard (ft_1_50): every character's defaults for all the players of this device
       { label: t('admin.cast'), icon: TOOL_ICONS.steps, onClick: () => startScene(this, 'adminCast') },
+      // the generator workbench (ft_1_69): ask the phrase generator, listen and mark
+      { label: t('bench.title'), icon: ICONS.dice, onClick: () => startScene(this, 'generatorBench') },
       // how late the keyboard and the computer are, and the MIDI timing log's switch (ft_Y_27): grown-ups only; beside Characters,
       // as on the power user's errand manager, so the device list keeps its rows and the dev pages stay on the screen
       { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },

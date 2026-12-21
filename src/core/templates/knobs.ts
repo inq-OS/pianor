@@ -64,7 +64,7 @@ export function knobValue(request: PoolRequest, name: KnobName, context: KnobCon
   const knob: Knob = REQUEST_KNOBS[name];
   if (knob.kind === 'levels') return knob.ladders(context, request).map((l) => String(companyLevel(request, l.id))).join(' ');
   const value = request[name];
-  return value === undefined || value === null ? '-' : String(value);
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '-';
 }
 
 const clampTo = (value: number, range: { min: number; max: number }) => Math.min(range.max, Math.max(range.min, value));
@@ -81,8 +81,8 @@ export function turnKnob(request: PoolRequest, name: KnobName, by: number, conte
       if (choices.length === 0) return request;
       const at = choices.indexOf((request[name] as string | undefined) ?? null);
       const next = choices[(((at + by) % choices.length) + choices.length) % choices.length] ?? null;
-      const { [name]: _, ...rest } = request;
-      const turned = (next === null ? rest : { ...rest, [name]: next }) as PoolRequest;
+      const rest = Object.fromEntries(Object.entries(request).filter(([k]) => k !== name));
+      const turned = (next === null ? rest : { ...rest, [name]: next }) as unknown as PoolRequest;
       return name === 'ladder' ? { ...turned, level: levelRange(context.ladders.find((l) => l.id === next)).min } : turned;
     }
     case 'number': {

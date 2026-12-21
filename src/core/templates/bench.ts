@@ -103,7 +103,7 @@ export const cleanNote = (note: string): string => note.replace(/\s+/g, ' ').tri
 
 /** The marks with one pair's mark set, or taken off (`null`), by its `benchKey`. */
 export function withMark(record: BenchMarks, key: string, mark: KeptMark | null): BenchMarks {
-  const { [key]: _, ...rest } = record.marks;
+  const rest = Object.fromEntries(Object.entries(record.marks).filter(([k]) => k !== key));
   return { schemaVersion: BENCH_MARKS_SCHEMA_VERSION, marks: mark === null ? rest : { ...rest, [key]: { mark: mark.mark, note: cleanNote(mark.note) } } };
 }
 

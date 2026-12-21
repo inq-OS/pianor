@@ -20,7 +20,7 @@ describe("the generator workbench's marks on the device (ft_1_69 rule 6)", () =>
     const line = { pairId: 'made-a', mark: 'fine' } as unknown as MarkLine;
     expect(await access.post(line)).toBe(true);
     expect(sent).toEqual([{ url: GENERATOR_MARKS_API, body: JSON.stringify(line) }]);
-    const offline = createGeneratorMarks(store, (() => Promise.reject(new Error('no server'))) as unknown as typeof fetch);
+    const offline = createGeneratorMarks(store, () => Promise.reject(new Error('no server')));
     expect(await offline.post(line)).toBe(false);
     const broken = createGeneratorMarks({ get: () => Promise.reject(new Error('x')), set: () => Promise.reject(new Error('x')), remove: () => Promise.resolve(), keys: () => Promise.resolve([]) });
     expect(await broken.read()).toEqual(EMPTY_BENCH_MARKS);
