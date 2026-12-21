@@ -105,6 +105,18 @@ describe('a reading level also needs its new keys read without long hesitation (
     expect(passesLevel(reading, answered({ 'note:60': nine(500), 'note:64': nine(9000) }), 2)).toBe(true);
   });
 
+  it('core_22.AC21 the first level of a branch is held against the keys of the branches it grew from', () => {
+    const [c5, ...grown] = shippedLadders('reading-c5', 'reading-c4', 'reading-g4');
+    const C5 = 72;
+    const plain = steady([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0], [C5, '1998-10-01', 10, 0]]);
+    const at = (ms: number): PracticeRecord => ({
+      ...plain,
+      items: Object.fromEntries(Object.entries(plain.items).map(([item, stat]) => [item, { ...stat, times: nine(item === 'note:72' ? ms : 800).map((t) => ['1998-10-01', t] as const) }])),
+    });
+    expect(passesLevel(c5!, at(1000), 1, grown)).toBe(true);
+    expect(passesLevel(c5!, at(1600), 1, grown)).toBe(false);
+  });
+
   it('core_22.AC21 one key the student hesitates on does not hold back a level of several', () => {
     const sharps = 8; // four black keys
     const below = [...levelItems(reading, sharps)];
