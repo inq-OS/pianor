@@ -5,8 +5,10 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows } from '../core/layout/register';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import {
-  BENCH_RULES, DEFAULT_SWITCHES, EMPTY_BENCH_MARKS, SWITCH_NAMES, KNOB_NAMES, REQUEST_KNOBS, benchKey, companyLevel, firstRequest, knobValue, markLine, pinChoices, pinNames, turnKnob, withMark, madeDraft,
-  type BenchDraw, type BenchSwitches, type BenchMark, type BenchMarks, type Knob, type KnobName, type MadePair, type PinName, type Pins, type PoolRequest,
+  BENCH_RULES, DEFAULT_SWITCHES, EMPTY_BENCH_MARKS, REMAKE_KINDS, SWITCH_NAMES, KNOB_NAMES, REQUEST_KNOBS, benchKey, companyLevel, figureSteps, firstRequest, keyName, knobValue, markLine,
+  movedWords, pinChoices, pinNames, turnKnob, withMark, madeDraft,
+  type BenchDraw, type BenchSwitches, type BenchMark, type BenchMarks, type Knob, type KnobName, type MadePair, type PinName, type Pins, type PoolRequest, type RemakeChange,
+  type RemakeChoice, type RemakeChoices, type RemakeKind, type TextureKind,
 } from '../core/templates';
 import { clipToWidth } from '../core/text/clip';
 import { t, type StringKey } from '../core/text/strings';
@@ -28,8 +30,8 @@ export interface GeneratorBenchData {
   readonly room?: boolean;
 }
 
-/** What the screen shows: the knobs and pins, the pairs made, or one pair on the staff. */
-type Stage = 'ask' | 'list' | 'pair';
+/** What the screen shows: the knobs and pins, the pairs made, one pair on the staff, or the remakes that fit it. */
+type Stage = 'ask' | 'list' | 'pair' | 'remake';
 
 /** A stepper button's width and the room between two. */
 const STEP = { w: 14, gap: 3 } as const;
@@ -37,9 +39,11 @@ const STEP = { w: 14, gap: 3 } as const;
 const BIG_STEP = 5;
 const VALUE_ROOM = 14;
 /** Layout rows above the staff for the pair's line. */
-const STAFF_TOP = 12;
+const STAFF_TOP = 22;
+/** Where the keys' line sits under the pair's line. */
+const HINT_TOP = 11;
 /** The keys on a pair, as symbols (no words: they read at a glance). */
-const KEYS_HINT = '1 ✓   2 ~   3 ✗   P ▶   N ✎   D +   [ ]';
+const KEYS_HINT = '1 ✓   2 ~   3 ✗   P ▶   N abc   D +   R ↻   [ ]';
 /** The mark's symbol on the list and on the pair's line (ft_1_69 rule 6). */
 const MARK_SYMBOL: Readonly<Record<BenchMark, string>> = { fine: '✓', weak: '~', refuse: '✗' };
 const MARK_LABEL: Readonly<Record<BenchMark, StringKey>> = { fine: 'bench.fine', weak: 'bench.weak', refuse: 'bench.refuse' };
@@ -57,12 +61,38 @@ interface BenchSession {
   drawnWith: { request: PoolRequest; pins: Pins; switches: BenchSwitches } | null;
   chosen: number;
   seeds: number;
+  /** What a remake changes, and on which bar (counted from 0) for a cell or a figure (slice 3). */
+  remakeKind: RemakeKind;
+  remakeBar: number;
+  /** How far each remade pair's demand moved from the pair it was made from, by the pair's key. */
+  moved: Record<string, Readonly<Record<string, number>>>;
 }
 let session: BenchSession | null = null;
 
+const LADDER_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
+  reading: 'bench.ladder.reading', values: 'bench.ladder.values', intervals: 'bench.ladder.intervals', hands: 'bench.ladder.hands',
+};
 const ladderName = (id: string) => {
-  const key = `bench.ladder.${id}`;
-  return key === 'bench.ladder.reading' || key === 'bench.ladder.values' || key === 'bench.ladder.intervals' ? t(key) : id;
+  const key = LADDER_KEYS[id];
+  return key ? t(key) : id;
+};
+const TEXTURE_KEYS: Readonly<Record<TextureKind | 'one', StringKey>> = {
+  one: 'bench.texture.one', 'hands-by-turns': 'bench.texture.byTurns', unison: 'bench.texture.unison', 'held-home': 'bench.texture.heldHome',
+  'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords',
+};
+const REMAKE_KIND_KEYS: Readonly<Record<RemakeKind, StringKey>> = {
+  key: 'bench.remake.key', cell: 'bench.remake.cell', figure: 'bench.remake.figure', texture: 'bench.remake.texture',
+};
+/** How far a remake moves the demand, all ladders together. */
+const movedSize = (moved: Readonly<Record<string, number>>) => Object.values(moved).reduce((sum, by) => sum + Math.abs(by), 0);
+/** A remake's change as it reads on a line: a key's name, a cell's id, a figure's steps, a second hand's name. */
+const changeWords = (change: RemakeChange): string => {
+  switch (change.kind) {
+    case 'key': return keyName(change.fifths, change.minor ?? false);
+    case 'cell': return `${change.bar + 1}| ${change.cell}`;
+    case 'figure': return `${change.bar + 1}| ${figureSteps(change.figure)}`;
+    case 'texture': return t(TEXTURE_KEYS[change.texture ?? 'one']);
+  }
 };
 const PIN_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
   form: 'bench.pin.form', meter: 'bench.pin.meter', key: 'bench.pin.key', hand: 'bench.pin.hand', texture: 'bench.pin.texture', style: 'bench.pin.style',
@@ -95,6 +125,10 @@ export class GeneratorBenchScene extends PixelScene {
   private lit = '';
   private view: StaffView | null = null;
   private closeField: (() => void) | null = null;
+  /** The remakes that fit the chosen pair for the kind and bar asked, and what they were found for. */
+  private choices: { for: string; found: RemakeChoices | null } | null = null;
+  /** The remakes on the page, in their order: the digit keys make them. */
+  private shownChoices: readonly RemakeChoice[] = [];
 
   constructor() {
     super('generatorBench');
@@ -109,7 +143,7 @@ export class GeneratorBenchScene extends PixelScene {
   }
 
   override create(): void {
-    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, draw: null, drawnWith: null, chosen: 0, seeds: 1 };
+    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, draw: null, drawnWith: null, chosen: 0, seeds: 1, remakeKind: 'key', remakeBar: 0, moved: {} };
     super.create();
     if (this.powerUser) guardPowerUser(this, this.powerUser);
     else guardAdmin(this);
@@ -138,23 +172,59 @@ export class GeneratorBenchScene extends PixelScene {
     this.view?.setCursor(key === '' ? [] : key.split(',').map(Number));
   }
 
-  /** On a pair: 1, 2, 3 mark it (and move on), P plays or stops, [ and ] step to the previous and next pair, N writes a note, D adds it to the Drafts. */
+  /** On a pair: 1, 2, 3 mark it (and move on), P plays or stops, [ and ] step to the previous and next pair, N writes a note, D adds it to the Drafts, R remakes it. */
   private onKey(event: KeyboardEvent): void {
+    if (this.stage === 'remake') return this.onRemakeKey(event);
     const pair = this.chosenPair();
     if (this.stage !== 'pair' || !pair || this.closeField || event.ctrlKey || event.altKey || event.metaKey) return;
     const kept = this.marks.marks[benchKey(pair)];
     const marks: Readonly<Record<string, BenchMark>> = { '1': 'fine', '2': 'weak', '3': 'refuse' };
     const mark = marks[event.key];
     const count = this.bench.draw?.pairs.length ?? 0;
-    if (mark) void this.markAndMove(pair, kept?.mark === mark ? null : { mark, note: kept?.note ?? '' });
-    else if (event.key === 'p' || event.key === 'P') { if (this.player?.isPlaying) this.stopPlaying(); else this.play(pair); }
+    // the letter keys, either case
+    const letters: Readonly<Record<string, () => void>> = {
+      r: () => this.openRemake(),
+      p: () => (this.player?.isPlaying ? this.stopPlaying() : this.play(pair)),
+      n: () => this.writeNote(pair, kept?.mark ?? null, kept?.note ?? ''),
+      d: () => void this.addDraft(pair),
+    };
+    const letter = letters[event.key.toLowerCase()];
+    if (letter) letter();
+    else if (mark) void this.markAndMove(pair, kept?.mark === mark ? null : { mark, note: kept?.note ?? '' });
     else if (event.key === '[' && this.bench.chosen > 0) this.step(-1);
     else if (event.key === ']' && this.bench.chosen < count - 1) this.step(1);
-    else if (event.key === 'n' || event.key === 'N') this.writeNote(pair, kept?.mark ?? null, kept?.note ?? '');
-    else if (event.key === 'd' || event.key === 'D') void this.addDraft(pair);
     else return;
     event.preventDefault();
     event.stopPropagation();
+  }
+
+  /** On the remakes: C turns what to change (with Shift back), B the bar, 1 to 9 make the line of that number on the page. */
+  private onRemakeKey(event: KeyboardEvent): void {
+    const pair = this.chosenPair();
+    if (!pair || this.closeField || event.ctrlKey || event.altKey || event.metaKey) return;
+    const digit = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1;
+    // the arrows move the page's keyboard focus (PixelScene), so letters turn the steppers
+    if (event.key === 'c' || event.key === 'C') this.turnRemakeKind(pair, event.shiftKey ? -1 : 1);
+    else if (event.key === 'b' || event.key === 'B') this.turnRemakeBar(pair, event.shiftKey ? -1 : 1);
+    else if (digit >= 0 && this.shownChoices[digit]) void this.makeRemake(pair, this.shownChoices[digit].change);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  private turnRemakeKind(pair: MadePair, by: number): void {
+    const at = REMAKE_KINDS.indexOf(this.bench.remakeKind);
+    this.bench.remakeKind = REMAKE_KINDS[(at + by + REMAKE_KINDS.length) % REMAKE_KINDS.length]!;
+    this.page = 0;
+    this.loadChoices(pair);
+  }
+
+  private turnRemakeBar(pair: MadePair, by: number): void {
+    if (this.bench.remakeKind !== 'cell' && this.bench.remakeKind !== 'figure') return;
+    const bars = pair.derivation.bars.length;
+    this.bench.remakeBar = (this.bench.remakeBar + by + bars) % bars;
+    this.page = 0;
+    this.loadChoices(pair);
   }
 
   private step(by: number): void {
@@ -176,6 +246,7 @@ export class GeneratorBenchScene extends PixelScene {
 
   protected override back(): void {
     this.stopPlaying();
+    if (this.stage === 'remake') return this.go('pair');
     if (this.stage === 'pair') return this.go('list');
     if (this.stage === 'list') return this.go('ask');
     if (this.powerUser) startScene(this, 'teacherHome');
@@ -201,7 +272,8 @@ export class GeneratorBenchScene extends PixelScene {
   protected draw(): void {
     this.sky();
     this.view = null;
-    if (this.stage === 'pair' && this.chosenPair()) this.drawPair(this.chosenPair()!);
+    if (this.stage === 'remake' && this.chosenPair()) this.drawRemake(this.chosenPair()!);
+    else if (this.stage === 'pair' && this.chosenPair()) this.drawPair(this.chosenPair()!);
     else if (this.stage === 'list' && this.bench.draw) this.drawList(this.bench.draw);
     else this.drawAsk();
   }
@@ -318,9 +390,14 @@ export class GeneratorBenchScene extends PixelScene {
 
   private pairLine(pair: MadePair, n: number): string {
     const d = pair.derivation;
-    return t('bench.pairLine', {
+    const line = t('bench.pairLine', {
       n: n + 1, key: d.key, meter: d.meter, bars: d.bars.length, hand: d.hand, texture: d.texture ?? '', load: Math.round(pair.load.value),
     }).replace(/ {2,}/g, ' ');
+    // a remade pair says what changed and how far its demand went (the remake is held to no level, slice 3)
+    if (!d.remade) return line;
+    const moved = this.bench.moved[benchKey(pair)];
+    const from = this.bench.draw?.pairs.findIndex((p) => p.id === d.remade!.from) ?? -1;
+    return `${line}  ${from >= 0 ? `#${from + 1} ` : ''}→ ${changeWords(d.remade.change)} ${moved ? movedWords(moved, ladderName) || '=' : ''}`.trimEnd();
   }
 
   private chosenPair(): MadePair | undefined {
@@ -335,7 +412,7 @@ export class GeneratorBenchScene extends PixelScene {
     const line = `${this.bench.chosen + 1}/${this.bench.draw?.pairs.length ?? 0}  ${this.pairLine(pair, this.bench.chosen)}  ${kept ? `${MARK_SYMBOL[kept.mark]} ${kept.note}` : ''}`;
     this.label(8, 1, line, C.gold, { maxWidth: width - 16 });
     // the keys that mark twenty pairs in a row (ft_1_69 rule 6), or what went wrong with the last mark
-    this.label(8, 6, this.status || KEYS_HINT, this.status ? C.white : C.goldLight, { maxWidth: width - 16 });
+    this.label(8, HINT_TOP, this.status || KEYS_HINT, this.status ? C.white : C.goldLight, { maxWidth: width - 16 });
     const options = {
       viewport: { width: this.scale.width, height: (height - STAFF_TOP - 4) * scale },
       ...staffSpaceLimits(this.scale.zoom),
@@ -351,14 +428,15 @@ export class GeneratorBenchScene extends PixelScene {
   protected override toolbarItems(): ToolbarItem[] {
     const generate: ToolbarItem = { label: this.busy ? t('bench.generating') : t('bench.generate'), icon: TOOL_ICONS.play, disabled: this.busy, onClick: () => void this.generate() };
     if (this.stage === 'ask') return this.bench.draw ? [generate, { label: t('bench.list'), icon: TOOL_ICONS.pieces, onClick: () => this.go('list') }] : [generate];
-    if (this.stage === 'list') return [generate];
+    if (this.stage === 'list' || this.stage === 'remake') return this.stage === 'list' ? [generate] : [];
     const pair = this.chosenPair();
     const count = this.bench.draw?.pairs.length ?? 0;
     if (!pair) return [];
     const kept = this.marks.marks[benchKey(pair)];
     const step = (by: number) => this.step(by);
     const markItem = (mark: BenchMark): ToolbarItem => ({
-      label: `${MARK_SYMBOL[mark]} ${t(MARK_LABEL[mark])}`, active: kept?.mark === mark,
+      // the symbol alone keeps the toolbar's ten cells on one row; the word is in the tooltip
+      label: MARK_SYMBOL[mark], tooltip: t(MARK_LABEL[mark]), active: kept?.mark === mark,
       onClick: () => void this.markAndMove(pair, kept?.mark === mark ? null : { mark, note: kept?.note ?? '' }),
     });
     const playing = this.player?.isPlaying === true;
@@ -368,6 +446,7 @@ export class GeneratorBenchScene extends PixelScene {
       markItem('fine'), markItem('weak'), markItem('refuse'),
       { label: t('bench.note'), icon: TOOL_ICONS.rename, iconOnly: true, tooltip: t('bench.noteLabel'), active: (kept?.note ?? '') !== '', onClick: () => this.writeNote(pair, kept?.mark ?? null, kept?.note ?? '') },
       { label: t('bench.addDraft'), icon: TOOL_ICONS.add, iconOnly: true, tooltip: t('bench.addDraft'), onClick: () => void this.addDraft(pair) },
+      { label: t('bench.remake'), icon: TOOL_ICONS.redo, iconOnly: true, tooltip: t('bench.remake'), onClick: () => this.openRemake() },
       { label: '>', tooltip: t('bench.next'), disabled: this.bench.chosen >= count - 1, onClick: () => step(1) },
     ];
   }
@@ -448,6 +527,122 @@ export class GeneratorBenchScene extends PixelScene {
         onCancel: () => { this.closeField = null; },
       },
     );
+  }
+
+  /**
+   * The remakes of the chosen pair (slice 3, core_21 rule 30): what to change and on which bar on the left page, then every
+   * change of that kind the generator makes, a line each with how far the demand moves; a line makes it, puts it after its
+   * pair and plays it.
+   */
+  private drawRemake(pair: MadePair): void {
+    const book = this.register();
+    const { left, right } = book;
+    const bench = this.bench;
+    const bars = pair.derivation.bars.length;
+    const onBar = bench.remakeKind === 'cell' || bench.remakeKind === 'figure';
+    let y = this.registerTitle(left, book.top, t('bench.remake')) + 2;
+    this.label(left.x, y, clipToWidth(this.pairLine(pair, bench.chosen), left.w, (s) => this.textWidth(s)), C.umberDark);
+    y += REGISTER.row;
+    const stepper = (name: string, value: string, turn: (by: number) => void) => {
+      this.label(left.x, y, name, C.umberDark);
+      this.label(left.x + left.w / 2, y, value, C.ink);
+      [-1, 1].forEach((by, j) => this.button({
+        x: left.x + left.w - 2 * (STEP.w + STEP.gap) + j * (STEP.w + STEP.gap) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true,
+        label: by < 0 ? '<' : '>', onClick: () => turn(by),
+      }));
+      y += REGISTER.row;
+    };
+    stepper(`${t('bench.remake.what')} (C)`, t(REMAKE_KIND_KEYS[bench.remakeKind]), (by) => this.turnRemakeKind(pair, by));
+    if (onBar) stepper(`${t('bench.remake.bar')} (B)`, `${bench.remakeBar + 1}/${bars}`, (by) => this.turnRemakeBar(pair, by));
+    const found = this.choices?.for === this.choicesKey(pair) ? this.choices.found : null;
+    const summary = !found ? t('bench.remake.finding')
+      : found.choices.length === 0 ? t('bench.remake.none', { why: found.refused ?? t('bench.noneWhy') })
+        : t('bench.remake.fit', { fit: found.choices.length, tried: found.tried });
+    y += this.ruledText(left, y, summary, found && found.choices.length === 0 ? C.redDark : C.umberDark) * REGISTER.row;
+    if (this.status) y += this.ruledText(left, y, this.status, C.redDark) * REGISTER.row;
+    this.shownChoices = [];
+    if (!found || found.choices.length === 0) return;
+    // the choices go on down the left page and on the right page from its top
+    const leftFit = registerRows(y, book.bottom, REGISTER.row);
+    const rightFit = registerRows(book.top, book.bottom, REGISTER.row);
+    const perPage = leftFit.paged + rightFit.paged;
+    const slice = pageOf(found.choices.length, this.page, { singlePageMax: leftFit.single + rightFit.single, perPage });
+    const leftLines = slice.paged ? leftFit.paged : leftFit.single;
+    // the smallest move first: a remake is most use where it changes little
+    const sorted = [...found.choices].sort((a, b) => movedSize(a.moved) - movedSize(b.moved));
+    this.shownChoices = sorted.slice(slice.first, slice.first + slice.count);
+    this.shownChoices.forEach((choice, i) => {
+      const page = i < leftLines ? left : right;
+      const at = i < leftLines ? y + i * REGISTER.row : book.top + (i - leftLines) * REGISTER.row;
+      const text = `${i < 9 ? i + 1 : ' '}  ${changeWords(choice.change)}   ${movedWords(choice.moved, ladderName) || '='}`;
+      this.button({
+        x: page.x + page.w / 2, y: at + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left', disabled: this.busy,
+        label: clipToWidth(text, page.w - 6, (s) => this.textWidth(s)), labelWidth: page.w - 6,
+        onClick: () => void this.makeRemake(pair, choice.change),
+      });
+    });
+    if (slice.paged) this.pager(slice, (page) => { this.page = page; this.redraw(); });
+  }
+
+  private choicesKey(pair: MadePair): string {
+    const { remakeKind, remakeBar } = this.bench;
+    return `${benchKey(pair)}/${remakeKind}/${remakeKind === 'cell' || remakeKind === 'figure' ? remakeBar : ''}`;
+  }
+
+  /** Opens the remakes of the chosen pair (R, or the toolbar's ↻). */
+  openRemake(): void {
+    const pair = this.chosenPair();
+    if (!pair) return;
+    this.stopPlaying();
+    this.bench.remakeBar = Math.min(this.bench.remakeBar, pair.derivation.bars.length - 1);
+    this.status = '';
+    this.go('remake');
+    this.loadChoices(pair);
+  }
+
+  /** Asks the worker which remakes of the kind and bar fit; the page shows them when it answers, if still asked. */
+  private loadChoices(pair: MadePair): void {
+    const key = this.choicesKey(pair);
+    if (this.choices?.for === key) return this.redraw();
+    this.choices = { for: key, found: null };
+    this.redraw();
+    const { remakeKind, remakeBar } = this.bench;
+    this.client?.choices(pair, remakeKind, remakeBar).then((found) => {
+      if (this.choices?.for === key) this.choices = { for: key, found };
+    }).catch((error: unknown) => {
+      if (this.choices?.for === key) this.choices = { for: key, found: { choices: [], tried: 0, refused: error instanceof Error ? error.message : String(error) } };
+    }).finally(() => {
+      if (this.scene.isActive()) this.redraw();
+    });
+  }
+
+  /** One remake made: it goes after its pair in the list, opens and plays; how far its demand moved is kept for its line. */
+  private async makeRemake(pair: MadePair, change: RemakeChange): Promise<void> {
+    const draw = this.bench.draw;
+    if (this.busy || !this.client || !draw) return;
+    this.busy = true;
+    this.status = '';
+    this.redraw();
+    try {
+      const result = await this.client.remake(pair, change);
+      if (!result.ok) {
+        this.status = t('bench.remake.none', { why: result.reason });
+      } else {
+        const at = draw.pairs.indexOf(pair);
+        const pairs = [...draw.pairs];
+        const there = pairs.findIndex((p) => benchKey(p) === benchKey(result.pair));
+        if (there < 0) pairs.splice(at + 1, 0, result.pair);
+        this.bench.draw = { ...draw, pairs };
+        this.bench.moved[benchKey(result.pair)] = result.moved;
+        this.busy = false;
+        this.openPair(there < 0 ? at + 1 : there);
+        return;
+      }
+    } catch (error) {
+      this.status = t('bench.failed', { why: error instanceof Error ? error.message : String(error) });
+    }
+    this.busy = false;
+    if (this.scene.isActive()) this.redraw();
   }
 
   /** The stage on screen, for the tests. */

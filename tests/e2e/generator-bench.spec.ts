@@ -1,4 +1,4 @@
-// Covers ft_1_69.AC4.
+// Covers ft_1_69.AC4, ft_1_69.AC6.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openAdminPage, openGame, pickUnderGear, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -22,7 +22,7 @@ test.describe('the generator workbench (ft_1_69)', () => {
     expect((await sceneTexts(page, 'generatorBench')).join(' ')).toMatch(/kept of/);
     await page.evaluate(() => (window.__game.scene.getScene('generatorBench') as unknown as { openPair(n: number): void }).openPair(0));
     await press(page, 'Play');
-    await press(page, '✓ Sounds fine');
+    await press(page, 'Sounds fine');
     await expect.poll(() => page.evaluate(async () => {
       const ctx = window.__game.registry.get('context') as { generatorMarks: { read(): Promise<{ marks: Record<string, { mark: string }> }> } };
       return Object.values((await ctx.generatorMarks.read()).marks).map((m) => m.mark);
@@ -36,6 +36,21 @@ test.describe('the generator workbench (ft_1_69)', () => {
     // D asks for the pair in the book's Drafts: the tests' bundle has no private pieces folder, so it says why not
     await page.keyboard.press('d');
     await expect.poll(async () => (await sceneTexts(page, 'generatorBench')).join(' ')).toContain('Drafts');
+    // R lists the remakes that fit (a key by default); a line makes one, puts it after its pair and opens it
+    const pairs = () => page.evaluate(() => (window.__game.scene.getScene('generatorBench') as unknown as { bench: { draw: { pairs: { derivation: { remade?: unknown } }[] } } }).bench.draw.pairs);
+    const before = (await pairs()).length;
+    await page.keyboard.press('r');
+    await expect.poll(() => stage(page)).toBe('remake');
+    await expect.poll(async () => (await sceneTexts(page, 'generatorBench')).join(' '), { timeout: 30_000 }).toMatch(/of \d+ fit/);
+    // C turns what to change (the rhythm of a bar), Shift+C back to the key; 1 makes the first line
+    await page.keyboard.press('c');
+    await expect.poll(async () => (await sceneTexts(page, 'generatorBench')).join(' ')).toContain('rhythm of a bar');
+    await page.keyboard.press('Shift+C');
+    await expect.poll(async () => (await sceneTexts(page, 'generatorBench')).join(' '), { timeout: 30_000 }).toMatch(/of \d+ fit/);
+    await page.keyboard.press('1');
+    await expect.poll(() => stage(page), { timeout: 30_000 }).toBe('pair');
+    expect((await pairs()).length).toBe(before + 1);
+    expect((await sceneTexts(page, 'generatorBench')).join(' ')).toContain('→');
     // Back returns through the list and the knobs to Admin
     await clickToolbar(page, 'back');
     await clickToolbar(page, 'back');
