@@ -87,8 +87,12 @@ describe('the Touch quest\'s runs (ft_1_68 rules 3 and 4)', () => {
   it('another touch chosen starts the count again and keeps the medal; the same one changes nothing', () => {
     const p = { ...askTouch(START_TOUCH, 'portato'), counted: 1, medal: 'silver' as const };
     expect(askTouch(p, 'portato')).toBe(p);
-    expect(askTouch(p, 'legato')).toEqual({ asked: 'legato', counted: 0, missed: 0, medal: 'silver' });
-    expect(askTouch(p, null)).toEqual({ counted: 0, missed: 0, medal: 'silver' });
+    const legato = askTouch(p, 'legato');
+    expect(legato).toEqual({ asked: 'legato', counted: 0, missed: 0, medal: 'silver', aside: { portato: 1 } });
+    expect(askTouch(p, null)).toEqual({ counted: 0, missed: 0, medal: 'silver', aside: { portato: 1 } });
+    // back to it, its counted run is still there
+    expect(askTouch(legato, 'portato')).toEqual(p);
+    expect(askTouch({ ...legato, counted: 1 }, 'portato')).toEqual({ ...p, aside: { legato: 1 } });
   });
 
   it('the chunks are those the piece is learned in', () => {
@@ -97,7 +101,7 @@ describe('the Touch quest\'s runs (ft_1_68 rules 3 and 4)', () => {
   });
 
   it('is saved with the learning progress and kept when Notes start over', () => {
-    const touch: TouchProgress = { asked: 'portato', counted: 1, missed: 2, medal: 'bronze', chunks: [{ firstBar: 0, lastBar: 3 }] };
+    const touch: TouchProgress = { asked: 'portato', counted: 1, aside: { written: 1 }, missed: 2, medal: 'bronze', chunks: [{ firstBar: 0, lastBar: 3 }] };
     const kept = { ...START_PROGRESS, touch, quests: { touch: '2000-01-02' } };
     expect(learnProgressSchema.parse(kept)).toEqual(kept);
     expect(startOver(kept, DEFAULT_LEARN_SETTINGS, '2000-01-03')).toMatchObject({ touch, quests: { touch: '2000-01-02' } });

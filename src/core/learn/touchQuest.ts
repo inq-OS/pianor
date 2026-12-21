@@ -28,6 +28,8 @@ export interface TouchProgress {
   asked?: TrainerTouch;
   /** Whole runs counted with that touch. */
   counted: number;
+  /** The runs counted with each touch asked before (`written`: as marked), so trying another never loses them. */
+  aside?: Partial<Record<TrainerTouch | 'written', number>>;
   /** Whole runs in a row that did not count, toward the help (`touchHelpAfter`). */
   missed: number;
   /** The best medal of a counted run. */
@@ -41,6 +43,7 @@ export const START_TOUCH: TouchProgress = { counted: 0, missed: 0 };
 export const touchProgressSchema = z.object({
   asked: z.enum(TRAINER_TOUCHES).exactOptional(),
   counted: z.int().nonnegative(),
+  aside: z.partialRecord(z.enum([...TRAINER_TOUCHES, 'written']), z.int().positive()).exactOptional(),
   missed: z.int().nonnegative(),
   medal: z.enum(['gold', 'silver', 'bronze']).exactOptional(),
   chunks: z.array(z.object({ firstBar: z.int().nonnegative(), lastBar: z.int().nonnegative() })).min(1).exactOptional(),
@@ -151,11 +154,14 @@ export function afterTouchRun(progress: TouchProgress, run: TouchRun, at: { chun
   return { ...rest, missed: 0, chunks: weak.length > 0 ? weak : [...at.chunks] };
 }
 
-/** The touch chosen for the piece: one for every note, or null as marked. Another one starts the count again; the medal won stays. */
+/** The touch chosen for the piece: one for every note, or null as marked. Each touch keeps its own count, so another one starts at its own; the medal won stays. */
 export function askTouch(progress: TouchProgress | undefined, asked: TrainerTouch | null): TouchProgress {
-  const kept = progress ?? START_TOUCH;
   if (progress && (progress.asked ?? null) === asked) return progress;
-  return { ...START_TOUCH, ...(asked ? { asked } : {}), ...(kept.medal ? { medal: kept.medal } : {}) };
+  const { [asked ?? 'written']: counted = 0, ...others } = progress?.aside ?? {};
+  const aside = { ...others, ...(progress && progress.counted > 0 ? { [progress.asked ?? 'written']: progress.counted } : {}) };
+  return {
+    ...START_TOUCH, counted, ...(asked ? { asked } : {}), ...(Object.keys(aside).length > 0 ? { aside } : {}), ...(progress?.medal ? { medal: progress.medal } : {}),
+  };
 }
 
 /** Whether the quest is won by its runs: the whole piece counted `touchWins` times. */

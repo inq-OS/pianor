@@ -91,6 +91,7 @@ import { AutotrainSession } from './practice/AutotrainSession';
 import { GrindSession } from './practice/GrindSession';
 import { LapSession } from './practice/LapSession';
 import { TouchSession } from './practice/TouchSession';
+import type { TouchRun } from '../core/learn/touchQuest';
 import { askTouch } from '../core/learn/touchQuest';
 import { PerformanceSession, type PerformanceShown } from './practice/PerformanceSession';
 import { COUNTS_FROM } from '../core/learn/performance';
@@ -205,6 +206,11 @@ const BUBBLE_HINT_MS = 6000;
 
 /** A Learn layer's session on the practice screen: Notes (ft_1_32), Pulse (ft_1_64), Tempo (ft_1_35), Performance or the grind of the mistakes (ft_1_67), or the Touch side quest (ft_1_68). */
 type LearnLayerSession = LearnSession | PulseSession | AutotrainSession | PerformanceSession | GrindSession | TouchSession;
+
+/** The signs of the touches the Touch quest asks: as marked, or one for every note. */
+const questTouchIcons = () => ({ written: valueIcon(TOOL_ICONS.touch, 'v'), portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato }) as const;
+/** The Touch quest's runs counted: "✓ 1/2". */
+const touchRunsMark = ({ counted: { done, of } }: TouchSession) => `${MARK.right} ${countMark(done, of)}`;
 
 /**
  * The layers whose bars are marked under the staff after a run: those judged on the Pulse clock (their uneven bars, ft_1_64
@@ -1799,7 +1805,7 @@ export class PracticeScene extends PixelScene {
     if (onPulseClock(learn)) this.playSession.setUnevenBars(learn.unevenBars, learn.wrongKeyBars);
     const clefBefore = this.playSession.prizesShown.find((p) => p.role === 'piece')?.medal ?? null;
     const markBefore = this.playSession.tempoPrizesShown?.mark;
-    if (learn instanceof TouchSession && learn.result) this.playSession.say(countMark(learn.result.right, learn.result.asked), PASS_SCORE_MS, false, TOOL_ICONS.touch);
+    if (learn instanceof TouchSession && learn.result) this.sayTouchRun(learn, learn.result);
     this.redraw(); // the new note shows at once
     this.liftPrize(learn, clefBefore, markBefore);
     // the Touch quest's hold bars stay as long as a pass's score, to be looked over
@@ -2530,8 +2536,7 @@ export class PracticeScene extends PixelScene {
 
   /** The Touch quest's choice on the strip (ft_1_68 rule 3): as marked, where the piece marks any, or one touch for every note, then the helper switch. */
   private touchAction(learn: TouchSession): ToolbarItem {
-    const icons = { written: valueIcon(TOOL_ICONS.touch, 'v'), portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
-    const now = learn.every ?? 'written';
+    const icons = questTouchIcons(), now = learn.every ?? 'written';
     const items = (): MenuItem[] => [
       ...[...(learn.marked ? ['written' as const] : []), ...TRAINER_TOUCHES].map((value): MenuItem => {
         const tip = t(value === 'written' ? 'practice.touchWritten' : `touch.${value}`);
@@ -2540,6 +2545,12 @@ export class PracticeScene extends PixelScene {
       this.touchHelpChoice(),
     ];
     return { label: t('practice.touch'), icon: icons[now], tooltip: t('practice.touch'), onClick: () => undefined, wheel: false, menu: { items, cell: { w: 22, h: 22 }, columns: MODE_COLUMNS } };
+  }
+
+  /** The run just ended in Kiur's bubble: the touch asked and its notes in band; after a whole run also the runs counted, which the bubble covers on the strip. */
+  private sayTouchRun(learn: TouchSession, run: TouchRun): void {
+    const held = countMark(run.right, run.asked);
+    this.playSession.say(learn.ranWhole ? `${held}   ${touchRunsMark(learn)}` : held, PASS_SCORE_MS, false, questTouchIcons()[learn.every ?? 'written']);
   }
 
   /** Another touch asked in the quest: saved, and the run starts again with it. */
@@ -2969,8 +2980,7 @@ export class PracticeScene extends PixelScene {
 
   /** The Touch quest's counted runs of those that win it, "✓ 1/2" (ft_1_68 rule 3). */
   private touchRunsText(learn: TouchSession): SceneText {
-    const { done, of } = learn.counted;
-    return this.sceneText(0, 0, `${MARK.right} ${countMark(done, of)}`, { color: C.white, shadow: C.groove }).setName('touchRuns');
+    return this.sceneText(0, 0, touchRunsMark(learn), { color: C.white, shadow: C.groove }).setName('touchRuns');
   }
 
   /** Performance's numbers on the strip under the top bar (the screen without the band). */

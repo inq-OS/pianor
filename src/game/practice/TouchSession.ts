@@ -20,6 +20,8 @@ export class TouchSession extends LapSession<TouchLap> {
   readonly layer = 'touch' as const;
   /** The touch asked of each note of the run's chart as written, the landing note none. */
   readonly asked: readonly (Touch | null)[];
+  /** Whether this screen's run is the whole piece, not a chunk of the help. */
+  readonly ranWhole: boolean;
   /** Each played note's touch, by its note as written, given by the screen before the run ends. */
   notes: { written: number; touch: NoteTouch | null }[] = [];
   private ended: TouchRun | null = null;
@@ -28,6 +30,7 @@ export class TouchSession extends LapSession<TouchLap> {
   private constructor(private readonly profile: LearnProfile, piece: Chart, private progress: TouchProgress, private readonly today: string) {
     const chunk = progress.chunks?.[0];
     super(piece, touchLap(piece, chunk, performancePercent(piece, profile.learnProgressOf(piece.id)).percent));
+    this.ranWhole = chunk === undefined;
     const { firstBar, lastBar } = this.tempoRun;
     const whole = questTouches(piece, progress.asked);
     const offset = piece.bars[firstBar]!.startTick;
