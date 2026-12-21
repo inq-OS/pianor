@@ -286,6 +286,7 @@ export const stringsEt: Record<StringKey, string> = {
   'bench.knob.ladder': 'Redel',
   'bench.knob.level': 'Tase',
   'bench.knob.levels': 'Koos: {ladder}',
+  'bench.knob.with': 'Koos',
   'bench.knob.style': 'Stiil',
   'bench.knob.count': 'Mitu',
   'bench.knob.seed': 'Seeme',

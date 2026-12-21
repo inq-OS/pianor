@@ -36,6 +36,8 @@ const STEP = { w: 14, gap: 3 } as const;
 /** The big step of a number knob (« »), and the least room its value keeps. */
 const BIG_STEP = 5;
 const VALUE_ROOM = 14;
+/** The width of the button that picks the company's reading branch. */
+const BRANCH_WIDTH = 26;
 /** Layout rows above the staff for the pair's line. */
 const STAFF_TOP = 12;
 /** The keys on a pair, as symbols (no words: they read at a glance). */
@@ -52,6 +54,8 @@ interface BenchSession {
   request: PoolRequest;
   pins: Partial<Record<PinName, string>>;
   switches: BenchSwitches;
+  /** The reading branch whose company level is turned: the branches share one row, or the page would not hold them. */
+  branch: string;
   draw: BenchDraw | null;
   /** The request and pins the draw was made with, which a mark's line carries. */
   drawnWith: { request: PoolRequest; pins: Pins; switches: BenchSwitches } | null;
@@ -60,10 +64,15 @@ interface BenchSession {
 }
 let session: BenchSession | null = null;
 
+/** A ladder's name on the knobs: its kind, and a reading branch's mark (`reading C5`). */
+const LADDER_KEYS: Readonly<Partial<Record<string, StringKey>>> = { reading: 'bench.ladder.reading', values: 'bench.ladder.values', intervals: 'bench.ladder.intervals' };
 const ladderName = (id: string) => {
-  const key = `bench.ladder.${id}`;
-  return key === 'bench.ladder.reading' || key === 'bench.ladder.values' || key === 'bench.ladder.intervals' ? t(key) : id;
+  const ladder = BENCH_LADDERS.find((l) => l.id === id);
+  const key = ladder && LADDER_KEYS[ladder.kind];
+  if (!key) return id;
+  return ladder.branch ? `${t(key)} ${ladder.branch.mark}` : t(key);
 };
+const branchMark = (id: string): string | undefined => BENCH_LADDERS.find((l) => l.id === id)?.branch?.mark;
 const PIN_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
   form: 'bench.pin.form', meter: 'bench.pin.meter', key: 'bench.pin.key', hand: 'bench.pin.hand', texture: 'bench.pin.texture', style: 'bench.pin.style',
 };
@@ -109,7 +118,7 @@ export class GeneratorBenchScene extends PixelScene {
   }
 
   override create(): void {
-    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, draw: null, drawnWith: null, chosen: 0, seeds: 1 };
+    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, branch: '', draw: null, drawnWith: null, chosen: 0, seeds: 1 };
     super.create();
     if (this.powerUser) guardPowerUser(this, this.powerUser);
     else guardAdmin(this);
@@ -216,7 +225,9 @@ export class GeneratorBenchScene extends PixelScene {
     const row = (page: { x: number; w: number }, name: string, value: string, turn: ((by: number) => void) | null, seed = false, big = false) => {
       const steps = big ? [-BIG_STEP, -1, 1, BIG_STEP] : [-1, 1];
       const room = turn ? steps.length * (STEP.w + STEP.gap) : 0;
-      const valueAt = page.x + Math.min(page.w / 2, page.w - room - VALUE_ROOM);
+      // the value stands at the page's middle, or as far left of it as a long one needs and the name leaves free
+      const middle = page.x + Math.min(page.w / 2, page.w - room - VALUE_ROOM);
+      const valueAt = Math.min(middle, Math.max(page.x + this.textWidth(name) + 4, page.x + page.w - room - this.textWidth(value) - 3));
       this.label(page.x, y, clipToWidth(name, valueAt - page.x - 2, (s) => this.textWidth(s)), C.umberDark);
       this.label(valueAt, y, clipToWidth(value, page.x + page.w - room - valueAt - 2, (s) => this.textWidth(s)), C.ink);
       if (turn && seed) {
@@ -233,7 +244,21 @@ export class GeneratorBenchScene extends PixelScene {
     for (const name of KNOB_NAMES) {
       const knob: Knob = REQUEST_KNOBS[name];
       if (knob.kind === 'levels') {
-        for (const l of knob.ladders(ctx, request)) {
+        const company = knob.ladders(ctx, request);
+        const branches = company.filter((l) => branchMark(l.id) !== undefined);
+        const branch = branches.find((l) => l.id === this.bench.branch) ?? branches[0];
+        for (const l of company) {
+          if (branches.includes(l)) {
+            if (l !== branch) continue;
+            const word = t('bench.knob.with');
+            const at = left.x + this.textWidth(word) + 4;
+            this.button({
+              x: at + BRANCH_WIDTH / 2, y: y + 3, width: BRANCH_WIDTH, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: branchMark(l.id)!, tooltip: ladderName(l.id),
+              onClick: () => { this.bench.branch = branches[(branches.indexOf(l) + 1) % branches.length]!.id; this.redraw(); },
+            });
+            row(left, word, String(companyLevel(request, l.id)), (by) => set(turnKnob(request, name, by, ctx, l.id)), false, l.max - l.min > BIG_STEP);
+            continue;
+          }
           row(left, t('bench.knob.levels', { ladder: ladderName(l.id) }), String(companyLevel(request, l.id)), (by) => set(turnKnob(request, name, by, ctx, l.id)), false, l.max - l.min > BIG_STEP);
         }
         continue;

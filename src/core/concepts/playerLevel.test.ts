@@ -13,7 +13,7 @@ describe('the player level (ft_0_10.AC13, d361)', () => {
   it('ft_0_10.AC13 the player level is the sum of the levels on every ladder', () => {
     const ladders = [ladder('values', 'values', 3), ladder('intervals', 'intervals', 5)];
     const rows = ladderRows(ladders, { values: 2, intervals: 4, reading: 9 });
-    expect(rows).toEqual([{ id: 'values', reached: 2, top: 3 }, { id: 'intervals', reached: 4, top: 5 }]);
+    expect(rows).toEqual([{ id: 'values', kind: 'values', reached: 2, top: 3 }, { id: 'intervals', kind: 'intervals', reached: 4, top: 5 }]);
     expect(playerLevel(rows)).toBe(6);
   });
 

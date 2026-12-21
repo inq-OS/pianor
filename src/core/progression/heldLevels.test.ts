@@ -1,0 +1,36 @@
+// Covers core_22.AC19: a save from before the reading branches keeps everything its reading level had reached.
+import { describe, expect, it } from 'vitest';
+import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
+import { ladderRows, playerLevel, readingBranches } from '../concepts';
+import { heldLevels, withLadderLevels, type ProfileData } from './profile';
+
+const branches = readingBranches(SHIPPED_LADDERS);
+const saved = (ladderLevels?: Record<string, number>) => ({ ...(ladderLevels ? { ladderLevels } : {}) }) as unknown as ProfileData;
+
+describe('a saved reading level on the branches (core_22.AC19)', () => {
+  it('core_22.AC19 an old reading level gives each branch the levels it had reached', () => {
+    expect(heldLevels(saved({ reading: 4, ear: 2 }))).toEqual({ 'reading-c4': 4, ear: 2 });
+    expect(heldLevels(saved({ reading: 7 }))).toEqual({ 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1 });
+    expect(heldLevels(saved({ reading: 15 }))).toEqual({ 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 1 });
+    expect(heldLevels(saved({ reading: 54 }))).toEqual({ 'reading-c4': 10, 'reading-c3': 7, 'reading-g4': 3, 'reading-c5': 11, 'reading-g2': 4, 'reading-c2': 6, 'reading-c6': 9, 'reading-across': 8 });
+  });
+
+  it('core_22.AC19 the player level stays as it was for every old reading level up to 39', () => {
+    for (let level = 1; level <= 39; level++) expect(playerLevel(ladderRows(branches, heldLevels(saved({ reading: level }))))).toBeGreaterThanOrEqual(level);
+    for (let level = 1; level <= 16; level++) expect(playerLevel(ladderRows(branches, heldLevels(saved({ reading: level }))))).toBe(level);
+  });
+
+  it('core_22.AC19 a branch\'s own level counts once it is higher, and a save with neither holds none', () => {
+    expect(heldLevels(saved({ reading: 7, 'reading-c5': 3, 'reading-c4': 2 }))).toEqual({ 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 3 });
+    expect(heldLevels(saved())).toEqual({});
+    expect(heldLevels(saved({ reading: 0 }))).toEqual({});
+  });
+
+  it('core_22.AC19 the next rise starts from the old level and never lowers it', () => {
+    const days: Record<string, [number, number]> = { '1998-10-01': [20, 0], '1998-09-30': [20, 0] };
+    const record = { items: { 'note:74': { days, times: [], lates: [] } }, drill: [] };
+    const after = withLadderLevels(saved({ reading: 7 }), branches, record);
+    expect(heldLevels(after)).toEqual({ 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 2 });
+    expect(withLadderLevels(saved({ reading: 7 }), branches, { items: {}, drill: [] })).toEqual(saved({ reading: 7 }));
+  });
+});

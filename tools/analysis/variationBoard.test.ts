@@ -2,17 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import levelsJson from '../../content/curriculum/levels.json';
 import stylesJson from '../../content/pieces/styles.json';
-import readingJson from '../../content/ladders/reading.json';
-import valuesJson from '../../content/ladders/values.json';
-import intervalsJson from '../../content/ladders/intervals.json';
 import { levelsFileSchema, type Chart } from '../../src/core/chart';
-import { parseLadder } from '../../src/core/concepts';
 import { compilePiece } from '../../src/core/piece/compile';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { BOARD_SIZE, renderVariationBoard, variationBoardData } from './variationBoard';
+import { shippedLadders } from '../../tests/helpers/ladders';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
-const content = { ladders: [readingJson, valuesJson, intervalsJson].map(parseLadder), levels, styles: parseStyleList(stylesJson) };
+const content = { ladders: shippedLadders('reading', 'values', 'intervals'), levels, styles: parseStyleList(stylesJson) };
 const meta = JSON.stringify({ id: 't', title: 'T', level: 7, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
 function chartOf(abc: string): Chart {
   const r = compilePiece({ abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:C\n${abc}`, meta });

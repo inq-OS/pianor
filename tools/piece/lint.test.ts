@@ -266,10 +266,10 @@ describe('every hard rule has a failing and a passing piece', () => {
     it('core_22.AC10 every linted piece carries its demand on the concept ladders, and piece:lint prints it in one line', () => {
       const report = lintPieces(join(root, 'tests/fixtures/anchors'), levels, undefined, join(root, 'content/ladders'));
       const buns = report.linted.find((p) => p.id === 'hot-cross-buns')!;
-      expect(buns.demand?.demand).toMatchObject({ reading: 2, values: 2, intervals: 2 });
+      expect(buns.demand?.demand).toMatchObject({ 'reading-c4': 2, values: 2, intervals: 2 });
       expect(buns.demand?.beyond).toEqual([]);
       expect(report.linted.every((p) => p.demand !== undefined)).toBe(true);
-      expect(demandLine({ demand: { reading: 52, intervals: 9 }, beyond: [{ ladder: 'intervals', thing: 'interval wider', bar: 12 }] })).toBe('ladders: reading 52, intervals 9; beyond them: interval wider (bar 12)');
+      expect(demandLine({ demand: { 'reading-c5': 11, intervals: 9 }, beyond: [{ ladder: 'intervals', thing: 'interval wider', bar: 12 }] })).toBe('ladders: reading-c5 11, intervals 9; beyond them: interval wider (bar 12)');
       expect(lintPieces(join(root, 'tests/fixtures/anchors'), levels, undefined, join(root, 'nope')).linted.every((p) => p.demand === undefined)).toBe(true);
     });
 

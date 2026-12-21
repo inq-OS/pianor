@@ -301,6 +301,7 @@ export const strings = {
   'bench.knob.ladder': 'Ladder',
   'bench.knob.level': 'Level',
   'bench.knob.levels': 'With {ladder}',
+  'bench.knob.with': 'With',
   'bench.knob.style': 'Style',
   'bench.knob.count': 'How many',
   'bench.knob.seed': 'Seed',

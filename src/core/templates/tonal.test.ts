@@ -1,9 +1,6 @@
 // Covers core_21.AC34.
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
-import readingJson from '../../../content/ladders/reading.json';
-import valuesJson from '../../../content/ladders/values.json';
-import intervalsJson from '../../../content/ladders/intervals.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -12,11 +9,11 @@ import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import modelJson from '../../../content/bank/tonal-model.json';
 import { levelsFileSchema } from '../chart';
-import { parseLadder } from '../concepts';
 import { parseStyleList } from '../properties/styles';
 import { parseTemplates, poolFor, type Cadence, type Figure, type Form, type HandCell, type PoolContext, type RhythmCell } from './index.ts';
 import { describe, expect, it } from 'vitest';
 import { keyFit, melodyOf, moveCounts, movesOf, parseTonalModel, surpriseOf, tailsOf, TONAL_MODEL_SCHEMA_VERSION, tonalProblem, type TonalModel } from './tonal.ts';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const notes = (midis: readonly number[], dur = 480) => midis.map((midi, i) => ({ tick: i * dur, dur, midi }));
 const C_MAJOR_TUNE = [60, 62, 64, 65, 67, 65, 64, 62, 60, 64, 67, 72, 67, 64, 62, 60];
@@ -112,7 +109,7 @@ describe('the corpus tails refuse a pair beyond them (core_21 rule 31)', () => {
 // the committed ladders, templates and tonal model, as the tools give them
 const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[];
 const context: PoolContext = {
-  ladders: [readingJson, valuesJson, intervalsJson].map(parseLadder),
+  ladders: shippedLadders('reading', 'values', 'intervals'),
   repo: { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson), handCells: t<HandCell>(handCellsJson) },
   levels: levelsFileSchema.parse(levelsJson).levels,
   styles: parseStyleList(stylesJson),
@@ -123,20 +120,20 @@ const model: TonalModel = read.model;
 
 describe('made pairs carry and keep inside the tonal numbers (core_21 rule 31)', () => {
   it('core_21.AC34 every made pair carries its key fit and surprise, and a pair beyond the model is refused with its reason', () => {
-    const plain = poolFor({ ladder: 'reading', level: 20, count: 3, seed: 'tonal' }, { ...context, selfBand: false });
+    const plain = poolFor({ ladder: 'reading-across', level: 1, count: 3, seed: 'tonal' }, { ...context, selfBand: false });
     expect(plain.pairs.length).toBe(3);
     for (const p of plain.pairs) {
       expect(p.tonal.keyFit).toBeGreaterThan(0);
       expect(p.tonal.surprise).toBeNull();
     }
-    const read = poolFor({ ladder: 'reading', level: 20, count: 3, seed: 'tonal' }, { ...context, selfBand: false, tonal: model });
+    const read = poolFor({ ladder: 'reading-across', level: 1, count: 3, seed: 'tonal' }, { ...context, selfBand: false, tonal: model });
     for (const p of read.pairs) {
       expect(p.tonal.surprise).toBeGreaterThan(0);
       expect(tonalProblem(model, p.tonal)).toBeNull();
     }
     const strict = { ...model, keyFit: { low: 1.01, high: 1.01 } };
-    const none = poolFor({ ladder: 'reading', level: 20, count: 1, seed: 'tonal' }, { ...context, selfBand: false, tonal: strict, maxAttempts: 20 });
+    const none = poolFor({ ladder: 'reading-across', level: 1, count: 1, seed: 'tonal' }, { ...context, selfBand: false, tonal: strict, maxAttempts: 20 });
     expect(none.pairs).toHaveLength(0);
-    expect(none.refused[0]!.reason).toBe('fits no key as well as the books do');
+    expect(none.refused.map((r) => r.reason)).toContain('fits no key as well as the books do');
   }, 60_000);
 });

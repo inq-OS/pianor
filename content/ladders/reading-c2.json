@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "reading-c2",
+  "kind": "reading",
+  "title": "Reading notes: the lowest keys, below the bass staff",
+  "status": "drafted",
+  "branch": {
+    "mark": "C2",
+    "order": 6,
+    "after": {
+      "reading-c4": 7,
+      "reading-c3": 5,
+      "reading-g2": 3
+    }
+  },
+  "sources": [
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
+    },
+    {
+      "id": "note-trainer",
+      "name": "the note trainer steps, content/trainer/steps.json (ft_0_17)",
+      "what": "white keys around middle C first, then the black keys from C3 to C5, then the whole keyboard (C2 to C7)"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "F2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "E2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "E2"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "D2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "D2"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "C2 below the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C2"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "the black keys from C2 to F2 as sharps, bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C#2",
+          "D#2",
+          "F#2"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "the black keys from C2 to F2 as flats, bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "Db2",
+          "Eb2"
+        ]
+      }
+    }
+  ]
+}

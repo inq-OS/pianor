@@ -1,6 +1,4 @@
-import readingLadderJson from '../../content/ladders/reading.json';
 import stepsJson from '../../content/trainer/steps.json';
-import { parseLadder } from '../core/concepts';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
 import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
@@ -17,6 +15,7 @@ import { playedMark } from '../core/layout/playedMark';
 import { rankBadge } from './ui/pixel/rankArt';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
+import { READING_LADDERS } from './profile/ladders';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
@@ -41,8 +40,6 @@ const STAFF_TOP = 36;
 const AGAIN_PAUSE_MS = 1000;
 
 const steps = loadTrainerSteps(stepsJson).steps;
-/** The reading ladder (core_22): the trainer's first choice asks at the student's reading level (ft_0_17.AC14). */
-const READING_LADDER = parseLadder(readingLadderJson);
 /** The step choice that asks at the student's reading level, before the four steps of content (ft_0_17.AC14). */
 const LEVEL_STEP = -1;
 
@@ -76,7 +73,7 @@ export class NoteTrainerScene extends PixelScene {
 
   private stepIndex = LEVEL_STEP;
   /** The reading level's round range, taken when the round started (the level may rise during it). */
-  private levelRange: TrainerRange = readingRange(READING_LADDER, 0);
+  private levelRange: TrainerRange = readingRange(READING_LADDERS, {});
   private levelAt = 0;
   private round!: TrainerRound;
   private staff: StaffView | null = null;
@@ -209,8 +206,10 @@ export class NoteTrainerScene extends PixelScene {
    */
   private startRound(index: number, drill: TrainerRound | null = null): void {
     this.stepIndex = index;
-    this.levelAt = contextOf(this).profiles.readingLevel;
-    this.levelRange = readingRange(READING_LADDER, this.levelAt);
+    const levels = contextOf(this).profiles.ladderLevels;
+    // the reading level a player sees is the sum over the branches (core_22 rule 19)
+    this.levelAt = READING_LADDERS.reduce((sum, l) => sum + (levels[l.id] ?? 0), 0);
+    this.levelRange = readingRange(READING_LADDERS, levels);
     this.roundCount += 1;
     this.wrong = null;
     this.levelUp = null;

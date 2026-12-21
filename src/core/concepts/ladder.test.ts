@@ -1,6 +1,8 @@
-// Covers core_22.AC1, core_22.AC2, core_22.AC15.
+// Covers core_22.AC1, core_22.AC2, core_22.AC15, core_22.AC19.
 import { describe, expect, it } from 'vitest';
-import { ladderProblems, parseLadder, readingAllowed, recordItemsOf, spelledToMidi } from './index';
+import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
+import { compilePiece } from '../piece/compile';
+import { demandOf, ladderProblems, parseLadder, readingAllowed, readingBranches, recordItemsOf, spelledToMidi } from './index';
 
 const source = { id: 'book', name: 'A teaching book', what: 'its order' };
 const level = (n: number, rule: object, adds = `level ${n}`) => ({ level: n, adds, sources: ['book'], rule });
@@ -50,18 +52,18 @@ describe('what a reading level allows (core_22.AC2)', () => {
   );
 
   it('core_22.AC2 gathers the notes of every level up to the one asked, by clef, and whether both staves are read', () => {
-    const at2 = readingAllowed(ladder, 2);
+    const at2 = readingAllowed([ladder], { reading: 2 });
     expect([...at2.treble]).toEqual([60, 62]);
     expect([...at2.bass]).toEqual([59]);
     expect(at2.bothStaves).toBe(false);
-    const at4 = readingAllowed(ladder, 4);
+    const at4 = readingAllowed([ladder], { reading: 4 });
     expect(at4.bothStaves).toBe(true);
     expect([...at4.treble].sort((a, b) => a - b)).toEqual([60, 62, 66, 70]);
   });
 
   it('core_22.AC2 at level 0 nothing is allowed, and past the top everything the ladder holds', () => {
-    expect(readingAllowed(ladder, 0).treble.size).toBe(0);
-    expect(readingAllowed(ladder, 99).treble.size).toBe(4);
+    expect(readingAllowed([ladder], {}).treble.size).toBe(0);
+    expect(readingAllowed([ladder], { reading: 99 }).treble.size).toBe(4);
   });
 
   it('core_22.AC2 spells a note name into its MIDI number', () => {
@@ -83,5 +85,17 @@ describe('the record items a level adds (core_22.AC15)', () => {
     expect(() => parseLadder(ear({ kind: 'ear' }))).toThrow();
     expect(() => parseLadder(ear({ kind: 'ear', semitones: [37] }))).toThrow();
     expect(parseLadder(ear({ kind: 'ear', semitones: [36] })).levels).toHaveLength(1);
+  });
+});
+
+describe('the reading ladder as branches (core_22.AC19, d374)', () => {
+  it('core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line', () => {
+    const needs = (bars: string) => {
+      const meta = JSON.stringify({ id: 't', title: 't', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'made', license: 'NaN', generator: { kind: 'manual' } });
+      const { chart } = compilePiece({ abc: `X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nV:RH clef=treble\nV:RH\n${bars}\n`, meta });
+      return Object.fromEntries(Object.entries(demandOf(chart!, readingBranches(SHIPPED_LADDERS)).demand).filter(([, level]) => level > 0));
+    };
+    expect(needs('c d e f | g f e d | c4 |')).toEqual({ 'reading-c5': 5 });
+    expect(needs('C D E F | G F E D | C4 |')).toEqual({ 'reading-c4': 4 });
   });
 });

@@ -46,30 +46,20 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
-import earLadderJson from '../../../content/ladders/ear.json';
-import intervalsLadderJson from '../../../content/ladders/intervals.json';
-import readingLadderJson from '../../../content/ladders/reading.json';
-import valuesLadderJson from '../../../content/ladders/values.json';
 import { stretch } from '../../core/difficulty';
-import { demandOf, gapFactor, itemDemand, ladderRows, parseLadder, type Ladder, type LadderRow } from '../../core/concepts';
+import { demandOf, gapFactor, itemDemand, ladderRows, readingGap, type Ladder, type LadderRow } from '../../core/concepts';
+import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
-/** The reading ladder (core_22): the student's reading level is kept on it and the gap rule reads it (ft_0_10.AC12). */
-const READING_LADDER = parseLadder(readingLadderJson);
-/** The ear ladder (core_22 rule 15): the ear trainer's notes and intervals raise it and its gap rule reads it. */
-const EAR_LADDER = parseLadder(earLadderJson);
-/** The note values and the steps and leaps ladders (core_22 rule 16): played pieces raise them. */
-const VALUES_LADDER = parseLadder(valuesLadderJson);
-const INTERVALS_LADDER = parseLadder(intervalsLadderJson);
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
-const LEVEL_LADDERS: readonly Ladder[] = [READING_LADDER, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
 /** The ladders a played piece's demand is weighed on (ft_0_10.AC12). */
-const PIECE_LADDERS: readonly Ladder[] = [READING_LADDER, VALUES_LADDER, INTERVALS_LADDER];
+const PIECE_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
 
 /** The player's local day of an ISO time, as the recall cards count days. */
 const dayOf = (iso: string): string => dayString(new Date(iso));
@@ -1038,42 +1028,43 @@ export class ProfileService {
     return saved;
   }
 
-  /** The student's reading level (core_22.AC14): 0 before the first level. */
-  get readingLevel(): number {
-    return this.active.ladderLevels?.[READING_LADDER.id] ?? 0;
+  /** The student's level on every concept ladder by id (core_22.AC14); a ladder with no level yet is left out. */
+  get ladderLevels(): Readonly<Record<string, number>> {
+    return heldLevels(this.active);
   }
 
   /**
    * The gap rule's bonus of a piece (ft_0_10.AC12): its demand on each piece ladder against the student's level there, the
    * largest; never below 1. The note values and the steps count once the student has a level on them, so a player whose
-   * record holds no rhythm answers yet is not paid a bonus for that alone (AX-2.1); reading counts from 0, as it always did.
+   * record holds no rhythm answers yet is not paid a bonus for that alone (AX-2.1); every reading branch counts from 0.
    * AX-3 provisional.
    */
   private pieceBonus(chart: Chart): number {
     const { demand } = demandOf(chart, PIECE_LADDERS);
-    const weighed = PIECE_LADDERS.filter((ladder) => ladder === READING_LADDER || this.ladderLevel(ladder.id) > 0);
+    const weighed = PIECE_LADDERS.filter((ladder) => ladder.kind === 'reading' || this.ladderLevel(ladder.id) > 0);
     const levels = Object.fromEntries(weighed.map((ladder) => [ladder.id, this.ladderLevel(ladder.id)]));
     const widest = stretch(Object.fromEntries(weighed.map((ladder) => [ladder.id, demand[ladder.id] ?? 0])), levels)[0];
     return widest ? gapFactor(levels[widest.ladder]!, levels[widest.ladder]! + widest.by) : 1;
   }
 
-  /** The active player's row on each concept ladder, reading, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
+  /** The active player's row on each concept ladder, the reading branches, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
   get conceptRows(): LadderRow[] {
-    return ladderRows(LEVEL_LADDERS, this.active.ladderLevels);
+    return ladderRows(LEVEL_LADDERS, this.ladderLevels);
   }
 
   /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */
   ladderLevel(id: string): number {
-    return this.active.ladderLevels?.[id] ?? 0;
+    return this.ladderLevels[id] ?? 0;
   }
 
   /**
-   * The gap rule's factor for a trainer item (ft_0_10.AC12): a note's reading demand against the reading level, an ear item's
-   * ear demand against the ear level; 1 for other items.
+   * The gap rule's factor for a trainer item (ft_0_10.AC12): a note's demand on its reading branch against the student's level
+   * there, an ear item's ear demand against the ear level; 1 for other items.
    */
   private gapOf(key: string): number {
-    const ladder = key.startsWith('note:') ? READING_LADDER : key.startsWith('ear:') ? EAR_LADDER : null;
-    return ladder === null ? 1 : gapFactor(this.ladderLevel(ladder.id), itemDemand(ladder, key));
+    if (key.startsWith('ear:')) return gapFactor(this.ladderLevel(EAR_LADDER.id), itemDemand(EAR_LADDER, key));
+    const gap = key.startsWith('note:') ? readingGap(READING_LADDERS, this.ladderLevels, key) : null;
+    return gap ? gapFactor(gap.student, gap.demand) : 1;
   }
 
   /** A player's record and drill (ft_1_51), the active one when none is named; empty before the first answer or when it cannot be read. */

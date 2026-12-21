@@ -8,7 +8,7 @@ import type { Chart, ChartNote } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { barIndexAtTick, fullBarTicks, noteLengthOf, pulseTicks, ticksPerBar, type MeterChange } from '../chart/time.ts';
 import { handsThings } from './hands.ts';
-import { MAX_INTERVAL_STEPS, thingsOf, type Ladder } from './ladder.ts';
+import { levelsByThing, MAX_INTERVAL_STEPS, type Ladder } from './ladder.ts';
 
 /** One thing found in a passage and the first bar (0-based, as written) that holds it. */
 export interface Found {
@@ -31,18 +31,23 @@ export function demandOf(chart: Chart, ladders: readonly Ladder[]): DemandReport
   const demand: Record<string, number> = {};
   const why: Record<string, { level: number; thing: string; bar: number } | undefined> = {};
   const beyond: { ladder: string; thing: string; bar: number }[] = [];
+  // the ladders of one kind are its branches (rule 19): each counts only its own things, and a thing is beyond them when none holds it
+  const things = new Map<Ladder['kind'], { found: Found[]; held: Set<string>; first: string }>();
   for (const ladder of ladders) {
-    const levelOf = new Map<string, number>();
-    for (const level of ladder.levels) for (const thing of thingsOf(level.rule)) if (!levelOf.has(thing)) levelOf.set(thing, level.level);
+    const levelOf = levelsByThing(ladder);
+    let kind = things.get(ladder.kind);
+    if (!kind) things.set(ladder.kind, (kind = { found: findThings(chart, ladder.kind), held: new Set(), first: ladder.id }));
     let top: { level: number; thing: string; bar: number } | undefined;
-    for (const found of findThings(chart, ladder.kind)) {
+    for (const found of kind.found) {
       const level = levelOf.get(found.thing);
-      if (level === undefined) beyond.push({ ladder: ladder.id, ...found });
-      else if (!top || level > top.level) top = { level, ...found };
+      if (level === undefined) continue;
+      kind.held.add(found.thing);
+      if (!top || level > top.level) top = { level, ...found };
     }
     demand[ladder.id] = top?.level ?? 0;
     why[ladder.id] = top;
   }
+  for (const { found, held, first } of things.values()) for (const f of found) if (!held.has(f.thing)) beyond.push({ ladder: first, ...f });
   return { demand, why, beyond };
 }
 

@@ -1,4 +1,5 @@
 import { firstPrintedBar } from '../core/chart';
+import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { isStringKey as isTextKey, strings, t, type StringKey as TextKey } from '../core/text/strings';
@@ -179,8 +180,12 @@ const CARD_STATS_GAP = 4;
 /** The skill chart's rim radius (ft_1_47), and the width the stats' lines keep on the card's left: the chart stands to their right. */
 const CARD_CHART_RADIUS = 22;
 const CARD_STATS_WIDTH = 150;
-/** The concept ladders' rows under the stats (d361): a row's height. */
+/** The concept ladders' rows under the stats (d361, `conceptRowsLayout`): a line's height, the gap between two rows of a line, the room of a branch's mark. */
 const CARD_ROW = 11;
+const CARD_ROW_GAP = 5;
+const CARD_MARK_WIDTH = 20;
+/** The room the backpack takes over the card's top right corner. */
+const CARD_CORNER = 20;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
@@ -2688,7 +2693,11 @@ export class ProfileDashboardScene extends PixelScene {
     const chart = this.skillCard ?? skillChart(context.profiles.profile, context.profiles.progress);
     const view = skillChartView(chart, CARD_CHART_RADIUS);
     const statsBlock = Math.max(CARD_LINE * lines.length + 2, view.layout.h);
-    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + statsBlock + CARD_STATS_GAP + CARD_ROW * rows.length;
+    const symbols = rows.map((row) => symbolBitmap(row.kind, row.reached > 0, 'card'));
+    // every row's dots start at one line, past the widest symbol
+    const symbolRoom = Math.max(0, ...symbols.map((b) => b.width)) + 2;
+    const conceptLayout = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
+    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + statsBlock + CARD_STATS_GAP + CARD_ROW * conceptLayout.lines;
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
@@ -2714,19 +2723,25 @@ export class ProfileDashboardScene extends PixelScene {
       const shown = this.label(0, lineY, value, C.white, { sharp: true });
       shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
     });
-    // each concept ladder's row: its symbol, a dot per level, the level reached (d361); its name only in the tooltip
+    // each concept ladder's row: its symbol, or for a reading branch the note its hand position is named by, a dot per level
+    // and the level reached (d361)
+    // the letters give way to small pictures: TODO(painter, R2) in core_22
     const rowsTop = statsTop + statsBlock + CARD_STATS_GAP;
-    const symbols = rows.map((row) => symbolBitmap(row.id, row.reached > 0, 'card'));
-    // every row's dots start at one line, past the widest symbol
-    const dotsX = x + CARD_PAD + Math.max(0, ...symbols.map((b) => b.width)) + 4;
     rows.forEach((row, i) => {
-      const rowY = rowsTop + CARD_ROW * i;
+      const cell = conceptLayout.cells[i]!;
+      const rowX = x + CARD_PAD + cell.x;
+      const rowY = rowsTop + CARD_ROW * cell.line;
       const symbol = symbols[i]!;
-      this.root.add(new PixelImage(this, x + CARD_PAD, rowY, symbol).setName(`card:ladder:${row.id}`));
+      const ink = row.reached > 0 ? C.white : C.dim;
+      if (cell.symbol) this.root.add(new PixelImage(this, rowX, rowY, symbol));
+      const textX = rowX + (cell.symbol ? symbolRoom : 0);
+      if (row.mark !== undefined) this.label(textX, rowY + 1, row.mark, ink, { sharp: true });
       const dots = ladderDots(row.reached, row.top);
+      const dotsX = textX + (row.mark === undefined ? 0 : CARD_MARK_WIDTH);
       this.root.add(new PixelImage(this, dotsX, rowY + Math.floor((symbol.height - dots.height) / 2), dots));
-      const reached = this.label(0, rowY + 1, String(row.reached), row.reached > 0 ? C.white : C.dim, { sharp: true }).setName(`card:ladder:${row.id}:${row.reached}`);
-      reached.x = x + CARD_WIDTH - CARD_PAD - reached.width;
+      const reached = this.label(0, rowY + 1, String(row.reached), ink, { sharp: true }).setName(`card:ladder:${row.id}:${row.reached}`);
+      // a long ladder's dots push its number out, never under it
+      reached.x = Math.max(rowX + cell.w - reached.width, dotsX + dots.width + 3);
     });
     // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
     const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;
@@ -2750,7 +2765,8 @@ export class ProfileDashboardScene extends PixelScene {
       const name = isTextKey(key) ? t(key) : axis.axis;
       return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, sharp: true, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)) })];
     });
-    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
+    // left of the backpack, which stays over the card's corner and may be opened from here
+    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close, ...feeders];
   }
 

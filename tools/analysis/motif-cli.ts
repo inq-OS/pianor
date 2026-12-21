@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sliceChart } from '../../src/core/chart/index.ts';
+import { furthestReading } from '../../src/core/concepts/index.ts';
 import { profileOf } from '../../src/core/difficulty/index.ts';
 import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
 import { handChart, handsOf } from '../../src/core/learn/plan.ts';
@@ -49,10 +50,10 @@ for (const piece of listCorpus('content/corpus').filter((p) => plays.has(p.folde
     if (seen++ % every !== 0) continue;
     const right = handChart(passage, 'RH');
     const { demand } = profileOf(right, ladders);
-    if (!demand.reading || !demand.values || !demand.intervals) continue;
+    if (!furthestReading(ladders, demand) || !demand.values || !demand.intervals) continue;
     asked++;
     books.push(motifOf(right));
-    const request = { ladder: 'values', level: demand.values, levels: { reading: demand.reading, intervals: demand.intervals, hands: 1 }, count: 1, seed: `${seed}-${asked}` };
+    const request = { ladder: 'values', level: demand.values, levels: { ...demand, hands: 1 }, count: 1, seed: `${seed}-${asked}` };
     const pairs = poolFor(request, { ladders, repo, levels, styles, maxAttempts: 200, selfBand }).pairs;
     if (pairs[0]) made.push(motifOf(pairs[0].chart));
     else missed.set(`values ${demand.values}`, (missed.get(`values ${demand.values}`) ?? 0) + 1);

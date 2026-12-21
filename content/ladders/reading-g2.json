@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "reading-g2",
+  "kind": "reading",
+  "title": "Reading notes: the left hand down to G2",
+  "status": "drafted",
+  "branch": {
+    "mark": "G2",
+    "order": 5,
+    "after": {
+      "reading-c4": 7,
+      "reading-c3": 5
+    }
+  },
+  "sources": [
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
+    },
+    {
+      "id": "note-trainer",
+      "name": "the note trainer steps, content/trainer/steps.json (ft_0_17)",
+      "what": "white keys around middle C first, then the black keys from C3 to C5, then the whole keyboard (C2 to C7)"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "B2 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "contested": "pillars.md 5.2 gave the seven notes from B2 down to C2 five levels; this draft gives one note a level",
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "B2"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "A2 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "A2"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "G2 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "G2"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "the black keys around G2, A2 and B2, bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "G#2",
+          "A#2",
+          "Gb2",
+          "Ab2",
+          "Bb2"
+        ]
+      }
+    }
+  ]
+}

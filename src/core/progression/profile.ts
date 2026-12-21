@@ -414,12 +414,47 @@ export function payStreak(profile: ProfileData, xp: number, key: string, today: 
   return addTrainerXp(recorded, Math.max(0, xp) * familiarity(items[key], today) * Math.max(0, weight), config);
 }
 
+/**
+ * The student's levels on the concept ladders as saved. A save from before the reading ladder had branches (core_22 rule
+ * 19) holds one level, `reading`, on a line of 54; `OLD_READING` gives each branch the levels whose notes that line had
+ * reached by then, so nothing learned is lost. The old number stays in the save, and a branch's own level counts once it
+ * is higher.
+ */
+export function heldLevels(profile: Pick<ProfileData, 'ladderLevels'>): Record<string, number> {
+  const levels: Record<string, number> = { ...profile.ladderLevels };
+  const old = OLD_READING.levels[Math.min(levels[OLD_READING.id] ?? 0, OLD_READING.levels.length) - 1];
+  delete levels[OLD_READING.id];
+  OLD_READING.branches.forEach((id, i) => {
+    const from = old?.[i] ?? 0;
+    if (from > (levels[id] ?? 0)) levels[id] = from;
+  });
+  return levels;
+}
+
+/** What each level of the old reading line (1 to 54) had reached on each branch; frozen (d064), never read from today's ladders. */
+const OLD_READING = {
+  id: 'reading',
+  branches: ['reading-c4', 'reading-c3', 'reading-g4', 'reading-c5', 'reading-g2', 'reading-c2', 'reading-c6', 'reading-across'],
+  levels: [
+    [1, 0, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0], [3, 0, 0, 0, 0, 0, 0, 0], [4, 0, 0, 0, 0, 0, 0, 0], [4, 0, 1, 0, 0, 0, 0, 0], [4, 0, 2, 0, 0, 0, 0, 0],
+    [4, 0, 2, 1, 0, 0, 0, 0], [5, 0, 2, 1, 0, 0, 0, 0], [6, 0, 2, 1, 0, 0, 0, 0], [6, 1, 2, 1, 0, 0, 0, 0], [6, 2, 2, 1, 0, 0, 0, 0], [6, 3, 2, 1, 0, 0, 0, 0],
+    [6, 4, 2, 1, 0, 0, 0, 0], [6, 5, 2, 1, 0, 0, 0, 0], [7, 5, 2, 1, 0, 0, 0, 0], [8, 5, 2, 1, 0, 0, 0, 0], [9, 5, 3, 1, 0, 0, 0, 0], [9, 6, 3, 1, 0, 0, 0, 0],
+    [10, 7, 3, 1, 0, 0, 0, 0], [10, 7, 3, 1, 0, 0, 0, 1], [10, 7, 3, 1, 0, 0, 0, 2], [10, 7, 3, 1, 0, 0, 0, 3], [10, 7, 3, 1, 0, 0, 0, 4], [10, 7, 3, 1, 0, 0, 0, 5],
+    [10, 7, 3, 1, 0, 0, 0, 6], [10, 7, 3, 1, 0, 0, 0, 7], [10, 7, 3, 1, 0, 0, 0, 8], [10, 7, 3, 2, 0, 0, 0, 8], [10, 7, 3, 3, 0, 0, 0, 8], [10, 7, 3, 4, 0, 0, 0, 8],
+    [10, 7, 3, 5, 0, 0, 0, 8], [10, 7, 3, 5, 0, 0, 0, 8], [10, 7, 3, 5, 1, 0, 0, 8], [10, 7, 3, 5, 2, 0, 0, 8], [10, 7, 3, 5, 3, 0, 0, 8], [10, 7, 3, 5, 3, 1, 0, 8],
+    [10, 7, 3, 5, 3, 2, 0, 8], [10, 7, 3, 5, 3, 3, 0, 8], [10, 7, 3, 5, 3, 4, 0, 8], [10, 7, 3, 5, 3, 4, 0, 8], [10, 7, 3, 5, 3, 4, 0, 8], [10, 7, 3, 5, 3, 4, 1, 8],
+    [10, 7, 3, 5, 3, 4, 2, 8], [10, 7, 3, 5, 3, 4, 3, 8], [10, 7, 3, 5, 3, 4, 4, 8], [10, 7, 3, 5, 3, 4, 5, 8], [10, 7, 3, 5, 3, 4, 6, 8], [10, 7, 3, 5, 3, 4, 7, 8],
+    [10, 7, 3, 6, 3, 4, 7, 8], [10, 7, 3, 11, 3, 4, 7, 8], [10, 7, 3, 11, 3, 5, 7, 8], [10, 7, 3, 11, 4, 6, 7, 8], [10, 7, 3, 11, 4, 6, 8, 8], [10, 7, 3, 11, 4, 6, 9, 8],
+  ],
+} as const;
+
 /** The profile with its level on each ladder raised by the practice record (core_22.AC14, `riseLevel`); the same profile when none rose. */
 export function withLadderLevels(profile: ProfileData, ladders: readonly Ladder[], record: PracticeRecord): ProfileData {
   let next = profile;
+  const held = heldLevels(profile);
   for (const ladder of ladders) {
-    const from = next.ladderLevels?.[ladder.id] ?? 0;
-    const level = riseLevel(ladder, record, from);
+    const from = held[ladder.id] ?? 0;
+    const level = riseLevel(ladder, record, from, ladders);
     if (level !== from) next = { ...next, ladderLevels: { ...next.ladderLevels, [ladder.id]: level } };
   }
   return next;

@@ -90,7 +90,7 @@ export function sweepLevels(pieces: readonly { id: string; chart: Chart }[], lad
           record = keepAnswers(record, [...notes.take().map(noteAnswerItem), ...values.take()], at, dayOf);
           xp += runXp(chart, run.events)?.xp ?? 0;
         }
-        for (const ladder of ladders) levels[ladder.id] = riseLevel(ladder, record, levels[ladder.id]!);
+        for (const ladder of ladders) levels[ladder.id] = riseLevel(ladder, record, levels[ladder.id]!, ladders);
       }
       for (const ladder of ladders) {
         sums[ladder.id]! += levels[ladder.id]!;

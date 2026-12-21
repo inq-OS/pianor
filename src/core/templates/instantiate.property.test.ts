@@ -3,11 +3,6 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
-import readingJson from '../../../content/ladders/reading.json';
-import valuesJson from '../../../content/ladders/values.json';
-import intervalsJson from '../../../content/ladders/intervals.json';
-import earJson from '../../../content/ladders/ear.json';
-import handsJson from '../../../content/ladders/hands.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -15,25 +10,24 @@ import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { levelsFileSchema } from '../chart';
-import { parseLadder } from '../concepts';
 import { parseStyleList } from '../properties/styles';
 import { MADE_LADDERS, parseTemplates, poolFor, type Cadence, type Figure, type Form, type HandCell, type PoolContext, type RhythmCell } from './index';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
-const ladders = [readingJson, valuesJson, intervalsJson, earJson, handsJson].map(parseLadder);
+const ladders = shippedLadders('reading', 'values', 'intervals', 'ear', 'hands');
 const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[];
 const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson), handCells: t<HandCell>(handCellsJson) };
 const context: PoolContext = { ladders, repo, levels, styles };
 
-const request = fc.constantFrom(...MADE_LADDERS).chain((ladder) => {
-  const top = ladders.find((l) => l.id === ladder)!.levels.length;
+const request = fc.constantFrom(...MADE_LADDERS).chain((kind) => fc.constantFrom(...ladders.filter((l) => l.kind === kind))).chain(({ id: ladder, levels: { length: top } }) => {
   return fc.record({
     ladder: fc.constant<string>(ladder),
     level: fc.integer({ min: 1, max: top }),
     seed: fc.string({ maxLength: 12 }),
     count: fc.integer({ min: 1, max: 3 }),
-    levels: fc.record({ reading: fc.integer({ min: 1, max: 12 }), values: fc.integer({ min: 1, max: 8 }), intervals: fc.integer({ min: 1, max: 8 }), hands: fc.integer({ min: 1, max: 8 }) }),
+    levels: fc.record({ 'reading-c4': fc.integer({ min: 1, max: 10 }), 'reading-c3': fc.integer({ min: 0, max: 7 }), 'reading-g4': fc.integer({ min: 0, max: 3 }), 'reading-c5': fc.integer({ min: 0, max: 5 }), values: fc.integer({ min: 1, max: 8 }), intervals: fc.integer({ min: 1, max: 8 }), hands: fc.integer({ min: 1, max: 8 }) }),
   });
 });
 // A fixed seed: a random one sometimes drew a request whose chain is rebuilt on every attempt (a low black-key reading

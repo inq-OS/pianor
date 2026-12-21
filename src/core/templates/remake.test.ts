@@ -2,11 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
-import readingJson from '../../../content/ladders/reading.json';
-import valuesJson from '../../../content/ladders/values.json';
-import intervalsJson from '../../../content/ladders/intervals.json';
-import earJson from '../../../content/ladders/ear.json';
-import handsJson from '../../../content/ladders/hands.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -14,14 +9,14 @@ import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { levelsFileSchema } from '../chart';
-import { parseLadder } from '../concepts';
 import { parseStyleList } from '../properties/styles';
 import { parseTemplates, poolFor, remake, type Cadence, type Figure, type Form, type HandCell, type MadePair, type PoolContext, type RhythmCell } from './index';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[];
 const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson), handCells: t<HandCell>(handCellsJson) };
-const context: PoolContext = { ladders: [readingJson, valuesJson, intervalsJson, earJson, handsJson].map(parseLadder), repo, levels, styles: parseStyleList(stylesJson), selfBand: false };
+const context: PoolContext = { ladders: shippedLadders('reading', 'values', 'intervals', 'ear', 'hands'), repo, levels, styles: parseStyleList(stylesJson), selfBand: false };
 const midis = (p: MadePair) => p.chart.notes.map((n) => `${n.track}:${n.tick}:${n.midi}`);
 const ok = (result: ReturnType<typeof remake>) => {
   if (!result.ok) throw new Error(result.reason);
@@ -29,7 +24,7 @@ const ok = (result: ReturnType<typeof remake>) => {
 };
 
 describe('a made pair made again with one argument changed (core_21 rule 30)', () => {
-  const pairs = poolFor({ ladder: 'values', level: 3, levels: { reading: 12, intervals: 4 }, count: 6, seed: 'ac33' }, context).pairs;
+  const pairs = poolFor({ ladder: 'values', level: 3, levels: { 'reading-c4': 6, 'reading-c3': 3, 'reading-g4': 2, 'reading-c5': 1, intervals: 4 }, count: 6, seed: 'ac33' }, context).pairs;
   const cMajor = pairs.find((p) => p.derivation.signature.fifths === 0 && !p.derivation.signature.minor && p.derivation.texture === null)!;
 
   it('core_21.AC33 keeps every note where nothing changes, and remakes the same for the same pair and change', () => {
@@ -49,7 +44,7 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     const letters = (p: MadePair) => p.chart.notes.map((n) => n.spelling.octave * 7 + 'CDEFGAB'.indexOf(n.spelling.step));
     const shifts = new Set(letters(g.pair).map((l, i) => l - letters(cMajor)[i]!));
     expect(shifts.size).toBe(1);
-    expect(Object.keys(g.moved).filter((l) => l !== 'reading')).toEqual([]);
+    expect(Object.keys(g.moved).filter((l) => !l.startsWith('reading-'))).toEqual([]);
   });
 
   it('core_21.AC33 another figure in one bar starts on its first note; another cell keeps the notes in order', () => {
