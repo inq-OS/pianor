@@ -4,6 +4,7 @@ import type { Chart } from '../../core/chart';
 import { pieceDues, weekPiece } from '../../core/exchange/picker';
 import { notesStatus, pieceGates, pieceInHand, pieceQuests, sideQuestFits, type Gate, type LayerId, type LayerStatus, type QuestStatus, type SideQuest } from '../../core/learn/pieceMap';
 import { firstSightStatus } from '../../core/learn/sideQuests';
+import { touchQuestStatus } from '../../core/learn/touchQuest';
 import { parseSightRules } from '../../core/sight/rules';
 import { pulseStatus, START_PULSE } from '../../core/learn/pulse';
 import { tempoStatus } from '../../core/autotrain/director';
@@ -69,21 +70,22 @@ const NOT_PLAYED: QuestStatus = { won: false, numbers: [] };
 /** The side quests of `chart` for the active player (ft_1_68 rule 1): each that fits the piece, with its count and whether won. */
 export function questsOf(context: Pick<GameContext, 'profiles'>, chart: Chart): SideQuest[] {
   const { profiles } = context;
+  const kept = profiles.learnProgressOf(chart.id);
   const status = (layer: LayerId): QuestStatus =>
-    layer === 'firstSight' ? firstSightStatus(profiles.sightLog, chart.id, SIGHT_RULES, profiles.learnProgressOf(chart.id)) : NOT_PLAYED;
-  return pieceQuests(status, (layer) => sideQuestFits(layer, chart));
+    layer === 'firstSight' ? firstSightStatus(profiles.sightLog, chart.id, SIGHT_RULES, kept) : layer === 'touch' ? touchQuestStatus(kept) : NOT_PLAYED;
+  return pieceQuests(status, (layer) => sideQuestFits(layer, chart, kept));
 }
 
 /**
  * Open `layer` of the piece `chartId` (ft_1_62 rules 3 and 7): Notes is Kiur's learning bar by bar, Pulse its runs on the Pulse
  * clock (ft_1_64), Tempo the Autotrainer's runs up to the written tempo (ft_1_35), Performance the whole piece on the strict
- * clock (ft_1_67), the First sight quest First sight with its focus on the piece (ft_1_68 rule 2); Back and the layer won return
+ * clock (ft_1_67), the First sight quest First sight with its focus on the piece (ft_1_68 rule 2), the Touch quest its runs of the piece (rule 3); Back and the layer won return
  * to `from`.
  */
 export function openLayer(scene: Phaser.Scene, layer: LayerId, chartId: string, from: 'pieceMap' | 'profile'): void {
   // only built layers give gates or side quests (`LEARN_LAYERS`); each new layer adds its screen here
   if (layer === 'notes') startScene(scene, 'practice', { chartId, learn: true, learnFrom: from });
-  else if (layer === 'pulse' || layer === 'tempo' || layer === 'performance') startScene(scene, 'practice', { chartId, learn: true, layer, learnFrom: from });
+  else if (layer === 'pulse' || layer === 'tempo' || layer === 'performance' || layer === 'touch') startScene(scene, 'practice', { chartId, learn: true, layer, learnFrom: from });
   else if (layer === 'firstSight') startScene(scene, 'firstSight', { piece: chartId, from });
 }
 

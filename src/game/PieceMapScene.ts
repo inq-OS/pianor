@@ -1,5 +1,5 @@
 import { builtLayers, stageLayers, type Gate, type SideQuest } from '../core/learn/pieceMap';
-import { barMeter, barPips, pinPlace, questPlace, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
+import { barMeter, barPips, pinPlace, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
@@ -31,15 +31,15 @@ import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { PAPER, questEye } from './ui/sharp/pieceMapShapes';
+import { PAPER, questEye, questTouch } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
 const AHEAD = stagesAhead(builtLayers().length, stageLayers().length);
 /** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
-const TITLE = { xHeight: 5.5, least: 4, baseline: 17 } as const;
+const TITLE = { xHeight: 5.5, least: 4, baseline: ROOM_MAP.title.baseline } as const;
 /** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, Tempo its metronome mark (ft_1_35 rule 13), a layer with no prize drawn yet a disc (Performance's final barline until slice 3 of ft_1_67). */
-const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', none: 'disc' };
+const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', touch: 'disc', none: 'disc' };
 
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
@@ -163,7 +163,7 @@ export class PieceMapScene extends PixelScene {
     const title = clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
-    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count]), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : []))];
+    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : []))];
     // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first; the
     // other rows wait for what the map will do
     const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : null));
@@ -209,13 +209,14 @@ export class PieceMapScene extends PixelScene {
     });
     for (const { quest, place } of quests) {
       const name = t(LAYER_NAME[quest.layer]);
-      const eye = questEye(place.mark.w, quest.won);
-      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(eye, pt(place.mark.x, place.mark.y), table, paper), new Map(), this.root.scaleX).setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`));
+      const mark = (quest.layer === 'touch' ? questTouch : questEye)(place.mark.w, quest.won);
+      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(mark, pt(place.mark.x, place.mark.y), table, paper), new Map(), this.root.scaleX).setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`));
       const [count] = gateNumbers(quest);
       // the count under its own seal, in the seal's dark ink, so it is never read as a stage's number (ergonomics review)
       if (count !== undefined) this.labelOnTable(table, place.count.x + place.count.w / 2, place.count.y, count, PAPER.ink, { centre: true, hang: true }).setName(`questCount:${quest.layer}`);
-      // one press target over the seal and its count
-      const box = drawnBox(table, { x: place.count.x, y: place.mark.y, w: place.count.w, h: place.count.y + place.count.h - place.mark.y });
+      // one press target over the seal and its count, a few cells wider for a finger (ergonomics review)
+      const left = Math.min(place.mark.x, place.count.x);
+      const box = drawnBox(table, { x: left, y: place.mark.y - 2, w: place.count.x + place.count.w - left, h: Math.max(place.mark.y + place.mark.h, place.count.y + place.count.h) - place.mark.y + 4 });
       this.button({ ...rectCentre(box), label: name, tooltip: name, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => openLayer(this, quest.layer, held.chart.id, 'pieceMap') });
     }
     // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away
