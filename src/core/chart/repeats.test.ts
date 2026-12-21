@@ -12,6 +12,11 @@ const chartOf = (body: string): Chart => {
 };
 
 describe('unrollRepeats', () => {
+  it('core_18.AC5 a played-through chart carries no meta pairs, which name written bars', () => {
+    const chart = { ...chartOf('C4 |: D4 | E4 :| F4 |]'), pairs: [{ question: { startBar: 0, endBar: 0 }, answer: { startBar: 1, endBar: 1 } }] };
+    expect(unrollRepeats(chart).chart.pairs).toBeUndefined();
+  });
+
   // Covers core_09.AC17.
   it('the compiled chart keeps the written bars once, with the repeat', () => {
     const chart = chartOf('C4 |: D4 | E4 :| F4 |]');

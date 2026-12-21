@@ -203,6 +203,7 @@ describe('the override in the meta file (core_18 rule 5)', () => {
     expect(errors([{ question: [1, 2], answer: [3, 5] }])[0]).toMatch(/do not fit/);
     expect(errors([{ question: [0, 1], answer: [2, 3] }])[0]).toMatch(/do not fit/);
     expect(errors([{ question: [1, 2], answer: [2, 3] }])[0]).toMatch(/must end before/);
+    expect(errors([{ question: [1, 2], answer: [3, 4] }, { question: [1, 2], answer: [3, 4] }])[0]).toMatch(/listed twice/);
     expect(errors([{ question: [1, 2], answer: [3, 4] }])).toEqual([]);
   });
 });

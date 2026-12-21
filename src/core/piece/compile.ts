@@ -230,7 +230,11 @@ const pairsField = (pairs: PieceMeta['pairs'], firstPrinted: number): Pick<Chart
 function checkPairs(pairs: PieceMeta['pairs'], barCount: number, firstPrinted: number, metaFile: string, error: (file: string, message: string) => void): void {
   const lastPrinted = barCount - 1 + firstPrinted;
   const fits = ([first, last]: readonly [number, number]) => first <= last && first >= firstPrinted && last <= lastPrinted;
+  const seen = new Set<string>();
   (pairs ?? []).forEach(({ question, answer }, i) => {
+    const key = `${question.join('-')}+${answer.join('-')}`;
+    if (seen.has(key)) error(metaFile, `pair ${i + 1}: listed twice`);
+    seen.add(key);
     if (!fits(question) || !fits(answer)) error(metaFile, `pair ${i + 1}: bars ${question.join(' to ')} and ${answer.join(' to ')} do not fit a piece of ${firstPrinted === 0 ? `bars 0 to ${lastPrinted}` : `${barCount} bars`}`);
     else if (question[1] >= answer[0]) error(metaFile, `pair ${i + 1}: the question (bars ${question.join(' to ')}) must end before its answer (bars ${answer.join(' to ')}) begins`);
   });
