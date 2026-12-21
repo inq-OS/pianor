@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SightRecord } from '../sight/log';
 import type { SightRules } from '../sight/rules';
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, START_PROGRESS, startOver } from './progress';
-import { afterFirstSight, firstSightQuest, SIDE_QUEST_RULES } from './sideQuests';
+import { afterFirstSight, firstSightQuest, firstSightStatus, SIDE_QUEST_RULES } from './sideQuests';
 
 const rules = { up: { rightOnTime: 0.9 } } as Pick<SightRules, 'up'> as SightRules;
 
@@ -51,6 +51,23 @@ describe('the First sight quest (ft_1_68 rule 2)', () => {
     expect(firstSightQuest({ passages: piece }, 'minuet', rules)).toMatchObject({ reference: 0.9, from: 'staircase', won: false });
   });
 
+  it('ft_1_68 rule 2: only the piece\'s passages at the latest one\'s level count, the earlier level\'s left out', () => {
+    // the piece's level moved up: its five passages at level 1 neither fill the count nor pull the median down
+    const own = times(5, () => passage('any', 2, 16));
+    const before = times(5, () => passage('piece-minuet', 1, 4));
+    const now = times(9, () => passage('piece-minuet', 2, 17));
+    const quest = firstSightQuest({ passages: [...own, ...before, ...now] }, 'minuet', rules);
+    expect([quest.done, quest.median, quest.won]).toEqual([9, 0.85, false]);
+    const won = firstSightQuest({ passages: [...own, ...before, ...now, passage('piece-minuet', 2, 17)] }, 'minuet', rules);
+    expect([won.done, won.won]).toEqual([10, true]);
+  });
+
+  it('ft_1_68.AC2 is won with the median exactly at the player\'s own', () => {
+    const own = times(5, () => passage('any', 2, 17));
+    const quest = firstSightQuest({ passages: [...own, ...times(10, () => passage('piece-minuet', 2, 17))] }, 'minuet', rules);
+    expect([quest.median, quest.reference, quest.won]).toEqual([0.85, 0.85, true]);
+  });
+
   it('ft_1_68 rule 2: none played gives nothing done', () => {
     expect(firstSightQuest({ passages: [] }, 'minuet', rules)).toEqual({ done: 0, of: 10, median: null, reference: 0.9, from: 'staircase', won: false });
   });
@@ -62,5 +79,13 @@ describe('the First sight quest (ft_1_68 rule 2)', () => {
     expect(afterFirstSight(START_PROGRESS, { won: false }, '2000-01-03')).toBe(START_PROGRESS);
     expect(learnProgressSchema.parse(won)).toEqual(won);
     expect(startOver(won, DEFAULT_LEARN_SETTINGS, '2000-01-04').quests).toEqual({ firstSight: '2000-01-02' });
+  });
+
+  it('ft_1_68.AC1 shows on the map its count of passages, won once kept even when later passages fall short', () => {
+    const own = times(5, () => passage('any', 2, 16));
+    const piece = times(4, () => passage('piece-minuet', 2, 17));
+    expect(firstSightStatus({ passages: [...own, ...piece] }, 'minuet', rules, START_PROGRESS)).toEqual({ won: false, numbers: [{ kind: 'count', done: 4, of: 10 }] });
+    const kept = afterFirstSight(START_PROGRESS, { won: true }, '2000-01-02');
+    expect(firstSightStatus({ passages: [...own, ...piece] }, 'minuet', rules, kept).won).toBe(true);
   });
 });

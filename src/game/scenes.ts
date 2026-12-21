@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { FirstSightData } from './FirstSightScene';
 import type { EditorData } from './EditorScene';
 import type { NameData } from './NameScene';
 import type { SongData } from './SongScene';
@@ -66,7 +67,7 @@ export interface SceneData {
   'touchTrainer': undefined;
   'colourRow': undefined;
   'chordTrainer': undefined;
-  'firstSight': undefined;
+  'firstSight': FirstSightData | undefined;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;
