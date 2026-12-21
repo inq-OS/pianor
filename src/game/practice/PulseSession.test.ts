@@ -1,4 +1,4 @@
-// Covers ft_1_64.AC6 (the lane runs on the clock that judges), ft_1_64.AC7 (a run kept with the piece's progress), ft_1_64.AC9 (the help click), ft_1_64 rule 12.
+// Covers ft_1_67.AC6 (a Pulse run writes the piece's mistakes), ft_1_64.AC6 (the lane runs on the clock that judges), ft_1_64.AC7 (a run kept with the piece's progress), ft_1_64.AC9 (the help click), ft_1_64 rule 12.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { buildSteps } from '../../core/judge/steps';
@@ -61,6 +61,26 @@ describe('PulseSession', () => {
     expect(s.run.firstBar).toBe(4);
     await s.finish(playRun(s, 500, { 9: 200 }).outcome);
     expect(s.unevenBars).toEqual([6]);
+  });
+
+  it('ft_1_67.AC6 counts a wrong key under Notes at the piece\'s bar, and a later run played right clears it', async () => {
+    const at4 = { step: 1, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: '2000-01-05', units: [], chunks: [] };
+    const { kept, session } = open({ ...START_PROGRESS, bpm: [120], pulse: at4 });
+    const flawed = session();
+    await flawed.finish(playRun(flawed, 500, {}, 6).outcome);
+    expect(kept.progress.spots).toEqual([{ bar: 5, tick: 22 * 480, stage: 'notes', count: 1 }]);
+    const right = session();
+    await right.finish(playRun(right, 500).outcome);
+    expect(kept.progress.spots).toBeUndefined();
+  });
+
+  it('ft_1_67.AC6 a run with note names shown counts and clears no mistake', async () => {
+    const spots = [{ bar: 0, tick: 0, stage: 'notes' as const, count: 2 }];
+    const { kept, session } = open({ ...START_PROGRESS, bpm: [120], spots });
+    const s = session();
+    s.namesShown();
+    await s.finish(playRun(s, 500, {}, 6).outcome);
+    expect(kept.progress.spots).toEqual(spots);
   });
 
   it('ft_1_64 rule 12 colours each key on the clock that judges it, with an arrow, and runs the wave at that clock', () => {

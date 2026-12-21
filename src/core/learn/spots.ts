@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { tickToMs, type Chart } from '../chart';
-import type { PlayChart } from '../chart/repeats';
+import { unrollRepeats, type PlayChart } from '../chart/repeats';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
 import { performanceRun, PERFORMANCE_RULES } from './performance';
+import type { PulseRun } from './pulse';
 
 /**
  * The mistakes of a piece counted per stage at their spots (ft_1_67 rules 9 to 12, slice 4): each slip of a run is counted at
@@ -16,6 +17,11 @@ import { performanceRun, PERFORMANCE_RULES } from './performance';
 export type SpotStage = 'notes' | 'pulse' | 'tempo';
 
 export const SPOT_STAGES: readonly SpotStage[] = ['notes', 'pulse', 'tempo'];
+
+/** The stage of `layer` that mistakes are counted under; null for a layer that has none (Performance, a side quest). */
+export function spotStageOf(layer: string): SpotStage | null {
+  return SPOT_STAGES.find((s) => s === layer) ?? null;
+}
 
 /** One spot of the written piece with mistakes under one stage: `count` slips there since it was last played right. */
 export interface Spot {
@@ -155,6 +161,61 @@ export function performanceOutcomes(piece: Chart, play: PlayChart, events: reado
   });
 }
 
+/** The written spot of each step of a section's chart as played: `section` written, starting at the piece's bar `firstBar`. */
+function sectionSpots(piece: Chart, section: Chart, firstBar: number): { step: number; playedBar: number; bar: number; tick: number; noteIndices: readonly number[] }[] {
+  const play = unrollRepeats(section);
+  const offset = piece.bars[firstBar]!.startTick;
+  return buildSteps(play.chart).map((step, j) => {
+    const note = section.notes[play.writtenNote[step.noteIndices[0]!]!]!;
+    return { step: j, playedBar: step.bar, bar: (play.writtenBar[step.bar] ?? step.bar) + firstBar, tick: note.tick + offset, noteIndices: step.noteIndices };
+  });
+}
+
+/**
+ * Each step of a run measured on the Pulse clock (a Pulse run, a Tempo run) at its written spot (rule 9): `section` the bars
+ * of `piece` it played, as written, from its bar `firstBar`, and `pulse` the run measured on them with the repeats unrolled. A
+ * wrong key is a Notes slip; a key off the beat (out of Pulse's bands, a stop) a Pulse slip; a step played right, or right with
+ * no gap before it to judge, null. `timed: false` reads the keys alone. `barOf` says how a played bar is read: `null` not at
+ * all, `slow` every step of it off the beat (a Tempo bar not at its tempo).
+ */
+export function measuredOutcomes(
+  piece: Chart, section: Chart, firstBar: number, pulse: PulseRun, options: { timed?: boolean; barOf?: (playedBar: number) => { slow: boolean } | null } = {},
+): StepOutcome[] {
+  const wrong = new Set(pulse.wrongSteps.map((w) => w.step));
+  const byStep = new Map(pulse.notes.map((n) => [n.step, n]));
+  return sectionSpots(piece, section, firstBar).flatMap(({ step, playedBar, bar, tick }): StepOutcome[] => {
+    const read = options.barOf ? options.barOf(playedBar) : { slow: false };
+    if (!read) return [];
+    if (wrong.has(step)) return [{ bar, tick, slip: 'notes' }];
+    const band = byStep.get(step)?.band;
+    if (band === undefined) return [];
+    if (options.timed === false) return [{ bar, tick, slip: null }];
+    // a step not judged for time (the run's first, no gap before it): no Pulse mistake, but played right in a bar at tempo it
+    // clears its spot, so a spot on the piece's first step can clear
+    if (band === null) return read.slow ? [] : [{ bar, tick, slip: null }];
+    if (read.slow || band === 'out' || band === 'stop') return [{ bar, tick, slip: 'pulse' }];
+    return band === 'pending' ? [] : [{ bar, tick, slip: null }];
+  });
+}
+
+/**
+ * Each step of a Notes run so far whose every key was found, at its written spot: `slip` null when it was right the first time,
+ * Notes after a wrong key; a step with a key still to play gives none. `section` and `firstBar` as `measuredOutcomes`.
+ */
+export function keyOutcomes(piece: Chart, section: Chart, firstBar: number, events: readonly JudgeEvent[]): StepOutcome[] {
+  const wrong = new Set<number>();
+  const right = new Set<number>();
+  for (const e of events) {
+    if (e.type !== 'NoteJudged') continue;
+    if (e.verdict === 'wrong') wrong.add(e.stepIndex);
+    else right.add(e.noteIndex);
+  }
+  return sectionSpots(piece, section, firstBar).flatMap(({ step, bar, tick, noteIndices }): StepOutcome[] => {
+    if (wrong.has(step)) return [{ bar, tick, slip: 'notes' }];
+    return noteIndices.every((n) => right.has(n)) ? [{ bar, tick, slip: null }] : [];
+  });
+}
+
 const key = (bar: number, tick: number) => `${bar}:${tick}`;
 
 /**
@@ -185,6 +246,19 @@ export function afterStageRun(spots: readonly Spot[], stage: RunStage, outcomes:
     else kept.push({ bar: o.bar, tick: o.tick, stage: o.slip, count: 1 });
   }
   return kept;
+}
+
+/** The spots after a run that only clears: a right play clears as in `afterStageRun`, a slip keeps its spot's count as it was and adds none. */
+export function clearedSpots(spots: readonly Spot[], stage: RunStage, outcomes: readonly StepOutcome[]): Spot[] {
+  const after = afterStageRun(spots, stage, outcomes);
+  return spots.filter((s) => after.some((a) => a.bar === s.bar && a.tick === s.tick && a.stage === s.stage)).map((s) => ({ ...s }));
+}
+
+/** The learning progress with its spots, the field left out when none is left (d069.3). */
+export function withSpots<T extends { spots?: Spot[] }>(progress: T, spots: Spot[]): T {
+  const next: T = { ...progress, spots };
+  if (spots.length === 0) delete next.spots;
+  return next;
 }
 
 /** The mistakes counted under each stage (rule 10): the number on its gate's pin. */

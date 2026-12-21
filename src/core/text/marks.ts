@@ -22,6 +22,8 @@ export const MARK = {
   lap: '↻',
   /** Back on the beat after a slip (ft_1_67 rule 7). */
   recovered: '↶',
+  /** How many times a thing happened: "×4" mistakes on a stage's pin (ft_1_67 rule 10). */
+  times: '×',
   tempo: '♩',
   octave: '8',
   half: '½',
@@ -32,6 +34,11 @@ export const MARK = {
 /** A count against its total: "3/5". */
 export function countMark(right: number, total: number): string {
   return `${right}/${total}`;
+}
+
+/** How many times: "×4". */
+export function timesMark(n: number): string {
+  return `${MARK.times}${n}`;
 }
 
 /**
