@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { tickToMs, type Chart } from '../chart';
+import type { Chart } from '../chart';
 import { unrollRepeats } from '../chart/repeats';
 import { buildSteps } from '../judge/steps';
 import { TempoMode } from '../judge/tempo';

@@ -6,7 +6,7 @@ import {
   afterPerformanceRun, performancePercent, performanceRewards, performanceRun, runCountsFrom, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRewards, type PerformanceRun,
 } from '../../core/learn/performance';
 import type { LearnStep } from '../../core/learn/plan';
-import type { LearnRewards, LearnRun, Medal, RunOutcome } from '../../core/learn/progress';
+import type { LearnProgress, LearnRewards, LearnRun, Medal, RunOutcome } from '../../core/learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import { afterStageRun, performanceOutcomes, type Press } from '../../core/learn/spots';
@@ -227,8 +227,9 @@ export class PerformanceSession {
     const learning = this.profile.learnProgressOf(this.piece.id);
     // each slip counted at its spot under the stage of its cause, each spot played right cleared (rule 9)
     const spots = afterStageRun(learning.spots ?? [], 'performance', performanceOutcomes(this.piece, this.play, this.events, this.percent, this.presses));
-    const { spots: _before, ...rest } = learning;
-    return this.profile.saveLearnProgress(this.piece.id, { ...rest, performance: this.progress, ...(spots.length > 0 ? { spots } : {}) }).catch((error: unknown) => {
+    const next: LearnProgress = { ...learning, performance: this.progress, spots };
+    if (spots.length === 0) delete next.spots;
+    return this.profile.saveLearnProgress(this.piece.id, next).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
     });
