@@ -13,3 +13,16 @@ export function solidNumeral(numeral: Bitmap): Bitmap {
   numeral.pixels.forEach((p, i) => { if (p !== 0) out.pixels[(Math.floor(i / numeral.width) + 1) * out.width + (i % numeral.width) + 1] = 0; });
   return out;
 }
+
+/**
+ * Put a piece into workset `n` at one press (ft_1_65 rule 7): the ribbon with a plus, then that workset's numeral; with
+ * `inside`, the numeral drawn solid (the piece is in it, a press takes it out).
+ */
+export function worksetAddIcon(n: Workset, inside = false): Bitmap {
+  const ribbon = TOOL_ICONS.toWorkset, numeral = inside ? solidNumeral(WORKSET_ICON[n]) : WORKSET_ICON[n];
+  const out = createBitmap(ribbon.width + 2 + numeral.width, Math.max(ribbon.height, numeral.height));
+  ribbon.pixels.forEach((p, i) => { out.pixels[Math.floor(i / ribbon.width) * out.width + (i % ribbon.width)] = p; });
+  const dy = out.height - numeral.height;
+  numeral.pixels.forEach((p, i) => { out.pixels[(Math.floor(i / numeral.width) + dy) * out.width + ribbon.width + 2 + (i % numeral.width)] = p; });
+  return out;
+}

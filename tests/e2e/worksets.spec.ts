@@ -1,9 +1,9 @@
-// Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5, ft_1_65.AC7.
+// Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5, ft_1_65.AC7, ft_1_65.AC8.
 // The book's three worksets (ft_1_65): a piece put into one from All with real clicks, the workset opened at its ribbon,
 // the piece taken out with its card's button, and the book opening at the workset used last on the next visit.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { allMenuTitles, bookTool, clickButton, expectNoErrors, openGame, openRoomPiano, sceneButton, waitForScene } from './helpers';
+import { LITTLE_STEPS, allMenuTitles, bookTool, clickButton, expectNoErrors, openGame, openPiece, openRoomPiano, playWithKeys, sceneButton, toScoreScreen, waitForScene } from './helpers';
 
 type Button = { screenCenter(): { x: number; y: number } };
 type Menu = { hideButtons: Map<string, Button>; worksetChoices: Map<number, Button>; worksetButtons: Map<number, Button>; workset: number | null; slots: { id: string }[] };
@@ -118,5 +118,53 @@ test('ft_1_65.AC7 a song\'s single part is put into a workset from its song page
   await waitForScene(page, 'menu');
   expect((await menu(page)).ids).toEqual(['morning-song-intro']);
   await shot(page, '6-workset-3-song-part');
+  expectNoErrors(errors);
+});
+
+/** Presses the score screen's workset button (ft_1_65 rule 7) with the real mouse, once the screen shows it as `label` (drawn again after the last press). */
+async function pressAdd(page: Page, label: string): Promise<void> {
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { addButton: { options: { label: string } } | null }).addButton?.options.label)).toBe(label);
+  const point = await page.evaluate(() => {
+    const button = (window.__game.scene.getScene('results') as unknown as { addButton: Button | null }).addButton;
+    if (!button) throw new Error('the score screen offers no workset');
+    const c = button.screenCenter();
+    const canvas = document.querySelector('canvas')!;
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+  });
+  await page.mouse.click(point.x, point.y);
+}
+
+test('ft_1_65.AC8 a piece played from outside every workset is put into the workset opened last from the score screen, and a second press takes it out', async ({ page }) => {
+  const errors = await openGame(page);
+  // workset 2 opened last, then back to All
+  await expect(async () => {
+    await press(page, 'worksetButtons', 2);
+    expect((await menu(page)).workset).toBe(2);
+  }).toPass({ timeout: 20_000 });
+  await press(page, 'bookmarkButtons', 'all');
+  await expect.poll(async () => (await menu(page)).workset).toBeNull();
+
+  await openPiece(page, 'Little Steps');
+  await playWithKeys(page, LITTLE_STEPS);
+  await toScoreScreen(page);
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { addTo: number | null }).addTo)).toBe(2);
+  await shot(page, '7-score-screen-add');
+  await pressAdd(page, 'Put in workset 2');
+  await expect.poll(() => inWorkset(page, 2)).toEqual(['little-steps']);
+  await shot(page, '8-score-screen-added');
+  await pressAdd(page, 'Take out of workset 2');
+  await expect.poll(() => inWorkset(page, 2)).toEqual([]);
+  await pressAdd(page, 'Put in workset 2');
+  await expect.poll(() => inWorkset(page, 2)).toEqual(['little-steps']);
+  expect(await inWorkset(page, 1)).toEqual([]);
+
+  // played again from inside a workset, the screen offers nothing
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'menu');
+  await openPiece(page, 'Little Steps');
+  await playWithKeys(page, LITTLE_STEPS);
+  await toScoreScreen(page);
+  expect(await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { addButton: unknown }).addButton)).toBeNull();
   expectNoErrors(errors);
 });
