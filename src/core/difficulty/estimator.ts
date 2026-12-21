@@ -162,11 +162,10 @@ export const DIFFICULTY_WEIGHTS = {
   /** Score at which the Beginner grade ends (20 points) and Intermediate starts. */
   beginnerEnd: 20.3,
   /**
-   * How fast the points above Beginner climb towards 100: 20 + 80 (1 - e^(-(score - beginnerEnd) / tail)). AX-3 provisional:
-   * refitted with the weights so content's pieces above Beginner keep their points as near as they can; to be fitted to
-   * the Henle levels of CIPI's pieces (core_08 rule 13) before anything above Beginner is shown to a student as a fact.
+   * How fast the points above Beginner climb towards 100: 20 + 80 (1 - e^(-(score - beginnerEnd) / tail)). Fitted to the
+   * publisher's levels of CIPI's works (core_08 rule 15). AX-3 provisional: the mapping of those levels onto the points.
    */
-  tail: 50,
+  tail: 40.6,
 } as const;
 
 type LengthKind = 'plain' | 'dotted' | 'tuplet';
