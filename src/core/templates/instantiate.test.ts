@@ -6,6 +6,7 @@ import readingJson from '../../../content/ladders/reading.json';
 import valuesJson from '../../../content/ladders/values.json';
 import intervalsJson from '../../../content/ladders/intervals.json';
 import earJson from '../../../content/ladders/ear.json';
+import handsJson from '../../../content/ladders/hands.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -19,7 +20,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, madeSource, nearestMedian, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { levelsFor, madeSource, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
@@ -389,6 +390,48 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       }
     }
   }, 60_000);
+});
+
+describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
+  const withHands: PoolContext = { ...context, ladders: [...ladders, parseLadder(handsJson)], selfBand: false };
+  const shows: Record<number, readonly (string | null)[]> = { 1: [null], 2: [null], 3: ['hands-by-turns'], 4: ['unison'], 5: ['held-home', 'home-fifth'], 6: ['open-fifth'], 7: ['broken-fifth'], 8: ['chords'] };
+
+  it('core_21.AC31 each hands level up to three notes at once is shown by one hand alone or by its own texture, at exactly that level', () => {
+    for (const [level, textures] of Object.entries(shows)) {
+      const { pairs } = poolFor({ ladder: 'hands', level: Number(level), count: 2, seed: 'ac31' }, withHands);
+      expect(pairs, `hands ${level}`).toHaveLength(2);
+      for (const made of pairs) {
+        expect(textures, `hands ${level}\n${made.abc}`).toContain(made.derivation.texture);
+        expect(made.profile.demand.hands, made.abc).toBe(Number(level));
+        expect(made.derivation.hand).toBe(level === '2' ? 'LH' : 'RH');
+        expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+      }
+    }
+    for (const level of [9, 10, 11]) {
+      const { pairs, refused } = poolFor({ ladder: 'hands', level, count: 2, seed: 'ac31' }, withHands);
+      expect(pairs).toEqual([]);
+      expect(refused[0]!.reason).toMatch(/^no texture shows /u);
+    }
+  }, 120_000);
+
+  it('core_21.AC31 the hands level sets the textures drawn, and the chords hold three notes under every bar and end on the home chord', () => {
+    expect(texturesAllowed(withHands.ladders, { hands: 4 })).toEqual(new Set(['hands-by-turns', 'unison']));
+    expect(texturesAllowed(withHands.ladders, { hands: 8 }).has('chords')).toBe(true);
+    expect(texturesAllowed(ladders, {})).toEqual(new Set(['hands-by-turns', 'held-home', 'home-fifth', 'broken-fifth'])); // no hands ladder: as before it
+    const below = poolFor({ ladder: 'reading', level: 15, levels: { hands: 4 }, count: 6, seed: 'ac31' }, withHands).pairs;
+    expect(below).toHaveLength(6);
+    for (const made of below) expect(made.derivation.texture).toBe('unison');
+    for (const made of poolFor({ ladder: 'hands', level: 8, count: 4, seed: 'chords' }, withHands).pairs) {
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!.id;
+      const notes = made.chart.notes.filter((n) => n.track === left);
+      const byTick = new Map<number, string[]>();
+      for (const n of notes) byTick.set(n.tick, [...(byTick.get(n.tick) ?? []), n.spelling.step]);
+      for (const chord of byTick.values()) expect(chord, made.abc).toHaveLength(3);
+      const last = Math.max(...byTick.keys());
+      const home = made.derivation.key === 'A minor' ? ['A', 'C', 'E'] : ['C', 'E', 'G'];
+      if (made.derivation.key === 'C major' || made.derivation.key === 'A minor') expect(new Set(byTick.get(last)), made.abc).toEqual(new Set(home));
+    }
+  }, 120_000);
 });
 
 describe('style figures (ft_1_58)', () => {
