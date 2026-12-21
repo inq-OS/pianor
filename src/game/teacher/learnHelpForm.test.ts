@@ -1,12 +1,17 @@
-// Covers ft_1_64.AC9, ft_1_65.AC10: the teacher's switches for Pulse's help click and the book's tidy card.
+// Covers ft_1_64.AC9, ft_1_65.AC10, ft_1_35.AC8: the teacher's switches for Pulse's help click, the book's tidy card and the Tempo layer's aids and numbers.
 import { afterEach, describe, expect, it } from 'vitest';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { setLanguage } from '../../core/text/language';
 import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
-import { helpOn, learnHelpChanged, learnHelpNote, setLearnHelp } from './learnHelpForm';
+import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
+import {
+  canStepTempoNumber, clearTempoNumber, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
+  stepTempoNumber, TEMPO_NUMBERS, tempoNumberText,
+} from './learnHelpForm';
 
 const HELP_AFTER = PULSE_RULES.helpAfter;
-afterEach(() => { PULSE_RULES.helpAfter = HELP_AFTER; setLanguage('en'); });
+const LIVE = { ...AUTOTRAIN_RULES };
+afterEach(() => { PULSE_RULES.helpAfter = HELP_AFTER; Object.assign(AUTOTRAIN_RULES, LIVE); setLanguage('en'); });
 
 describe('the teacher\'s Learn help page', () => {
   it('ft_1_64.AC9 has the help click on unless the teacher turns it off, and an on leaves it out of the save', () => {
@@ -38,5 +43,61 @@ describe('the teacher\'s Learn help page', () => {
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
     expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
     expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
+  });
+});
+
+describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', () => {
+  it('ft_1_35.AC8 has a Yes and No line for every aid of the layer, on unless the teacher turns it off for that player only', () => {
+    for (const aid of AUTOTRAIN_AIDS) expect(LEARN_HELP_LINES).toContain(aid);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'walk', false);
+    expect(off.autotrain).toEqual({ aids: { walk: false } });
+    expect(helpOn(off, 'walk')).toBe(false);
+    expect(autotrainRulesFor(off).aids.walk).toBe(false);
+    expect(autotrainRulesFor(DEFAULT_LEARN_SETTINGS).aids.walk).toBe(true);
+    expect(learnHelpChanged(DEFAULT_LEARN_SETTINGS, off)).toBe(true);
+    // on again leaves nothing of the Tempo map in the save
+    expect(setLearnHelp(off, 'walk', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+    expect(learnHelpNote('walk')).toBeNull();
+  });
+
+  it('ft_1_35.AC8 a number set for one player changes the rules for that player only; blank shows the live System config value', () => {
+    AUTOTRAIN_RULES.fixLaps = 3;
+    expect(shownTempoNumber(DEFAULT_LEARN_SETTINGS, 'fixLaps')).toBe(3);
+    const mine = stepTempoNumber(DEFAULT_LEARN_SETTINGS, 'fixLaps', 1);
+    expect(mine.autotrain).toEqual({ numbers: { fixLaps: 4 } });
+    expect(autotrainRulesFor(mine).fixLaps).toBe(4);
+    expect(autotrainRulesFor(DEFAULT_LEARN_SETTINGS).fixLaps).toBe(3);
+    expect(learnHelpChanged(DEFAULT_LEARN_SETTINGS, mine)).toBe(true);
+    // back to blank: the live value again, nothing kept
+    expect(clearTempoNumber(mine, 'fixLaps')).toEqual(DEFAULT_LEARN_SETTINGS);
+    // a share steps on its grid
+    expect(stepTempoNumber(DEFAULT_LEARN_SETTINGS, 'walkStart', -1).autotrain?.numbers?.walkStart).toBe(0.75);
+  });
+
+  it('ft_1_35.AC8 a number is kept within its tunable\'s bounds and its order', () => {
+    let s = DEFAULT_LEARN_SETTINGS;
+    for (let i = 0; i < 40; i++) s = stepTempoNumber(s, 'struggleBars', 1);
+    expect(s.autotrain?.numbers?.struggleBars).toBe(AUTOTRAIN_BOUNDS.struggleBars.max);
+    expect(canStepTempoNumber(s, 'struggleBars', 1)).toBe(false);
+    for (let i = 0; i < 40; i++) s = stepTempoNumber(s, 'tempoStep', -1);
+    expect(s.autotrain?.numbers?.tempoStep).toBe(AUTOTRAIN_BOUNDS.tempoStep.min);
+    // silver stays above bronze: bronze cannot pass it
+    let m = DEFAULT_LEARN_SETTINGS;
+    for (let i = 0; i < 40; i++) m = stepTempoNumber(m, 'bronzeFrom', 1);
+    expect(m.autotrain?.numbers?.bronzeFrom).toBeCloseTo(AUTOTRAIN_RULES.silverFrom - 0.01);
+    expect(autotrainRulesFor(m).bronzeFrom).toBeLessThan(autotrainRulesFor(m).silverFrom);
+    // a number out of its bounds in a save reads within them
+    expect(autotrainRulesFor({ autotrain: { numbers: { fixLaps: 99 } } }).fixLaps).toBe(AUTOTRAIN_BOUNDS.fixLaps.max);
+  });
+
+  it('ft_1_35.AC8 writes shares and the step in percent, and lays out a page for each part, the numbers on as many as they take', () => {
+    expect(tempoNumberText('slowBy', 0.05)).toBe('5%');
+    expect(tempoNumberText('tempoStep', 5)).toBe('5%');
+    expect(tempoNumberText('fixLaps', 2)).toBe('2');
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers']);
+    const short = learnHelpPages(8);
+    expect(short.map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(2).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });
