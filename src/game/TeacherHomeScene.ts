@@ -413,9 +413,10 @@ export class TeacherHomeScene extends TeacherPage {
     const titleRows = this.ruledText(right, this.firstRow, t(title), C.ink);
     const noteText = this.exchangeTrial ? t('teacherHome.exchange.trialNote') : t('teacherHome.exchange.note', { n: EXCHANGE_RULES.minPairs });
     this.note(right, this.firstRow + titleRows * REGISTER.row, noteText, C.umberDark);
+    // the presses first and in the same place on both pages, so a long list never pushes them off and a second click lands
+    let y = presses(done, turn(!this.exchangeTrial));
     if (this.exchangeTrial) {
-      // the presses first, so a long list never pushes them off the page; a line per player under them, as many as the page holds
-      let y = presses(done, turn(false));
+      // a line per player under the presses, as many as the page holds
       if (rows === 'reading') return;
       for (const { name, trial } of rows) {
         if (trial === undefined) continue;
@@ -438,7 +439,6 @@ export class TeacherHomeScene extends TeacherPage {
         columns([name, `${readout.heard}+${readout.mine}`, String(readout.askable), state], readout.offered ? C.ink : C.redDark);
       }
     }
-    presses(done, turn(true));
   }
 
   private sheetsPress(): { label: string; onClick: () => void } {
