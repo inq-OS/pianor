@@ -2523,7 +2523,7 @@ export class PracticeScene extends PixelScene {
     const name = t('settings.performanceSlips');
     const { slips, byTeacher } = learn.allowance;
     if (byTeacher) return { label: name, icon: valueIcon(TOOL_ICONS.teacherHat, String(slips)), tooltip: `${name}: ${t('settings.performanceSlipsTeacher', { n: slips })}`, keepCase: true, disabled: true, onPick: () => undefined };
-    const values = Array.from({ length: MAX_ALLOWED_SLIPS + 1 }, (_, n) => ({ value: n, icon: valueIcon(TOOL_ICONS.markers, String(n)), tip: t('settings.performanceSlipsN', { n }) }));
+    const values = Array.from({ length: MAX_ALLOWED_SLIPS + 1 }, (_, n) => ({ value: n, icon: valueIcon(TOOL_ICONS.slips, String(n)), tip: t('settings.performanceSlipsN', { n }) }));
     return this.settingStep(name, values, slips, (performanceSlips) => contextOf(this).profiles.updateLearnSettings({ performanceSlips }));
   }
 
