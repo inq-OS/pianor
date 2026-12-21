@@ -1,0 +1,13 @@
+X:1
+T:Lightly Row over a held fifth
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=bass
+% Traditional tune "Lightly Row" (Hänschen klein), the tune in the right hand over a held open fifth C and G in the left hand.
+V:RH
+G E E2 | F D D2 | C D E F | G G G2 | G E E E | F D D D | C E G G | c4 |]
+V:LH
+[C,G,]4 | [C,G,]4 | [C,G,]4 | [C,G,]4 | [C,G,]4 | [C,G,]4 | [C,G,]4 | [C,G,]4 |]
