@@ -1,3 +1,4 @@
+import { soreBarNumbers, stepTempoTarget, tempoTargetOf } from '../core/autotrain/teacher';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
@@ -11,7 +12,8 @@ import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { FIELDS, MAIN_FIELDS, STEPS, fieldValues, newCurriculumPiece, stepField, withPiece, withoutPiece, type Field } from './teacher/curriculumForm';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 
 /** Whose curriculum, and which piece: none to pick one first (Add), or one on it to set it again. */
 export interface TeacherPieceData {
@@ -24,6 +26,8 @@ export interface TeacherPieceData {
 
 /** A step button's width and the room between two (an inked box each, d130). */
 const STEP = { w: 22, gap: 4 } as const;
+/** The Tempo target's small and big step, percent (ft_1_35 rule 12). */
+const TARGET_STEPS = [-5, -1, 1, 5] as const;
 
 /**
  * Setting one curriculum piece (ft_1_26.AC3): with no piece, the pieces not yet on the player's curriculum to pick
@@ -34,7 +38,7 @@ const STEP = { w: 22, gap: 4 } as const;
  * Written in her register (d145): the pieces to pick from down the left page and on down the right; a piece's
  * name at the head of the left page, its fields on ruled lines under it, and their steps in inked boxes on the right page.
  */
-export class TeacherPieceScene extends PixelScene {
+export class TeacherPieceScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   /** No player here (d088): the toolbar shows no name, rank, XP or settings. */
@@ -51,6 +55,8 @@ export class TeacherPieceScene extends PixelScene {
   /** Why the last save failed, or empty. */
   private status = '';
   private saving = false;
+  /** The player's Tempo target for the piece as saved and as she sets it, and its sore bars (ft_1_35 rules 10, 12); null while read. */
+  private tempo: { saved: number; draft: number; sore: number[] } | null = null;
 
   constructor() {
     super('teacherPiece');
@@ -63,6 +69,7 @@ export class TeacherPieceScene extends PixelScene {
     this.draft = null;
     this.status = '';
     this.saving = false;
+    this.tempo = null;
   }
 
   override create(): void {
@@ -77,8 +84,27 @@ export class TeacherPieceScene extends PixelScene {
         if (this.start.draft !== undefined) this.draft = this.start.draft;
         else if (piece !== undefined) this.draft = curriculum.pieces.find((p) => p.piece === piece) ?? newCurriculumPiece(piece, dayString(new Date()));
       }
+      if (this.draft !== null) this.readTempo(player, this.draft.piece);
       this.redraw();
     });
+  }
+
+  /** The player's Tempo target and sore bars for the piece, from their learning records. */
+  private readTempo(player: string, pieceId: string): void {
+    const { profiles, pieces } = contextOf(this);
+    const chart = pieces.find(pieceId)?.chart;
+    if (!chart) return;
+    void profiles.learnProgressFor(player, pieceId).then((progress) => {
+      if (!this.scene.isActive() || progress === null || this.draft?.piece !== pieceId) return;
+      const target = tempoTargetOf(progress);
+      this.tempo = { saved: target, draft: target, sore: soreBarNumbers(progress, chart) };
+      this.redraw();
+    });
+  }
+
+  /** The Tempo target as the page shows it now, for the tests. */
+  get tempoTarget(): number | null {
+    return this.tempo?.draft ?? null;
   }
 
   protected override back(): void {
@@ -144,6 +170,20 @@ export class TeacherPieceScene extends PixelScene {
         });
       });
     });
+    // the Tempo layer's target for this player, in whole percents of the written tempo, and the bars that would not hold
+    const tempo = this.tempo;
+    if (tempo !== null) {
+      const y = first + fields.length * REGISTER.row;
+      this.valueLine(left, y, t('teacher.field.tempoTarget'), C.umberDark, `${tempo.draft}%`, C.ink);
+      TARGET_STEPS.forEach((by, j) => {
+        const next = stepTempoTarget(tempo.draft, by);
+        this.button({
+          x: right.x + j * (STEP.w + STEP.gap) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true,
+          label: by > 0 ? `+${by}` : String(by), disabled: next === tempo.draft, onClick: () => { this.tempo = { ...tempo, draft: next }; this.redraw(); },
+        });
+      });
+      this.valueLine(left, y + REGISTER.row, t('teacher.field.soreBars'), C.umberDark, tempo.sore.length > 0 ? tempo.sore.join(' ') : '-', tempo.sore.length > 0 ? C.redDark : C.ink);
+    }
     // every line of both pages ruled to the foot (the art review); what went wrong on the last of them
     const last = this.ruleToFoot(book, first);
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
@@ -173,7 +213,12 @@ export class TeacherPieceScene extends PixelScene {
   private async save(next: Curriculum): Promise<void> {
     if (this.saving) return;
     this.saving = true;
-    const ok = await contextOf(this).profiles.saveCurriculum(this.start.player, next);
+    const { profiles, pieces } = contextOf(this);
+    const tempo = this.tempo;
+    const chart = this.draft === null ? undefined : pieces.find(this.draft.piece)?.chart;
+    // the Tempo target is kept in the player's learning records, beside the curriculum (ft_1_35 rule 12)
+    const ok = await profiles.saveCurriculum(this.start.player, next)
+      && (tempo === null || chart === undefined || tempo.draft === tempo.saved || await profiles.setTempoTargetOf(this.start.player, chart, tempo.draft));
     this.saving = false;
     if (ok) {
       // a piece given from the manager's page is on a curriculum now: the offer on the teacher's screen ends (ft_Y_19.AC5)
