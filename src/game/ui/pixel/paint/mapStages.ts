@@ -26,8 +26,8 @@ export interface Inks {
   readonly medal: Readonly<Record<Medal, { readonly light: number; readonly mid: number; readonly dark: number }>>;
 }
 
-/** Which prize a stage shows: Notes' clef, Pulse's beacon, Tempo's metronome mark; a layer with no prize drawn yet shows a disc. */
-export type StagePrize = 'clef' | 'beacon' | 'mark' | 'disc';
+/** Which prize a stage shows: Notes' clef, Pulse's beacon, Tempo's metronome mark, Performance's final barline; a layer with no prize drawn yet shows a disc. */
+export type StagePrize = 'clef' | 'beacon' | 'mark' | 'barline' | 'disc';
 
 /**
  * One stage on the flat sheet, in its fine pixels: the middle of its mark; its state (`circle` not reached, `outline`
@@ -146,6 +146,15 @@ export const MARK = [
   '.loodd..........',
 ] as const;
 
+/**
+ * Performance's prize (ft_1_67 rule 8), the piece's final double barline: a thin line and a thick one standing on the hill. A
+ * hand grid as the beacon's. TODO(painter, R2) in ft_1_67: a plain shape until painted.
+ */
+export const BARLINE = [
+  ...Array.from({ length: 17 }, () => '.lod..looooodd.'),
+  '.ldd..lodddddd.',
+] as const;
+
 export interface Pen {
   line(x0: number, y0: number, x1: number, y1: number, place: number): void;
   fill(x0: number, y0: number, x1: number, y1: number, place: number): void;
@@ -176,7 +185,7 @@ export function inkStages(inker: Inker, inks: Inks, stages: readonly StagePlace[
     const x = s.totem ? s.x + STAGE_INK.beside.prize : s.x;
     const paint = s.look === 'won' && s.medal ? inks.medal[s.medal] : null;
     if (s.prize === 'disc') disc(inker, inks, x, top, paint);
-    else prizeGrid(inker, inks, s.prize === 'clef' ? clefGrid() : s.prize === 'mark' ? MARK : BEACON, x, top, paint);
+    else prizeGrid(inker, inks, s.prize === 'clef' ? clefGrid() : s.prize === 'mark' ? MARK : s.prize === 'barline' ? BARLINE : BEACON, x, top, paint);
     if (s.prize === 'beacon') rays(inker, inks, x, top);
   });
 }

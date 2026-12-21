@@ -82,3 +82,20 @@ export function metronomePrize(bpm: number, medal: Medal | null, won: boolean): 
   const colours = medal ? COLOURS[medal] : won ? PLAIN : COLOURS.todo;
   return fromAscii(rows, { '.': C.clear, ...colours });
 }
+
+/** The final double barline: a thin line, a gap, a thick line; 10 rows as the clef. */
+const BARLINE = ['.........', ...Array.from({ length: 8 }, () => '..#.###..'), '........'].map((r) => r.padEnd(9, '.'));
+
+/**
+ * The final double barline prize of a piece (ft_1_67 rule 8): its two lines in the stage's medal with the dark outline round
+ * them once won, only the outline before (`medal` null). TODO(painter, R2) in ft_1_67.
+ */
+export function barlinePrize(medal: Medal | null): Bitmap {
+  const filled = (x: number, y: number) => BARLINE[y]?.[x] === '#';
+  const rows = BARLINE.map((row, y) => [...row].map((ch, x) => {
+    if (ch === '#') return 'f';
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (filled(x + dx, y + dy)) return 'd';
+    return '.';
+  }).join(''));
+  return fromAscii(rows, { '.': C.clear, ...COLOURS[medal ?? 'todo'] });
+}
