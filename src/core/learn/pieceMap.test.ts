@@ -34,10 +34,10 @@ describe('the piece in hand (ft_1_62 rule 1)', () => {
 
 describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
   it('ft_1_62.AC2 has the layers in order, and a gate only for a built one', () => {
-    expect(LEARN_LAYERS.map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo', 'touch', 'home', 'ear', 'readAhead', 'hands']);
-    expect(builtLayers().map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo']);
+    expect(LEARN_LAYERS.map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo', 'performance', 'touch', 'home', 'ear', 'readAhead', 'hands']);
+    expect(builtLayers().map((l) => l.id)).toEqual(['notes', 'pulse', 'tempo', 'performance']);
     const gates = pieceGates(all({}));
-    expect(gates.map((g) => [g.layer, g.n])).toEqual([['notes', 1], ['pulse', 2], ['tempo', 3]]);
+    expect(gates.map((g) => [g.layer, g.n])).toEqual([['notes', 1], ['pulse', 2], ['tempo', 3], ['performance', 4]]);
   });
 
   it('ft_1_62.AC2 numbers the built gates in order and lights the first not won', () => {
@@ -52,7 +52,7 @@ describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
   });
 
   it('ft_1_62.AC2 lights nothing once every gate is won, and never locks one ahead of the next', () => {
-    expect(pieceGates(all({ notes: status('bronze'), pulse: status('gold'), tempo: status('silver') })).some((g) => g.next)).toBe(false);
+    expect(pieceGates(all({ notes: status('bronze'), pulse: status('gold'), tempo: status('silver'), performance: status('bronze') })).some((g) => g.next)).toBe(false);
     const layers = LEARN_LAYERS.map((l) => ({ ...l, built: l.id === 'notes' || l.id === 'pulse' }));
     // a later gate won before an earlier one: the earlier is still the next, the later keeps its medal
     const gates = pieceGates(all({ pulse: status('silver') }), layers);

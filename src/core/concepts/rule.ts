@@ -11,7 +11,7 @@ import type { Chart } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { barIndexAtTick } from '../chart/time.ts';
 import { thingsByPlace } from './find.ts';
-import { thingsOf, type Ladder } from './ladder.ts';
+import { levelsByThing, type Ladder } from './ladder.ts';
 
 type Hand = 'RH' | 'LH';
 
@@ -175,8 +175,7 @@ function thingsIn(facts: readonly Fact[]): Set<string> {
 
 /** The demand of a scope on one ladder: its highest level met; a thing no level holds counts above every level. */
 function levelIn(ladder: Ladder, things: ReadonlySet<string>): number {
-  const levelOf = new Map<string, number>();
-  for (const level of ladder.levels) for (const thing of thingsOf(level.rule)) if (!levelOf.has(thing)) levelOf.set(thing, level.level);
+  const levelOf = levelsByThing(ladder);
   const prefix = prefixOf(ladder.kind);
   let top = 0;
   for (const thing of things) {

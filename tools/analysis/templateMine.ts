@@ -4,7 +4,7 @@
  * the pieces and writes content/templates.
  */
 import type { Chart } from '../../src/core/chart';
-import { barShapes, beatShapes, pairShapes, reflect, reflectPairs, type Cadence, type Figure, type Form, type FormRepository, type RhythmCell, type TemplateRepository } from '../../src/core/templates';
+import { barShapes, beatShapes, pairShapes, reflect, reflectPairs, thingsOfCell, thingsOfFigure, type Cadence, type Figure, type Form, type FormRepository, type RhythmCell, type TemplateRepository } from '../../src/core/templates';
 
 /** AX-3 provisional: a shape is a template once three pieces use it (a pattern of one composer's habit stays out). */
 export const MIN_PIECES = 3;
@@ -65,9 +65,9 @@ export function mineTemplates(pieces: readonly MinedPiece[], minPieces = MIN_PIE
     }
   }
   return {
-    cells: keep(cells, minPieces).map(([cellId, t]) => ({ id: cellId, ...t.shape, from: origin(t) })),
-    figures: keep(figures, minPieces).map(([figureId, t]) => ({ id: figureId, steps: t.shape, from: origin(t) })),
-    beatFigures: keep(beatFigures, minPieces).map(([figureId, t]) => ({ id: figureId, steps: t.shape, from: origin(t) })),
+    cells: keep(cells, minPieces).map(([cellId, t]) => ({ id: cellId, ...t.shape, adds: thingsOfCell(t.shape), from: origin(t) })),
+    figures: keep(figures, minPieces).map(([figureId, t]) => ({ id: figureId, steps: t.shape, adds: thingsOfFigure(t.shape), from: origin(t) })),
+    beatFigures: keep(beatFigures, minPieces).map(([figureId, t]) => ({ id: figureId, steps: t.shape, adds: thingsOfFigure(t.shape), from: origin(t) })),
     forms: keep(forms, minPieces).map(([formId, t]) => ({ id: formId, ...t.shape, from: origin(t) })),
     cadences: keep(cadences, minPieces).map(([cadenceId, t]) => ({ id: cadenceId, ...t.shape, from: origin(t) })),
   };

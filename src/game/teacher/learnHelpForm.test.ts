@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { setLanguage } from '../../core/text/language';
 import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
-import { helpOn, learnHelpChanged, learnHelpNote, setLearnHelp } from './learnHelpForm';
+import { helpOn, learnHelpChanged, learnHelpNote, setLearnHelp, setTeacherSlips, TEACHER_SLIPS, teacherSlipsOf } from './learnHelpForm';
 
 const HELP_AFTER = PULSE_RULES.helpAfter;
 afterEach(() => { PULSE_RULES.helpAfter = HELP_AFTER; setLanguage('en'); });
@@ -38,5 +38,15 @@ describe('the teacher\'s Learn help page', () => {
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
     expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
     expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
+  });
+
+  it('ft_1_67.AC4 sets the player\'s allowed slips over the student\'s, or leaves them to the student, and says it changed', () => {
+    expect(TEACHER_SLIPS).toEqual([null, 0, 1, 2, 3]);
+    expect(teacherSlipsOf(DEFAULT_LEARN_SETTINGS)).toBeNull();
+    const set = setTeacherSlips({ ...DEFAULT_LEARN_SETTINGS, performanceSlips: 3 }, 0);
+    expect([teacherSlipsOf(set), set.performanceSlips]).toEqual([0, 3]);
+    expect(learnHelpChanged(DEFAULT_LEARN_SETTINGS, set)).toBe(true);
+    const back = setTeacherSlips(set, null);
+    expect('teacherSlips' in back).toBe(false);
   });
 });
