@@ -302,16 +302,24 @@ function forcedTexture(ladders: readonly Ladder[], request: PoolRequest): Textur
 
 /**
  * What a hands level asks of a pair (rule 28): one hand alone (`oneHand`, no second hand drawn), or the texture that holds
- * its thing (`forced`); `unshown` names a thing no texture shows yet, `noTexture` why a draw got no second hand.
+ * its thing (`forced`); `never` says why no draw can serve the request (nothing shows the thing yet, or the student's levels
+ * leave out the hand or the staff it needs), `noTexture` why one draw got no second hand.
  */
-function handsPlan(ladders: readonly Ladder[], request: PoolRequest): { forced: TextureKind | null; oneHand: boolean; unshown: string | null; noTexture: string } {
+function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Readonly<Record<string, number>>): { forced: TextureKind | null; oneHand: boolean; never: string | null; noTexture: string } {
   const asked = handsThingOf(ladders, request);
   const forced = forcedTexture(ladders, request);
   const oneHand = asked === 'right hand' || asked === 'left hand';
+  const neverServed = () => {
+    if (asked !== null && !oneHand && forced === null) return `no texture shows ${asked} yet`;
+    const hands = ladders.find((l) => l.kind === 'hands');
+    if (hands && handFor(ladders, request) === 'LH' && (levelsByThing(hands).get('left hand') ?? 0) > (levels[hands.id] ?? 0)) return 'the hands level plays no left hand';
+    if (forced && !readingAllowed(levelOf(ladders, 'reading'), levels.reading ?? 0).bothStaves) return 'the reading level reads one staff at a time';
+    return null;
+  };
   return {
     forced,
     oneHand,
-    unshown: asked !== null && !oneHand && forced === null ? `no texture shows ${asked} yet` : null,
+    never: neverServed(),
     noTexture: forced ? `the left hand cannot play ${forced} under this tune` : 'no home note to hold in the left hand',
   };
 }
@@ -871,7 +879,10 @@ interface TuneState {
   flags: number;
   shape: number;
 }
-const encode = (s: TuneState) => ((((s.shape + 1) * FLAG_SPAN + s.flags) * 4 + s.run) * 3 + (s.pend + 1)) * (NO_NOTE + 1) + (s.last ?? NO_NOTE);
+/** The flags a bar's end keeps for the bars after it. */
+const KEPT = ALTERED | SHOWN | STYLED;
+const encodeOf = (shape: number, flags: number, run: number, pend: number, last: number) => ((((shape + 1) * FLAG_SPAN + flags) * 4 + run) * 3 + (pend + 1)) * (NO_NOTE + 1) + last;
+const encode = (s: TuneState) => encodeOf(s.shape, s.flags, s.run, s.pend, s.last ?? NO_NOTE);
 function decode(x: number): TuneState {
   const last = x % (NO_NOTE + 1);
   x = Math.floor(x / (NO_NOTE + 1));
@@ -979,6 +990,28 @@ function stylePlacements(figures: readonly StyleFigure[], allowed: Allowed, fres
   return out;
 }
 
+/** What a placement does to the tune after a note: all the checks to come need of it. */
+interface Move {
+  readonly last: number;
+  /** The direction it leaps in from the note before (0 for no leap). */
+  readonly leap: number;
+  /** How many of its opening notes sound the note before again. */
+  readonly lead: number;
+  /** All its notes are one pitch. */
+  readonly all: boolean;
+  /** How many of its closing notes are on its last pitch. */
+  readonly run: number;
+  /** After a last move that leaps, its direction. */
+  readonly pend: number;
+  readonly flags: number;
+}
+/** The placements of a list that may follow a note, with their chances; `any` whether one fits before the checks inside it. */
+interface ValidMoves {
+  readonly any: boolean;
+  readonly each: readonly { readonly o: Placement; readonly move: Move; readonly p: number }[];
+  readonly together: readonly { readonly move: Move; readonly p: number }[];
+}
+
 /** A cell as one bar places it: tied in from the bar before or not. */
 interface BarShape {
   readonly cell: Cell;
@@ -1001,14 +1034,34 @@ interface TuneChoice {
   readonly fixed?: PlacedBar;
 }
 
+/** The question's first bar where it is fixed: its shape, its notes as a placement (none for a bar of rests), its choice. */
+interface FixedBar {
+  readonly index: number;
+  readonly o: Placement | null;
+  /** All of it that the sums read: two bars that lead on alike share them. */
+  readonly leadsOn: string;
+  readonly choice: TuneChoice;
+}
+/** The chains of one form, with the question's first bar free or fixed. */
+interface TuneModel {
+  /** Steps in a bar. */
+  readonly width: number;
+  model(opening: PlacedBar | null): ChainModel<TuneChoice> & { readonly leadsOn: string };
+}
+
+/** The sums never make a choice. */
+const NO_CHOICE = (): never => {
+  throw new Error('a sum has no choice');
+};
+
 /**
  * The two passes of a draw as one constrained chain (rule 22): a bar's cell and its figure, or its figures beat by beat,
  * drawn with the weights `draw` gives them, conditioned on the checks that look at a few notes or bars: the cadences, the
  * question ending away from home (and off the major's home note in minor), no leap after a leap the same way, no note four times in a row,
  * no two bars in a row on one note or none, a tie into a note, a note the signature alters, the level's new note or step.
- * `fixed` holds the question's first bar, which a repeated opening plays again.
+ * Its `model` takes the question's first bar where that is fixed, which a repeated opening plays again.
  */
-function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, cells: readonly Cell[], form: Form, cadences: { question: Cadence | null; answer: Cadence }, showAt: number, fixed: PlacedBar | null, style?: StyleName): ChainModel<TuneChoice> {
+function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, cells: readonly Cell[], form: Form, cadences: { question: Cadence | null; answer: Cadence }, showAt: number, style?: StyleName): TuneModel {
   const pulse = pulseOf(cells[0]!.meter);
   const shapes: BarShape[] = [];
   const styleFigures = style ? (repo.styleFigures ?? []).filter((f) => f.for.style === style) : [];
@@ -1035,126 +1088,172 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     return pen !== null && degreeOf[pen] === target[0] && degreeOf[o.notes.at(-1)!] === target[1];
   };
   const weightOf = (o: Placement, before: number | null) => o.pieces * (o.shows || (before !== null && fresh.steps.has(Math.abs(o.notes[0]! - before))) ? SHOW_WEIGHT : 1);
-  /** The state after a placement's notes, or FAILED where a tune check fails. */
-  const advance = (s: TuneState, o: Placement, shape: number): TuneState | null => {
+  /** What a placement does to the tune after a note (null before the first), or null where a check inside it fails. */
+  const moveOf = (o: Placement, before: number | null): Move | null => {
     if (!o.ok) return null;
     const k = o.notes.length;
-    let run: number;
-    let pend: number;
-    let { flags } = s;
     const first = o.notes[0]!;
-    if (s.last !== null) {
-      const move = first - s.last;
-      if (s.pend !== 0 && !leapGoesOn(s.pend * 3, move)) return null;
-      if (k >= 2 && !leapGoesOn(move, o.notes[1]! - first)) return null;
-      const lead = move === 0 ? s.run + o.lead : o.lead;
-      if (lead >= 4) return null;
-      run = o.lead === k ? lead : o.tail;
-      pend = k >= 2 ? o.pendTail : Math.abs(move) >= 3 ? Math.sign(move) : 0;
-      if (needShown && fresh.steps.has(Math.abs(move))) flags |= SHOWN;
-    } else {
-      run = o.tail;
-      pend = o.pendTail;
-    }
-    if (o.altered) flags |= ALTERED;
-    if (o.styled) flags |= STYLED;
-    if (needShown && o.shows) flags |= SHOWN;
-    return { last: o.notes.at(-1)!, pend, run, flags, shape };
+    const move = before === null ? 0 : first - before;
+    if (before !== null && k >= 2 && !leapGoesOn(move, o.notes[1]! - first)) return null;
+    const leap = Math.abs(move) >= 3 ? Math.sign(move) : 0;
+    const shows = needShown && (o.shows || (before !== null && fresh.steps.has(Math.abs(move))));
+    return {
+      last: o.notes.at(-1)!, leap, lead: before !== null && move === 0 ? o.lead : 0, all: o.lead === k, run: o.tail,
+      pend: k >= 2 ? o.pendTail : leap, flags: (o.altered ? ALTERED : 0) | (o.styled ? STYLED : 0) | (shows ? SHOWN : 0),
+    };
   };
   // the end of a bar: the question's end away from home (and off the major's home note in minor), and what the next bar needs
-  const barEnd = (s: TuneState | null, bar: number, shape: BarShape): number => {
-    if (!s) return FAILED;
-    if (bar === half - 1 && s.last !== null) {
-      if (!cadences.question && degreeOf[s.last] === 1) return FAILED;
-      if (allowed.minor && degreeOf[s.last] === 3) return FAILED;
-    }
-    return encode({ ...s, flags: (s.flags & (ALTERED | SHOWN | STYLED)) | (shape.sounding <= 1 ? FEW : 0) | (endsTied(shape.cell) ? TIED : 0), shape: -1 });
+  const endFlags = shapes.map((h) => (h.sounding <= 1 ? FEW : 0) | (endsTied(h.cell) ? TIED : 0));
+  const badEnd = (last: number) => (!cadences.question && degreeOf[last] === 1) || (allowed.minor && degreeOf[last] === 3);
+  const barEnd = (s: TuneState, bar: number, shape: number): number => {
+    if (bar === half - 1 && s.last !== null && badEnd(s.last)) return FAILED;
+    return encodeOf(-1, (s.flags & KEPT) | endFlags[shape]!, s.run, s.pend, s.last ?? NO_NOTE);
   };
-  // the cells a bar may take, with the first pass's chances
+  /** The state after a move from `s`, inside the bar or at its end, or FAILED where a tune check fails. */
+  const after = (s: TuneState, m: Move, bar: number, shape: number, ends: boolean): number => {
+    // no leap after a leap the same way, no note four times in a row
+    if (s.pend !== 0 && m.leap === s.pend) return FAILED;
+    const lead = m.lead > 0 ? s.run + m.lead : 0;
+    if (lead >= 4) return FAILED;
+    const run = lead > 0 && m.all ? lead : m.run;
+    if (!ends) return encodeOf(shape, s.flags | m.flags, run, m.pend, m.last);
+    if (bar === half - 1 && badEnd(m.last)) return FAILED;
+    return encodeOf(-1, ((s.flags | m.flags) & KEPT) | endFlags[shape]!, run, m.pend, m.last);
+  };
+  // a bar leads on the same for every cell with these alike: the sums read one shape for all of them
+  const alikeBy = new Map<string, number>();
+  const alikeOf = shapes.map((h, i) => {
+    const key = [h.tiedIn, h.slots[0]!.rest, h.sounding <= 1, endsTied(h.cell), h.beats.join()].join('/');
+    if (!alikeBy.has(key)) alikeBy.set(key, i);
+    return alikeBy.get(key)!;
+  });
+  // the shapes a bar may take, with the first pass's chances: by whether it is tied in, each shape or the ones alike together
   const cellChances = Array.from({ length: 2 * half }, (_, bar) => {
     const closing = bar % half === half - 1;
     const options = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
     const weights = options.map(([i, c]) => [i, piecesOf(c) * ((closing ? endsLong(c) : flowsOn(c)) ? FIT_WEIGHT : 1)] as const);
     const total = weights.reduce((sum, [, w]) => sum + w, 0);
-    return weights.map(([i, w]) => [i, w / total] as const);
+    return [0, 1].map((tied) => {
+      const each = weights.map(([i, w]) => [2 * i + tied, w / total] as const);
+      const together = new Map<number, number>();
+      for (const [i, p] of each) together.set(alikeOf[i]!, (together.get(alikeOf[i]!) ?? 0) + p);
+      return { each, together: [...together] };
+    });
   });
-  // the options of a list that may follow a note and end on a target, with their weights: read once per note and target
-  const valid = new Map<number, { list: Placement[]; weights: number[]; total: number }>();
-  const validOf = (id: number, list: readonly Placement[], before: number | null, target: readonly [number, number] | null) => {
+  // the options of a list that may follow a note and end on a target, with their base chances: read once per note and target;
+  // `together` adds the chances of those that move the tune on alike, for the sums
+  const valid = new Map<number, ValidMoves>();
+  const validOf = (id: number, list: readonly Placement[], before: number | null, target: readonly [number, number] | null): ValidMoves => {
     const key = (id * (NO_NOTE + 1) + (before ?? NO_NOTE)) * 3 + (target === null ? 0 : target === cadences.answer.degrees ? 1 : 2);
     let found = valid.get(key);
     if (!found) {
       const kept = list.filter((o) => stepOk(o.notes[0]!, before) && endsOn(target, o, before));
-      const weights = kept.map((o) => weightOf(o, before));
-      valid.set(key, (found = { list: kept, weights, total: weights.reduce((a, b) => a + b, 0) }));
+      const total = kept.reduce((sum, o) => sum + weightOf(o, before), 0);
+      const each = kept.flatMap((o) => {
+        const move = moveOf(o, before);
+        return move ? [{ o, move, p: weightOf(o, before) / total }] : [];
+      });
+      const together = new Map<string, { move: Move; p: number }>();
+      for (const { move, p } of each) {
+        const as = Object.values(move).join();
+        const same = together.get(as);
+        if (same) same.p += p;
+        else together.set(as, { move, p });
+      }
+      valid.set(key, (found = { any: kept.length > 0, each, together: [...together.values()] }));
     }
     return found;
   };
-  /** Visits each option of a list with the base chances within it (scaled by `scale`). */
-  const visitAll = (id: number, list: readonly Placement[], s: TuneState, target: readonly [number, number] | null, scale: number, then: (o: Placement, p: number) => void) => {
-    const { list: kept, weights, total } = validOf(id, list, s.last, target);
-    for (let i = 0; i < kept.length; i++) then(kept[i]!, (scale * weights[i]!) / total);
+  /** Visits the options of a list after `s` as part of a shape's bar, or those alike together (for the sums). */
+  const place = (moves: ValidMoves, s: TuneState, scale: number, at: { bar: number; shape: number; ends: boolean; skip: number }, together: boolean, visit: ChainVisit<TuneChoice>) => {
+    const { bar, shape, ends, skip } = at;
+    if (together) for (const { move, p } of moves.together) visit(scale * p, after(s, move, bar, shape, ends), skip, NO_CHOICE);
+    else {
+      for (const { o, move, p } of moves.each) {
+        visit(scale * p, after(s, move, bar, shape, ends), skip, () => ({ bar, shape, notes: o.notes, alters: o.alters, figure: o.figure?.id ?? null }));
+      }
+    }
   };
-  const choiceOf = (bar: number, shape: number, o: Placement) => () => ({ bar, shape, notes: o.notes, alters: o.alters, figure: o.figure?.id ?? null });
   /** A bar placed beat by beat: its next beat. */
-  const nextBeat = (s: TuneState, bar: number, sub: number, target: readonly [number, number] | null, visit: ChainVisit<TuneChoice>) => {
-    const index = s.shape;
-    const shape = shapes[index];
+  const nextBeat = (s: TuneState, bar: number, sub: number, target: readonly [number, number] | null, together: boolean, visit: ChainVisit<TuneChoice>) => {
+    const shape = shapes[s.shape];
     if (!shape) return;
-    const last = sub === shape.beats.length - 1;
-    visitAll(100 + shape.beats[sub]!, beatBy.get(shape.beats[sub]!) ?? [], s, last ? target : null, 1, (o, p) => {
-      const next = advance(s, o, index);
-      visit(p, last ? barEnd(next, bar, shape) : next ? encode(next) : FAILED, last ? width - sub : 1, choiceOf(bar, index, o));
-    });
+    const ends = sub === shape.beats.length - 1;
+    const beat = shape.beats[sub]!;
+    place(validOf(100 + beat, beatBy.get(beat) ?? [], s.last, ends ? target : null), s, 1, { bar, shape: s.shape, ends, skip: ends ? width - sub : 1 }, together, visit);
   };
-  /** The question's first bar where it is fixed, and played again by a repeated opening. */
-  const fixedBar = (s: TuneState, bar: number, placed: PlacedBar, visit: ChainVisit<TuneChoice>) => {
+  /** A bar that is fixed (the question's first, played again by a repeated opening), read once. */
+  const readFixed = (placed: PlacedBar): FixedBar => {
     const index = shapes.findIndex((h) => h.cell === placed.cell && !h.tiedIn);
-    const shape = shapes[index]!;
     const slots = placedSlots(placed);
     const own = placed.pitches.map((_, i) => i).filter((i) => placed.pitches[i] !== null && !slots[i]!.tiedFrom);
     const notes = own.map((i) => placed.pitches[i]!);
     const alters = own.map((i) => placed.alters?.[i] ?? 0);
     const styled = placed.figures.some((f) => f.startsWith('sty-'));
+    const o = notes.length === 0 ? null : { ...placementOf(notes, null, allowed, fresh, null, alters), styled };
+    const leap = notes.length >= 2 && Math.abs(notes[1]! - notes[0]!) >= 3 ? Math.sign(notes[1]! - notes[0]!) : 0;
+    const leadsOn = [shapes[index]!.sounding <= 1, endFlags[index], ...(o ? [o.ok, notes[0], leap, o.lead, notes.length === 1, o.lead === notes.length, o.tail, notes.at(-1), o.pendTail, o.altered, o.styled, o.shows] : [])].join();
+    return { index, o, leadsOn, choice: { bar: 0, shape: index, notes, alters, figure: null, fixed: placed } };
+  };
+  const fixedBar = (s: TuneState, bar: number, fixed: FixedBar, visit: ChainVisit<TuneChoice>) => {
+    const { index, o } = fixed;
     let next: number = FAILED;
-    if ((s.flags & TIED) === 0 && !((s.flags & FEW) !== 0 && shape.sounding <= 1)) {
-      if (notes.length === 0) next = barEnd(s, bar, shape);
-      else if (stepOk(notes[0]!, s.last)) next = barEnd(advance(s, { ...placementOf(notes, null, allowed, fresh, null, alters), styled }, -1), bar, shape);
+    if ((s.flags & TIED) === 0 && !((s.flags & FEW) !== 0 && shapes[index]!.sounding <= 1)) {
+      if (!o) next = barEnd(s, bar, index);
+      else if (stepOk(o.notes[0]!, s.last)) {
+        const move = moveOf(o, s.last);
+        if (move) next = after(s, move, bar, index, true);
+      }
     }
-    visit(1, next, width, () => ({ bar, shape: index, notes, alters, figure: null, fixed: placed }));
+    visit(1, next, width, () => ({ ...fixed.choice, bar }));
+  };
+  /** Visits every option of a step: the bar's shapes each on its own, or the ones alike together (for the sums). */
+  const options = (at: number, x: number, fixed: FixedBar | null, together: boolean, visit: ChainVisit<TuneChoice>) => {
+    const s = decode(x);
+    const bar = Math.floor(at / width);
+    const sub = at % width;
+    const target = targetOf(bar);
+    const closing = bar % half === half - 1;
+    if (sub > 0) return nextBeat(s, bar, sub, target, together, visit);
+    if (fixed && (bar === 0 || (bar === half && form.opening === 'repeated'))) return fixedBar(s, bar, fixed, visit);
+    const chances = cellChances[bar]![(s.flags & TIED) !== 0 ? 1 : 0]!;
+    for (const [index, pc] of together ? chances.together : chances.each) {
+      const shape = shapes[index]!;
+      if (shape.tiedIn && (shape.slots[0]!.rest || s.last === null)) continue;
+      if ((s.flags & FEW) !== 0 && shape.sounding <= 1) continue;
+      if (shape.k === 0) {
+        if (!closing) visit(pc, barEnd(s, bar, index), width, () => ({ bar, shape: index, notes: [], alters: [], figure: null }));
+        continue;
+      }
+      const whole = shape.k >= 2 ? (wholeBy.get(shape.k) ?? []) : [];
+      const byWhole = whole.length > 0 && validOf(shape.k, whole, s.last, target).any;
+      const ends = byWhole || shape.k === 1 || shape.beats.length === 1;
+      const beat = shape.k === 1 ? 1 : shape.beats[0]!;
+      const moves = byWhole ? validOf(shape.k, whole, s.last, target) : validOf(100 + beat, beatBy.get(beat) ?? [], s.last, ends ? target : null);
+      place(moves, s, pc, { bar, shape: index, ends, skip: ends ? width : 1 }, together, visit);
+    }
+  };
+  const length = 2 * half * width;
+  const accept = (x: number) => {
+    const { flags } = decode(x);
+    return (allowed.fifths === 0 || (flags & ALTERED) !== 0) && (!needShown || (flags & SHOWN) !== 0) && (styleFigures.length === 0 || (flags & STYLED) !== 0);
+  };
+  // a state inside a bar stands for every cell with the same beats
+  const standsFor = (x: number) => {
+    const s = decode(x);
+    return s.shape < 0 ? x : encode({ ...s, shape: alikeOf[s.shape]! });
   };
   return {
-    length: 2 * half * width,
-    accept: (x) => {
-      const { flags } = decode(x);
-      return (allowed.fifths === 0 || (flags & ALTERED) !== 0) && (!needShown || (flags & SHOWN) !== 0) && (styleFigures.length === 0 || (flags & STYLED) !== 0);
-    },
-    each(at, x, visit) {
-      const s = decode(x);
-      const bar = Math.floor(at / width);
-      const sub = at % width;
-      const target = targetOf(bar);
-      const closing = bar % half === half - 1;
-      if (sub > 0) return nextBeat(s, bar, sub, target, visit);
-      if (fixed && (bar === 0 || (bar === half && form.opening === 'repeated'))) return fixedBar(s, bar, fixed, visit);
-      for (const [ci, pc] of cellChances[bar]!) {
-        const index = 2 * ci + ((s.flags & TIED) !== 0 ? 1 : 0);
-        const shape = shapes[index]!;
-        if (shape.tiedIn && (shape.slots[0]!.rest || s.last === null)) continue;
-        if ((s.flags & FEW) !== 0 && shape.sounding <= 1) continue;
-        if (shape.k === 0) {
-          if (!closing) visit(pc, barEnd(s, bar, shape), width, () => ({ bar, shape: index, notes: [], alters: [], figure: null }));
-          continue;
-        }
-        const whole = shape.k >= 2 ? (wholeBy.get(shape.k) ?? []) : [];
-        const byWhole = whole.length > 0 && validOf(shape.k, whole, s.last, target).list.length > 0;
-        const ends = byWhole || shape.k === 1 || shape.beats.length === 1;
-        const beat = shape.k === 1 ? 1 : shape.beats[0]!;
-        visitAll(byWhole ? shape.k : 100 + beat, byWhole ? whole : (beatBy.get(beat) ?? []), s, ends ? target : null, pc, (o, p) => {
-          const next = advance(s, o, index);
-          visit(p, ends ? barEnd(next, bar, shape) : next ? encode(next) : FAILED, ends ? width : 1, choiceOf(bar, index, o));
-        });
-      }
+    width,
+    model: (opening) => {
+      const fixed = opening && readFixed(opening);
+      return {
+        leadsOn: fixed?.leadsOn ?? '',
+        length,
+        accept,
+        each: (at, x, visit) => options(at, x, fixed, false, visit),
+        alike: { each: (at, x, visit) => options(at, x, fixed, true, visit), of: standsFor },
+      };
     },
   };
 }
@@ -1200,8 +1299,22 @@ function barsOf(choices: readonly TuneChoice[], cells: readonly Cell[]): PlacedB
   return bars;
 }
 
-/** The chains of one pool, by what fixes them, so each is summed once. */
-export type ChainCache = Map<string, ExactChain<TuneChoice>>;
+/** The chains of one pool with the first bar free, by what fixes them, and the sums of their steps, by what the steps from there on hold. */
+interface ChainCache {
+  readonly chains: Map<string, { readonly tune: TuneModel; readonly free: ExactChain<TuneChoice> }>;
+  readonly layers: Map<string, Map<number, number>>;
+}
+
+/**
+ * What the steps of a chain from a bar to its end depend on, so chains that differ only before that bar share their sums:
+ * a repeated opening changes the bars up to its second playing and nothing after, a question's cadence nothing past the
+ * question, and the bar that shows the new value nothing past itself. The answer is counted from the end, so forms of
+ * another length share it too.
+ */
+function layerKey(bar: number, left: number, half: number, c: { base: string; question: string; answer: string; showAt: number; opening: string }): string {
+  const shown = c.showAt >= bar ? 2 * half - c.showAt : 0;
+  return [c.base, left, c.answer, shown, ...(bar < half ? [half, c.question] : []), bar <= half ? c.opening : ''].join('/');
+}
 
 /**
  * One draw as the constrained chain of rule 22: the first pass's meter, form, cadences and the bar that shows the new value
@@ -1222,16 +1335,26 @@ function drawExact(random: Random, repo: MakingRepository, allowed: Allowed, fre
   if (typeof chosen === 'string') return chosen;
   const { question, answer, questionId } = chosen;
   const showAt = showing ? random.int(0, form.bars - (fresh.marks.has('tie') ? 2 : 1)) : -1;
-  const chainOf = (fixed: PlacedBar | null) => {
-    const key = [allowed.fifths, allowed.minor, meterId, form.id, questionId, answer.id, showAt, fixed ? signatureOf([fixed]) : '', style ?? ''].join('/');
-    let chain = cache.get(key);
-    if (!chain) cache.set(key, (chain = new ExactChain(tuneModel(repo, allowed, fresh, cells, form, { question, answer }, showAt, fixed, style))));
-    return chain;
+  const base = [allowed.fifths, allowed.minor, meterId, style ?? ''].join('/');
+  const chainOf = (tune: TuneModel, opening: PlacedBar | null) => {
+    const model = tune.model(opening);
+    return new ExactChain(model, (at) => {
+      const layer = layerKey(Math.floor(at / tune.width), model.length - at, form.bars, { base, question: questionId, answer: answer.id, showAt, opening: model.leadsOn });
+      let sums = cache.layers.get(layer);
+      if (!sums) cache.layers.set(layer, (sums = new Map<number, number>()));
+      return sums;
+    });
   };
-  let choices = sampleWithMotif(random, chainOf(null), cells);
+  const key = [base, form.id, questionId, answer.id, showAt].join('/');
+  let chains = cache.chains.get(key);
+  if (!chains) {
+    const tune = tuneModel(repo, allowed, fresh, cells, form, { question, answer }, showAt, style);
+    cache.chains.set(key, (chains = { tune, free: chainOf(tune, null) }));
+  }
+  let choices = sampleWithMotif(random, chains.free, cells);
   if (!choices) return 'no tune keeps the checks';
   if (form.opening === 'repeated') {
-    choices = sampleWithMotif(random, chainOf(barsOf(choices, cells)[0]!), cells);
+    choices = sampleWithMotif(random, chainOf(chains.tune, barsOf(choices, cells)[0]!), cells);
     if (!choices) return 'the repeated opening cannot follow the question';
   }
   return { bars: barsOf(choices, cells), form, meter: { num, den }, cadences: [questionId, answer.id] };
@@ -1376,8 +1499,8 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
   const band = bandOf(context, request, levels, scorer.id);
   const fresh = newThingOf(context.ladders, request);
-  const { forced, oneHand, unshown, noTexture } = handsPlan(context.ladders, request);
-  if (unshown) return { pairs: [], held: 'none', refused: [{ reason: unshown, count: 1 }] };
+  const { forced, oneHand, never, noTexture } = handsPlan(context.ladders, request, levels);
+  if (never) return { pairs: [], held: 'none', refused: [{ reason: never, count: 1 }] };
   const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh, (k) => allowedAt(context.ladders, levels, hand, k.fifths, true, true));
   const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;
   const tableLevel = Math.max(...context.levels.map((l) => l.level));
@@ -1387,7 +1510,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const pairs: MadePair[] = [];
   const { selfBand, wanted } = drawPlan(band, context, request.count);
   const maxAttempts = (context.maxAttempts ?? 400) * wanted;
-  const cache: ChainCache = new Map();
+  const cache: ChainCache = { chains: new Map(), layers: new Map() };
   for (let attempt = 0; attempt < maxAttempts && pairs.length < wanted; attempt++) {
     const random = Random.derive(request.seed, 'made-pair', request.ladder, request.level, attempt);
     if (keys.length === 0) {

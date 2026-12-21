@@ -445,6 +445,15 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     }
   }, 240_000);
 
+  it('core_21.AC31 a request whose hand or staff the student\'s levels leave out is refused at once with its reason, not drawn until the attempts run out', () => {
+    const refused = (ladder: string, level: number, own: Record<string, number>) => poolFor({ ladder, level, levels: own, count: 3, seed: 'never' }, withHands);
+    // a bass staff note needs the left hand
+    expect(refused('reading', 14, { hands: 1 })).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the hands level plays no left hand', count: 1 }] });
+    // chords under the tune need both staves
+    expect(refused('hands', 8, { reading: 9 })).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the reading level reads one staff at a time', count: 1 }] });
+    expect(refused('reading', 14, { hands: 2 }).pairs.length).toBe(3);
+  }, 90_000);
+
   it('core_21.AC31 the hands level sets the textures drawn, and the chords hold three notes under every bar and end on the home chord', () => {
     expect(texturesAllowed(withHands.ladders, { hands: 4 })).toEqual(new Set(['hands-by-turns', 'unison']));
     expect(texturesAllowed(withHands.ladders, { hands: 8 }).has('chords')).toBe(true);
