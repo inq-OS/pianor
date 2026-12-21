@@ -1628,7 +1628,7 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   if (typeof checked === 'string') return refuse(checked);
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
   const { chart, profile, pair } = checked;
-  const moved = Object.fromEntries([...new Set([...Object.keys(profile.demand), ...Object.keys(made.profile.demand)])].map((l) => [l, (profile.demand[l] ?? 0) - (made.profile.demand[l] ?? 0)]).filter(([, by]) => by !== 0));
+  const moved = demandMoved(made.profile.demand, profile.demand);
   return {
     ok: true,
     moved,
@@ -1638,6 +1638,16 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
       derivation: { ...d, key: keyLabel(allowed), bars: derivedBars(bars), texture: hands.kind, signature: sig, remade: { from: made.id, change } },
     },
   };
+}
+
+/** How far each ladder's demand went from one profile to another; the ladders that did not move left out. */
+function demandMoved(from: Readonly<Record<string, number>>, to: Readonly<Record<string, number>>): Record<string, number> {
+  const moved: Record<string, number> = {};
+  for (const l of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    const by = (to[l] ?? 0) - (from[l] ?? 0);
+    if (by !== 0) moved[l] = by;
+  }
+  return moved;
 }
 
 /** The word a remake's id ends in. */
