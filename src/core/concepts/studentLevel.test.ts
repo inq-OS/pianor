@@ -74,6 +74,58 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
   });
 });
 
+describe('a reading level also needs its new keys read without long hesitation (core_22.AC21)', () => {
+  /** Level 3 (F4) passed by its answers; `times` are the ms of the kept right answers per item. */
+  const answered = (times: Readonly<Record<string, readonly number[]>>): PracticeRecord => {
+    const plain = steady([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0], [F4, '1998-10-01', 10, 0]]);
+    const items = { ...plain.items };
+    for (const [item, ms] of Object.entries(times)) items[item] = { days: {}, lates: [], ...items[item], times: ms.map((t) => ['1998-10-01', t] as const) };
+    return { ...plain, items };
+  };
+  const nine = (ms: number) => Array.from({ length: 9 }, (_, i) => ms + i);
+
+  it('core_22.AC21 new keys answered far slower than the keys two levels below hold the level back, as slow for a child as for an adult', () => {
+    for (const own of [600, 3000]) {
+      const known = { 'note:60': nine(own), 'note:62': nine(own) };
+      expect(passesLevel(reading, answered({ ...known, 'note:65': nine(own * 1.4) }), 3), `own ${own}`).toBe(true);
+      expect(passesLevel(reading, answered({ ...known, 'note:65': nine(own * 1.7) }), 3), `own ${own}`).toBe(false);
+    }
+  });
+
+  it('core_22.AC21 the time to the key in pieces is held apart from the trainer\'s answer times, and either one can hold the level back', () => {
+    const pieces = { 'reach:60': nine(500), 'reach:62': nine(500) };
+    expect(passesLevel(reading, answered({ ...pieces, 'reach:65': nine(1200) }), 3)).toBe(false);
+    // a trainer time is never set against a piece's
+    expect(passesLevel(reading, answered({ ...pieces, 'note:65': nine(1200) }), 3)).toBe(true);
+    expect(passesLevel(reading, answered({ ...pieces, 'reach:65': nine(600), 'note:60': nine(500), 'note:65': nine(1200) }), 3)).toBe(false);
+  });
+
+  it('core_22.AC21 with too few times, or no keys two levels below, speed says nothing', () => {
+    expect(passesLevel(reading, answered({ 'note:60': nine(500), 'note:65': [9000, 9000] }), 3)).toBe(true);
+    expect(passesLevel(reading, answered({ 'note:60': nine(500), 'note:64': nine(9000) }), 2)).toBe(true);
+  });
+
+  it('core_22.AC21 the first level of a branch is held against the keys of the branches it grew from', () => {
+    const [c5, ...grown] = shippedLadders('reading-c5', 'reading-c4', 'reading-g4');
+    const C5 = 72;
+    const plain = steady([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0], [C5, '1998-10-01', 10, 0]]);
+    const at = (ms: number): PracticeRecord => ({
+      ...plain,
+      items: Object.fromEntries(Object.entries(plain.items).map(([item, stat]) => [item, { ...stat, times: nine(item === 'note:72' ? ms : 800).map((t) => ['1998-10-01', t] as const) }])),
+    });
+    expect(passesLevel(c5!, at(1000), 1, grown)).toBe(true);
+    expect(passesLevel(c5!, at(1600), 1, grown)).toBe(false);
+  });
+
+  it('core_22.AC21 one key the student hesitates on does not hold back a level of several', () => {
+    const sharps = 8; // four black keys
+    const below = [...levelItems(reading, sharps)];
+    const plain = steady(below.map((item) => [item, '1998-10-01', 6, 0]));
+    const items = Object.fromEntries(Object.entries(plain.items).map(([item, stat]) => [item, { ...stat, times: nine(item === 'note:61' ? 5000 : 800).map((t) => ['1998-10-01', t] as const) }]));
+    expect(passesLevel(reading, { ...plain, items }, sharps)).toBe(true);
+  });
+});
+
 describe('the student\'s ear level rises by the ear trainer\'s answers (core_22.AC15)', () => {
   it('core_22.AC15 the notes it hears and finds raise the ear level as the reading rule does', () => {
     const notes = steady([['ear:60', '1998-10-01', 7, 0], ['ear:64', '1998-10-01', 7, 0], ['ear:67', '1998-10-01', 7, 1]]);

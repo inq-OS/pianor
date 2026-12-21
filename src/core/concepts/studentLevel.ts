@@ -8,6 +8,7 @@
  * AX-3 provisional: every number of `LEVEL_RISE` and `GAP_RULE`; the record keeps no clef, so a level that adds a note on
  * the other staff (a MIDI key already met) is passed by the key's answers (TODO(R3) in core_22: the clef in the item key).
  */
+import { median } from '../median.ts';
 import type { PracticeRecord } from '../trainer/noteBook.ts';
 import { recordItemsOf, type Ladder } from './ladder.ts';
 
@@ -22,6 +23,10 @@ export const LEVEL_RISE = {
   firstTry: 0.95,
   /** Every such level also needs its new items answered on a second day, so it holds overnight. */
   secondDayEvery: 5,
+  /** A level's new keys are answered in at most this many times the student's own time on the keys two levels below. AX-3 provisional. */
+  speedFactor: 1.5,
+  /** Speed is judged only from this many times on either side. */
+  speedTimes: 7,
 } as const;
 
 /** The record's items a level adds; empty for a level that adds none (both staves at once). */
@@ -65,9 +70,26 @@ function grownFrom(ladder: Ladder, ladders: readonly Ladder[]): Set<string> {
   return new Set(Object.entries(ladder.branch?.after ?? {}).flatMap(([id, level]) => ladders.filter((l) => l.id === id).flatMap((l) => [...levelItems(l, level)])));
 }
 
+/** The kinds a key's times are kept under: the trainer's answers and the time to the key in pieces (ft_1_61 rule 3), never mixed. */
+const TIMED = ['note', 'reach'] as const;
+
+/** The student's usual time on the keys (the median of each key's median, so no key counts more), or null with too few times. */
+function usualTime(record: PracticeRecord, items: ReadonlySet<string>, kind: (typeof TIMED)[number]): number | null {
+  const times = [...items].filter((item) => item.startsWith('note:')).map((item) => (record.items[item.replace('note:', `${kind}:`)]?.times ?? []).map(([, ms]) => ms)).filter((t) => t.length > 0);
+  return times.reduce((n, t) => n + t.length, 0) < LEVEL_RISE.speedTimes ? null : median(times.map((t) => median(t)!));
+}
+
+/** Whether the new keys are read about as fast as the known ones, in the trainer and in pieces; true where too few times tell. */
+function fastEnough(record: PracticeRecord, added: ReadonlySet<string>, known: ReadonlySet<string>): boolean {
+  return TIMED.every((kind) => {
+    const [now, own] = [usualTime(record, added, kind), usualTime(record, known, kind)];
+    return now === null || own === null || now <= LEVEL_RISE.speedFactor * own;
+  });
+}
+
 /**
  * Whether the record passes level `level` (rule 14): its latest forty answers over two days, seven on its new items, 95 in
- * 100 right. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
+ * 100 right, a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
  */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
   const allowed = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level)]);
@@ -89,7 +111,8 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
     const onDays = count(record, added.size > 0 ? added : allowed, allDays).days;
     if (onDays.size < 2) return false;
   }
-  return true;
+  const known = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level - 2)].filter((item) => !added.has(item)));
+  return fastEnough(record, added, known);
 }
 
 /** The level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. */
