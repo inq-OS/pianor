@@ -44,6 +44,8 @@ export const anchorsFileSchema = z.object({
       band: z.object({ min: z.number().min(1).max(100), max: z.number().min(1).max(100) }),
       /** How it is hard, so the anchors of one point differ in kind. */
       kind: z.string().min(1),
+      /** Set when the piece landed outside its band: why (which dimension differs, and whether a feature is missing, the label wrong or the score misread). Such an entry is a candidate: printed, never checked, and the test keeps it outside. */
+      outlier: z.string().min(1).optional(),
       sources: z.array(sourceSchema).min(1),
     }),
   ),
@@ -69,9 +71,11 @@ function agree(a: Source, b: Source, file: AnchorsFile): boolean {
 
 /**
  * Whether an entry is an anchor yet or only a candidate, with why: in the Beginner grade it needs the steps of d138;
- * above it two published graders that agree. A candidate is printed but never checked.
+ * above it two published graders that agree; an entry marked `outlier` landed outside its band and waits for the scorer
+ * or the label to change. A candidate is printed but never checked.
  */
 export function standing(anchor: Anchor, file: AnchorsFile): { counted: boolean; why: string } {
+  if (anchor.outlier) return { counted: false, why: `outlier: ${anchor.outlier}` };
   if (anchor.band.max <= BEGINNER_TOP) {
     return anchor.sources.some((s) => s.grader === OWN) ? { counted: true, why: 'Beginner, by the steps of d138' } : { counted: false, why: 'a Beginner band needs the steps of d138' };
   }

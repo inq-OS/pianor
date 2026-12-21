@@ -1,0 +1,13 @@
+X:1
+T:London Bridge, hands in turn
+M:4/4
+L:1/8
+Q:1/4=80
+K:C
+V:RH clef=treble
+V:LH clef=bass
+% Traditional tune, one line in each hand: the right hand plays bars 1 and 2, the left hand answers an octave lower in bars 3 and 4. Straight eighths (the dotted rhythm made even).
+V:RH
+G A G F E F G2 | D E F2 E F G2 | z8 | z8 |]
+V:LH
+z8 | z8 | G, A, G, F, E, F, G,2 | D, G, E,2 C,4 |]
