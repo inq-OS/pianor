@@ -102,26 +102,29 @@ describe('the found controls (core_21.AC35)', () => {
 
 describe('the board key and its tally (core_21.AC35)', () => {
   const made = [entry('m1', 1, null, 'intervals'), entry('m2', 4), entry('m3', 9)];
-  const controls = [entry('f1', 4, 'found'), entry('k1', 2, 'cadence', 'intervals'), entry('l1', 9, 'leap')];
+  const controls = [entry('f1', 4, 'found'), entry('f2', 6, 'found'), entry('f3', 7, 'found'), entry('k1', 2, 'cadence', 'intervals'), entry('l1', 9, 'leap'), entry('t1', 9, 'meter')];
   const mixed = mixControls(made, controls, ['intervals', 'reading'], 'seed');
   const key = boardKey('b', mixed);
 
   it('core_21.AC35 orders the controls among the made pairs by ladder and level, and names every tune by its place', () => {
-    expect(mixed.map((e) => `${e.ladder} ${e.level}`)).toEqual(['intervals 1', 'intervals 2', 'reading 4', 'reading 4', 'reading 9', 'reading 9']);
-    expect(key.pairs.map((p) => p.id)).toEqual(['p01', 'p02', 'p03', 'p04', 'p05', 'p06']);
+    expect(mixed.map((e) => `${e.ladder} ${e.level}`)).toEqual(['intervals 1', 'intervals 2', 'reading 4', 'reading 4', 'reading 6', 'reading 7', 'reading 9', 'reading 9', 'reading 9']);
+    expect(key.pairs.map((p) => p.id)).toEqual(['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09']);
     expect(parseBoardKey(JSON.parse(JSON.stringify(key)))).toEqual(key);
   });
 
   it('core_21.AC35 reads a reviewer reply and the page picks, and counts a board only when every control is right', () => {
     const id = (from: string) => key.pairs.find((p) => p.from === from)!.id;
-    const reply = [`BOARD b: 2/1/0`, `${id('m1')}: FINE, a tune`, `- ${id('m2')} — WEAK bar 2 stands still`, `${id('m3')} FINE`, `${id('f1')}: WEAK dull`, `${id('k1')}: REFUSE ends away`, `${id('l1')}: FINE`].join('\n');
+    const reply = [`BOARD b: 2/1/0`, `${id('m1')}: FINE, a tune`, `- ${id('m2')} — WEAK bar 2 stands still`, `${id('m3')} FINE`, `${id('f1')}: WEAK dull`, `${id('f2')}: FINE`, `${id('f3')}: FINE`, `${id('k1')}: REFUSE ends away`, `${id('l1')}: FINE`, `${id('t1')}: REFUSE`].join('\n');
     const marks = parseMarks(reply);
     expect(marks.get(id('m2'))).toBe('weak');
     const tally = tallyBoard(key, marks);
-    expect(tally).toMatchObject({ right: 2, controls: 3, counts: false, fine: 2, weak: 1, refused: 0 });
+    expect(tally).toMatchObject({ right: 5, controls: 6, counts: false, fine: 2, weak: 1, refused: 0 });
     expect(tally.wrong).toEqual([{ id: id('l1'), control: 'leap', mark: 'fine' }]);
     const picks = JSON.stringify({ board: 'b', picks: key.pairs.map((p) => ({ id: p.id, pick: p.control && p.control !== 'found' ? 'refuse' : 'fine' })) });
-    expect(tallyBoard(key, parseMarks(picks))).toMatchObject({ right: 3, counts: true, fine: 3 });
+    expect(tallyBoard(key, parseMarks(picks))).toMatchObject({ right: 6, counts: true, fine: 3 });
+    // a board short of a control never counts, all its controls right or not
+    const short = { ...key, pairs: key.pairs.filter((p) => p.control !== 'meter') };
+    expect(tallyBoard(short, parseMarks(picks))).toMatchObject({ right: 5, controls: 5, counts: false });
   });
 
   it('core_21.AC35 keeps the hit rate across boards, a board marked again replacing its line', () => {
@@ -129,8 +132,8 @@ describe('the board key and its tally (core_21.AC35)', () => {
     const once = recordTally(empty, tallyBoard(key, new Map()), 'agent');
     const again = recordTally(once, tallyBoard(key, parseMarks(key.pairs.map((p) => `${p.id}: ${p.control && p.control !== 'found' ? 'REFUSE' : 'FINE'}`).join('\n'))), 'agent');
     expect(again.boards).toHaveLength(1);
-    expect(hitRate(again, 'agent')).toEqual({ right: 3, controls: 3, boards: 1, counted: 1 });
-    expect(hitRate(recordTally(again, tallyBoard({ ...key, board: 'c' }, new Map()), 'agent'), 'agent')).toEqual({ right: 3, controls: 6, boards: 2, counted: 1 });
+    expect(hitRate(again, 'agent')).toEqual({ right: 6, controls: 6, boards: 1, counted: 1 });
+    expect(hitRate(recordTally(again, tallyBoard({ ...key, board: 'c' }, new Map()), 'agent'), 'agent')).toEqual({ right: 6, controls: 12, boards: 2, counted: 1 });
     expect(() => parseBoardRecord({ schemaVersion: 2, boards: [] })).toThrow();
   });
 });

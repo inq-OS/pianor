@@ -19,6 +19,8 @@ export const CONTROL_EXPECTS: Readonly<Record<ControlKind, 'fine' | 'refuse'>> =
 /** `AX-3 provisional:` three found and three broken controls a board (TODO(R2) in core_21). */
 export const FOUND_CONTROLS = 3;
 export const BROKEN_KINDS: readonly ControlKind[] = ['cadence', 'leap', 'meter'];
+/** The controls a board holds; one with fewer does not count. */
+export const CONTROLS_A_BOARD = FOUND_CONTROLS + BROKEN_KINDS.length;
 /** `AX-3 provisional:` the broken leap goes this many letters up (a tenth), or down where that leaves the keyboard's top. */
 export const LEAP_STEPS = 9;
 const LEAP_TOP = 84;
@@ -228,7 +230,8 @@ export function tallyBoard(key: BoardKey, marks: ReadonlyMap<string, Mark>): Boa
     if (right) tally.right++;
     else tally.wrong.push({ id: p.id, control: p.control, mark: mark ?? 'unmarked' });
   }
-  tally.counts = tally.controls > 0 && tally.right === tally.controls;
+  // a board with fewer controls than it should hold (a tune that could not be broken) does not count
+  tally.counts = tally.controls === CONTROLS_A_BOARD && tally.right === tally.controls;
   return tally;
 }
 
