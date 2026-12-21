@@ -14,6 +14,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note whole"
+   ],
    "from": {
     "pieces": 108,
     "places": [
@@ -64,6 +67,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note quarter"
+   ],
    "from": {
     "pieces": 95,
     "places": [
@@ -106,6 +112,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note half"
+   ],
    "from": {
     "pieces": 91,
     "places": [
@@ -143,6 +152,9 @@
      "ticks": 1440,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedHalf"
    ],
    "from": {
     "pieces": 48,
@@ -190,6 +202,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note half",
+    "note quarter"
+   ],
    "from": {
     "pieces": 46,
     "places": [
@@ -236,6 +252,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note quarter"
+   ],
    "from": {
     "pieces": 36,
     "places": [
@@ -277,6 +296,10 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note half",
+    "note quarter"
    ],
    "from": {
     "pieces": 27,
@@ -323,6 +346,10 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note half",
+    "note quarter"
    ],
    "from": {
     "pieces": 27,
@@ -390,6 +417,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth"
+   ],
    "from": {
     "pieces": 26,
     "places": [
@@ -432,6 +462,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedHalf",
+    "note quarter"
+   ],
    "from": {
     "pieces": 22,
     "places": [
@@ -473,6 +507,10 @@
      "ticks": 960,
      "rest": true
     }
+   ],
+   "adds": [
+    "note half",
+    "rest half"
    ],
    "from": {
     "pieces": 19,
@@ -528,6 +566,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note half"
+   ],
    "from": {
     "pieces": 16,
     "places": [
@@ -565,6 +607,9 @@
      "ticks": 1920,
      "rest": true
     }
+   ],
+   "adds": [
+    "rest whole"
    ],
    "from": {
     "pieces": 13,
@@ -616,6 +661,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth"
+   ],
    "from": {
     "pieces": 12,
     "places": [
@@ -657,6 +705,9 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note quarter"
    ],
    "from": {
     "pieces": 11,
@@ -712,6 +763,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note half"
+   ],
    "from": {
     "pieces": 10,
     "places": [
@@ -761,6 +816,10 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
    ],
    "from": {
     "pieces": 10,
@@ -820,6 +879,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth"
+   ],
    "from": {
     "pieces": 9,
     "places": [
@@ -861,6 +923,10 @@
      "ticks": 480,
      "rest": true
     }
+   ],
+   "adds": [
+    "note half",
+    "rest quarter"
    ],
    "from": {
     "pieces": 9,
@@ -907,6 +973,10 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
    ],
    "from": {
     "pieces": 9,
@@ -966,6 +1036,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note quarter"
+   ],
    "from": {
     "pieces": 9,
     "places": [
@@ -1024,6 +1098,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth"
+   ],
    "from": {
     "pieces": 9,
     "places": [
@@ -1061,6 +1138,9 @@
      "ticks": 1440,
      "rest": true
     }
+   ],
+   "adds": [
+    "rest whole"
    ],
    "from": {
     "pieces": 8,
@@ -1107,6 +1187,11 @@
      "ticks": 120,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedEighth",
+    "note dottedHalf",
+    "note sixteenth"
    ],
    "from": {
     "pieces": 8,
@@ -1166,6 +1251,11 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedEighth",
+    "note quarter",
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 8,
     "places": [
@@ -1220,6 +1310,11 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedEighth",
+    "note quarter",
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 8,
     "places": [
@@ -1269,6 +1364,10 @@
      "ticks": 480,
      "rest": true
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
    ],
    "from": {
     "pieces": 8,
@@ -1324,6 +1423,13 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedEighth",
+    "note dottedQuarter",
+    "note eighth",
+    "note quarter",
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 8,
     "places": [
@@ -1370,6 +1476,10 @@
      "rest": true
     }
    ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
+   ],
    "from": {
     "pieces": 7,
     "places": [
@@ -1415,6 +1525,9 @@
      "ticks": 240,
      "rest": false
     }
+   ],
+   "adds": [
+    "note eighth"
    ],
    "from": {
     "pieces": 7,
@@ -1466,6 +1579,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth"
+   ],
    "from": {
     "pieces": 7,
     "places": [
@@ -1515,6 +1632,10 @@
      "ticks": 240,
      "rest": false
     }
+   ],
+   "adds": [
+    "note eighth",
+    "note quarter"
    ],
    "from": {
     "pieces": 7,
@@ -1569,6 +1690,11 @@
      "ticks": 240,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth",
+    "triplet"
    ],
    "from": {
     "pieces": 6,
@@ -1628,6 +1754,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note quarter"
+   ],
    "from": {
     "pieces": 6,
     "places": [
@@ -1673,6 +1803,10 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note eighth",
+    "note quarter"
    ],
    "from": {
     "pieces": 5,
@@ -1724,6 +1858,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "rest eighth"
+   ],
    "from": {
     "pieces": 5,
     "places": [
@@ -1765,6 +1903,10 @@
      "ticks": 480,
      "rest": true
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
    ],
    "from": {
     "pieces": 5,
@@ -1811,6 +1953,10 @@
      "ticks": 480,
      "rest": true
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
    ],
    "from": {
     "pieces": 5,
@@ -1862,6 +2008,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth"
+   ],
    "from": {
     "pieces": 5,
     "places": [
@@ -1903,6 +2053,10 @@
      "ticks": 240,
      "rest": false
     }
+   ],
+   "adds": [
+    "note eighth",
+    "note quarter"
    ],
    "from": {
     "pieces": 5,
@@ -1962,6 +2116,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note quarter"
+   ],
    "from": {
     "pieces": 5,
     "places": [
@@ -2007,6 +2165,11 @@
      "ticks": 960,
      "rest": true
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest half",
+    "rest quarter"
    ],
    "from": {
     "pieces": 5,
@@ -2057,6 +2220,11 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth",
+    "note quarter"
    ],
    "from": {
     "pieces": 5,
@@ -2112,6 +2280,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note quarter"
+   ],
    "from": {
     "pieces": 5,
     "places": [
@@ -2158,6 +2330,11 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth",
+    "note quarter"
+   ],
    "from": {
     "pieces": 5,
     "places": [
@@ -2195,6 +2372,9 @@
      "ticks": 960,
      "rest": false
     }
+   ],
+   "adds": [
+    "note half"
    ],
    "from": {
     "pieces": 4,
@@ -2250,6 +2430,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note quarter"
+   ],
    "from": {
     "pieces": 4,
     "places": [
@@ -2295,6 +2479,10 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
    ],
    "from": {
     "pieces": 4,
@@ -2349,6 +2537,11 @@
      "ticks": 160,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth",
+    "triplet"
    ],
    "from": {
     "pieces": 4,
@@ -2408,6 +2601,11 @@
      "rest": true
     }
    ],
+   "adds": [
+    "note eighth",
+    "note quarter",
+    "rest quarter"
+   ],
    "from": {
     "pieces": 4,
     "places": [
@@ -2454,6 +2652,11 @@
      "rest": true
     }
    ],
+   "adds": [
+    "note half",
+    "note quarter",
+    "rest quarter"
+   ],
    "from": {
     "pieces": 4,
     "places": [
@@ -2495,6 +2698,10 @@
      "ticks": 480,
      "rest": true
     }
+   ],
+   "adds": [
+    "note dottedHalf",
+    "rest quarter"
    ],
    "from": {
     "pieces": 4,
@@ -2545,6 +2752,10 @@
      "ticks": 480,
      "rest": true
     }
+   ],
+   "adds": [
+    "note quarter",
+    "rest quarter"
    ],
    "from": {
     "pieces": 4,
@@ -2644,6 +2855,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 4,
     "places": [
@@ -2685,6 +2899,9 @@
      "ticks": 720,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedQuarter"
    ],
    "from": {
     "pieces": 4,
@@ -2744,6 +2961,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -2789,6 +3010,10 @@
      "ticks": 240,
      "rest": false
     }
+   ],
+   "adds": [
+    "note eighth",
+    "note quarter"
    ],
    "from": {
     "pieces": 3,
@@ -2848,6 +3073,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -2897,6 +3125,10 @@
      "ticks": 480,
      "rest": false
     }
+   ],
+   "adds": [
+    "note eighth",
+    "note quarter"
    ],
    "from": {
     "pieces": 3,
@@ -2948,6 +3180,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note eighth",
+    "rest eighth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -2994,6 +3230,11 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedEighth",
+    "note half",
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -3028,6 +3269,10 @@
      "rest": true
     }
    ],
+   "adds": [
+    "note quarter",
+    "rest eighth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -3061,6 +3306,9 @@
      "ticks": 720,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedQuarter"
    ],
    "from": {
     "pieces": 3,
@@ -3120,6 +3368,9 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -3166,6 +3417,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note half",
+    "note quarter"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -3208,6 +3463,10 @@
      "rest": true
     }
    ],
+   "adds": [
+    "note quarter",
+    "rest dottedHalf"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -3249,6 +3508,10 @@
      "ticks": 1440,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedHalf",
+    "rest quarter"
    ],
    "from": {
     "pieces": 3,
@@ -3316,6 +3579,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note half",
+    "note sixteenth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -3366,6 +3633,10 @@
      "rest": false
     }
    ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -3411,6 +3682,11 @@
      "ticks": 240,
      "rest": false
     }
+   ],
+   "adds": [
+    "note dottedQuarter",
+    "note eighth",
+    "note quarter"
    ],
    "from": {
     "pieces": 3,

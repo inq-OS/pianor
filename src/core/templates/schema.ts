@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { cellIdOf, figureIdOf, styleFigureIdOf } from './shape.ts';
 import { cadenceIdOf, formIdOf } from './form.ts';
+import { shapeThings } from './requirements.ts';
 
 export const TEMPLATES_SCHEMA_VERSION = 1;
 
@@ -19,6 +20,8 @@ export const rhythmCellSchema = z.object({
   id: z.string().min(1),
   meter: z.object({ num: z.int().positive(), den: z.int().positive() }).strict(),
   lengths: z.array(lengthSchema).min(1),
+  /** The ladder things the shape adds (core_21 rule 26), as the finders name them; a check holds them equal to the shape's. */
+  adds: z.array(z.string().min(1)).optional(),
   from: originSchema,
 }).strict();
 
@@ -30,6 +33,8 @@ export const handCellSchema = z.object({
   id: z.string().min(1),
   meter: z.object({ num: z.int().positive(), den: z.int().positive() }).strict(),
   lengths: z.array(lengthSchema).min(1),
+  /** The ladder things the shape adds (core_21 rule 26), as the finders name them; a check holds them equal to the shape's. */
+  adds: z.array(z.string().min(1)).optional(),
   for: z.object({ ladder: z.string().min(1), level: z.int().positive() }).strict(),
 }).strict();
 
@@ -37,6 +42,8 @@ export const figureSchema = z.object({
   id: z.string().min(1),
   /** Steps of the scale from the first note, so the first is 0; letters, not semitones (an accidental keeps the shape). */
   steps: z.array(z.int()).min(2).refine((s) => s[0] === 0, 'a figure starts at step 0'),
+  /** The ladder things the shape adds (core_21 rule 26), as the finders name them; a check holds them equal to the shape's. */
+  adds: z.array(z.string().min(1)).optional(),
   from: originSchema,
 }).strict();
 
@@ -56,6 +63,8 @@ export const styleFigureSchema = z.object({
   semitones: z.array(z.int().nullable()).min(2),
   anchor: z.int().min(0),
   degrees: z.array(z.int().min(1).max(7)).min(1),
+  /** The ladder things the shape adds (core_21 rule 26), as the finders name them; a check holds them equal to the shape's. */
+  adds: z.array(z.string().min(1)).optional(),
   mode: z.enum(['major', 'minor', 'any']),
   for: z.object({ style: z.enum(STYLES), idiom: z.string().min(1) }).strict(),
 }).strict();
@@ -101,7 +110,7 @@ export function parseTemplates(json: unknown): TemplateFile {
 
 const BAR_TICKS_PER_WHOLE = 1920;
 
-/** What a schema cannot check: each id is its shape's own name, a cell fills a whole bar of its meter, no shape twice. */
+/** What a schema cannot check: each id is its shape's own name, a cell fills a whole bar of its meter, no shape twice, a cell or figure states what its shape adds (core_21 rule 26). */
 export function templateProblems(file: TemplateFile): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
@@ -114,6 +123,12 @@ export function templateProblems(file: TemplateFile): string[] {
     seen.add(own);
     if ('semitones' in t && (t.semitones.length !== t.steps.length || t.anchor >= t.steps.length || t.semitones[t.anchor] !== 0)) {
       problems.push(`${t.id}: needs a semitone per note and 0 at its anchor`);
+    }
+    if ('lengths' in t || 'steps' in t) {
+      const shape = shapeThings(t).join(', ');
+      const stated = t.adds === undefined ? null : [...t.adds].sort().join(', ');
+      if (stated === null) problems.push(`${t.id}: states nothing it adds, its shape adds ${shape}`);
+      else if (stated !== shape) problems.push(`${t.id}: states ${stated}, its shape adds ${shape}`);
     }
     if ('lengths' in t) {
       const bar = (BAR_TICKS_PER_WHOLE * t.meter.num) / t.meter.den;

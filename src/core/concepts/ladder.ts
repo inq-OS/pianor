@@ -127,6 +127,13 @@ export function thingsOf(rule: LadderLevel['rule']): string[] {
   }
 }
 
+/** Each thing a ladder holds and the level that adds it (the lowest, when a thing is named twice). */
+export function levelsByThing(ladder: Ladder): Map<string, number> {
+  const levels = new Map<string, number>();
+  for (const level of ladder.levels) for (const thing of thingsOf(level.rule)) if (!levels.has(thing)) levels.set(thing, level.level);
+  return levels;
+}
+
 /**
  * The practice record's item of a note value or a step a finder names (`thingsOf`'s keys): "note quarter" is `value:quarter`,
  * "rest half" `rest:half`, a mark `value:tie`, "interval 2" `step:2`. Null for a thing no ladder level holds (an odd length,

@@ -4,7 +4,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { barShapes, beatShapes, marksOf, pairShapes, parseTemplates, templateProblems } from '../../src/core/templates';
+import { barShapes, beatShapes, marksOf, pairShapes, parseTemplates, statedDemand, templateProblems } from '../../src/core/templates';
+import { parseLadder } from '../../src/core/concepts';
 import { compilePiece } from '../../src/core/piece/compile';
 import type { Chart } from '../../src/core/chart';
 import { NOTE_TICKS, PPQ, type NoteLength } from '../../src/core/chart/time';
@@ -57,6 +58,12 @@ describe('the template repository in content/templates', () => {
 
   it.each(files)('core_21.AC1 $name keeps the repository rules', ({ file }) => {
     expect(templateProblems(file)).toEqual([]);
+  });
+
+  it('core_21.AC29 a cell entered by hand states exactly the level it was entered for', () => {
+    const ladders = readdirSync(join(root, 'content/ladders')).map((name) => parseLadder(JSON.parse(readFileSync(join(root, 'content/ladders', name), 'utf8'))));
+    const byHand = files.find((f) => f.file.kind === 'rhythm-cells-by-hand')!.file;
+    for (const cell of byHand.templates) if ('for' in cell && 'lengths' in cell) expect(statedDemand(cell, ladders)[cell.for.ladder], cell.id).toBe(cell.for.level);
   });
 
   it.each(files)('core_21.AC3 core_21.AC7 core_21.AC8 every template in $name is found at each place it names', ({ file }) => {
