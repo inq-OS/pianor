@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
 import type { Chart } from '../chart';
 import { payPerMinute, serveStudent, stepItems, sweepServed, type PhraseSource } from './served';
+import { coldRows } from '../concepts';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -46,6 +47,12 @@ describe('simulated students served made phrases (ft_1_57.AC20)', () => {
     const learner = serveStudent(source, trunk, ladders, { student: { reads: 0, learnsAfter: 25 }, seed: 2, days: 20, ...day });
     expect(learner.reads.at(-1)).toBeGreaterThan(learner.reads[0]!);
     expect(learner.levels.at(-1)).toBeGreaterThan(0);
+  });
+
+  it('core_22.AC22 the cold answers tell a level held too high from one that is read', () => {
+    const run = serveStudent(source, trunk, ladders, { student: { reads: 2 }, seed: 3, days: 20, from: 4, ...day });
+    const rows = coldRows(trunk, run.record, 4, '2000-01-01');
+    expect(rows.slice(0, 4).map((r) => [r.level, r.verdict])).toEqual([[1, 'holds'], [2, 'holds'], [3, 'slips'], [4, 'slips']]);
   });
 
   it('ft_1_57.AC20 the same seed gives the same student, day for day', () => {

@@ -63,6 +63,8 @@ export interface ServedRun {
   /** Notes right at the first try, over all notes asked at the level served and above it. */
   readonly firstTry: { readonly atLevel: number; readonly above: number };
   readonly plays: number;
+  /** The practice record at the end. */
+  readonly record: PracticeRecord;
 }
 
 const FIRST_DAY = Date.UTC(2000, 0, 1);
@@ -170,7 +172,7 @@ export function serveStudent(source: PhraseSource, ladder: Ladder, ladders: read
     reads.push(reader.level());
   }
   const of = ([right, n]: readonly [number, number]) => (n === 0 ? 0 : right / n);
-  return { levels, reads, firstTry: { atLevel: of(share.atLevel), above: of(share.above) }, plays };
+  return { levels, reads, firstTry: { atLevel: of(share.atLevel), above: of(share.above) }, plays, record };
 }
 
 /** What a student at a level earns a minute by what they choose to play. */

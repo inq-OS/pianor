@@ -93,15 +93,19 @@ export function keepAnswers(record: PracticeRecord, answers: readonly ItemAnswer
   // every item's old days dropped, so the record stays small
   for (const [key, s] of Object.entries(record.items)) {
     const days = Object.fromEntries(Object.entries(s.days).filter(([d]) => d >= oldest));
-    if (Object.keys(days).length > 0) items[key] = { days, times: s.times.filter(([d]) => d >= oldest), lates: s.lates.filter(([d]) => d >= oldest) };
+    const cold = Object.fromEntries(Object.entries(s.cold ?? {}).filter(([d]) => d >= oldest));
+    if (Object.keys(days).length > 0) items[key] = { days, times: s.times.filter(([d]) => d >= oldest), lates: s.lates.filter(([d]) => d >= oldest), ...(Object.keys(cold).length > 0 ? { cold } : {}) };
   }
   for (const a of answers) {
     const s = items[a.item] ?? { days: {}, times: [], lates: [] };
     const [asked, missed] = s.days[today] ?? [0, 0];
+    // the first answer of the day is the cold one: nothing of today's practice helped it
+    const cold = asked === 0 ? { ...s.cold, [today]: [a.firstTry ? 1 : 0, a.firstTry ? (a.latencyMs ?? null) : null] as const } : s.cold;
     items[a.item] = {
       days: { ...s.days, [today]: [asked + 1, missed + (a.firstTry ? 0 : 1)] },
       times: a.firstTry && a.latencyMs !== undefined ? [...s.times, [today, a.latencyMs] as const].slice(-RECORD_RULES.timesKept) : s.times,
       lates: a.firstTry && a.lateMs !== undefined ? [...s.lates, [today, a.lateMs] as const].slice(-RECORD_RULES.timesKept) : s.lates,
+      ...(cold ? { cold } : {}),
     };
   }
   let drill = record.drill;
