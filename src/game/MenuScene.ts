@@ -15,7 +15,7 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { barlinePrize, clefPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { barlinePrize, clefPrize, eyePrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
 import { performanceRewards } from '../core/learn/performance';
 import { tempoRewards } from '../core/autotrain/prizes';
 import { autotrainRulesFor } from '../core/autotrain/rules';
@@ -1178,7 +1178,7 @@ export class MenuScene extends PixelScene {
    * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
    * placeholder before; none in the piece maker or with learning off.
    */
-  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'barline' | 'mark' | 'signature' | 'clef' }[] {
+  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }[] {
     const context = contextOf(this);
     if (this.maker || !context.flags.learn) return [];
     const profiles = context.profiles;
@@ -1190,7 +1190,7 @@ export class MenuScene extends PixelScene {
     const clef = { bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}`, kind: 'clef' as const };
     // Pulse's time signature before the clef once Pulse was played on the piece (ft_1_64 rule 9): its outline, then its medal
     const meter = piece.chart.meterMap[0];
-    const signs: { bitmap: Bitmap; name: string; kind: 'barline' | 'mark' | 'signature' | 'clef' }[] = [clef];
+    const signs: { bitmap: Bitmap; name: string; kind: 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }[] = [clef];
     if (kept.pulse && meter) {
       const sig = kind === 'signature' ? coming!.before : kept.pulse.signature ?? null;
       signs.unshift({ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' });
@@ -1206,6 +1206,11 @@ export class MenuScene extends PixelScene {
     if (kept.performance) {
       const medal = kind === 'barline' ? coming!.before : performanceRewards(kept.performance).barline.medal;
       signs.unshift({ bitmap: barlinePrize(medal), name: `barlinePrize:${medal ?? 'empty'}`, kind: 'barline' });
+    }
+    // the First sight quest's eye before them all once a passage of the piece was counted (ft_1_68 rule 2): its outline, then won
+    const sightWon = kept.quests?.firstSight !== undefined;
+    if (sightWon || profiles.sightLog.passages.some((r) => r.focus === `piece-${piece.chart.id}`)) {
+      signs.unshift({ bitmap: eyePrize(sightWon), name: `eyePrize:${sightWon ? 'won' : 'empty'}`, kind: 'eye' });
     }
     return signs;
   }

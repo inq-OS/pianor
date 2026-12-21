@@ -1,6 +1,6 @@
-// Covers ft_1_62.AC5.
+// Covers ft_1_62.AC5, ft_1_68.AC1.
 import { describe, expect, it } from 'vitest';
-import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TUCKED, tuckedLayout } from './pieceMap';
+import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TUCKED, tuckedLayout } from './pieceMap';
 import type { Rect } from './rect';
 import { offTable, onTable, paperOnTable, tableOf } from './table';
 import { roomPlan, roomView } from './room';
@@ -186,5 +186,33 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
     expect(ys[0]! - ys[1]!).toBe(ROOM_MAP.swing);
     expect(ys[2]).toBe(ys[0]);
     m.gates.forEach(({ gate }, i) => { if (i > 0) expect(gate.x).toBeGreaterThan(m.gates[i - 1]!.gate.x); });
+  });
+});
+
+describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
+  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under it, clear of every stage, the words under them and the title', () => {
+    const paper = roomMapPaper(SCREEN);
+    const layout = roomMapLayout(paper, 4);
+    expect(QUEST.size).toBeLessThan(MAP.gate);
+    layout.gates.forEach((stage, i) => {
+      const { mark, count } = questPlace(stage, i % 2 === 0, 0);
+      for (const box of [mark, count]) {
+        expect(inside(box, paper)).toBe(true);
+        expect(overlap(box, layout.title)).toBe(false);
+        for (const [j, other] of layout.gates.entries()) {
+          expect(overlap(box, other.gate)).toBe(false);
+          // another stage's gate keeps its distance, so the count is never read as that stage's (ergonomics review)
+          if (j !== i) expect(overlap(box, { x: other.gate.x - QUEST.clear, y: other.gate.y - QUEST.clear, w: other.gate.w + 2 * QUEST.clear, h: other.gate.h + 2 * QUEST.clear })).toBe(false);
+          // the words under the stage it stands beside are its own neighbours; under a high stage it starts where they end
+          expect(overlap(box, other.under)).toBe(false);
+        }
+      }
+    });
+    // two quests beside one stage stand side by side
+    const [one, two] = [0, 1].map((k) => questPlace(layout.gates[0]!, true, k));
+    expect(overlap(one!.mark, two!.mark) || overlap(one!.count, two!.count)).toBe(false);
+    // the count sits under its own seal, as wide as the seal or wider
+    expect(one!.count.y).toBeGreaterThan(one!.mark.y + one!.mark.h - 1);
+    expect(one!.count.x).toBeLessThanOrEqual(one!.mark.x);
   });
 });

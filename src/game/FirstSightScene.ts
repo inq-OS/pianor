@@ -14,6 +14,8 @@ import { baselineDue, pulseShare } from '../core/sight/log';
 import { sightMeasures, type SightMeasures } from '../core/sight/measures';
 import { composePassage, focusId, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
 import { barMarks, chosenFrame, countPassage, learnedPiece, type BarMark, type CountedPassage } from '../core/sight/round';
+import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
+import type { SightLog } from '../core/sight/log';
 import { parseSightRules } from '../core/sight/rules';
 import { startFrame, type Frame } from '../core/sight/staircase';
 import { levelReached } from '../core/trainer/trainerResult';
@@ -53,6 +55,15 @@ const LEVEL_RIGHT = 18;
 /** The widest intervals the focus offers, in steps of the scale: a second, a third, a fourth, a fifth, an octave. */
 const WIDEST = [1, 2, 3, 4, 7] as const;
 const MENU_CELL = { w: 16, h: 16 };
+
+/**
+ * Opened from a piece's First sight quest (ft_1_68 rule 2): the passages take their focus from `piece`, and Back returns to
+ * `from`, the piece map or the room.
+ */
+export interface FirstSightData {
+  piece?: string;
+  from?: 'pieceMap' | 'profile';
+}
 
 /** What the focus menu chose, kept apart from the passage's focus so a key or a width is remembered when the kind changes. */
 interface FocusChoice {
@@ -113,9 +124,17 @@ export class FirstSightScene extends PixelScene {
   private seeds = 0;
   private unsubscribe: (() => void) | null = null;
   private settle: Phaser.Time.TimerEvent | null = null;
+  /** The piece of the quest this was opened from, else null: the piece being learned gives the piece focus (d335). */
+  private questPiece: string | null = null;
+  private backTo: 'pieceMap' | 'profile' = 'profile';
 
   constructor() {
     super('firstSight');
+  }
+
+  init(data?: FirstSightData): void {
+    this.questPiece = data?.piece ?? null;
+    this.backTo = data?.from ?? 'profile';
   }
 
   override create(): void {
@@ -185,10 +204,10 @@ export class FirstSightScene extends PixelScene {
     this.root.add(new PixelImage(this, Math.floor((width - stripWidth) / 2), STRIP_Y, strip));
   }
 
-  /** The traits of the piece being learned, when there is one and it is in the catalogue (d335). */
+  /** The traits of the quest's piece, else of the piece being learned, when there is one and it is in the catalogue (d335). */
   private learnedTraits() {
     const { profiles, pieces } = contextOf(this);
-    const id = learnedPiece(profiles.learningRecords);
+    const id = this.questPiece ?? learnedPiece(profiles.learningRecords);
     const chart = id ? pieces.find(id)?.chart : undefined;
     return chart ? pieceTraits(chart, LEVELS) : null;
   }
@@ -282,7 +301,7 @@ export class FirstSightScene extends PixelScene {
       this.frame = counted.next;
       if (set) this.baseline = set.done + 1 >= RULES.baseline.passages ? null : { ...set, done: set.done + 1 };
       const before = profiles.progress.level.level;
-      void profiles.saveSight(counted.log, counted.xp.total).then(() => {
+      void profiles.saveSight(counted.log, counted.xp.total).then(() => this.keepQuest(counted.log)).then(() => {
         const reached = levelReached(before, profiles.progress.level.level);
         if (reached !== null && this.result && this.scene.isActive()) {
           this.result = { ...this.result, levelUp: reached };
@@ -510,8 +529,22 @@ export class FirstSightScene extends PixelScene {
     this.redraw();
   }
 
+  /**
+   * A counted passage with a piece's focus (ft_1_68 rule 2): the piece's First sight quest, won once its latest passages reach
+   * the player's own median, is kept in the piece's learning progress from that day on.
+   */
+  private async keepQuest(log: SightLog): Promise<void> {
+    const latest = log.passages.at(-1);
+    const id = latest?.focus.startsWith('piece-') ? latest.focus.slice('piece-'.length) : null;
+    if (!latest || id === null) return;
+    const { profiles } = contextOf(this);
+    const kept = profiles.learnProgressOf(id);
+    const next = afterFirstSight(kept, firstSightQuest(log, id, RULES), latest.day);
+    if (next !== kept) await profiles.saveLearnProgress(id, next);
+  }
+
   private leave(): void {
-    startScene(this, 'profile');
+    startScene(this, this.backTo);
   }
 }
 
