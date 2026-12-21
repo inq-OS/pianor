@@ -33,6 +33,7 @@ import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
+import type { Press } from '../../core/learn/spots';
 import type { AwaitedStep, KeyboardInput, KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
@@ -202,6 +203,8 @@ export class PlaySession {
   /** Tempo mode: the clock of the piece; null in Wait mode. */
   readonly transport: Transport | null;
   private controllerNow!: PracticeController;
+  /** Tempo mode: every key pressed in this run, as the judge heard it (a slip's cause, ft_1_67 rule 9). */
+  private readonly keysOfRun: { midi: number; timeMs: number }[] = [];
   private colourLook: ColourLook | null = null;
   /**
    * This run's own mark on the steps it tells (ft_1_57): a looped section's next lap is a new run, so its first step is new to
@@ -321,6 +324,15 @@ export class PlaySession {
     return this.transport ? [] : this.keysOfPass;
   }
 
+  /**
+   * Tempo mode: the keys pressed in this run on the played chart's own clock (ms from its first beat, the count-in before it
+   * negative), so a key the judge left out still tells a slip's cause (ft_1_67 rule 9); none in Wait mode or before the start.
+   */
+  get runPresses(): Press[] {
+    const first = this.transport?.timeOfTick(0) ?? null;
+    return first === null ? [] : this.keysOfRun.map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first }));
+  }
+
   /** The chart the staff draws: the written chart, or what `shown` puts in its place. */
   private get drawn(): Chart {
     return this.options.shown?.chart ?? this.written;
@@ -398,6 +410,7 @@ export class PlaySession {
       dispose: () => this.options.keyboard.dispose(),
       onNote: (listener) => this.options.keyboard.onNote((event) => {
         if (!this.transport) this.keysOfPass.push(event);
+        else if (event.kind === 'on' && event.velocity > 0) this.keysOfRun.push({ midi: event.midi, timeMs: event.timeMs });
         // the watch hears the key before the judge, so a right note finds its press (ft_1_60 slice 2)
         const held = this.touchWatch.key(event);
         listener(event);
