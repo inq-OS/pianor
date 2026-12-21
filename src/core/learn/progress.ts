@@ -215,12 +215,12 @@ export const learnSettingsSchema = z.object({
    */
   tidyCard: z.boolean().optional(),
   /**
-   * Learn's Performance stage (ft_1_67 rule 5): the slips a counted run may have, 0 to 3, as the student set them on the
-   * settings bar; and the teacher's number for the player, which holds over the student's. Absent: the System config default.
-   * Optional fields, no version bump (d069.3).
+   * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
+   * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
+   * Optional fields, no version bump (d069.3); the slip counts saved before them are left out when read (zod drops unknown keys).
    */
-  performanceSlips: z.int().min(0).max(3).optional(),
-  teacherSlips: z.int().min(0).max(3).optional(),
+  performanceCounts: medalSchema.optional(),
+  teacherCounts: medalSchema.optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */

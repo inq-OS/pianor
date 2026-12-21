@@ -60,10 +60,10 @@ describe('PerformanceSession', () => {
     expect(kept.progress.performance?.tests?.[0]).toMatchObject({ counts: true, medal: 'silver', slips: 1, bars: [1] });
   });
 
-  it('ft_1_67.AC4 the teacher\'s allowed slips hold over the student\'s: with 0 the same run does not count', async () => {
-    const { kept, session } = open(START_PROGRESS, { ...DEFAULT_LEARN_SETTINGS, performanceSlips: 3, teacherSlips: 0 });
+  it('ft_1_67.AC4 the teacher\'s medal holds over the student\'s: counting from gold the same run does not count', async () => {
+    const { kept, session } = open(START_PROGRESS, { ...DEFAULT_LEARN_SETTINGS, performanceCounts: 'bronze', teacherCounts: 'gold' });
     const s = session();
-    expect(s.allowance).toEqual({ slips: 0, byTeacher: true });
+    expect(s.counting).toEqual({ medal: 'gold', byTeacher: true });
     play(s, [5]);
     await s.finish(s.outcomeOf(unrollRepeats(s.chart).chart, false).outcome);
     expect(kept.progress.performance).toMatchObject({ days: [] });
@@ -71,9 +71,10 @@ describe('PerformanceSession', () => {
     expect(s.shownNumbers?.medal).toBeNull();
   });
 
-  it('ft_1_67.AC4 the student\'s own allowed slips count when the teacher set none', () => {
-    const { session } = open(START_PROGRESS, { ...DEFAULT_LEARN_SETTINGS, performanceSlips: 2 });
-    expect(session().allowance).toEqual({ slips: 2, byTeacher: false });
+  it('ft_1_67.AC4 the student\'s own medal counts when the teacher set none, silver by default', () => {
+    expect(open(START_PROGRESS).session().counting).toEqual({ medal: 'silver', byTeacher: false });
+    const { session } = open(START_PROGRESS, { ...DEFAULT_LEARN_SETTINGS, performanceCounts: 'bronze' });
+    expect(session().counting).toEqual({ medal: 'bronze', byTeacher: false });
   });
 
   it('ft_1_67 rule 2: plays at the tempo Pulse measured, below the written tempo, and shows it', () => {

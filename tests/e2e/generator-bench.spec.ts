@@ -33,6 +33,9 @@ test.describe('the generator workbench (ft_1_69)', () => {
       const ctx = window.__game.registry.get('context') as { generatorMarks: { read(): Promise<{ marks: Record<string, { mark: string }> }> } };
       return Object.values((await ctx.generatorMarks.read()).marks).map((m) => m.mark).sort();
     })).toEqual(['fine', 'weak']);
+    // D asks for the pair in the book's Drafts: the tests' bundle has no private pieces folder, so it says why not
+    await page.keyboard.press('d');
+    await expect.poll(async () => (await sceneTexts(page, 'generatorBench')).join(' ')).toContain('Drafts');
     // Back returns through the list and the knobs to Admin
     await clickToolbar(page, 'back');
     await clickToolbar(page, 'back');

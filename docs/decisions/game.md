@@ -706,11 +706,11 @@ Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrai
 
 ## d373
 
-**Learn has four stages every piece has (notes, pulse, tempo, performance) and side quests shown only on pieces they fit; Performance plays the whole piece on the strict clock with nothing waiting, counts a run with no more slips than the player allows (0 to 3, default 1, the teacher's value over the student's), and counts every stage's slips back to the earlier stage of their cause, where the student can grind them on a screen of proposed loops.** Features: ft_1_67, ft_1_68, ft_1_62.
+**Learn has four stages every piece has (notes, pulse, tempo, performance) and side quests shown only on pieces they fit; Performance plays the whole piece on the strict clock with nothing waiting, counts a run at the medal the player counts from (gold, silver or bronze by accuracy lines that grow with the piece's length, default silver, the teacher's choice over the student's), and counts every stage's slips back to the earlier stage of their cause, where the student can grind them on a screen of proposed loops.** Features: ft_1_67, ft_1_68, ft_1_62.
 
-A stage puts a new measured demand on every piece; anything else is a side quest, never the lit next gate and never needed to win (first sight and touch first; touch asks only marked notes, or every note the touch chosen for that piece). Sight reading is the First sight quest on fresh passages, never a cover in Performance. A run's medal is by its slips (none gold, one silver, two or three bronze); the stage needs silver runs on two days and clean runs on three for silver and gold. Grinding is offered, never started for the student.
+A stage puts a new measured demand on every piece; anything else is a side quest, never the lit next gate and never needed to win (first sight and touch first; touch asks only marked notes, or every note the touch chosen for that piece). Sight reading is the First sight quest on fresh passages, never a cover in Performance. A run's medal is the tightest accuracy line its slips are within (`src/core/learn/accuracy.ts`, for every Learn gate: a 25-step piece allows 0, 1, 3 slips for gold, silver, bronze, a 200-step piece 2, 3, 5); the stage needs silver runs on two days and gold runs on three for silver and gold. Grinding is offered, never started for the student.
 
-Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/performance.test.ts, "ft_1_67.AC2 a run counts only with no more slips than allowed"
+Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/performance.test.ts, "ft_1_67.AC2 a run counts only when it ended, with no breakdown, at the chosen medal or better"
 
 ## d374
 

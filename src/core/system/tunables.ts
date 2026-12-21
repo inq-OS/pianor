@@ -13,6 +13,7 @@ import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from 
 import { FOCUS_RULES } from '../learn/stats';
 import { LEARN_RULES } from '../learn/plan';
 import { PERFORMANCE_RULES } from '../learn/performance';
+import { ACCURACY_RULES } from '../learn/accuracy';
 import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
@@ -172,12 +173,20 @@ export const TUNABLES: readonly Tunable[] = [
     return [key, { feature: 'ft_1_35', note, unit, min, max, step }];
   })), { context: ['PULSE_RULES', 'TEMPO_RULES', 'MAX_PULSE_TESTS'] }),
   ...fieldsOf('learn', 'PERFORMANCE_RULES', 'performance', PERFORMANCE_RULES, {
-    allowedSlips: { feature: 'ft_1_67', note: 'Performance: slips a counted run may have when neither the student nor the teacher set them', unit: 'count', min: 0, max: 3, step: 1 },
     silverDays: { feature: 'ft_1_67', note: 'Performance: different days with a silver run or better that make the stage silver', unit: 'days', min: 1, max: 10, step: 1 },
-    goldDays: { feature: 'ft_1_67', note: 'Performance: different days with a clean run that make the stage gold', unit: 'days', min: 1, max: 10, step: 1 },
+    goldDays: { feature: 'ft_1_67', note: 'Performance: different days with a gold run that make the stage gold', unit: 'days', min: 1, max: 10, step: 1 },
     breakdownSteps: { feature: 'ft_1_67', note: 'Performance: slipped steps in a row that are a breakdown (the run does not count)', unit: 'count', min: 2, max: 20, step: 1 },
     missionRuns: { feature: 'ft_1_67', note: 'Performance: laps in a row a spot of the grind screen holds before the next spot', unit: 'count', min: 1, max: 10, step: 1 },
-  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS'] }),
+  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS', 'ACCURACY_RULES'] }),
+  ...fieldsOf('learn', 'ACCURACY_RULES', 'accuracy', ACCURACY_RULES, {
+    bronze: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a bronze run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
+    silver: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a silver run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
+    gold: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a gold run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
+    sure: { feature: 'ft_1_67', note: 'Accuracy lines: share of runs a player at a line\'s accuracy stays within its slips', unit: 'share', min: 0.5, max: 0.99, step: 0.01 },
+    goldFloor: { feature: 'ft_1_67', note: 'Accuracy lines: slips a gold run may always have, however short the piece', unit: 'count', min: 0, max: 5, step: 1 },
+    silverFloor: { feature: 'ft_1_67', note: 'Accuracy lines: slips a silver run may always have', unit: 'count', min: 0, max: 8, step: 1 },
+    bronzeFloor: { feature: 'ft_1_67', note: 'Accuracy lines: slips a bronze run may always have', unit: 'count', min: 0, max: 12, step: 1 },
+  }, { context: ['PERFORMANCE_RULES'] }),
   ...fieldsOf('learn', 'SIDE_QUEST_RULES', 'sideQuests', SIDE_QUEST_RULES, {
     sightPassages: { feature: 'ft_1_68', note: 'First sight quest: counted passages of the piece\'s focus whose median must reach the player\'s own', unit: 'count', min: 1, max: 50, step: 1 },
     touchCount: { feature: 'ft_1_68', note: 'Touch quest: share of the asked notes in band for a run to count', unit: 'share', min: 0.5, max: 1, step: 0.01 },
@@ -230,6 +239,9 @@ export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   // the Autotrainer's medals by share rise to gold at 1 (silverFrom's bound keeps it below), and slow lies below rush (ft_1_35)
   ['learn.autotrain.bronzeFrom', 'learn.autotrain.silverFrom'],
   ['learn.autotrain.slowBy', 'learn.autotrain.rushBy'],
+  // the accuracy lines rise from bronze to gold, and their floors from gold to bronze (ft_1_67)
+  ['learn.accuracy.bronze', 'learn.accuracy.silver', 'learn.accuracy.gold'],
+  ['learn.accuracy.goldFloor', 'learn.accuracy.silverFloor', 'learn.accuracy.bronzeFloor'],
   // a fix's clean laps and its Wait lap come before the guard that ends it
   ['learn.autotrain.fixLaps', 'learn.autotrain.lapsMax'],
   ['learn.autotrain.fixWaitAfter', 'learn.autotrain.lapsMax'],
