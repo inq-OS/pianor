@@ -71,6 +71,8 @@ export interface MadeRequest {
   readonly level: number;
   readonly count: number;
   readonly seed: string;
+  /** The student's levels on the other ladders; a ladder not given keeps the generator's company. */
+  readonly levels?: Readonly<Record<string, number>>;
 }
 
 /** The seam the phrase generator drops into (core_21 `poolFor` with its band and board); fewer pairs when it makes fewer. */
@@ -99,6 +101,8 @@ export function conceptQuestions(input: {
   readonly rules: ExchangeRules;
   readonly seed: string;
   readonly made: MadeSource;
+  /** The student's levels on the other ladders, for the made pairs' company (core_21). */
+  readonly levels?: Readonly<Record<string, number>>;
 }): ConceptQuestion[] | null {
   const { concept, rules, seed } = input;
   const book = pickQuestions({ askable: input.askable, ...(input.weekPiece !== undefined ? { weekPiece: input.weekPiece } : {}), rules, seed });
@@ -108,8 +112,9 @@ export function conceptQuestions(input: {
   if (count === 0) return questions;
   const level = askedLevel(input.level, input.top);
   const up = level < input.top ? 1 : 0;
-  const atLevel = input.made({ ladder: concept.ladder, level, count: count - up, seed: `${seed}#at` }).filter((m) => m.held);
-  const next = up ? input.made({ ladder: concept.ladder, level: level + 1, count: 1, seed: `${seed}#up` }).filter((m) => m.held) : [];
+  const company = input.levels ? { levels: input.levels } : {};
+  const atLevel = input.made({ ladder: concept.ladder, level, count: count - up, seed: `${seed}#at`, ...company }).filter((m) => m.held);
+  const next = up ? input.made({ ladder: concept.ladder, level: level + 1, count: 1, seed: `${seed}#up`, ...company }).filter((m) => m.held) : [];
   const made = [...atLevel.slice(0, count - up), ...next.slice(0, up)];
   // the made turns at seeded places after the first, the next level's last: the student starts on a pair of their own
   const slots = madeSlots(questions.length, made.length, seed);

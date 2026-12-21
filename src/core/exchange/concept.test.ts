@@ -44,6 +44,10 @@ describe('the concept character (ft_1_52)', () => {
     ask(5, after.made);
     expect(before.asked.map((r) => [r.ladder, r.level, r.count])).toEqual([['intervals', 4, 1], ['intervals', 5, 1]]);
     expect(after.asked.map((r) => r.level)).toEqual([5, 6]);
+    // the student's levels on the other ladders go with every request
+    const company = source();
+    conceptQuestions({ concept, level: 4, top: 15, askable, rules, seed: 's', made: company.made, levels: { reading: 3 } });
+    expect(company.asked.every((r) => r.levels?.['reading'] === 3)).toBe(true);
   });
 
   it('ft_1_52.AC2 gives madeQuestions turns to made pairs, the next level\'s last, never the first turn; the rest are the book\'s', () => {
