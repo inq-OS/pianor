@@ -13,6 +13,9 @@ import type { StyleList } from '../properties/styles.ts';
 export const CHANGE_KINDS = ['octave', 'widen'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
 
+/** The concept ladder each change serves (core_19 rule 3): an octave is the register, read on the staff; a widened step a leap. */
+export const CHANGE_LADDER: Readonly<Record<ChangeKind, string>> = { octave: 'reading', widen: 'intervals' };
+
 export type Hand = 'RH' | 'LH';
 
 /**
@@ -103,8 +106,9 @@ export interface VariationOptions {
   readonly content?: GateContent;
 }
 
-/** A variation is kept only as its recipe (core_19 rule 4) and rebuilt from it with `variation`; never as a piece. */
+/** A variation is kept only as its recipe (core_19 rule 4) and rebuilt from it with `rebuild`; never as a piece. */
 export interface VariationRecipe {
+  readonly schemaVersion: 1;
   readonly piece: PieceId;
   readonly bars: BarSpan;
   readonly change: Change;
