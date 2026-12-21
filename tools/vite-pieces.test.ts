@@ -82,9 +82,9 @@ describe('the preview tool\'s requests on the preview server', () => {
     }
   };
 
-  it('ft_0_11.AC4 are answered by start:local too, so an approval in the book is written into the piece', () => {
-    expect(handlers(undefined)).toHaveLength(1);
-    expect(handlers('1')).toHaveLength(1);
+  it('ft_0_11.AC4 are answered by start:local too, so an approval in the book is written into the piece (and ft_1_69 rule 7 made drafts)', () => {
+    expect(handlers(undefined)).toHaveLength(2);
+    expect(handlers('1')).toHaveLength(2);
   });
 });
 

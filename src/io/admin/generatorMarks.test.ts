@@ -26,4 +26,18 @@ describe("the generator workbench's marks on the device (ft_1_69 rule 6)", () =>
     expect(await broken.read()).toEqual(EMPTY_BENCH_MARKS);
     expect(await broken.save(record)).toBe(false);
   });
+
+  it('ft_1_69.AC5 asks the server to write a draft and reads its answer', async () => {
+    const answers = [{ ok: true, json: { ok: true, added: true } }, { ok: true, json: { ok: true, added: false } }, { ok: false, json: {} }];
+    const send = (() => {
+      const a = answers.shift()!;
+      return Promise.resolve({ ok: a.ok, json: () => Promise.resolve(a.json) });
+    }) as unknown as typeof fetch;
+    const access = createGeneratorMarks(new MemoryStore(), send);
+    const draft = { id: 'made-a', abc: 'X:1', meta: '{}' };
+    expect(await access.addDraft(draft)).toBe('added');
+    expect(await access.addDraft(draft)).toBe('there');
+    expect(await access.addDraft(draft)).toBe('failed');
+    expect(await createGeneratorMarks(new MemoryStore(), () => Promise.reject(new Error('no server'))).addDraft(draft)).toBe('failed');
+  });
 });

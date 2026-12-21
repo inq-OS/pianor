@@ -14,10 +14,11 @@ import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { levelsFileSchema } from '../chart';
 import { parseLadder } from '../concepts';
+import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import {
   BENCH_MARKS_SCHEMA_VERSION, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
-  markLine, matchesPins, parseBenchMarks, parseTemplates, pinChoices, pinNames, serializeBenchMarks, turnKnob, withMark,
+  MADE_DRAFT_ID, madeDraft, markLine, matchesPins, parseBenchMarks, parseTemplates, pinChoices, pinNames, serializeBenchMarks, turnKnob, withMark,
   type MakingRepository, type PoolContext, type PoolRequest,
 } from './index';
 
@@ -82,6 +83,11 @@ describe('the workbench draws (ft_1_69 rule 3)', () => {
     expect(benchDraw(request, { key }, context).pairs.map((p) => p.abc)).toEqual(pinned.pairs.map((p) => p.abc));
   });
 
+  it('a switch of the context reaches the draw: the load held by the pairs\' own band, or not held', () => {
+    expect(benchDraw(request, {}, context).held).not.toBe('none');
+    expect(benchDraw(request, {}, context, 200, { selfBand: false }).held).toBe('none');
+  });
+
   it('keeps fewer than asked when no draw matches, and stops at the most it may draw', () => {
     const none = benchDraw(request, { key: 'no such key' }, context, 12);
     expect(none.pairs).toHaveLength(0);
@@ -114,5 +120,21 @@ describe('the workbench marks (ft_1_69 rule 6)', () => {
     expect(parseBenchMarks(serializeBenchMarks(marked))).toEqual(marked);
     expect(withMark(marked, benchKey(pair), null).marks).toEqual({});
     for (const bad of [null, '{', '{"schemaVersion":2,"marks":{}}', '{"schemaVersion":1,"marks":{"a":{"mark":"great","note":""}}}']) expect(parseBenchMarks(bad)).toEqual(EMPTY_BENCH_MARKS);
+  });
+});
+
+describe('a made pair as a draft piece (ft_1_69 rule 7)', () => {
+  it('ft_1_69.AC5 is a draft, licence CC0, under an id that holds its notes, and compiles as written', () => {
+    const pair = benchDraw({ ladder: 'reading', level: 12, count: 1, seed: 'draft' }, {}, context).pairs[0]!;
+    const draft = madeDraft(pair);
+    expect(draft.id).toMatch(MADE_DRAFT_ID);
+    expect(draft.id.startsWith(pair.id)).toBe(true);
+    expect(draft.id).not.toBe(madeDraft({ ...pair, abc: `${pair.abc} ` }).id);
+    const meta = JSON.parse(draft.meta) as { id: string; status: string; license: string; source: string };
+    expect(meta).toMatchObject({ id: draft.id, status: 'draft', license: 'CC0-1.0' });
+    expect(meta.source).toContain('phrase generator');
+    const compiled = compilePiece({ abc: draft.abc, meta: draft.meta });
+    expect(compiled.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(compiled.chart!.notes.map((n) => [n.tick, n.midi])).toEqual(pair.chart.notes.map((n) => [n.tick, n.midi]));
   });
 });
