@@ -5,8 +5,8 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows } from '../core/layout/register';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import {
-  BENCH_RULES, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchKey, companyLevel, firstRequest, knobValue, markLine, pinChoices, pinNames, turnKnob, withMark,
-  type BenchDraw, type BenchMark, type BenchMarks, type Knob, type KnobName, type MadePair, type PinName, type Pins, type PoolRequest,
+  BENCH_RULES, DEFAULT_SWITCHES, EMPTY_BENCH_MARKS, SWITCH_NAMES, KNOB_NAMES, REQUEST_KNOBS, benchKey, companyLevel, firstRequest, knobValue, markLine, pinChoices, pinNames, turnKnob, withMark, madeDraft,
+  type BenchDraw, type BenchSwitches, type BenchMark, type BenchMarks, type Knob, type KnobName, type MadePair, type PinName, type Pins, type PoolRequest,
 } from '../core/templates';
 import { clipToWidth } from '../core/text/clip';
 import { t, type StringKey } from '../core/text/strings';
@@ -39,7 +39,7 @@ const VALUE_ROOM = 14;
 /** Layout rows above the staff for the pair's line. */
 const STAFF_TOP = 12;
 /** The keys on a pair, as symbols (no words: they read at a glance). */
-const KEYS_HINT = '1 ✓   2 ~   3 ✗   P ▶   N ✎   [ ]';
+const KEYS_HINT = '1 ✓   2 ~   3 ✗   P ▶   N ✎   D +   [ ]';
 /** The mark's symbol on the list and on the pair's line (ft_1_69 rule 6). */
 const MARK_SYMBOL: Readonly<Record<BenchMark, string>> = { fine: '✓', weak: '~', refuse: '✗' };
 const MARK_LABEL: Readonly<Record<BenchMark, StringKey>> = { fine: 'bench.fine', weak: 'bench.weak', refuse: 'bench.refuse' };
@@ -51,9 +51,10 @@ const MARK_LABEL: Readonly<Record<BenchMark, StringKey>> = { fine: 'bench.fine',
 interface BenchSession {
   request: PoolRequest;
   pins: Partial<Record<PinName, string>>;
+  switches: BenchSwitches;
   draw: BenchDraw | null;
   /** The request and pins the draw was made with, which a mark's line carries. */
-  drawnWith: { request: PoolRequest; pins: Pins } | null;
+  drawnWith: { request: PoolRequest; pins: Pins; switches: BenchSwitches } | null;
   chosen: number;
   seeds: number;
 }
@@ -108,7 +109,7 @@ export class GeneratorBenchScene extends PixelScene {
   }
 
   override create(): void {
-    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, draw: null, drawnWith: null, chosen: 0, seeds: 1 };
+    session ??= { request: firstRequest({ ladders: BENCH_LADDERS }, 'bench-1'), pins: {}, switches: { ...DEFAULT_SWITCHES }, draw: null, drawnWith: null, chosen: 0, seeds: 1 };
     super.create();
     if (this.powerUser) guardPowerUser(this, this.powerUser);
     else guardAdmin(this);
@@ -137,7 +138,7 @@ export class GeneratorBenchScene extends PixelScene {
     this.view?.setCursor(key === '' ? [] : key.split(',').map(Number));
   }
 
-  /** On a pair: 1, 2, 3 mark it (and move on), P plays or stops, [ and ] step to the previous and next pair, N writes a note. */
+  /** On a pair: 1, 2, 3 mark it (and move on), P plays or stops, [ and ] step to the previous and next pair, N writes a note, D adds it to the Drafts. */
   private onKey(event: KeyboardEvent): void {
     const pair = this.chosenPair();
     if (this.stage !== 'pair' || !pair || this.closeField || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -150,6 +151,7 @@ export class GeneratorBenchScene extends PixelScene {
     else if (event.key === '[' && this.bench.chosen > 0) this.step(-1);
     else if (event.key === ']' && this.bench.chosen < count - 1) this.step(1);
     else if (event.key === 'n' || event.key === 'N') this.writeNote(pair, kept?.mark ?? null, kept?.note ?? '');
+    else if (event.key === 'd' || event.key === 'D') void this.addDraft(pair);
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -243,6 +245,13 @@ export class GeneratorBenchScene extends PixelScene {
       const shown = name === 'ladder' ? ladderName(request.ladder) : knobValue(request, name, ctx);
       row(left, this.knobLabel(name), shown, (by) => set(turnKnob(request, name, by, ctx)), false, knob.kind === 'number');
     }
+    // the context's switches (selfBand: the load held near the level's own median, or the raw spread)
+    for (const name of SWITCH_NAMES) {
+      row(left, this.switchLabel(name), this.bench.switches[name] ? t('bench.on') : t('bench.off'), () => {
+        this.bench.switches = { ...this.bench.switches, [name]: !this.bench.switches[name] };
+        this.redraw();
+      });
+    }
     // the pins: their choices are read from the last draw (rule 3), so before one there is nothing to pin
     y = this.registerTitle(right, book.top, t('bench.keepOnly')) + 2;
     const derivations = this.bench.draw?.pairs.map((p) => p.derivation) ?? [];
@@ -264,6 +273,10 @@ export class GeneratorBenchScene extends PixelScene {
     if (this.status) this.ruledText(right, Math.max(y, book.bottom - 2 * REGISTER.row), this.status, C.redDark);
   }
 
+  private switchLabel(name: (typeof SWITCH_NAMES)[number]): string {
+    return name === 'selfBand' ? t('bench.switch.selfBand') : name;
+  }
+
   private knobLabel(name: KnobName): string {
     switch (name) {
       case 'ladder': return t('bench.knob.ladder');
@@ -282,7 +295,7 @@ export class GeneratorBenchScene extends PixelScene {
     let first = this.registerTitle(left, book.top, t('bench.list')) + 2;
     const summary = draw.pairs.length === 0
       ? t('bench.none', { why: draw.refused[0]?.reason ?? t('bench.noneWhy') })
-      : `${t('bench.kept', { kept: draw.pairs.length, drawn: draw.drawn })}  ✓~✗ ${draw.pairs.filter((p) => this.marks.marks[benchKey(p)]).length}/${draw.pairs.length}`;
+      : `${t('bench.kept', { kept: draw.pairs.length, drawn: draw.drawn })}  ${t('bench.held', { by: draw.held })}  ✓~✗ ${draw.pairs.filter((p) => this.marks.marks[benchKey(p)]).length}/${draw.pairs.length}`;
     first += this.ruledText(left, first, summary, draw.pairs.length === 0 ? C.redDark : C.umberDark) * REGISTER.row;
     if (this.status) first += this.ruledText(left, first, this.status, C.redDark) * REGISTER.row;
     const fit = registerRows(first, book.bottom, REGISTER.row);
@@ -354,6 +367,7 @@ export class GeneratorBenchScene extends PixelScene {
       { label: playing ? t('bench.stop') : t('bench.play'), icon: playing ? TOOL_ICONS.stop : TOOL_ICONS.play, onClick: () => (playing ? this.stopPlaying() : this.play(pair)) },
       markItem('fine'), markItem('weak'), markItem('refuse'),
       { label: t('bench.note'), icon: TOOL_ICONS.rename, iconOnly: true, tooltip: t('bench.noteLabel'), active: (kept?.note ?? '') !== '', onClick: () => this.writeNote(pair, kept?.mark ?? null, kept?.note ?? '') },
+      { label: t('bench.addDraft'), icon: TOOL_ICONS.add, iconOnly: true, tooltip: t('bench.addDraft'), onClick: () => void this.addDraft(pair) },
       { label: '>', tooltip: t('bench.next'), disabled: this.bench.chosen >= count - 1, onClick: () => step(1) },
     ];
   }
@@ -366,10 +380,11 @@ export class GeneratorBenchScene extends PixelScene {
     this.redraw();
     const request = { ...this.bench.request, count: this.bench.request.count || BENCH_RULES.count };
     const pins = { ...this.bench.pins };
+    const switches = { ...this.bench.switches };
     try {
-      const draw = await this.client.draw(request, pins);
+      const draw = await this.client.draw(request, pins, switches);
       this.bench.draw = draw;
-      this.bench.drawnWith = { request, pins };
+      this.bench.drawnWith = { request, pins, switches };
       this.bench.chosen = 0;
       this.stage = 'list';
       this.page = 0;
@@ -404,8 +419,17 @@ export class GeneratorBenchScene extends PixelScene {
     if (!access || !drawnWith) return;
     this.marks = withMark(this.marks, benchKey(pair), mark);
     this.redraw();
-    const [saved, sent] = await Promise.all([access.save(this.marks), access.post(markLine(pair, drawnWith.request, drawnWith.pins, mark, new Date().toISOString()))]);
+    const [saved, sent] = await Promise.all([access.save(this.marks), access.post(markLine(pair, drawnWith.request, drawnWith.pins, mark, new Date().toISOString(), drawnWith.switches))]);
     this.status = !saved ? t('admin.failed') : sent ? '' : t('bench.notSent');
+    if (this.scene.isActive()) this.redraw();
+  }
+
+  /** The pair into the book's Drafts (rule 7): written as a draft piece by the game's own server, approved there as any draft. */
+  private async addDraft(pair: MadePair): Promise<void> {
+    const access = contextOf(this).generatorMarks;
+    if (!access) return;
+    const result = await access.addDraft(madeDraft(pair));
+    this.status = t(result === 'added' ? 'bench.added' : result === 'there' ? 'bench.addedThere' : 'bench.addFailed');
     if (this.scene.isActive()) this.redraw();
   }
 

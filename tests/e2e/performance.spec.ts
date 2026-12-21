@@ -1,7 +1,7 @@
 // Covers ft_1_67.AC5 and AC9 (from the room's strip the Performance gate plays the whole piece after one bar of count-in; a run with
 // one wrong note goes on and ends with its numbers and a bracket under that bar, counted at silver; its first medal's
-// final barline then drops onto the piece's card in the book, rule 8) and the allowed slips'
-// step on the settings bar with the teacher's number greyed over it (ft_1_67.AC4).
+// final barline then drops onto the piece's card in the book, rule 8) and the counts-from
+// step on the settings bar (gold, silver, bronze) with the teacher's medal greyed over it (ft_1_67.AC4).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openGame, reachButton, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -96,7 +96,7 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   await page.waitForTimeout(1500);
   await shot(page, 'performance-mid-run');
   await run;
-  // its numbers by the staff (d312) and a bracket under the bar with the slip; one slip is silver with the default allowance
+  // its numbers by the staff (d312) and a bracket under the bar with the slip; one slip in 11 steps is silver, which counts by default
   await expect.poll(async () => (await kept(page))?.tests?.length ?? 0, { timeout: 15_000 }).toBe(1);
   expect((await kept(page))?.tests?.[0]).toMatchObject({ counts: true, medal: 'silver', slips: 1, bars: [1] });
   await waitForScene(page, 'practice');
@@ -120,26 +120,26 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   expectNoErrors(errors);
 });
 
-test('ft_1_67.AC4 the allowed slips step on the settings bar; the teacher\'s number greys it with the hat', async ({ page }) => {
+test('ft_1_67.AC4 the counts-from step on the settings bar; the teacher\'s medal greys it with the hat', async ({ page }) => {
   test.setTimeout(60_000);
   const errors = await toRoom(page);
   await press(page, 'profile', 'The piece\'s map');
   await waitForScene(page, 'pieceMap');
   await press(page, 'pieceMap', 'Performance');
   await waitForScene(page, 'practice');
-  const step = await reachButton(page, 'practice', 'Allowed slips');
+  const step = await reachButton(page, 'practice', 'Counts from');
   expect(step).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'practice', step);
-  await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.learnSettings.performanceSlips as number | undefined)).toBe(2);
-  await shot(page, 'performance-slips-step');
-  // the teacher's number holds over the student's: the step is greyed and shows the hat
+  await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.learnSettings.performanceCounts as string | undefined)).toBe('bronze');
+  await shot(page, 'performance-counts-step');
+  // the teacher's medal holds over the student's: the step is greyed and shows the hat
   await page.evaluate(async () => {
-    await window.__game.registry.get('context').profiles.updateLearnSettings({ teacherSlips: 0 });
+    await window.__game.registry.get('context').profiles.updateLearnSettings({ teacherCounts: 'gold' });
     window.__game.scene.getScene('practice').redraw();
   });
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice').learn as { allowance: { slips: number; byTeacher: boolean } }).allowance)).toEqual({ slips: 0, byTeacher: true });
-  await expect.poll(() => reachButton(page, 'practice', 'Allowed slips')).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice').learn as { counting: { medal: string; byTeacher: boolean } }).counting)).toEqual({ medal: 'gold', byTeacher: true });
+  await expect.poll(() => reachButton(page, 'practice', 'Counts from')).toBeGreaterThanOrEqual(0);
   await page.waitForTimeout(300);
-  await shot(page, 'performance-slips-teacher');
+  await shot(page, 'performance-counts-teacher');
   expectNoErrors(errors);
 });
