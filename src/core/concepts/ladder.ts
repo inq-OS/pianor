@@ -95,6 +95,11 @@ export const ladderSchema = z
     title: z.string().min(1),
     /** `drafted`: ordered from books, no teacher has read it yet; `read`: a teacher has (program-difficulty section 5.3). */
     status: z.enum(['drafted', 'read']),
+    /**
+     * A ladder that is one branch of its kind (rule 19: the reading ladder, a branch per hand position): the short mark the
+     * screens show it by (its position's note), its place in the teaching order, and the level of each other branch it grows from.
+     */
+    branch: z.strictObject({ mark: z.string().min(1).max(4), order: z.int().min(1), after: z.record(z.string().min(1), z.int().min(1)) }).optional(),
     sources: z.array(sourceSchema).min(1),
     levels: z.array(levelSchema),
   })
@@ -205,16 +210,18 @@ export interface ReadingAllowed {
   readonly bothStaves: boolean;
 }
 
-/** Everything a reading ladder holds up to and including `level`; level 0 allows nothing. */
-export function readingAllowed(ladder: Ladder, level: number): ReadingAllowed {
+/** Everything the reading branches hold up to each one's level (rule 19); a branch not named allows nothing. */
+export function readingAllowed(branches: readonly Ladder[], levels: Readonly<Record<string, number>>): ReadingAllowed {
   const treble = new Set<number>();
   const bass = new Set<number>();
   let bothStaves = false;
-  for (const at of ladder.levels) {
-    if (at.level > level || at.rule.kind !== 'reading') continue;
-    const into = at.rule.clef === 'bass' ? bass : treble;
-    for (const note of at.rule.notes ?? []) into.add(spelledToMidi(note));
-    if (at.rule.bothStaves === true) bothStaves = true;
+  for (const ladder of branches) {
+    for (const at of ladder.levels) {
+      if (at.level > (levels[ladder.id] ?? 0) || at.rule.kind !== 'reading') continue;
+      const into = at.rule.clef === 'bass' ? bass : treble;
+      for (const note of at.rule.notes ?? []) into.add(spelledToMidi(note));
+      if (at.rule.bothStaves === true) bothStaves = true;
+    }
   }
   return { treble, bass, bothStaves };
 }

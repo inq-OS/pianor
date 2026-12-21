@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "reading-across",
+  "kind": "reading",
+  "title": "Reading notes: across middle C on the other staff",
+  "status": "drafted",
+  "branch": {
+    "mark": "C4±",
+    "order": 8,
+    "after": {
+      "reading-c4": 7,
+      "reading-c3": 5,
+      "reading-g4": 2
+    }
+  },
+  "sources": [
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
+    },
+    {
+      "id": "pieces",
+      "name": "the pieces in content/pieces",
+      "what": "the notes they write across middle C on the other staff, which a ladder of the two staves alone misses"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "B3 and A3 below middle C on the treble staff",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B3",
+          "A3"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "D4 and E4 above middle C on the bass staff",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "D4",
+          "E4"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "F4 and G4 above the bass staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "F4",
+          "G4"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "A4, B4 and C5 high above the bass staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "A4",
+          "B4",
+          "C5"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "G3 and F3 below the treble staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G3",
+          "F3"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "E3, D3 and C3 low below the treble staff",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E3",
+          "D3",
+          "C3"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "the black keys from C4 to C5 on the bass staff, sharps and flats",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C#4",
+          "D#4",
+          "F#4",
+          "G#4",
+          "A#4",
+          "Db4",
+          "Eb4",
+          "Gb4",
+          "Ab4",
+          "Bb4"
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "the black keys from C3 to C4 on the treble staff, sharps and flats",
+      "sources": [
+        "pillars",
+        "pieces"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#3",
+          "D#3",
+          "F#3",
+          "G#3",
+          "A#3",
+          "Db3",
+          "Eb3",
+          "Gb3",
+          "Ab3",
+          "Bb3"
+        ]
+      }
+    }
+  ]
+}

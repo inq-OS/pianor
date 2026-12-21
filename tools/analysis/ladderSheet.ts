@@ -15,8 +15,8 @@ export interface SheetLevel {
   abc: string;
 }
 
-/** What the page shows, as data: the page's own script draws it. */
-export function sheetData(ladder: Ladder): { title: string; status: string; sources: { name: string; what: string }[]; levels: SheetLevel[] } {
+/** What the page shows, as data: the page's own script draws it. `ladders` is the whole set, for a branch's ground. */
+export function sheetData(ladder: Ladder, ladders: readonly Ladder[] = []): { title: string; status: string; sources: { name: string; what: string }[]; levels: SheetLevel[] } {
   const names = new Map(ladder.sources.map((s) => [s.id, s.name]));
   return {
     title: ladder.title,
@@ -27,18 +27,18 @@ export function sheetData(ladder: Ladder): { title: string; status: string; sour
       adds: l.adds,
       sources: l.sources.map((id) => names.get(id) ?? id),
       ...(l.contested ? { contested: l.contested } : {}),
-      abc: ladderExample(ladder, l.level).abc.replace(/^[TQ]:.*\n/gm, ''),
+      abc: ladderExample(ladder, l.level, ladders).abc.replace(/^[TQ]:.*\n/gm, ''),
     })),
   };
 }
 
 /** The whole page. `abcjsUrl` may point at a local copy for a screenshot; the published page loads the pinned one. */
-export function renderLadderSheet(ladder: Ladder, abcjsUrl = ABCJS_URL): string {
+export function renderLadderSheet(ladder: Ladder, abcjsUrl = ABCJS_URL, ladders: readonly Ladder[] = []): string {
   const sri = abcjsUrl === ABCJS_URL ? ` integrity="${ABCJS_SRI}" crossorigin="anonymous"` : '';
   const fill: Record<string, string> = {
     __TITLE__: escapeHtml(ladder.title),
     __ABCJS__: `<script src="${escapeHtml(abcjsUrl)}"${sri}></script>`,
-    __DATA__: scriptJson(sheetData(ladder)),
+    __DATA__: scriptJson(sheetData(ladder, ladders)),
   };
   // One pass, so a ladder's own text that looks like a placeholder is never filled in turn.
   return SHEET_HTML.replace(/__TITLE__|__ABCJS__|__DATA__/g, (name) => fill[name]!);

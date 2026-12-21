@@ -2,7 +2,7 @@
  * The generator's knobs (ft_1_69 rule 2): one for every field of `PoolRequest`, typed against it, so a new field fails the
  * typecheck until its knob is written here and the workbench then offers it with no screen work. Pure.
  */
-import type { Ladder } from '../concepts';
+import { readingBranches, type Ladder } from '../concepts/index.ts';
 import { DEFAULT_COMPANY, MADE_LADDERS, type Derivation, type PoolContext, type PoolRequest } from './instantiate.ts';
 import { STYLES } from './schema.ts';
 
@@ -21,8 +21,8 @@ export type Knob =
   | { readonly kind: 'levels'; ladders(context: KnobContext, request: PoolRequest): readonly { readonly id: string; readonly min: number; readonly max: number }[] }
   | { readonly kind: 'seed' };
 
-/** The ladders the generator writes pairs for, as the context has them. */
-const madeLadders = (context: KnobContext) => context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
+/** The ladders the generator writes pairs for: the reading branches in teaching order, then the others. */
+const madeLadders = (context: KnobContext): Ladder[] => MADE_LADDERS.flatMap((kind) => (kind === 'reading' ? readingBranches(context.ladders) : context.ladders.filter((l) => l.kind === kind)));
 const levelRange = (ladder: Ladder | undefined) => {
   const levels = (ladder?.levels ?? []).map((l) => l.level);
   return levels.length ? { min: Math.min(...levels), max: Math.max(...levels) } : { min: 0, max: 0 };
@@ -51,7 +51,7 @@ export const KNOB_NAMES = Object.keys(REQUEST_KNOBS) as KnobName[];
 /** A request to start from: the first made ladder's first level, the default company, eight pairs. */
 export function firstRequest(context: KnobContext, seed: string): PoolRequest {
   const ladder = madeLadders(context)[0];
-  return { ladder: ladder?.id ?? 'reading', level: levelRange(ladder).min, count: 8, seed };
+  return { ladder: ladder?.id ?? 'reading-c4', level: levelRange(ladder).min, count: 8, seed };
 }
 
 /** A company level as the request holds it, or the generator's default company. */

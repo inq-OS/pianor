@@ -11,7 +11,7 @@
 import type { Chart, LevelDefinition } from '../chart';
 import { abcPitch, type Step } from '../chart/pitch.ts';
 import { NOTE_TICKS, PPQ } from '../chart/time.ts';
-import { levelsByThing, readingAllowed, type HandsThing, type Ladder } from '../concepts/index.ts';
+import { bothStavesAt, levelsByThing, readingAllowed, readingBranches, type HandsThing, type Ladder } from '../concepts/index.ts';
 import { difficultyOf, profileOf, type Profile } from '../difficulty/index.ts';
 import { melodiesOf, sharesWindow } from '../generate/similarity.ts';
 import { checkPiece } from '../piece/check.ts';
@@ -31,15 +31,15 @@ type Cell = RhythmCell | HandCell;
 const HAND_CELL_PIECES = 3;
 const piecesOf = (c: Cell): number => ('from' in c ? c.from.pieces : HAND_CELL_PIECES);
 
-/** The ladders a made pair is held to; the ear ladder is asked by ear, never read from notes. */
+/** The kinds of ladder a made pair is held to (the reading ladder in all its branches, core_22 rule 19); the ear ladder is asked by ear, never read from notes. */
 export const MADE_LADDERS = ['reading', 'values', 'intervals', 'hands'] as const;
 
 /**
  * AX-3 provisional (TODO(R2) in core_21): the company of a ladder when no student is known (program-difficulty 4.2): five
- * notes of the treble staff (C4 to G4), the quarter, half and whole notes, and the same note, a step and a skip; on the
+ * notes of the treble staff (C4 to G4, the first position; no other reading branch but those the asked one grows from), the quarter, half and whole notes, and the same note, a step and a skip; on the
  * hands ladder, the left hand holding a note under the tune (core_22 rule 18), the second hand of the first made pairs.
  */
-export const DEFAULT_COMPANY: Readonly<Record<string, number>> = { reading: 4, values: 3, intervals: 3, hands: 5 };
+export const DEFAULT_COMPANY: Readonly<Record<string, number>> = { 'reading-c4': 4, values: 3, intervals: 3, hands: 5 };
 
 /** AX-3 provisional: a made phrase is played at this tempo. */
 export const MADE_BPM = 72;
@@ -66,7 +66,7 @@ export interface MakingRepository extends TemplateRepository {
 }
 
 export interface PoolRequest {
-  /** The ladder whose level the pairs show (reading, values or intervals). */
+  /** The ladder whose level the pairs show (a reading branch, values, intervals or hands). */
   readonly ladder: string;
   readonly level: number;
   /** The student's levels on the other ladders; a ladder not given keeps `DEFAULT_COMPANY`. */
@@ -238,8 +238,10 @@ function levelOf(ladders: readonly Ladder[], id: string): Ladder {
 function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fifths = 0, minor = false, harmonic = false): Allowed {
   const clef = hand === 'LH' ? 'bass' : 'treble';
   const readable = new Set<string>();
-  for (const at of levelOf(ladders, 'reading').levels) {
-    if (at.level <= (levels.reading ?? 0) && at.rule.kind === 'reading' && at.rule.clef === clef) for (const n of at.rule.notes ?? []) readable.add(n);
+  for (const branch of readingBranches(ladders)) {
+    for (const at of branch.levels) {
+      if (at.level <= (levels[branch.id] ?? 0) && at.rule.kind === 'reading' && at.rule.clef === clef) for (const n of at.rule.notes ?? []) readable.add(n);
+    }
   }
   const tonic = (tonicLetter(fifths) + (minor ? 5 : 0)) % 7;
   // harmonic minor raises the seventh of the scale (ft_1_58 rule 3)
@@ -271,9 +273,27 @@ function allowedAt(ladders: readonly Ladder[], levels: Readonly<Record<string, n
   };
 }
 
+/**
+ * The readable notes a tune can stay among: branches far apart on the staff leave gaps no allowed step crosses, so only the
+ * notes joined by allowed steps to a new note count, or the largest such group where the level adds no note (rule 33).
+ */
+function inOnePlace(allowed: Allowed, fresh: NewThing): Allowed {
+  const widest = Math.max(0, ...allowed.steps);
+  const groups: number[][] = [];
+  for (const d of allowed.notes) {
+    const last = groups.at(-1);
+    if (last && d - last.at(-1)! <= widest) last.push(d);
+    else groups.push([d]);
+  }
+  const isNew = (d: number) => fresh.notes.has(spellWith(d, allowed.base(d)));
+  const shown = groups.filter((g) => g.some(isNew));
+  const [first = [], ...rest] = shown.length > 0 ? shown : groups;
+  return { ...allowed, notes: rest.reduce((best, g) => (g.length > best.length ? g : best), first) };
+}
+
 /** The keys a pair may be made in at these levels: C, and each other whose altered notes are partly readable and holds a scale's home note. */
 function keysAt(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fresh: NewThing): Allowed[] {
-  const keys = MADE_KEYS.flatMap((k) => [allowedAt(ladders, levels, hand, k), allowedAt(ladders, levels, hand, k, true)]).filter(
+  const keys = MADE_KEYS.flatMap((k) => [allowedAt(ladders, levels, hand, k), allowedAt(ladders, levels, hand, k, true)].map((a) => inOnePlace(a, fresh))).filter(
     (a) => (a.fifths === 0 && !a.minor) || ((a.fifths === 0 || a.notes.some((d) => a.altered(d))) && a.notes.some((d) => a.degree(d) === 1) && a.notes.length >= 5),
   );
   // a new note of the reading ladder is shown in a key that spells it
@@ -283,8 +303,7 @@ function keysAt(ladders: readonly Ladder[], levels: Readonly<Record<string, numb
 /** The hand a reading level is shown in: the staff its new notes are on. */
 function handFor(ladders: readonly Ladder[], request: PoolRequest): 'RH' | 'LH' {
   if (handsThingOf(ladders, request) === 'left hand') return 'LH';
-  if (request.ladder !== 'reading') return 'RH';
-  const level = levelOf(ladders, 'reading').levels.find((l) => l.level === request.level);
+  const level = levelOf(ladders, request.ladder).levels.find((l) => l.level === request.level);
   return level?.rule.kind === 'reading' && level.rule.clef === 'bass' ? 'LH' : 'RH';
 }
 
@@ -313,7 +332,7 @@ function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Rea
     if (asked !== null && !oneHand && forced === null) return `no texture shows ${asked} yet`;
     const hands = ladders.find((l) => l.kind === 'hands');
     if (hands && handFor(ladders, request) === 'LH' && (levelsByThing(hands).get('left hand') ?? 0) > (levels[hands.id] ?? 0)) return 'the hands level plays no left hand';
-    if (forced && !readingAllowed(levelOf(ladders, 'reading'), levels.reading ?? 0).bothStaves) return 'the reading level reads one staff at a time';
+    if (forced && !readingAllowed(readingBranches(ladders), levels).bothStaves) return 'the reading level reads one staff at a time';
     return null;
   };
   return {
@@ -324,9 +343,26 @@ function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Rea
   };
 }
 
-/** The levels a pair at this request is made to: the company, the student's levels, the asked one. */
-export function levelsFor(request: PoolRequest): Record<string, number> {
-  return { ...DEFAULT_COMPANY, ...(request.levels ?? {}), [request.ladder]: request.level };
+/** Whether the request gives the student's level on any reading branch: then the branches it leaves out are not read. */
+const readingGiven = (request: PoolRequest, ladders: readonly Ladder[]) => readingBranches(ladders).some((l) => request.levels?.[l.id] !== undefined);
+
+/**
+ * The levels a pair at this request is made to: the company, the student's levels, the asked one, and every reading branch
+ * (0 where it is not read). Where the student's reading is not given, the branches the asked one grows from are read.
+ */
+export function levelsFor(request: PoolRequest, ladders: readonly Ladder[]): Record<string, number> {
+  const branches = readingBranches(ladders);
+  const none = Object.fromEntries(branches.map((l) => [l.id, 0]));
+  const given = readingGiven(request, ladders);
+  const company = given ? Object.fromEntries(Object.entries(DEFAULT_COMPANY).filter(([id]) => !(id in none))) : DEFAULT_COMPANY;
+  const levels: Record<string, number> = { ...none, ...company };
+  if (!given) raiseTo(levels, branches.find((l) => l.id === request.ladder)?.branch?.after ?? {});
+  return { ...levels, ...(request.levels ?? {}), [request.ladder]: request.level };
+}
+
+/** Raises each level named to at least the one given. */
+function raiseTo(levels: Record<string, number>, to: Readonly<Record<string, number>>): void {
+  for (const [id, level] of Object.entries(to)) levels[id] = Math.max(levels[id] ?? 0, level);
 }
 
 interface Slot {
@@ -1369,23 +1405,36 @@ function reachable(request: PoolRequest, allowed: Allowed, ladders: readonly Lad
   return true;
 }
 
+/** The white keys of the first bass branch that grows from reading both staves (the position from C3 to G3): its id and level. */
+function leftHandPosition(branches: readonly Ladder[], both: { readonly ladder: string; readonly level: number }): Record<string, number> {
+  const bass = branches.find((l) => (l.branch?.after[both.ladder] ?? 0) >= both.level && l.levels[0]?.rule.kind === 'reading' && l.levels[0].rule.clef === 'bass');
+  if (!bass) return {};
+  const white = bass.levels.filter((l) => l.rule.kind === 'reading' && (l.rule.notes ?? []).every((n) => /^[A-G]\d$/u.test(n)));
+  return { [bass.id]: Math.max(...white.map((l) => l.level)) };
+}
+
 /**
  * The company raised where the asked thing needs it (AX-3 provisional): an interval wider than the readable notes take
  * reading up the treble staff until it fits. Never above what the student is given explicitly.
  */
 export function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): Record<string, number> {
-  const levels = levelsFor(request);
-  const explicit = request.levels?.reading !== undefined || request.ladder === 'reading';
-  const reading = levelOf(ladders, 'reading');
-  while (!explicit && !reachable(request, allowedAt(ladders, levels, 'RH'), ladders) && (levels.reading ?? 0) < reading.levels.length) {
-    const next = reading.levels.find((l) => l.level > (levels.reading ?? 0) && l.rule.kind === 'reading' && l.rule.clef === 'treble' && (l.rule.notes ?? []).every((n) => /^[A-G]\d$/u.test(n)));
+  const levels = levelsFor(request, ladders);
+  const branches = readingBranches(ladders);
+  const explicit = readingGiven(request, ladders) || branches.some((l) => l.id === request.ladder);
+  const raiseReading = (ladder: Ladder, level: number) => raiseTo(levels, { ...(ladder.branch?.after ?? {}), [ladder.id]: level });
+  // the white keys of the treble staff the levels do not read yet, in teaching order
+  const treble = branches.flatMap((ladder) => ladder.levels.filter((l) => l.rule.kind === 'reading' && l.rule.clef === 'treble' && (l.rule.notes ?? []).every((n) => /^[A-G]\d$/u.test(n))).map((l) => ({ ladder, level: l.level })));
+  while (!explicit && !reachable(request, allowedAt(ladders, levels, 'RH'), ladders)) {
+    const next = treble.find((t) => t.level > (levels[t.ladder.id] ?? 0));
     if (!next) break;
-    levels.reading = next.level;
+    raiseReading(next.ladder, next.level);
   }
   // a hands level beyond the right hand reads the bass staff, and two hands read both at once (rule 28)
   const thing = handsThingOf(ladders, request);
-  const both = reading.levels.find((l) => l.rule.kind === 'reading' && l.rule.bothStaves === true);
-  if (!explicit && thing !== null && thing !== 'right hand' && both) levels.reading = Math.max(levels.reading ?? 0, both.level);
+  const both = bothStavesAt(ladders);
+  if (!explicit && thing !== null && thing !== 'right hand' && both) raiseTo(levels, { [both.ladder]: both.level });
+  // two hands need the left hand's own position under the tune: the bass branch that grows from both staves
+  if (!readingGiven(request, ladders) && both && (levels[both.ladder] ?? 0) >= both.level) raiseTo(levels, { ...leftHandPosition(branches, both), [request.ladder]: request.level });
   // the hands by turns rest a whole bar, the broken fifth leaps a fifth
   const raise = (id: string, holds: (rule: Ladder['levels'][number]['rule']) => boolean) => {
     const at = ladders.find((l) => l.id === id)?.levels.find((l) => holds(l.rule));
@@ -1502,7 +1551,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const { forced, oneHand, never, noTexture } = handsPlan(context.ladders, request, levels);
   if (never) return { pairs: [], held: 'none', refused: [{ reason: never, count: 1 }] };
   const keys = styleKeys(request, context, keysAt(context.ladders, levels, hand, fresh), fresh, (k) => allowedAt(context.ladders, levels, hand, k.fifths, true, true));
-  const bothAllowed = hand === 'RH' && readingAllowed(levelOf(context.ladders, 'reading'), levels.reading ?? 0).bothStaves;
+  const bothAllowed = hand === 'RH' && readingAllowed(readingBranches(context.ladders), levels).bothStaves;
   const tableLevel = Math.max(...context.levels.map((l) => l.level));
   const refused = new Map<string, number>();
   const refuse = (reason: string) => refused.set(reason, (refused.get(reason) ?? 0) + 1);
@@ -1752,8 +1801,9 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   // a remake may ask any texture: the hands ladder is opened to its top for the draw, the demand found says what it asks
   const handsTop = Math.max(0, ...context.ladders.filter((l) => l.kind === 'hands').flatMap((l) => l.levels.map((x) => x.level)));
   // and a second hand reads the bass staff: the reading level rises to both staves where it is below them, as for a hands request
-  const both = levelOf(context.ladders, 'reading').levels.find((l) => l.rule.kind === 'reading' && l.rule.bothStaves === true)?.level ?? 0;
-  const opened = { ...d.levels, ...(handsTop > 0 ? { hands: handsTop } : {}), reading: Math.max(d.levels.reading ?? 0, both) };
+  const both = bothStavesAt(context.ladders);
+  const opened: Record<string, number> = { ...d.levels, ...(handsTop > 0 ? { hands: handsTop } : {}) };
+  if (both) raiseTo(opened, { [both.ladder]: both.level, ...leftHandPosition(readingBranches(context.ladders), both) });
   const hands = texture === null ? ONE_HAND : handsOf(random, context.ladders, opened, allowed, drawn, true, texture);
   if (!hands) return refuse(`no ${texture} under this tune`);
   if (hands.held && crosses(bars, hands.held)) return refuse('the hands cross');

@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PIECE_HIGH, PIECE_LOW } from '../../src/core/chart/pitch';
-import { demandOf, findThings, judgeConcept, ladderProblems, levelItems, parseLadder, readingAllowed, thingsOf } from '../../src/core/concepts';
+import { demandOf, findThings, furthestReading, judgeConcept, ladderProblems, levelItems, parseLadder, readingAllowed, readingBranches, thingsOf } from '../../src/core/concepts';
 import { earItem } from '../../src/core/trainer/trainerItems';
 import { earLevelsSchema } from '../../src/core/trainer/earLevels';
 import earLevelsJson from '../../content/trainer/ear-levels.json';
@@ -19,7 +19,7 @@ const ladders = files.map((name) => ({ name, ladder: parseLadder(JSON.parse(read
 
 describe('the concept ladders in content/ladders (core_22.AC1)', () => {
   it('core_22.AC1 holds at least the reading ladder', () => {
-    expect(files).toContain('reading.json');
+    expect(files).toContain('reading-c4.json');
   });
 
   it.each(ladders)('core_22.AC1 $name keeps the ladder rules and is named for its id', ({ name, ladder }) => {
@@ -28,12 +28,12 @@ describe('the concept ladders in content/ladders (core_22.AC1)', () => {
   });
 });
 
-describe('the reading ladder (core_22.AC2)', () => {
-  const reading = ladders.find((l) => l.ladder.id === 'reading')!.ladder;
-  const top = reading.levels.length;
+describe('the reading ladder in its branches (core_22.AC2, AC19)', () => {
+  const branches = readingBranches(ladders.map((l) => l.ladder));
+  const tops = Object.fromEntries(branches.map((l) => [l.id, l.levels.length]));
 
   it('core_22.AC2 at its top holds every key of the keyboard on some staff, and nothing beyond it', () => {
-    const all = readingAllowed(reading, top);
+    const all = readingAllowed(branches, tops);
     const keys = new Set([...all.treble, ...all.bass]);
     for (let midi = PIECE_LOW; midi <= PIECE_HIGH; midi++) expect(keys.has(midi), `MIDI ${midi}`).toBe(true);
     for (const midi of keys) expect(midi >= PIECE_LOW && midi <= PIECE_HIGH, `MIDI ${midi}`).toBe(true);
@@ -41,8 +41,20 @@ describe('the reading ladder (core_22.AC2)', () => {
   });
 
   it('core_22.AC2 starts with the white keys around middle C on the treble staff, as the note trainer does', () => {
-    expect([...readingAllowed(reading, 4).treble]).toEqual([60, 62, 64, 65, 67]);
-    expect(readingAllowed(reading, 4).bass.size).toBe(0);
+    expect([...readingAllowed(branches, { 'reading-c4': 4 }).treble]).toEqual([60, 62, 64, 65, 67]);
+    expect(readingAllowed(branches, { 'reading-c4': 4 }).bass.size).toBe(0);
+  });
+
+  it('core_22.AC19 no note stands on two branches, the branches have a place each, and each grows from levels of the ones before it', () => {
+    const things = branches.flatMap((l) => l.levels.flatMap((x) => thingsOf(x.rule)));
+    expect(things.filter((x, i) => things.indexOf(x) !== i)).toEqual([]);
+    expect(branches.map((l) => l.branch?.order)).toEqual(branches.map((_, i) => i + 1));
+    branches.forEach((l, i) => {
+      for (const [id, level] of Object.entries(l.branch!.after)) {
+        const from = branches.findIndex((b) => b.id === id);
+        expect(from >= 0 && from < i && level <= tops[id]!, `${l.id} after ${id} ${level}`).toBe(true);
+      }
+    });
   });
 });
 
@@ -51,11 +63,12 @@ describe('each level finds its own example (core_22.AC8)', () => {
   const cases = ladders.filter(({ ladder }) => ladder.kind !== 'ear').flatMap(({ ladder }) => ladder.levels.map((level) => ({ ladder, level, name: `${ladder.id} ${level.level}: ${level.adds}` })));
 
   it.each(cases)('core_22.AC8 $name', ({ ladder, level }) => {
-    const { abc, hands } = ladderExample(ladder, level.level);
+    const { abc, hands } = ladderExample(ladder, level.level, ladders.map((l) => l.ladder));
     const compiled = compilePiece({ abc, meta: JSON.stringify({ id: 'example', title: 'Example', level: 1, status: 'draft', hands, phrases: [], source: 'made', license: 'NaN', generator: { kind: 'manual' } }) });
     expect(compiled.diagnostics.filter((d) => d.severity === 'error').map((d) => d.message)).toEqual([]);
     const example = compiled.chart!;
-    const report = demandOf(example, [ladder]);
+    // the ladder with the other branches of its kind (rule 19): the example's known notes may stand on them
+    const report = demandOf(example, ladders.map((l) => l.ladder).filter((l) => l.kind === ladder.kind));
     expect(report.beyond).toEqual([]);
     expect(report.demand[ladder.id]).toBe(level.level);
     const found = new Set(findThings(example, ladder.kind).map((f) => f.thing));
@@ -98,16 +111,16 @@ describe('the demand of the shipped pieces (core_22.AC4)', () => {
   it.each(charts)('core_22.AC4 $folder gets a level on each ladder, and every note it reads is on the reading ladder', ({ chart }) => {
     const report = demandOf(chart, ladders.map((l) => l.ladder));
     for (const { ladder } of ladders) expect(Object.keys(report.demand)).toContain(ladder.id);
-    expect(report.demand.reading).toBeGreaterThan(0);
+    expect(furthestReading(ladders.map((l) => l.ladder), report.demand)).not.toBeNull();
     const rareSpelling = / ([A-G](##|bb)|E#|B#|Cb|Fb)\d$/;
-    expect(report.beyond.filter((b) => b.ladder === 'reading' && !rareSpelling.test(b.thing)).map((b) => b.thing)).toEqual([]);
+    expect(report.beyond.filter((b) => b.ladder.startsWith('reading-') && !rareSpelling.test(b.thing)).map((b) => b.thing)).toEqual([]);
   });
 
   it.each(charts)('core_22.AC17 $folder: a level concept holds at its demand on each ladder and not one below', ({ chart }) => {
     const all = ladders.map((l) => l.ladder);
     const report = demandOf(chart, all);
     for (const ladder of all) {
-      if (report.beyond.some((b) => b.ladder === ladder.id)) continue;
+      if (report.beyond.some((b) => all.find((l) => l.id === b.ladder)!.kind === ladder.kind)) continue;
       const top = report.demand[ladder.id] ?? 0;
       expect(judgeConcept({ level: { ladder: ladder.id, max: top } }, { chart, ladders: all }).holds).toBe(true);
       if (top > 0) expect(judgeConcept({ level: { ladder: ladder.id, max: top - 1 } }, { chart, ladders: all }).holds).toBe(false);

@@ -2,11 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
-import readingJson from '../../../content/ladders/reading.json';
-import valuesJson from '../../../content/ladders/values.json';
-import intervalsJson from '../../../content/ladders/intervals.json';
-import earJson from '../../../content/ladders/ear.json';
-import handsJson from '../../../content/ladders/hands.json';
 import tonalJson from '../../../content/bank/tonal-model.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
@@ -15,16 +10,16 @@ import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { levelsFileSchema } from '../chart';
-import { parseLadder } from '../concepts';
 import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 import {
   BENCH_MARKS_SCHEMA_VERSION, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
   MADE_DRAFT_ID, figureSteps, keyName, madeDraft, movedWords, remake, remakeCandidates, remakeChoices, markLine, matchesPins, parseBenchMarks, parseTemplates, parseTonalModel, pinChoices, switchedContext, pinNames, serializeBenchMarks, turnKnob, withMark,
   type MakingRepository, type PoolContext, type PoolRequest,
 } from './index';
 
-const ladders = [readingJson, valuesJson, intervalsJson, earJson].map(parseLadder);
+const ladders = shippedLadders('reading', 'values', 'intervals', 'ear');
 const read = (json: unknown) => parseTemplates(json).templates;
 const repo = {
   cells: read(cellsJson), figures: read(figuresJson), beatFigures: read(beatJson), forms: read(formsJson), cadences: read(cadencesJson), handCells: read(handCellsJson),
@@ -34,16 +29,16 @@ const knobs = { ladders };
 
 describe('the workbench knobs (ft_1_69 rule 2)', () => {
   it('ft_1_69.AC1 every field of the request has a knob, and the knobs name no field the request lacks', () => {
-    const request: Required<PoolRequest> = { ladder: 'reading', level: 3, levels: { values: 3 }, count: 8, seed: 's', style: 'cool' };
+    const request: Required<PoolRequest> = { ladder: 'reading-c4', level: 3, levels: { values: 3 }, count: 8, seed: 's', style: 'cool' };
     expect([...KNOB_NAMES].sort()).toEqual(Object.keys(request).sort());
     for (const name of KNOB_NAMES) expect(knobValue(request, name, knobs)).not.toBe('');
   });
 
   it('offers the made ladders only, and a new asked ladder starts at its first level', () => {
     const start = firstRequest(knobs, 'a');
-    expect(REQUEST_KNOBS.ladder.choices(knobs)).toEqual(['reading', 'values', 'intervals']);
+    expect(REQUEST_KNOBS.ladder.choices(knobs)).toEqual(['reading-c4', 'reading-c3', 'reading-g4', 'reading-c5', 'reading-g2', 'reading-c2', 'reading-c6', 'reading-across', 'values', 'intervals']);
     const next = turnKnob({ ...start, level: 9 }, 'ladder', 1, knobs);
-    expect(next.ladder).toBe('values');
+    expect(next.ladder).toBe('reading-c3');
     expect(next.level).toBe(REQUEST_KNOBS.level.range(knobs, next).min);
     // round: back from the first ladder is the last
     expect(turnKnob(start, 'ladder', -1, knobs).ladder).toBe('intervals');
@@ -55,8 +50,8 @@ describe('the workbench knobs (ft_1_69 rule 2)', () => {
     expect(turnKnob(start, 'level', 1000, knobs).level).toBe(REQUEST_KNOBS.level.range(knobs, start).max);
     const company = turnKnob(start, 'levels', 2, knobs, 'values');
     expect(companyLevel(company, 'values')).toBe(companyLevel(start, 'values') + 2);
-    expect(turnKnob(start, 'levels', 1, knobs, 'reading')).toBe(start);
-    expect(knobValue(company, 'levels', knobs)).toBe(`${companyLevel(company, 'values')} ${companyLevel(company, 'intervals')}`);
+    expect(turnKnob(start, 'levels', 1, knobs, 'reading-c4')).toBe(start);
+    expect(knobValue(company, 'levels', knobs)).toBe(`0 0 0 0 0 0 0 ${companyLevel(company, 'values')} ${companyLevel(company, 'intervals')}`);
   });
 
   it('turns an optional choice off and on again', () => {
@@ -69,7 +64,7 @@ describe('the workbench knobs (ft_1_69 rule 2)', () => {
 });
 
 describe('the workbench draws (ft_1_69 rule 3)', () => {
-  const request: PoolRequest = { ladder: 'reading', level: 12, count: 4, seed: 'bench-test' };
+  const request: PoolRequest = { ladder: 'reading-c3', level: 3, count: 4, seed: 'bench-test' };
 
   it('ft_1_69.AC2 pins keep only matching pairs, and the same knobs and seed give the same pairs', () => {
     const plain = benchDraw(request, {}, context);
@@ -140,7 +135,7 @@ describe('the workbench marks (ft_1_69 rule 6)', () => {
 
 describe('a made pair as a draft piece (ft_1_69 rule 7)', () => {
   it('ft_1_69.AC5 is a draft, licence CC0, under an id that holds its notes, and compiles as written', () => {
-    const pair = benchDraw({ ladder: 'reading', level: 12, count: 1, seed: 'draft' }, {}, context).pairs[0]!;
+    const pair = benchDraw({ ladder: 'reading-c3', level: 3, count: 1, seed: 'draft' }, {}, context).pairs[0]!;
     const draft = madeDraft(pair);
     expect(draft.id).toMatch(MADE_DRAFT_ID);
     expect(draft.id.startsWith(pair.id)).toBe(true);
@@ -155,8 +150,8 @@ describe('a made pair as a draft piece (ft_1_69 rule 7)', () => {
 });
 
 describe('a made pair remade with one argument changed (ft_1_69 slice 3)', () => {
-  const withHands: PoolContext = { ...context, ladders: [...ladders, parseLadder(handsJson)], selfBand: false };
-  const pair = benchDraw({ ladder: 'values', level: 3, levels: { reading: 12, intervals: 4 }, count: 2, seed: 'bench-remake' }, {}, withHands).pairs[0]!;
+  const withHands: PoolContext = { ...context, ladders: [...ladders, ...shippedLadders('hands')], selfBand: false };
+  const pair = benchDraw({ ladder: 'values', level: 3, levels: { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, intervals: 4 }, count: 2, seed: 'bench-remake' }, {}, withHands).pairs[0]!;
 
   it('ft_1_69.AC6 offers only the remakes the generator makes, each with how far the demand moved, as a Make gives it', () => {
     for (const kind of ['key', 'texture', 'figure'] as const) {

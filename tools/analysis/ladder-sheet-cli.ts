@@ -18,7 +18,8 @@ const option = (name: string) => {
 };
 const out = option('--out') ?? 'test-logs/ladders';
 const abcjs = option('--abcjs');
-const ladders = loadLadders('content/ladders').filter((l) => args.length === 0 || args.includes(l.id));
+const shipped = loadLadders('content/ladders');
+const ladders = shipped.filter((l) => args.length === 0 || args.includes(l.id));
 if (ladders.length === 0) {
   console.error(`no ladder named ${args.join(', ')} in content/ladders`);
   process.exit(1);
@@ -26,6 +27,6 @@ if (ladders.length === 0) {
 mkdirSync(out, { recursive: true });
 for (const ladder of ladders) {
   const file = join(out, `${ladder.id}.html`);
-  writeFileSync(file, renderLadderSheet(ladder, abcjs));
+  writeFileSync(file, renderLadderSheet(ladder, abcjs, shipped));
   console.log(`${file}: ${ladder.levels.length} levels`);
 }
