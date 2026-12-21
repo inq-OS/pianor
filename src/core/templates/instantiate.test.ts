@@ -233,6 +233,10 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const { pairs } = poolFor({ ladder: 'intervals', level: 5, count: 8, seed: 'ac11' }, context);
     const diatonic = (midi: number) => Math.floor(midi / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][midi % 12]!;
     for (const made of pairs) expect(tuneProblems(made.chart.notes.map((n) => diatonic(n.midi)))).toBeNull();
+    // the chain itself lets a leap go on by a step or a third the same way (rule 29), which the old rule refused
+    const goesOn = (notes: readonly number[]) => notes.some((n, i) => i >= 2 && Math.abs(notes[i - 1]! - notes[i - 2]!) >= 3 && Math.abs(n - notes[i - 1]!) <= 2 && n !== notes[i - 1] && Math.sign(n - notes[i - 1]!) === Math.sign(notes[i - 1]! - notes[i - 2]!));
+    const wide = poolFor({ ladder: 'intervals', level: 10, count: 12, seed: 'ac11' }, { ...context, selfBand: false }).pairs;
+    expect(wide.some((made) => goesOn(made.chart.notes.map((n) => diatonic(n.midi))))).toBe(true);
     expect(new Set(pairs.map((p) => p.abc.split('\n').slice(2).join('\n'))).size).toBe(pairs.length);
     // a pool that must avoid a made pair's own tune (one long enough to hold eight notes) never makes it again
     const source = pairs.find((p) => melodiesOf(p.chart).some((m) => windowKeys(m).size > 0))!;
