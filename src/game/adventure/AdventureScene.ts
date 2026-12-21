@@ -1378,9 +1378,10 @@ export class AdventureScene extends PixelScene {
     };
     // a pair whose answer leaves that hand nothing to play is not asked (ft_1_21.AC26)
     const askable = pairs.filter((p) => book.some((b) => b.pair === p.pair.id) && answerable(p.chart, p.pair, handOf(p.pair.piece)));
-    // the week's piece (program-concepts section 8, choice 3): the assigned piece due soonest, else the last learned or practised
+    // the week's piece (program-concepts section 8, choice 3): the piece in hand, else the assigned piece due soonest, else
+    // the last learned or practised
     const lastPlayed = Object.entries(learning).filter(([, k]) => k.lastDay).sort(([, a], [, b]) => (a.lastDay ?? '').localeCompare(b.lastDay ?? '')).at(-1)?.[0];
-    const week = weekPiece({ due: this.pieceDue, today: this.todayString(), ...(lastPlayed ? { lastPlayed } : {}) });
+    const week = weekPiece({ inHand: profiles.profile.inHand, due: this.pieceDue, today: this.todayString(), ...(lastPlayed ? { lastPlayed } : {}) });
     const order = pickQuestions({ askable: askable.map((p) => p.pair), ...(week ? { weekPiece: week } : {}), rules: EXCHANGE_RULES, seed: `${profiles.profile.id}|${visitor}|${this.todayString()}` });
     if (!order) return null;
     const byId = new Map(askable.map((p) => [p.pair.id, p]));

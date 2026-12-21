@@ -4,18 +4,23 @@
  * played to its end (AX-1: a wrong key cracks a token, never ends a phrase). Pure; the screen counts the keys with Learn's
  * judge and hands each finished answer in here.
  */
-import { z } from 'zod';
+/** The exchange's numbers (program-concepts section 8, choice 2). */
+export interface ExchangeRules {
+  /** First to this many tokens wins. */
+  tokensToWin: number;
+  /** The answer's wrong key that sends the token to the visitor. */
+  wrongToLose: number;
+  /** At least this share of the questions come from the piece in hand (the week's piece). */
+  weekShare: number;
+  /** A visitor offers the exchange from this many askable pairs. */
+  minPairs: number;
+}
 
-/** `content/exchange/rules.json`. AX-3 provisional numbers (program-concepts section 8, choice 2). */
-export const exchangeRulesSchema = z.object({
-  schemaVersion: z.literal(1),
-  note: z.string().optional(),
-  tokensToWin: z.int().positive(),
-  wrongToLose: z.int().positive(),
-  weekShare: z.number().min(0).max(1),
-  minPairs: z.int().positive(),
-}).transform((r) => ({ schemaVersion: r.schemaVersion, tokensToWin: r.tokensToWin, wrongToLose: r.wrongToLose, weekShare: r.weekShare, minPairs: r.minPairs }));
-export type ExchangeRules = z.output<typeof exchangeRulesSchema>;
+/**
+ * The numbers in force: tunables on the System config page (ft_1_63, the exchange group), so they can be tried at the home
+ * trial with no build; read at call time, never copied. `AX-3 provisional:` all four (d362 set `minPairs`).
+ */
+export const EXCHANGE_RULES: ExchangeRules = { tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 };
 
 export type Token = 'whole' | 'cracked';
 

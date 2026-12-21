@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import rulesJson from '../../../content/exchange/rules.json';
-import { answer, exchangeRecord, exchangeXp, exchangeRulesSchema, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
+import { answer, exchangeRecord, exchangeXp, EXCHANGE_RULES, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
 
-const rules: ExchangeRules = exchangeRulesSchema.parse(rulesJson);
+const rules: ExchangeRules = { ...EXCHANGE_RULES };
 const questions = ['a', 'b', 'c', 'd', 'e'];
 const start = () => startExchange({ visitor: 'wanderer', seed: 's', questions }, rules);
 const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(wrong, notes), notes });
 
 describe('the exchange rules (ft_1_21.AC23)', () => {
-  it('ft_1_21.AC23 reads its numbers from content/exchange/rules.json', () => {
-    expect(rules).toEqual({ schemaVersion: 1, tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 });
+  it('ft_1_21.AC23 its numbers are the System config tunables\' defaults (ft_1_63)', () => {
+    expect(rules).toEqual({ tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 });
     expect(maxTurns(rules)).toBe(5);
-    expect(() => exchangeRulesSchema.parse({ ...rules, schemaVersion: 2 })).toThrow();
   });
 
   it('ft_1_21.AC23 the token is whole, cracked by the first wrong key, the visitor\'s at the second', () => {
