@@ -25,6 +25,7 @@ const CORE_PATTERNS = [
   { group: ['**/concepts/*', '!**/concepts/index', '!**/concepts/index.ts'], message: 'Import src/core/concepts through its door, src/core/concepts/index.ts (program-difficulty section 4.9).' },
   { group: ['**/difficulty/*', '!**/difficulty/index', '!**/difficulty/index.ts'], message: 'Import src/core/difficulty through its door, src/core/difficulty/index.ts (program-difficulty section 4.9).' },
   { group: ['**/templates/*', '!**/templates/index', '!**/templates/index.ts', '!**/content/templates/*.json'], message: 'Import src/core/templates through its door, src/core/templates/index.ts (program-difficulty section 4.9).' },
+  { group: ['**/variation/*', '!**/variation/index', '!**/variation/index.ts'], message: 'Import src/core/variation through its door, src/core/variation/index.ts (core_19 rule 1).' },
 ];
 
 export default tseslint.config(
@@ -72,7 +73,7 @@ export default tseslint.config(
       'no-restricted-imports': ['error', {
         patterns: [
           ...CORE_PATTERNS,
-          { regex: String.raw`^(\.\./)+(difficulty|templates)(/|$)`, message: 'src/core/concepts imports neither difficulty nor templates: they build on it.' },
+          { regex: String.raw`^(\.\./)+(difficulty|templates|variation)(/|$)`, message: 'src/core/concepts imports neither difficulty, templates nor variation: they build on it.' },
         ],
       }],
     },
@@ -84,7 +85,19 @@ export default tseslint.config(
       'no-restricted-imports': ['error', {
         patterns: [
           ...CORE_PATTERNS,
-          { regex: String.raw`^(\.\./)+templates(/|$)`, message: 'src/core/difficulty does not import templates: they build on it.' },
+          { regex: String.raw`^(\.\./)+(templates|variation)(/|$)`, message: 'src/core/difficulty imports neither templates nor variation: they build on it.' },
+        ],
+      }],
+    },
+  },
+  {
+    // Boundary: the variation engine builds on templates (core_19), never the other way.
+    files: ['src/core/templates/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          ...CORE_PATTERNS,
+          { regex: String.raw`^(\.\./)+variation(/|$)`, message: 'src/core/templates does not import variation: it builds on templates.' },
         ],
       }],
     },
