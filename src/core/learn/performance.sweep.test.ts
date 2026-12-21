@@ -8,7 +8,8 @@ import { buildSteps } from '../judge/steps';
 import { TempoMode } from '../judge/tempo';
 import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { Transport } from '../transport';
-import { performanceRun, PERFORMANCE_RULES, runMedal } from './performance';
+import { accuracyMedal } from './accuracy';
+import { DEFAULT_COUNTS_FROM, performanceRun, runMedal } from './performance';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -44,7 +45,7 @@ describe('every bundled piece played in time is a clean Performance run', () => 
     it(`ft_1_67.AC1 ${style}`, () => {
       const failing = pieces.flatMap(({ id, chart }, n) => {
         const events = strict(chart, humanPerformance(chart, { ...STEADY, ...change }, seeded(n + 1)));
-        return runMedal(performanceRun(chart, events), 0) === 'gold' ? [] : [`${id}: ${slipped(chart, events)}`];
+        return runMedal(performanceRun(chart, events), 'gold') === 'gold' ? [] : [`${id}: ${slipped(chart, events)}`];
       });
       expect(failing).toEqual([]);
     });
@@ -57,14 +58,14 @@ describe('every bundled piece played in time is a clean Performance run', () => 
     expect(spaced.length).toBeGreaterThan(pieces.length / 2);
     const failing = spaced.flatMap(({ id, chart }, n) => {
       const events = strict(chart, humanPerformance(chart, STEADY, seeded(n + 3)), 30);
-      return runMedal(performanceRun(chart, events), 0) === 'gold' ? [] : [`${id}: ${slipped(chart, events)}`];
+      return runMedal(performanceRun(chart, events), 'gold') === 'gold' ? [] : [`${id}: ${slipped(chart, events)}`];
     });
     expect(failing).toEqual([]);
   });
 });
 
 describe('one wrong key in every bundled piece', () => {
-  it('ft_1_67.AC2 is one slip, recovered, and the run counts at silver with the default allowed slips', () => {
+  it('ft_1_67.AC2 is one slip, recovered, and the run counts by default at its accuracy line, silver or better', () => {
     const failing = pieces.flatMap(({ id, chart }, n) => {
       const steps = buildSteps(chart);
       if (steps.length < 3) return [];
@@ -74,8 +75,8 @@ describe('one wrong key in every bundled piece', () => {
       const note = chart.notes[steps[target]!.noteIndices[0]!]!;
       const keys = humanPerformance(chart, STEADY, seeded(n + 5)).map((k) => (k.midi === note.midi && Math.abs(k.timeMs - tickToMs(chart.tempoMap, steps[target]!.tick, chart.ppq)) < 60 ? { ...k, midi: k.midi + 1 } : k));
       const run = performanceRun(chart, strict(chart, keys));
-      const medal = runMedal(run, PERFORMANCE_RULES.allowedSlips);
-      return run.slips === 1 && run.recovered === 1 && medal === 'silver' ? [] : [`${id}: ${run.slips} slips, ${run.recovered} recovered, medal ${medal}`];
+      const medal = runMedal(run, DEFAULT_COUNTS_FROM);
+      return run.slips === 1 && run.recovered === 1 && medal !== null && medal === accuracyMedal(run.judged, 1) ? [] : [`${id}: ${run.slips} slips, ${run.recovered} recovered, medal ${medal}`];
     });
     expect(failing).toEqual([]);
   });

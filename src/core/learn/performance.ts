@@ -5,6 +5,7 @@ import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
 import type { GateNumber, LayerStatus } from './pieceMap';
 import type { LearnProgress, Medal } from './progress';
+import { accuracyMedal } from './accuracy';
 import { baselineBpm } from './tempo';
 
 /**
@@ -16,15 +17,17 @@ import { baselineBpm } from './tempo';
  */
 
 /**
- * `AX-3 provisional` (ft_1_67 rule 13), tunables of the System config page's Learn group: a player's allowed slips when neither
- * the student nor the teacher set them (`allowedSlips`); the stage is silver with silver runs on `silverDays` days and gold
- * with clean runs on `goldDays` days; `breakdownSteps` slipped steps in a row are a breakdown; a spot of the grind screen holds
+ * `AX-3 provisional` (ft_1_67 rule 13), tunables of the System config page's Learn group: the stage is silver with silver runs
+ * on `silverDays` days and gold with gold runs on `goldDays` days; `breakdownSteps` slipped steps in a row are a breakdown; a spot of the grind screen holds
  * after `missionRuns` laps in a row (slice 4).
  */
-export const PERFORMANCE_RULES = { allowedSlips: 1, silverDays: 2, goldDays: 3, breakdownSteps: 4, missionRuns: 2 };
+export const PERFORMANCE_RULES = { silverDays: 2, goldDays: 3, breakdownSteps: 4, missionRuns: 2 };
 
-/** The most slips a player may allow (rule 5): from 4 on a run is the strict judge's breakdown anyway. */
-export const MAX_ALLOWED_SLIPS = 3;
+/** The lowest medal a run must reach to count when neither the student nor the teacher chose one (rule 5, `AX-3 provisional`). */
+export const DEFAULT_COUNTS_FROM: Medal = 'silver';
+
+/** The medals a player may choose as the lowest that counts, strictest first (rule 5). */
+export const COUNTS_FROM: readonly Medal[] = ['gold', 'silver', 'bronze'];
 
 /** The most Performance runs kept per piece, oldest out first (`AX-3 provisional`, as Pulse's `MAX_PULSE_TESTS`). */
 export const MAX_PERFORMANCE_TESTS = 60;
@@ -108,35 +111,37 @@ export function performanceRun(chart: Chart, events: readonly JudgeEvent[]): Per
   };
 }
 
-/** Whether a run counts (rule 5): it ended, with no breakdown and no more slips than `allowed`. */
-export function runCounts(run: Pick<PerformanceRun, 'ended' | 'breakdown' | 'slips'>, allowed: number): boolean {
-  return run.ended && !run.breakdown && run.slips <= allowed;
+/**
+ * A run's medal by the accuracy lines (rule 6, `accuracyMedal`): the tightest line its slips are within for its judged steps,
+ * once it ended with no breakdown; null otherwise.
+ */
+export function runAccuracy(run: Pick<PerformanceRun, 'ended' | 'breakdown' | 'slips' | 'judged'>): Medal | null {
+  return run.ended && !run.breakdown ? accuracyMedal(run.judged, run.slips) : null;
 }
 
-/** A counted run's medal by its slips (rule 6): none gold, one silver, two or three bronze; null when it does not count. */
-export function runMedal(run: Pick<PerformanceRun, 'ended' | 'breakdown' | 'slips'>, allowed: number): Medal | null {
-  if (!runCounts(run, allowed)) return null;
-  return run.slips === 0 ? 'gold' : run.slips === 1 ? 'silver' : 'bronze';
+/** Whether a run counts (rule 5): it ended, with no breakdown, at `countsFrom` or a better medal. */
+export function runCounts(run: Pick<PerformanceRun, 'ended' | 'breakdown' | 'slips' | 'judged'>, countsFrom: Medal): boolean {
+  const medal = runAccuracy(run);
+  return medal !== null && atLeast(medal, countsFrom);
+}
+
+/** A counted run's medal (rule 6): its accuracy line; null when it does not count. */
+export function runMedal(run: Pick<PerformanceRun, 'ended' | 'breakdown' | 'slips' | 'judged'>, countsFrom: Medal): Medal | null {
+  return runCounts(run, countsFrom) ? runAccuracy(run) : null;
 }
 
 /**
- * The slips a player may make in a counted run (rule 5): the teacher's number when set, else the student's own, else
- * `PERFORMANCE_RULES.allowedSlips`; kept within 0 to `MAX_ALLOWED_SLIPS`. `byTeacher`: the student's control shows it greyed.
+ * The lowest medal a player's run must reach to count (rule 5): the teacher's choice when set, else the student's own, else
+ * `DEFAULT_COUNTS_FROM`. `byTeacher`: the student's control shows it greyed.
  */
-export function allowedSlips(own: number | undefined, teacher: number | undefined): { slips: number; byTeacher: boolean } {
-  const keep = (n: number) => Math.min(MAX_ALLOWED_SLIPS, Math.max(0, Math.round(n)));
-  if (teacher !== undefined && Number.isFinite(teacher)) return { slips: keep(teacher), byTeacher: true };
-  if (own !== undefined && Number.isFinite(own)) return { slips: keep(own), byTeacher: false };
-  return { slips: keep(PERFORMANCE_RULES.allowedSlips), byTeacher: false };
+export function countsFrom(own: Medal | undefined, teacher: Medal | undefined): { medal: Medal; byTeacher: boolean } {
+  if (teacher !== undefined) return { medal: teacher, byTeacher: true };
+  return { medal: own ?? DEFAULT_COUNTS_FROM, byTeacher: false };
 }
 
-/**
- * The slips a player's run may have (rule 5) from their learning settings: the teacher's number over the student's own.
- * `AX-3 provisional:` a count for the whole piece; the one place where it is read per hundred notes once the shared
- * error-rate rule lands (TODO(R2) in ft_1_67).
- */
-export function runAllowance(settings: { performanceSlips?: number | undefined; teacherSlips?: number | undefined }): { slips: number; byTeacher: boolean } {
-  return allowedSlips(settings.performanceSlips, settings.teacherSlips);
+/** The lowest medal that counts for a player (rule 5) from their learning settings: the teacher's choice over the student's. */
+export function runCountsFrom(settings: { performanceCounts?: Medal | undefined; teacherCounts?: Medal | undefined }): { medal: Medal; byTeacher: boolean } {
+  return countsFrom(settings.performanceCounts, settings.teacherCounts);
 }
 
 /** Where a run's tempo came from (rule 2). */
@@ -238,11 +243,11 @@ export function stageMedal(days: readonly PerformanceDay[]): Medal | null {
 }
 
 /**
- * The progress after a run played `today` at `percent` with `allowed` slips (rules 5, 6 and 12): the run kept, a counted run's
+ * The progress after a run played `today` at `percent`, counting from the medal `countsFrom` (rules 5, 6 and 12): the run kept, a counted run's
  * medal entered for its day (a day keeps its best), the stage's medal raised, never lowered.
  */
-export function afterPerformanceRun(progress: PerformanceProgress, run: PerformanceRun, at: { allowed: number; percent: number; today: DayString }): PerformanceProgress {
-  const medal = runMedal(run, at.allowed);
+export function afterPerformanceRun(progress: PerformanceProgress, run: PerformanceRun, at: { countsFrom: Medal; percent: number; today: DayString }): PerformanceProgress {
+  const medal = runMedal(run, at.countsFrom);
   const test: PerformanceTest = {
     day: at.today, percent: Math.max(1, Math.round(at.percent)), steps: run.judged, right: run.right, slips: run.slips,
     recovered: run.recovered, recoverable: run.recoverable, ...(run.breakdown ? { breakdown: true as const } : {}), ...(run.ended ? {} : { ended: false as const }),
@@ -260,12 +265,12 @@ export function afterPerformanceRun(progress: PerformanceProgress, run: Performa
 }
 
 /**
- * The Performance gate (rule 8): its medal, begun once a run was played, and its number: the days with a clean run, of
+ * The Performance gate (rule 8): its medal, begun once a run was played, and its number: the days with a gold run, of
  * `goldDays` (`2/3`), the count that leads to gold.
  */
 export function performanceStatus(progress: PerformanceProgress | undefined): LayerStatus {
-  const clean = progress ? daysAt(progress.days, 'gold') : 0;
-  const numbers: GateNumber[] = [{ kind: 'days', done: Math.min(clean, PERFORMANCE_RULES.goldDays), of: PERFORMANCE_RULES.goldDays }];
+  const golden = progress ? daysAt(progress.days, 'gold') : 0;
+  const numbers: GateNumber[] = [{ kind: 'days', done: Math.min(golden, PERFORMANCE_RULES.goldDays), of: PERFORMANCE_RULES.goldDays }];
   return { medal: progress?.medal ?? null, started: progress?.lastDay !== null && progress?.lastDay !== undefined, numbers };
 }
 

@@ -33,7 +33,7 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   await toTeacher(page);
   await press(page, 'teacher', 'Learn help');
   await waitForScene(page, 'teacherLearnHelp');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Performance: allowed slips']));
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Performance: counts from']));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
   // the Tempo layer's aids on the next page
   await press(page, 'teacherLearnHelp', 'Next');

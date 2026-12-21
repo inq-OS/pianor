@@ -3,7 +3,7 @@
  * typecheck until its knob is written here and the workbench then offers it with no screen work. Pure.
  */
 import type { Ladder } from '../concepts';
-import { DEFAULT_COMPANY, MADE_LADDERS, type Derivation, type PoolRequest } from './instantiate.ts';
+import { DEFAULT_COMPANY, MADE_LADDERS, type Derivation, type PoolContext, type PoolRequest } from './instantiate.ts';
 import { STYLES } from './schema.ts';
 
 /** What a knob's choices and ranges are read from. */
@@ -98,6 +98,16 @@ export function turnKnob(request: PoolRequest, name: KnobName, by: number, conte
       return request;
   }
 }
+
+/**
+ * The switches of the draw's context the bench offers (ft_1_69 rule 2): each a yes or no of `PoolContext`. `selfBand` off
+ * shows the raw spread of load a level draws, which helps judging. A new switch joins by its name here.
+ */
+export type BenchSwitches = Required<Pick<PoolContext, 'selfBand'>>;
+export const SWITCH_NAMES = ['selfBand'] as const satisfies readonly (keyof BenchSwitches)[];
+export type SwitchName = (typeof SWITCH_NAMES)[number];
+/** The generator's own defaults. */
+export const DEFAULT_SWITCHES: BenchSwitches = { selfBand: true };
 
 /** The fields of a made pair's derivation that hold one word: what the bench may pin (ft_1_69 rule 3). */
 export type PinName = { [K in keyof Derivation]-?: Derivation[K] extends string | null | undefined ? K : never }[keyof Derivation];

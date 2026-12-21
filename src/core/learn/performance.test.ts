@@ -6,10 +6,10 @@ import { TempoMode } from '../judge/tempo';
 import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { Transport } from '../transport';
 import {
-  afterPerformanceRun, allowedSlips, performanceRewards, performancePercent, performanceProgressSchema, performanceRun, performanceStatus, PERFORMANCE_RULES,
-  runCounts, runMedal, stageMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRun,
+  afterPerformanceRun, countsFrom, DEFAULT_COUNTS_FROM, performanceRewards, performancePercent, performanceProgressSchema, performanceRun, performanceStatus, PERFORMANCE_RULES,
+  runCounts, runCountsFrom, runMedal, stageMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRun,
 } from './performance';
-import { START_PROGRESS, learnProgressSchema, startOver, DEFAULT_LEARN_SETTINGS, type LearnProgress } from './progress';
+import { START_PROGRESS, learnProgressSchema, learnSettingsSchema, startOver, DEFAULT_LEARN_SETTINGS, type LearnProgress, type Medal } from './progress';
 
 /** Q:1/4=80: a quarter of 750 ms; 16 steps in four bars. */
 const melody = chartFromAbc('C D E F | G A B c | c B A G | F E D C |');
@@ -110,40 +110,50 @@ describe('a step and a run on the strict clock (ft_1_67 rule 4)', () => {
 });
 
 describe('a run counts and its medal (ft_1_67 rules 5 and 6)', () => {
-  it('ft_1_67.AC2 a run counts only when it ended, with no breakdown and no more slips than allowed', () => {
-    expect(runCounts(run({ slips: 1 }), 1)).toBe(true);
-    expect(runCounts(run({ slips: 2 }), 1)).toBe(false);
-    expect(runCounts(run({ slips: 0, ended: false }), 1)).toBe(false);
-    expect(runCounts(run({ slips: 3, breakdown: true }), 3)).toBe(false);
+  it('ft_1_67.AC2 a run counts only when it ended, with no breakdown, at the chosen medal or better', () => {
+    expect(runCounts(run({ slips: 1 }), 'silver')).toBe(true);
+    expect(runCounts(run({ slips: 2 }), 'silver')).toBe(false);
+    expect(runCounts(run({ slips: 0, ended: false }), 'bronze')).toBe(false);
+    expect(runCounts(run({ slips: 3, breakdown: true }), 'bronze')).toBe(false);
   });
 
-  it('ft_1_67.AC2 the run medal is gold with no slip, silver with one, bronze with two or three', () => {
-    expect([0, 1, 2, 3].map((slips) => runMedal(run({ slips }), 3))).toEqual(['gold', 'silver', 'bronze', 'bronze']);
-    expect(runMedal(run({ slips: 2 }), 1)).toBeNull();
+  it('ft_1_67.AC2 the run medal is its accuracy line: 16 steps gold with no slip, silver with one, bronze with two or three', () => {
+    expect([0, 1, 2, 3, 4].map((slips) => runMedal(run({ slips }), 'bronze'))).toEqual(['gold', 'silver', 'bronze', 'bronze', null]);
+    expect(runMedal(run({ slips: 2 }), 'silver')).toBeNull();
   });
 
-  it('ft_1_67.AC2 with 0 allowed only a clean run counts', () => {
-    expect([runMedal(run({ slips: 0 }), 0), runMedal(run({ slips: 1 }), 0)]).toEqual(['gold', null]);
+  it('ft_1_67.AC2 the lines grow with the steps judged: 200 steps are gold with two slips', () => {
+    expect([2, 3, 5, 6].map((slips) => runMedal(run({ judged: 200, right: 200 - slips, slips }), 'bronze'))).toEqual(['gold', 'silver', 'bronze', null]);
   });
 
-  it('ft_1_67.AC2 one wrong note on the strict clock counts at silver with the default allowed slips', () => {
+  it('ft_1_67.AC2 counting from gold only a gold run counts', () => {
+    expect([runMedal(run({ slips: 0 }), 'gold'), runMedal(run({ slips: 1 }), 'gold')]).toEqual(['gold', null]);
+  });
+
+  it('ft_1_67.AC2 one wrong note on the strict clock counts at silver by default', () => {
     const r = performanceRun(melody, strict(melody, { wrong: (i) => i === 6 }));
-    expect([runCounts(r, PERFORMANCE_RULES.allowedSlips), runMedal(r, PERFORMANCE_RULES.allowedSlips)]).toEqual([true, 'silver']);
+    expect([runCounts(r, DEFAULT_COUNTS_FROM), runMedal(r, DEFAULT_COUNTS_FROM)]).toEqual([true, 'silver']);
   });
 
-  it('ft_1_67 rule 5: the allowed slips are the student\'s 0 to 3, the teacher\'s value over them, the default 1', () => {
-    expect(allowedSlips(undefined, undefined)).toEqual({ slips: 1, byTeacher: false });
-    expect(allowedSlips(3, undefined)).toEqual({ slips: 3, byTeacher: false });
-    expect(allowedSlips(3, 0)).toEqual({ slips: 0, byTeacher: true });
-    expect(allowedSlips(9, undefined).slips).toBe(3);
-    expect(allowedSlips(-1, undefined).slips).toBe(0);
+  it('ft_1_67 rule 5: the lowest medal that counts is the student\'s choice, the teacher\'s over it, silver by default', () => {
+    expect(countsFrom(undefined, undefined)).toEqual({ medal: 'silver', byTeacher: false });
+    expect(countsFrom('bronze', undefined)).toEqual({ medal: 'bronze', byTeacher: false });
+    expect(countsFrom('bronze', 'gold')).toEqual({ medal: 'gold', byTeacher: true });
+    expect(runCountsFrom({ performanceCounts: 'gold' })).toEqual({ medal: 'gold', byTeacher: false });
+  });
+
+  it('ft_1_67 rule 5: a save with the old slip counts still loads, at the default', () => {
+    const old = learnSettingsSchema.parse({ ...DEFAULT_LEARN_SETTINGS, performanceSlips: 2, teacherSlips: 0 });
+    expect(old).not.toHaveProperty('performanceSlips');
+    expect(old).not.toHaveProperty('teacherSlips');
+    expect(runCountsFrom(old)).toEqual({ medal: 'silver', byTeacher: false });
   });
 });
 
 describe('the stage medal over days (ft_1_67 rule 6)', () => {
-  const play = (progress: PerformanceProgress, slips: number, day: string, allowed = 3) => afterPerformanceRun(progress, run({ slips, right: 16 - slips }), { allowed, percent: 100, today: day });
+  const play = (progress: PerformanceProgress, slips: number, day: string, from: Medal = 'bronze') => afterPerformanceRun(progress, run({ slips, right: 16 - slips }), { countsFrom: from, percent: 100, today: day });
 
-  it('ft_1_67.AC3 bronze after the first counted run, silver after silver runs on two days, gold after clean runs on three', () => {
+  it('ft_1_67.AC3 bronze after the first counted run, silver after silver runs on two days, gold after gold runs on three', () => {
     let p = play(START_PERFORMANCE, 2, '2000-01-01');
     expect(p.medal).toBe('bronze');
     p = play(p, 1, '2000-01-01');
@@ -167,7 +177,7 @@ describe('the stage medal over days (ft_1_67 rule 6)', () => {
     let p = START_PERFORMANCE;
     for (const day of ['2000-01-01', '2000-01-02', '2000-01-03']) p = play(p, 0, day);
     expect(p.medal).toBe('gold');
-    p = play(p, 3, '2000-01-04', 1);
+    p = play(p, 3, '2000-01-04', 'silver');
     expect(p.medal).toBe('gold');
     expect(p.tests!.at(-1)).toMatchObject({ counts: false, slips: 3 });
     expect(stageMedal(p.days)).toBe('gold');
@@ -179,14 +189,14 @@ describe('the stage medal over days (ft_1_67 rule 6)', () => {
   });
 
   it('ft_1_67 rule 12: a run is kept with whole numbers, the oldest out past the most kept', () => {
-    const p = afterPerformanceRun(START_PERFORMANCE, run({ slips: 1, right: 15, recovered: 1, recoverable: 1, slipBars: [2] }), { allowed: 1, percent: 90, today: '2000-01-01' });
+    const p = afterPerformanceRun(START_PERFORMANCE, run({ slips: 1, right: 15, recovered: 1, recoverable: 1, slipBars: [2] }), { countsFrom: 'silver', percent: 90, today: '2000-01-01' });
     expect(p.tests).toEqual([{ day: '2000-01-01', percent: 90, steps: 16, right: 15, slips: 1, recovered: 1, recoverable: 1, counts: true, medal: 'silver', bars: [2] }]);
     expect(performanceProgressSchema.parse(p)).toEqual(p);
   });
 });
 
 describe('the gate (ft_1_67 rule 8)', () => {
-  it('ft_1_67 rule 8: the gate shows the days with a clean run of goldDays, and the medal', () => {
+  it('ft_1_67 rule 8: the gate shows the days with a gold run of goldDays, and the medal', () => {
     expect(performanceStatus(undefined)).toEqual({ medal: null, started: false, numbers: [{ kind: 'days', done: 0, of: PERFORMANCE_RULES.goldDays }] });
     const p: PerformanceProgress = { ...START_PERFORMANCE, medal: 'silver', lastDay: '2000-01-02', days: [{ day: '2000-01-01', medal: 'gold' }, { day: '2000-01-02', medal: 'gold' }] };
     expect(performanceStatus(p)).toEqual({ medal: 'silver', started: true, numbers: [{ kind: 'days', done: 2, of: 3 }] });
