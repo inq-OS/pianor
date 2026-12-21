@@ -99,10 +99,10 @@ describe('the concept character (ft_1_52)', () => {
     expect(conceptAvailable({ standing: true, askable: [...askable.slice(0, 2), askable[0]!], rules })).toBe(false);
   });
 
-  it('ft_1_52.AC6 the concept form is off until switched on; the teacher\'s word for the player wins', () => {
-    expect(conceptFormOn(undefined)).toBe(false);
-    expect(conceptFormOn(true)).toBe(true);
-    expect(conceptFormOn(false, true)).toBe(false);
-    expect(conceptFormOn(undefined, true)).toBe(true);
+  it('ft_1_52.AC6 the concept form is on from its build; the teacher\'s word for the player wins', () => {
+    expect(conceptFormOn(undefined)).toBe(true);
+    expect(conceptFormOn(false)).toBe(false);
+    expect(conceptFormOn(true, false)).toBe(true);
+    expect(conceptFormOn(undefined, false)).toBe(false);
   });
 });

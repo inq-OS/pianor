@@ -1,9 +1,9 @@
 ---
 id: "ft_1_52"
 title: "Concept character: a character that asks at the student's level on one concept ladder"
-scope: "A character stands for one concept ladder (core_22) and its level is the student's level on it; its exchange asks pairs from the student's book and pairs made at that level (core_21), held inside the level's load band; a warm-up plays a known pair plain, then changed by the concept's change (core_19); a won exchange gives a rung of the character's prize ladder by the level it was won at; a character with an exchange ready counts as available for Kiur's window; the concept form is switched per player and off until the maintainer's word; the package contract a concept is written to"
+scope: "A character stands for one concept ladder (core_22) and its level is the student's level on it; its exchange asks pairs from the student's book and pairs made at that level (core_21), held inside the level's load band; a warm-up plays a known pair plain, then changed by the concept's change (core_19); a won exchange gives a rung of the character's prize ladder by the level it was won at; a character with an exchange ready counts as available for Kiur's window; the concept form is switched per player, on from its build; the package contract a concept is written to"
 effort: "large"
-status: "in progress: the rules in the core (slice 1) are built against two seams, `MadeSource` (the phrase generator's pool with its band and board drops in) and core_19's `Change`; the simulated players run over a stand-in source; the first concept file (steps and leaps on the oak spirit, AX-3 provisional until the maintainer's choice). The screen (slice 2) waits on that choice and a picture of how its level shows; nothing is switched on"
+status: "in progress: the rules in the core (slice 1) are built against two seams, `MadeSource` (the phrase generator's pool with its band and board drops in) and core_19's `Change`; the simulated players run over a stand-in source; the first concept file (steps and leaps on the oak spirit, the maintainer's choice, on from its build). The screen (slice 2) waits on a picture of how its level shows"
 completeness: 20
 depends_on: ["ft_1_21", "ft_1_22", "core_18", "core_19", "core_21", "core_22", "ft_1_66", "ft_1_62"]
 ---
@@ -21,10 +21,10 @@ AX-0: every question is read from the staff and played, and the made ones are ne
 4. **The warm-up** (slice 3): before the first question of the day, the character plays one pair of the book plain, then changed by its concept's change (core_19), and the student echoes the changed answer. It cannot be lost and pays the notes played.
 5. **The prize.** A won exchange gives the rung of the character's prize ladder (ft_1_21.AC18) for the level it was won at, `levelsPerRung` levels a rung; the rung glows when no token was lost. Every rung stays (AX-1.1).
 6. **Available.** A concept character whose exchange can be offered today (the book holds `minPairs`, and the scene and hours allow) counts as available for Kiur's window (ft_1_66 rule 1).
-7. **Switched per player.** The concept form is on or off per player (System config's exchange group, overridden per player by the teacher); off, the character runs the stage 1 exchange. It starts off until the maintainer's word after the home trial (ft_1_21.AC30).
+7. **Switched per player.** The concept form is on or off per player (System config's exchange group, overridden per player by the teacher); off, the character runs the stage 1 exchange. It is on from its build, without waiting for the home trial (the maintainer's word).
 8. **A concept is data** (`content/concepts/<id>.json`, with a `schemaVersion`, checked by a contract test): the ladder, the change (core_19), the character that carries it, `madeQuestions`. A concept may not touch the judge, the staff, the exchange or a scene (program-concepts section 5).
 
-`AX-3 provisional:` `madeQuestions` 2 of the exchange's 5, one at the next level up, `levelsPerRung` 3 (five rungs over a ladder of fifteen), the warm-up once a day. TODO(R2): settle with the first weeks of play. TODO(R2): the first concept and its carrier are the maintainer's choice (program-concepts section 8, choice 5); the rules are built on the recommended one, steps and leaps on the oak spirit.
+`AX-3 provisional:` `madeQuestions` 2 of the exchange's 5, one at the next level up, `levelsPerRung` 3 (five rungs over a ladder of fifteen), the warm-up once a day. TODO(R2): settle with the first weeks of play.
 
 ## Slices
 

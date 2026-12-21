@@ -153,6 +153,7 @@ export function conceptAvailable(input: { readonly standing: boolean; readonly a
 
 /**
  * Which exchange the carrier runs (rule 7, ft_1_52.AC6): the concept form when it is switched on for this player, else the
- * stage 1 exchange. The teacher's word for the player wins over the default, which is off until the maintainer's word.
+ * stage 1 exchange. The teacher's word for the player wins over the default, which is on (the maintainer's word: on from its
+ * build, without waiting for the home trial).
  */
-export const conceptFormOn = (player: boolean | undefined, byDefault = false): boolean => player ?? byDefault;
+export const conceptFormOn = (player: boolean | undefined, byDefault = true): boolean => player ?? byDefault;
