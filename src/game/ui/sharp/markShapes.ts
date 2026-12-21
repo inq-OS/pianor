@@ -31,6 +31,8 @@ const SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   '▶': () => mark(4, [polygon([pt(0, 0), pt(4, 3.5), pt(0, 7)], W)]),
   // a loop round clockwise, its head at the top pointing on into the gap
   '↻': () => mark(7, [arc(3.5, 3.9, 2.5, -0.15 * Math.PI, 1.45 * Math.PI, 1.2, W), polygon([pt(3.2, 0), pt(6, 1.4), pt(3.2, 2.8)], W)]),
+  // the same loop mirrored, round the other way: back onto the beat after a slip (ft_1_67 rule 7)
+  '↶': () => mark(7, [arc(3.5, 3.9, 2.5, -0.45 * Math.PI, 1.15 * Math.PI, 1.2, W), polygon([pt(3.8, 0), pt(1, 1.4), pt(3.8, 2.8)], W)]),
   '½': () => mark(8, [
     line([pt(0.6, 1.1), pt(1.6, 0.5), pt(1.6, 3.3)], 0.9, W),
     line([pt(1.2, 6.5), pt(6.6, 0.5)], 0.9, W),
