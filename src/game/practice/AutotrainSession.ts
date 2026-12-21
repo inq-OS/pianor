@@ -2,26 +2,18 @@ import { afterTempoRun, barHardness, nextTempoRun, startTempo, tempoRunEarns, te
 import { tempoRewards, type TempoRewards } from '../../core/autotrain/prizes';
 import type { TempoProgress } from '../../core/autotrain/progress';
 import { autotrainRulesFor } from '../../core/autotrain/rules';
-import { soreBars, stoppedBarsRead, tempoRunChart, tempoRunOutcomes } from '../../core/autotrain/spots';
+import { soreBars, stoppedBarsRead, tempoRunOutcomes } from '../../core/autotrain/spots';
 import { playedBars, type PlayedBar } from '../../core/autotrain/verdict';
-import { MS_PER_MINUTE, type Chart } from '../../core/chart';
-import { unrollRepeats } from '../../core/chart/repeats';
+import type { Chart } from '../../core/chart';
 import { difficultyOf } from '../../core/difficulty/estimator';
 import type { JudgeEvent } from '../../core/judge';
-import { learnPace, type LearnPace } from '../../core/learn/livePace';
-import type { LearnStep } from '../../core/learn/plan';
-import type { LearnProgress, LearnRewards, LearnRun, RunOutcome } from '../../core/learn/progress';
-import { PULSE_RULES, pulseRun, type PulseRun } from '../../core/learn/pulse';
-import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
+import type { LearnProgress, RunOutcome } from '../../core/learn/progress';
+import type { LearnRunVerdict } from '../../core/learn/run';
 import { afterStageRun, withSpots } from '../../core/learn/spots';
-import { runTempo, type RunTempo } from '../../core/learn/tempo';
-import type { PrizeFocus } from '../../core/learn/view';
-import { PRIZE } from '../../core/layout/learnPrizes';
 import type { TempoFocus } from '../../core/layout/tempoPrizes';
-import type { PaceSide } from '../../core/layout/beat';
 import { measuredDifficulty } from '../../core/progression/measuredDifficulty';
+import { LapSession } from './LapSession';
 import type { LearnProfile } from './LearnSession';
-import type { PulseMark } from './PulseSession';
 
 /**
  * Learn's Tempo layer on the practice screen (ft_1_35 slices 2 and 3): the director's run played now, as `PulseSession` is for
@@ -30,44 +22,30 @@ import type { PulseMark } from './PulseSession';
  * its end with `finish`, then starts again for the next run. The director's whole state is saved with the piece's learning
  * progress after every run, so a restart loses nothing. Rules live in `src/core/autotrain/`.
  */
-export class AutotrainSession {
+export class AutotrainSession extends LapSession<TempoRun> {
   readonly layer = 'tempo' as const;
-  private judge: LearnRunJudge | null = null;
-  private readonly events: JudgeEvent[] = [];
-  private played: Chart | null = null;
-  private measuredAt: { events: number; run: PulseRun } | null = null;
   /** Bars of the played chart finished so far: the bar awaited now. */
   private finishedBars = 0;
   /** The director stopped this pass (rules 4, 6, 8), with the bars as they stood. */
   private stopped: { stop: TempoStop; bars: PlayedBar[] } | null = null;
   /** The bars of the run once it ended, by verdict, for the marks under the staff. */
   private ended: PlayedBar[] | null = null;
-  private namesWereShown = false;
   private won = false;
   private plateau = false;
   /** The piece's sore bars once the run ended: the bars with a Tempo mistake in the shared record (rule 10). */
   private sore: number[] = [];
   /** The next run is a walk lap one step faster than this one (the ramp's ▲). */
   private ramped = false;
-  /** A key was lit for the student in this run (ft_Y_06): a fix lap with one does not count (rule 7). Set by the screen. */
-  lit = false;
-  /** The pace carried over from the runs before this one in the sitting (BPM a quarter), as `PulseSession.carriedBpm`. */
-  carriedBpm: number | null = null;
-  /** The run's chart as written (a section, the landing note of a lap with it); the screen plays it with repeats unrolled. */
-  readonly chart: Chart;
-  /** Each played bar's written bar of the piece. */
-  private readonly written: number[];
 
   private constructor(
     private readonly profile: LearnProfile,
-    readonly piece: Chart,
+    piece: Chart,
     private readonly ctx: TempoContext,
     private progress: TempoProgress,
-    readonly tempoRun: TempoRun,
+    tempoRun: TempoRun,
     private readonly today: string,
   ) {
-    this.chart = tempoRunChart(piece, tempoRun);
-    this.written = unrollRepeats(this.chart).writtenBar.map((b) => b + tempoRun.firstBar);
+    super(piece, tempoRun);
   }
 
   /**
@@ -101,53 +79,9 @@ export class AutotrainSession {
     return data.learnNext !== true && data.tempoOpened !== true;
   }
 
-  /** The run's written bars, as a learning run names them; the step is the run's bars for the faint rest of the piece. */
-  get run(): LearnRun {
-    const { firstBar, lastBar } = this.tempoRun;
-    const step: LearnStep = { kind: 'whole', firstUnit: 0, lastUnit: 0, firstBar, lastBar, runs: 1 };
-    return { kind: 'step', firstBar, lastBar, step, noteNames: 'allowed' };
-  }
-
-  /** The run's tempo, percent of the piece's first tempo mark (rule 3): it overrides the piece's tempo percent while the layer runs. */
-  get percent(): number {
-    return this.tempoRun.percent;
-  }
-
-  /** The click's tempo and the fixed clock's, quarter notes a minute: the run's share of the chart's first tempo mark. */
-  get clickBpm(): number {
-    return (this.chart.tempoMap[0]!.bpm * this.tempoRun.percent) / 100;
-  }
-
   /** The pass tempo of the piece now, quarter notes a minute at its first tempo mark (rule 15's ♩ = N). */
   get passBpm(): number {
     return (this.piece.tempoMap[0]!.bpm * Math.min(this.progress.pass, this.progress.target ?? 100)) / 100;
-  }
-
-  /** The click only counts the run in: the final pass with the click silent after its count-in (rule 5). */
-  get countInOnly(): boolean {
-    return this.tempoRun.countIn && !this.tempoRun.click;
-  }
-
-  /**
-   * The whole piece with the bars outside the run faint (ft_1_32 rule 20); a lap's landing note is awaited in the bar after the
-   * run, which stays in full ink. The judge's notes come first in the same order, so a note's index is the same in both.
-   */
-  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number; look: 'dim' } {
-    const { firstBar, lastBar } = this.tempoRun;
-    const offset = this.piece.bars[firstBar]!.startTick;
-    const landingTicks = new Set(this.chart.notes.filter((n) => n.bar > lastBar - firstBar).map((n) => n.tick + offset));
-    const inRun = (n: Chart['notes'][number]) => (n.bar >= firstBar && n.bar <= lastBar) || (n.bar === lastBar + 1 && landingTicks.has(n.tick));
-    const notes = [...this.piece.notes.filter(inRun), ...this.piece.notes.filter((n) => !inRun(n))];
-    const last = this.piece.bars.length - 1;
-    const end = landingTicks.size > 0 ? lastBar + 1 : lastBar;
-    const faint = [...(firstBar > 0 ? [{ from: 0, to: firstBar - 1 }] : []), ...(end < last ? [{ from: end + 1, to: last }] : [])];
-    // the bars outside the run only lightly dimmed, the looped bars framed (the run's mark, ft_1_35 rule 15)
-    return { chart: { ...this.piece, notes }, faint, offset, look: 'dim' };
-  }
-
-  /** The staff leaves the prize column's room at the right, as the other layers do (rule 13). */
-  get prizeRoom(): number {
-    return PRIZE.room;
   }
 
   /** What the layer has painted on the piece (rule 13): the metronome mark and each written bar's share of the target. */
@@ -160,26 +94,6 @@ export class AutotrainSession {
     const { kind, firstBar, lastBar } = this.tempoRun;
     if (kind === 'final') return { mark: true, bars: [] };
     return { mark: false, bars: Array.from({ length: lastBar - firstBar + 1 }, (_, i) => firstBar + i) };
-  }
-
-  rewards(): LearnRewards {
-    return { chunks: [], piece: null };
-  }
-
-  prizeFocus(): PrizeFocus {
-    return { chunk: 0, bars: [], chunks: [], clef: false };
-  }
-
-  get restingTracks(): string[] {
-    return [];
-  }
-
-  get namesHidden(): boolean {
-    return false;
-  }
-
-  namesShown(): void {
-    this.namesWereShown = true;
   }
 
   /** The run just ended was a counted final pass: it won the layer or could raise its medal (rule 13). */
@@ -202,30 +116,14 @@ export class AutotrainSession {
     return this.ramped;
   }
 
-  get halfway(): boolean {
-    return false;
-  }
-
-  startOver(): Promise<boolean> {
-    return Promise.resolve(true);
-  }
-
-  /** The clock's start: the run's tempo (fixed under the click, else locked on from it). */
-  get startBpm(): number {
-    return this.clickBpm;
-  }
-
   /**
    * The run's keys so far. In a pass the director may stop it (`stop`): at a wrong key once the right key is played (rule 6),
    * at the end of a rushing bar (rule 4), at the end of the bar where the student clearly struggles (rule 8). A run with note
    * names shown is never stopped and changes nothing.
    */
-  push(events: readonly JudgeEvent[], played: Chart): LearnRunVerdict {
-    this.events.push(...events);
-    this.played = played;
+  override push(events: readonly JudgeEvent[], played: Chart): LearnRunVerdict {
+    const verdict = super.push(events, played);
     this.finishedBars += events.filter((e) => e.type === 'BarCompleted').length;
-    this.judge ??= new LearnRunJudge(undefined, { playOn: true });
-    const verdict = this.judge.push(events);
     const moved = events.some((e) => (e.type === 'NoteJudged' && e.verdict === 'correct') || e.type === 'BarCompleted');
     if (moved && !this.stopped && !this.namesWereShown && this.tempoRun.kind === 'pass') {
       const bars = this.bars(false);
@@ -240,55 +138,11 @@ export class AutotrainSession {
     return this.stopped?.stop ?? null;
   }
 
-  get verdict(): LearnRunVerdict {
-    return this.judge?.verdict ?? { state: 'going' };
-  }
-
-  /** The run measured so far on the Pulse clock: fixed at the click's tempo under the click, else locked on from it (rule 4). */
-  get pulse(): PulseRun | null {
-    if (!this.played) return null;
-    if (this.measuredAt?.events !== this.events.length) {
-      const fixed = this.tempoRun.clock === 'fixed' ? { fixedBpm: this.clickBpm } : {};
-      this.measuredAt = { events: this.events.length, run: pulseRun(this.played, this.events, this.clickBpm, fixed) };
-    }
-    return this.measuredAt.run;
-  }
-
   /** The played bars as the director reads them; `over` once the run has ended. */
   private bars(over: boolean): PlayedBar[] {
     const run = this.pulse;
     if (!run || !this.played) return [];
     return playedBars(this.played, run, this.tempoRun.percent, this.written, this.ctx.rules, over ? null : this.finishedBars);
-  }
-
-  get liveTempo(): RunTempo | null {
-    return this.played ? runTempo(this.played, this.events) : null;
-  }
-
-  /** The lane's pace: the latest key's place, with the wave at the clock's beat (the click's under the click), as in Pulse. */
-  get pace(): LearnPace | null {
-    if (!this.played) return null;
-    const base = learnPace(this.played, this.events, this.carriedBpm ?? this.clickBpm);
-    const quarterMs = this.pulse?.quarterMs ?? base.beatMs;
-    return { ...base, beatMs: quarterMs, press: base.press ? { ...base.press, mark: null } : null };
-  }
-
-  get paceToCarry(): number | null {
-    const quarterMs = this.pulse?.quarterMs ?? null;
-    return quarterMs !== null && quarterMs > 0 ? Math.round((MS_PER_MINUTE / quarterMs) * 100) / 100 : this.carriedBpm;
-  }
-
-  /** Each key judged so far, coloured on the beat lane as Pulse colours it (ft_1_64 rule 12). */
-  marks(): { tick: number; mark: PulseMark }[] {
-    const run = this.pulse;
-    if (!run || !this.tempoRun.timed) return [];
-    return run.notes.flatMap((n) => {
-      if (n.band === null || n.band === 'pending' || n.deviation === null) return [];
-      const inTime = n.band === 'gold' || n.band === 'silver' || n.band === 'bronze';
-      const side: PaceSide = inTime ? 'even' : n.deviation < 0 ? 'early' : 'late';
-      const far = n.band === 'stop' || Math.abs(n.deviation) > 2 * PULSE_RULES.bandBronze;
-      return [{ tick: n.tick, mark: { side, far, arrow: true } }];
-    });
   }
 
   /**
@@ -303,14 +157,6 @@ export class AutotrainSession {
   get wrongKeyBars(): number[] {
     if (this.plateau) return [];
     return [...new Set((this.ended ?? []).filter((b) => b.verdict === 'wrong').map((b) => b.bar))];
-  }
-
-  /** How the run counts as a play: not at all with note names shown, else perfect or flawed by its keys (rule 16, d300). */
-  outcomeOf(played: Chart, noteNames: boolean): { outcome: RunOutcome; bpm?: number } {
-    this.played = played;
-    this.measuredAt = null;
-    if (noteNames || this.namesWereShown) return { outcome: 'hinted' };
-    return { outcome: this.verdict.state === 'flawed' ? 'flawed' : 'perfect' };
   }
 
   /** The run played to its end: the director moves on (rules 5 to 10, 13) and the progress is saved. With note names shown, nothing. */

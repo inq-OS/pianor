@@ -22,14 +22,18 @@ import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
-import { MARK } from '../../../core/text/marks';
+import { MARK, timesMark } from '../../../core/text/marks';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
+import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
+import type { SpotStage } from '../../../core/learn/spots';
 import type { Dynamic } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
-import { C } from '../pixel/palette';
+import { C, PALETTE } from '../pixel/palette';
 import { PixelImage } from '../pixel/PixelObjects';
+import { SharpImage } from '../sharp/SharpImage';
+import { STAGE_COLOUR, tagShape, tagWidth } from '../sharp/grindShapes';
 import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
@@ -134,9 +138,19 @@ export interface SectionMarks {
   letters: readonly { bar: number; text: string; goal?: string }[];
   /**
    * A Tempo run's looped bars (ft_1_35 rule 15): framed in ink, their mark (`↻2`, `♩77▲ ↻3`) dark on a light pill at their right
-   * end (`runMarkPlace`), clear of the lane's dots and the notes.
+   * end (`runMarkPlace`), clear of the lane's dots and the notes; no pill with an empty mark (the grind's loop, ft_1_67 rule 11).
    */
   run?: { first: number; last: number; text: string };
+}
+
+/** A chip of the grind screen on the staff (ft_1_67 rule 11): its steps, each the chart's note indexes in it, its stage and count. */
+export interface StaffSpot {
+  steps: readonly (readonly number[])[];
+  stage: SpotStage;
+  count: number;
+  current: boolean;
+  /** The piece's time signature, Pulse's symbol. */
+  meter: { num: number; den: number };
 }
 
 export interface StaffHints {
@@ -380,6 +394,9 @@ export class StaffView {
   /** The marks over the bars, each with what it shows (`value`), for tests. */
   private readonly markTexts: { text: MarkObject; system: number; value: string }[] = [];
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
+  /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
+  private spots: readonly StaffSpot[] = [];
+  private spotObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runValue: string | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
@@ -498,7 +515,7 @@ export class StaffView {
       d.word.setVisible(this.onPage(d.system) && hints.noteNames && d.fits);
     }
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
-    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
+    for (const o of [...this.runObjects, ...this.spotObjects]) o.object.setVisible(this.onPage(o.system));
     for (const mark of this.partTexts) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
@@ -659,7 +676,7 @@ export class StaffView {
     for (const o of this.runObjects) o.object.destroy();
     this.runObjects = [];
     const run = this.section?.run;
-    this.runValue = run?.text ?? null;
+    this.runValue = run?.text || null;
     if (!run) return;
     const { layout } = this;
     const S = layout.staffSpace;
@@ -676,6 +693,8 @@ export class StaffView {
     }
     const system = layout.bars.find((b) => b.index === run.first)?.system ?? 0;
     this.runObjects.push({ object: frame, system });
+    frame.setVisible(this.onPage(system));
+    if (run.text === '') return;
     const dots = this.lanes.flatMap((lane) => lane.dots);
     const measure = (size: number) => {
       const zoom = Math.max(1, Math.round((MARK_CAP * S * size) / CAP_HEIGHT));
@@ -692,6 +711,42 @@ export class StaffView {
     const label = this.markImage(x + RUN_MARK.padX * S, y + place.h / 2, run.text, C.brownDark, place.size, { [MARK.up]: C.goldDark }).setDepth(3);
     this.runObjects.push({ object: pill, system }, { object: label, system });
     for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /**
+   * Mark the counted mistakes of the grind screen (ft_1_67 rule 11): a column in its stage's colour over each step, edged while
+   * its chip is worked on, and a tag with the stage's symbol and the count over a chip's first step (`spotMarks`).
+   */
+  setSpots(spots: readonly StaffSpot[]): void {
+    this.spots = spots;
+    this.drawSpots();
+  }
+
+  /** The mistakes marked now, for tests: the stage and count of each tag. */
+  get spotsShown(): string[] {
+    return this.spotObjects.length > 0 ? this.spots.map((s) => `${s.stage}${timesMark(s.count)}`) : [];
+  }
+
+  private drawSpots(): void {
+    for (const o of this.spotObjects) o.object.destroy();
+    this.spotObjects = [];
+    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height);
+    const places = spotMarks(this.layout, this.spots.map((s) => ({ steps: s.steps, tagWidth: tagWidth(h, s.count) })), { dots: this.lanes.flatMap((lane) => lane.dots), top: this.sheet.edges.top, tagHeight: h });
+    this.spots.forEach((spot, i) => {
+      const { columns, tag } = places[i]!;
+      const colour = PALETTE[STAGE_COLOUR[spot.stage]]!;
+      for (const c of columns) {
+        const g = this.own(this.scene.add.graphics().setDepth(1));
+        g.fillStyle(colour, spot.current ? 0.3 : 0.18).fillRoundedRect(this.origin.x + c.x, this.origin.y + c.y, c.w, c.h, 0.4 * S);
+        if (spot.current) g.lineStyle(Math.max(2, S / 6), colour, 1).strokeRoundedRect(this.origin.x + c.x, this.origin.y + c.y, c.w, c.h, 0.4 * S);
+        this.spotObjects.push({ object: g, system: c.system });
+      }
+      if (!tag) return;
+      // drawn at the screen's own pixels: the staff is laid out in them
+      const image = this.own(new SharpImage(this.scene, this.origin.x + tag.x, this.origin.y + tag.y, tagShape(tag.h, spot.stage, spot.count, spot.current, spot.meter), new Map(), 1).setDepth(3));
+      this.spotObjects.push({ object: image, system: tag.system });
+    });
+    for (const o of this.spotObjects) o.object.setVisible(this.onPage(o.system));
   }
 
   /**
@@ -1068,6 +1123,7 @@ export class StaffView {
     // the marks over the bars keep clear of the dots
     for (const mark of [...this.markTexts, ...this.partTexts]) mark.text.setY(this.markY(mark.system));
     this.drawRunMark();
+    this.drawSpots();
   }
 
   /**
@@ -1322,7 +1378,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.runObjects.map((o) => o.object)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();

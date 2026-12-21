@@ -1,8 +1,8 @@
 // Covers ft_1_35.AC2, ft_1_35.AC3, ft_1_35.AC6, ft_1_35.AC7, ft_1_35.AC9: the Tempo layer reached from the room's piece map and played.
 import { type Page } from '@playwright/test';
-import type { TempoProbe } from '../../src/game/PracticeScene';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { playInTime, playThrough, press, probe, runNow } from './lapRuns';
+import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, sceneTexts, waitForScene } from './helpers';
 
 const PIECE = 'little-steps';
 const SHOTS = process.env.SHOT_DIR;
@@ -33,12 +33,6 @@ async function toRoom(page: Page, tempo?: object) {
   return errors;
 }
 
-/** Press the button `label` in scene `key` once it is drawn. */
-async function press(page: Page, key: string, label: string): Promise<void> {
-  await expect.poll(() => sceneButton(page, key, label)).toBeGreaterThanOrEqual(0);
-  await clickButton(page, key, await sceneButton(page, key, label));
-}
-
 /** From the room: the piece's map, then its Tempo gate. */
 async function openTempo(page: Page): Promise<void> {
   await press(page, 'profile', 'The piece\'s map');
@@ -47,51 +41,9 @@ async function openTempo(page: Page): Promise<void> {
   await waitForScene(page, 'practice');
 }
 
-type Probe = TempoProbe;
-
-/** The Tempo layer on the practice screen now, through the screen's test hook (`tempoProbe`). */
-async function probe(page: Page): Promise<Probe> {
-  return page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { tempoProbe(): Probe }).tempoProbe());
-}
-
-/** The Tempo run on the practice screen now: its kind, bars, tempo and keys (each at its written time in quarters). */
-async function runNow(page: Page): Promise<Probe['run'] & Pick<Probe, 'quarterMs' | 'keys'>> {
-  const p = await probe(page);
-  return { ...p.run, quarterMs: p.quarterMs, keys: p.keys };
-}
-
-/** Play keys through the virtual EZ-220 at their written times, each stamped with its meant moment; `wrongBefore` presses a key a semitone up first; `late` moves each key (by index) that many ms later. */
-async function playInTime(page: Page, run: { quarterMs: number; keys: { midi: number; at: number }[] }, options: { wrongBefore?: number; upTo?: number; late?: Record<number, number> } = {}): Promise<void> {
-  const keys = run.keys.slice(0, options.upTo ?? run.keys.length);
-  const times = keys.map((k, i) => (k.at - keys[0]!.at) * run.quarterMs + (options.late?.[i] ?? 0));
-  await page.evaluate(async ({ keys, times, wrongBefore }) => {
-    const start = performance.now();
-    for (const [i, key] of keys.entries()) {
-      const wait = start + times[i]! - performance.now();
-      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      const stamp = start + times[i]!;
-      if (i === wrongBefore) {
-        window.__virtualDevice!.press(key.midi + 1, 80, stamp - 1);
-        window.__virtualDevice!.release(key.midi + 1);
-      }
-      window.__virtualDevice!.press(key.midi, 80, stamp);
-      window.__virtualDevice!.release(key.midi);
-    }
-  }, { keys, times, wrongBefore: options.wrongBefore ?? -1 });
-}
-
 const tempoKept = (page: Page) => page.evaluate((id) =>
   (window.__game.registry.get('context').profiles.learnProgressOf(id) as { tempo?: { state: string; counted?: number; held: number[]; pass: number; wonAt?: number; medal?: string; fix?: { bar: number; laps: number }; walk?: { percent: number; laps: number } } }).tempo, PIECE);
 const totalXp = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp as number);
-/** Play the run now with `options`, and wait until the screen has started the next run. */
-async function playThrough(page: Page, options: Parameters<typeof playInTime>[2] = {}, timeout = 15_000): Promise<void> {
-  const before = (await probe(page)).starts;
-  await playInTime(page, await runNow(page), options);
-  await expect.poll(async () => {
-    const p = await probe(page);
-    return p.starts > before && p.going;
-  }, { timeout }).toBe(true);
-}
 /** The marks over the bars now (d312): a fix lap's "↻2", a walk lap's "♩77▲ ↻3". */
 const marksShown = async (page: Page) => (await probe(page)).marks;
 const clicking = (page: Page) => page.evaluate(() => window.__game.registry.get('context').audio.metronome.running as boolean);

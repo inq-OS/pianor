@@ -13,7 +13,7 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { timesMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
-import { gatesOf, LAYER_NAME, openLayer, questsOf, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { plantStage } from './ui/pixel/keri/roomLife';
@@ -183,7 +183,7 @@ export class PieceMapScene extends PixelScene {
       // the pin is part of the stage: one press over both
       const pin = this.mistakePin(table, gate, place);
       const mark = pin ? around(stage, pin) : stage;
-      this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => openLayer(this, gate.layer, held.chart.id, 'pieceMap') });
+      this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => pressGate(this, gate, held.chart.id, 'pieceMap', rectCentre(mark)) });
       const under = place.under, middle = under.x + under.w / 2;
       const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true });
       // what follows starts under the words as drawn: upright words stand taller than the flat rows they lie on

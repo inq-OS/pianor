@@ -18,6 +18,14 @@ export function tempoRunChart(piece: Chart, run: Pick<TempoRun, 'firstBar' | 'la
   return sliceChart(piece, run.firstBar, run.lastBar);
 }
 
+/** How `measuredOutcomes` reads each played bar of a run at the click's tempo: a bar not at tempo has every step off the beat (`playedBars`' count), a bar the director did not read none. */
+export function barReader(bars: readonly PlayedBar[]): (playedBar: number) => { slow: boolean } | null {
+  return (i) => {
+    const bar = bars[i];
+    return bar ? { slow: bar.notes > 0 && bar.offNotes === bar.notes } : null;
+  };
+}
+
 /**
  * The outcomes of a finished run of the layer at the piece's written spots (repeats mapped to the bar as written), and the stage
  * the run clears as (`afterStageRun`'s): `pulse` the run measured on the chart played (`tempoRunChart`, repeats unrolled),
@@ -31,12 +39,7 @@ export function tempoRunOutcomes(
   piece: Chart, run: TempoRun, pulse: PulseRun | null, bars: readonly PlayedBar[], before: TempoProgress, after: TempoProgress,
 ): { stage: RunStage; outcomes: StepOutcome[] } {
   const stage: RunStage = run.timed ? 'tempo' : 'notes';
-  // a bar not at tempo has every step off the beat (`playedBars`' count)
-  const barOf = (i: number) => {
-    const bar = bars[i];
-    return bar ? { slow: bar.notes > 0 && bar.offNotes === bar.notes } : null;
-  };
-  const outcomes: StepOutcome[] = pulse ? measuredOutcomes(piece, tempoRunChart(piece, run), run.firstBar, pulse, { timed: run.timed, barOf }) : [];
+  const outcomes: StepOutcome[] = pulse ? measuredOutcomes(piece, tempoRunChart(piece, run), run.firstBar, pulse, { timed: run.timed, barOf: barReader(bars) }) : [];
   if (after.state === 'plateau' && before.state !== 'plateau' && after.wonAt === undefined) {
     const missed = new Set([...(after.missed ?? []), ...bars.filter((b) => b.verdict !== null && b.verdict !== 'clean').map((b) => b.bar)]);
     const written = buildSteps(piece);
