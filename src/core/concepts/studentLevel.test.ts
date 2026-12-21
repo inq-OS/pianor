@@ -42,6 +42,13 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(passesLevel(reading, withE, 2)).toBe(true);
   });
 
+  it('core_22.AC14 misses on the new key are not hidden by known keys played right: nine in ten of its own answers are right too', () => {
+    const known: [number, string, number, number][] = [[C4, '1998-10-01', 60, 0], [D4, '1998-10-01', 60, 0]];
+    // three in ten missed on E4 is 2 in 100 over all the answers
+    expect(passesLevel(reading, steady([...known, [E4, '1998-10-01', 10, 3]]), 2)).toBe(false);
+    expect(passesLevel(reading, steady([...known, [E4, '1998-10-01', 10, 1]]), 2)).toBe(true);
+  });
+
   it('core_22.AC14 the latest answers count: old mistakes do not hold a student back', () => {
     const r = record([[C4, '1998-08-01', 20, 15], [C4, '1998-10-02', 10, 0], [D4, '1998-10-02', 10, 0], [C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0]]);
     expect(passesLevel(reading, r, 1)).toBe(true);
