@@ -1,4 +1,4 @@
-// Covers ft_1_21.AC26 and AC28: the exchange of question and answer opened from Puuvaim's talk over the knoll, lost once
+// Covers ft_1_21.AC26, AC28 and AC36: the exchange of question and answer opened from Puuvaim's talk over the knoll, lost once
 // and won once, its records kept.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -193,6 +193,21 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     })).toBe(1);
     // ft_1_21.AC29 the answer's bars are practice of its piece: in the practice log
     expect(await page.evaluate(() => (window.__game.registry.get('context').profiles.profile.practice.bars as unknown[]).length)).toBeGreaterThan(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_21.AC36 keys pressed while the visitor plays are counted, and a left exchange is kept as left', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openExchange(page);
+    await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
+    // two keys over the visitor's question: out of turn, never judged
+    await playWithVirtualPiano(page, [61, 61]);
+    await turn(page, 0);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => exchange(page)).toBeNull();
+    const kept = await page.evaluate(() => (window.__game.registry.get('context').profiles.profile.exchanges ?? []) as { outcome: string; turns: { outOfTurn?: number }[] }[]);
+    expect(kept.map((e) => e.outcome)).toEqual(['left']);
+    expect(kept[0]!.turns[0]!.outOfTurn).toBe(2);
     expectNoErrors(errors);
   });
 

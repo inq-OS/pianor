@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PIECE_HIGH, PIECE_LOW } from '../../src/core/chart/pitch';
-import { demandOf, findThings, ladderProblems, levelItems, parseLadder, readingAllowed, thingsOf } from '../../src/core/concepts';
+import { demandOf, findThings, judgeConcept, ladderProblems, levelItems, parseLadder, readingAllowed, thingsOf } from '../../src/core/concepts';
 import { earItem } from '../../src/core/trainer/trainerItems';
 import { earLevelsSchema } from '../../src/core/trainer/earLevels';
 import earLevelsJson from '../../content/trainer/ear-levels.json';
@@ -101,5 +101,16 @@ describe('the demand of the shipped pieces (core_22.AC4)', () => {
     expect(report.demand.reading).toBeGreaterThan(0);
     const rareSpelling = / ([A-G](##|bb)|E#|B#|Cb|Fb)\d$/;
     expect(report.beyond.filter((b) => b.ladder === 'reading' && !rareSpelling.test(b.thing)).map((b) => b.thing)).toEqual([]);
+  });
+
+  it.each(charts)('core_22.AC17 $folder: a level concept holds at its demand on each ladder and not one below', ({ chart }) => {
+    const all = ladders.map((l) => l.ladder);
+    const report = demandOf(chart, all);
+    for (const ladder of all) {
+      if (report.beyond.some((b) => b.ladder === ladder.id)) continue;
+      const top = report.demand[ladder.id] ?? 0;
+      expect(judgeConcept({ level: { ladder: ladder.id, max: top } }, { chart, ladders: all }).holds).toBe(true);
+      if (top > 0) expect(judgeConcept({ level: { ladder: ladder.id, max: top - 1 } }, { chart, ladders: all }).holds).toBe(false);
+    }
   });
 });

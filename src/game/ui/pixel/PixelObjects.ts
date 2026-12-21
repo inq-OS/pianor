@@ -856,7 +856,9 @@ export class PixelButton {
     const subHeight = this.sublabel ? this.sublabel.height + 2 : 0;
     // a label shrunk to its plate (d338) is centred to the fraction: its capitals are no whole number of pixels tall
     const free = (height - capsHeight - subHeight) / 2;
-    const top = y + (this.labelScale < 1 ? free : Math.floor(free)) + sink;
+    const centred = y + (this.labelScale < 1 ? free : Math.floor(free)) + sink;
+    // a shrunk label of two lines, its last line with a tail, would reach past the plate's inner edge: lift it back inside
+    const top = this.labelScale < 1 && !this.sublabel ? Math.min(centred, y + sink + height - 2 - labelHeight) : centred;
     const iconWidth = this.icon && !this.options.iconOnly ? this.icon.displayWidth + ICON_PAD : 0;
     if (this.icon) {
       // a fine icon is placed on the fine grid, half a cell at a time

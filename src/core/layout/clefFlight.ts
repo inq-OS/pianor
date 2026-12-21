@@ -39,9 +39,17 @@ export function clefDrop(from: Box, to: Box): { start: ClefPose; end: ClefPose }
   };
 }
 
-/** The box of the clef grown by `CLEF_FLIGHT.grow` about its centre. */
-export function grownBox(box: Box): Box {
-  const w = box.w * CLEF_FLIGHT.grow;
-  const h = box.h * CLEF_FLIGHT.grow;
+/** The box of the clef grown by `grow` (`CLEF_FLIGHT.grow`) about its centre. */
+export function grownBox(box: Box, grow: number = CLEF_FLIGHT.grow): Box {
+  const w = box.w * grow;
+  const h = box.h * grow;
   return { x: box.x + box.w / 2 - w / 2, y: box.y + box.h / 2 - h / 2, w, h };
+}
+
+/**
+ * How much a prize as wide as `box` grows when it lifts off the prize column whose room is `room` wide (ft_1_35 rule 13, the
+ * ergonomics review): as the clef grows, but never wider than the column, so it stays on the sheet and off the notes; never shrunk.
+ */
+export function growWithin(box: Box, room: number): number {
+  return Math.max(1, Math.min(CLEF_FLIGHT.grow, room / box.w));
 }

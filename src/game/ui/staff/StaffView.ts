@@ -23,6 +23,7 @@ import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
 import { MARK } from '../../../core/text/marks';
+import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import type { Dynamic } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { STAFF_FONT } from './staffFont';
@@ -131,6 +132,11 @@ export interface SectionMarks {
   fills?: ReadonlyMap<number, number>;
   /** Over a bar, in the pixel font (d312): A with its tempo and lap ("A ♩70 ↻2"), B, the ▶ of a play from a bar; `goal` a snippet's reached count, written after it in gold. */
   letters: readonly { bar: number; text: string; goal?: string }[];
+  /**
+   * A Tempo run's looped bars (ft_1_35 rule 15): framed in ink, their mark (`↻2`, `♩77▲ ↻3`) dark on a light pill at their right
+   * end (`runMarkPlace`), clear of the lane's dots and the notes.
+   */
+  run?: { first: number; last: number; text: string };
 }
 
 export interface StaffHints {
@@ -190,6 +196,10 @@ const LINE_NUMBER_INK = 0xffffff;
 
 /** How much of the sheet's copy covers bars drawn very faint (ft_1_32.AC20): a little ink shows through. */
 const VEIL_ALPHA = 0.86;
+/** `AX-3 provisional`: how much a Tempo run's bars outside the loop are dimmed (ft_1_35 rule 15): lightly, so the piece still reads. */
+const DIM_ALPHA = 0.5;
+/** The frame round a Tempo run's looped bars: its gap to the staff, in staff spaces. */
+const RUN_FRAME_GAP = 0.7;
 const VEIL_PAPER = PARCHMENT_PAPER;
 
 /**
@@ -369,6 +379,9 @@ export class StaffView {
   /** The A and B of a section, each with the system of its bar. */
   /** The marks over the bars, each with what it shows (`value`), for tests. */
   private readonly markTexts: { text: MarkObject; system: number; value: string }[] = [];
+  /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
+  private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
+  private runValue: string | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
   private readonly partTexts: { text: MarkObject; system: number; value: string; bar?: number }[] = [];
@@ -485,6 +498,7 @@ export class StaffView {
       d.word.setVisible(this.onPage(d.system) && hints.noteNames && d.fits);
     }
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
+    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
     for (const mark of this.partTexts) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
@@ -513,12 +527,14 @@ export class StaffView {
    * them on a line. The bar lines that bound the bars played stay in ink; a line that starts faint is veiled from its clef,
    * and one that ends faint to its end. Lay it before anything drawn over the staff that must stay clear (the prizes, the markers).
    */
-  veil(ranges: readonly { from: number; to: number }[]): void {
+  veil(ranges: readonly { from: number; to: number }[], look: 'faint' | 'dim' = 'faint'): void {
     for (const v of this.veils) v.image.destroy();
     this.veils = [];
     this.veiled = ranges;
     const { layout } = this;
     const S = layout.staffSpace;
+    // dimmed (a Tempo run, ft_1_35 rule 15): lightly, and only from the staff's left end, never over the sheet's torn edge
+    const alpha = look === 'dim' ? DIM_ALPHA : VEIL_ALPHA;
     const faint = (bar: number) => ranges.some((r) => bar >= r.from && bar <= r.to);
     for (const here of layout.systems) {
       const bars = layout.bars.filter((b) => b.system === here.index);
@@ -531,9 +547,10 @@ export class StaffView {
         }
         let end = k;
         while (end + 1 < bars.length && faint(bars[end + 1]!.index)) end++;
-        const left = k === 0 ? -0.2 * S : bars[k]!.x + 0.2 * S;
+        const lineLeft = look === 'dim' ? here.left - 0.3 * S : -0.2 * S;
+        const left = k === 0 ? lineLeft : bars[k]!.x + 0.2 * S;
         const right = end === bars.length - 1 ? lineRight : bars[end]!.x + bars[end]!.width - 0.2 * S;
-        this.veilOver(here.index, left, right);
+        this.veilOver(here.index, left, right, alpha, this.veils, look === 'dim');
         k = end + 1;
       }
     }
@@ -558,7 +575,7 @@ export class StaffView {
   }
 
   /** One copy of the sheet over line `system` from `left` to `right` (layout x), between the middles of the gaps to its neighbours. */
-  private veilOver(system: number, left: number, right: number, alpha = VEIL_ALPHA, into = this.veils): void {
+  private veilOver(system: number, left: number, right: number, alpha = VEIL_ALPHA, into = this.veils, soft = false): void {
     const { layout } = this;
     const sheet = this.sheet.image;
     const fine = sheet.scaleX;
@@ -571,7 +588,9 @@ export class StaffView {
     if (this.strip) {
       // the sheet under a strip is only the window's: the strip's lines are veiled by the paper's own colour
       const box = this.own(this.scene.add.graphics());
-      box.fillStyle(VEIL_PAPER, alpha).fillRect(x0, this.origin.y + top, right - left, bottom - top);
+      // a soft one has round corners, so its edge reads as a dimmed stretch rather than a cut
+      if (soft) box.fillStyle(VEIL_PAPER, alpha).fillRoundedRect(x0, this.origin.y + top, right - left, bottom - top, 0.8 * this.layout.staffSpace);
+      else box.fillStyle(VEIL_PAPER, alpha).fillRect(x0, this.origin.y + top, right - left, bottom - top);
       into.push({ image: box, system });
       return;
     }
@@ -626,9 +645,53 @@ export class StaffView {
       }
       used.set(index, end + 0.6 * S);
     }
+    this.drawRunMark();
     this.drawStaff();
     this.setHints(this.hints);
     this.drawLane(true);
+  }
+
+  /**
+   * A Tempo run's looped bars (`SectionMarks.run`, ft_1_35 rule 15): a frame round them on each line, and their mark dark on a
+   * light pill where `runMarkPlace` puts it, clear of the lane's dots; drawn again when the lanes change.
+   */
+  private drawRunMark(): void {
+    for (const o of this.runObjects) o.object.destroy();
+    this.runObjects = [];
+    const run = this.section?.run;
+    this.runValue = run?.text ?? null;
+    if (!run) return;
+    const { layout } = this;
+    const S = layout.staffSpace;
+    const ink = Math.max(1, Math.round(S / 8));
+    const frame = this.own(this.scene.add.graphics().setDepth(2));
+    for (const line of layout.systems) {
+      const bars = layout.bars.filter((b) => b.system === line.index && b.index >= run.first && b.index <= run.last);
+      if (bars.length === 0) continue;
+      const x1 = Math.min(...bars.map((b) => b.x)) - 0.2 * S;
+      const x2 = Math.max(...bars.map((b) => b.x + b.width)) + 0.2 * S;
+      const y1 = line.topLineY - RUN_FRAME_GAP * S;
+      const y2 = line.bottomLineY + RUN_FRAME_GAP * S;
+      frame.lineStyle(ink, STAFF_INK, 0.55).strokeRoundedRect(this.origin.x + x1, this.origin.y + y1, x2 - x1, y2 - y1, 0.5 * S);
+    }
+    const system = layout.bars.find((b) => b.index === run.first)?.system ?? 0;
+    this.runObjects.push({ object: frame, system });
+    const dots = this.lanes.flatMap((lane) => lane.dots);
+    const measure = (size: number) => {
+      const zoom = Math.max(1, Math.round((MARK_CAP * S * size) / CAP_HEIGHT));
+      const image = renderMarks(drawnText(run.text), C.brownDark, { [MARK.up]: C.goldDark });
+      return { w: image.width * zoom, h: image.height * zoom };
+    };
+    const place = runMarkPlace(layout, dots, run.first, run.last, measure);
+    if (!place) return;
+    const pill = this.own(this.scene.add.graphics().setDepth(2));
+    const x = this.origin.x + place.x;
+    const y = this.origin.y + place.y;
+    pill.fillStyle(CHIP_PAPER, 1).fillRoundedRect(x, y, place.w, place.h, place.h / 2);
+    pill.lineStyle(ink, STAFF_INK, 1).strokeRoundedRect(x, y, place.w, place.h, place.h / 2);
+    const label = this.markImage(x + RUN_MARK.padX * S, y + place.h / 2, run.text, C.brownDark, place.size, { [MARK.up]: C.goldDark }).setDepth(3);
+    this.runObjects.push({ object: pill, system }, { object: label, system });
+    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
   }
 
   /**
@@ -671,7 +734,7 @@ export class StaffView {
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
   get sectionMarksShown(): string[] {
-    return this.markTexts.map((m) => m.value).filter((v) => v !== '');
+    return [...this.markTexts.map((m) => m.value), ...(this.runValue === null ? [] : [this.runValue])].filter((v) => v !== '');
   }
 
   /** The words and marks of a song's parts as they read, for tests. */
@@ -1004,6 +1067,7 @@ export class StaffView {
     this.drawLane(true);
     // the marks over the bars keep clear of the dots
     for (const mark of [...this.markTexts, ...this.partTexts]) mark.text.setY(this.markY(mark.system));
+    this.drawRunMark();
   }
 
   /**
@@ -1258,7 +1322,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.runObjects.map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();
@@ -1833,9 +1897,10 @@ export class StaffView {
 
   /**
    * The count-in's beat over the first note awaited (d312: on the staff, not in Kiur's bubble), or none with null: the
-   * number big in the section ink, above the staff.
+   * number big in the section ink, above the staff; `ink` another colour (a Tempo run's count-in in the play's blue, so it
+   * never reads as its lap mark, ft_1_35 rule 15).
    */
-  setCountIn(beat: number | null): void {
+  setCountIn(beat: number | null, ink?: string): void {
     this.countText?.destroy();
     this.countText = null;
     if (beat === null) return;
@@ -1845,7 +1910,7 @@ export class StaffView {
     const S = this.layout.staffSpace;
     const top = this.layout.systems[glyph.system]!.staves[glyph.staff]!.topLineY;
     // between the beat lane and the staff's top line (or the note, when it stands higher), clear of both
-    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.2)}px`, color: this.theme.sectionInk };
+    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.2)}px`, color: ink ?? this.theme.sectionInk };
     this.countText = this.own(this.scene.add.text(this.origin.x + glyph.column, this.origin.y + Math.min(top, glyph.y - S) + 0.15 * S, String(beat), style).setOrigin(0.5, 1));
   }
 

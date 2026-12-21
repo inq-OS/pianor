@@ -807,9 +807,9 @@ export class ProfileService {
    * Any player's learning records and practice log, read only (the exchange readout on a power user's errand manager,
    * ft_1_21.AC32): the active player's from memory, another's from its save; null when that save cannot be read.
    */
-  async bookSourcesOf(id: string): Promise<{ learning: NonNullable<ProfileData['learning']>; practice: PracticeLog } | null> {
+  async bookSourcesOf(id: string): Promise<{ learning: NonNullable<ProfileData['learning']>; practice: PracticeLog; exchanges: NonNullable<ProfileData['exchanges']> } | null> {
     const profile = id === this.active.id ? this.active : await this.loadOk(id);
-    return profile ? { learning: profile.learning ?? {}, practice: profile.practice } : null;
+    return profile ? { learning: profile.learning ?? {}, practice: profile.practice, exchanges: profile.exchanges ?? [] } : null;
   }
 
   /**

@@ -1,0 +1,13 @@
+X:1
+T:Jingle Bells chorus in the left hand
+M:4/4
+L:1/4
+Q:1/4=90
+K:C
+V:RH clef=treble
+V:LH clef=bass
+% The chorus of "Jingle Bells" (James Lord Pierpont, 1857) in the bass clef, the left hand carrying the tune, under a held open fifth C and G in the right hand.
+V:RH
+[Gc]4 | [Gc]4 | [Gc]4 | [Gc]4 | [Gc]4 | [Gc]4 | [Gc]4 | [Gc]4 |]
+V:LH
+E, E, E,2 | E, E, E,2 | E, G, C D | E4 | F, F, F, F, | F, E, E, E, | E, D, D, E, | D, G, C,2 |]

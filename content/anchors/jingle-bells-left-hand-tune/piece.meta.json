@@ -1,0 +1,40 @@
+{
+  "id": "jingle-bells-left-hand-tune",
+  "title": "Jingle Bells chorus in the left hand",
+  "level": 4,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Jingle bells",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Oh what fun",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "drone",
+    "tune-in-left-hand",
+    "bass-clef",
+    "eight-bars"
+  ],
+  "source": "\"Jingle Bells\" (James Lord Pierpont, 1857), public domain; the chorus tune in the left hand, our arrangement with a held fifth in the right hand and a closing bar",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

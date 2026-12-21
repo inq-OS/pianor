@@ -3,6 +3,7 @@ import { PLAYBACK_VELOCITY, playbackLengthMs, playbackNotes, type Chart } from '
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import { showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
+import { isEcho } from '../../core/exchange/trial';
 import type { JudgeEvent, NoteJudged, NoteProgress, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
 import { awaitedStep } from '../../core/autoplay';
@@ -86,6 +87,10 @@ export class ExchangeView {
   private wrong = 0;
   private firstTry = 0;
   private notes = 0;
+  /** The trial's counts of this question (ft_1_21.AC36): keys pressed before the answer showed, wrong keys echoing the question. */
+  private outOfTurn = 0;
+  private echoes = 0;
+  private stopTurnKeys: (() => void) | null = null;
   /** The answer's state as last judged, by the answer chart's notes. */
   private played: Pick<PlayState, 'noteProgress' | 'awaiting' | 'retried'> | null = null;
   /** The count said after an answer, or null. */
@@ -239,6 +244,8 @@ export class ExchangeView {
     this.silenceShow();
     this.stopKeys?.();
     this.stopKeys = null;
+    this.stopTurnKeys?.();
+    this.stopTurnKeys = null;
   }
 
   /** The visitor plays the question; its box follows the note it plays. */
@@ -247,8 +254,13 @@ export class ExchangeView {
     if (!turn) return this.finish();
     this.fact = null;
     this.played = null;
-    this.wrong = this.firstTry = this.notes = 0;
+    this.wrong = this.firstTry = this.notes = this.outOfTurn = this.echoes = 0;
     this.playingNow = 'visitor';
+    // a key before the answer shows is out of turn (ft_1_21.AC36): counted, never judged
+    this.stopTurnKeys?.();
+    this.stopTurnKeys = this.devices.keyboard.onNote((event) => {
+      if (event.kind === 'on' && event.velocity > 0 && !this.showing && this.playingNow !== 'student') this.outOfTurn += 1;
+    });
     this.draw();
     this.handlers.playing(true);
     const notes = playbackNotes(turn.question);
@@ -360,6 +372,8 @@ export class ExchangeView {
   private listen(): void {
     const turn = this.turn();
     if (!turn) return this.finish();
+    this.stopTurnKeys?.();
+    this.stopTurnKeys = null;
     this.playingNow = 'student';
     const notesRead = notesReadInto(this.scene);
     const heard: JudgeEvent[] = [];
@@ -374,6 +388,7 @@ export class ExchangeView {
       onJudged: (event: NoteJudged, state) => {
         if (event.verdict === 'wrong') {
           this.wrong += 1;
+          if (isEcho(turn.question, turn.answer, state.awaiting, event.midi)) this.echoes += 1;
           this.showWrongKey(event.midi, state.awaiting);
           this.drawToken();
         } else {
@@ -427,7 +442,7 @@ export class ExchangeView {
     this.controller = null;
     tellAwaited(this.scene, null);
     this.playingNow = null;
-    this.state = answer(this.state, { wrong: this.wrong, firstTry: this.firstTry, notes: this.notes }, this.rules);
+    this.state = answer(this.state, { wrong: this.wrong, firstTry: this.firstTry, notes: this.notes, outOfTurn: this.outOfTurn, echoes: this.echoes }, this.rules);
     // the count only (d312): notes right at the first key of the notes
     this.fact = `${this.firstTry}/${this.notes}`;
     this.staff?.view.setPlayed(null);

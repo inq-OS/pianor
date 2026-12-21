@@ -3,7 +3,7 @@ id: "ft_1_59"
 title: "The books in the game: the old teaching books as pieces, grades and phrases"
 scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
 effort: "large"
-status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (fitted on first halves, Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check still to run; slice 6's band of load built; slices 3 to 5 and 7 planned"
+status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (fitted on first halves, Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check fails them (core_08 TODO); slice 6's band of load built; slices 3 to 5 and 7 planned"
 completeness: 18
 depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
 ---
@@ -53,8 +53,7 @@ Planned, tagged per slice as each is built: every number in the build plays righ
 ## TODO
 
 - An amount-of-music term, tried for Beyer (slice 2): the notes counted, their log, the log capped at 64 to 200 notes, the notes of the fuller and of the lighter hand, notes per bar and per beat, seconds and beats at the printed tempo, and the log of the notes scaled by how easy the bars are. Each enters the held-out fit at weight 0 or near it: on what the score already explains, the later numbers of Czerny Op. 599 and Gurlitt Op. 82 have fewer notes, as do Beyer's own short later numbers (Nos. 51, 53 and 54). Fitting on the first halves only, weighting the books equally, a smaller pull or starting the term at weight 1 lift Beyer's first half to 0.72 at most (today's 0.63, the note count 0.73, 4.4 asks 0.78). Fitted on Beyer's first half alone the same features reach 0.83, with the notes term near 1, the leaps near 0 and the hands in unison above the other hand movements: the books disagree, no feature is missing. No code kept; today's weights stay and the cut-offs (program-difficulty 2.4) wait.
-- TODO(R2): the private collection's check of 4.4 (`bench-cli.ts --mikrokosmos`, on the maintainer's machine): no stretch worse than the weights before the fit; until it runs the scorers say `fitted: false`.
-- TODO(R2): the tail above Beginner refitted on CIPI's Henle levels (core_08 rule 13, the maintainer's machine) with the new weights.
+- TODO(R2): the private collection's check of 4.4 fails with the weights in the game (core_08 TODO); until a fit passes it the scorers say `fitted: false`.
 - TODO(R2): Beyer's waiver (`ACCEPT_WAIVED`) is revisited when another first-year book long enough to decide joins the corpus: then the fit must meet the floor and the margin there.
 
 - TODO(R2): the 14 numbers refused for fingers (slice 1 report): look whether the importer can read a chord's fingers stacked the other way (core_08 rule 22), with a regression test from the real file.
