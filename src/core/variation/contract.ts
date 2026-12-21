@@ -13,8 +13,8 @@ import type { StyleList } from '../properties/styles.ts';
 export const CHANGE_KINDS = ['octave', 'widen'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
 
-/** The concept ladder each change serves (core_19 rule 3): an octave is the register, read on the staff; a widened step a leap. */
-export const CHANGE_LADDER: Readonly<Record<ChangeKind, string>> = { octave: 'reading', widen: 'intervals' };
+/** The kind of concept ladder each change serves (core_19 rule 3): an octave is the register, read on the staff; a widened step a leap. */
+export const CHANGE_LADDER: Readonly<Record<ChangeKind, Ladder['kind']>> = { octave: 'reading', widen: 'intervals' };
 
 export type Hand = 'RH' | 'LH';
 

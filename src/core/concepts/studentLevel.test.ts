@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import earJson from '../../../content/ladders/ear.json';
-import readingJson from '../../../content/ladders/reading.json';
 import type { PracticeRecord } from '../trainer/noteBook';
-import { parseLadder } from './ladder';
 import { GAP_RULE, LEVEL_RISE, gapFactor, itemDemand, levelItems, passesLevel, riseLevel } from './studentLevel';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 
-const reading = parseLadder(readingJson);
-const ear = parseLadder(earJson);
+const reading = shippedLadders('reading-c4')[0]!;
+const ear = shippedLadders('ear')[0]!;
 const C4 = 60, D4 = 62, E4 = 64, F4 = 65;
 
 /** A record from `[midi or item, day, asked, missed]` rows; a number is a reading note (`note:<midi>`). */
@@ -59,12 +57,13 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
   });
 
   it('core_22.AC14 every fifth level needs its new keys on a second day', () => {
-    const A4 = 69;
-    const others = [...levelItems(reading, 5)].map((i) => Number(i.slice(5))).filter((k) => k !== A4);
+    // level 5 adds C4 and B3 on the bass staff: B3 is the key not met before
+    const B3 = 59;
+    const others = [...levelItems(reading, 4)].map((i) => Number(i.slice(5))).filter((k) => k !== C4);
     const rows = others.flatMap((k) => ['1998-10-01', '1998-09-30'].map((d) => [k, d, 8, 0] as [number, string, number, number]));
     // the new key only on one of the two days: the bar is held, the key is not met on a second day
-    expect(passesLevel(reading, record([...rows, [A4, '1998-10-01', 10, 0]]), 5)).toBe(false);
-    const twoDays = record([...rows, [A4, '1998-10-01', 10, 0], [A4, '1998-09-30', 1, 0]]);
+    expect(passesLevel(reading, record([...rows, [B3, '1998-10-01', 10, 0]]), 5)).toBe(false);
+    const twoDays = record([...rows, [B3, '1998-10-01', 10, 0], [B3, '1998-09-30', 1, 0]]);
     expect(passesLevel(reading, twoDays, 5)).toBe(true);
   });
 
@@ -94,7 +93,7 @@ describe('a key\'s reading demand and the gap rule (ft_0_10.AC12, d356)', () => 
   it('a key needs the lowest level that adds it, on either staff; a key no level holds needs none', () => {
     expect(itemDemand(reading, `note:${C4}`)).toBe(1);
     expect(itemDemand(reading, `note:${E4}`)).toBe(2);
-    expect(itemDemand(reading, `note:${59}`)).toBe(8); // B3, first on the bass staff
+    expect(itemDemand(reading, `note:${59}`)).toBe(5); // B3, on the bass staff
     expect(itemDemand(reading, `note:${20}`)).toBeNull();
     expect(LEVEL_RISE.answers).toBe(40);
   });

@@ -36,13 +36,13 @@ describe('the made-pair sheet (core_21.AC13)', () => {
   }, 180_000);
 
   it('core_21.AC14 the by-ear board spreads its pairs over the levels served, one a level, the same for the same seed, with the refusal mark it holds them to', () => {
-    const asking = all.filter((l) => l.id === 'intervals' || l.id === 'reading');
+    const asking = all.filter((l) => l.id === 'intervals' || l.id === 'reading-c5');
     const repo = loadRepository('content/templates');
     // drawn unheld: the board's spread over the levels is what is checked, and a held draw is three times the work
     const board = madePairBoardData(asking, repo, levels, styles, { size: 6, seed: 'board', selfBand: false }, all);
     expect(board).toHaveLength(6);
     expect(new Set(board.map((p) => `${p.ladder} ${p.level}`)).size).toBe(6);
-    expect(new Set(board.map((p) => p.ladder))).toEqual(new Set(['intervals', 'reading']));
+    expect(new Set(board.map((p) => p.ladder))).toEqual(new Set(['intervals', 'reading-c5']));
     expect(madePairBoardData(asking, repo, levels, styles, { size: 6, seed: 'board', selfBand: false }, all).map((p) => p.abc)).toEqual(board.map((p) => p.abc));
     const page = renderMadePairBoard(board, 'board');
     expect(page).toContain(`"maxRefused":${BOARD_MAX_REFUSED}`);

@@ -60,9 +60,17 @@ function count(record: PracticeRecord, items: ReadonlySet<string>, days: Readonl
   return { asked, right, days: seen };
 }
 
-/** Whether the record passes level `level` (rule 14): its latest forty answers over two days, seven on its new items, 95 in 100 right. */
-export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number): boolean {
-  const allowed = levelItems(ladder, level);
+/** The record's items a branch grows from (rule 19), among the ladders given: they count toward its answers, as the levels below do. */
+function grownFrom(ladder: Ladder, ladders: readonly Ladder[]): Set<string> {
+  return new Set(Object.entries(ladder.branch?.after ?? {}).flatMap(([id, level]) => ladders.filter((l) => l.id === id).flatMap((l) => [...levelItems(l, level)])));
+}
+
+/**
+ * Whether the record passes level `level` (rule 14): its latest forty answers over two days, seven on its new items, 95 in
+ * 100 right. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
+ */
+export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
+  const allowed = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level)]);
   const added = new Set(addedItems(ladder, level));
   const allDays = new Set<string>();
   for (const item of allowed) for (const day of Object.keys(record.items[item]?.days ?? {})) allDays.add(day);
@@ -85,10 +93,10 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
 }
 
 /** The level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. */
-export function riseLevel(ladder: Ladder, record: PracticeRecord, from: number): number {
+export function riseLevel(ladder: Ladder, record: PracticeRecord, from: number, ladders: readonly Ladder[] = []): number {
   const top = Math.max(0, ...ladder.levels.map((l) => l.level));
   let level = Math.max(0, from);
-  while (level < top && passesLevel(ladder, record, level + 1)) level += 1;
+  while (level < top && passesLevel(ladder, record, level + 1, ladders)) level += 1;
   return level;
 }
 

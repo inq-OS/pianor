@@ -987,11 +987,11 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
   it('core_22.AC14 answers kept raise the reading level, saved on the profile; never lowered', async () => {
     const { service, repository } = await setup();
     await service.createPlayer();
-    expect(service.readingLevel).toBe(0);
+    expect(service.ladderLevels).toEqual({});
     await keepOnTwoDays(service, [...answers(60, 10), ...answers(62, 10)]);
-    expect(service.readingLevel).toBe(1);
+    expect(service.ladderLevel('reading-c4')).toBe(1);
     const saved = await repository.load(service.profile.id);
-    expect(saved.ok && saved.profile.ladderLevels).toEqual({ reading: 1 });
+    expect(saved.ok && saved.profile.ladderLevels).toEqual({ 'reading-c4': 1 });
   });
 
   it('ft_0_10.AC12 a trainer note above the reading level pays a bonus', async () => {
@@ -1010,7 +1010,7 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     const heard = [60, 64, 67].flatMap((midi) => Array.from({ length: 7 }, () => ({ item: `ear:${midi}`, firstTry: true })));
     await keepOnTwoDays(service, heard);
     expect(service.ladderLevel('ear')).toBe(1);
-    expect(service.readingLevel).toBe(0);
+    expect(service.ladderLevel('reading-c4')).toBe(0);
     const saved = await repository.load(service.profile.id);
     expect(saved.ok && saved.profile.ladderLevels).toEqual({ ear: 1 });
   });

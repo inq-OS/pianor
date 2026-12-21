@@ -17,11 +17,12 @@ export interface LadderExample {
   hands: ('RH' | 'LH')[];
 }
 
-/** The example of one level of a ladder. Throws for a level the ladder does not hold. */
-export function ladderExample(ladder: Ladder, level: number): LadderExample {
+/** The example of one level of a ladder, `ladders` holding the branches it grows from (core_22 rule 19). Throws for a level the ladder does not hold. */
+export function ladderExample(ladder: Ladder, level: number, ladders: readonly Ladder[] = []): LadderExample {
   const at = ladder.levels.find((l) => l.level === level);
   if (!at) throw new Error(`${ladder.id} has no level ${level}`);
-  const below = ladder.levels.filter((l) => l.level < level);
+  const ground = Object.entries(ladder.branch?.after ?? {}).flatMap(([id, to]) => ladders.filter((l) => l.id === id).flatMap((l) => l.levels.filter((x) => x.level <= to)));
+  const below = [...ground, ...ladder.levels.filter((l) => l.level < level)];
   switch (at.rule.kind) {
     case 'reading':
       return readingExample(at.rule, below);

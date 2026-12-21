@@ -2,18 +2,15 @@
 import { describe, expect, it } from 'vitest';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
-import readingJson from '../../../content/ladders/reading.json';
-import valuesJson from '../../../content/ladders/values.json';
-import intervalsJson from '../../../content/ladders/intervals.json';
 import { levelsFileSchema, type Chart } from '../chart';
-import { parseLadder } from '../concepts';
 import { profileOf } from '../difficulty';
 import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import { playable, variation, type Change, type GateContent, type KnownPhrase } from './index';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
-const ladders = [readingJson, valuesJson, intervalsJson].map(parseLadder);
+const ladders = shippedLadders('reading', 'values', 'intervals');
 const content: GateContent = { ladders, levels, styles: parseStyleList(stylesJson) };
 
 const meta = (hands: string[]) =>
@@ -188,7 +185,7 @@ describe('widen (core_19 rule 3)', () => {
   });
 
   it("core_19.AC4 raises the changed phrase's steps-and-leaps demand to the widened interval's level", () => {
-    const levelOf = (steps: number) => intervalsJson.levels.find((l) => l.rule.steps.includes(steps))!.level;
+    const levelOf = (steps: number) => shippedLadders('intervals')[0]!.levels.find((l) => l.rule.kind === 'intervals' && l.rule.steps.includes(steps))!.level;
     // C then D widened, the next note a step below the widened one, so the leap is followed by a step back
     for (const [arg, next] of [[3, 'D'], [4, 'E'], [5, 'F'], [6, 'G'], [7, 'A'], [8, 'B']] as const) {
       const phrase = phraseOf(`C D ${next} E | D4 | C4 |]`);
