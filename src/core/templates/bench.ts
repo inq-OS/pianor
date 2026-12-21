@@ -3,7 +3,7 @@
  * as the device keeps them and as each goes to the engine work, one line a mark. Pure: the storage and the post are in `io/`.
  */
 import { z } from 'zod';
-import { DEFAULT_SWITCHES, matchesPins, type BenchSwitches, type PinName } from './knobs.ts';
+import { DEFAULT_SWITCHES, matchesPins, switchedContext, type BenchSwitches, type PinName } from './knobs.ts';
 import { TEXTURE_KINDS, poolFor, remake, type MadePair, type PoolContext, type PoolRequest, type RemakeChange } from './instantiate.ts';
 
 /** `AX-3 provisional:` the workbench's numbers (ft_1_69 rule 8). */
@@ -32,7 +32,7 @@ export interface BenchDraw {
  * (three times the count, then nine, up to `maxDrawn`) and the first that match kept. The same request and pins give the same pairs.
  */
 export function benchDraw(request: PoolRequest, pins: Pins, base: PoolContext, maxDrawn = BENCH_RULES.maxDrawn, switches: BenchSwitches = DEFAULT_SWITCHES): BenchDraw {
-  const context: PoolContext = { ...base, ...switches };
+  const context = switchedContext(base, switches);
   const pinned = Object.values(pins).some((v) => v !== undefined);
   if (!pinned) {
     const result = poolFor(request, context);
@@ -149,6 +149,8 @@ export interface MarkLine {
   readonly switches?: BenchSwitches;
   readonly derivation: MadePair['derivation'];
   readonly load: MadePair['load'];
+  /** The pair's key fit and surprise (core_21 rule 31; added with no version step). */
+  readonly tonal?: MadePair['tonal'];
   /** When it was marked (ISO). */
   readonly at: string;
 }
@@ -157,7 +159,7 @@ export function markLine(pair: MadePair, request: PoolRequest, pins: Pins, mark:
   return {
     ...(switches ? { switches } : {}),
     schemaVersion: BENCH_MARKS_SCHEMA_VERSION, pairId: pair.id, key: benchKey(pair), abc: pair.abc, mark: mark?.mark ?? null, note: mark ? cleanNote(mark.note) : '',
-    request, pins, derivation: pair.derivation, load: pair.load, at,
+    request, pins, derivation: pair.derivation, load: pair.load, tonal: pair.tonal, at,
   };
 }
 

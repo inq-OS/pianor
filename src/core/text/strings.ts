@@ -351,6 +351,8 @@ export const strings = {
   'bench.on': 'on',
   'bench.off': 'off',
   'bench.switch.selfBand': 'Load held',
+  'bench.switch.tonal': 'Like the books',
+  'bench.tonal': 'fit {fit} surprise {surprise}',
   'bench.held': 'load held: {by}',
   'bench.notSent': "Kept on this computer only: the marks file needs the game's own server.",
   'admin.cast.col.name': 'Character',

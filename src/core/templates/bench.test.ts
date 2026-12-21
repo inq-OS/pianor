@@ -7,6 +7,7 @@ import valuesJson from '../../../content/ladders/values.json';
 import intervalsJson from '../../../content/ladders/intervals.json';
 import earJson from '../../../content/ladders/ear.json';
 import handsJson from '../../../content/ladders/hands.json';
+import tonalJson from '../../../content/bank/tonal-model.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -19,7 +20,7 @@ import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import {
   BENCH_MARKS_SCHEMA_VERSION, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
-  MADE_DRAFT_ID, figureSteps, keyName, madeDraft, movedWords, remake, remakeCandidates, remakeChoices, markLine, matchesPins, parseBenchMarks, parseTemplates, pinChoices, pinNames, serializeBenchMarks, turnKnob, withMark,
+  MADE_DRAFT_ID, figureSteps, keyName, madeDraft, movedWords, remake, remakeCandidates, remakeChoices, markLine, matchesPins, parseBenchMarks, parseTemplates, parseTonalModel, pinChoices, switchedContext, pinNames, serializeBenchMarks, turnKnob, withMark,
   type MakingRepository, type PoolContext, type PoolRequest,
 } from './index';
 
@@ -86,7 +87,20 @@ describe('the workbench draws (ft_1_69 rule 3)', () => {
 
   it('a switch of the context reaches the draw: the load held by the pairs\' own band, or not held', () => {
     expect(benchDraw(request, {}, context).held).not.toBe('none');
-    expect(benchDraw(request, {}, context, 200, { selfBand: false }).held).toBe('none');
+    expect(benchDraw(request, {}, context, 200, { selfBand: false, tonal: true }).held).toBe('none');
+  });
+
+  it('the tonal switch draws with the books\' tonal model or without it: the surprise is read only with it', () => {
+    const model = parseTonalModel(tonalJson);
+    if (!model.ok) throw new Error(model.error);
+    const withModel: PoolContext = { ...context, tonal: model.model };
+    const on = benchDraw(request, {}, withModel);
+    const off = benchDraw(request, {}, withModel, 200, { selfBand: true, tonal: false });
+    expect(on.pairs.every((p) => p.tonal.surprise !== null)).toBe(true);
+    expect(off.pairs.every((p) => p.tonal.surprise === null && p.tonal.keyFit > 0)).toBe(true);
+    expect(off.refused.some((r) => /books do/.test(r.reason))).toBe(false);
+    expect('tonal' in switchedContext(withModel, { selfBand: true, tonal: false })).toBe(false);
+    expect(markLine(on.pairs[0]!, request, {}, null, 'at').tonal).toEqual(on.pairs[0]!.tonal);
   });
 
   it('keeps fewer than asked when no draw matches, and stops at the most it may draw', () => {
