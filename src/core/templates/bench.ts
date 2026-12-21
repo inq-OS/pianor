@@ -3,7 +3,7 @@
  * as the device keeps them and as each goes to the engine work, one line a mark. Pure: the storage and the post are in `io/`.
  */
 import { z } from 'zod';
-import { matchesPins, type PinName } from './knobs.ts';
+import { DEFAULT_SWITCHES, matchesPins, type BenchSwitches, type PinName } from './knobs.ts';
 import { poolFor, type MadePair, type PoolContext, type PoolRequest } from './instantiate.ts';
 
 /** `AX-3 provisional:` the workbench's numbers (ft_1_69 rule 8). */
@@ -23,17 +23,20 @@ export interface BenchDraw {
   /** How many pairs were made to find them: the count asked without pins. */
   readonly drawn: number;
   readonly refused: readonly { reason: string; count: number }[];
+  /** What held the pairs' load (`PoolResult.held`). */
+  readonly held: string;
 }
 
 /**
  * `request.count` pairs that match every pin (ft_1_69 rule 3): without pins, `poolFor`'s pairs; with pins, ever more drawn
  * (three times the count, then nine, up to `maxDrawn`) and the first that match kept. The same request and pins give the same pairs.
  */
-export function benchDraw(request: PoolRequest, pins: Pins, context: PoolContext, maxDrawn = BENCH_RULES.maxDrawn): BenchDraw {
+export function benchDraw(request: PoolRequest, pins: Pins, base: PoolContext, maxDrawn = BENCH_RULES.maxDrawn, switches: BenchSwitches = DEFAULT_SWITCHES): BenchDraw {
+  const context: PoolContext = { ...base, ...switches };
   const pinned = Object.values(pins).some((v) => v !== undefined);
   if (!pinned) {
     const result = poolFor(request, context);
-    return { pairs: result.pairs, drawn: result.pairs.length, refused: result.refused };
+    return { pairs: result.pairs, drawn: result.pairs.length, refused: result.refused, held: result.held };
   }
   let ask = Math.min(maxDrawn, request.count * 3);
   for (;;) {
@@ -41,7 +44,7 @@ export function benchDraw(request: PoolRequest, pins: Pins, context: PoolContext
     const kept = result.pairs.filter((p) => matchesPins(p.derivation, pins));
     // the repository gave all it could, or enough match, or no more may be drawn
     if (kept.length >= request.count || result.pairs.length < ask || ask >= maxDrawn) {
-      return { pairs: kept.slice(0, request.count), drawn: result.pairs.length, refused: result.refused };
+      return { pairs: kept.slice(0, request.count), drawn: result.pairs.length, refused: result.refused, held: result.held };
     }
     ask = Math.min(maxDrawn, ask * 3);
   }
@@ -98,6 +101,27 @@ export function benchKey(pair: Pick<MadePair, 'id' | 'abc'>): string {
   return `${pair.id}#${(hash >>> 0).toString(16).padStart(8, '0')}`;
 }
 
+/** A made pair as a piece folder (ft_1_69 rule 7): the files the book's Drafts read, its id the pair's `benchKey` as a folder name. */
+export interface MadeDraft {
+  readonly id: string;
+  readonly abc: string;
+  readonly meta: string;
+}
+
+/** A piece folder's id the workbench writes: `made-`, then letters, digits and dashes only. */
+export const MADE_DRAFT_ID = /^made-[a-z0-9-]{1,100}$/;
+
+/**
+ * The pair's files as a draft piece: the generator's own ABC and meta (status draft, licence CC0, its seed named), with an id
+ * that holds its notes' hash, so two pairs a request names alike never share a folder.
+ */
+export function madeDraft(pair: Pick<MadePair, 'id' | 'abc' | 'meta'>): MadeDraft {
+  const id = benchKey(pair).replace('#', '-');
+  const meta = { ...(JSON.parse(pair.meta) as Record<string, unknown>), id, title: id, status: 'draft' };
+  const abc = pair.abc.split('\n').map((line) => (line.startsWith('T:') ? `T:${id}` : line)).join('\n');
+  return { id, abc, meta: `${JSON.stringify(meta, null, 1)}\n` };
+}
+
 /** A note as it is kept: one line, trimmed, at most `noteLength` letters. */
 export const cleanNote = (note: string): string => note.replace(/\s+/g, ' ').trim().slice(0, BENCH_RULES.noteLength);
 
@@ -121,14 +145,17 @@ export interface MarkLine {
   readonly note: string;
   readonly request: PoolRequest;
   readonly pins: Pins;
+  /** The context's switches the draw was made with (added with no version step: a reader that does not know it skips it). */
+  readonly switches?: BenchSwitches;
   readonly derivation: MadePair['derivation'];
   readonly load: MadePair['load'];
   /** When it was marked (ISO). */
   readonly at: string;
 }
 
-export function markLine(pair: MadePair, request: PoolRequest, pins: Pins, mark: KeptMark | null, at: string): MarkLine {
+export function markLine(pair: MadePair, request: PoolRequest, pins: Pins, mark: KeptMark | null, at: string, switches?: BenchSwitches): MarkLine {
   return {
+    ...(switches ? { switches } : {}),
     schemaVersion: BENCH_MARKS_SCHEMA_VERSION, pairId: pair.id, key: benchKey(pair), abc: pair.abc, mark: mark?.mark ?? null, note: mark ? cleanNote(mark.note) : '',
     request, pins, derivation: pair.derivation, load: pair.load, at,
   };
