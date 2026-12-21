@@ -222,9 +222,9 @@ export function questPlace(stage: { readonly gate: Rect; readonly under: Rect },
 
 /**
  * The pin with a stage's counted mistakes (ft_1_67 rule 10), in flat cells: its head `head` cells across standing `tall` over
- * its tip, the tip `off` cells right of the gate, and its count (two digits) `count` cells wide and `line` high beside it.
+ * its tip, the tip `off` cells from the gate's right side (on its rim), and its count (`×12`) `count` cells wide and `line` high beside it.
  */
-export const MISTAKE_PIN = { off: 1, head: 7, tall: 12, count: 11, line: 8 } as const;
+export const MISTAKE_PIN = { off: -2, head: 7, tall: 12, count: 15, line: 8 } as const;
 
 /**
  * Where a stage's pin stands and its count is written: at the foot of its gate's right side, under a side quest's seal
@@ -241,7 +241,7 @@ export function pinPlace(stage: { readonly gate: Rect }): { tip: { x: number; y:
  * brass note on the mark's middle and of the other marks. No count there: nothing is written on the tucked map but the title.
  */
 export function tuckedPin(mark: Rect): { x: number; y: number } {
-  return { x: mark.x + mark.w + 1, y: mark.y + mark.h / 2 };
+  return { x: mark.x + mark.w + 2, y: mark.y + mark.h / 2 - 1 };
 }
 
 /**

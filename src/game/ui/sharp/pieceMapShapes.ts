@@ -1,4 +1,3 @@
-import type { SpotStage } from '../../../core/learn/spots';
 import { C } from '../pixel/palette';
 import { ellipse, loop, pt, type SharpIcon } from './shapes';
 
@@ -11,9 +10,6 @@ import { ellipse, loop, pt, type SharpIcon } from './shapes';
 
 /** The ink written on the map's paper; `fill` is the paper's own colour, for a thing that must look cut out of it. */
 export const PAPER = { fill: C.cream, edge: C.umberDark, ink: C.umberDark, path: C.brown } as const;
-
-/** The ink of the count beside each stage's pin (ft_1_67 rule 10): the dark of its pin's head (`paint/pushpin.ts`). */
-export const PIN_INK: Readonly<Record<SpotStage, number>> = { notes: C.redDark, pulse: C.blueDark, tempo: C.orangeDark };
 
 /**
  * The First sight quest's mark (ft_1_68 rules 1 and 2): a round seal of `size` cells pressed on the paper, its edge inked dark

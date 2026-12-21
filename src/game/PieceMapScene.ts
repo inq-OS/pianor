@@ -10,6 +10,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { around, rectCentre, type Rect } from '../core/layout/rect';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
+import { timesMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { gatesOf, LAYER_NAME, openLayer, questsOf, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
@@ -30,7 +31,7 @@ import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { PAPER, PIN_INK, questEye } from './ui/sharp/pieceMapShapes';
+import { PAPER, questEye } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
@@ -251,7 +252,7 @@ export class PieceMapScene extends PixelScene {
 
   /**
    * The pin with the mistakes counted under `gate`'s stage (ft_1_67 rule 10): a pushpin in the stage's colour stuck in the paper
-   * at its gate, the count inked beside it in the same colour, so it is never read with the next stage's words; returns the box both take on the screen, or null with no mistake counted.
+   * at its gate, the count inked beside it (`×4`, so it is never read as a stage's number); returns the box both take on the screen, or null with no mistake counted.
    */
   private mistakePin(table: Table, gate: Gate, stage: { gate: Rect }): Rect | null {
     const cause = spotStageOf(gate.layer);
@@ -260,7 +261,7 @@ export class PieceMapScene extends PixelScene {
     const at = onTable(table, tip.x, tip.y), picture = paintPushpin('map');
     const x = Math.round(at.x * ART_DETAIL - picture.width / 2), y = Math.round(at.y * ART_DETAIL - picture.height);
     this.fineImage(x, y, picture, pushpinPalette(cause, this.phase)).setName(`pin:${gate.layer}`);
-    const written = this.labelOnTable(table, count.x, count.y, String(gate.mistakes), PIN_INK[cause], { hang: true }).setName(`pinCount:${gate.layer}`);
+    const written = this.labelOnTable(table, count.x, count.y, timesMark(gate.mistakes), PAPER.ink, { hang: true }).setName(`pinCount:${gate.layer}`);
     const width = written.width * written.scaleX;
     return around({ x: x / ART_DETAIL, y: y / ART_DETAIL, w: picture.width / ART_DETAIL, h: picture.height / ART_DETAIL }, { x: written.x, y: written.y, w: width, h: LINE_HEIGHT * written.scaleY });
   }

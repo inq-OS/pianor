@@ -245,7 +245,7 @@ describe('the pins with the counted mistakes (ft_1_67 rule 10)', () => {
     const { gates } = tuckedLayout(SCREEN, 4);
     gates.forEach((mark, i) => {
       const tip = tuckedPin(mark);
-      gates.forEach((other, j) => expect(tip.x >= other.x && tip.x <= other.x + other.w + 1 && tip.y >= other.y && tip.y <= other.y + other.h).toBe(i === j));
+      gates.forEach((other, j) => expect(tip.x >= other.x && tip.x <= other.x + other.w + 2 && tip.y >= other.y && tip.y <= other.y + other.h).toBe(i === j));
     });
   });
 });
