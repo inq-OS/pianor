@@ -1,6 +1,6 @@
 // Covers core_22.AC19: a save from before the reading branches keeps everything its reading level had reached.
 import { describe, expect, it } from 'vitest';
-import oldLine from '../../../tests/fixtures/ladders/reading-line.json';
+import oldLine from '../../../tests/fixtures/progression/old-reading-line.json';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { ladderRows, playerLevel, readingBranches } from '../concepts';
 import { heldLevels, withLadderLevels, type ProfileData } from './profile';
