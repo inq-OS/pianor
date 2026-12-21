@@ -118,7 +118,7 @@ import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
-import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { gatesOf, LAYER_NAME, pressGate, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
 import { PAPER } from './ui/sharp/pieceMapShapes';
@@ -843,7 +843,7 @@ export class ProfileDashboardScene extends PixelScene {
     const noteTop = Math.floor(at.y + at.h / 2 + (BRASS_NOTE.stand - BRASS_NOTE.h) / ART_DETAIL);
     const top = Math.min(at.y - STRIP_GATE_SLOP, noteTop);
     const hit = { x: at.x - STRIP_GATE_SLOP, y: top, w: at.w + 2 * STRIP_GATE_SLOP, h: at.y + at.h + STRIP_GATE_SLOP - top };
-    const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => openLayer(this, gate.layer, held.chart.id, 'profile') });
+    const play = this.button({ ...rectCentre(hit), label: name, tooltip: name, picture: createBitmap(hit.w, hit.h), onClick: () => pressGate(this, gate, held.chart.id, 'profile', rectCentre(hit)) });
     this.buttons.splice(this.buttons.indexOf(play), 1);
     this.buttons.splice(this.buttons.indexOf(strip), 0, play);
   }
