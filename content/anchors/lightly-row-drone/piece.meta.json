@@ -1,0 +1,39 @@
+{
+  "id": "lightly-row-drone",
+  "title": "Lightly Row over a held fifth",
+  "level": 4,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "drone",
+    "tune-in-right-hand",
+    "eight-bars"
+  ],
+  "source": "Traditional German tune \"Hänschen klein\" (Lightly Row, 19th century), public domain; the tune in the right hand over a held fifth in the left, our arrangement",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
