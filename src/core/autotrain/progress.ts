@@ -5,7 +5,8 @@ import type { Medal } from '../learn/progress';
 /**
  * Where a piece stands in Learn's Tempo layer (ft_1_35 rule 17): saved with its learning progress (`LearnProgress.tempo`),
  * optional (d069.3, no save bump). It holds the director's whole state, so a screen restart between runs or leaving the layer
- * loses nothing (rule 2). Imports from `learn/progress.ts` are types only: that module keeps this one's schema.
+ * loses nothing (rule 2). Imports from `learn/progress.ts` are types only: that module keeps this one's schema. A save from
+ * before the climb by error rate (d372) keeps its holds and tempo; its per-bar streaks and pass counts are dropped on read.
  */
 
 /** The director's state (rule 2): the next run is a pass, a fix lap, a walk lap or the final pass; or the session stopped. */
@@ -29,7 +30,10 @@ export interface TempoWalk {
   laps: number;
 }
 
-/** The pass under way (rule 9): where it goes on from, each written bar's playings so far, the bars it fixed, walked and rushed. */
+/**
+ * The pass under way (rule 9): where it goes on from, each written bar's playings so far, the bars it fixed, walked and rushed,
+ * and its error tally over every playing so far (d372): steps with a wrong key, steps off the beat, a stop (absent: none).
+ */
 export interface TempoPass {
   from: number;
   /** Per written bar: true while every playing in this pass was clean, even and at tempo; false once one was not; null not played. */
@@ -37,6 +41,9 @@ export interface TempoPass {
   fixed: number[];
   walked: number[];
   rushed: number[];
+  wrong?: number;
+  off?: number;
+  stopped?: true;
 }
 
 /** One pass or final-pass run as kept (rule 17): whole numbers. */
@@ -50,18 +57,23 @@ export interface TempoTest {
   clean: number;
   /** Why the director stopped the run, if it did. */
   stop?: 'fix' | 'walk' | 'rush';
-  /** A final pass that counted. */
+  /** A pass or final pass that counted (rules 5 and 9). */
   counts?: true;
 }
 
 export interface TempoProgress {
-  /** Per written bar: the highest tempo (percent of the written) it has held; 0 none. Never lowered (rule 11). */
+  /**
+   * Per written bar: the highest pass tempo (percent of the written) at which a counted pass had it clean, even and at tempo;
+   * 0 none. Never lowered (rule 11). The prizes' bar ticks and the gate's numbers read it.
+   */
   held: number[];
   /**
-   * Per written bar: clean passes in a row at the pass tempo, counted up to `holdPasses`, where the bar holds; a pass it fails
-   * starts it again, and so does a move of the pass tempo (a step up, a slower step, a recall) for every bar.
+   * Counted passes in a row at the pass tempo (rule 9, d372: within the accuracy lines, no stop); absent none. A complete pass
+   * that does not count starts it again, and so does a move of the pass tempo (a step up, a slower step, a recall).
    */
-  streak: number[];
+  counted?: number;
+  /** The bars missed in the complete passes since the last counted pass: a plateau's sore bars (rule 10); absent none. */
+  missed?: number[];
   /** The pass tempo, percent of the piece's first tempo mark (rule 3). */
   pass: number;
   /** The tempo the layer first started at: the pass tempo never goes below it (rule 11). */
@@ -77,9 +89,7 @@ export interface TempoProgress {
   current: TempoPass;
   fix?: TempoFix;
   walk?: TempoWalk;
-  /** Passes played to their end at this pass tempo, the most bars held at it so far, and passes since that grew. */
-  passes: number;
-  bestHeld: number;
+  /** Complete passes in a row with no counted pass (rule 10). */
   flat: number;
   /** After a final pass that did not count: one pass with the click at the target comes first (rule 5). */
   clickFirst?: true;
@@ -97,8 +107,8 @@ export function freshPass(bars: number, from = 0): TempoPass {
 /** The Tempo progress of a piece of `bars` written bars opened at `percent` (rule 3). */
 export function startTempoProgress(bars: number, percent: number): TempoProgress {
   return {
-    held: Array.from({ length: bars }, () => 0), streak: Array.from({ length: bars }, () => 0), pass: percent, start: percent, sore: [],
-    state: 'pass', current: freshPass(bars), passes: 0, bestHeld: 0, flat: 0, lastDay: null,
+    held: Array.from({ length: bars }, () => 0), pass: percent, start: percent, sore: [],
+    state: 'pass', current: freshPass(bars), flat: 0, lastDay: null,
   };
 }
 
@@ -110,7 +120,8 @@ const share = percent.max(100);
 
 export const tempoProgressSchema = z.object({
   held: z.array(count),
-  streak: z.array(count),
+  counted: count.exactOptional(),
+  missed: z.array(count).exactOptional(),
   pass: percent,
   start: percent,
   target: share.exactOptional(),
@@ -118,11 +129,12 @@ export const tempoProgressSchema = z.object({
   wonAt: share.exactOptional(),
   sore: z.array(count),
   state: z.enum(['pass', 'fix', 'walk', 'final', 'plateau']),
-  current: z.object({ from: count, bars: z.array(z.boolean().nullable()), fixed: z.array(count), walked: z.array(count), rushed: z.array(count) }),
+  current: z.object({
+    from: count, bars: z.array(z.boolean().nullable()), fixed: z.array(count), walked: z.array(count), rushed: z.array(count),
+    wrong: count.exactOptional(), off: count.exactOptional(), stopped: z.literal(true).exactOptional(),
+  }),
   fix: z.object({ bar: count, clean: count, wrongLaps: count, laps: count, waitNext: z.boolean() }).exactOptional(),
   walk: z.object({ firstBar: count, lastBar: count, percent, laps: count }).exactOptional(),
-  passes: count,
-  bestHeld: count,
   flat: count,
   clickFirst: z.literal(true).exactOptional(),
   loweredOn: z.string().min(1).exactOptional(),

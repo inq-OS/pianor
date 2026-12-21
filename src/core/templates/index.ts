@@ -10,3 +10,4 @@ export * from './source.ts';
 export * from './motif.ts';
 export * from './knobs.ts';
 export * from './bench.ts';
+export * from './tonal.ts';

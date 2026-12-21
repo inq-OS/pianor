@@ -176,6 +176,7 @@ export const TUNABLES: readonly Tunable[] = [
     goldDays: { feature: 'ft_1_67', note: 'Performance: different days with a gold run that make the stage gold', unit: 'days', min: 1, max: 10, step: 1 },
     breakdownSteps: { feature: 'ft_1_67', note: 'Performance: slipped steps in a row that are a breakdown (the run does not count)', unit: 'count', min: 2, max: 20, step: 1 },
     missionRuns: { feature: 'ft_1_67', note: 'Performance: laps in a row a spot of the grind screen holds before the next spot', unit: 'count', min: 1, max: 10, step: 1 },
+    fastMs: { feature: 'ft_1_67', note: 'Mistake spots: steps closer than this are fast notes, whose late or missed note counts under Tempo', unit: 'ms', min: 100, max: 1000, step: 10 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS', 'ACCURACY_RULES'] }),
   ...fieldsOf('learn', 'ACCURACY_RULES', 'accuracy', ACCURACY_RULES, {
     bronze: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a bronze run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },

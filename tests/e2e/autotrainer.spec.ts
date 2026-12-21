@@ -60,10 +60,10 @@ async function runNow(page: Page): Promise<Probe['run'] & Pick<Probe, 'quarterMs
   return { ...p.run, quarterMs: p.quarterMs, keys: p.keys };
 }
 
-/** Play keys through the virtual EZ-220 at their written times, each stamped with its meant moment; `wrongBefore` presses a key a semitone up first; `late` moves key `index` that many ms later. */
-async function playInTime(page: Page, run: { quarterMs: number; keys: { midi: number; at: number }[] }, options: { wrongBefore?: number; upTo?: number; late?: { index: number; ms: number } } = {}): Promise<void> {
+/** Play keys through the virtual EZ-220 at their written times, each stamped with its meant moment; `wrongBefore` presses a key a semitone up first; `late` moves each key (by index) that many ms later. */
+async function playInTime(page: Page, run: { quarterMs: number; keys: { midi: number; at: number }[] }, options: { wrongBefore?: number; upTo?: number; late?: Record<number, number> } = {}): Promise<void> {
   const keys = run.keys.slice(0, options.upTo ?? run.keys.length);
-  const times = keys.map((k, i) => (k.at - keys[0]!.at) * run.quarterMs + (options.late?.index === i ? options.late.ms : 0));
+  const times = keys.map((k, i) => (k.at - keys[0]!.at) * run.quarterMs + (options.late?.[i] ?? 0));
   await page.evaluate(async ({ keys, times, wrongBefore }) => {
     const start = performance.now();
     for (const [i, key] of keys.entries()) {
@@ -81,7 +81,7 @@ async function playInTime(page: Page, run: { quarterMs: number; keys: { midi: nu
 }
 
 const tempoKept = (page: Page) => page.evaluate((id) =>
-  (window.__game.registry.get('context').profiles.learnProgressOf(id) as { tempo?: { state: string; passes: number; pass: number; wonAt?: number; medal?: string; fix?: { bar: number; laps: number }; walk?: { percent: number; laps: number } } }).tempo, PIECE);
+  (window.__game.registry.get('context').profiles.learnProgressOf(id) as { tempo?: { state: string; counted?: number; held: number[]; pass: number; wonAt?: number; medal?: string; fix?: { bar: number; laps: number }; walk?: { percent: number; laps: number } } }).tempo, PIECE);
 const totalXp = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp as number);
 /** Play the run now with `options`, and wait until the screen has started the next run. */
 async function playThrough(page: Page, options: Parameters<typeof playInTime>[2] = {}, timeout = 15_000): Promise<void> {
@@ -111,7 +111,7 @@ test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the c
   await shot(page, 'pass');
   const xp = await totalXp(page);
   await playThrough(page);
-  expect(await tempoKept(page)).toMatchObject({ state: 'pass', passes: 1, pass: 100 });
+  expect(await tempoKept(page)).toMatchObject({ state: 'pass', counted: 1, pass: 100, held: [100, 100, 100, 100] });
   await expect.poll(() => totalXp(page)).toBeGreaterThan(xp);
   // the bars of the run in the prize column (ft_1_35 rule 13): the target's mark, not yet won
   expect((await probe(page)).prizeMark).toMatchObject({ bpm: 70, won: false });
@@ -136,7 +136,8 @@ test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the c
   expect(resumed).toMatchObject({ kind: 'pass', firstBar: 1, lastBar: 3 });
   const before = await totalXp(page);
   await playThrough(page);
-  expect(await tempoKept(page)).toMatchObject({ state: 'pass', passes: 2 });
+  // one wrong key in the pass is within the accuracy line: the second counted pass in a row at the target brings the final pass
+  expect(await tempoKept(page)).toMatchObject({ state: 'final' });
   expect(await totalXp(page)).toBe(before);
   expectNoErrors(errors);
 });
@@ -144,8 +145,8 @@ test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the c
 test('ft_1_35.AC3 a walk loops its bars with the click and the beat lane from its own tempo, the ramp\'s ▲ after a clean lap', async ({ page }) => {
   test.setTimeout(90_000);
   const walking = {
-    held: [0, 0, 0, 0], streak: [0, 0, 0, 0], pass: 100, start: 100, sore: [], state: 'walk', current: { from: 1, bars: [true, false, false, null], fixed: [], walked: [1, 2], rushed: [] },
-    walk: { firstBar: 1, lastBar: 2, percent: 80, laps: 0 }, passes: 0, bestHeld: 0, flat: 0, lastDay: 'today',
+    held: [0, 0, 0, 0], pass: 100, start: 100, sore: [], state: 'walk', current: { from: 1, bars: [true, false, false, null], fixed: [], walked: [1, 2], rushed: [] },
+    walk: { firstBar: 1, lastBar: 2, percent: 80, laps: 0 }, flat: 0, lastDay: 'today',
   };
   const errors = await toRoom(page, walking);
   await openTempo(page);
@@ -161,7 +162,7 @@ test('ft_1_35.AC3 a walk loops its bars with the click and the beat lane from it
   expectNoErrors(errors);
 });
 
-const FINAL = { held: [100, 100, 100, 100], streak: [2, 2, 2, 2], pass: 100, start: 100, sore: [], state: 'final', current: { from: 0, bars: [null, null, null, null], fixed: [], walked: [], rushed: [] }, passes: 2, bestHeld: 4, flat: 0, lastDay: null };
+const FINAL = { held: [100, 100, 100, 100], pass: 100, start: 100, sore: [], state: 'final', current: { from: 0, bars: [null, null, null, null], fixed: [], walked: [], rushed: [] }, flat: 0, lastDay: null };
 
 test('ft_1_35.AC6 the final pass: one bar of click counts in, then the click is silent; counted, the won mark lifts and flies to the book, then the map', async ({ page }) => {
   test.setTimeout(90_000);
@@ -196,8 +197,8 @@ test('ft_1_35.AC7 a won piece\'s failed final pass is followed by its pass with 
   const errors = await toRoom(page, { ...FINAL, wonAt: 100, medal: 'gold' });
   await openTempo(page);
   expect((await runNow(page)).kind).toBe('final');
-  // the first key of bar 2 well late: the final pass does not count
-  await playThrough(page, { late: { index: 4, ms: 600 } });
+  // three keys well late from bar 2 on: their steps off the beat past the accuracy line, the final pass does not count
+  await playThrough(page, { late: { 4: 600, 6: 600, 8: 600 } });
   expect(await tempoKept(page)).toMatchObject({ state: 'pass', clickFirst: true });
   expect(await runNow(page)).toMatchObject({ kind: 'pass', percent: 100 });
   await openSettings(page);

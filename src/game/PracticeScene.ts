@@ -1741,6 +1741,7 @@ export class PracticeScene extends PixelScene {
    */
   private finishLearnRun(result: PieceResult): void {
     const learn = this.learn!;
+    if (learn instanceof PerformanceSession) learn.presses = this.playSession.runPresses;
     const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, result.hints.noteNames > 0);
     this.stopMetronome();
     // a pass of the piece only when the run counts (a play to the end with wrong keys counts, d300): one asked again does not
