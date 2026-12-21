@@ -1,9 +1,17 @@
-// Covers ft_1_60.AC10, ft_1_60.AC12, ft_1_60.AC13.
+// Covers ft_1_60.AC10, ft_1_60.AC12, ft_1_60.AC13, ft_1_68.AC1, ft_1_68.AC4.
 // Touch over a whole piece (ft_1_60 slice 2): the mode cell's drop-down asks one touch of every note; a bar over each note shows its
 // band from the start and how long its key was held once judged; the pass's score comes with the count of notes in the band.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, pickChoice, sceneButton } from './helpers';
+import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, pickChoice, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { press, probe, runNow } from './lapRuns';
+
+const SHOTS = process.env.SHOT_DIR;
+// the maintainer's screenshots are taken at twice the pixels; the run in CI keeps the usual page
+if (SHOTS) test.use({ deviceScaleFactor: 2 });
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
 
 type View = { playSession: { touch: string | null; staffView: { touchMarksShown: { held: number | null; verdict: string | null; target: number | null; live: number | null }[] } | null; touchHelp: boolean; message: string } };
 const view = <T>(page: Page, read: (v: View) => T) => page.evaluate(([fn]) => (0, eval)(fn)(window.__game.scene.getScene('practice')), [read.toString()] as const) as Promise<T>;
@@ -100,3 +108,82 @@ test.describe('touch over a piece (ft_1_60)', () => {
   });
 });
 
+
+test.describe('the Touch side quest (ft_1_68)', () => {
+  const PIECE = 'little-steps';
+  const kept = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.learnProgressOf(id) as { touch?: { asked?: string; counted: number }; quests?: { touch?: string } }, PIECE);
+  const quests = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { questsShown: { layer: string; beside: string; won: boolean; numbers: { done: number; of: number }[] }[] }).questsShown
+    .map((q) => `${q.layer} by ${q.beside} ${q.won ? 'won' : 'open'} ${q.numbers[0]!.done}/${q.numbers[0]!.of}`));
+  const toMap = async (page: Page) => {
+    await page.evaluate((id) => {
+      window.__game.registry.get('context').profiles.holdPiece(id);
+      for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
+      window.__game.scene.start('pieceMap');
+    }, PIECE);
+    await waitForScene(page, 'pieceMap');
+  };
+  /** Play the run now, each key held seven tenths of its time to the next. */
+  const playPortato = async (page: Page) => {
+    const run = await runNow(page);
+    await page.evaluate(async ({ keys, quarterMs }) => {
+      const start = performance.now() + 50;
+      const events = keys.flatMap((k, i) => {
+        const at = (k.at - keys[0]!.at) * quarterMs, slot = ((keys[i + 1]?.at ?? k.at + 1) - k.at) * quarterMs;
+        return [{ at, midi: k.midi, on: true }, { at: at + 0.7 * slot, midi: k.midi, on: false }];
+      });
+      for (const e of events) {
+        const wait = start + e.at - performance.now();
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+        if (e.on) window.__virtualDevice!.press(e.midi, 80, start + e.at);
+        else window.__virtualDevice!.release(e.midi, start + e.at);
+      }
+    }, { keys: run.keys, quarterMs: 500 });
+  };
+
+  test('ft_1_68.AC1 ft_1_68.AC4 portato chosen for a piece in practice brings the Touch quest to its map; two runs held portato win it and put its sign on the card', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&learn=1');
+    // a piece that marks no touch has no Touch quest until one is chosen for it
+    await toMap(page);
+    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10']);
+    await page.evaluate((id) => { window.__game.scene.stop('pieceMap'); window.__game.scene.start('practice', { chartId: id }); }, PIECE);
+    await waitForScene(page, 'practice');
+    await pickChoice(page, 'practice', 'Wait', 'Portato');
+    await expect.poll(async () => (await kept(page)).touch?.asked).toBe('portato');
+    await toMap(page);
+    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10', 'touch by pulse open 0/2']);
+    await page.waitForTimeout(800);
+    await shot(page, 'touch-1-map');
+    await press(page, 'pieceMap', 'Touch');
+    await waitForScene(page, 'practice');
+    expect(await runNow(page)).toMatchObject({ kind: 'touch', firstBar: 0, lastBar: 3 });
+    await expect.poll(() => view(page, (v) => v.playSession.staffView?.touchMarksShown.length)).toBe(LITTLE_STEPS.length - 1);
+    await page.waitForTimeout(500);
+    await shot(page, 'touch-2-start');
+    const { starts } = await probe(page);
+    await playPortato(page);
+    await expect.poll(async () => (await kept(page)).touch?.counted).toBe(1);
+    await expect.poll(() => view(page, (v) => v.playSession.message)).toMatch(/10\/10 {3}✓ 1\/2$/);
+    await shot(page, 'touch-3-ended');
+    await expect.poll(async () => { const p = await probe(page); return p.starts > starts && p.going; }, { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => sceneTexts(page, 'practice')).toEqual(expect.arrayContaining(['✓ 1/2']));
+    await playPortato(page);
+    await expect.poll(async () => (await kept(page)).quests?.touch).toBeDefined();
+    // won: any key goes back to the map, the seal gold
+    await expect.poll(async () => (await probe(page)).waitsForKey, { timeout: 10_000 }).toBe(true);
+    await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
+    await waitForScene(page, 'pieceMap');
+    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10', 'touch by pulse won 2/2']);
+    await page.waitForTimeout(800);
+    await shot(page, 'touch-4-won');
+    await page.evaluate(() => { window.__game.scene.stop('pieceMap'); window.__game.scene.start('menu'); });
+    await waitForScene(page, 'menu');
+    await showMenuPageWith(page, 'Little Steps');
+    await expect.poll(() => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
+      return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('touchPrize'));
+    })).toEqual(['touchPrize:won']);
+    await page.waitForTimeout(400);
+    await shot(page, 'touch-5-card');
+    expectNoErrors(errors);
+  });
+});

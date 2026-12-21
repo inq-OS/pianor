@@ -12,10 +12,10 @@ import type { LearnProgress } from './progress';
 
 /**
  * `AX-3 provisional` (ft_1_68 rule 4), tunables of the System config page's Learn group: the First sight quest is won with
- * `sightPassages` counted passages of the piece's focus; a Touch run counts with `touchCount` of the asked notes in band; after
- * `touchHelpAfter` runs that did not count each chunk is offered on its own.
+ * `sightPassages` counted passages of the piece's focus; a Touch run counts with `touchCount` of the asked notes in band, is
+ * silver from `touchSilver` and wins with `touchWins` counted runs; after `touchHelpAfter` that did not count the chunks come on their own.
  */
-export const SIDE_QUEST_RULES = { sightPassages: 10, touchCount: 0.9, touchHelpAfter: 3 };
+export const SIDE_QUEST_RULES = { sightPassages: 10, touchCount: 0.9, touchSilver: 0.95, touchWins: 2, touchHelpAfter: 3 };
 
 /** Where the First sight quest's reference came from: the player's own passages at the level, a baseline, or the staircase's step up. */
 export type SightReferenceFrom = 'own' | 'baseline' | 'staircase';

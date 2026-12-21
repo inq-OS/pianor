@@ -11,15 +11,19 @@ import type { CardSchedule } from '../recall/fsrs.ts';
 export type DayCount = readonly [asked: number, missed: number];
 /** A measured time (ms) and the day it was measured. */
 export type DayTime = readonly [day: string, ms: number];
+/** An item's first answer of a day, played cold: right at the first try (1) or not (0), and its time (ms) where one was measured. */
+export type ColdAnswer = readonly [right: 0 | 1, ms: number | null];
 
 /**
  * One item's record: asks and first presses that were wrong, per day; the answer times (ms) of its last answers right at once
- * in a trainer; how late (ms, 0 on time or early) its last right first presses came in played pieces.
+ * in a trainer; how late (ms, 0 on time or early) its last right first presses came in played pieces; the first answer of
+ * each day (absent in records kept before it was, and on a day that had answers already then).
  */
 export interface ItemStat {
   readonly days: Readonly<Record<string, DayCount>>;
   readonly times: readonly DayTime[];
   readonly lates: readonly DayTime[];
+  readonly cold?: Readonly<Record<string, ColdAnswer>>;
 }
 
 /** One item of the drill: its key and its FSRS schedule. */
@@ -61,6 +65,7 @@ export const practiceRecordSchema = z.object({
     days: z.record(day, z.tuple([z.int().min(0), z.int().min(0)])),
     times: z.array(dayTime),
     lates: z.array(dayTime),
+    cold: z.record(day, z.tuple([z.literal([0, 1]), z.int().min(0).nullable()])).exactOptional(),
   }).strict()),
   drill: z.array(z.object({
     item: itemKey,
