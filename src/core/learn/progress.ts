@@ -7,6 +7,7 @@ import { TEMPO_RULES, type RunTempo } from './tempo';
 import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane';
 import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
+import { performanceProgressSchema, type PerformanceProgress } from './performance';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
 
 /**
@@ -72,6 +73,8 @@ export interface LearnProgress {
   pulse?: PulseProgress;
   /** Where the piece stands in Learn's Tempo layer, the Autotrainer (ft_1_35 rule 17). Absent before it opened; no version bump (d069.3). */
   tempo?: TempoProgress;
+  /** Where the piece stands in Learn's fourth stage, Performance (ft_1_67 rule 12). Absent before its first run; no version bump (d069.3). */
+  performance?: PerformanceProgress;
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -142,6 +145,7 @@ export const learnProgressSchema = z.object({
   clef: medalSchema.exactOptional(),
   pulse: pulseProgressSchema.exactOptional(),
   tempo: tempoProgressSchema.exactOptional(),
+  performance: performanceProgressSchema.exactOptional(),
 });
 
 /**
@@ -529,9 +533,10 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.bpm ? { bpm: progress.bpm } : {}), ...(progress.tests ? { tests: progress.tests } : {}),
     // a piece learned before and being learned again stays learned, with its clef (ft_1_32.AC24)
     ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
-    // the Pulse and Tempo layers are their own: starting Notes over keeps them (ft_1_64, ft_1_35 rule 17)
+    // the Pulse, Tempo and Performance stages are their own: starting Notes over keeps them (ft_1_64, ft_1_35 rule 17, ft_1_67)
     ...(progress.pulse ? { pulse: progress.pulse } : {}),
     ...(progress.tempo ? { tempo: progress.tempo } : {}),
+    ...(progress.performance ? { performance: progress.performance } : {}),
   };
 }
 
