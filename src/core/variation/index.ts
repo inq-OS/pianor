@@ -4,8 +4,5 @@
  */
 export * from './contract.ts';
 export { variation } from './variation.ts';
-<<<<<<< HEAD
 export { KEYBOARD, MAX_LEAP, MAX_LEDGER, SMALL_HAND, playable } from './gate.ts';
 export { WIDEN_MAX } from './changes.ts';
-=======
->>>>>>> origin/main
