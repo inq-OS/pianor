@@ -1,5 +1,5 @@
-import { builtLayers, LEARN_LAYERS, type Gate } from '../core/learn/pieceMap';
-import { barMeter, barPips, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
+import { builtLayers, stageLayers, type Gate, type SideQuest } from '../core/learn/pieceMap';
+import { barMeter, barPips, questPlace, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { shieldName } from './room/shieldName';
@@ -12,7 +12,7 @@ import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
-import { gatesOf, LAYER_NAME, openLayer, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { gatesOf, LAYER_NAME, openLayer, questsOf, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { plantStage } from './ui/pixel/keri/roomLife';
@@ -28,15 +28,15 @@ import { INKS } from './ui/lettering/lettering';
 import { fitLettering, letteringWidth } from './ui/lettering/fit';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { PAPER } from './ui/sharp/pieceMapShapes';
+import { PAPER, questEye } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
-const AHEAD = stagesAhead(builtLayers().length, LEARN_LAYERS.length);
+const AHEAD = stagesAhead(builtLayers().length, stageLayers().length);
 /** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
 const TITLE = { xHeight: 5.5, least: 4, baseline: 17 } as const;
 /** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, Tempo its metronome mark (ft_1_35 rule 13), a layer with no prize drawn yet a disc (Performance's final barline until slice 3 of ft_1_67). */
-const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', none: 'disc' };
+const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', none: 'disc' };
 
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
@@ -68,9 +68,9 @@ export interface PieceMapData {
   from?: 'road';
 }
 
-/** A gate's numbers as the map writes them (rule 4): bars of the piece's bars, the student's own tempo, a Pulse spread (ft_1_64). */
+/** A gate's numbers as the map writes them (rule 4): bars of the piece's bars, the student's own tempo, a Pulse spread (ft_1_64), a side quest's count (ft_1_68). */
 export function gateNumbers(gate: Pick<Gate, 'numbers'>): string[] {
-  return gate.numbers.map((n) => (n.kind === 'bars' || n.kind === 'days' ? `${n.done}/${n.of}` : n.kind === 'tempo' || n.kind === 'passTempo' ? `♩${n.bpm}` : `±${n.percent}%`));
+  return gate.numbers.map((n) => (n.kind === 'bars' || n.kind === 'days' || n.kind === 'count' ? `${n.done}/${n.of}` : n.kind === 'tempo' || n.kind === 'passTempo' ? `♩${n.bpm}` : `±${n.percent}%`));
 }
 
 /**
@@ -93,6 +93,8 @@ export class PieceMapScene extends PixelScene {
   private backTo: 'road' | 'profile' = 'profile';
   /** The gates drawn, for the tests. */
   gatesShown: Gate[] = [];
+  /** The side quests drawn beside their stages (ft_1_68 rule 1), for the tests. */
+  questsShown: SideQuest[] = [];
   /** The stages inked on the paper, in their looks, for the tests. */
   stagesShown: StageOnMap[] = [];
 
@@ -106,6 +108,7 @@ export class PieceMapScene extends PixelScene {
     this.read = false;
     this.pulled = false;
     this.gatesShown = [];
+    this.questsShown = [];
   }
 
   override create(): void {
@@ -143,11 +146,21 @@ export class PieceMapScene extends PixelScene {
     // the stages are inked on the paper, each showing its prize in its state, the player's totem beside the next (look A);
     // the layers not built yet follow as empty circles, never pressed (the maintainer's call)
     const stages = layout.gates.map((g, i) => stageOnMap(gates[i], { x: g.gate.x + g.gate.w / 2, y: g.gate.y + g.gate.h / 2 }));
+    // the side quests off the path beside their stages, the mark and its count (ft_1_68 rule 1); each stage's quests side by side
+    const besides = new Map<string, number>();
+    const quests = questsOf(context, held.chart).flatMap((quest) => {
+      const i = gates.findIndex((g) => g.layer === quest.beside), stage = layout.gates[i];
+      if (!stage) return [];
+      const k = besides.get(quest.beside) ?? 0;
+      besides.set(quest.beside, k + 1);
+      return [{ quest, place: questPlace(stage, i % 2 === 0, k) }];
+    });
+    this.questsShown = quests.map((q) => q.quest);
     this.stagesShown = stages;
     const title = clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
-    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under)];
+    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count])];
     // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first; the
     // other rows wait for what the map will do
     const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : null));
@@ -188,6 +201,15 @@ export class PieceMapScene extends PixelScene {
         y = below(written) + 1;
       }
     });
+    for (const { quest, place } of quests) {
+      const name = t(LAYER_NAME[quest.layer]);
+      const eye = questEye(place.mark.w, quest.won);
+      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(eye, pt(place.mark.x, place.mark.y), table, paper), new Map(), this.root.scaleX).setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`));
+      const [count] = gateNumbers(quest);
+      if (count !== undefined) this.labelOnTable(table, place.count.x, place.count.y + 2, count, PAPER.path, { hang: true }).setName(`questCount:${quest.layer}`);
+      const box = drawnBox(table, { ...place.mark, w: place.mark.w + place.count.w + 2 });
+      this.button({ ...rectCentre(box), label: name, tooltip: name, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => openLayer(this, quest.layer, held.chart.id, 'pieceMap') });
+    }
     // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away
     const roomFoot = paper.y;
     const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: roomFoot - this.cornerStrip.rows };
