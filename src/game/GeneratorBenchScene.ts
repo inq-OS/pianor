@@ -630,9 +630,14 @@ export class GeneratorBenchScene extends PixelScene {
     if (slice.paged) this.pager(slice, (page) => { this.page = page; this.redraw(); });
   }
 
+  /** A remake runs in the context its pair was drawn in (its tempo, the tonal model or not), whatever the knobs say now. */
+  private get remakeSwitches(): BenchSwitches {
+    return { ...(this.bench.drawnWith?.switches ?? this.bench.switches) };
+  }
+
   private choicesKey(pair: MadePair): string {
     const { remakeKind, remakeBar } = this.bench;
-    const switches = JSON.stringify(this.bench.switches);
+    const switches = JSON.stringify(this.remakeSwitches);
     return `${benchKey(pair)}/${remakeKind}/${remakeKind === 'cell' || remakeKind === 'figure' ? remakeBar : ''}/${switches}`;
   }
 
@@ -654,7 +659,7 @@ export class GeneratorBenchScene extends PixelScene {
     this.choices = { for: key, found: null };
     this.redraw();
     const { remakeKind, remakeBar } = this.bench;
-    this.client?.choices(pair, remakeKind, remakeBar, { ...this.bench.switches }).then((found) => {
+    this.client?.choices(pair, remakeKind, remakeBar, this.remakeSwitches).then((found) => {
       if (this.choices?.for === key) this.choices = { for: key, found };
     }).catch((error: unknown) => {
       if (this.choices?.for === key) this.choices = { for: key, found: { choices: [], tried: 0, refused: error instanceof Error ? error.message : String(error) } };
@@ -671,7 +676,7 @@ export class GeneratorBenchScene extends PixelScene {
     this.status = '';
     this.redraw();
     try {
-      const result = await this.client.remake(pair, change, { ...this.bench.switches });
+      const result = await this.client.remake(pair, change, this.remakeSwitches);
       if (!result.ok) {
         this.status = t('bench.remake.none', { why: result.reason });
       } else {

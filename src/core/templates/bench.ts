@@ -164,8 +164,10 @@ export function markLine(pair: MadePair, request: PoolRequest, pins: Pins, mark:
 }
 
 /** What a remake changes (ft_1_69 slice 3, core_21 rule 30): the key, one bar's rhythm cell or figure, or the second hand. */
-export const REMAKE_KINDS = ['key', 'cell', 'figure', 'texture', 'neighbours'] as const satisfies readonly RemakeChange['kind'][];
-export type RemakeKind = (typeof REMAKE_KINDS)[number];
+export type RemakeKind = RemakeChange['kind'];
+/** Every kind the generator remakes, in the page's order: a kind it gains fails the typecheck here until it is placed. */
+const REMAKE_ORDER: Readonly<Record<RemakeKind, number>> = { key: 0, cell: 1, figure: 2, texture: 3, neighbours: 4 };
+export const REMAKE_KINDS: readonly RemakeKind[] = (Object.keys(REMAKE_ORDER) as RemakeKind[]).sort((a, b) => REMAKE_ORDER[a] - REMAKE_ORDER[b]);
 
 /** `AX-3 provisional:` the keys a remake offers, by signature: up to six flats or sharps, major and minor. */
 export const REMAKE_FIFTHS = 6;

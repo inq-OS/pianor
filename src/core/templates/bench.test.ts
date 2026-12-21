@@ -14,7 +14,7 @@ import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 import {
-  BENCH_MARKS_SCHEMA_VERSION, DEFAULT_SWITCHES, turnContextKnob, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
+  BENCH_MARKS_SCHEMA_VERSION, DEFAULT_SWITCHES, REMAKE_KINDS, turnContextKnob, EMPTY_BENCH_MARKS, KNOB_NAMES, REQUEST_KNOBS, benchDraw, benchKey, companyLevel, firstRequest, knobValue,
   MADE_DRAFT_ID, figureSteps, keyName, madeDraft, movedWords, remake, remakeCandidates, remakeChoices, markLine, matchesPins, parseBenchMarks, parseTemplates, parseTonalModel, pinChoices, switchedContext, pinNames, serializeBenchMarks, turnKnob, withMark,
   type MakingRepository, type PoolContext, type PoolRequest,
 } from './index';
@@ -172,6 +172,11 @@ describe('a made pair remade with one argument changed (ft_1_69 slice 3)', () =>
   const pair = benchDraw({ ladder: 'values', level: 3, levels: { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, intervals: 4 }, count: 2, seed: 'bench-remake' }, {}, withHands).pairs[0]!;
 
   it('ft_1_69.AC6 offers only the remakes the generator makes, each with how far the demand moved, as a Make gives it', () => {
+    expect(REMAKE_KINDS).toEqual(['key', 'cell', 'figure', 'texture', 'neighbours']);
+    expect(remakeCandidates(pair, 'neighbours', 0, withHands)).toEqual([{ kind: 'neighbours' }]);
+    const neighbours = remakeChoices(pair, 'neighbours', 0, withHands);
+    expect(neighbours.tried).toBe(1);
+    expect(neighbours.choices.length + (neighbours.refused === null ? 0 : 1)).toBe(1);
     for (const kind of ['key', 'texture', 'figure'] as const) {
       const found = remakeChoices(pair, kind, 1, withHands);
       expect(found.tried).toBe(remakeCandidates(pair, kind, 1, withHands).length);
