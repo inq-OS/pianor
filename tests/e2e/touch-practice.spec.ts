@@ -162,7 +162,7 @@ test.describe('the Touch side quest (ft_1_68)', () => {
     const { starts } = await probe(page);
     await playPortato(page);
     await expect.poll(async () => (await kept(page)).touch?.counted).toBe(1);
-    await expect.poll(() => view(page, (v) => v.playSession.message)).toMatch(/10\/10   ✓ 1\/2$/);
+    await expect.poll(() => view(page, (v) => v.playSession.message)).toMatch(/10\/10 {3}✓ 1\/2$/);
     await shot(page, 'touch-3-ended');
     await expect.poll(async () => { const p = await probe(page); return p.starts > starts && p.going; }, { timeout: 10_000 }).toBe(true);
     await expect.poll(() => sceneTexts(page, 'practice')).toEqual(expect.arrayContaining(['✓ 1/2']));
