@@ -60,6 +60,18 @@ describe('PerformanceSession', () => {
     expect(kept.progress.performance?.tests?.[0]).toMatchObject({ counts: true, medal: 'silver', slips: 1, bars: [1] });
   });
 
+  it('ft_1_67.AC6 a run\'s wrong key is kept as a Notes spot of the piece, and a later run played right clears it', async () => {
+    const { kept, session } = open();
+    const first = session();
+    play(first, [5]);
+    await first.finish(first.outcomeOf(unrollRepeats(first.chart).chart, false).outcome);
+    expect(kept.progress.spots).toEqual([{ bar: 1, tick: piece.notes[5]!.tick, stage: 'notes', count: 1 }]);
+    const second = session();
+    play(second);
+    await second.finish(second.outcomeOf(unrollRepeats(second.chart).chart, false).outcome);
+    expect(kept.progress.spots).toEqual([]);
+  });
+
   it('ft_1_67.AC4 the teacher\'s medal holds over the student\'s: counting from gold the same run does not count', async () => {
     const { kept, session } = open(START_PROGRESS, { ...DEFAULT_LEARN_SETTINGS, performanceCounts: 'bronze', teacherCounts: 'gold' });
     const s = session();

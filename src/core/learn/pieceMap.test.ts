@@ -51,6 +51,13 @@ describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
     expect(gates[0]!.medal).toBe('gold');
   });
 
+  it('ft_1_67.AC6 a gate carries the mistakes counted under its stage, none when its status has none', () => {
+    const gates = pieceGates(all({ notes: { ...status(null, true), mistakes: 4 }, tempo: { ...status('bronze'), mistakes: 1 } }));
+    expect(gates.map((g) => [g.layer, g.mistakes])).toEqual([['notes', 4], ['pulse', 0], ['tempo', 1], ['performance', 0]]);
+    // the pin never changes which gate is lit (ft_1_67 rule 10)
+    expect(gates.map((g) => g.next)).toEqual([true, false, false, false]);
+  });
+
   it('ft_1_62.AC2 lights nothing once every gate is won, and never locks one ahead of the next', () => {
     expect(pieceGates(all({ notes: status('bronze'), pulse: status('gold'), tempo: status('silver'), performance: status('bronze') })).some((g) => g.next)).toBe(false);
     const layers = LEARN_LAYERS.map((l) => ({ ...l, built: l.id === 'notes' || l.id === 'pulse' }));

@@ -19,9 +19,10 @@ import { baselineBpm } from './tempo';
 /**
  * `AX-3 provisional` (ft_1_67 rule 13), tunables of the System config page's Learn group: the stage is silver with silver runs
  * on `silverDays` days and gold with gold runs on `goldDays` days; `breakdownSteps` slipped steps in a row are a breakdown; a spot of the grind screen holds
- * after `missionRuns` laps in a row (slice 4).
+ * after `missionRuns` laps in a row (slice 4); steps closer than `fastMs` (ms, at the run's tempo) are a run of fast notes, whose
+ * late or missed note is counted under Tempo (rule 9, `slipCauses`).
  */
-export const PERFORMANCE_RULES = { silverDays: 2, goldDays: 3, breakdownSteps: 4, missionRuns: 2 };
+export const PERFORMANCE_RULES = { silverDays: 2, goldDays: 3, breakdownSteps: 4, missionRuns: 2, fastMs: 300 };
 
 /** The lowest medal a run must reach to count when neither the student nor the teacher chose one (rule 5, `AX-3 provisional`). */
 export const DEFAULT_COUNTS_FROM: Medal = 'silver';

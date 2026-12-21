@@ -1,5 +1,5 @@
 import type { Chart } from '../../core/chart';
-import { unrollRepeats } from '../../core/chart/repeats';
+import { unrollRepeats, type PlayChart } from '../../core/chart/repeats';
 import type { JudgeEvent } from '../../core/judge';
 import type { LearnPace } from '../../core/learn/livePace';
 import {
@@ -9,6 +9,7 @@ import type { LearnStep } from '../../core/learn/plan';
 import type { LearnRewards, LearnRun, Medal, RunOutcome } from '../../core/learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
+import { afterStageRun, performanceOutcomes, type Press } from '../../core/learn/spots';
 import type { PrizeFocus } from '../../core/learn/view';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import type { LearnProfile } from './LearnSession';
@@ -42,8 +43,11 @@ export class PerformanceSession {
   /** The stage's medal before the run just ended, and whether that run won or raised it (rule 8: the barline flies). */
   private medalBefore: Medal | null = null;
   private raised = false;
-  /** Each played bar's written bar of the piece (repeats played as written, rule 3). */
+  /** The piece as played: each played bar's and note's written one (repeats played as written, rule 3). */
+  private readonly play: PlayChart;
   private readonly written: number[];
+  /** The run's keys on the played chart's own clock, given by the screen before the run ends: a slip's cause (rule 9). */
+  presses: Press[] = [];
   /** The run's tempo, percent of the piece's first tempo mark (rule 2), fixed when the stage opens. */
   readonly percent: number;
   carriedBpm: number | null = null;
@@ -54,7 +58,8 @@ export class PerformanceSession {
     private progress: PerformanceProgress,
     private readonly today: string,
   ) {
-    this.written = unrollRepeats(piece).writtenBar;
+    this.play = unrollRepeats(piece);
+    this.written = this.play.writtenBar;
     this.percent = performancePercent(piece, profile.learnProgressOf(piece.id)).percent;
   }
 
@@ -220,7 +225,9 @@ export class PerformanceSession {
     this.progress = afterPerformanceRun(this.progress, kept, { countsFrom: this.counting.medal, percent: this.percent, today: this.today });
     this.raised = (this.progress.medal ?? null) !== this.medalBefore;
     const learning = this.profile.learnProgressOf(this.piece.id);
-    return this.profile.saveLearnProgress(this.piece.id, { ...learning, performance: this.progress }).catch((error: unknown) => {
+    // each slip counted at its spot under the stage of its cause, each spot played right cleared (rule 9)
+    const spots = afterStageRun(learning.spots ?? [], 'performance', performanceOutcomes(this.piece, this.play, this.events, this.percent, this.presses));
+    return this.profile.saveLearnProgress(this.piece.id, { ...learning, performance: this.progress, ...(spots.length > 0 || learning.spots ? { spots } : {}) }).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
     });

@@ -61,6 +61,8 @@ export interface LayerStatus {
   readonly medal: Medal | null;
   readonly started: boolean;
   readonly numbers: readonly GateNumber[];
+  /** The piece's mistakes counted under this stage (ft_1_67 rule 10, `spotCounts`): the gate's pin. Absent: none. */
+  readonly mistakes?: number;
 }
 
 export type GateState = 'won' | 'started' | 'ahead';
@@ -76,6 +78,8 @@ export interface Gate {
   /** The suggested gate: the first in order not won (`AX-3 provisional`, ft_1_62 rule 3); none once all are won. */
   readonly next: boolean;
   readonly numbers: readonly GateNumber[];
+  /** The mistakes counted under the stage (ft_1_67 rule 10): a pin with the count on the gate when above 0. */
+  readonly mistakes: number;
 }
 
 /** The gates of a piece from each layer's status (rule 3): never a lock, only a state and the next one lit. */
@@ -83,7 +87,7 @@ export function pieceGates(status: (layer: LayerId) => LayerStatus, layers: read
   const built = builtLayers(layers).map((layer) => ({ layer, s: status(layer.id) }));
   const next = built.findIndex(({ s }) => s.medal === null);
   return built.map(({ layer, s }, i) => ({
-    layer: layer.id, prize: layer.prize, n: i + 1, medal: s.medal, numbers: s.numbers, next: i === next,
+    layer: layer.id, prize: layer.prize, n: i + 1, medal: s.medal, numbers: s.numbers, next: i === next, mistakes: s.mistakes ?? 0,
     state: s.medal !== null ? 'won' : s.started ? 'started' : 'ahead',
   }));
 }
