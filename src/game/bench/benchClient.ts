@@ -4,7 +4,7 @@
  * holding the page for the second or two it takes.
  */
 import {
-  BENCH_RULES, benchDraw, remake, remakeChoices,
+  BENCH_RULES, benchDraw, remake, remakeChoices, switchedContext,
   type BenchDraw, type BenchSwitches, type MadePair, type Pins, type PoolContext, type PoolRequest, type RemakeChange, type RemakeChoices, type RemakeKind, type RemakeResult,
 } from '../../core/templates';
 import { benchContext } from './benchContent';
@@ -12,8 +12,8 @@ import { benchContext } from './benchContent';
 /** A job for the worker, and what it answers. */
 export type BenchJob =
   | { readonly type: 'draw'; readonly request: PoolRequest; readonly pins: Pins; readonly switches: BenchSwitches }
-  | { readonly type: 'choices'; readonly pair: MadePair; readonly kind: RemakeKind; readonly bar: number }
-  | { readonly type: 'remake'; readonly pair: MadePair; readonly change: RemakeChange };
+  | { readonly type: 'choices'; readonly pair: MadePair; readonly kind: RemakeKind; readonly bar: number; readonly switches: BenchSwitches }
+  | { readonly type: 'remake'; readonly pair: MadePair; readonly change: RemakeChange; readonly switches: BenchSwitches };
 interface BenchResults {
   draw: BenchDraw;
   choices: RemakeChoices;
@@ -35,9 +35,9 @@ export function runBenchJob(job: BenchJob, context: PoolContext): BenchResults[B
     case 'draw':
       return benchDraw(job.request, job.pins, context, BENCH_RULES.maxDrawn, job.switches);
     case 'choices':
-      return remakeChoices(job.pair, job.kind, job.bar, context);
+      return remakeChoices(job.pair, job.kind, job.bar, switchedContext(context, job.switches));
     case 'remake':
-      return remake(job.pair, job.change, context);
+      return remake(job.pair, job.change, switchedContext(context, job.switches));
   }
 }
 
@@ -56,12 +56,12 @@ export class BenchClient {
   }
 
   /** The remakes of one kind that fit the pair (on bar `bar`, counted from 0, for a cell or a figure). */
-  choices(pair: MadePair, kind: RemakeKind, bar: number): Promise<RemakeChoices> {
-    return this.ask<'choices'>({ type: 'choices', pair, kind, bar });
+  choices(pair: MadePair, kind: RemakeKind, bar: number, switches: BenchSwitches): Promise<RemakeChoices> {
+    return this.ask<'choices'>({ type: 'choices', pair, kind, bar, switches });
   }
 
-  remake(pair: MadePair, change: RemakeChange): Promise<RemakeResult> {
-    return this.ask<'remake'>({ type: 'remake', pair, change });
+  remake(pair: MadePair, change: RemakeChange, switches: BenchSwitches): Promise<RemakeResult> {
+    return this.ask<'remake'>({ type: 'remake', pair, change, switches });
   }
 
   /** Stops the worker; jobs still waiting are never answered. */
