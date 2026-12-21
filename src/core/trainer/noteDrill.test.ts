@@ -1,10 +1,11 @@
-// Covers ft_1_51.AC1 (the record), AC2 (the ranking), AC3 (add and empty), AC4 (the drill's queue), AC5 (the schedule).
+// Covers ft_1_51.AC1 (the record), AC2 (the ranking), AC3 (add and empty), AC4 (the drill's queue), AC5 (the schedule), AC11 (the first answer of a day).
 import { describe, expect, it } from 'vitest';
 import type { JudgeEvent } from '../judge/types';
 import {
   addToDrill, createDrillQueue, PieceNoteTally, drillDue, emptyDrill, emptyRecord, keepNoteAnswers, nextInDrill, NOTE_RULES, NoteTally, practiceRecordSchema,
   noteTrouble, worstNotes, type DrillQueue, type NoteAnswer, type PracticeRecord,
 } from './noteDrill';
+import { keepAnswers, RECORD_RULES } from './practiceRecord';
 
 const dayOf = (iso: string) => iso.slice(0, 10);
 const T0 = '2000-01-10T10:00:00.000Z';
@@ -47,8 +48,8 @@ describe('the note record (ft_1_51.AC1)', () => {
     const many = Array.from({ length: NOTE_RULES.timesKept + 3 }, (_, i) => ({ midi: 60, firstTry: true as const, latencyMs: 100 * (i + 1) }));
     const book = keepNoteAnswers(emptyRecord(), [...many, { midi: 60, firstTry: false }, { midi: 61, firstTry: false }], T0, dayOf);
     const day = '2000-01-10';
-    expect(book.items['note:60']).toEqual({ days: { [day]: [many.length + 1, 1] }, times: many.slice(-NOTE_RULES.timesKept).map((a) => [day, a.latencyMs]), lates: [] });
-    expect(book.items['note:61']).toEqual({ days: { [day]: [1, 1] }, times: [], lates: [] });
+    expect(book.items['note:60']).toEqual({ days: { [day]: [many.length + 1, 1] }, times: many.slice(-NOTE_RULES.timesKept).map((a) => [day, a.latencyMs]), lates: [], cold: { [day]: [1, 100] } });
+    expect(book.items['note:61']).toEqual({ days: { [day]: [1, 1] }, times: [], lates: [], cold: { [day]: [0, null] } });
     expect(practiceRecordSchema.parse(book)).toEqual(book);
   });
 
@@ -58,6 +59,30 @@ describe('the note record (ft_1_51.AC1)', () => {
     expect(second.items['note:60']!.days).toEqual({ '2000-01-10': [1, 1], '2000-01-11': [1, 0] });
     const much = keepNoteAnswers(second, [{ midi: 62, firstTry: true, latencyMs: 700 }], later(NOTE_RULES.daysKept + 2), dayOf);
     expect(Object.keys(much.items)).toEqual(['note:62']);
+  });
+});
+
+describe('the first answer of a day (ft_1_51.AC11)', () => {
+  const once = (firstTry: boolean, latencyMs?: number) => ({ item: 'note:60', firstTry, ...(latencyMs === undefined ? {} : { latencyMs }) });
+
+  it('ft_1_51.AC11 the first answer of each day is kept apart, right or missed, and later answers never change it', () => {
+    let record = keepAnswers(emptyRecord(), [once(false), once(true, 500)], T0, dayOf);
+    record = keepAnswers(record, [once(true, 400)], T0, dayOf);
+    record = keepAnswers(record, [once(true, 900), once(false)], later(1), dayOf);
+    expect(record.items['note:60']!.cold).toEqual({ '2000-01-10': [0, null], '2000-01-11': [1, 900] });
+    expect(practiceRecordSchema.parse(record)).toEqual(record);
+  });
+
+  it('ft_1_51.AC11 a record kept before reads as it was, and a day that already had answers gets no first answer', () => {
+    const old = { items: { 'note:60': { days: { '2000-01-10': [3, 1] as const }, times: [], lates: [] } }, drill: [] };
+    expect(practiceRecordSchema.parse(old)).toEqual(old);
+    expect(keepAnswers(old, [once(true)], T0, dayOf).items['note:60']!.cold).toBeUndefined();
+    expect(keepAnswers(old, [once(true)], later(1), dayOf).items['note:60']!.cold).toEqual({ '2000-01-11': [1, null] });
+  });
+
+  it('ft_1_51.AC11 first answers older than the days kept go with their days', () => {
+    const record = keepAnswers(keepAnswers(emptyRecord(), [once(true)], T0, dayOf), [once(true)], later(RECORD_RULES.daysKept + 1), dayOf);
+    expect(Object.keys(record.items['note:60']!.cold!)).toHaveLength(1);
   });
 });
 
