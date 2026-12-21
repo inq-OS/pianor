@@ -1,6 +1,6 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--json grades.json] [--sections | --trainers | --laps 6 | --levels 14]
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--json grades.json] [--sections | --trainers | --laps 6 | --levels 14 | --served 30]
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] [--jobs N] [--sections] [--laps N] [--pool N] [--made] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...> | --changed
 // --check plays every chart the game makes of each piece (the whole, each hand alone, every learning step in every hands
 // mode, every exchange answer and tug phrase) after importing it as the game would; with --sections every one- and two-bar
@@ -8,13 +8,15 @@
 // ladder level), with --made short pieces written for each element and pair of elements; its pieces shared among --jobs processes (one a core by default), and holds the Tempo judge's timing verdicts against exact presses (timing truth); run it on any new musical element or imported piece (the check-musical-element skill).
 // --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
 // laps on a tempo ramp (from 60%, +10% a clean lap); --levels N lets
-// simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
+// simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --served N
+// serves made phrases for N days to students who truly read a set level and reports where their levels settle and what the
+// easiest phrase earns against what is served; --trainers plays rounds of the note,
 // chord, scales and chords, and ear trainers on every step instead.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, type PhraseSource, type ServedPhrase, type ServedReport, sweepServed, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
 import { readingBranches } from '../../src/core/concepts';
@@ -25,6 +27,7 @@ import { timingTruthRun } from '../../src/core/autoplay/timingTruth';
 import { humanRuns } from '../../src/core/autoplay/human';
 import { pieceFoldersOf, readCheckInputs, type Shard } from './autoplayInputs';
 import type { Chart } from '../../src/core/chart';
+import { Random } from '../../src/core/random';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { MADE_LADDERS, poolFor } from '../../src/core/templates';
 import { loadLevelsFile } from '../piece/levels';
@@ -43,6 +46,8 @@ const dir = arg('pieces', 'content/pieces');
 
 /** How many findings a worker cuts down to a repro: the first few say enough, and each costs a few checks of its own. */
 const REPROS = 5;
+/** Phrases a level the served students draw from: enough for weeks at one level with few back twice in a week. */
+const SERVED_POOL = 40;
 const REPRO_DIR = join('test-logs', 'autoplay-repro');
 
 const check = args.includes('--check');
@@ -117,6 +122,15 @@ if (check) {
   const report = sweepLevels(pieces, ladders, { runs, seed, days, perDay: 5, ranks });
   process.stdout.write(renderLevels(report, ladders.map((l) => l.id), days, (Date.now() - started) / 1000));
   process.exitCode = report.findings.length > 0 ? 1 : 0;
+} else if (args.includes('--served')) {
+  const days = Number(arg('served', '30'));
+  const ladders = loadLadders('content/ladders');
+  const only = arg('ladder', '');
+  const asked = ladders.filter((l) => (only ? l.id === only : l.kind === 'reading' || l.kind === 'values' || l.kind === 'intervals'));
+  const started = Date.now();
+  const report = sweepServed(pooledSource(ladders), asked, { runs, seed, days, atLevel: 4, above: 2, minutes: 10 });
+  process.stdout.write(renderServed(report, days, (Date.now() - started) / 1000));
+  process.exitCode = report.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--laps')) {
   const laps = Number(arg('laps', '6'));
   const started = Date.now();
@@ -163,6 +177,21 @@ function changedPieces(): string[] {
     throw new Error('--changed compares with origin/main: run git fetch origin main first', { cause: error });
   }
   return pieceFoldersOf([...git('diff', '--name-only', base), ...git('ls-files', '--others', '--exclude-standard', 'content')]).filter((f) => existsSync(f));
+}
+
+/** Made phrases for the served students: one pool a level, made when first asked, each request a seeded slice of it. */
+function pooledSource(ladders: ReturnType<typeof loadLadders>): PhraseSource {
+  const { levels } = loadLevelsFile('content/curriculum/levels.json');
+  const styles = parseStyleList(JSON.parse(readFileSync('content/pieces/styles.json', 'utf8')));
+  const repo = loadRepository('content/templates');
+  const pools = new Map<string, ServedPhrase[]>();
+  return ({ ladder, level, count, seed: ask }) => {
+    const key = `${ladder}:${level}`;
+    let pool = pools.get(key);
+    if (!pool) pools.set(key, (pool = poolFor({ ladder, level, count: SERVED_POOL, seed: `served-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200, selfBand: false }).pairs.map((p) => ({ id: p.id, chart: p.chart }))));
+    const from = new Random(ask).int(0, Math.max(0, pool.length - 1));
+    return Array.from({ length: Math.min(count, pool.length) }, (_, i) => pool[(from + i) % pool.length]!);
+  };
 }
 
 /** `count` pairs made at every level of the made ladders, every `shard.count`th level from `shard.index`. */
@@ -293,6 +322,24 @@ function renderLaps(r: LapsReport, sectionCount: number, laps: number, seconds: 
     r.findings.length === 0 ? 'No findings: no lap stalled, every lap of the clean grade was clean and its ramp reached the written tempo, and the tempo reached rises with the grade.' : `## ${r.findings.length} findings`,
     '',
     ...r.findings.slice(0, 200).map((f) => `- ${f.kind} in ${f.piece} (${f.mode}), grades ${f.grades.join(' ')}: ${f.detail}`),
+    '',
+  ].join('\n');
+}
+
+function renderServed(r: ServedReport, days: number, seconds: number): string {
+  const n = (v: number) => v.toFixed(1);
+  return [
+    '# Auto-player sweep: students served made phrases',
+    '',
+    `${runs} students a row, 4 phrases a day at their level and 2 at the next for ${days} days, none of them learning, seed ${seed}, ${seconds.toFixed(1)} s. Held: the level the game ended on. XP a minute: the easiest phrase again and again, new phrases of the easiest level, what is served.`,
+    '',
+    '| ladder | truly reads | held | furthest over | same | easy | served |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...r.settle.map((row, i) => `| ${row.ladder} | ${n(row.truth)} | ${n(row.held)} | ${row.over} | ${n(r.pay[i]!.same)} | ${n(r.pay[i]!.easy)} | ${n(r.pay[i]!.served)} |`),
+    '',
+    r.findings.length === 0 ? 'No findings: no set of students is held more than one level above what they read, and no easiest phrase again and again pays as much as what is served.' : `## ${r.findings.length} findings`,
+    '',
+    ...r.findings.map((f) => `- ${f.kind} in ${f.piece}: ${f.detail}`),
     '',
   ].join('\n');
 }

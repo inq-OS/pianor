@@ -36,6 +36,8 @@ export interface PieceRunOptions {
   maxMs?: number;
   /** The judge to play against (the real Wait or Tempo mode by default): the sweep's own test plants a fault through it. */
   judge?: (chart: Chart, transport: Transport | null) => PlayMode;
+  /** The player at each step where it differs (a student who reads some keys and not yet others); `grade` where it says nothing. */
+  playerAt?: (stepIndex: number) => AbilityGrade | undefined;
 }
 
 /**
@@ -85,7 +87,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const paceMs = handTick === null ? undefined : msOf(tick) - msOf(handTick);
     const move = planMove(
       { keys: state.awaiting.map((i) => chart.notes[i]!.midi), keyHands: state.awaiting.map((i) => handOfTrack.get(chart.notes[i]!.track)), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(nextGapMs === undefined ? {} : { nextGapMs }), ...(paceMs === undefined ? {} : { paceMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
-      grade, random, { nowMs: now },
+      options.playerAt?.(state.stepIndex) ?? grade, random, { nowMs: now },
     );
     for (const k of move.keys) queue.push({ atMs: now + k.atMs, order: order++, kind: k.kind, midi: k.midi, velocity: k.velocity });
   };
