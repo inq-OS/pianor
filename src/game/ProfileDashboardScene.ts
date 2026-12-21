@@ -784,10 +784,12 @@ export class ProfileDashboardScene extends PixelScene {
       const layout = tuckedLayout(screen, 0, ROOM_MAP.stages);
       const places = layout.stages.map((at): StageOnMap => ({ ...at, look: 'circle', prize: 'disc', totem: false, ahead: true }));
       this.mapPaper(layout.flat, phase, places, [], lie(layout)).paper.setName('pieceStrip');
-      const label = t('pieceMap.empty');
+      // a student with a road but no piece in hand reaches the road from the empty sheet (d329): the map holds the road too
+      const roadGiven = (this.road?.roads.length ?? 0) > 0;
+      const label = t(roadGiven ? 'room.roadChart' : 'pieceMap.empty');
       // the whole sheet under the title opens it, as the sheet with a piece pulls the map out
       const press = onScreen(layout.box, screen);
-      this.button({ ...rectCentre(press), label, tooltip: label, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, 'menu', { forKiur: 'learn', holds: true }) });
+      this.button({ ...rectCentre(press), label, tooltip: label, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => (roadGiven ? startScene(this, 'road') : startScene(this, 'menu', { forKiur: 'learn', holds: true })) });
       return;
     }
     const gates = gatesOf(contextOf(this), held.chart);
