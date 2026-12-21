@@ -47,6 +47,7 @@ AX-0: every run reads the whole piece from the staff, and its slips send the stu
 - TODO(painter, R2): the final barline prize, the three cause symbols and the count pin are plain shapes until painted.
 - IDEA: a Keri character as the audience, so a counted performance is also a showcase; the teacher's switch for a click through the run.
 - NEEDS-HUMAN: the student's first Performance runs on the EZ-220, and whether one allowed slip feels right.
+- TODO(R2): the allowed slips (rule 5) are read per hundred notes by ft_1_32's gate rule, so the same setting asks the same accuracy of a short and a long piece (outside review, point 7).
 
 ## Acceptance criteria
 
