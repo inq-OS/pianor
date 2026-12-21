@@ -38,35 +38,34 @@ export interface WeightsCheck {
   rows: BenchRow[];
   /** For each candidate, the stretches it orders worse than the reference. */
   worse: Record<string, string[]>;
-  /** For each candidate, `tail` fitted to the set's grades; only for a set of grades (no order of books). */
+  /** For each candidate, `tail` fitted to the set's grades; only on a set of grades. */
   tails: Record<string, TailFit>;
 }
 
 const dot = (w: readonly number[], x: readonly number[]) => w.reduce((s, v, i) => s + v * x[i]!, 0);
 
 /**
- * Every candidate over the set. `itemsAt` reads the set with the bars joined a given way (`peak`); `reference` is the
- * candidate the others may not order a stretch worse than.
+ * Every candidate over the set. `itemsWith` reads the set as a candidate scores it (its hardest bar and movement found with
+ * its own weights); `reference` is the candidate the others may not order a stretch worse than. Tails are fitted only on
+ * a set of grades: `graded`, never a set ordered by pages.
  */
-export function checkWeights(manifest: Manifest, itemsAt: (peak: number) => readonly BenchItem[], candidates: Candidates, reference: string): WeightsCheck {
+export function checkWeights(manifest: Manifest, itemsWith: (peak: number, weights: readonly number[]) => readonly BenchItem[], candidates: Candidates, options: { reference: string; graded: boolean }): WeightsCheck {
+  const { reference, graded } = options;
   const all: Candidates = { [TODAY]: {}, ...candidates };
-  const read = new Map<number, readonly BenchItem[]>();
-  const at = (peak: number) => {
-    if (!read.has(peak)) read.set(peak, itemsAt(peak));
-    return read.get(peak)!;
-  };
-  const base = at(DIFFICULTY_WEIGHTS.piece.peak);
-  const scores = Object.entries(all).map(([name, c]) => ({ name, end: c.beginnerEnd ?? DIFFICULTY_WEIGHTS.beginnerEnd, of: at(c.peak ?? DIFFICULTY_WEIGHTS.piece.peak).map((it) => dot(weightsOf(c), it.fit)) }));
-  const items = base.map((it, i) => ({ ...it, measures: { notes: it.measures['notes'] ?? 0, ...Object.fromEntries(scores.map((s) => [s.name, s.of[i]!])) } }));
+  const scores = Object.entries(all).map(([name, c]) => {
+    const weights = weightsOf(c);
+    const items = itemsWith(c.peak ?? DIFFICULTY_WEIGHTS.piece.peak, weights);
+    return { name, items, end: c.beginnerEnd ?? DIFFICULTY_WEIGHTS.beginnerEnd, of: items.map((it) => dot(weights, it.fit)) };
+  });
+  const items = scores[0]!.items.map((it, i) => ({ ...it, measures: { notes: it.measures['notes'] ?? 0, ...Object.fromEntries(scores.map((s) => [s.name, s.of[i]!])) } }));
   const rows = benchRows(items, { acrossBooks: manifest.order === 'across-books' });
   const worse = Object.fromEntries(scores.filter((s) => s.name !== reference).map((s) => [s.name, rows.filter((r) => r.measures[s.name]!.accuracy < r.measures[reference]!.accuracy).map((r) => r.name)]));
-  const graded = manifest.order === undefined;
   const tails = graded ? Object.fromEntries(scores.map((s) => [s.name, fitTail(items.map((it, i) => ({ id: it.id, label: it.label, score: s.of[i]!, points: targetPoints(it.label, manifest.label) })), s.end)])) : {};
   return { rows, worse, tails };
 }
 
 /** The report: a line a stretch with the note count and every candidate, then what each orders worse, then the tails. */
-export function weightsReport(name: string, check: WeightsCheck, reference: string): string[] {
+export function weightsReport(name: string, check: WeightsCheck, reference: string, skipped: readonly { id: string; reason: string }[] = []): string[] {
   const names = Object.keys(check.rows[0]?.measures ?? {});
   const width = Math.max(...check.rows.map((r) => r.name.length), 8);
   const pct = (x: number) => (Number.isNaN(x) ? '-' : x.toFixed(3));
@@ -76,6 +75,7 @@ export function weightsReport(name: string, check: WeightsCheck, reference: stri
     ...check.rows.map((r) => `${r.name.padEnd(width)}  ${String(r.pairs).padStart(6)}  ${names.map((n) => pct(r.measures[n]!.accuracy).padStart(Math.max(9, n.length))).join('  ')}`),
     ...Object.entries(check.worse).map(([n, stretches]) => `${n}: worse than ${reference} in ${stretches.length} of ${check.rows.length}${stretches.length > 0 ? ` (${stretches.join('; ')})` : ''}`),
     ...Object.entries(check.tails).map(([n, t]) => `${n}: tail ${t.tail}, mean error ${t.mae.toFixed(1)} points, right grade ${Math.round(t.sameGrade * 100)}%, ${t.used} of ${t.items} above Beginner, ${t.belowBeginnerEnd} graded above it but scored inside it, rank correlation ${t.spearman.toFixed(3)}`),
+    ...(skipped.length > 0 ? [`Not read (${skipped.length}):`, ...skipped.map((x) => `  ${x.id}: ${x.reason}`)] : []),
     'Fitted nothing that is kept, nothing written.',
   ];
 }

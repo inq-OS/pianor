@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BenchItem } from './bench';
-import { FIT_FEATURES, fitPrior } from './fitFeatures';
-import type { Manifest } from './labelledSet';
+import { difficultyOf } from '../../src/core/difficulty';
+import { FIT_FEATURES, fitFeaturesOf, fitPrior } from './fitFeatures';
+import { readScore, type Manifest } from './labelledSet';
 import { candidatesSchema, checkWeights, weightsOf, weightsReport } from './weightsCheck';
 
 const at = (f: (typeof FIT_FEATURES)[number]) => FIT_FEATURES.indexOf(f);
@@ -15,8 +16,8 @@ const item = (label: number, book = 'a'): BenchItem => {
 const manifest = (order?: Manifest['order']): Manifest => ({ schemaVersion: 1, name: 'synthetic', licence: 'CC0', publishable: true, label: { name: 'place', min: 1, max: 9 }, ...(order ? { order } : {}), items: [] });
 const candidates = { leaps: { weights: { leapPoints: 1, range: 0 } }, range: { weights: { leapPoints: 0, range: 1 } } };
 
-describe('candidate weights side by side (core_08.AC22)', () => {
-  it('core_08.AC22 a candidate names only what differs from the weights in the game', () => {
+describe('candidate weights side by side (core_08.AC29)', () => {
+  it('core_08.AC29 a candidate names only what differs from the weights in the game', () => {
     const w = weightsOf({ weights: { leapPoints: 0.9 } });
     expect(w[at('leapPoints')]).toBe(0.9);
     expect(w.filter((_, i) => i !== at('leapPoints'))).toEqual(fitPrior().filter((_, i) => i !== at('leapPoints')));
@@ -24,9 +25,9 @@ describe('candidate weights side by side (core_08.AC22)', () => {
     expect(candidatesSchema.safeParse({ a: { weights: { leapPoints: -1 } } }).success).toBe(false);
   });
 
-  it('core_08.AC22 names every stretch a candidate orders worse than the reference', () => {
+  it('core_08.AC29 names every stretch a candidate orders worse than the reference', () => {
     const items = [1, 2, 3, 4, 5, 6].map((n) => item(n));
-    const check = checkWeights(manifest('within-book'), () => items, candidates, 'leaps');
+    const check = checkWeights(manifest('within-book'), () => items, candidates, { reference: 'leaps', graded: false });
     expect(check.rows[0]!.measures['leaps']!.accuracy).toBe(1);
     expect(check.rows[0]!.measures['range']!.accuracy).toBe(0);
     expect(check.worse['range']).toEqual(check.rows.map((r) => r.name));
@@ -35,12 +36,31 @@ describe('candidate weights side by side (core_08.AC22)', () => {
     expect(weightsReport('synthetic', check, 'leaps').join('\n')).toContain('range: worse than leaps in 3 of 3');
   });
 
-  it('core_08.AC22 reads the bars joined the way a candidate asks, and fits the tail on a set of grades', () => {
-    const peaks: number[] = [];
+  it('core_08.AC29 scores each candidate on the set read with its own way of joining bars and its own weights', () => {
+    // read with the bars joined half way to the hardest, the leaps run backwards
+    const read = (peak: number, weights: readonly number[]) => [1, 2, 3, 4].map((n) => (peak === 0.5 && weights[at('range')] === 0 ? { ...item(n), fit: item(5 - n).fit } : item(n)));
+    const check = checkWeights(manifest('within-book'), read, { ...candidates, peaked: { peak: 0.5, weights: { leapPoints: 1, range: 0 } } }, { reference: 'leaps', graded: false });
+    expect(check.rows[0]!.measures['leaps']!.accuracy).toBe(1);
+    expect(check.rows[0]!.measures['peaked']!.accuracy).toBe(0);
+  });
+
+  it('core_08.AC29 fits each tail on a set of grades only, and names the pieces that could not be read', () => {
     const items = [1, 3, 5, 7, 9].map((n) => item(n));
-    const check = checkWeights(manifest(), (peak) => (peaks.push(peak), items), { ...candidates, old: { peak: 0.5, beginnerEnd: 2 } }, 'today');
-    expect(peaks.sort()).toEqual([0, 0.5]);
-    expect(check.tails['leaps']!.items).toBe(5);
-    expect(check.tails['old']!.used).toBeGreaterThan(0);
+    const graded = checkWeights(manifest(), () => items, { ...candidates, low: { beginnerEnd: 2 } }, { reference: 'today', graded: true });
+    expect(graded.tails['leaps']!.items).toBe(5);
+    expect(graded.tails['low']!.used).toBeGreaterThan(0);
+    const pages = checkWeights(manifest(), () => items, candidates, { reference: 'today', graded: false });
+    expect(pages.tails).toEqual({});
+    expect(weightsReport('synthetic', pages, 'today', [{ id: 'x', reason: 'no such file' }])).toContain('  x: no such file');
+  });
+
+  it('core_08.AC29 the hardest bar is found with the weights given', () => {
+    const chart = readScore('content/pieces/both-hands');
+    if (!chart.ok) throw new Error(chart.reason);
+    const d = difficultyOf(chart.chart);
+    const only = (f: (typeof FIT_FEATURES)[number]) => FIT_FEATURES.map((g) => (g === f ? 1 : 0));
+    const most = (f: 'onsetsPerSecond' | 'leapPoints') => Math.max(...d.bars.filter((b) => b.features.presses > 0).map((b) => b.features[f]));
+    expect(fitFeaturesOf(d, 1, only('leapPoints'))[at('leapPoints')]).toBe(most('leapPoints'));
+    expect(fitFeaturesOf(d, 1, only('onsetsPerSecond'))[at('onsetsPerSecond')]).toBe(most('onsetsPerSecond'));
   });
 });
