@@ -3,7 +3,7 @@ import { unrollRepeats } from '../../core/chart/repeats';
 import type { JudgeEvent } from '../../core/judge';
 import type { LearnPace } from '../../core/learn/livePace';
 import {
-  afterPerformanceRun, performancePercent, performanceRewards, performanceRun, runAllowance, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRewards, type PerformanceRun,
+  afterPerformanceRun, performancePercent, performanceRewards, performanceRun, runCountsFrom, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRewards, type PerformanceRun,
 } from '../../core/learn/performance';
 import type { LearnStep } from '../../core/learn/plan';
 import type { LearnRewards, LearnRun, Medal, RunOutcome } from '../../core/learn/progress';
@@ -145,9 +145,9 @@ export class PerformanceSession {
     return this.percent < 100 ? Math.round(this.startBpm) : null;
   }
 
-  /** The player's allowed slips (rule 5): the teacher's number over the student's own. */
-  get allowance(): { slips: number; byTeacher: boolean } {
-    return runAllowance(this.profile.learnSettings);
+  /** The lowest medal a run must reach to count (rule 5): the teacher's choice over the student's own. */
+  get counting(): { medal: Medal; byTeacher: boolean } {
+    return runCountsFrom(this.profile.learnSettings);
   }
 
   /** The run's keys so far: a wrong key never stops the run (rule 3). */
@@ -197,7 +197,7 @@ export class PerformanceSession {
   get shownNumbers(): PerformanceShown | null {
     const run = this.ended;
     if (!run) return null;
-    return { right: run.right, judged: run.judged, recovered: run.recovered, recoverable: run.recoverable, bars: this.unevenBars, medal: runMedal(run, this.allowance.slips) };
+    return { right: run.right, judged: run.judged, recovered: run.recovered, recoverable: run.recoverable, bars: this.unevenBars, medal: runMedal(run, this.counting.medal) };
   }
 
   /** How the run counts as a play: not with note names shown, else perfect or flawed by its keys (a pass of the piece, d300). */
@@ -217,7 +217,7 @@ export class PerformanceSession {
     }
     const kept = { ...run, slipBars: this.writtenBars(run.slipBars) };
     this.medalBefore = this.progress.medal ?? null;
-    this.progress = afterPerformanceRun(this.progress, kept, { allowed: this.allowance.slips, percent: this.percent, today: this.today });
+    this.progress = afterPerformanceRun(this.progress, kept, { countsFrom: this.counting.medal, percent: this.percent, today: this.today });
     this.raised = (this.progress.medal ?? null) !== this.medalBefore;
     const learning = this.profile.learnProgressOf(this.piece.id);
     return this.profile.saveLearnProgress(this.piece.id, { ...learning, performance: this.progress }).catch((error: unknown) => {

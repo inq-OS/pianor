@@ -8,8 +8,8 @@ import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import {
-  canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, ownTempoNumber, setLearnHelp, setTeacherSlips, shownTempoNumber, stepTempoNumber,
-  TEACHER_SLIPS, teacherSlipsOf, tempoNumberShown, type LearnHelpLine, type LearnHelpPart,
+  canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, ownTempoNumber, setLearnHelp, setTeacherCounts, shownTempoNumber, stepTempoNumber,
+  TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, type LearnHelpLine, type LearnHelpPart,
 } from './teacher/learnHelpForm';
 import { C } from './ui/pixel/palette';
 import { inkDot } from './ui/pixel/paint/register';
@@ -32,7 +32,7 @@ const CHOICE_W = 34;
 
 /**
  * The teacher's Learn help page for a player (ft_1_64 rule 10, ft_1_35 rule 18): the aids of Learn's layers, each on or off
- * (Pulse's help click, the book's tidy card, the Tempo layer's aids), Performance's allowed slips over the student's own
+ * (Pulse's help click, the book's tidy card, the Tempo layer's aids), Performance's lowest counting medal over the student's own
  * (ft_1_67 rule 5, a line of choices on the first page), and the Tempo layer's numbers, a page each part: a
  * number's value at the left page's edge, the System config value pale while blank (the default beside a set one), its steps
  * on the right page and a back-to-default box only where the number is set. Laid out as the young-player page
@@ -124,7 +124,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     entries.forEach((entry, row) => {
       const y = first + row * REGISTER.row;
       if ('aid' in entry) this.aidLine(book, y, draft, entry.aid);
-      else if ('slips' in entry) this.slipsLine(book, y, draft);
+      else if ('counts' in entry) this.countsLine(book, y, draft);
       else this.numberLine(book, y, draft, entry.number);
     });
     const last = this.ruleToFoot({ ...book, bottom: book.bottom - REGISTER.pager }, first);
@@ -132,7 +132,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     if (part === 'learn') {
       // what each aid does, under the lines on the right page, where it fits
       let y = rowsEnd;
-      for (const note of entries.map((e) => ('aid' in e ? learnHelpNote(e.aid) : 'slips' in e ? t('teacher.learnHelp.note.slips') : null))) {
+      for (const note of entries.map((e) => ('aid' in e ? learnHelpNote(e.aid) : 'counts' in e ? t('teacher.learnHelp.note.counts') : null))) {
         if (note === null || y + (this.textLines(note, right.w).length - 1) * REGISTER.row >= last) continue;
         y += this.ruledText(right, y, note, C.umberDark) * REGISTER.row;
       }
@@ -179,19 +179,24 @@ export class TeacherLearnHelpScene extends TeacherPage {
   }
 
   /**
-   * Performance's allowed slips (ft_1_67 rule 5): its name on the left page, the student's own choice and 0 to the most on
-   * the right, in the boxes of the aids, the chosen one filled.
+   * Performance's lowest counting medal (ft_1_67 rule 5): its name on the left page, the student's own choice and the
+   * medals on the right, in the boxes of the aids, the chosen one filled.
    */
-  private slipsLine(book: RegisterLayout, y: number, draft: LearnSettings): void {
+  private countsLine(book: RegisterLayout, y: number, draft: LearnSettings): void {
     const { left, right } = book;
-    this.label(left.x, y, clipToWidth(t('teacher.learnHelp.line.slips'), left.w, (v) => this.textWidth(v)), C.umberDark);
-    const now = teacherSlipsOf(draft);
+    this.label(left.x, y, clipToWidth(t('teacher.learnHelp.line.counts'), left.w, (v) => this.textWidth(v)), C.umberDark);
+    const now = teacherCountsOf(draft);
+    const labels = TEACHER_COUNTS.map((medal) => (medal === null ? t('teacher.learnHelp.counts.student') : t(`medal.${medal}`)));
+    const gap = CHOICE_GAP / 2;
+    // each box's room around its word, as much as the right page holds (four words in a row)
+    const words = labels.reduce((sum, label) => sum + this.textWidth(label), 0);
+    const pad = Math.max(4, Math.min(12, Math.floor((right.w - 4 - words - gap * (labels.length - 1)) / labels.length)));
     let x = right.x + 4;
-    for (const slips of TEACHER_SLIPS) {
-      const label = slips === null ? t('teacher.learnHelp.slips.student') : String(slips);
-      const w = slips === null ? this.textWidth(label) + 12 : STEP.w;
-      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick: () => this.change(setTeacherSlips(draft, slips)) }).setActive(slips === now);
-      x += w + CHOICE_GAP / 2;
+    for (const [i, medal] of TEACHER_COUNTS.entries()) {
+      const label = labels[i]!;
+      const w = this.textWidth(label) + pad;
+      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick: () => this.change(setTeacherCounts(draft, medal)) }).setActive(medal === now);
+      x += w + gap;
     }
   }
 

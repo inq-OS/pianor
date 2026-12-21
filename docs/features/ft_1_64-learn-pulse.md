@@ -53,7 +53,7 @@ AX-0: every run is read from the staff and played; a wrong key is waited for, ne
 - NEEDS-HUMAN: after slice 2, the student plays a chunk on the EZ-220 and the maintainer watches whether the bands feel fair.
 - TODO(R2): a chunk's Pulse step opens as soon as its Notes are confirmed, and the piece map ([ft_1_62](ft_1_62-piece-map.md)) lights it next, so each chunk is sure in pitch and in pulse before the joins rehearse it (outside review of the engines, point 4; the maintainer's word). Wait mode stays Notes' play mode (AX-1.2); only the order changes.
 - TODO(R2): say it first: before a bar holding a note value above the student's level on the note values ladder, the rhythm is tapped on one key and sorted by core_22's rhythm by category; a tap run is a step of its own, never a gate (outside review, point 4).
-- TODO(R2): a run counts (rule 8) by the error rate of ft_1_32's gate rule, not by every note right the first time (outside review, point 7).
+- TODO(R2): a run counts (rule 8) by the accuracy lines of `src/core/learn/accuracy.ts` (ft_1_67 rule 6), not by every note right the first time (outside review, point 7).
 - IDEA: the Tempo layer after Pulse is the Autotrainer ([ft_1_35](ft_1_35-autotrainer.md)), reusing `pulseBars` and the Pulse clock; built once the maintainer starts it.
 
 ## Acceptance criteria
