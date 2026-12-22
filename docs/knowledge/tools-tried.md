@@ -1,0 +1,106 @@
+# Tools tried and looked at
+
+Utilities, agent add-ons, MCP servers, packages and services somebody already asked about, and what came of it. Search here before looking a tool up (`git grep -i <name> docs/knowledge/ docs/dependencies.md`), and add a line for each one you look at, above all when the answer was no.
+
+A verdict means **do not repeat the look without a new reason**, not never. The last column says what a new reason would be; for any tool, a changed licence or a measured problem of ours that it solves is one too. Several of a kind get one line. Packages in use, with version and licence, are in [dependencies.md](../dependencies.md); music readers, generators and trainers that research turned up are in [research-library.md](research-library.md) section 13.
+
+- **in use:** adopted; the reason and the number are here or in dependencies.md.
+- **tried:** we ran it, with the number.
+- **looked at:** judged from its page or a summary, not run.
+- **open:** worth a try, nobody has.
+
+Links are the ones the search gave and were not opened again; a tool without one was judged by name.
+
+## Agent tools and add-ons for Claude Code
+
+What the lines rest on: about 1,100 files, a typecheck of 4 seconds and good searching with grep, so tools that map a large code base have little to win. Cloud sessions are thrown away, so guards for a machine have little to guard.
+
+| Tool | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| code-review-graph | MCP server and skills: a graph of who calls what | tried, removed | 5 tasks, twice each, all right in every setup. Without it 169k tokens, 3.4 calls, 13.4 s; offered 171k, 3.6, 13.1 s and never called; forced 244k, 7.0, 16.8 s. Also 1.5 s on each edit and a 220 MB index | the code is several times larger, or agents miss callers |
+| TypeScript language server plugin | type lookups for the agent | tried, not taken | 289k tokens and 65 s with it, 312k and 64 s without, all right; in the cloud the agent got no lookup tool and no error messages from it | its lookups reach a cloud session |
+| any server in the project's `.mcp.json` | how a repository offers MCP servers | tried | stays "pending approval" in sessions nobody watches, so agents never get it | that approval can be given ahead |
+| graphify, codegraph, Understand-Anything | code graphs | looked at | the same kind as the graph above | as the graph above |
+| context-mode | keeps long outputs out of the agent's context | looked at | ELv2 licence, not free software (d068); logs already go to files. The best idea of the scan | its licence changes, or context fills with outputs again |
+| caveman | makes the agent answer in clipped words to save tokens | looked at | replies here are plain full sentences; its proxy sits between the agent and the model | not foreseen |
+| ECC, gstack, agent-skills | large bundles of skills and roles | looked at | overlap our own skills, and each session would read more | a skill we lack is in one: take that one |
+| tdd-guard | blocks code written before its test | looked at | asks a model on every edit | tests are often left out in review |
+| guards against destructive commands | hooks that stop a command | looked at | the cloud machine is thrown away; the privacy hooks are our own | agents work on the maintainer's computer unwatched |
+| monitors, status lines, phone remotes | watch sessions in a terminal | looked at | nobody sits at that terminal | work moves to a terminal |
+| Anthropic's own plugins (review, simplifier) | reviews and clean-ups | looked at | built in, or covered by our reviewer | not foreseen |
+| structural search and replace | renames by syntax tree | looked at | renames are too rare | a large rename is planned |
+| a TODO tool, skill or server | keeps work items | looked at | tags in the docs and `npm run todo` do it | the tags stop being enough |
+
+## Music tools for agents
+
+One reason covers them: each repeats what the game has (ABC compiler, staff, player, theory), and an agent still cannot hear. What is missing is judging whether a made tune is good; that needs measures of our own, not a server.
+
+| Tool | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| [mcp-music-studio](https://github.com/linxule/mcp-music-studio) | ABC, sheet and sound in a chat | looked at | AGPL; repeats our staff and player; its share links go to somebody's server (d068) | not foreseen |
+| [alegauss/piano](https://github.com/alegauss/piano) | an Electron practice app, MIT | looked at | early, and does less than the game | it grows a part we lack |
+| midi-mcp-server (two projects: tubone24, sandst1) | text to a MIDI file; a virtual MIDI port in Python | looked at | the first is no longer kept up; the second needs MIDI, which the cloud lacks. We have a virtual keyboard | an agent must drive the game over real MIDI |
+| music21-mcp, musicxml-abc-mcp | score analysis and conversion | looked at | wrap music21; our own readers and theory code do this | as music21 in the library |
+
+## Reading, writing and drawing music
+
+| Tool | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| abcjs | reads and draws ABC, MIT | in use for review boards only | as the pieces' compiler it silently takes what the game cannot show and gives no error places (d018, [au01](../authoring/au01-piece-files.md)), so the compiler is ours | not foreseen |
+| VexFlow, OpenSheetMusicDisplay | draw scores in a browser, MIT | looked at | the staff renderer is our own | not foreseen |
+| Audiveris | reads printed music, AGPL, a separate program | in use for scans and typeset pages | bars right against homr: scans 43% to 20-29% (56% since our cleaner improved), typeset 82% to 69%, photos 0% to 63%. It cannot be downloaded in a cloud session; CI can. Our importer mends part of its errors (ft_Y_04); a lost clef change is for a person | a new version |
+| homr | reads photos of music, AGPL, a separate program | in use for photos | the same numbers | a new version |
+| alphaTab | reads and plays Guitar Pro tabs, MPL-2.0 | looked at | a whole renderer, about twenty times the size of guitarpro-parser, which is in use | tabs are to be shown or played |
+| PyGuitarPro | reads Guitar Pro tabs in Python | open | licence not checked; one reader is enough | guitarpro-parser fails on a file we need |
+| Songsterr's note data | guitar tabs online | looked at | fetching it was refused as unsafe | it offers an open interface |
+| Tonal, abjad | theory and score libraries | looked at | our theory code is tested and fits our format | not foreseen |
+| Web MIDI wrapper libraries | nicer calls over the browser's MIDI | looked at | the raw interface is enough (d238) | not foreseen |
+
+## Sound and the acoustic piano
+
+Full studies: [ft_Y_23](../features/ft_Y_23-piece-from-audio.md) for models that turn sound into notes, [acoustic-piano-input.md](../hardware/acoustic-piano-input.md) for sensors, silent systems and pickups with their prices.
+
+| Tool | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| [Basic Pitch](https://github.com/spotify/basic-pitch) | sound to notes, 230 KB model, Apache-2.0 | in use in `npm run audio-import` | onset F1 0.43 to 0.82 on made-up audio; a real band was never measured | a smaller, better one (Harmonica, in the library) publishes its weights |
+| Basic Pitch's npm package | the same on TensorFlow.js | looked at | larger than the plain model file with onnxruntime-web | not foreseen |
+| Transkun, Kong's model | piano sound to notes, 98.3% and 96.7% on clean concert piano | open | too big for the browser; the licence of the weights is not stated | a step on the computer itself is allowed |
+| Aria-AMT, Onsets and Frames | the same | looked at | needs a graphics card; older and 75 MB | not foreseen |
+| PM2S | played MIDI to a score with beats and hands, MIT | open | reads some 6/8 as 4/4 | MIDI files become a source (ft_Y_24) |
+| [Windows MIDI Services](https://github.com/microsoft/MIDI) loopback | sends MIDI between programs | looked at | older MIDI programs do not see it, so a listening helper beside the game was left out | the browser uses the new interface |
+| QRS PNOscan III | a strip of sensors under the keys, sends MIDI | looked at | the best fit for a grand that stays in place; costs well over a thousand dollars | an acoustic piano is to be used daily |
+| Silent systems, Moog PianoBar, Gulbransen strip | other ways to get MIDI from a piano | looked at | some drill the frame; no longer made; nothing confirmed | not foreseen |
+
+## Editors, learning and teaching
+
+| Tool | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| ts-fsrs | the FSRS review schedule, MIT | in use | d327; its fitting packages are beta, so a small part is ported from the Rust crate | the fitting package is stable |
+| perfect-freehand, dagre | pen strokes; laying out a graph, MIT | chosen for the lesson studio (d328) | small, one job each | |
+| tldraw, JointJS, elkjs | whiteboard, diagrams, graph layout | looked at | own licence with a watermark; MPL; EPL (d328) | their licences change |
+| Rete.js, LiteGraph.js | node editors, MIT | looked at | a small board of our own with dagre is simpler | that board grows beyond boxes and lines |
+| Tiptap | rich text editor, MIT | open | plain text boxes come first | teachers miss formatting |
+| Drawflow, React Flow, Cytoscape.js, Excalidraw, Fabric.js, Konva, Lexical, Chart.js | boards, drawing, text, charts | looked at by name only | nothing needed them | a need the lines above do not cover |
+| H5P, xAPI, cmi5, IMS CASE | formats for lessons and learning records | looked at | H5P brings a PHP server; the others gave ideas for the topic graph | lessons must move to a school's system |
+
+## Art
+
+| Tool | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| pixelfx | 244 pixel effects written as code, MIT | open, with a TODO in [painter-project.md](../architect/painter-project.md) | one effect ported and compared decides it | |
+| tools that drive Aseprite or LibreSprite | drawing by an agent in an editor | looked at | our painter draws in code; Aseprite is not free software | pictures are drawn by hand |
+| Pixel Art Studio and similar skills | render, look, refine | looked at | our art skills are that loop | not foreseen |
+| image generators, sprite services | pictures from a prompt | looked at | pictures are painted by us or come from free packs (d084, d111) | the maintainer changes that rule |
+| Phaser skills | setup and physics help | looked at | says nothing on drawing | not foreseen |
+
+## Tests, build and running
+
+| Tool | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| native TypeScript compiler | typecheck | in use | 19 s became about 4 s | |
+| StrykerJS | plants bugs to test the tests | in use, weekly | too slow for every push; it needs isolated test files, or it runs out of memory | |
+| Vitest without isolation | shares one environment between test files | in use, except files that use `vi.mock` and the mutation runs | 136 s became 74 s | |
+| only the affected tests in CI | skips tests a change cannot touch | tried, not taken | picked every test in 7 of 11 code commits; locally it is `npm run test:changed` | the modules depend on each other less |
+| a component test tool beside Playwright | tests a screen without the whole game | looked at | testing a built game in place of the development server, and moving what could move into unit tests, won the time instead | starting the game is the slow part again |
+| Electron | the game as a desktop program | looked at | does not make keys arrive sooner; the browser is enough | the browser lacks something we must have |
+| Adventure Game Studio, Visionaire, Godot with Escoria or Popochiu, Unity with PowerQuest, SCUMM-8, ScummVM | adventure game engines | looked at | described only, never judged; the game runs on Phaser | not foreseen |
