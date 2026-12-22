@@ -10,7 +10,7 @@ function pageRows(markdown: string): string[] {
 
 describe('the learning catalog page and content/lessons/catalog.json', () => {
   it('ft_1_39.AC1 list the same topics with the same status, in the same order', () => {
-    const page = readFileSync(new URL('../../docs/theory/learning-catalog.md', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../docs/knowledge/theory/learning-catalog.md', import.meta.url), 'utf8');
     const data = catalogJson.areas.flatMap((a) => a.topics.map((t) => `${t.id} ${t.status}`));
     expect(data).toEqual(pageRows(page));
   });

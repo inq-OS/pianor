@@ -9,7 +9,7 @@ depends_on: ["core_01", "core_21", "ft_0_15", "core_14"]
 ---
 # ft_1_49: First sight
 
-Release R2 (slices 1 and 2), R3 (slices 3 and 4). Index: [FEATURES.md](FEATURES.md). The `Q3 Sight-reading` topic of the [learning catalog](../theory/learning-catalog.md); the reading strand of the [base curriculum](../architect/base-curriculum.md) section 4.
+Release R2 (slices 1 and 2), R3 (slices 3 and 4). Index: [FEATURES.md](FEATURES.md). The `Q3 Sight-reading` topic of the [learning catalog](../knowledge/theory/learning-catalog.md); the reading strand of the [base curriculum](../architect/base-curriculum.md) section 4.
 
 Learning a piece bar by bar ([ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md)) and Wait mode ([ft_0_08](ft_0_08-judge-and-wait-mode.md)) take a piece in without rehearsing a mistake: the music waits, and a learning run ends at the first wrong key. They stay as they are. A reader also needs the opposite skill: to keep going through music never seen, by reading ahead and recognising shapes (steps, skips, chords, rhythm cells) rather than naming every note. This feature trains that skill in the one place where the music never waits. It is a supporting tool ([d335](../decisions/game.md#d335)): the game's goal is playing and getting better, and reading at sight serves it by making each new piece, a school piece above all, quicker to take in and less of a chore.
 

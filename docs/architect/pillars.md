@@ -25,7 +25,7 @@ AX-0 holds in every pillar: each one is reading and playing from the staff, and 
 
 **The room is private.** Only two kinds of visit enter it: the teacher who reviews the student's progress, and the deliveries of errands from home. Every other character stands in the scenes; the rest of the warden's house is to be painted for them later. Kiur lives in the room and is not a visitor. For now the teacher's helpers do not come in person: a helper is a note left behind, on the window sill or the doorstep, which the student finds and opens.
 
-**Code and docs.** `src/game/` room, practice, learn, song, trainer, lesson and editor scenes (`room/`, `practice/`, `editor/`, `*TrainerScene.ts`, `LessonScene.ts`); `src/core/learn`, `trainer`, `sight`, `lessons`, `editor`, `song`; `docs/notation.md`, `docs/authoring/`, `docs/theory/`.
+**Code and docs.** `src/game/` room, practice, learn, song, trainer, lesson and editor scenes (`room/`, `practice/`, `editor/`, `*TrainerScene.ts`, `LessonScene.ts`); `src/core/learn`, `trainer`, `sight`, `lessons`, `editor`, `song`; `docs/notation.md`, `docs/authoring/`, `docs/knowledge/theory/`.
 
 ### 2.2 The teacher
 

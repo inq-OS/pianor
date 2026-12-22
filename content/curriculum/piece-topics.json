@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "The catalog topics a bar of a piece counts for, by what the piece analysis finds in the bar (core_14 rule 2). AX-3 provisional: a first mapping from docs/theory/learning-catalog.md. Every id must be in the catalog (a test keeps it). tempoOnly: topics that only a Tempo play writes, as Wait mode does not judge rhythm (program-curriculum section 5).",
+  "note": "The catalog topics a bar of a piece counts for, by what the piece analysis finds in the bar (core_14 rule 2). AX-3 provisional: a first mapping from docs/knowledge/theory/learning-catalog.md. Every id must be in the catalog (a test keeps it). tempoOnly: topics that only a Tempo play writes, as Wait mode does not judge rhythm (program-curriculum section 5).",
   "tempoOnly": { "areas": ["C"], "topics": ["P7"] },
   "facts": {
     "notes": ["B1", "C1", "C2", "P7"],

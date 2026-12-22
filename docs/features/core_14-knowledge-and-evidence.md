@@ -15,7 +15,7 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 
 ## Rules
 
-1. **Topics.** A topic is a catalog id ([learning-catalog.md](../theory/learning-catalog.md)) or a teacher's own topic (`t-<slug>`, in the studio document, core_17). Topics are joined by `needs` (from the lessons and plans, no loops) and by `encompasses` with a weight (practising a seventh chord exercises the triad under it, 0.5).
+1. **Topics.** A topic is a catalog id ([learning-catalog.md](../knowledge/theory/learning-catalog.md)) or a teacher's own topic (`t-<slug>`, in the studio document, core_17). Topics are joined by `needs` (from the lessons and plans, no loops) and by `encompasses` with a weight (practising a seventh chord exercises the triad under it, 0.5).
 2. **Evidence.** Each source writes one record per finished unit, with its topics, the items asked, the first tries and, where measured, the median answer time:
    - a piece: per whole play or section, its topics from the piece analysis (core_05, core_08) of the bars played, found once per piece version;
    - a trainer (note names, ear, scales and chords, circle of fifths): per round, the topic of its setting;
