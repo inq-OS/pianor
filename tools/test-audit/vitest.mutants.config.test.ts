@@ -16,6 +16,10 @@ describe('the tests kept out of mutation testing (docs/testing.md section 12)', 
     expect(SLOW_UNDER_MUTATION.filter((pattern) => !pattern.endsWith('.test.ts') || globSync(pattern).length === 0)).toEqual([]);
   });
 
+  it('leaves out the files that read or play the whole library while they load, which their test times do not show', () => {
+    expect(SLOW_UNDER_MUTATION).toEqual(expect.arrayContaining(['src/core/autoplay/autotrain.sweep.test.ts', 'tests/content/corpus.test.ts', 'tests/content/pieceDifficulty.test.ts']));
+  });
+
   it('leaves the slow whole-library tests out of the run itself, so they are not run again for every mutant', () => {
     const { test } = config({ command: 'serve', mode: 'test' });
     expect(test?.exclude).toEqual(expect.arrayContaining([...NOT_UNDER_MUTATION, ...SLOW_UNDER_MUTATION]));
