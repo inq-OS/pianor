@@ -713,11 +713,18 @@ test.describe('presses in the room', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
     const house = await buttonPoint(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
+    const before = await page.evaluate(() => performance.now());
     // the first click opens the room; the second of the double click lands on the room as it opens
     await page.mouse.click(house.x, house.y);
     await waitForScene(page, 'profile');
     // a busy machine can take longer to send the second press than a double click lasts (`DOUBLE_CLICK_MS`): count from now
-    await page.evaluate(() => { window.__game.scene.getScene('profile').screenOpenedAt = performance.now(); });
+    const opened = await page.evaluate(() => {
+      const room = window.__game.scene.getScene('profile') as unknown as { screenOpenedAt: number };
+      const at = room.screenOpenedAt;
+      room.screenOpenedAt = performance.now();
+      return at;
+    });
+    expect(opened, 'the room says when it opened').toBeGreaterThanOrEqual(before);
     await page.mouse.down({ clickCount: 2 });
     await page.mouse.up({ clickCount: 2 });
     await letGameRun(page, 10, 500);
