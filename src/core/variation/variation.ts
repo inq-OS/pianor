@@ -2,13 +2,14 @@
  * The variation engine's entry (core_19 rule 1): a change applied to a known phrase, then the gate (rule 2). Pure; the same
  * phrase, change and seed give the same answer.
  */
-import { octave, slip, widen } from './changes.ts';
+import { octave, widen } from './changes.ts';
 import { CHANGE_KINDS, type Change, type KnownPhrase, type Refusal, type VariationOptions, type VariationResult } from './contract.ts';
 import { dotted } from './dotted.ts';
 import { playable, soundable } from './gate.ts';
 import { held } from './held.ts';
 import { key, shift } from './move.ts';
 import type { Changed } from './parts.ts';
+import { slip } from './slip.ts';
 
 const known = (kind: unknown): kind is Change['kind'] => (CHANGE_KINDS as readonly unknown[]).includes(kind);
 
