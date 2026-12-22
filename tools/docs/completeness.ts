@@ -80,6 +80,35 @@ export function summarize(rated: Rated[]): Summary[] {
   return [...rows, one('Overall', leaves)];
 }
 
+/** One area of the barrel (docs/architect/roadmap.md): its features and their effort-weighted mean. */
+export interface AreaLevel {
+  area: string;
+  value: number;
+}
+
+/**
+ * The areas of a table whose first two columns are an area and its feature ids (`ft_0_05 to ft_0_09` for a run of them): each
+ * area's level, lowest first, the unknown ids, and the features that sit in no area.
+ */
+export function areaLevels(text: string, rated: Rated[]): { levels: AreaLevel[]; unknown: string[]; nowhere: string[] } {
+  const leaves = rated.filter((r) => !r.split);
+  const known = new Map(leaves.map((r) => [r.id, r]));
+  const placed = new Set<string>();
+  const unknown: string[] = [];
+  const levels = text.split('\n').flatMap((line) => {
+    const [, area = '', cell = ''] = line.split('|').map((c) => c.trim());
+    const runs = [...cell.matchAll(/\b((?:core|ft_[0-9Y])_)(\d{2})([a-z]?)(?: to \1(\d{2}))?/g)];
+    if (runs.length === 0) return [];
+    const ids = runs.flatMap(([, group = '', from = '', part = '', to = from]) =>
+      Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => `${group}${String(Number(from) + i).padStart(2, '0')}${part}`));
+    unknown.push(...ids.filter((id) => !known.has(id)));
+    const of = ids.flatMap((id) => known.get(id) ?? []);
+    for (const r of of) placed.add(r.id);
+    return [{ area, value: Math.round(weightedMean(of)) }];
+  });
+  return { levels: levels.sort((a, b) => a.value - b.value), unknown, nowhere: leaves.filter((r) => !placed.has(r.id)).map((r) => r.id) };
+}
+
 /** A parent that is split must have parts to be derived from. */
 export function lintCompleteness(features: { meta: FeatureMeta; path: string }[]): Issue[] {
   const ids = features.map((f) => f.meta.id);

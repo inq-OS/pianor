@@ -1,6 +1,7 @@
 import { expandBlocks, listBlocks, type BlockRenderer } from './blocks.ts';
 import { KINDS, isLedger, readItem, readLedger, type Item, type Kind } from './items.ts';
 import { customBlocks } from './customBlocks.ts';
+import { areaLevels, rate } from './completeness.ts';
 import { criteriaOf } from './criteria.ts';
 import { renderAuthoring, renderCompleteness, renderDecisions, renderFeatures, renderPlaytests, type Listed } from './render.ts';
 import type { AuthoringMeta, DecisionMeta, FeatureMeta, PlaytestMeta } from './schemas.ts';
@@ -51,11 +52,22 @@ export function renderInclude(repo: Repo, args: string[]): string | { error: str
   return ['```' + lang, ...lines, '```'].join('\n');
 }
 
+/** `docs:areas`: the level of each area in the table of `path` above the block (the barrel of the roadmap), lowest first. */
+function renderAreas(repo: Repo, features: FeatureMeta[], path: string | undefined): string | { error: string } {
+  const text = path === undefined ? undefined : repo.docs.get(path);
+  if (text === undefined) return { error: `docs:areas: ${path ?? 'no file'} does not exist` };
+  const { levels, unknown, nowhere } = areaLevels(text.split('<!-- docs:areas')[0]!, rate(features));
+  if (unknown.length > 0) return { error: `docs:areas: ${path} names unknown features: ${unknown.join(', ')}` };
+  const rows = levels.map((l) => `| ${l.area} | ${l.value} |`);
+  return ['| Area | Level |', '|---|---|', ...rows, ...(nowhere.length > 0 ? ['', `In no area: ${nowhere.join(', ')}.`] : [])].join('\n');
+}
+
 /** The renderer for every block name, reading the repo. */
 export function blockRenderer(repo: Repo, extra: Record<string, (args: string[]) => string | { error: string }> = customBlocks(repo)): BlockRenderer {
   const items = readItems(repo);
   return (name, args) => {
     if (name === 'completeness') return renderCompleteness(listed<FeatureMeta>(items, 'feature'));
+    if (name === 'areas') return renderAreas(repo, listed<FeatureMeta>(items, 'feature').map((f) => f.meta), args[0]);
     if (name === 'index') {
       const [kind, group] = args;
       if (kind === 'features') {
