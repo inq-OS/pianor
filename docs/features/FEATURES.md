@@ -32,10 +32,10 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 70 | 64 | `#############.......` |
+| Iteration 1 | 4 of 71 | 64 | `#############.......` |
 | Core behaviour | 0 of 23 | 75 | `###############.....` |
 | Iteration not defined yet | 0 of 20 | 42 | `########............` |
-| Overall | 19 of 132 | 64 | `#############.......` |
+| Overall | 19 of 133 | 64 | `#############.......` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -174,6 +174,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_1_71](ft_1_71-simulated-learner.md) | Simulated learners | Simulated students who get better with practice, forget with days away and never stop slipping, under three rival theories of memory, living weeks and months with the game's own rules, so a change to levels, XP, the drill or Learn's gates can be tried on learners before a student meets it; the numbers behind them sit in one file that real play replaces when there is some | medium | 88 |  | slices 1 to 8 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), whole pieces through Learn's Notes, Pulse and Tempo stages (piece-trial-cli), with the finding on Learn's gates, and the fit to a player's play (learner-fit-cli), found again on simulated learners, steady hands included; not built: habits; no real play fitted yet |
 | [ft_1_72](ft_1_72-transposing.md) | Transposing: a known tune moved to another key | A trainer of transposing: four bars of a tune the student knows lie partly outside the keys it may use now, and the student plays them where the whole tune fits; each right key writes its note on the moved line, so what is played always stands at its place on the staff; eleven steps from one missing note to a tune played straight off the page in time; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73) | medium | 60 |  | slices 1 and 2 built: steps 1 to 5 played from the stand (src/core/transpose, src/game/TransposeScene.ts), with the band of the keys within reach, the marks of a miss, the count, the teacher's switch and Estonian; the oak spirit asks for it on the knoll (slice 4, ft_1_73); steps 6 to 11 open; verified on the virtual device only |
 | [ft_1_73](ft_1_73-ailments-and-moods.md) | Ailments and moods: characters who ask the student for help | The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last | large | 12 |  | in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, steps 1 to 5); left: the painted looks, homesickness and every later ailment, mood |
+| [ft_1_75](ft_1_75-endings.md) | Endings: a stopped tune brought home | A trainer of the home note: four bars of a tune the student knows stop before their end, and the student plays the missing notes, first the home note alone, then a walk to it by steps, then an ending of their own; which keys are right follows from where home lies and not from the page, and each right key writes its note where it was played; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73) | medium | 35 |  | slice 1 built: the steps, the rounds, the right keys and the misses in the core (src/core/ending); no screen yet |
 <!-- /docs:index -->
 
 ## Iteration not defined yet (ft_Y_XX; outlines, write a plan before starting)
