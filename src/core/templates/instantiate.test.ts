@@ -171,7 +171,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
   }, 90_000);
 
   it('core_21.AC37 of two cells met in as many pieces the one with more notes is drawn more often, and a rest is no note', () => {
-    const cell = (lengths: { ticks: number; rest: boolean }[]) => ({ ...repo.cells[0]!, lengths, from: { ...repo.cells[0]!.from, pieces: 5 } }) as RhythmCell;
+    const cell = (lengths: { ticks: number; rest: boolean }[]) => ({ ...repo.cells[0]!, lengths, from: { ...repo.cells[0]!.from, pieces: 5 } });
     const note = (ticks: number, rest = false) => ({ ticks, rest });
     const half = cellWeight(cell([note(960), note(960)]));
     expect(cellWeight(cell([note(480), note(480), note(480), note(480)]))).toBeGreaterThan(2 * half);
