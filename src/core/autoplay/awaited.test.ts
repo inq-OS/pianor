@@ -22,7 +22,9 @@ describe('awaitedStep tells the auto-player the step awaited (ft_1_57 rules 5-6)
     const transport = new Transport(chart!, { countInBars: 0 });
     transport.start(1000);
     const state = { done: false, stepIndex: 2, awaiting: [2] };
-    expect(awaitedStep(chart!, state, 'y', (t) => transport.timeOfTick(t))).toEqual({ keys: [64], keyHands: ['RH'], id: 'y:clock:2', dueAtMs: 2000, holdMs: 500, gapMs: 500, nextGapMs: 500, paceMs: 500 });
+    expect(awaitedStep(chart!, state, 'y', (t) => transport.timeOfTick(t))).toEqual({ keys: [64], keyHands: ['RH'], id: 'y:clock:2', dueAtMs: 2000, holdMs: 500, gapMs: 500, nextGapMs: 500, paceMs: 500, movesOn: true });
+    // a clock that follows the player waits for the key: nobody may leave it out
+    expect(awaitedStep(chart!, state, 'y', (t) => transport.timeOfTick(t), true)?.movesOn).toBeUndefined();
   });
 
   it('ft_1_57.AC1 paces each hand from its own last step, not from the other hand\'s note just before', () => {

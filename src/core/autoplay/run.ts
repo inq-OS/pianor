@@ -6,7 +6,7 @@ import { mulberry32 } from '../random';
 import { Transport } from '../transport';
 import type { AbilityGrade } from './grades';
 import { handTicks, soundingTicks } from './awaited';
-import { planMove } from './player';
+import { lastKeysAfter, planMove } from './player';
 
 export interface PieceRun {
   /** Every judge event, in order. */
@@ -64,6 +64,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let order = 0;
   let now = 0;
   let planned: number | null = null;
+  let lastKeys: readonly number[] = [];
   let strays = 0;
   let strayAt: number | null = null;
   // the keys of the last ornament sign played stay open while the right keys are its own (d306), as in the judge
@@ -88,9 +89,10 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const handTick = hands[state.stepIndex] ?? null;
     const paceMs = handTick === null ? undefined : msOf(tick) - msOf(handTick);
     const move = planMove(
-      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), keyHands: state.awaiting.map((i) => handOfTrack.get(chart.notes[i]!.track)), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(nextGapMs === undefined ? {} : { nextGapMs }), ...(paceMs === undefined ? {} : { paceMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }) },
-      options.playerAt?.(state.stepIndex) ?? grade, random, { nowMs: now },
+      { keys: state.awaiting.map((i) => chart.notes[i]!.midi), keyHands: state.awaiting.map((i) => handOfTrack.get(chart.notes[i]!.track)), id: state.stepIndex, holdMs, ...(gapMs === undefined ? {} : { gapMs }), ...(nextGapMs === undefined ? {} : { nextGapMs }), ...(paceMs === undefined ? {} : { paceMs }), ...(dueAtMs === undefined ? {} : { dueAtMs }), movesOn: mode instanceof TempoMode },
+      options.playerAt?.(state.stepIndex) ?? grade, random, { nowMs: now, lastKeys },
     );
+    lastKeys = lastKeysAfter(move, state.awaiting.map((i) => chart.notes[i]!.midi), lastKeys);
     for (const k of move.keys) queue.push({ atMs: now + k.atMs, order: order++, kind: k.kind, midi: k.midi, velocity: k.velocity });
   };
   // a key the judge does not await and may not let be (a grace or an ornament of the step it is on, or an open one, is never wrong)
