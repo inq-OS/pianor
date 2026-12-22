@@ -6,11 +6,15 @@
 import type { Chart } from '../chart';
 import type { BarSpan, Pair } from '../phrases/index.ts';
 import { Random } from '../random.ts';
-import type { Change, ChangeKind, KnownPhrase, VariationDerivation, VariationOptions, VariationRecipe } from './contract.ts';
+import type { Change, KnownPhrase, PlayedKind, VariationDerivation, VariationOptions, VariationRecipe } from './contract.ts';
 import { variation } from './variation.ts';
 
-/** AX-3 provisional (TODO(R2) in core_19): the arguments a warm-up tries: an octave either way, the widenings a beginner meets first. */
-export const WARM_UP_ARGS: Readonly<Record<ChangeKind, readonly number[]>> = { octave: [1, -1], widen: [3, 4, 5] };
+/**
+ * AX-3 provisional (TODO(R2) in core_19): the arguments a warm-up tries: an octave either way, the widenings a beginner meets
+ * first, the signatures up to two sharps or flats, the position on the fifth or the fourth, quarters and halves dotted, the
+ * home note alone or with the fifth.
+ */
+export const WARM_UP_ARGS: Readonly<Record<PlayedKind, readonly number[]>> = { octave: [1, -1], widen: [3, 4, 5], key: [0, 1, -1, 2, -2], shift: [4, 3, -3, -4], dotted: [4, 2], held: [1, 5] };
 
 export interface WarmUp {
   readonly pair: Pair;
@@ -28,7 +32,7 @@ export interface WarmUp {
  * A warm-up of the change `kind` on one of the book's pairs: the pairs and the change's arguments are tried in an order the
  * seed draws, and the first variation that passes is taken; null when none does (the character then skips the warm-up).
  */
-export function warmUpFor(kind: ChangeKind, book: readonly { pair: Pair; chart: Chart }[], seed: string, options: VariationOptions = {}): WarmUp | null {
+export function warmUpFor(kind: PlayedKind, book: readonly { pair: Pair; chart: Chart }[], seed: string, options: VariationOptions = {}): WarmUp | null {
   const random = new Random(`warm-up#${kind}#${seed}`);
   for (const { pair, chart } of random.shuffle(book)) {
     const bars = { from: pair.question.bars.from, to: pair.answer.bars.to };

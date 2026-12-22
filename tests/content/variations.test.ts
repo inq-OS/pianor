@@ -1,0 +1,39 @@
+// core_19 over the shipped pieces: whatever a change makes of a book's pair is a sound chart of the same bars, and each change
+// serves enough of the book for a warm-up to find a pair.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { chartSchema, type Chart } from '../../src/core/chart';
+import { pairsForPlay } from '../../src/core/phrases';
+import { variation, WARM_UP_ARGS, type Change, type ChangeKind } from '../../src/core/variation';
+import { checkPieceFolder, listPieceFolders } from '../../tools/piece/folder';
+import { loadLevelsFile } from '../../tools/piece/levels';
+
+const ARGS: Readonly<Record<ChangeKind, readonly number[]>> = { ...WARM_UP_ARGS, slip: [1, -1, 2, -2] };
+/** The least pairs of the shipped pieces each change serves; about half of what it served when it was built (155 pairs). */
+const LEAST: Readonly<Record<ChangeKind, number>> = { octave: 50, widen: 25, key: 75, shift: 50, dotted: 20, held: 8, slip: 75 };
+let pairs: { chart: Chart; from: number; to: number }[] = [];
+
+describe('the changes over the shipped pieces (core_19 rule 3)', () => {
+  beforeAll(() => {
+    const { levels } = loadLevelsFile('content/curriculum/levels.json');
+    pairs = listPieceFolders('content/pieces').flatMap((id) => {
+      const chart = checkPieceFolder('content/pieces', id, levels).compiled?.chart;
+      return chart ? pairsForPlay(chart, id).map((p) => ({ chart, from: p.question.bars.from, to: p.answer.bars.to })) : [];
+    });
+  });
+
+  it.each(Object.keys(ARGS) as ChangeKind[])('core_19.AC15 %s makes sound charts of the same bars, of enough of the pairs', (kind) => {
+    let served = 0;
+    for (const { chart, from, to } of pairs) {
+      const made = ARGS[kind].map((arg) => variation({ kind, arg } as Change, { chart, bars: { from, to } }, 's')).filter((r) => r.ok);
+      for (const m of made) {
+        const parsed = chartSchema.safeParse(m.phrase.chart);
+        expect(parsed.success ? null : `${chart.id} ${from}: ${parsed.error.issues[0]!.message}`).toBeNull();
+        expect(m.phrase.chart.bars).toEqual(chart.bars);
+        const outside = (c: Chart) => c.notes.filter((n) => n.bar < from || n.bar > to).map((n) => `${n.track}@${n.tick}:${n.midi}/${n.dur}`);
+        expect(outside(m.phrase.chart)).toEqual(outside(chart));
+      }
+      if (made.length > 0) served++;
+    }
+    expect(served).toBeGreaterThanOrEqual(LEAST[kind]);
+  });
+});

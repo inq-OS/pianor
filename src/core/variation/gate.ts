@@ -46,6 +46,12 @@ export function playable(phrase: KnownPhrase, options: VariationOptions = {}): R
   return check ? refuse('piece-check', check) : null;
 }
 
+/**
+ * What a phrase the game plays to be heard, never read or played by the student, must pass (a `slip`): every note on the
+ * keyboard. The staff keeps the phrase as written, so the hand, the ledger lines and the demand are the plain phrase's.
+ */
+export const soundable = (phrase: KnownPhrase): Refusal | null => outOfRange(phrase, notesIn(phrase), undefined);
+
 /** A note, grace or ornament note off the keyboard, or a note outside the student's range. */
 function outOfRange(phrase: KnownPhrase, notes: readonly ChartNote[], range: GateLimits['range']): Refusal | null {
   for (const n of notes) if (n.midi < KEYBOARD.low || n.midi > KEYBOARD.high) return refuse('keyboard', `${at(n)}: MIDI ${n.midi} is off the keyboard (${KEYBOARD.low} to ${KEYBOARD.high})`);
