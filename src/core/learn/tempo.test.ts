@@ -33,6 +33,17 @@ describe('runTempo', () => {
     expect(runTempo(chart, played(times))).toMatchObject({ halts: 0, steady: true });
   });
 
+  it('ft_1_32.AC7 a wrong key put right is no stop: the gap it was played in says nothing of the pace', () => {
+    // the fifth note slips and its right key comes four beats late; without the wrong key that wait is a stop
+    const slipped = (wrongMidi: number | null) => {
+      const mode = new WaitMode(chart);
+      const press = (midi: number, timeMs: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
+      return midis.flatMap((midi, i) => [...(i === 4 && wrongMidi !== null ? press(wrongMidi, 5000) : []), ...press(midi, 1000 + i * 1000 + (i >= 4 ? 3000 : 0))]);
+    };
+    expect(runTempo(chart, slipped(66))).toMatchObject({ bpm: 60, halts: 0, steady: true, spread: 0 });
+    expect(runTempo(chart, slipped(null))).toMatchObject({ bpm: 60, halts: 1, steady: false });
+  });
+
   it('calls a run unsteady when too many gaps are far from its own pace', () => {
     const times = [0, 1000, 1400, 2400, 2800, 3800, 4200, 5200].map((t) => t + 1000);
     expect(runTempo(chart, played(times))).toMatchObject({ halts: 0, steady: false });
