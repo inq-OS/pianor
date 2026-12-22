@@ -72,7 +72,7 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    trainer screens show a crossed-microphone symbol (d312), so a student is never left playing to a game that cannot
    hear (ergonomics review of slice 1). It waits on a sketch the maintainer has seen (d282). Until then only the admin
    page says it.
-2. TODO(R3): the calibration page (rule 5), which waits on its sketch; the game's own sound (rule 6).
+2. TODO(R3): the calibration page (rule 5), sketched for the maintainer first; the game's own sound (rule 6).
 3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
 5. IDEA(Later): playing freely with nothing awaited (writing a piece by playing) through a streaming transcription

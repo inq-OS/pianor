@@ -70,7 +70,7 @@ TODO(R3): what the software layer still owes the fisherman at the docks (he stan
 - Kiur's heads-up for the knoll visit (`kiur.headsUp.fisherman.knoll`, en and et) and his talk there (the conversation is per character, not per scene; a line that says he is grilling fish);
 - the grilling itself as a state or held thing at the fire: until the painter draws it he stands with the rod at the fire (TODO(painter, R3): a fish on a stick held over the firepan, and his rod leaned against the rock while he grills);
 - a way up to the hut when he walks: waits on the walkers (ft_1_24);
-- the rowing boat is part of the picture (`rowBoat.ts`), so it does not rock and cannot be hidden: TODO(R3) hide it while presence has him away only if the maintainer wants it to leave with him.
+- the rowing boat is part of the picture (`rowBoat.ts`), so it does not rock and cannot be hidden: TODO(R3): hide it while presence has him away only if the maintainer wants it to leave with him.
 
 TODO(painter, R2): the north docks' open list: navy boards at night, and the landing's stub right of the boulder, which reads loose.
 

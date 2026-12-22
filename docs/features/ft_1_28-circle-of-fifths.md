@@ -42,4 +42,5 @@ Not now: key signatures drawn on small staves at each step; a trainer on the cir
 ## TODO
 
 - The wheel is a ship's helm (picked of three sketches, with the difficulty of fitting all elements because of the rim's girth): the names' two rings on paper, and the ring of counts is the helm's rim itself, warm wood with each count on an upright brass plate (C's plate says 0), so the rim adds no girth; two-pixel wooden spokes, a brass boss in the hub, twelve turned handles past the rim. The piece's key: its plate polished pale and a red bow tied on the rim (a shape as well as a colour); the chosen key: its cell and its plate gold (a chosen minor lights the plate it shares with its major). Flats in the names are written with the flat sign (B♭, b♭) as on the staff. The icon is a small helm. The rings were rebalanced in `circleLayout`. (`paintWheel` in `src/game/ui/pixel/circleArt.ts`; `TOOL_ICONS.circle`; the flat glyph in `font.ts`.)
-- IDEA(Later): key signatures drawn on a small staff at each step, and a trainer on the circle (later).
+- IDEA(Later): key signatures drawn on a small staff at each step.
+- IDEA(Later): a trainer on the circle that asks questions in rounds (E3, E4, E5, E7 of the learning catalog).

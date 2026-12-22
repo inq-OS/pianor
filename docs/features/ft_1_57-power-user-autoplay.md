@@ -35,7 +35,7 @@ The model is shared test infrastructure (the maintainer's call): the exchange's 
 
 1. **Invariants** over many seeded runs: grade 5 clears every bundled piece in Wait and Tempo mode with no wrong note; the same seed gives the same run, key for key; the measured share right, timing spread and pace match each grade's numbers within a set tolerance; every wrong key is wrong for the judge and on the keyboard; no key stays down.
 2. **Known answers:** hand-written key logs with the judge's expected verdicts, kept beside the model's tests, so the model and the judge cannot hide each other's faults (a model that plays wrong keys the judge calls right fails here, and so does the reverse).
-3. **Calibration** (later): the grades' numbers fitted to real practice, from the problem notes (ft_1_51) and the timing lab's logs (ft_Y_27). TODO(R2).
+3. **Calibration** (later, its tag under rule 1): the grades' numbers fitted to real practice, from the problem notes (ft_1_51) and the timing lab's logs (ft_Y_27).
 
 The model stays in `src/core/autoplay` behind its one `index.ts`; other parts use only that door.
 

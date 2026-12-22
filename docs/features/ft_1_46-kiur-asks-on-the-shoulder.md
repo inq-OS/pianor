@@ -39,6 +39,6 @@ AX-0: every card is answered on the keys. AX-1: a miss brings more repetitions, 
 
 ## TODO
 
-- TODO(R3): waits on ft_1_43 slice 3 (the studio writes no short form yet): a teacher's own lesson's short form on the teacher's card (rule 3, AC2's second half).
+- TODO(R3): a teacher's own lesson's short form on the teacher's card (rule 3, AC2's second half); waits on ft_1_43 "a lesson's own short form".
 - TODO(painter, R3): Kiur perched on the shoulder over the room, not a screen of his own; a landing and a leaving.
-- TODO(R3): `AX-3 provisional:` the first room visit of a day with due cards may feel like a wall before the piano; watch the first players and move the visit after the first piece played if it does.
+- NEEDS-HUMAN: does the first room visit of a day with due cards feel like a wall before the piano? If so the visit moves after the first piece played.
