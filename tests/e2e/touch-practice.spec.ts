@@ -114,6 +114,8 @@ test.describe('the Touch side quest (ft_1_68)', () => {
   const kept = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.learnProgressOf(id) as { touch?: { asked?: string; counted: number }; quests?: { touch?: string } }, PIECE);
   const quests = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { questsShown: { layer: string; beside: string; won: boolean; numbers: { done: number; of: number }[] }[] }).questsShown
     .map((q) => `${q.layer} by ${q.beside} ${q.won ? 'won' : 'open'} ${q.numbers[0]!.done}/${q.numbers[0]!.of}`));
+  /** The piece's Mend quest stands there too (ft_1_68 rule 6), its number of steps not this test's. */
+  const MEND = expect.stringMatching(/^mend by performance open 0\/\d$/);
   const toMap = async (page: Page) => {
     await page.evaluate((id) => {
       window.__game.registry.get('context').profiles.holdPiece(id);
@@ -144,13 +146,13 @@ test.describe('the Touch side quest (ft_1_68)', () => {
     const errors = await openGame(page, '?device=virtual&learn=1');
     // a piece that marks no touch has no Touch quest until one is chosen for it
     await toMap(page);
-    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10']);
+    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10', MEND]);
     await page.evaluate((id) => { window.__game.scene.stop('pieceMap'); window.__game.scene.start('practice', { chartId: id }); }, PIECE);
     await waitForScene(page, 'practice');
     await pickChoice(page, 'practice', 'Wait', 'Portato');
     await expect.poll(async () => (await kept(page)).touch?.asked).toBe('portato');
     await toMap(page);
-    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10', 'touch by pulse open 0/2']);
+    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10', 'touch by pulse open 0/2', MEND]);
     await page.waitForTimeout(800);
     await shot(page, 'touch-1-map');
     await press(page, 'pieceMap', 'Touch');
@@ -172,7 +174,7 @@ test.describe('the Touch side quest (ft_1_68)', () => {
     await expect.poll(async () => (await probe(page)).waitsForKey, { timeout: 10_000 }).toBe(true);
     await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
     await waitForScene(page, 'pieceMap');
-    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10', 'touch by pulse won 2/2']);
+    await expect.poll(() => quests(page)).toEqual(['firstSight by notes open 0/10', 'touch by pulse won 2/2', MEND]);
     await page.waitForTimeout(800);
     await shot(page, 'touch-4-won');
     await page.evaluate(() => { window.__game.scene.stop('pieceMap'); window.__game.scene.start('menu'); });
