@@ -169,6 +169,7 @@ export const TUNABLES: readonly Tunable[] = [
     driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
+    chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
   }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
   ...fieldsOf('learn', 'PULSE_FOLLOW', 'pulseFollow', PULSE_FOLLOW, {
     lockGain: { feature: 'ft_1_64', note: 'Pulse clock: share of the difference to the pace just played it takes while it locks on', unit: 'share', min: 0, max: 1, step: 0.05 },

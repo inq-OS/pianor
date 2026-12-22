@@ -23,7 +23,7 @@ import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barN
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
 import { loopSpans } from '../../core/layout/loopSpan';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
-import { CLEF_FLIGHT, grownBox, growWithin } from '../../core/layout/clefFlight';
+import { CLEF_FLIGHT, grownBox, growWithin, SIGN_ARRIVAL } from '../../core/layout/clefFlight';
 import type { LearnRewards } from '../../core/learn/progress';
 import type { PrizeFocus } from '../../core/learn/view';
 import { passScorePlace } from '../../core/layout/passScore';
@@ -45,7 +45,7 @@ import { STAFF_FONT } from '../ui/staff/staffFont';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
 import { PracticeController } from './PracticeController';
-import { drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
+import { drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
 import { performancePrizeColumn, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
 import type { PerformanceRewards } from '../../core/learn/performance';
 import { pulsePrizeColumn, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
@@ -1138,6 +1138,41 @@ export class PlaySession {
   }
 
   /**
+   * The sitting went over to this layer (ft_1_64 rule 17): its sign, Pulse's time signature or Notes' clef, stands big on the
+   * sheet and drops onto its place in the prize column; with reduced motion it stands there and goes. `endArrival` ends it.
+   */
+  arriveSign(): void {
+    const layout = this.layoutNow;
+    const view = this.view;
+    if (!layout || !view) return;
+    const S = layout.staffSpace;
+    const signature = this.pulsePrizesShown.find((p) => p.kind === 'signature');
+    const clef = this.prizesShown.find((p) => p.role === 'piece');
+    const box = signature?.box ?? (clef ? { x: clef.x, y: clef.y, w: PRIZE.clefBox.w * PRIZE.clefScale * S, h: PRIZE.clefBox.h * PRIZE.clefScale * S } : null);
+    if (!box) return;
+    this.endArrival();
+    const { width, height } = this.scene.scale;
+    const sign = drawLayerSign(this.scene, signature ? { num: signature.num ?? 4, den: signature.den ?? 4 } : null, { x: width / 2, y: height * 0.45 }, S)
+      .setScale(SIGN_ARRIVAL.grow).setDepth(OVER_STRIP_DEPTH + 1).setName('arrivingSign');
+    this.arriving = sign;
+    const drop = motionAllowed() ? { x: view.origin.x + box.x + box.w / 2, y: view.origin.y + box.y + box.h / 2, scale: 1 } : { alpha: 1 };
+    this.scene.tweens.add({ targets: sign, ...drop, delay: SIGN_ARRIVAL.holdMs, duration: SIGN_ARRIVAL.dropMs, ease: 'Quad.easeIn', onComplete: () => this.endArrival() });
+  }
+
+  /** The arriving sign is gone: it landed, or the first key was played. */
+  endArrival(): void {
+    this.arriving?.destroy();
+    this.arriving = null;
+  }
+
+  private arriving: Phaser.GameObjects.Graphics | null = null;
+
+  /** A layer's sign is arriving now, for the tests. */
+  get signArriving(): boolean {
+    return this.arriving !== null;
+  }
+
+  /**
    * Lifts the won piece's time signature off Pulse's column and grows it where it stands, as the learned piece's clef
    * (ft_1_64 rule 9); it stays until the screen closes. Returns its grown box on the screen, or null with none shown.
    */
@@ -1201,6 +1236,7 @@ export class PlaySession {
   /** On shutdown: the judge stops listening, the timers stop and the staff goes. */
   destroy(): void {
     this.destroyed = true;
+    this.endArrival();
     this.timingLog?.end();
     this.controllerNow.dispose();
     this.keepAnswers();

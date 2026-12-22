@@ -1153,7 +1153,7 @@ export class ProfileService {
 
   /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */
   async completeExchange(record: ExchangeRecordData): Promise<CompletionOutcome> {
-    return this.commit(addExchangeRecord(this.active, record, this.options.config));
+    return this.commit(addExchangeRecord(this.active, record, this.options.config, (iso) => dayString(new Date(iso))));
   }
 
   /**

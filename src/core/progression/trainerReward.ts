@@ -117,8 +117,11 @@ export const flatRunPay: RunPay = (_key, base) => Math.round(base);
 export function familiarity(seen: TrainerItemSeen | undefined, today: DayString): number {
   if (seen === undefined || isNewItem(seen)) return 1;
   const answeredToday = seen.day === today ? seen.today : 0;
-  return 0.5 ** Math.max(0, answeredToday - TRAINER_REWARD.fullPerDay + 1);
+  return againToday(answeredToday);
 }
+
+/** The share a due item pays after `answered` right answers today: all of it `fullPerDay` times, then half the time before. */
+export const againToday = (answered: number): number => 0.5 ** Math.max(0, answered - TRAINER_REWARD.fullPerDay + 1);
 
 /** Whether an item is new: answered right fewer times than `newUntil`. */
 export function isNewItem(seen: TrainerItemSeen | undefined): boolean {
