@@ -6,11 +6,12 @@
  * written as the game's own practice record, marked `auto`. Pure and seeded.
  */
 import { sliceChart, type Chart } from '../chart';
+import { unrollRepeats } from '../chart/repeats';
 import { buildSteps, type JudgeEvent } from '../judge';
 import { slipLines } from '../learn/accuracy';
 import { handChart, learnPlan, type LearnStep } from '../learn/plan';
 import { afterRun, currentRun, isLearned, isMeasured, measuredOutcome, playsOn, sitDown, START_PROGRESS, withTest, type LearnProgress, type LearnRun, type RunOutcome } from '../learn/progress';
-import { LearnRunJudge, stoppedBarPlay } from '../learn/run';
+import { LearnRunJudge, stoppedBarPlay, type LearnRunVerdict } from '../learn/run';
 import { baselineBpm, runTempo, TEMPO_RULES } from '../learn/tempo';
 import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
@@ -82,10 +83,12 @@ const isoOf = (day: number) => new Date(FIRST_DAY + day * 86_400_000).toISOStrin
 const dayOf = (day: number) => isoOf(Math.floor(day)).slice(0, 10);
 const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
 
-/** The bars of one run and what the learner remembers of them: one item per written step. */
+/** The bars of one run as played, repeats played out, and what the learner remembers of them: one item per written step, the same each time round. */
 interface Section {
   readonly chart: Chart;
   readonly items: readonly string[];
+  /** The written bar of the piece behind each bar played. */
+  readonly written: readonly number[];
 }
 
 /** Whether this run is read by the accuracy line rather than ended at its first wrong key. */
@@ -93,6 +96,15 @@ function byLine(gate: LearnGate, { kind, step }: LearnRun): boolean {
   if (gate === 'every') return true;
   const whole = step.runs > 1;
   return kind === 'step' && ((gate === 'whole' && whole) || (gate === 'long' && (whole || step.kind === 'join')));
+}
+
+/** A play that counts with its mistakes whatever the gate: one before the last of a step asked several times (d300). */
+const isEarlyPlay = (run: LearnRun, progress: LearnProgress): boolean => run.kind === 'step' && playsOn(run.step, progress);
+
+/** Whether a run was good enough for the gate: no wrong key, or by the line few enough of its `steps` slipped. */
+export function withinGate(gate: LearnGate, run: LearnRun, progress: LearnProgress, played: { state: LearnRunVerdict['state']; slips: number; steps: number }): boolean {
+  if (played.state !== 'flawed') return played.state === 'perfect';
+  return byLine(gate, run) && !isEarlyPlay(run, progress) && played.slips <= slipLines(played.steps).silver;
 }
 
 /** One learner through one piece. */
@@ -112,9 +124,9 @@ export function learnPiece(piece: Chart, options: PieceJourneyOptions): PieceJou
     const key = `${firstBar}-${lastBar}-${hand ?? ''}`;
     const known = sections.get(key);
     if (known) return known;
-    const chart = handChart(sliceChart(piece, firstBar, lastBar), hand);
-    const from = piece.bars[firstBar]!.startTick;
-    const made = { chart, items: buildSteps(chart).map((s) => itemOf(s.tick + from)) };
+    const { chart, writtenBar } = unrollRepeats(handChart(sliceChart(piece, firstBar, lastBar), hand));
+    const written = writtenBar.map((bar) => bar + firstBar);
+    const made = { chart, written, items: buildSteps(chart).map((s) => itemOf(s.tick - chart.bars[s.bar]!.startTick + piece.bars[written[s.bar]!]!.startTick)) };
     sections.set(key, made);
     return made;
   };
@@ -139,7 +151,7 @@ export function learnPiece(piece: Chart, options: PieceJourneyOptions): PieceJou
     const info = { at: isoOf(at), pieceId, mode: 'wait' as const, tempoPercent: 100, section: whole ? null : bars };
     const ended = judge.verdict;
     const cut = ended.state === 'stopped' ? stoppedBarPlay(section.chart, sinceLastBar(run.events), ended.wrong, info) : null;
-    log.push(...[...barPlaysFromEvents(run.events, section.chart, info), ...(cut ? [cut] : [])].map((p) => ({ ...p, auto: true as const })));
+    log.push(...[...barPlaysFromEvents(run.events, section.chart, info), ...(cut ? [cut] : [])].map((p) => ({ ...p, bar: section.written[p.bar - bars.first]!, auto: true as const })));
     return { events: run.events, reached, slips: wrong.size };
   };
 
@@ -152,14 +164,13 @@ export function learnPiece(piece: Chart, options: PieceJourneyOptions): PieceJou
     for (let today = 0; today < stepsADay && learnedOn === null; ) {
       const now = currentRun(plan, progress)!;
       const section = sectionOf(now.step);
-      const line = byLine(gate, now);
       const baseline = baselineBpm(progress.bpm ?? []);
       // as LearnSession: a step's run is stopped for speed while it may still be asked again
       const rush = now.kind === 'step' && baseline !== null && (progress.unsteady ?? 0) < TEMPO_RULES.asks ? { chart: section.chart, baselineBpm: baseline } : undefined;
-      const judge = new LearnRunJudge(rush, { playOn: line || (now.kind === 'step' && playsOn(now.step, progress)) });
+      const judge = new LearnRunJudge(rush, { playOn: byLine(gate, now) || isEarlyPlay(now, progress) });
       const run = play(section, { first: now.firstBar, last: now.lastBar }, day + (SITTING_DAYS * today) / stepsADay, judge);
       if (now.kind === 'step') runsAt[progress.step]!++;
-      const within = judge.verdict.state === 'perfect' || (judge.verdict.state === 'flawed' && line && run.slips <= slipLines(section.items.length).silver);
+      const within = withinGate(gate, now, progress, { state: judge.verdict.state, slips: run.slips, steps: section.items.length });
       progress = moveOn(plan, progress, now, within, judge, section.chart, run.events, dayOf(day));
       runs++;
       played += run.reached;

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import numbersJson from '../../../content/dev/learners.json';
 import { learnPlan } from '../learn/plan';
+import { currentRun, START_PROGRESS, type LearnProgress } from '../learn/progress';
 import { compilePiece } from '../piece/compile';
 import { coldBarsOf } from '../progression/coldBars';
 import { LEARNER_THEORIES, loadLearnerNumbers, type LearnerNumbers } from './learner';
-import { costsForNothing, learnPiece, PIECE_TRIAL_RULES, pieceTrialOf, trialGate, type PieceJourneyOptions, type PieceTrialRow } from './pieceTrial';
+import { costsForNothing, learnPiece, PIECE_TRIAL_RULES, pieceTrialOf, trialGate, withinGate, type PieceJourneyOptions, type PieceTrialRow } from './pieceTrial';
 import { byTheory } from './trial';
 
 const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -63,12 +64,32 @@ describe('a simulated learner through Learn\'s Notes stage (ft_1_71)', () => {
     // twenty-four bars known from the start by someone who slips now and then: only luck stands between them and the end
     const long = pieceOf(Array.from({ length: 24 }, () => 'C D E F').join('|'));
     const slips = options({ numbers: having({ slipShare: 0.02 }), firstSight: 0.98 });
-    const runsOfWhole = (gate: PieceJourneyOptions['gate']) => [1, 2, 3, 4, 5, 6].map((seed) => learnPiece(long, { ...slips, seed, gate }).runsAt.at(-1)!).reduce((a, b) => a + b, 0) / 6;
-    expect(runsOfWhole('whole')).toBeLessThan(runsOfWhole('perfect') / 1.5);
+    const runsOfWhole = (gate: PieceJourneyOptions['gate']) => Array.from({ length: 12 }, (_, seed) => learnPiece(long, { ...slips, seed, gate }).runsAt.at(-1)!).reduce((a, b) => a + b, 0);
+    expect(runsOfWhole('whole')).toBeLessThan(runsOfWhole('perfect') / 1.2);
     // the joins are the next to go by the line, then every step
     const runs = (gate: PieceJourneyOptions['gate']) => [1, 2, 3].map((seed) => learnPiece(long, { ...slips, seed, gate }).runs).reduce((a, b) => a + b, 0);
     expect(runs('long')).toBeLessThan(runs('whole'));
     expect(runs('every')).toBeLessThan(runs('long'));
+  });
+
+  it('ft_1_71.AC8 plays a repeat twice, as the game does, and writes both times down under the written bar', () => {
+    const { log, runsAt } = learnPiece(pieceOf('C D E F|G F E D:|C E G E|C4'), options({ numbers: flawless, firstSight: 1 }));
+    expect(runsAt).not.toContain(0);
+    const last = log.at(-1)!.at;
+    expect(log.filter((play) => play.at === last).map((play) => play.bar)).toEqual([0, 1, 0, 1, 2, 3]);
+  });
+
+  it('ft_1_71.AC8 the line reads the last play of the whole piece; the plays before it count with their mistakes, as in the game', () => {
+    const last = plan.length - 1;
+    const at = (step: number, wholeStreak = 0) => ({ ...START_PROGRESS, step, wholeStreak });
+    const slipped = { state: 'flawed', slips: 1, steps: 28 } as const;
+    const counts = (gate: PieceJourneyOptions['gate'], progress: LearnProgress, played: Parameters<typeof withinGate>[3] = slipped) => withinGate(gate, currentRun(plan, progress)!, progress, played);
+    expect([0, 1, 2].map((streak) => counts('whole', at(last, streak)))).toEqual([false, false, true]);
+    expect(counts('perfect', at(last, 2))).toBe(false);
+    expect(counts('whole', at(last, 2), { ...slipped, slips: 5 })).toBe(false);
+    expect(counts('whole', at(0))).toBe(false);
+    expect(counts('every', at(0))).toBe(true);
+    expect(counts('perfect', at(0), { state: 'perfect', slips: 0, steps: 4 })).toBe(true);
   });
 
   it('ft_1_71.AC8 a gate costs days for nothing only where it takes longer and the piece goes no better the day after, by all three theories', () => {
