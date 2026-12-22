@@ -35,7 +35,7 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(riseLevel(reading, steady([[C4, '1998-10-01', 10, 1], [D4, '1998-10-01', 10, 1]]), 0)).toBe(0); // nine in ten is no longer enough;
   });
 
-  it('core_22.AC14 a level needs a third of its answers on its new key: old keys alone do not pass it', () => {
+  it('core_22.AC14 a level needs answers on its new key: old keys alone do not pass it', () => {
     const old = steady([[C4, '1998-10-01', 20, 0], [D4, '1998-10-01', 20, 0]]);
     expect(passesLevel(reading, old, 2)).toBe(false);
     const withE = steady([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0]]);

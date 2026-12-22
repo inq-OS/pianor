@@ -10,7 +10,7 @@ import { LEVEL_RISE } from './studentLevel.ts';
 
 /** AX-3 provisional: how many cold answers say anything, and how many days back are read. */
 export const COLD_RULES = {
-  /** Fewer cold answers on a level's items than this say nothing (as many as a level's rise asks on them). */
+  /** Fewer cold answers on a level's items than this say nothing. */
   minAsked: 7,
   /** The days read: long enough for seven, short enough to be the student of today. */
   days: 30,
