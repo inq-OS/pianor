@@ -248,8 +248,9 @@ test('ft_1_32.AC16 a half-learned piece opened again asks to go on or start over
   }));
   await halfway();
   await learnPieceAsked(page, 'Little Steps');
-  // go on: Esc, the learning where it stopped
+  // go on: Esc, the learning where it stopped (the staff stands under the question already, so the question's end is waited for)
   await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).not.toContain('learnResume');
   await expect.poll(async () => (await shown(page)).first).toBeGreaterThanOrEqual(0);
   expect(await progress(page)).toMatchObject({ step: 3 });
   // opened again: start over, from bar 1 with nothing learned

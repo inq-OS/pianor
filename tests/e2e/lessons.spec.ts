@@ -124,6 +124,11 @@ test.describe('theory lessons (ft_1_39)', () => {
       return { medals: k.medals, refs: k.evidence.map((e) => e.ref) };
     });
     await expect.poll(knowledge).toEqual({ medals: { 'half-step': 'gold' }, refs: ['half-step#copy', 'half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
+    // the medal just won is known at once: the Show played again from the end writes its step as ½ (ft_1_39.AC8)
+    const marks = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 1 again'));
+    await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
+    await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('8/8');
     // the end offers the book's next lesson
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next lesson'));
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('whole-step');
@@ -146,11 +151,11 @@ test.describe('theory lessons (ft_1_39)', () => {
       const book = window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } };
       book.scene.start('lesson', { id: 'half-step' }); // nothing returned: the scene plugin would take seconds to send over
     });
-    await expect.poll(async () => {
-      const texts = await sceneTexts(page, 'lesson');
-      return texts.filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
-    }).toEqual(['Whole step', 'Whole step', '½']);
+    await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
     await shot(page, 'show-known');
+    // begun again from its first step, it still knows it
+    await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { again(): void }).again());
+    await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
     expectNoErrors(errors);
   });
 });

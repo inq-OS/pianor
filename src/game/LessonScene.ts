@@ -155,7 +155,6 @@ export class LessonScene extends PixelScene {
     this.keptMedal = null;
     this.nextLesson = null;
     this.asking = false;
-    this.known = new Set();
     this.showing = null;
     this.wrongUntil = 0;
     this.cardUntil = 0;
@@ -201,6 +200,7 @@ export class LessonScene extends PixelScene {
           const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
           void profiles.keepLessonMedal(source.id, medal, cards).then(async (kept) => {
             this.keptMedal = kept;
+            await this.readKnown();
             if (lesson) await this.findNext(lesson);
             if (this.scene.isActive()) this.redraw();
           });
@@ -213,13 +213,17 @@ export class LessonScene extends PixelScene {
       }
       this.redraw();
     });
+    this.known = new Set();
     super.create();
     this.enterStep();
-    // a lesson tried from the studio shows the words, as a new student sees it
-    if (!this.preview) void contextOf(this).profiles.knowledge().then((knowledge) => {
-      this.known = knownMarks(LESSONS, knowledge.medals);
+    void this.readKnown().then(() => {
       if (this.known.size > 0 && this.scene.isActive()) this.redraw();
     });
+  }
+
+  /** Reads the marks the student knows by their medals; a lesson tried from the studio shows the words, as a new student sees it. */
+  private async readKnown(): Promise<void> {
+    if (!this.preview) this.known = knownMarks(LESSONS, (await contextOf(this).profiles.knowledge()).medals);
   }
 
   protected override back(): void {
