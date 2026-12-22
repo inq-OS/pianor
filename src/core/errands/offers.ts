@@ -4,7 +4,7 @@
  * and gets those errands as a list priced in them, its prize the deliverer's treat. A list may run on a clock with grace
  * periods; over, it closes by itself if the parent said so (auto-reject), else it waits for the parent, who may take it
  * back. A lapsed list takes nothing away (AX-1.1). Pure.
- * AX-3 provisional: an offer is used once; the clock stops mattering once every line is ticked (TODO(R3) in ft_Y_17).
+ * AX-3 provisional: an offer is used once; the clock stops mattering once every line is ticked.
  */
 import {
   done, errandListSchema, offerSchema, openListOf, refuse, sendList, deliverList, type ErrandBook, type ErrandList, type Offer, type Step,
@@ -20,9 +20,9 @@ export const DELIVERERS: readonly { readonly id: (typeof VISITORS)[number]; read
   { id: 'cinema-operator', treat: 'movie-cassette' },
 ];
 
-/** The time limits the parent picks from, in minutes. AX-3 provisional (TODO in ft_Y_17). */
+/** The time limits the parent picks from, in minutes. AX-3 provisional. */
 export const TIME_PRESETS = [15, 30, 60, 120] as const;
-/** The grace the parent picks from: none, or so many periods of so many minutes. AX-3 provisional (TODO in ft_Y_17). */
+/** The grace the parent picks from: none, or so many periods of so many minutes. AX-3 provisional. */
 export const GRACE_PRESETS: readonly ({ readonly count: number; readonly minutes: number } | null)[] = [null, { count: 1, minutes: 5 }, { count: 2, minutes: 10 }, { count: 3, minutes: 15 }];
 
 export function treatOf(deliverer: string): (typeof TOKENS)[number] | undefined {

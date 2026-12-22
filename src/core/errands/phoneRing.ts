@@ -5,7 +5,7 @@
  * it is answered. A power user sets the burst, the pause and the count on the errand manager; they are kept in the device's
  * admin settings. Pure: the pattern, its trill, who calls by phone and which change of the book rings.
  * AX-3 provisional: 2 s bursts, 3 s pauses, ringing until answered (the maintainer's numbers), and the steps offered
- * (TODO(R3) in ft_Y_17).
+ * (ft_Y_17).
  */
 import { z } from 'zod';
 import type { EffectNote } from '../sound/effects';

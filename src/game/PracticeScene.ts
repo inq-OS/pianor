@@ -1019,7 +1019,7 @@ export class PracticeScene extends PixelScene {
     if (this.resetStart && !this.waitForStart && !this.listening && play.tempoStart !== 'firstNote') this.transport?.start(context.audio.clock.nowMs());
     this.showStartMarks();
     const startMessage = this.startMessage;
-    // AX-3 provisional: the one-time tip to the hidden tools keeps its words (d312 keeps tooltips); TODO in ft_1_20
+    // AX-3 provisional: the one-time tip to the hidden tools keeps its words (d312 keeps tooltips) (ft_1_20)
     if (this.bubbleHintDue()) {
       // Kiur shows the bubble once (ft_1_20, d282), then says what he says at every start
       this.playSession.say(t('practice.bubbleHint'), BUBBLE_HINT_MS, true);
