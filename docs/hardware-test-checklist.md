@@ -77,15 +77,13 @@ The browser has its own click (`docs/features/core_02-metronome.md`); this asks 
 3. Can its tempo be set from the computer, or read from it?
 4. Write down the answers under "Metronome of the keyboard" in `docs/hardware-notes.md`. If the answers are all no, the browser click stays the only one, which is also the only one that works with the on-screen and computer keyboards.
 
-## 11. Sounds from the computer: drums and voices (needs human, optional)
+## 11. Sounds from the computer: what is left (needs human, optional)
 
-Needs human: can the keyboard play sounds the game sends to it, so rhythm practice uses its drum kit and the game's sounds come out of the keyboard? The spike page has no buttons for this yet; until it does, any small MIDI tool that can send a note to the keyboard's output will do. Nothing here is known yet.
+Needs human: the keyboard plays drums sent on MIDI channel 10 and a voice on channels 2 to 4, and lights keys on channel 1 only (`docs/hardware-notes.md`, Live check). The spike page has no buttons for what is left; any small MIDI tool that can send a note to the keyboard's output will do.
 
-1. Send a note on MIDI channel 10 (where General MIDI keyboards usually put the drums), for example note 36 (bass drum) and 38 (snare). Does the keyboard play a drum sound? Does it light a key?
-2. Send a note on channel 1 and on channel 2. Which voice plays? Does a program change (0xC0 to 0xCF) before it pick another voice?
-3. Do sent notes still sound with Local Control off (section 5), and do they get mixed up with key lighting (section 4)?
-4. Tap the same drum note from the computer in time with the metronome: does the delay feel like the tap test (section 6)?
-5. Write down the answers under "Sounds from the computer" in `docs/hardware-notes.md`.
+1. Do sent notes still sound with Local Control off (section 5), and do they get mixed up with key lighting (section 4)?
+2. Tap a drum note (36 on channel 10) from the computer in time with the metronome: does the delay feel like the tap test (section 6)?
+3. Write down the answers under "Sounds from the computer" in `docs/hardware-notes.md`.
 
 ## Go or no-go (proposal: the maintainer decides)
 
