@@ -346,7 +346,7 @@ What the repository holds is listed with its files; package and asset licences a
 
 ### Printed tempos, for score files that carry none or a practice one
 
-- **The School of Velocity, Op. 299, Book 1** (Edition Wood). Czerny. https://imslp.org/wiki/The_School_of_Velocity,_Op.299_(Czerny,_Carl). Read: part. Found: its headings keep the original metronome marks (half note 104 to 108 for most), and its own note calls them 20 to 25% faster than clever pupils reach. For: core_08: files of these studies run at 40 to 60% of it or name none. Outcome: used, for the printed tempos of seven studies.
+- **The School of Velocity, Op. 299, Book 1** (Edition Wood). Czerny. https://imslp.org/wiki/The_School_of_Velocity,_Op.299_(Czerny,_Carl). Read: part. Found: its headings keep the original metronome marks (half note 104 to 108 for most), and its own note calls them 20 to 25% faster than clever pupils reach. For: core_08: files of these studies run at 37 to 61% of it or name none. Outcome: used, for the printed tempos of seven studies.
 - **Chopin National Edition, commentaries on the Études.** https://www.chopin-nationaledition.com/wp-content/uploads/2013/05/etudes_commentaries.pdf. Read: listed. For: core_08: which of Chopin's marks are his own. Outcome: not tried; the host is closed to cloud sessions.
 - **Schumann's metronome markings in his Kinderszenen: opportunity, not nuisance.** Struck, 2021. https://blog.henle.de/en/2021/12/06/schumanns-metronome-markings-in-his-kinderszenen-opportunity-not-nuisance/. Read: listed. For: core_08: it points to one table of all of Schumann's marks, which would give the printed tempos our Op. 68 files lack. Outcome: not tried; the host is closed to cloud sessions.
 
