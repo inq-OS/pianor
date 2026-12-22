@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { LITTLE_STEPS, buttonPoint, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 type Shown = { call: string | null; saying: string | null; asking: boolean; sheet: boolean };
 type Errand = { id: string; picture: string; words: string; line?: string; state: string; lineOwed: boolean };
@@ -317,20 +317,27 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(names).toEqual(expect.arrayContaining(['desk:name:0:e1', 'desk:name:1:e2', 'desk:box:1:open:grey']));
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('Make the bed');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('+ Tidy up 0/2');
-    // one press asks (the box ringed), the second ticks
+    // one press asks (the box ringed) and alone ticks nothing: the ring goes out again
+    const asking = expect.arrayContaining([expect.stringMatching(/:asking$/u)]);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
-    await expect.poll(names).toContain('desk:box:0:open:asking');
+    await expect.poll(names).toEqual(asking);
+    await expect.poll(names, { timeout: 30_000 }).not.toEqual(asking);
     expect(await states()).toEqual(['open', 'open,open,open']);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
+    // the second press within the ring's time ticks: made at once where the box stands, as a slow machine takes seconds to look for it
+    const pressTwice = async (label: string) => {
+      const box = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', label));
+      await page.mouse.click(box.x, box.y);
+      await expect.poll(names, { intervals: [50] }).toEqual(asking);
+      await page.mouse.click(box.x, box.y);
+    };
+    await pressTwice('Tick Make the bed');
     await expect.poll(states).toEqual(['ticked', 'open,open,open']);
     // the task of steps opens: its steps under it, each ticked from its own box
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Tidy up'));
     await expect.poll(async () => (await sceneTexts(page, 'profile')).join(' ')).toContain('Books');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('- Tidy up 0/2');
     for (const [step, after] of [['Toys', 'open,ticked,open'], ['Books', 'ticked,ticked,ticked']] as const) {
-      await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
-      await expect.poll(names).toEqual(expect.arrayContaining([expect.stringMatching(/:asking$/u)]));
-      await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
+      await pressTwice(`Tick ${step}`);
       await expect.poll(states).toEqual(['ticked', after]);
     }
     await letGameRun(page, 5, 200);
