@@ -52,6 +52,10 @@ describe('measureSeries', () => {
     expect(measureSeries([run({ bpm: 60, sd: 25, steady: false })], 'bpm')).toEqual([{ value: 60, reach: 15, steady: false, day: '1998-11-22' }]);
   });
 
+  it('core_09.AC74 gives the tempo in the beat of the meter: 90 quarters a minute is 60 in 6/8', () => {
+    expect(measureSeries([run({ bpm: 90, sd: 25 })], 'bpm', 1.5)[0]).toMatchObject({ value: 60, reach: 15 });
+  });
+
   it('gives each of the other measures as kept', () => {
     const test = run({ sd: 12, mad: 9, drift: -4, halts: 2 });
     expect((['sd', 'mad', 'drift', 'halts'] as const).map((measure) => measureSeries([test], measure)[0]!.value)).toEqual([12, 9, -4, 2]);

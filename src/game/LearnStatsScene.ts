@@ -1,4 +1,4 @@
-import { printedBar } from '../core/chart';
+import { beatQuarters, printedBar } from '../core/chart';
 import { barStrip, learnStatsLayout, statsGraph, type LearnStatsLayout, type StatsGraph, type StripCell } from '../core/layout/learnStatsLayout';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import type { CurriculumPiece } from '../core/curriculum/curriculum';
@@ -8,6 +8,7 @@ import {
 } from '../core/learn/stats';
 import { baselineBpm } from '../core/learn/tempo';
 import { focusLine, MEANING_PAGES, meaningLine, measureValue } from '../core/text/learnStatsText';
+import { beatTempo } from '../core/text/marks';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -64,6 +65,8 @@ export class LearnStatsScene extends PixelScene {
   protected graph: StatsGraph | null = null;
   protected strip: StripCell[] = [];
   protected focus: Focus[] = [];
+  /** One beat of the piece's meter in quarters. */
+  private beat = 1;
 
   protected override keyboardNavigation = true;
 
@@ -137,7 +140,10 @@ export class LearnStatsScene extends PixelScene {
     if (progress === null) return;
     // Notes' runs, or the Pulse layer's under its own filter (ft_1_64 rule 13)
     const all = statsTests(progress, this.filter.kind);
-    const baseline = baselineBpm(progress.bpm ?? []);
+    // every tempo is kept in quarters and shown in the beat of the meter (core_09.AC74)
+    this.beat = beatQuarters(chart.meterMap[0]!, chart.ppq);
+    const own = baselineBpm(progress.bpm ?? []);
+    const baseline = own === null ? null : beatTempo(own, this.beat);
     const titleX = this.titleX(layout.title.x);
     const title = baseline === null ? t('learnStats.title', { title: pieceTitle(chart) }) : t('learnStats.titleTempo', { title: pieceTitle(chart), bpm: baseline });
     this.label(titleX, layout.title.y, title, C.gold, { maxWidth: layout.title.w - (titleX - layout.title.x) });
@@ -180,7 +186,7 @@ export class LearnStatsScene extends PixelScene {
   /** The latest run's value of the chosen measure, and where the measure is heading; null with no value. */
   private summary(tests: readonly LearnTest[]): string | null {
     const measure = this.filter.measure;
-    const series = measureSeries(tests, measure);
+    const series = measureSeries(tests, measure, this.beat);
     const latest = [...series].reverse().find((point) => point.value !== null);
     if (!latest || latest.value === null) return null;
     if (measure === 'hands') return t('learnStats.hands', { right: latest.value, left: latest.other ?? 0 });
@@ -195,7 +201,7 @@ export class LearnStatsScene extends PixelScene {
    */
   private drawGraph(plot: Rect, tests: readonly LearnTest[], baseline: number | null): void {
     const measure = this.filter.measure;
-    const series = measureSeries(tests, measure);
+    const series = measureSeries(tests, measure, this.beat);
     const graph = statsGraph(series, plot, {
       fromZero: FROM_ZERO.has(measure), trend: seriesTrend(series.map((point) => point.value)), reference: measure === 'bpm' ? baseline : null,
     });
@@ -261,7 +267,7 @@ export class LearnStatsScene extends PixelScene {
     let y = layout.measures[0]!.y;
     y += this.label(x, y, t(page === 0 ? 'learnStats.focusTitle' : 'learnStats.meaningTitle'), C.gold).height + HELP_LINE_GAP;
     const lines = page === 0
-      ? (this.focus.length === 0 ? [t('learnStats.focus.none')] : this.focus.map((focus) => focusLine(focus, printed)))
+      ? (this.focus.length === 0 ? [t('learnStats.focus.none')] : this.focus.map((focus) => focusLine(focus, printed, this.beat)))
       : MEANING_PAGES[page - 1]!.map((key) => meaningLine(key));
     for (const line of lines) y += this.label(x, y, line, C.white, { maxWidth: room }).height + HELP_LINE_GAP;
     const turn = (to: number) => {

@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { sliceChart, type Chart } from '../chart/index.ts';
 import { pieceIdSchema } from '../contracts.ts';
 import { handChart } from '../learn/plan.ts';
+import { tempoMark } from '../text/marks.ts';
 
 export const SNIPPET_RULES = {
   /** The teacher's "at most this many BPM a step". */
@@ -104,9 +105,10 @@ export function snippetResting(piece: Chart, snippet: SnippetBars): string[] {
 
 /**
  * The goal beside the A mark while it is played, in symbols only (d312): below the goal tempo the goal still ahead
- * ("→♩144 ✓8"), at it the clean laps in a row of the goal ("✓3/8").
+ * ("→♩144 ✓8"), at it the clean laps in a row of the goal ("✓3/8"). The tempo is counted in the piece's beat, one beat being
+ * `beatQuarters` quarters ("→♩·96" in 6/8, core_09.AC74).
  */
-export function snippetGoalMark(snippet: Snippet, progress: SnippetProgress): string {
-  if (progress.bpm < snippet.goalBpm) return `→♩${snippet.goalBpm} ✓${snippet.goalLaps}`;
+export function snippetGoalMark(snippet: Snippet, progress: SnippetProgress, beatQuarters = 1): string {
+  if (progress.bpm < snippet.goalBpm) return `→${tempoMark(snippet.goalBpm, false, beatQuarters)} ✓${snippet.goalLaps}`;
   return `✓${Math.min(progress.streak, snippet.goalLaps)}/${snippet.goalLaps}`;
 }

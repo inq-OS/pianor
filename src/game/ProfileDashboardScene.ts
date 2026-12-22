@@ -114,7 +114,7 @@ import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
 import { INTRO } from './intro/introContent';
-import { sliceChart, type Chart } from '../core/chart';
+import { beatQuarters, sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
@@ -1825,7 +1825,7 @@ export class ProfileDashboardScene extends PixelScene {
       }
       // the name: a step sits in from its task's name; a task of steps shows + closed, - open, and its count of steps done
       const left = row.kind === 'step' ? cell.name.x + 8 : cell.name.x + 1;
-      const right = rectRight(cell.name) - (row.snippet && row.progress ? measure(drawnText(snippetGoalMark(row.snippet, row.progress))) + 10 : 0);
+      const right = rectRight(cell.name) - (row.snippet && row.progress ? measure(drawnText(this.goalMark(row.snippet, row.progress))) + 10 : 0);
       const doneSteps = row.steps !== undefined ? (board.open ?? []).find((e) => e.id === row.errand)?.steps?.filter((p) => p.state === 'ticked' || p.state === 'confirmed').length ?? 0 : 0;
       const name = row.steps !== undefined ? `${row.expanded ? '-' : '+'} ${parentText(row.words)} ${doneSteps}/${row.steps}` : parentText(row.words);
       this.label(left, cell.name.y + Math.floor((cell.name.h - CAP_HEIGHT) / 2), clipToWidth(name, Math.max(8, right - left), (x) => measure(drawnText(x))), C.ink, { shadow: false }).setName(`desk:name:${i}:${key}`);
@@ -1917,6 +1917,12 @@ export class ProfileDashboardScene extends PixelScene {
     if (press.act) void this.changeErrands((b) => (box === 'tick' ? tickErrand : untickErrand)(b, list, errand, step));
   }
 
+  /** A snippet's goal, its tempo in the beat of its piece (core_09.AC74); in quarters when the piece is not there. */
+  private goalMark(snippet: Snippet, progress: SnippetProgress): string {
+    const chart = contextOf(this).pieces.find(snippet.piece)?.chart;
+    return snippetGoalMark(snippet, progress, chart ? beatQuarters(chart.meterMap[0]!, chart.ppq) : 1);
+  }
+
   /**
    * A snippet's goal on the desk's list (ft_Y_21 rule 6): in a slab of its own between the picture and the tick box, as the list
    * sheet has it, gold once reached.
@@ -1924,7 +1930,7 @@ export class ProfileDashboardScene extends PixelScene {
   private deskGoal(snippet: Snippet, progress: SnippetProgress, cell: Rect, i: number): void {
     const reached = goalReached(snippet, progress);
     // the goal as the list sheet writes it, whole: the slab grows leftward from the cell's right edge, over the row's empty middle
-    const text = snippetGoalMark(snippet, progress);
+    const text = this.goalMark(snippet, progress);
     const w = measure(drawnText(text)) + 8, x = cell.x + cell.w + 12 - w;
     this.fineImage(x * ART_DETAIL, cell.y * ART_DETAIL, goalPlate(w, cell.h, reached, ART_DETAIL)).setName(`desk:goal:${i}:${reached ? 'reached' : 'open'}`);
     this.label(x + 4, cell.y + Math.floor((cell.h - CAP_HEIGHT) / 2), text, reached ? C.gold : C.cream, { shadow: false }).setName(`desk:goalText:${i}:${text}`);
@@ -2065,7 +2071,7 @@ export class ProfileDashboardScene extends PixelScene {
       // a snippet mission (ft_Y_21): its bars after the piece's name and its goal in a cell of its own, the count in gold
       // once the goal is reached; the row opens it to practise
       const mission = e.snippet && e.progress ? { snippet: e.snippet, progress: e.progress } : null;
-      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : '';
+      const goal = mission ? this.goalMark(mission.snippet, mission.progress) : '';
       // the parent's words start with a capital, as the game's own lines do, however they were typed
       const words = parentText(e.words);
       const shown = mission ? `${words} ${mission.snippet.from}-${mission.snippet.to} ${goal}` : words;

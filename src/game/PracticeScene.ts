@@ -31,7 +31,7 @@ import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound,
 import { t, type StringKey } from '../core/text/strings';
 import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
-import { barsMark, countMark, lapMark, MARK, metronomeMarkText, performanceMark, sectionLogChips, tempoMark } from '../core/text/marks';
+import { barsMark, beatTempo, countMark, lapMark, MARK, metronomeMarkText, performanceMark, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
 import { helperPlay, helperTicks } from '../core/plans/helper';
@@ -3393,7 +3393,7 @@ export class PracticeScene extends PixelScene {
     this.scene.restart({ ...this.startData, percent: this.percent, ...this.carry(), clickOffset: 0 });
   }
 
-  /** Shift+= / Shift+-: the click 5 BPM faster or slower. Wait mode only; in Tempo mode the click is the pulse of the music. */
+  /** Shift+= / Shift+-: the click 5 beats a minute faster or slower. Wait mode only; in Tempo mode the click is the pulse of the music. */
   private stepClick(direction: 1 | -1): void {
     if (this.transport) {
       // the metronome crossed: in Tempo mode the click is the music's pulse (d312; the button's tooltip says why)
@@ -3401,11 +3401,11 @@ export class PracticeScene extends PixelScene {
       return;
     }
     const pieceBpm = this.chart.tempoMap[0]!.bpm;
-    this.clickOffset = stepClickOffset(this.clickOffset, direction, pieceBpm, this.percent);
+    this.clickOffset = stepClickOffset(this.clickOffset, direction, pieceBpm, this.percent, this.beatQuarters);
     const bpm = clickBpm(pieceBpm, this.percent, this.clickOffset);
     if (this.metronomeOn) (contextOf(this)).audio.metronome.setBpm(bpm);
     // a chip: the metronome and its BPM (d312)
-    this.playSession.say(String(bpm), MESSAGE_MS, false, TOOL_ICONS.click);
+    this.playSession.say(String(beatTempo(bpm, this.beatQuarters)), MESSAGE_MS, false, TOOL_ICONS.click);
     this.redraw();
   }
 
@@ -3439,7 +3439,7 @@ export class PracticeScene extends PixelScene {
       // a snippet's goal reached turns its count gold, written apart after the mark (ft_Y_21 rule 6)
       // a helper's ticks to earn: ✓ for each clean play made, then the plays still to make (d312)
       const asked = this.startData.helper;
-      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : asked ? helperTicks(asked.clean, asked.plays) : '';
+      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress, this.beatQuarters) : asked ? helperTicks(asked.clean, asked.plays) : '';
       const gold = mission !== undefined && goalReached(mission.snippet, mission.progress);
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
       return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };

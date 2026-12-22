@@ -1,5 +1,6 @@
 import type { DayString } from '../contracts';
 import { dayNumber, theilSen } from '../curriculum/evaluate';
+import { beatTempo } from '../text/marks';
 import type { LearnTest } from './progress';
 import type { PulseTest } from './pulse';
 
@@ -61,12 +62,15 @@ export interface SeriesPoint {
   day: DayString;
 }
 
-/** The measure over the runs, one point a run, oldest first. */
-export function measureSeries(tests: readonly LearnTest[], measure: Measure): SeriesPoint[] {
+/** The measure over the runs, one point a run, oldest first; the tempo in beats of `beatQuarters` quarters (core_09.AC74). */
+export function measureSeries(tests: readonly LearnTest[], measure: Measure, beatQuarters = 1): SeriesPoint[] {
   return tests.map((test) => {
     const at = { steady: test.steady, day: test.day };
     if (measure === 'hands') return { ...at, value: test.hands?.RH ?? null, other: test.hands?.LH ?? null };
-    if (measure === 'bpm') return { ...at, value: test.bpm, reach: (test.bpm * test.sd) / 100 };
+    if (measure === 'bpm') {
+      const value = beatTempo(test.bpm, beatQuarters);
+      return { ...at, value, reach: (value * test.sd) / 100 };
+    }
     return { ...at, value: test[measure] };
   });
 }
