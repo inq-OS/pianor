@@ -318,8 +318,7 @@
           ],
           "why": "eighth pairs and rests, the right hand plays two bars and the left hand answers two bars an octave lower"
         }
-      ],
-      "outlier": "9 points against 3 to 8, most from hands: the hands feature does not tell hands taking turns (one hand at a time, step 3) from hands together; a feature is missing"
+      ]
     },
     {
       "id": "lightly-row-drone",
@@ -340,8 +339,7 @@
           ],
           "why": "a tune in the right hand over a drone in the left, both hands, eight bars, quarters and halves"
         }
-      ],
-      "outlier": "13 points against 5 to 10, most from hands: a held fifth in the other hand costs about 5 points, and step 4 is exactly that; the hands weight is heavy for a drone or the band is low for two hands (feature, or label)"
+      ]
     },
     {
       "id": "jingle-bells-left-hand-tune",
@@ -362,8 +360,7 @@
           ],
           "why": "a tune over a held fifth, the moving hand is the left, read in the bass clef, eight bars"
         }
-      ],
-      "outlier": "13 points against 5 to 10, most from hands: the same cost of a held fifth as lightly-row-drone, with the tune in the bass clef; read with it"
+      ]
     },
     {
       "id": "duvernoy-op176-02",
