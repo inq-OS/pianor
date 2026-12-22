@@ -27,6 +27,16 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml).toContain('<sign>F</sign>');
   });
 
+  it('reads a repeat whose kind stands in quotes and a number apart from its #, as older files write them', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const old = SYNTHETIC.replace('Global =', 'beams = \\set stemLeftBeamCount = # 3\nGlobal =').replace('c4 d e f |', '\\repeat "volta" 2 { c4 d e f | }').replace('{ c1 |', '{ \\repeat "volta" 2 { c1 | }');
+    writeFileSync(join(dir, 'in.ly'), old);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const xml = readFileSync(join(dir, 'out.xml'), 'utf-8');
+    expect(xml.match(/<note[ >]/g)).toHaveLength(15);
+    expect(xml).toContain('<repeat direction="backward"/>');
+  });
+
   it('a short last ending and the pick-up after it are one bar, so the bars after them are not barred a beat off', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     const waltz = `\\version "2.18.0"
