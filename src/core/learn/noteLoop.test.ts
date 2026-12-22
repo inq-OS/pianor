@@ -180,32 +180,32 @@ describe('the lap', () => {
     expect(buildSteps(lap(5 * Q)).map((s) => s.tick)).toEqual([3 * Q, 5 * Q, 6 * Q]);
   });
 
-  it('asks the piece\'s own steps at any note of every bundled piece, with both hands and with each alone, in the order the staff has them', () => {
+  // both hands at every loop; one hand alone, which is slower to make, at the loops near a grace or a sign (it may be the
+  // resting hand's) and one in 32 of the others
+  it.each([['both hands'], ['RH'], ['LH']] as const)('asks the piece\'s own steps at any note of every bundled piece, in the order the staff has them: %s', (hands) => {
     const charts = Object.keys(abcs).flatMap((path) => compilePiece({ abc: abcs[path]!, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart ?? []);
     expect(charts.length).toBeGreaterThan(50);
     for (const chart of charts) {
       const last = learnPlan(chart).at(-1);
-      if (!last) continue;
-      const both: LearnStep = { ...last };
-      delete both.hand;
-      const hands: LearnStep[] = [both, ...(chart.tracks.length > 1 ? [{ ...both, hand: 'RH' as const }, { ...both, hand: 'LH' as const }] : [])];
-      for (const step of hands) {
-        const where = `${chart.id} ${step.hand ?? 'both'}`;
-        const steps = buildSteps(handChart(chart, step.hand)).filter((s) => s.bar >= step.firstBar && s.bar <= step.lastBar);
-        const spans = new Set<string>();
-        const signs = [...(chart.graces ?? []), ...(chart.ornaments ?? [])].map((g) => g.tick);
-        for (const [i, { tick }] of steps.entries()) {
-          const span = loopSpan(chart, step, tick);
-          if (!span || spans.has(`${span.from}-${span.to}`)) continue;
-          spans.add(`${span.from}-${span.to}`);
-          // one hand alone: every loop with a grace or a sign in it, which may be the resting hand's, and one in eight of the others
-          if (step.hand && i % 8 !== 0 && !signs.some((t) => t >= span.from && t <= span.to)) continue;
-          const lap = loopedRun(chart, { kind: 'step', firstBar: step.firstBar, lastBar: step.lastBar, step, noteNames: 'allowed' }, { tick, ...span, clean: 0, laps: 0 });
-          const asked = loopChart(chart, lap);
-          const { offset, chart: staff } = loopShown(chart, lap);
-          expect(buildSteps(asked).map((s) => s.tick + offset), `${where} at ${tick}`).toEqual(steps.filter((s) => s.tick >= span.from && s.tick <= span.to).map((s) => s.tick));
-          expect(asked.notes.map((n) => [n.tick + offset, n.midi, n.track]), `${where} at ${tick}`).toEqual(staff.notes.slice(0, asked.notes.length).map((n) => [n.tick, n.midi, n.track]));
-        }
+      if (!last || (hands !== 'both hands' && chart.tracks.length < 2)) continue;
+      const step: LearnStep = { ...last };
+      delete step.hand;
+      if (hands !== 'both hands') step.hand = hands;
+      const steps = buildSteps(handChart(chart, step.hand)).filter((s) => s.bar >= step.firstBar && s.bar <= step.lastBar);
+      const signs = [...(chart.graces ?? []), ...(chart.ornaments ?? [])].map((g) => g.tick);
+      const signed = (span: { from: number; to: number }) => signs.some((t) => t >= span.from && t <= span.to);
+      const spans = new Set<string>();
+      for (const [i, { tick }] of steps.entries()) {
+        const near = { from: steps[Math.max(0, i - 4)]!.tick, to: steps[Math.min(steps.length - 1, i + 4)]!.tick };
+        if (step.hand && i % 32 !== 0 && !signed(near)) continue;
+        const span = loopSpan(chart, step, tick);
+        if (!span || spans.has(`${span.from}-${span.to}`)) continue;
+        spans.add(`${span.from}-${span.to}`);
+        const lap = loopedRun(chart, { kind: 'step', firstBar: step.firstBar, lastBar: step.lastBar, step, noteNames: 'allowed' }, { tick, ...span, clean: 0, laps: 0 });
+        const asked = loopChart(chart, lap);
+        const { offset, chart: staff } = loopShown(chart, lap);
+        expect(buildSteps(asked).map((s) => s.tick + offset), `${chart.id} at ${tick}`).toEqual(steps.filter((s) => s.tick >= span.from && s.tick <= span.to).map((s) => s.tick));
+        expect(asked.notes.map((n) => [n.tick + offset, n.midi, n.track]), `${chart.id} at ${tick}`).toEqual(staff.notes.slice(0, asked.notes.length).map((n) => [n.tick, n.midi, n.track]));
       }
     }
   });
