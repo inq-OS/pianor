@@ -240,6 +240,16 @@ describe('addTugRecord', () => {
     expect(profileSchema.parse(fresh()).exchanges).toBeUndefined();
   });
 
+  it('ft_1_21.AC28 the same exchange played over and over in a day pays less from the third time, and in full the next day; kept records stay', () => {
+    const turns = ['a', 'b'].map((pair) => ({ pair, wrong: 0, firstTry: 8, notes: 8, token: 'student' as const, cracked: false }));
+    const at = (iso: string) => ({ at: iso, visitor: 'puuvaim', outcome: 'won' as const, turns, xp: 16 });
+    let p = fresh();
+    // the player's day is two hours ahead: the last one, late in the evening by the clock of the record, is the next day
+    const dayOf = (iso: string) => new Date(Date.parse(iso) + 2 * 3_600_000).toISOString().slice(0, 10);
+    for (const iso of ['2000-01-10T08:00:00Z', '2000-01-10T09:00:00Z', '2000-01-10T10:00:00Z', '2000-01-10T11:00:00Z', '2000-01-10T22:30:00Z']) p = addExchangeRecord(p, at(iso), config, dayOf).profile;
+    expect(p.exchanges!.map((e) => e.xp)).toEqual([16, 16, 8, 4, 16]);
+  });
+
   it('a lost tug pays what it paid, and nothing is ever taken away', () => {
     const start = addTugRecord(fresh(), won, config, NOW).profile;
     const out = addTugRecord(start, { ...won, won: false, exchanges: 1, xp: 4 }, config, NOW);

@@ -397,4 +397,4 @@ Search again now and then; a find closes the line.
 - A measure of portato, and a test of stop-and-go practice against a steady pulse.
 - Notes of manouche solos under an open licence.
 - A round for a newcomer that finds which clefs, lengths and leaps they read at the keyboard, with its method published (ft_1_74); SASR gives one number for all.
-- An open trainer that teaches transposing at the keyboard (ZaneH/piano-trainer, MIT, has scales, chords and fifths only), and a measured singing range of young beginners, to size the voice of ft_1_72.
+- An open trainer that teaches transposing at the keyboard (ZaneH/piano-trainer, MIT, has scales, chords and fifths only), and a measured singing range of young beginners, to size the reach of ft_1_72.

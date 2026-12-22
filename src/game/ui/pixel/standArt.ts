@@ -350,6 +350,27 @@ export function touchSlur(): Bitmap {
   return bitmap;
 }
 
+/**
+ * Transposing (ft_1_72 rule 7): five staff lines on a card, a pale note low, an arrow going up and the same note in ink higher.
+ * AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_72).
+ */
+export function movedNote(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [13, 19, 25, 31, 37]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  const note = (cx: number, cy: number, ink: number) => {
+    for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, cy, 4.6, 3.1)) pen(x, y, ink);
+    for (let y = cy - 14; y <= cy; y++) pen(cx + 4, y, ink);
+  };
+  note(15, 37, C.brownLight);
+  note(48, 25, C.ink);
+  // the arrow between them
+  for (let y = 21; y <= 35; y++) for (let x = 30; x <= 32; x++) pen(x, y, C.blue);
+  for (let i = 0; i < 7; i++) for (let x = 31 - i; x <= 31 + i; x++) pen(x, 14 + i, C.blue);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
 /** The colour row (ft_1_61 slice 3): three fat coloured dots on a line on a card, red, gold and green, each with its glint. */
 export function colourDots(): Bitmap {
   const { bitmap, pen } = canvas();
