@@ -135,9 +135,9 @@ export function fileSteadiness(theory: LearnerTheory, numbers: LearnerNumbers): 
   return { spreadMs: spreadMsKnown.value, think: thinkShareKnown.value, rate: steadyRate.value };
 }
 const pointOf = ({ spreadMs, think, rate }: SteadyFit): Point => [Math.log(spreadMs), logit(think), Math.log(rate)];
-/** How far from the file each is still likely, and the least and most it can be: hands still this shaky on what they know well (a thing just met strays 220 ms) are not told from hands that learn slowly. */
+/** How far from the file each is still likely, and the least and most it can be: hands still this shaky on what they know well (a thing just met strays 220 ms) are not told from hands that learn slowly, nor from ones that grow steady four times as fast as the file says. */
 const LIKELY: Point = [0.7, 1.2, 0.8];
-const LEAST: Point = [Math.log(10), logit(0.005), -3], MOST: Point = [Math.log(150), 0, 1.6];
+const LEAST: Point = [Math.log(10), logit(0.005), -3], MOST: Point = [Math.log(150), 0, Math.log(2)];
 /** The search begins at each of these scatters (ms) beside the file's, as one step alone does not lead from a wide scatter to a narrow one with more stops. */
 const BEGIN_MS = [20, 120];
 /** A wait after a wrong key is anything up to this long (ms). */
