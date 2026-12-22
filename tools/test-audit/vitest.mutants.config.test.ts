@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, globSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { NOT_UNDER_MUTATION } from './vitest.mutants.config.ts';
+import config, { NOT_UNDER_MUTATION } from './vitest.mutants.config.ts';
+import { SLOW_UNDER_MUTATION } from './slowTests.ts';
 
 describe('the tests kept out of mutation testing (docs/testing.md section 12)', () => {
   it('names only test files that exist, so a misspelt entry cannot leave a source-reading test in and fail the first run', () => {
@@ -9,5 +10,14 @@ describe('the tests kept out of mutation testing (docs/testing.md section 12)', 
 
   it('keeps out the velocity rule, which reads the sources of src/core as text and so sees the mutated rewrite', () => {
     expect(NOT_UNDER_MUTATION).toContain('tests/contracts/velocityRule.test.ts');
+  });
+
+  it('names only slow files and patterns that match a test file', () => {
+    expect(SLOW_UNDER_MUTATION.filter((pattern) => !pattern.endsWith('.test.ts') || globSync(pattern).length === 0)).toEqual([]);
+  });
+
+  it('leaves the slow whole-library tests out of the run itself, so they are not run again for every mutant', () => {
+    const { test } = config({ command: 'serve', mode: 'test' });
+    expect(test?.exclude).toEqual(expect.arrayContaining([...NOT_UNDER_MUTATION, ...SLOW_UNDER_MUTATION]));
   });
 });

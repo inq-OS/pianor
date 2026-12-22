@@ -24,7 +24,7 @@ describe('the areas the weekly mutation run is split into (docs/testing.md secti
     const named = AUDIT_AREAS.flatMap((a) => a.folders);
     expect(new Set(named).size).toBe(named.length);
     const all = [...sources('src/core'), ...sources('src/io'), ...sources('tools')];
-    for (const folder of named) expect(all.some((f) => f.startsWith(`${folder}/`))).toBe(true);
+    for (const folder of named) expect(all.some((f) => f === folder || f.startsWith(`${folder}/`))).toBe(true);
   });
 
   it('gives the rest of a root to its catch-all area, so a new folder is mutated without a change here', () => {
@@ -33,6 +33,14 @@ describe('the areas the weekly mutation run is split into (docs/testing.md secti
     expect(areaOf('src/core/layout/staff.ts')).toBe('layout');
     expect(areaOf('src/core/layout/staff.test.ts')).toBeNull();
     expect(areaOf('src/game/PracticeScene.ts')).toBeNull();
+  });
+
+  it('gives a file named on its own to that area only, not to the area of its folder too', () => {
+    expect(areaOf('src/core/piece/abc.ts')).toBe('piece-abc');
+    expect(areaOf('src/core/piece/compile.ts')).toBe('piece-errands');
+    expect(mutateGlobs('piece-abc')[0]).toBe('src/core/piece/abc.ts');
+    expect(mutateGlobs('piece-errands')).toContain('!src/core/piece/abc.ts');
+    expect(mutateGlobs('layout')).not.toContain('!src/core/piece/abc.ts');
   });
 
   it('turns an area into globs that name its folders, and a catch-all into its root without the named folders', () => {
