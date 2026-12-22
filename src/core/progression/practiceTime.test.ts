@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BarPlay } from './practiceLog';
+import { EMPTY_PRACTICE_LOG, MAX_BAR_PLAYS_PER_PIECE, practiceLogSchema, type BarPlay, type PracticeLog } from './practiceLog';
+import { appendBarPlays } from './recordBars';
 import { practiceMinutes, practiceMinutesOn, weekOf } from './practiceTime';
 
 const bar = (at: string): BarPlay => ({ at, pieceId: 'p', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] });
@@ -33,5 +34,31 @@ describe('practice minutes of each day of a week (ft_Y_17 step 6)', () => {
     expect(weekOf('1998-11-16')[0]).toBe('1998-11-16');
     expect(weekOf('1998-11-22')[0]).toBe('1998-11-16');
     expect(practiceMinutesOn(log, weekOf('1998-11-19'), dayOf)).toEqual([3, 0, 1.5, 0, 0, 0, 0]);
+  });
+});
+
+describe('practice minutes past the log\'s cap of bars', () => {
+  const week = ['1998-11-16', '1998-11-17', '1998-11-18', '1998-11-19', '1998-11-20'];
+  /** `minutes` of one eight-bar piece from `hour`, a bar every `s` seconds. */
+  const sitting = (day: string, minutes: number, s: number, pieceId = 'p', hour = 16): BarPlay[] =>
+    Array.from({ length: Math.round((minutes * 60) / s) + 1 }, (_, i) => ({ ...bar(new Date(Date.parse(`${day}T${hour}:00:00Z`) + i * s * 1000).toISOString()), pieceId, bar: i % 8 }));
+  const played = (plays: readonly BarPlay[], chunk: number): PracticeLog => {
+    let log: PracticeLog = EMPTY_PRACTICE_LOG;
+    for (let i = 0; i < plays.length; i += chunk) log = appendBarPlays(log, plays.slice(i, i + chunk), dayOf);
+    return log;
+  };
+
+  it('ft_Y_18.AC6 a week of twenty minutes a day on one short piece keeps every day\'s minutes, and the total never falls', () => {
+    const log = played(week.flatMap((day) => sitting(day, 20, 3)), 8);
+    expect(log.bars.length).toBe(MAX_BAR_PLAYS_PER_PIECE);
+    expect(practiceMinutesOn(log, week, dayOf).map((m) => Math.round(m * 10) / 10)).toEqual([20, 20, 20, 20, 20]);
+    expect(practiceMinutes(log, '1998-11-20', dayOf)).toEqual({ total: 100, today: 20 });
+    expect(practiceLogSchema.parse(JSON.parse(JSON.stringify(log)))).toEqual(log);
+  });
+
+  it('ft_Y_18.AC6 the minutes are the same however the bars came in, with two pieces in turns and a pause (against the whole log)', () => {
+    const plays = [...sitting('1998-11-16', 25, 2, 'a', 15), ...sitting('1998-11-16', 10, 5, 'b'), ...sitting('1998-11-17', 25, 2, 'a', 23).map((b, i) => (i % 20 < 10 ? b : { ...b, pieceId: 'b' })), ...sitting('1998-11-18', 30, 2, 'b')];
+    const truth = practiceMinutesOn({ bars: plays }, week, dayOf);
+    for (const chunk of [1, 7, 500]) practiceMinutesOn(played(plays, chunk), week, dayOf).forEach((m, i) => expect(m).toBeCloseTo(truth[i]!, 6));
   });
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MIDI_MAX } from '../chart/midi';
-import { storedPercentSchema } from '../contracts';
+import { storedDaySchema, storedPercentSchema } from '../contracts';
 
 /**
  * The practice log (core_10, d092; profile v16 on): one entry for every bar of every play, whole piece or section, so the
@@ -143,6 +143,8 @@ export const practiceLogSchema = z.object({
   coldBars: z.array(coldBarSchema).exactOptional(),
   /** Whole plays whose bars the cap dropped (core_12); absent in older saves and while none were dropped (d069.3). */
   wholePlays: z.array(playSummarySchema).exactOptional(),
+  /** By local day, the practice time (ms) that went from the bars with those the cap dropped (`practiceTime.ts`); absent in older saves and while none were dropped (d069.3). */
+  droppedMs: z.record(storedDaySchema, z.int()).exactOptional(),
 });
 
 export type PracticeLog = z.infer<typeof practiceLogSchema>;
