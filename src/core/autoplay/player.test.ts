@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { classifyWrongNote } from '../judge/classify';
 import { mulberry32 } from '../random';
 import { ABILITY_GRADES, abilityGrade } from './grades';
-import { atSpeed, cleanShare, DEFAULT_GAP_MS, planMove, type AutoMove } from './player';
+import { PUPIL_MISTAKES } from './wrongKey';
+import { atSpeed, cleanShare, DEFAULT_GAP_MS, lastKeysAfter, planMove, type AutoMove } from './player';
 import { wrongKey } from './wrongKey';
 
 const moves = (grade: number, n: number, keys: number[] = [60], gapMs = 500): AutoMove[] => {
@@ -40,6 +41,43 @@ describe('the auto-player (ft_1_57)', () => {
         expect(pressed.slice(move.wrongKeys).sort()).toEqual([...keys].sort());
       }
     }
+  });
+
+  it('ft_1_57.AC21 in a piece a player who goes wrong strikes the last note again as often as young pupils do', () => {
+    const random = mulberry32(5);
+    const gone = Array.from({ length: 4000 }, () => planMove({ keys: [64], gapMs: 1000 }, { ...abilityGrade(1), slipShare: 0 }, random, { lastKeys: [60] })).filter((m) => m.wrongKeys > 0);
+    const first = gone.map((m) => ons(m)[0]!.midi);
+    expect(first.filter((midi) => midi === 60).length / first.length).toBeCloseTo(PUPIL_MISTAKES.repeated, 1);
+    // two wrong keys at one step are two different ones, unless the last note is struck twice
+    for (const [a, b] of gone.filter((m) => m.wrongKeys > 1).map((m) => ons(m).map((k) => k.midi))) if (a !== 60) expect(b).not.toBe(a);
+    // with no clock the game waits: the right key always follows
+    for (const move of gone) expect(ons(move).at(-1)!.midi).toBe(64);
+    // a click alone lets nobody play on: the game may still wait
+    expect(Array.from({ length: 500 }, () => planMove({ keys: [64], gapMs: 1000, dueAtMs: 1000 }, abilityGrade(1), random, { nowMs: 0, lastKeys: [60] })).every((m) => ons(m).some((k) => k.midi === 64))).toBe(true);
+    // a trainer's question has no written gap and follows no note
+    const asked = Array.from({ length: 500 }, () => planMove({ keys: [64] }, abilityGrade(1), random, { lastKeys: [50] }));
+    expect(asked.some((m) => ons(m).some((k) => k.midi === 50))).toBe(false);
+  });
+
+  it('ft_1_57.AC21 where the game does not wait a player leaves a note out now and then, and plays on after most wrong ones', () => {
+    const random = mulberry32(6);
+    const player = { ...abilityGrade(1), slipShare: 0 };
+    const all = Array.from({ length: 6000 }, () => planMove({ keys: [64], gapMs: 1000, dueAtMs: 1000, movesOn: true }, player, random, { nowMs: 0, lastKeys: [60] }));
+    const right = (m: (typeof all)[number]) => ons(m).some((k) => k.midi === 64);
+    const out = all.filter((m) => ons(m).length === 0);
+    const again = all.filter((m) => ons(m)[0]?.midi === 60 && m.wrongKeys > 0);
+    const wrong = all.filter((m) => m.wrongKeys > 0 && ons(m)[0]!.midi !== 60);
+    expect(out.length / (out.length + again.length + wrong.length)).toBeCloseTo(PUPIL_MISTAKES.leftOut, 1);
+    expect(out.length).toBeGreaterThan(0);
+    expect(again.every(right)).toBe(true);
+    expect(Math.abs(wrong.filter(right).length / wrong.length - PUPIL_MISTAKES.putRight)).toBeLessThan(0.05);
+  });
+
+  it('ft_1_57.AC21 the last right note is the last one struck: a step left out keeps the one before', () => {
+    const press = (midi: number) => ({ keys: [{ atMs: 0, kind: 'on' as const, midi, velocity: 80 }], wrongKeys: 0, hesitatedMs: 0 });
+    expect(lastKeysAfter(press(64), [64], [60])).toEqual([64]);
+    expect(lastKeysAfter(press(65), [64], [60])).toEqual([60]);
+    expect(lastKeysAfter({ keys: [], wrongKeys: 0, hesitatedMs: 0 }, [64], [60])).toEqual([60]);
   });
 
   it('ft_1_57.AC1 steadiness and skill: a lower grade is slower and spreads its timing wider', () => {

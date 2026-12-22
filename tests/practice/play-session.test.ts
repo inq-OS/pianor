@@ -159,6 +159,26 @@ describe('PlaySession', () => {
     expect(setup().session.touchMarked).toBe(false);
   });
 
+  it('ft_1_57.AC21 the auto-player may leave a key out only where the clock runs on: a clock that follows it would wait for good', () => {
+    const movesOn = (follow: boolean): (boolean | undefined)[] => {
+      const { scene, advance } = fakeScene();
+      const told: (boolean | undefined)[] = [];
+      const session = new PlaySession(scene, {
+        chart, keyboard: new ScriptedKeyboard([]), tempo: { percent: 100, scoreView: 'number', startAtMs: 0, follow },
+        awaitedKeys: (step) => { if (step) told.push(step.movesOn); },
+        callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
+      });
+      session.drawStaff(area, prefs);
+      advance(10_000);
+      session.advance(10_000);
+      return told;
+    };
+    expect(movesOn(false)).toContain(true);
+    const following = movesOn(true);
+    expect(following.length).toBeGreaterThan(0);
+    expect(following).not.toContain(true);
+  });
+
   it('ft_1_11.AC4: gives the staff the duration helper\'s marks the player chose, none when it is off', () => {
     const off = setup().session.drawStaff(area, prefs) as unknown as FakeStaff;
     expect(off.durationMarks).toEqual([{ bands: [], ghosts: [] }]);

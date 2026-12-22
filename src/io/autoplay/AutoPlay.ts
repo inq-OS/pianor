@@ -1,4 +1,4 @@
-import { abilityGrade, planMove, RETRY_AFTER_MS, rollPlayer, tunePlayer, TUNABLES, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
+import { abilityGrade, lastKeysAfter, planMove, RETRY_AFTER_MS, rollPlayer, tunePlayer, TUNABLES, type Tunable, type AbilityGrade, type AwaitedStep } from '../../core/autoplay';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../core/judge/types';
 import { mulberry32 } from '../../core/random';
 import { Emitter } from '../emitter';
@@ -43,6 +43,8 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   private pending: { handle: unknown; kind: 'on' | 'off' | 'retry'; midi: number; move: number }[] = [];
   /** Moves planned so far: a key's lift belongs to the move that pressed it. */
   private planCount = 0;
+  /** The keys of the step the last move was for: what a player strikes again while looking for the next note. */
+  private lastKeys: readonly number[] = [];
   private readonly down = new Set<number>();
   private moves = 0;
   /** The timer that lets go once the game has awaited nothing for a moment. */
@@ -77,6 +79,7 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     this.on = player;
     if (player) this.lastPlayer = player;
     this.moves = 0;
+    this.lastKeys = [];
     this.changes.emit(player);
     if (player && this.awaited) this.consider(this.awaited);
   }
@@ -146,7 +149,8 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
     this.planned = planned;
     const move = ++this.planCount;
     const plannedAt = this.timers.now();
-    const moveKeys = planMove(step, this.on!, this.random, { nowMs: plannedAt });
+    const moveKeys = planMove(step, this.on!, this.random, { nowMs: plannedAt, lastKeys: this.lastKeys });
+    this.lastKeys = lastKeysAfter(moveKeys, step.keys, this.lastKeys);
     // on a clock (Tempo) a key carries the moment the player meant, as a real key's message does: a timer that fires late on
     // a busy machine does not make the note late
     const stampOf = (atMs: number) => (step.dueAtMs === undefined ? this.timers.now() : plannedAt + atMs);
