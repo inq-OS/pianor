@@ -8,7 +8,7 @@ import type { LearnRewards } from './progress';
  * judge's chart has them, so a note's index is the same in both and the judge never waits for a faint one. `offset` is the
  * tick of the run's first bar in the piece: a tick of the judge's chart plus it is the same moment on the staff.
  */
-export function shownWithPiece(piece: Chart, step: LearnStep): { chart: Chart; faint: { from: number; to: number }[]; offset: number } {
+export function shownWithPiece(piece: Chart, step: Pick<LearnStep, 'firstBar' | 'lastBar' | 'hand'>): { chart: Chart; faint: { from: number; to: number }[]; offset: number } {
   const chart = handChart(piece, step.hand);
   const inRun = (bar: number) => bar >= step.firstBar && bar <= step.lastBar;
   const notes = [...chart.notes.filter((n) => inRun(n.bar)), ...chart.notes.filter((n) => !inRun(n.bar))];
