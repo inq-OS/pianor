@@ -42,11 +42,12 @@ export const loadLearnerNumbers = (json: unknown): LearnerNumbers => learnerNumb
 
 /** The numbers with some set otherwise (`spreadMsKnown=30`), to see whether an answer hangs on an invented one. */
 export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly string[]): LearnerNumbers {
+  const known = new Map(Object.entries(numbers.numbers));
   const changed = changes.map((change) => {
     const [name = '', value = ''] = change.split('=');
-    const known = (numbers.numbers as Record<string, z.infer<typeof share>>)[name];
-    if (!known || value.trim() === '' || !Number.isFinite(Number(value))) throw new Error(`set one of ${Object.keys(numbers.numbers).join(', ')} to a number, such as spreadMsKnown=30, not ${change}`);
-    return [name, { ...known, value: Number(value), from: 'invented' as const }];
+    const before = known.get(name);
+    if (!before || value.trim() === '' || !Number.isFinite(Number(value))) throw new Error(`set one of ${[...known.keys()].join(', ')} to a number, such as spreadMsKnown=30, not ${change}`);
+    return [name, { ...before, value: Number(value), from: 'invented' }] as const;
   });
   return loadLearnerNumbers({ ...numbers, numbers: { ...numbers.numbers, ...Object.fromEntries(changed) } });
 }

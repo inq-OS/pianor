@@ -173,6 +173,8 @@ export interface PieceTrialRow {
   readonly slowDays: number;
   /** The share of the crowd that did not learn the piece (or win the stage). */
   readonly gaveUp: number;
+  /** The share that began the stage without the one before it (none is locked). */
+  readonly unready: number;
   readonly runs: number;
   readonly nextDay: number;
   readonly weekLater: number;
@@ -223,17 +225,17 @@ export function trialGate(piece: Chart, gate: LearnGate, options: PieceTrialOpti
   return gateTrial(learnPlan(piece), options.days, crowdOf(options, (theory, seed) => {
     // the log is left behind: a crowd's would fill the memory
     const { learnedOn, runs, runsAt, nextDay, weekLater } = learnPiece(piece, { ...options, theory, seed, gate });
-    return { wonOn: learnedOn, runs, runsAt, nextDay, weekLater };
+    return { ready: true, wonOn: learnedOn, runs, runsAt, nextDay, weekLater };
   }));
 }
 
 /** A crowd's journeys through one stage of a piece, summed up: its days, what is left, and the steps of the stage's plan that hold it. */
-export function gateTrial(plan: readonly LearnStep[], limit: number, crowd: ByTheory<readonly (Pick<StageJourney, 'wonOn' | 'runs' | 'runsAt'> & Pick<PieceTrialRow, 'nextDay' | 'weekLater'>)[]>): GateTrial {
+export function gateTrial(plan: readonly LearnStep[], limit: number, crowd: ByTheory<readonly (Pick<StageJourney, 'wonOn' | 'runs' | 'runsAt'> & Pick<PieceTrialRow, 'nextDay' | 'weekLater'> & { readonly ready: boolean })[]>): GateTrial {
   const { heldRuns, heldShare } = PIECE_TRIAL_RULES;
   const rows = byTheory((theory): PieceTrialRow => {
     const all = crowd[theory];
     return {
-      ...crowdDays(all.map((j) => j.wonOn), limit),
+      ...crowdDays(all.map((j) => j.wonOn), limit), unready: mean(all.map((j) => (j.ready ? 0 : 1))),
       runs: quantile(all.map((j) => j.runs), 0.5), nextDay: mean(all.map((j) => j.nextDay)), weekLater: mean(all.map((j) => j.weekLater)),
     };
   });

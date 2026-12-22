@@ -13,7 +13,7 @@ export interface PieceTrialSetup {
 /** What a page of each stage calls its winning and what is measured the day after. */
 const STAGE = {
   notes: { title: 'Notes', won: 'the piece is learned', not: 'not learned', kept: 'The piece right at first try the day after it was learned', before: '' },
-  pulse: { title: 'Pulse', won: 'the stage is won', not: 'not won', kept: 'The piece right and with no stop to think the day after it was won', before: ' The notes before it are learned by the line on every run; the days are the stage\'s own.' },
+  pulse: { title: 'Pulse', won: 'the stage is won', not: 'not won', kept: 'The piece right and with no stop to think the day after it was won', before: 'the notes' },
 } as const;
 
 const GATE_NAME: Readonly<Record<LearnGate, string>> = { perfect: 'as built', whole: 'last whole play by the line', long: 'joins and whole by the line', every: 'every run by the line' };
@@ -28,6 +28,12 @@ const daysOf = (setup: PieceTrialSetup, not: string) => (row: Pick<PieceTrialRow
   `${row.gaveUp >= 0.5 ? `over ${setup.days}` : row.days} / ${row.slowDays >= setup.days && row.gaveUp >= 0.1 ? `over ${setup.days}` : row.slowDays}${row.gaveUp > 0 ? ` (${percent(row.gaveUp)} ${not})` : ''}`;
 const crowdLine = (setup: PieceTrialSetup) =>
   `${setup.learners} learners a theory of memory, ${PIECE_TRIAL_RULES.stepsADay} steps of music a day, the middle learner reads ${percent(setup.firstSight)} of the piece right at first sight, at most ${setup.days} days, seed ${setup.seed}${setup.set.length > 0 ? `, with ${setup.set.join(' and ')}` : ''}.`;
+/** How the learners came to a stage: what was before it is passed by the gentlest gate, or left after the same number of days. */
+function comingTo(setup: PieceTrialSetup, before: string, came: readonly { readonly piece: string; readonly rows: Readonly<Record<LearnerTheory, Pick<PieceTrialRow, 'unready'>>> }[]): string {
+  if (before === '') return '';
+  const without = came.map(({ piece, rows }) => ({ piece, share: LEARNER_THEORIES.reduce((sum, t) => sum + rows[t].unready, 0) / LEARNER_THEORIES.length })).filter((c) => c.share > 0);
+  return ` Before it they won ${before} by the line on every run, or went on without after ${setup.days} days${without.length > 0 ? ` (${without.map((c) => `${percent(c.share)} on ${c.piece}`).join(', ')})` : ''}; the days are the stage's own.`;
+}
 const INVENTED = 'Invented learners: the days rank one gate against another, they foretell no student\'s.';
 const barsOf = (h: HeldStep) => (h.firstBar === h.lastBar ? `bar ${h.firstBar + 1}` : `bars ${h.firstBar + 1} to ${h.lastBar + 1}`);
 
@@ -40,7 +46,7 @@ export function renderPieces(setup: PieceTrialSetup, trials: readonly PieceTrial
     .map((h) => [t.piece, GATE_NAME[gate], `${h.kind}, ${barsOf(h)}`, ...each((theory) => `${h.runs[theory]} (${percent(h.share[theory])})`)])));
   return [
     `# Simulated learners through Learn's ${title} stage`, '',
-    `${crowdLine(setup)}${before} The line is the silver accuracy line. ${INVENTED}`, '',
+    `${crowdLine(setup)}${comingTo(setup, before, trials.map((t) => ({ piece: t.piece, rows: t.gates.perfect.rows })))} The line is the silver accuracy line. ${INVENTED}`, '',
     `Pieces: ${trials.map((t) => `${t.piece} (${t.bars} bars, ${t.steps} steps)`).join(', ')}.`, '',
     `## Days until ${won}: the middle learner / the slowest tenth`, '',
     ...table(['piece', 'a run counts', ...names, 'as built costs days for nothing?'], gates((t, gate) => [...each((theory) => days(t.gates[gate].rows[theory])), gate === 'perfect' ? '' : t.costsForNothing[gate] ?? 'too few won it'])),
@@ -58,7 +64,7 @@ export function renderTempo(setup: PieceTrialSetup, trials: readonly { readonly 
   const rows = (cell: (row: TempoTrialRow) => string) => trials.map((t) => [t.piece, ...each((theory) => cell(t.rows[theory]))]);
   return [
     "# Simulated learners through Learn's Tempo stage", '',
-    `${crowdLine(setup)} The stages before it are won by the line on every run; the days are the stage's own. ${INVENTED}`, '',
+    `${crowdLine(setup)}${comingTo(setup, 'Pulse', trials)} ${INVENTED}`, '',
     '## Days until the stage is won: the middle learner / the slowest tenth', '',
     ...table(['piece', ...names], rows(daysOf(setup, 'not won'))),
     '## The tempo the stage began at and ended at, percent of the written', '',

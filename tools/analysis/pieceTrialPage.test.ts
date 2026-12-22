@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GateTrial, HeldStep, PieceTrial, PieceTrialRow, TempoTrialRow } from '../../src/core/autoplay';
 import { renderPieces, renderTempo } from './pieceTrialPage';
 
-const row = (more: Partial<PieceTrialRow> = {}): PieceTrialRow => ({ days: 9, slowDays: 20, gaveUp: 0, runs: 300, nextDay: 0.94, weekLater: 0.93, ...more });
+const row = (more: Partial<PieceTrialRow> = {}): PieceTrialRow => ({ days: 9, slowDays: 20, gaveUp: 0, unready: 0, runs: 300, nextDay: 0.94, weekLater: 0.93, ...more });
 const all = <T>(v: T) => ({ fading: v, 'two-store': v, 'known-or-not': v });
 const held = (firstBar: number, lastBar: number, runs: number, holds: HeldStep['holds'] = 'yes'): HeldStep => ({ step: lastBar, kind: 'join', firstBar, lastBar, share: all(0.5), runs: all(runs), holds });
 const gate = (rows: PieceTrialRow, at: readonly HeldStep[] = []): GateTrial => ({ rows: all(rows), held: at });
@@ -33,13 +33,15 @@ describe('the page of learners taken through pieces (ft_1_71)', () => {
     expect(text).toContain('through Learn\'s Pulse stage');
     expect(text).toContain('seed 1, with spreadMsKnown=30.');
     expect(text).toContain('over 60 / over 60 (75% not won)');
+    expect(text).toContain('Before it they won the notes by the line on every run, or went on without after 60 days; the days');
     expect(renderPieces(setup, [trial])).toContain('seed 1. The line');
   });
 
   it('ft_1_71.AC9 shows the Tempo stage\'s days, its climb and why bars failed', () => {
-    const tempo: TempoTrialRow = { days: 12, slowDays: 60, gaveUp: 0.125, start: 71.6, end: 98.2, missed: { wrong: 0.04, uneven: 0.12, stop: 0, rush: 0.01, slow: 0 } };
+    const tempo: TempoTrialRow = { days: 12, slowDays: 60, gaveUp: 0.125, unready: 0.25, start: 71.6, end: 98.2, missed: { wrong: 0.04, uneven: 0.12, stop: 0, rush: 0.01, slow: 0 } };
     const text = renderTempo(setup, [{ piece: 'march', rows: all(tempo) }]);
     expect(text).toContain('| march | 12 / over 60 (13% not won) |');
+    expect(text).toContain('Before it they won Pulse by the line on every run, or went on without after 60 days (25% on march); the days');
     expect(text).toContain('| march | 72 to 98 | 72 to 98 | 72 to 98 |');
     expect(text).toContain('| march | uneven | 12% | 12% | 12% |');
   });
