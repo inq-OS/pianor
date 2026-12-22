@@ -1,13 +1,15 @@
 // Simulated learners who learn and forget, living weeks with the game's own rules (ft_1_71). Usage:
-//   npx tsx tools/analysis/learner-trial-cli.ts [--ladder id[,id]] [--learners 8] [--days 40] [--away 21] [--back 14] [--seed 1] [--jobs N] [--json file]
+//   npx tsx tools/analysis/learner-trial-cli.ts [--ladder id[,id]] [--learners 8] [--days 40] [--away 21] [--back 14] [--seed 1] [--jobs N] [--json file] [--against origin/main]
 // Every reading, values and intervals ladder is served to a crowd under each of three theories of memory, then the note drill
-// is held against other ways of asking. An answer is given only where the three agree; `split` needs real play.
-import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+// is held against other ways of asking. --against <ref> runs the same learners on that ref too and says what moved.
+// An answer is given only where the three agree; `split` needs real play.
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join, resolve as pathOf } from 'node:path';
 import { loadLearnerNumbers, trialDrill, trialLevels, type DrillTrial, type LevelTrial } from '../../src/core/autoplay';
 import { loadLadders } from '../piece/ladders';
-import { renderTrial, type TrialReport } from './learnerTrial';
+import { renderComparison, renderTrial, type TrialReport } from './learnerTrial';
 import { pooledSource } from './pooledSource';
 
 const args = process.argv.slice(2);
@@ -20,7 +22,7 @@ const count = (name: string, fallback: number) => {
   if (!Number.isInteger(value) || value < 0) throw new Error(`--${name} takes a whole number, not ${arg(name, '')}`);
   return value;
 };
-const numbers = loadLearnerNumbers(JSON.parse(readFileSync('content/dev/learners.json', 'utf-8')));
+const numbers = loadLearnerNumbers(JSON.parse(readFileSync(arg('numbers', 'content/dev/learners.json'), 'utf-8')));
 const ladders = loadLadders('content/ladders');
 const setup = { learners: count('learners', 8), seed: count('seed', 1), days: count('days', 40), away: count('away', 21), back: count('back', 14) };
 /** Learners a theory in the drill's trial: it plays no phrase, so more cost little. */
@@ -45,6 +47,29 @@ function worker(id: string): Promise<LevelTrial | DrillTrial> {
   });
 }
 
+/**
+ * The same trial on another ref, in a worktree of its own that is taken away again: the ref's game, and this branch's learners
+ * (`--numbers`), so only the game differs.
+ */
+function trialAt(ref: string): TrialReport {
+  const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const home = mkdtempSync(join(tmpdir(), 'learner-trial-'));
+  const tree = join(home, 'base');
+  git('worktree', 'add', '--detach', tree, ref);
+  try {
+    if (!existsSync(join(tree, 'tools/analysis/learner-trial-cli.ts'))) throw new Error(`${ref} has no learner trial to compare with`);
+    symlinkSync(pathOf('node_modules'), join(tree, 'node_modules'));
+    const out = join(home, 'trial.json');
+    const own = ['--against', '--json', '--numbers'];
+    const kept = args.filter((a, i) => !own.includes(a) && !own.includes(args[i - 1] ?? ''));
+    execFileSync(process.execPath, [...process.execArgv, 'tools/analysis/learner-trial-cli.ts', ...kept, '--numbers', pathOf(arg('numbers', 'content/dev/learners.json')), '--json', out], { cwd: tree, stdio: ['ignore', 'ignore', 'inherit'] });
+    return JSON.parse(readFileSync(out, 'utf-8')) as TrialReport;
+  } finally {
+    git('worktree', 'remove', '--force', tree);
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
 if (args.includes('--part')) {
   process.stdout.write(JSON.stringify(part(arg('part', ''))));
 } else {
@@ -60,5 +85,7 @@ if (args.includes('--part')) {
   const drill = done.get('drill') as DrillTrial | undefined;
   const report: TrialReport = { setup, levels: ids.map((id) => done.get(id) as LevelTrial), ...(drill ? { drill } : {}) };
   if (args.includes('--json')) writeFileSync(arg('json', 'test-logs/learner-trial.json'), JSON.stringify(report));
+  const against = arg('against', '');
+  if (against) process.stdout.write(`${renderComparison(trialAt(against), report, against)}\n`);
   process.stdout.write(`${renderTrial(report)}\n${((Date.now() - started) / 1000).toFixed(0)} s.\n`);
 }
