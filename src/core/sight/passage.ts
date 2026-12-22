@@ -24,6 +24,8 @@ export interface PieceTraits {
   meter: { num: number; den: number };
   /** The hands the piece plays, and each hand's lowest and highest note. */
   hands: ({ hand: Hand } & Span)[];
+  /** The one staff all of it is written on, both hands too; none for a piece on two staves. */
+  staff?: 'treble' | 'bass';
   /** The rhythm cells the piece's bars are made of (ids of the template repository's cells). */
   cells: string[];
   /** What the piece asks on each ladder (core_22): the levels its passages are made to. */
@@ -122,7 +124,9 @@ export function pieceTraits(chart: Chart, ladders: readonly Ladder[]): PieceTrai
     return midis.length === 0 ? [] : [{ hand, low: Math.min(...midis), high: Math.max(...midis) }];
   });
   const { demand } = profileOf(chart, ladders.filter(isMade));
-  return { id: chart.id, level: chart.level, fifths: chart.keyMap[0]!.fifths, meter: { num: meter.num, den: meter.den }, hands, cells: [...new Set(barShapes(chart).map((s) => s.cell))], demand: { ...demand } };
+  const clefs = new Set(play.filter((t) => chart.notes.some((n) => n.track === t.id)).map((t) => t.clef));
+  const staff = clefs.size === 1 ? { staff: [...clefs][0]! } : {};
+  return { id: chart.id, level: chart.level, ...staff, fifths: chart.keyMap[0]!.fifths, meter: { num: meter.num, den: meter.den }, hands, cells: [...new Set(barShapes(chart).map((s) => s.cell))], demand: { ...demand } };
 }
 
 const SHARPS = 'FCGDAEB';
@@ -224,7 +228,7 @@ function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Rando
 
 /**
  * What the focus asks of a try: all of it in the first tries, less in the next (a piece without its own cells and range), and
- * in the last only any music of the row, in the piece's key: a piece can lack a home note or be in a meter not written yet.
+ * in the last only any music of the row (for a piece, of the student's own row), in the piece's key: a piece can lack a home note or be in a meter not written yet.
  */
 function wishOf(focus: SightFocus, row: LevelDefinition, ladders: readonly Ladder[], random: Random, stage: number): Wish {
   // an interval is read in one line, so its passage plays one hand and never a step wider
@@ -270,7 +274,12 @@ const rowBoth = (row: LevelDefinition) => ({ treble: { low: Math.max(row.range.l
 function pieceWish(piece: PieceTraits, wish: Wish, random: Random, less: boolean): Wish {
   const spans = new Map(piece.hands.map((h) => [h.hand, { low: h.low, high: h.high }]));
   const hands = piece.hands.map((h) => h.hand);
-  const hand: Wish['hand'] = hands.length > 1 ? random.weighted([['both', 2], ['LH', 1]] as const) : (hands[0] ?? 'RH');
+  // a passage writes the right hand on the treble staff and the left on the bass: a piece all on one staff, a left hand high
+  // on the treble say, is read there, by the hand that reads that staff in a passage
+  const own = piece.staff && piece.hands.length > 0 ? random.pick(piece.hands) : null;
+  const read = piece.staff === 'bass' ? 'LH' : 'RH';
+  if (own) spans.set(read, { low: own.low, high: own.high });
+  const hand: Wish['hand'] = own ? read : hands.length > 1 ? random.weighted([['both', 2], ['LH', 1]] as const) : (hands[0] ?? 'RH');
   const all = { low: 0, high: 127 };
   const span = (h: Hand) => (hand !== 'both' && hand !== h ? null : less ? all : (spans.get(h) ?? null));
   return {
@@ -410,7 +419,10 @@ export function composePassage(request: PassageRequest, context: PoolContext): P
   const reasons = new Map<string, number>();
   for (let attempt = 0; attempt < STAGES * TRIES; attempt++) {
     const random = Random.derive(seed, 'first-sight', focusId(focus), frame.level, half, attempt);
-    const wish = wishOf(focus, row, context.ladders, random, Math.floor(attempt / TRIES));
+    const stage = Math.floor(attempt / TRIES);
+    // any music, in the last tries, is the student's own row: a piece's level is a tag, not what its reader can read
+    const level = stage >= 2 && focus.kind === 'piece' ? Math.min(levelNo, frame.level) : levelNo;
+    const wish = wishOf(focus, context.levels.find((l) => l.level === level)!, context.ladders, random, stage);
     const read = sightLadders(context.ladders, wish.reading);
     const asked = askedOf(wish, read, random);
     if (!asked) continue;
@@ -427,7 +439,7 @@ export function composePassage(request: PassageRequest, context: PoolContext): P
     };
     const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_FOR_NEIGHBOURS : 1, seed: `${seed}-${attempt}` }, made);
     const pair = wish.chromatic ? withNeighbours(drawn.pairs, { ...made, ladders: sightLadders(context.ladders, { ...reading, neighbours: true }) }) : drawn.pairs[0];
-    if (pair) return { seed, level: levelNo, abc: pair.abc, meta: pair.meta, chart: pair.chart, derivation: pair.derivation };
+    if (pair) return { seed, level, abc: pair.abc, meta: pair.meta, chart: pair.chart, derivation: pair.derivation };
     for (const r of drawn.refused) reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + r.count);
   }
   const summary = [...reasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([r, n]) => `${n}x ${r}`).join('; ');
