@@ -6,7 +6,9 @@
 import { heardMs, sliceChart, type Chart } from '../chart';
 import { unrollRepeats } from '../chart/repeats';
 import { buildSteps, type JudgeEvent } from '../judge';
+import { loopChart } from '../learn/noteLoop';
 import { handChart, type LearnStep } from '../learn/plan';
+import type { LearnRun } from '../learn/progress';
 import { stoppedBarPlay, type LearnRunJudge } from '../learn/run';
 import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
@@ -80,6 +82,13 @@ export class PieceStudent {
     return made;
   }
 
+  /** What a run asks: the bars of its step, or the notes of a missed note's loop (ft_1_32 rule 24). */
+  runSection(run: LearnRun): Section {
+    if (!run.loop) return this.sectionOf(run.step);
+    const chart = loopChart(this.piece, run);
+    return this.sectionPlayed(chart, chart.bars.map((_, i) => i + run.firstBar));
+  }
+
   /** A chart as played, with the written bar behind each of its bars. */
   sectionPlayed(chart: Chart, written: readonly number[]): Section {
     const steps = buildSteps(chart);
@@ -112,8 +121,8 @@ export class PieceStudent {
     this.learner.practise(section.items.slice(0, steps), at);
   }
 
-  /** A run in Wait mode at the learner's own pace, ended where `judge` ends it: played, practised and written down. */
-  play(section: Section, bars: { first: number; last: number }, at: number, judge: LearnRunJudge): { events: readonly JudgeEvent[]; reached: number; slips: number } {
+  /** A run in Wait mode at the learner's own pace, ended where `judge` ends it: played, practised and, `logged`, written down. */
+  play(section: Section, bars: { first: number; last: number }, at: number, judge: LearnRunJudge, logged = true): { events: readonly JudgeEvent[]; reached: number; slips: number } {
     const { events } = playPiece(section.chart, abilityGrade(4), {
       seed: this.seed(), mode: 'wait', tempoPercent: this.ownPercent(section, at), playerAt: this.playerAt(section, at),
       endsAt: (judged) => ['stopped', 'rushed'].includes(judge.push(judged).state),
@@ -126,6 +135,7 @@ export class PieceStudent {
       if (e.verdict === 'wrong') wrong.add(e.stepIndex);
     }
     this.practise(section, reached, at);
+    if (!logged) return { events, reached, slips: wrong.size };
     const whole = bars.first === 0 && bars.last === this.piece.bars.length - 1;
     // Wait mode has no tempo of its own: the record says 100, as the screen's does
     const info = { at: isoOf(at), pieceId: this.options.pieceId, mode: 'wait' as const, tempoPercent: 100, section: whole ? null : bars };

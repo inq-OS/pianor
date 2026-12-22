@@ -25,6 +25,7 @@ import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
 import { MARK, timesMark } from '../../../core/text/marks';
+import type { LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { SpotStage } from '../../../core/learn/spots';
@@ -218,6 +219,8 @@ const VEIL_ALPHA = 0.86;
 const DIM_ALPHA = 0.5;
 /** The frame round a Tempo run's looped bars: its gap to the staff, in staff spaces. */
 const RUN_FRAME_GAP = 0.7;
+/** The room a missed note's loop keeps between its outer heads and its frame, in staff spaces. AX-3 provisional. */
+const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
 
 /**
@@ -394,6 +397,7 @@ export class StaffView {
   private synced = false;
   private section: SectionMarks | null = null;
   private veiled: readonly { from: number; to: number }[] = [];
+  private loop: LoopSpans | null = null;
   /** The A and B of a section, each with the system of its bar. */
   /** The marks over the bars, each with what it shows (`value`), for tests. */
   private readonly markTexts: { text: MarkObject; system: number; value: string }[] = [];
@@ -546,12 +550,14 @@ export class StaffView {
   /**
    * Draw the bars of `ranges` (inclusive) very faint (ft_1_32.AC20): a copy of the sheet, nearly opaque, laid over each run of
    * them on a line. The bar lines that bound the bars played stay in ink; a line that starts faint is veiled from its clef,
-   * and one that ends faint to its end. Lay it before anything drawn over the staff that must stay clear (the prizes, the markers).
+   * and one that ends faint to its end. With a `loop` inside the bars played (a missed note's,
+   * ft_1_32 rule 24) the rest of its bars is faint too, and the run's mark frames the loop alone. Lay it before anything drawn over the staff that must stay clear (the prizes, the markers).
    */
-  veil(ranges: readonly { from: number; to: number }[], look: 'faint' | 'dim' = 'faint'): void {
+  veil(ranges: readonly { from: number; to: number }[], look: 'faint' | 'dim' = 'faint', loop: LoopSpans | null = null): void {
     for (const v of this.veils) v.image.destroy();
     this.veils = [];
     this.veiled = ranges;
+    this.loop = loop;
     const { layout } = this;
     const S = layout.staffSpace;
     // dimmed (a Tempo run, ft_1_35 rule 15): lightly, and only from the staff's left end, never over the sheet's torn edge
@@ -575,6 +581,7 @@ export class StaffView {
         k = end + 1;
       }
     }
+    for (const s of loop?.outside ?? []) this.veilOver(s.system, s.left, s.right, alpha, this.veils, look === 'dim');
   }
 
   /**
@@ -686,13 +693,15 @@ export class StaffView {
     const S = layout.staffSpace;
     const ink = Math.max(1, Math.round(S / 8));
     const frame = this.own(this.scene.add.graphics().setDepth(2));
+    const framed = this.loop?.inside;
     for (const line of layout.systems) {
       const bars = layout.bars.filter((b) => b.system === line.index && b.index >= run.first && b.index <= run.last);
-      if (bars.length === 0) continue;
-      const x1 = Math.min(...bars.map((b) => b.x)) - 0.2 * S;
-      const x2 = Math.max(...bars.map((b) => b.x + b.width)) + 0.2 * S;
-      const y1 = line.topLineY - RUN_FRAME_GAP * S;
-      const y2 = line.bottomLineY + RUN_FRAME_GAP * S;
+      const loop = framed?.find((s) => s.system === line.index);
+      if (bars.length === 0 || (framed && !loop)) continue;
+      const x1 = loop?.left ?? Math.min(...bars.map((b) => b.x)) - 0.2 * S;
+      const x2 = loop?.right ?? Math.max(...bars.map((b) => b.x + b.width)) + 0.2 * S;
+      const y1 = Math.min(line.topLineY - RUN_FRAME_GAP * S, (loop?.top ?? Infinity) - LOOP_FRAME_GAP * S);
+      const y2 = Math.max(line.bottomLineY + RUN_FRAME_GAP * S, (loop?.bottom ?? -Infinity) + LOOP_FRAME_GAP * S);
       frame.lineStyle(ink, STAFF_INK, 0.55).strokeRoundedRect(this.origin.x + x1, this.origin.y + y1, x2 - x1, y2 - y1, 0.5 * S);
     }
     const system = layout.bars.find((b) => b.index === run.first)?.system ?? 0;
@@ -705,7 +714,7 @@ export class StaffView {
       const image = renderMarks(drawnText(run.text), C.brownDark, { [MARK.up]: C.goldDark });
       return { w: image.width * zoom, h: image.height * zoom };
     };
-    const place = runMarkPlace(layout, dots, run.first, run.last, measure);
+    const place = runMarkPlace(layout, dots, run.first, run.last, measure, framed?.find((s) => s.system === system));
     if (!place) return;
     const pill = this.own(this.scene.add.graphics().setDepth(2));
     const x = this.origin.x + place.x;
