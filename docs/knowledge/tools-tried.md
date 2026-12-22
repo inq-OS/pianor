@@ -46,9 +46,9 @@ One reason covers them: each repeats what the game has (ABC compiler, staff, pla
 
 | Tool | What it is | Verdict | Why | Look again when |
 |---|---|---|---|---|
-| abcjs | reads and draws ABC, MIT | in use for review boards only | as the pieces' compiler it lets wrong accidentals through and gives no exact error places (d018), so the compiler is ours | not foreseen |
+| abcjs | reads and draws ABC, MIT | in use for review boards only | as the pieces' compiler it silently takes what the game cannot show and gives no error places (d018, [au01](../authoring/au01-piece-files.md)), so the compiler is ours | not foreseen |
 | VexFlow, OpenSheetMusicDisplay | draw scores in a browser, MIT | looked at | the staff renderer is our own | not foreseen |
-| Audiveris | reads printed music, AGPL, a separate program | in use for scans and typeset pages | bars right against homr: scans 43% to 20-29%, typeset 82% to 69%, photos 0% to 63%. It cannot be downloaded in a cloud session; CI can. Its clef and beam errors cannot be mended afterwards | a new version |
+| Audiveris | reads printed music, AGPL, a separate program | in use for scans and typeset pages | bars right against homr: scans 43% to 20-29% (56% since our cleaner improved), typeset 82% to 69%, photos 0% to 63%. It cannot be downloaded in a cloud session; CI can. Our importer mends part of its errors (ft_Y_04); a lost clef change is for a person | a new version |
 | homr | reads photos of music, AGPL, a separate program | in use for photos | the same numbers | a new version |
 | alphaTab | reads and plays Guitar Pro tabs, MPL-2.0 | looked at | a whole renderer, about twenty times the size of guitarpro-parser, which is in use | tabs are to be shown or played |
 | PyGuitarPro | reads Guitar Pro tabs in Python | open | licence not checked; one reader is enough | guitarpro-parser fails on a file we need |
@@ -98,8 +98,8 @@ Full studies: [ft_Y_23](../features/ft_Y_23-piece-from-audio.md) for models that
 | Tool | What it is | Verdict | Why | Look again when |
 |---|---|---|---|---|
 | native TypeScript compiler | typecheck | in use | 19 s became about 4 s | |
-| StrykerJS | plants bugs to test the tests | in use, weekly | too slow for every push; run beside `npm run analyze` it runs out of memory | |
-| Vitest without isolation | shares one environment between test files | in use, except files that use `vi.mock` | 136 s became 74 s | |
+| StrykerJS | plants bugs to test the tests | in use, weekly | too slow for every push; it needs isolated test files, or it runs out of memory | |
+| Vitest without isolation | shares one environment between test files | in use, except files that use `vi.mock` and the mutation runs | 136 s became 74 s | |
 | only the affected tests in CI | skips tests a change cannot touch | tried, not taken | picked every test in 7 of 11 code commits; locally it is `npm run test:changed` | the modules depend on each other less |
 | a component test tool beside Playwright | tests a screen without the whole game | looked at | testing a built game in place of the development server, and moving what could move into unit tests, won the time instead | starting the game is the slow part again |
 | Electron | the game as a desktop program | looked at | does not make keys arrive sooner; the browser is enough | the browser lacks something we must have |
