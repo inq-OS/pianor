@@ -16,6 +16,12 @@ export const COLD_RULES = {
   days: 30,
 } as const;
 
+/** Whether what a rule passed stays right cold: `few` answers say nothing, else as many right as a level's rise asks. */
+export type ColdVerdict = 'holds' | 'slips' | 'few';
+
+export const coldVerdict = (asked: number, right: number): ColdVerdict =>
+  asked < COLD_RULES.minAsked ? 'few' : right >= LEVEL_RISE.newFirstTry * asked ? 'holds' : 'slips';
+
 export interface ColdRow {
   readonly level: number;
   /** The student is held at this level or above it. */
@@ -25,8 +31,7 @@ export interface ColdRow {
   readonly right: number;
   /** The usual time (ms) of the right ones where it was measured; null with none. */
   readonly ms: number | null;
-  /** Whether the level stays right cold: `few` answers say nothing. */
-  readonly verdict: 'holds' | 'slips' | 'few';
+  readonly verdict: ColdVerdict;
 }
 
 /** A ladder's levels against the cold answers from `since` on (a day, included); a level whose items the record never keeps is left out. */
@@ -39,7 +44,7 @@ export function coldRows(ladder: Ladder, record: PracticeRecord, held: number, s
     const right = answers.filter(([ok]) => ok === 1).length;
     // a key found in a piece keeps its time under its own kind (ft_1_61 rule 3)
     const times = items.flatMap((item) => (item.startsWith('note:') ? coldOf(item.replace('note:', 'reach:')) : coldOf(item))).flatMap(([, ms]) => (ms === null ? [] : [ms]));
-    const verdict = answers.length < COLD_RULES.minAsked ? 'few' : right >= LEVEL_RISE.newFirstTry * answers.length ? 'holds' : 'slips';
+    const verdict = coldVerdict(answers.length, right);
     return [{ level, held: level <= held, asked: answers.length, right, ms: median(times), verdict }];
   });
 }

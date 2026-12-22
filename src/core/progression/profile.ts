@@ -158,8 +158,8 @@ export const tugRecordSchema = z.object({
 
 /**
  * One finished exchange (ft_1_21.AC28, program-concepts section 5): the visitor, won, lost or left, its turns and the XP it
- * paid. `left` and each turn's `outOfTurn` and `echoes` (the trial readout, ft_1_21.AC36) came later: an older save holds
- * neither and reads as before (d069.3).
+ * paid. `left`, each turn's `outOfTurn` and `echoes` (the trial readout, ft_1_21.AC36) and the level a made question was made
+ * at (`made`, core_22 rule 22) came later: an older save holds none and reads as before (d069.3).
  */
 export const exchangeRecordSchema = z.object({
   at: z.string().min(1),
@@ -168,6 +168,7 @@ export const exchangeRecordSchema = z.object({
   turns: z.array(z.object({
     pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
     outOfTurn: count.optional(), echoes: count.optional(),
+    made: z.object({ ladder: z.string().min(1), level: z.int().positive() }).optional(),
   })),
   xp: count,
 });

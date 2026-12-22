@@ -36,6 +36,14 @@ export interface ExchangeTurn {
   readonly outOfTurn?: number;
   /** Wrong keys that played the question's key at the awaited place (an echo, ft_1_21.AC36); absent in older records. */
   readonly echoes?: number;
+  /** A question made for the student (ft_1_52 rule 2), by the ladder and level it was made at (core_22 rule 22); absent for a pair of the book. */
+  readonly made?: MadeAt;
+}
+
+/** What a made question was made for: a level of a concept ladder. */
+export interface MadeAt {
+  readonly ladder: string;
+  readonly level: number;
 }
 
 export interface ExchangeState {
@@ -105,10 +113,10 @@ export const leave = (state: ExchangeState): ExchangeState => (state.done ? stat
 /** 1 XP a note right first try, win, lose or left (ft_1_21.AC28, the lesson rule ft_0_10.AC10). */
 export const exchangeXp = (state: Pick<ExchangeState, 'turns'>): number => state.turns.reduce((sum, t) => sum + t.firstTry, 0);
 
-/** The profile's record of a finished exchange, a left one too (the trial reads it, ft_1_21.AC36); null while it runs. */
-export function exchangeRecord(state: ExchangeState, at: string): ExchangeRecord | null {
+/** The profile's record of a finished exchange, a left one too (the trial reads it, ft_1_21.AC36); null while it runs. `made` says which pairs were made, and for what level. */
+export function exchangeRecord(state: ExchangeState, at: string, made: ReadonlyMap<string, MadeAt> = new Map()): ExchangeRecord | null {
   if (state.done === undefined) return null;
-  return { at, visitor: state.visitor, outcome: state.done, turns: state.turns, xp: exchangeXp(state) };
+  return { at, visitor: state.visitor, outcome: state.done, turns: state.turns.map((turn) => ({ ...turn, ...(made.has(turn.pair) ? { made: made.get(turn.pair)! } : {}) })), xp: exchangeXp(state) };
 }
 
 /** An answer's count from the judge's events (Learn's Wait judge): wrong keys, notes right at the first key, notes. */

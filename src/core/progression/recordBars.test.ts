@@ -15,6 +15,7 @@ const chart = chartWith([
   { tick: 2400, dur: 480, midi: 69 },
 ]);
 
+const dayOf = (iso: string) => iso.slice(0, 10);
 const base = { v: 1 as const, timeMs: 0 };
 const hints = { noteNames: false, fingers: false };
 
@@ -234,21 +235,21 @@ describe('appendBarPlays', () => {
   it('returns a new log and never mutates the old one', () => {
     const log: PracticeLog = { bars: [play('a', 0)] };
     const snapshot = JSON.parse(JSON.stringify(log)) as PracticeLog;
-    const next = appendBarPlays(log, [play('a', 1), play('b', 0)]);
+    const next = appendBarPlays(log, [play('a', 1), play('b', 0)], dayOf);
     expect(next).not.toBe(log);
     expect(log).toEqual(snapshot);
     expect(next.bars.map((p) => `${p.pieceId}:${p.bar}`)).toEqual(['a:0', 'a:1', 'b:0']);
   });
 
   it('appends to the empty log', () => {
-    expect(appendBarPlays(EMPTY_PRACTICE_LOG, []).bars).toEqual([]);
-    expect(appendBarPlays(EMPTY_PRACTICE_LOG, [play('a', 0)]).bars).toHaveLength(1);
+    expect(appendBarPlays(EMPTY_PRACTICE_LOG, [], dayOf).bars).toEqual([]);
+    expect(appendBarPlays(EMPTY_PRACTICE_LOG, [play('a', 0)], dayOf).bars).toHaveLength(1);
   });
 
   it('keeps the newest plays per piece, drops the oldest, and leaves other pieces alone', () => {
     const many = Array.from({ length: MAX_BAR_PLAYS_PER_PIECE + 1 }, (_, i) => play('a', i));
     const log: PracticeLog = { bars: [play('b', 0), play('b', 1), ...many.slice(0, 5)] };
-    const next = appendBarPlays(log, many.slice(5));
+    const next = appendBarPlays(log, many.slice(5), dayOf);
     const aBars = next.bars.filter((p) => p.pieceId === 'a').map((p) => p.bar);
     expect(aBars).toHaveLength(MAX_BAR_PLAYS_PER_PIECE);
     expect(aBars[0]).toBe(1);
@@ -319,22 +320,22 @@ describe('appendBarPlays keeps a summary of each whole play the cap drops (core_
   const wholes = (plays: number, from = 0): BarPlay[] => Array.from({ length: plays * 4 }, (_, i) => bar(i % 4, from + i));
 
   it('adds no summary while nothing is dropped, so the log keeps its old shape', () => {
-    expect(appendBarPlays(EMPTY_PRACTICE_LOG, wholes(3))).not.toHaveProperty('wholePlays');
+    expect(appendBarPlays(EMPTY_PRACTICE_LOG, wholes(3), dayOf)).not.toHaveProperty('wholePlays');
   });
 
   it('folds a dropped whole play into one summary, the run that straddles the cut too, never twice', () => {
     const all = wholes(151); // 604 bars: the first play's 4 bars are dropped
-    const once = appendBarPlays({ bars: all.slice(0, 600) }, all.slice(600));
+    const once = appendBarPlays({ bars: all.slice(0, 600) }, all.slice(600), dayOf);
     expect(once.bars).toHaveLength(MAX_BAR_PLAYS_PER_PIECE);
     expect(once.wholePlays).toEqual([
       { at: all[3]!.at, pieceId: 'a', mode: 'wait', tempoPercent: 100, lastBar: 3, notes: 8, firstTry: 8, onTime: 0, clean: true, restarts: 0 },
     ]);
     // two more bars: the next play loses its first two bars, and is summarized whole (all four bars)
-    const twice = appendBarPlays(once, [bar(0, 604), bar(1, 605)]);
+    const twice = appendBarPlays(once, [bar(0, 604), bar(1, 605)], dayOf);
     expect(twice.wholePlays!.map((p) => [p.at, p.notes])).toEqual([[all[3]!.at, 8], [all[7]!.at, 8]]);
     // its last two bars are still in the log, but no longer begin at bar 0: they are not read again
     expect(twice.bars.slice(0, 2).map((b) => b.bar)).toEqual([2, 3]);
-    const thrice = appendBarPlays(twice, [bar(2, 606), bar(3, 607)]);
+    const thrice = appendBarPlays(twice, [bar(2, 606), bar(3, 607)], dayOf);
     expect(thrice.wholePlays).toHaveLength(2);
   });
 
@@ -342,7 +343,7 @@ describe('appendBarPlays keeps a summary of each whole play the cap drops (core_
     const summary = { at: 'x', pieceId: 'a', mode: 'wait' as const, tempoPercent: 100, lastBar: 3, notes: 1, firstTry: 1, onTime: 0, clean: true, restarts: 0 };
     const many = Array.from({ length: MAX_PLAY_SUMMARIES_PER_PIECE }, (_, i) => ({ ...summary, at: `old-${i}` }));
     const all = wholes(151);
-    const next = appendBarPlays({ bars: all.slice(0, 600), wholePlays: many }, all.slice(600));
+    const next = appendBarPlays({ bars: all.slice(0, 600), wholePlays: many }, all.slice(600), dayOf);
     expect(next.wholePlays).toHaveLength(MAX_PLAY_SUMMARIES_PER_PIECE);
     expect(next.wholePlays![0]!.at).toBe('old-1');
     expect(next.wholePlays!.at(-1)!.at).toBe(all[3]!.at);

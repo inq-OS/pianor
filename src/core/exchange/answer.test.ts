@@ -62,6 +62,15 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 12 });
   });
 
+  it('core_22.AC24 the record says for which ladder and level a question was made, and nothing for a pair of the book', () => {
+    let s = answer(start(), turn(0, 8), rules);
+    s = leave(answer(s, turn(1, 8), rules));
+    const [first, second] = s.turns;
+    const made = new Map([[s.questions[0]!, { ladder: 'intervals', level: 3 }]]);
+    const both = { ...s, turns: [{ ...first!, pair: s.questions[0]! }, { ...second!, pair: 'book#1' }] };
+    expect(exchangeRecord(both, '2000-01-10T08:00:00Z', made)!.turns.map((t) => t.made)).toEqual([{ ladder: 'intervals', level: 3 }, undefined]);
+  });
+
   it('ft_1_21.AC36 a left exchange is kept as left, with its XP, even before its first answer', () => {
     const s = leave(answer(start(), turn(3, 8), rules));
     expect(exchangeRecord(s, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'left', turns: s.turns, xp: 5 });

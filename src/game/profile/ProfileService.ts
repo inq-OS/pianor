@@ -776,7 +776,7 @@ export class ProfileService {
    */
   async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
     if (plays.length === 0) return true;
-    this.active = { ...this.active, practice: appendBarPlays(this.active.practice, plays) };
+    this.active = { ...this.active, practice: appendBarPlays(this.active.practice, plays, dayOf) };
     return this.persist();
   }
 

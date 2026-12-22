@@ -62,14 +62,14 @@ import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type Exchang
 import { madeQuestionsHere } from './madeQuestions';
 import { gateContent, GENERATOR_LADDERS } from '../generatorContent';
 import { tugStaff } from './tugStaff';
-import { exchangeRecord, type ExchangeState } from '../../core/exchange/answer';
+import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
 import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
 import { notesMistakes, spotsAfterAnswer } from '../../core/exchange/mistakeSpots';
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
 import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
-import { askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, madeRequests, type MadeAsk } from '../../core/exchange/concept';
+import { askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, madeLevelsOf, madeRequests, type MadeAsk } from '../../core/exchange/concept';
 import { warmUpAsked, warmUpDue, type ExchangeWarmUp, type WarmUpBook } from '../../core/exchange/warmUp';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
@@ -1410,7 +1410,7 @@ export class AdventureScene extends PixelScene {
       return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
     const first = questions.find((q) => !q.made) ?? questions[0]!;
-    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
+    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(concept.concept, asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
@@ -1625,7 +1625,7 @@ export class AdventureScene extends PixelScene {
     const at = new Date().toISOString();
     // every exchange is kept, a left one too, even before its first answer: the trial reads it (ft_1_21.AC36); a left one
     // keeps its XP as a lesson's notes do (AX-1)
-    const record = exchangeRecord(state, at);
+    const record = exchangeRecord(state, at, asked.made);
     if (record) await profiles.completeExchange({ ...record, turns: record.turns.map((turn) => ({ ...turn })) });
     if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
     const before = this.world.items.length;
@@ -1722,6 +1722,8 @@ interface AskedExchange {
   readonly piece: string;
   readonly heardOn: Map<string, string>;
   readonly concept?: MadeAsk;
+  /** The made questions by their pair, with the ladder and level each was made at. */
+  readonly made?: ReadonlyMap<string, MadeAt>;
   /** The pairs a concept character's warm-up is drawn from. */
   readonly warmUpBook?: readonly WarmUpBook[];
 }

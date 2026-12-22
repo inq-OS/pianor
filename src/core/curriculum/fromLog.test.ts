@@ -201,7 +201,7 @@ describe('whole plays past the bar cap (core_12)', () => {
     let log: PracticeLog = { bars: [] };
     for (let i = 0; i < 200; i++) {
       const at = (b: number) => new Date(Date.UTC(1998, 10, 1) + (i * 4 + b) * 1000).toISOString();
-      log = appendBarPlays(log, [0, 1, 2, 3].map((b) => bar(b, { at: at(b), firstTry: i % 2 === 0 ? 4 : 3 })));
+      log = appendBarPlays(log, [0, 1, 2, 3].map((b) => bar(b, { at: at(b), firstTry: i % 2 === 0 ? 4 : 3 })), dayOf);
     }
     expect(log.bars).toHaveLength(600);
     const plays = playResultsFromLog(log, 'p', 4, dayOf, DEFAULT_EVALUATION_RULES);
