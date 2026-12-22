@@ -161,8 +161,16 @@ export function performanceOutcomes(piece: Chart, play: PlayChart, events: reado
   });
 }
 
+/** A step of a chart as played, at its written bar and tick in the piece. */
+export interface WrittenStep {
+  readonly step: number;
+  readonly bar: number;
+  readonly tick: number;
+  readonly noteIndices: readonly number[];
+}
+
 /** The written spot of each step of a section's chart as played: `section` written, starting at the piece's bar `firstBar`. */
-function sectionSpots(piece: Chart, section: Chart, firstBar: number): { step: number; playedBar: number; bar: number; tick: number; noteIndices: readonly number[] }[] {
+function sectionSpots(piece: Chart, section: Chart, firstBar: number): (WrittenStep & { playedBar: number })[] {
   const play = unrollRepeats(section);
   const offset = piece.bars[firstBar]!.startTick;
   return buildSteps(play.chart).map((step, j) => {
@@ -203,6 +211,11 @@ export function measuredOutcomes(
  * Notes after a wrong key; a step with a key still to play gives none. `section` and `firstBar` as `measuredOutcomes`.
  */
 export function keyOutcomes(piece: Chart, section: Chart, firstBar: number, events: readonly JudgeEvent[]): StepOutcome[] {
+  return stepKeyOutcomes(sectionSpots(piece, section, firstBar), events);
+}
+
+/** `keyOutcomes` of a run whose steps' written spots are known (an exchange's answer, ft_1_52 rule 10). */
+export function stepKeyOutcomes(steps: readonly WrittenStep[], events: readonly JudgeEvent[]): StepOutcome[] {
   const wrong = new Set<number>();
   const right = new Set<number>();
   for (const e of events) {
@@ -210,7 +223,7 @@ export function keyOutcomes(piece: Chart, section: Chart, firstBar: number, even
     if (e.verdict === 'wrong') wrong.add(e.stepIndex);
     else right.add(e.noteIndex);
   }
-  return sectionSpots(piece, section, firstBar).flatMap(({ step, bar, tick, noteIndices }): StepOutcome[] => {
+  return steps.flatMap(({ step, bar, tick, noteIndices }): StepOutcome[] => {
     if (wrong.has(step)) return [{ bar, tick, slip: 'notes' }];
     return noteIndices.every((n) => right.has(n)) ? [{ bar, tick, slip: null }] : [];
   });

@@ -9,7 +9,7 @@ import type { CharacterId, PieceId } from '../contracts';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 import type { Change } from '../variation/index.ts';
 import { maxTurns, type ExchangeRecord, type ExchangeRules } from './answer';
-import { pickQuestions, type Askable } from './picker';
+import { pickQuestions, type Askable, type Mistakes } from './picker';
 import { Random } from '../random';
 
 export const CONCEPT_SCHEMA_VERSION = 1;
@@ -107,24 +107,29 @@ export function madeRequests(input: MadeAsk): MadeRequest[] {
 export function conceptQuestions(input: MadeAsk & {
   readonly askable: readonly Askable[];
   readonly weekPiece?: PieceId;
+  /** The wrong notes at the spots of each pair's answer: those of the piece in hand are asked first (rule 10). */
+  readonly mistakes?: Mistakes;
   readonly made: MadeSource;
 }): ConceptQuestion[] | null {
   const { rules, seed } = input;
-  const book = pickQuestions({ askable: input.askable, ...(input.weekPiece !== undefined ? { weekPiece: input.weekPiece } : {}), rules, seed });
+  const book = pickQuestions({ askable: input.askable, ...(input.weekPiece !== undefined ? { weekPiece: input.weekPiece } : {}), ...(input.mistakes ? { mistakes: input.mistakes } : {}), rules, seed });
   if (!book) return null;
   const questions: ConceptQuestion[] = book.map((id) => ({ kind: 'book', id }));
   const made = madeRequests(input).flatMap((request) => input.made(request).filter((m) => m.held).slice(0, request.count));
-  // the made turns at seeded places after the first, the next level's last: the student starts on a pair of their own
-  const slots = madeSlots(questions.length, made.length, seed);
+  // the made turns at seeded places after the first, the next level's last: the student starts on a pair of their own, and
+  // the pairs with mistakes, which come first, keep their turns while there are others to give
+  const pieceOf = new Map(input.askable.map((p) => [p.id, p.piece]));
+  const other = book.findIndex((id) => pieceOf.get(id) !== input.weekPiece || !input.mistakes?.get(id));
+  const slots = madeSlots(questions.length, made.length, Math.max(1, other === -1 ? book.length : other), seed);
   made.forEach((m, i) => {
     questions[slots[i]!] = { kind: 'made', made: m };
   });
   return questions;
 }
 
-/** `count` distinct turns for the made pairs, in rising order, never the first turn while there are others. */
-function madeSlots(turns: number, count: number, seed: string): number[] {
-  const open = Array.from({ length: turns }, (_, i) => i).slice(turns > count ? 1 : 0);
+/** `count` distinct turns for the made pairs, in rising order, never one of the first `kept` while there are others. */
+function madeSlots(turns: number, count: number, kept: number, seed: string): number[] {
+  const open = Array.from({ length: turns }, (_, i) => i).slice(Math.max(0, Math.min(kept, turns - count)));
   const random = new Random(`concept-slots#${seed}`);
   const picked: number[] = [];
   while (picked.length < count && open.length > 0) picked.push(open.splice(random.int(0, open.length - 1), 1)[0]!);

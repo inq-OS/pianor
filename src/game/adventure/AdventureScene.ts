@@ -64,7 +64,8 @@ import { gateContent, GENERATOR_LADDERS } from '../generatorContent';
 import { tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
-import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from '../../core/exchange/exchangePlay';
+import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
+import { notesMistakes, spotsAfterAnswer } from '../../core/exchange/mistakeSpots';
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
 import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
@@ -74,6 +75,8 @@ import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker'
 import { loadRoad } from '../road/roadData';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
 import { pieceLearned } from '../../core/learn/route';
+import { withSpots } from '../../core/learn/spots';
+import type { JudgeEvent } from '../../core/judge';
 import { StaffView } from '../ui/staff/StaffView';
 import { layoutForSettings } from '../../core/layout/staffSettings';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
@@ -1391,7 +1394,10 @@ export class AdventureScene extends PixelScene {
     // the last learned or practised
     const lastPlayed = Object.entries(learning).filter(([, k]) => k.lastDay).sort(([, a], [, b]) => (a.lastDay ?? '').localeCompare(b.lastDay ?? '')).at(-1)?.[0];
     const week = weekPiece({ inHand: profiles.profile.inHand, due: this.pieceDue, today: this.todayString(), ...(lastPlayed ? { lastPlayed } : {}) });
-    const from = { askable: askable.map((p) => p.pair), ...(week ? { weekPiece: week } : {}) };
+    // the piece in hand's wrong notes (ft_1_67): a pair whose answer holds them is asked first (ft_1_52 rule 10)
+    const spots = week === undefined ? undefined : learning[week]?.spots;
+    const mistakes = new Map(spots ? askable.filter((p) => p.pair.piece === week).map((p) => [p.pair.id, notesMistakes(p.chart, turnCharts(p.chart, p.pair, handOf(p.pair.piece)), spots)]) : []);
+    const from = { askable: askable.map((p) => p.pair), mistakes, ...(week ? { weekPiece: week } : {}) };
     const concept = this.conceptAsk(visitor);
     const asked = concept
       ? conceptQuestions({ ...concept, ...from, made: this.madeQuestions.source })
@@ -1560,7 +1566,9 @@ export class AdventureScene extends PixelScene {
       },
       // every answer is practice of its piece's bars: evidence, recall credit and the problem notes read from the log (AC29)
       answered: (events, turn) => {
-        if (context.profiles.profile.id === player) void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
+        if (context.profiles.profile.id !== player) return;
+        void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
+        this.clearAnswered(events, turn);
       },
       // the warm-up's echo pays its notes as a lesson's do (ft_1_52 rule 4)
       warmedUp: (events, turn, firstTry) => {
@@ -1577,6 +1585,16 @@ export class AdventureScene extends PixelScene {
       },
     });
     return true;
+  }
+
+  /** The Notes spots of its piece that an answer played right are cleared, as a Notes run clears them (ft_1_52 rule 10); a made pair's piece has none. */
+  private clearAnswered(events: readonly JudgeEvent[], turn: TurnCharts): void {
+    const { profiles, pieces } = contextOf(this);
+    const progress = profiles.profile.learning?.[turn.piece];
+    const chart = pieces.find(turn.piece)?.chart;
+    if (!progress?.spots || !chart) return;
+    const left = spotsAfterAnswer(chart, turn, progress.spots, events);
+    if (left.length < progress.spots.length) void this.watchSave(`learn:${turn.piece}`, profiles.saveLearnProgress(turn.piece, withSpots(progress, left)));
   }
 
   /** The concept as its exchange shows it (ft_1_52 rule 8). */

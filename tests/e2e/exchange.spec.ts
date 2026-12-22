@@ -305,6 +305,39 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_52.AC9 the pair that holds the wrong notes of the piece in hand is asked first, and a clean answer clears them', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await seedStudent(page, true, LEARNED, null);
+    await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
+    await waitForScene(page, knoll);
+    await letGameRun(page, 3, 50);
+    // a pair that would not be asked first today, its piece in hand, with wrong notes counted on its answer's first note
+    const sore = await page.evaluate(async (k) => {
+      const { profiles } = window.__game.registry.get('context');
+      const scene = window.__game.scene.getScene(k) as unknown as {
+        exchangeQuestions(visitor: string): { questions: { pair: string }[] };
+        studentPairs(): { pairs: { pair: { id: string; piece: string; answer: { bars: { from: number } } }; chart: { bars: { startTick: number }[]; notes: { tick: number }[] } }[] };
+      };
+      for (const { pair, chart } of scene.studentPairs().pairs) {
+        await profiles.holdPiece(pair.piece);
+        if (scene.exchangeQuestions('puuvaim').questions[0]!.pair === pair.id) continue;
+        const bar = pair.answer.bars.from;
+        const tick = chart.notes.map((n) => n.tick).filter((at) => at >= chart.bars[bar]!.startTick).sort((a, b) => a - b)[0]!;
+        const progress = profiles.profile.learning[pair.piece];
+        await profiles.saveLearnProgress(pair.piece, { ...progress, spots: [{ bar, tick, stage: 'notes', count: 3 }, { bar, tick, stage: 'tempo', count: 1 }] });
+        return pair;
+      }
+      return null;
+    }, knoll);
+    expect(sore).not.toBeNull();
+    await askForExchange(page);
+    expect((await exchange(page))!.pair).toBe(sore!.id);
+    await turn(page, 0);
+    // the wrong notes there are played right now; the slip in time is Tempo's to clear
+    await expect.poll(() => page.evaluate((piece) => (window.__game.registry.get('context').profiles.profile.learning[piece].spots as { stage: string }[]).map((s) => s.stage), sore!.piece)).toEqual(['tempo']);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_52.AC6 with the form switched off for the player the exchange is the book\'s, with no level shown', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await openExchange(page);
