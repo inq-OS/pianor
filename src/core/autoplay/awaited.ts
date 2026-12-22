@@ -56,10 +56,10 @@ export function handTicks(steps: readonly { tick: number; hands: readonly ('RH' 
 /**
  * What a screen tells the auto-player for a judge's state (ft_1_57 rules 5-6): the keys of the step awaited and how long its longest note is written to sound, under an id that
  * is new for each step of each run (`mark` names the run), or null once the run is over. With a running clock
- * (`timeOfTick`, Tempo mode) the step is due at its time on the song clock; without one it comes the written gap after the
+ * (`timeOfTick`, Tempo mode) the step is due at its time on the song clock and the game goes on without it, unless its clock `waits` for the player (the following clock); without one it comes the written gap after the
  * step before, at the chart's tempo.
  */
-export function awaitedStep(chart: Chart, state: Pick<PlayState, 'done' | 'awaiting' | 'stepIndex'>, mark: string, timeOfTick?: (tick: number) => number | null): AwaitedStep | null {
+export function awaitedStep(chart: Chart, state: Pick<PlayState, 'done' | 'awaiting' | 'stepIndex'>, mark: string, timeOfTick?: (tick: number) => number | null, waits = false): AwaitedStep | null {
   if (state.done || state.awaiting.length === 0) return null;
   const { ticks, hand } = stepTicks(chart);
   const handTick = hand[state.stepIndex] ?? null;
@@ -75,7 +75,7 @@ export function awaitedStep(chart: Chart, state: Pick<PlayState, 'done' | 'await
     const next = state.stepIndex + 1 < ticks.length ? timeOfTick!(tickOf(state.stepIndex + 1)) : null;
     const end = timeOfTick!(tick + longest);
     const handAt = handTick === null ? null : timeOfTick!(handTick);
-    return { keys, keyHands, id: `${mark}:clock:${state.stepIndex}`, dueAtMs: at, ...(end === null ? {} : { holdMs: end - at }), ...(before === null ? {} : { gapMs: at - before }), ...(next === null ? {} : { nextGapMs: next - at }), ...(handAt === null ? {} : { paceMs: at - handAt }) };
+    return { keys, keyHands, id: `${mark}:clock:${state.stepIndex}`, dueAtMs: at, ...(end === null ? {} : { holdMs: end - at }), ...(before === null ? {} : { gapMs: at - before }), ...(next === null ? {} : { nextGapMs: next - at }), ...(handAt === null ? {} : { paceMs: at - handAt }), ...(waits ? {} : { movesOn: true }) };
   }
   const msOf = (t: number) => heardMs(chart, t);
   const holdMs = msOf(tick + longest) - msOf(tick);
