@@ -52,8 +52,10 @@ export const progressionConfigSchema = z
         laterShare: z.number().min(0).max(1),
         gainPerLevel: z.int().nonnegative(),
         gainWindow: z.int().positive(),
+        /** What the levels' own passages score on the pay ruler, level 1 first, rising: a passage like a piece pays by its place here. */
+        levelScores: z.array(z.number()).min(2).refine((s) => s.every((v, i) => i === 0 || v > s[i - 1]!), 'must rise').default([1, 1.5, 2, 2.5, 5, 7.5, 10]),
       })
-      .default({ perLevel: 5, fullPerDay: 5, laterShare: 0.5, gainPerLevel: 5, gainWindow: 10 }),
+      .default({ perLevel: 5, fullPerDay: 5, laterShare: 0.5, gainPerLevel: 5, gainWindow: 10, levelScores: [1, 1.5, 2, 2.5, 5, 7.5, 10] }),
     /** Total XP needed to reach level 1, 2, 3 ...: starts at 0 and strictly increases. */
     levels: z.array(z.int().nonnegative()).min(2),
     /** The same for one piece's own XP (ft_1_13); a table without it uses `levels`. */
