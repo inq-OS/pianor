@@ -3277,7 +3277,9 @@ export class PracticeScene extends PixelScene {
   private openAnalysis(): void {
     this.stopMetronome();
     this.loopTimer?.remove();
-    startScene(this, 'analyze', { chartId: this.fullChart.id });
+    // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
+    const { section, hand, ramp, fromSong } = this.startData;
+    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
   }
 
   /** The strip under the top bar: the metronome click, the tempo percent, and marking a section to practise. */

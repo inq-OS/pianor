@@ -2,7 +2,7 @@ import { printedBar } from '../core/chart';
 import { barSeries, sectionPlan } from '../core/analysis/sectionPlan';
 import { hottestBar, pieceHeat, weakestSections } from '../core/analysis/barHeat';
 import { notesCutShort } from '../core/analysis/cutShort';
-import { analyzeLayout, heatColour } from '../core/layout/analyzeLayout';
+import { analyzeLayout, heatColour, pageOfBar } from '../core/layout/analyzeLayout';
 import { historyGraph } from '../core/layout/historyGraph';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -11,6 +11,7 @@ import { t } from '../core/text/strings';
 import type { BarPlay } from '../core/progression';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { contextOf } from './context';
+import type { PracticeData } from './PracticeScene';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { drawnText, measure } from './ui/pixel/font';
@@ -22,6 +23,8 @@ import { StaffView } from './ui/staff/StaffView';
 export interface AnalyzeData {
   /** The piece that is analysed, for the active player. */
   chartId: string;
+  /** How the piece was being practised (its section, hand, tempo, the song it was opened from): Back opens it so again. */
+  from?: Pick<PracticeData, 'section' | 'hand' | 'percent' | 'ramp' | 'fromSong'>;
 }
 
 /**
@@ -36,8 +39,9 @@ export class AnalyzeScene extends PixelScene {
   private chartId = '';
   /** The weakest section whose graph is shown (index into the cards). */
   private selected = 0;
-  /** The page of the staff on screen, for a piece too long to show whole (Previous and Next). */
-  private page = 0;
+  /** The page of the staff on screen, for a piece too long to show whole (Previous and Next); null until it is known, then the chosen section's. */
+  private page: number | null = null;
+  private from: AnalyzeData['from'];
 
   protected override keyboardNavigation = true;
 
@@ -48,11 +52,12 @@ export class AnalyzeScene extends PixelScene {
   init(data: AnalyzeData): void {
     this.chartId = data.chartId;
     this.selected = 0;
-    this.page = 0;
+    this.page = null;
+    this.from = data.from;
   }
 
   protected override back(): void {
-    startScene(this, 'practice', { chartId: this.chartId });
+    startScene(this, 'practice', { ...this.from, chartId: this.chartId });
   }
 
   protected draw(): void {
@@ -64,8 +69,6 @@ export class AnalyzeScene extends PixelScene {
     this.sky();
     // right of the door under the band (ft_1_20), not under it
     const titleX = this.titleX(layout.graphTitle.x);
-    this.label(titleX, layout.title.y, pieceTitle(chart), C.gold, { maxWidth: layout.title.w - (titleX - layout.graphTitle.x) });
-
     const plays = profiles.practiceFor(this.chartId);
     const heat = pieceHeat(plays, chart.bars.length);
     const sections = weakestSections(heat);
@@ -81,13 +84,19 @@ export class AnalyzeScene extends PixelScene {
     let staffLayout = layoutForSettings(chart, options, { lines: 'all', barsPerLine: 'auto' });
     if (!staffLayout.fits) staffLayout = layoutForSettings(chart, options, { lines: 1, barsPerLine: 'auto' });
     const pages = staffLayout.pageCount;
-    this.page = Math.min(this.page, pages - 1);
+    // it opens on the page of the chosen section, the weakest first; choosing another turns to its page
+    const page = Math.min(this.page ?? pageOfBar(staffLayout.systems, sections[this.selected]?.first ?? 0), pages - 1);
+    const count = pages > 1 ? `${page + 1}/${pages}` : null;
+    const countRight = width - 32 - 7 - 4;
+    const titleEnd = count === null ? layout.title.x + layout.title.w : countRight - this.textWidth(count) - 4;
+    this.label(titleX, layout.title.y, this.fitLabel([pieceTitle(chart)], titleEnd - titleX), C.gold);
     const view = new StaffView(this, staffLayout, undefined, { noteNames: false, fingers: false }, { x: 0, y: this.mainTop + layout.staff.y * scale });
-    view.showPage(this.page, false);
-    if (pages > 1) {
-      const turn = (page: number) => { this.page = page; this.redraw(); };
-      this.button({ x: width - 32, y: layout.title.y + 4, width: 14, height: 12, label: '<', disabled: this.page === 0, onClick: () => turn(this.page - 1) });
-      this.button({ x: width - 14, y: layout.title.y + 4, width: 14, height: 12, label: '>', disabled: this.page === pages - 1, onClick: () => turn(this.page + 1) });
+    view.showPage(page, false);
+    if (count !== null) {
+      this.label(countRight - this.textWidth(count), layout.title.y, count, C.white).setName('pageCount');
+      const turn = (to: number) => { this.page = to; this.redraw(); };
+      this.button({ x: width - 32, y: layout.title.y + 4, width: 14, height: 12, label: '<', disabled: page === 0, onClick: () => turn(page - 1) });
+      this.button({ x: width - 14, y: layout.title.y + 4, width: 14, height: 12, label: '>', disabled: page === pages - 1, onClick: () => turn(page + 1) });
     }
     const fills = new Map<number, number>();
     heat.forEach((h, bar) => {
@@ -110,7 +119,7 @@ export class AnalyzeScene extends PixelScene {
       const barsWidth = Math.max(40, measure(drawnText(bars)) + 10);
       const practise = t('analyze.practise', { percent: plan.startPercent });
       const practiseWidth = Math.min(card.w - barsWidth - 4, Math.max(40, measure(drawnText(practise)) + 10));
-      this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.redraw(); } }).setActive(i === this.selected);
+      this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.page = null; this.redraw(); } }).setActive(i === this.selected);
       this.button({
         x: card.x + card.w - practiseWidth / 2, y: card.y + card.h / 2, width: practiseWidth, height: card.h, label: practise,
         onClick: () => startScene(this, 'practice', { chartId: this.chartId, section: { first: plan.first, last: plan.last }, percent: plan.startPercent, ramp: plan.ramp }),
