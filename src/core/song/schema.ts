@@ -74,6 +74,8 @@ export interface Song extends SongValues {
   id: string;
   title: string;
   titles?: { et?: string | undefined } | undefined;
+  /** Who wrote it, as a piece's meta names its composer; left out for a song of the game's or the player's own. */
+  composer?: string | undefined;
   /** Bump when the song file is edited so saves can tell versions apart. */
   contentVersion: number;
   status: 'draft' | 'approved';
@@ -141,6 +143,7 @@ export const songSchema: z.ZodType<Song, unknown> = z
     id: idSchema,
     title: z.string().min(1),
     titles: pieceTitlesSchema.optional(),
+    composer: z.string().min(1).optional(),
     contentVersion: z.int().positive().default(1),
     status: z.enum(['draft', 'approved']),
     source: z.string().min(1),

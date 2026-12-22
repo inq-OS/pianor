@@ -30,10 +30,18 @@ export function inSharpFont(ch: string): boolean {
   return (cp >= 0x20 && cp < 0x250) || (cp >= 0x2000 && cp <= 0x206f) || cp === 0x20ac || cp === 0x2122 || cp === 0x2212;
 }
 
+/**
+ * `text` with each letter and its mark as one letter. Only letters are composed: composing the whole text would split the
+ * half note (`\u{1D15E}`), which Unicode never composes, into a head and a stem no font draws.
+ */
+function composed(text: string): string {
+  return text.replace(/\p{L}\p{M}+/gu, (letter) => letter.normalize('NFC'));
+}
+
 /** `text` (composed: a letter and its mark are one letter) cut into runs of letters and runs of symbols, in order. */
 export function sharpRuns(text: string): SharpRun[] {
   const runs: SharpRun[] = [];
-  for (const ch of text.normalize('NFC')) {
+  for (const ch of composed(text)) {
     const sharp = inSharpFont(ch);
     const last = runs[runs.length - 1];
     if (last && last.sharp === sharp) last.text += ch;
@@ -49,7 +57,7 @@ export function sharpFontSize(capHeight: number): number {
 
 /** How wide a run of letters is with capitals `capHeight` tall: its letters times the advance, up to a whole unit. */
 export function sharpRunWidth(text: string, capHeight: number): number {
-  const letters = Array.from(text.normalize('NFC')).length;
+  const letters = Array.from(composed(text)).length;
   // the tiny margin keeps a width that is whole in exact arithmetic from rounding up a unit
   return letters === 0 ? 0 : Math.ceil(letters * SHARP_FONT.advance * sharpFontSize(capHeight) - 1e-9);
 }
