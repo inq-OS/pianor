@@ -32,16 +32,24 @@ export interface RunMarkPlace {
 
 /**
  * The pill of the mark over written bars `first` to `last` of `layout`, whose mark measures `markBox(size)` (layout pixels) at
- * each size, with the lane's `dots` as drawn; null when the first bar is not laid out.
+ * each size, with the lane's `dots` as drawn; null when the first bar is not laid out. `beside`: the frame
+ * of a loop inside its bars (`loopSpans`): the pill stands past its end (before its start where the line ends), over faint notes
+ * and never where the cursor's arrow comes.
  */
-export function runMarkPlace(layout: StaffLayout, dots: readonly { system: number; y: number }[], first: number, last: number, markBox: (size: number) => { w: number; h: number }): RunMarkPlace | null {
+export function runMarkPlace(layout: StaffLayout, dots: readonly { system: number; y: number }[], first: number, last: number, markBox: (size: number) => { w: number; h: number }, beside?: { left: number; right: number }): RunMarkPlace | null {
   const S = layout.staffSpace;
   const R = RUN_MARK;
   const bar = layout.bars.find((b) => b.index === first);
   if (!bar) return null;
   const line = layout.systems[bar.system]!;
   const looped = layout.bars.filter((b) => b.system === bar.system && b.index >= first && b.index <= last);
-  const right = Math.max(...looped.map((b) => b.x + b.width)) - R.inset * S;
+  const barsEnd = Math.max(...looped.map((b) => b.x + b.width)) - R.inset * S;
+  /** Where a pill `w` wide ends. */
+  const endOf = (w: number) => {
+    if (!beside) return barsEnd;
+    const past = beside.right + R.inset * S + w;
+    return past <= line.right ? past : beside.left - R.inset * S;
+  };
   const before = layout.systems[bar.system - 1];
   const sheetTop = (before && before.page === line.page ? (before.bottomLineY + line.topLineY) / 2 : 0) + R.clear * S;
   // the highest ink of the line's top staff: its top line, and every head, stem and ledger line over it
@@ -71,12 +79,14 @@ export function runMarkPlace(layout: StaffLayout, dots: readonly { system: numbe
   // the biggest size that fits: above the staff clear of the dots, else under it, before the cursor's arrow
   for (const size of R.sizes) {
     const { w, h } = pill(size);
+    const right = endOf(w);
     const band = [...above, under(right - w)].find((b) => b.bottom - b.top >= h);
     if (band) return { x: right - w, y: (band.top + band.bottom - h) / 2, w, h, size };
   }
   // no room for the smallest: it stands at the top of the widest room, never off the sheet
   const size = R.sizes[R.sizes.length - 1]!;
   const { w, h } = pill(size);
+  const right = endOf(w);
   const widest = [...above, under(right - w)].reduce((a, b) => (b.bottom - b.top > a.bottom - a.top ? b : a));
   return { x: right - w, y: widest.top, w, h, size };
 }

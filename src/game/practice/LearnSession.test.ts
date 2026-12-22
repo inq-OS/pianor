@@ -33,14 +33,57 @@ describe('LearnSession', () => {
   const midis = [60, 62, 64, 65];
   const piece = chartWith(midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
 
-  function open(saved: LearnProgress = START_PROGRESS) {
+  function open(saved: LearnProgress = START_PROGRESS, learnSettings = DEFAULT_LEARN_SETTINGS) {
     const kept = { progress: saved };
     const profileOf: LearnProfile = {
-      learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
+      learnSettings, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
       saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
     };
     return { kept, session: () => LearnSession.open(profileOf, piece, '1998-11-22')! };
   }
+
+  it('ft_1_32.AC28 loops a note missed in two runs, then asks the step again with its misses as they were', async () => {
+    const { kept, session } = open();
+    /** The run's keys as asked, the key at `wrong` (its place) played wrong first; the run ends there. */
+    const run = async (wrong?: number) => {
+      const s = session();
+      const mode = new WaitMode(s.chart);
+      const asked = s.chart.notes.map((n) => n.midi);
+      asked.slice(0, wrong === undefined ? asked.length : wrong + 1).forEach((midi, i) =>
+        s.push(mode.handle({ kind: 'on', midi: i === wrong ? midi + 1 : midi, velocity: 80, timeMs: i * 500, source: 'test' }), s.chart));
+      expect(s.verdict.state).toBe(wrong === undefined ? 'perfect' : 'stopped');
+      await s.finish(wrong === undefined ? s.outcomeOf(s.chart, false).outcome : 'stopped');
+      return s;
+    };
+    await run(2);
+    expect(session().run.kind).toBe('step');
+    await run(2);
+    const lap = session();
+    expect(lap.run).toMatchObject({ kind: 'loop', loop: { tick: 960, clean: 0 } });
+    expect(lap.chart.notes.map((n) => n.midi)).toEqual([62, 64, 65]);
+    expect(lap.wholePiece).toBe(false);
+    expect(lap.prizeFocus(lap.rewards())).toMatchObject({ bars: [], chunks: [], clef: false });
+    await run(1); // a wrong key in a lap
+    await run();
+    expect(session().run.kind).toBe('loop');
+    await run();
+    expect(session().run.kind).toBe('step');
+    expect(kept.progress).toMatchObject({ step: 0, misses: 2, medals: [] });
+    await run();
+    expect(kept.progress).toMatchObject({ step: 1, medals: ['silver'] });
+  });
+
+  it('ft_1_32.AC28 loops nothing with the loop switched off, and drops one going on', async () => {
+    const loop = { tick: 960, from: 480, to: 1440, clean: 0, laps: 1 };
+    const saved = { ...START_PROGRESS, lastDay: '1998-11-22', misses: 2, loop, missed: [{ tick: 480, runs: 1 }] };
+    const off = open(saved, { ...DEFAULT_LEARN_SETTINGS, noteLoop: false });
+    const s = off.session();
+    expect(s.run.kind).toBe('step');
+    await s.finish('stopped');
+    expect(off.kept.progress.loop).toBeUndefined();
+    expect(off.kept.progress.missed).toBeUndefined();
+    expect(open(saved).session().run.kind).toBe('loop');
+  });
 
   /** Play the run's notes at the times given through a Wait judge into the session. */
   function playRun(session: LearnSession, times: readonly number[]) {
@@ -123,6 +166,15 @@ describe('LearnSession', () => {
     await last.finish(played.outcome, played.bpm);
     expect(last.learned).toBe(true);
     expect(kept.progress.bpm?.at(-1)).toBe(75);
+  });
+
+  it('still has the run that learned the piece once it is learned, for the screen drawn again under its end', async () => {
+    const { session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22' });
+    const last = session();
+    const run = last.run;
+    await last.finish('perfect', 75);
+    expect(last.learned).toBe(true);
+    expect(last.run).toEqual(run);
   });
 
   it('ft_1_32.AC2 the last play of the whole piece is won with a slip, its fix not read as a stop; with one slip more it is played to its end and asked again', async () => {
