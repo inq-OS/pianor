@@ -48,6 +48,17 @@ describe('the answer in the hands the piece was learned in (program-concepts sec
   });
 });
 
+describe('an answer that repeats its question (AX-0: the student reads the answer)', () => {
+  const tune = (abc: string) => compilePiece({ abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:C\n${abc}`, meta }).chart!;
+  const span = { ...pair, question: { ...pair.question, bars: { from: 0, to: 1 } }, answer: { ...pair.answer, bars: { from: 2, to: 3 } } };
+
+  it('ft_1_21.AC24 is not asked, whether it repeats the whole question or its beginning; one other note makes it askable', () => {
+    expect(answerable(tune('C D E F | G2 G2 | C D E F | G2 G2 |]'), span)).toBe(false);
+    expect(answerable(tune('C D E F | G2 G2 | C D E F | G4 |]'), span)).toBe(false);
+    expect(answerable(tune('C D E F | G2 G2 | C D E F | G2 E2 |]'), span)).toBe(true);
+  });
+});
+
 describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {
   it('ft_1_21.AC26 the staff holds the question and the answer; the answer\'s notes map onto it, the question\'s are the visitor\'s', () => {
     const turn = turnCharts(chart, pair);

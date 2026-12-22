@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sliceChart, type Chart } from '../../src/core/chart';
 import { answer, countAnswer, EXCHANGE_RULES, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
+import { answerable } from '../../src/core/exchange/exchangePlay';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
 import { conceptQuestions, type ConceptDef } from '../../src/core/exchange/concept';
@@ -28,7 +29,8 @@ for (const d of readdirSync(folder, { withFileTypes: true }).filter((e) => e.isD
   const chart = checkPieceFolder(folder, d.name, levels).compiled?.chart;
   if (!chart) continue;
   charts.set(d.name, chart);
-  pairs.push(...pairsForPlay(chart, d.name));
+  // as a visitor asks them: a pair whose answer repeats its question is left out
+  pairs.push(...pairsForPlay(chart, d.name).filter((p) => answerable(chart, p)));
 }
 const byId = new Map(pairs.map((p) => [p.id, p]));
 const weekPieces = [...new Set(pairs.map((p) => p.piece))];
@@ -136,17 +138,8 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
   it.each(weekPieces)('ft_1_21.AC25 the echoing player loses, is never stuck, and is paid for every right note (%s)', (week) => {
     const { state, finished, rightFirst } = run(echo, week);
     expect(finished.every(Boolean)).toBe(true);
-    // a pair whose answer repeats its question (a phrase that goes on as itself) lets the echo play right there; every other
-    // turn cracks the echo, and with no such pair asked it loses (TODO(R2) in ft_1_21: are such pairs askable)
-    const echoRight = (id: string) => {
-      const p = byId.get(id)!;
-      const c = charts.get(p.piece)!;
-      const q = keysOf(sliceChart(c, p.question.bars.from, p.question.bars.to)).flat();
-      const a = keysOf(sliceChart(c, p.answer.bars.from, p.answer.bars.to)).flat();
-      return a.every((k, i) => q[i] === k);
-    };
-    for (const t of state.turns) if (!echoRight(t.pair)) expect(t.wrong, t.pair).toBeGreaterThan(0);
-    if (!state.turns.some((t) => echoRight(t.pair))) expect(state.done).toBe('lost');
+    for (const t of state.turns) expect(t.wrong, t.pair).toBeGreaterThan(0);
+    expect(state.done).toBe('lost');
     expect(exchangeXp(state)).toBe(rightFirst);
     const world = recordAnswers({ flags: [], items: [], met: {}, teacherVisits: [] }, state.turns, '2000-01-01');
     const asked = state.turns.map((t) => byId.get(t.pair)!);
