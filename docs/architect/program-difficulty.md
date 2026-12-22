@@ -316,7 +316,7 @@ The checks, each with what it can and cannot show. Only those of 5.3 need a trai
 | The private graded collection, never fitted | no drift from the first measurement | one composer |
 | The publisher-graded research set (core_08 rules 13 and 15), private; first run in section 2.1 | above the Beginner grade the points rise with the publisher's nine levels; its outliers; a shortlist for the anchors of 5.4 | research licence: a check and a fit of the scale above Beginner, its files and models never committed; nothing below the top of Beginner |
 | Titles the game holds that an exam board grades, looked up one by one | the points rise with the grade | coarse; a handful of pieces |
-| The student's log: do demand above the level and load predict which bars are missed at first try, better than the bar's note count | the grades mean something for this student | one player; shown with its margin, never used to change weights by itself |
+| The student's log: do demand above the level and load predict which bars are missed at first try, better than the bar's note count | the grades mean something for this student | one player; shown with its margin, never used to change weights by itself (the tool is built and proved on simulated students, core_08 rule 23; real plays: needs human) |
 | Served phrases: predicted against measured share right, per level | the bands are placed right | needs weeks of play |
 | Exported logs of other homes (the calibration tool of core_08 rule 11) | the first real fit of weights from play | needs players; about a hundred per item for item ratings |
 
