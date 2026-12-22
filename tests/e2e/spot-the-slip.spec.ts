@@ -105,7 +105,7 @@ test.describe('Spot the slip (ft_1_68)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_68.AC6 the third round found in a row clears the last step: the quest is won, its ear gold on the map and on the card', async ({ page }) => {
+  test('ft_1_68.AC6 the third round found in a row clears the last step: the quest is won, its fox on the map and on the card', async ({ page }) => {
     const errors = await openQuest(page, { cleared: ['outside', 'unlit'], row: 2, rounds: 5 });
     const round = await snap(page);
     expect(round.step).toBe('swapped');
@@ -132,9 +132,9 @@ test.describe('Spot the slip (ft_1_68)', () => {
     await showMenuPageWith(page, 'Twinkle Twinkle Little Star');
     const signs = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
-      return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('earPrize'));
+      return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('foxPrize'));
     });
-    await expect.poll(signs).toEqual(['earPrize:won']);
+    await expect.poll(signs).toEqual(['foxPrize:won']);
     await shot(page, 'card');
     expectNoErrors(errors);
   });
