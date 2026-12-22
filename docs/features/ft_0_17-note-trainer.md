@@ -22,7 +22,6 @@ A trainer under "Practice theory": one note on the staff, the student names it b
 - The round's result line is `roundResultLine` in `src/core/trainer/trainerResult.ts`, for every trainer that ends a round.
 - Tests: `tests/e2e/note-trainer.spec.ts` (menu area).
 - **The reading level comes first** (AC14, `readingRange` in `src/core/trainer/readingRound.ts`): the trainer opens on the student's reading level ([core_22](core_22-concept-ladders.md) rule 19, the levels of its branches together), asking every note the levels allow and the notes of the next level that adds any (on the first branch in teaching order that is open and not finished), those new notes one time in three (`NEW_KEY_SHARE`, the share core_22's level-rise rule wants); at the branches' tops every note. The step button shows the note-names symbol and the level (no number before level 1), and cycles on to the four steps of content and back; nothing locks (d355). The answers raise the reading level (core_22.AC14), and the next round asks at the new level. AX-3 provisional: asking the next level's notes from the start, and the share.
-- TODO(R2): the e2e test "the letter naming switches between B and H and is saved (AC4)" fails in the cloud on main since at least the lean pivot (the screen still shows B after the click). Find whether the click misses the B/H button or the screen is read before its redraw. Needs a human look: the room picture and the Windows screenshot baseline of the room.
 
 ## Acceptance criteria
 

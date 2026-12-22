@@ -405,7 +405,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * places and sizes, and so are its mouse bubble's and drop-down menus' words (their plates stay pixel). The frame (the
    * toolbar, the corners, the band) is sharp too. Its buttons' icons are sharp where the icon has a sharp shape
    * (`sharpIcons`), the frame's too.
-   * AX-3 provisional: one switch per screen; TODO(R2) in ft_1_48.
+   * AX-3 provisional: one switch per screen.
    */
   protected sharpText = false;
   /** Whether the words drawn now are sharp: on a sharp screen (`sharpText`), the frame's (toolbar, band) too (d338). */

@@ -10,7 +10,7 @@ import type { TouchNote } from '../trainer/touch';
 /**
  * `AX-3 provisional:` a beat lasts 750 ms (80 to the minute, a slow walk for small hands), and a bubble counts as full from 85%
  * of its note (a key let go a moment early still fills it). Read at call time, so the admin's system settings can tune them
- * (the system config page). TODO(R2) in ft_1_61.
+ * (the system config page).
  */
 export const HOLD_RULES: { beatMs: number; fullAt: number } = { beatMs: 750, fullAt: 0.85 };
 

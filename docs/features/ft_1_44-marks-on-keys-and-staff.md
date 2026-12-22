@@ -52,11 +52,11 @@ AX-0: the marks help the student find and finger the notes read on the staff; th
 - **The studio** (ft_1_43's desk): the rail's Fingers block; a press on a key puts the next free finger there, a press on a key with a mark moves it to the key's next slot (`pressFingerKey` in `src/core/studio/edit.ts`); the block's tools set each mark's finger and hand, take a mark off, set how the marks before show (fade, stay, go) and fill the marks from the staff's notes (rule 2). A new block on a step with a staff starts from that preset. The stage draws the marks of the steps so far as the lesson screen does.
 - **Presets** (rule 2, AC4): `presetFingers` in `src/core/fingering/preset.ts` runs ft_1_30's search over the chords placed before (kept as written) and the new one.
 - **Hidden sounds** (rule 8, AC5): a sound block not shown is asked back by ear; nothing is drawn or lit for it.
-- `AX-3 provisional:` a step's marks fade the ones before unless it says otherwise; a left hand's mark is a rounded square (shape, not only colour); the keyboard spans C3 to C5 widened to every mark of the lesson; on a step that also lights keys, the stage's key presses go to the finger marks. TODO(R3): review these.
+- `AX-3 provisional:` a step's marks fade the ones before unless it says otherwise; a left hand's mark is a rounded square (shape, not only colour); the keyboard spans C3 to C5 widened to every mark of the lesson; on a step that also lights keys, the stage's key presses go to the finger marks.
 - Tests: `src/core/layout/fingerMarks.test.ts`, `src/core/layout/lessonKeys.test.ts`, `src/core/fingering/preset.test.ts`, `src/core/lessons/run.test.ts`, `src/core/lessons/source.test.ts`, `src/core/studio/edit.test.ts`, `tests/e2e/studio.spec.ts` (marks put in the studio, played in the lesson screen).
 
 ## TODO
 
 - TODO(R3): staff marks (rule 7: bracket, box, arrow, numeral, colour on a note head), free strokes and the studio's drawing tools (slice 3).
 - TODO(R3): the keyboard range as a setting (rule 10: default, auto, by hand) and the hand shadow's toggle (rule 11) in the lesson screen; both are in the layout.
-- TODO(R3): a mark dragged to another key or slot in the studio (now presses).
+- IDEA(Later): a mark dragged to another key or slot in the studio (now presses).
