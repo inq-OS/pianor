@@ -1,7 +1,7 @@
 {
  "date": "2026-12-22",
- "commit": "ba879d5",
- "tests": 10061,
+ "commit": "68541d4",
+ "tests": 10364,
  "areas": [
   {
    "area": "autoplay-templates",
@@ -9,7 +9,16 @@
    "killed": 4474,
    "timeout": 334,
    "survived": 2168,
-   "noCoverage": 1494
+   "noCoverage": 1494,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "concepts",
+   "score": 0.759,
+   "killed": 1370,
+   "timeout": 11,
+   "survived": 389,
+   "noCoverage": 50
   },
   {
    "area": "core-rest",
@@ -17,7 +26,16 @@
    "killed": 4982,
    "timeout": 62,
    "survived": 836,
-   "noCoverage": 890
+   "noCoverage": 890,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "difficulty",
+   "score": 0.864,
+   "killed": 705,
+   "timeout": 30,
+   "survived": 109,
+   "noCoverage": 7
   },
   {
    "area": "editor-text",
@@ -27,6 +45,14 @@
    "survived": 1328,
    "noCoverage": 156,
    "date": "2026-12-22"
+  },
+  {
+   "area": "fingering",
+   "score": 0.864,
+   "killed": 602,
+   "timeout": 69,
+   "survived": 93,
+   "noCoverage": 13
   },
   {
    "area": "import-trainer",
@@ -52,7 +78,8 @@
    "killed": 5438,
    "timeout": 59,
    "survived": 967,
-   "noCoverage": 101
+   "noCoverage": 101,
+   "date": "2026-12-22"
   },
   {
    "area": "layout",
@@ -62,6 +89,14 @@
    "survived": 3104,
    "noCoverage": 231,
    "date": "2026-12-22"
+  },
+  {
+   "area": "phrases",
+   "score": 0.794,
+   "killed": 411,
+   "timeout": 5,
+   "survived": 105,
+   "noCoverage": 3
   },
   {
    "area": "piece-abc",
@@ -91,6 +126,22 @@
    "date": "2026-12-22"
   },
   {
+   "area": "tools-analysis",
+   "score": 0.693,
+   "killed": 5546,
+   "timeout": 55,
+   "survived": 1890,
+   "noCoverage": 587
+  },
+  {
+   "area": "tools-import",
+   "score": 0.621,
+   "killed": 2328,
+   "timeout": 57,
+   "survived": 1106,
+   "noCoverage": 350
+  },
+  {
    "area": "tools-rest",
    "score": 0.552,
    "killed": 5256,
@@ -98,6 +149,14 @@
    "survived": 2298,
    "noCoverage": 2074,
    "date": "2026-12-22"
+  },
+  {
+   "area": "variation",
+   "score": 0.763,
+   "killed": 2896,
+   "timeout": 36,
+   "survived": 860,
+   "noCoverage": 52
   },
   {
    "area": "world",
