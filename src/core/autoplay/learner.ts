@@ -40,6 +40,17 @@ export type LearnerNumbers = z.infer<typeof learnerNumbersSchema>;
 /** The numbers of `content/dev/learners.json`, checked. */
 export const loadLearnerNumbers = (json: unknown): LearnerNumbers => learnerNumbersSchema.parse(json);
 
+/** The numbers with some set otherwise (`spreadMsKnown=30`), to see whether an answer hangs on an invented one. */
+export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly string[]): LearnerNumbers {
+  const changed = changes.map((change) => {
+    const [name = '', value = ''] = change.split('=');
+    const known = (numbers.numbers as Record<string, z.infer<typeof share>>)[name];
+    if (!known || value.trim() === '' || !Number.isFinite(Number(value))) throw new Error(`set one of ${Object.keys(numbers.numbers).join(', ')} to a number, such as spreadMsKnown=30, not ${change}`);
+    return [name, { ...known, value: Number(value), from: 'invented' as const }];
+  });
+  return loadLearnerNumbers({ ...numbers, numbers: { ...numbers.numbers, ...Object.fromEntries(changed) } });
+}
+
 /** How well each thing is remembered: 0 as when first met, 1 as good as it gets. */
 interface Memory {
   strength(item: string, day: number): number;

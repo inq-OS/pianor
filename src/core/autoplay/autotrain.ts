@@ -2,7 +2,7 @@ import { sliceChart, type Chart } from '../chart';
 import { afterTempoRun, nextTempoRun, startTempo, tempoSitDown, tempoStop, type TempoContext, type TempoRun } from '../autotrain/director';
 import type { TempoProgress } from '../autotrain/progress';
 import { autotrainRulesFor, type AutotrainRules } from '../autotrain/rules';
-import { lapSection, playedBars, sectionWrittenBars, type TempoVerdict } from '../autotrain/verdict';
+import { lapSection, playedBars, type TempoVerdict } from '../autotrain/verdict';
 import { unrollRepeats } from '../chart/repeats';
 import { WaitMode } from '../judge/wait';
 import { pulseRun, START_PULSE } from '../learn/pulse';
@@ -75,12 +75,10 @@ const day = (n: number) => `2000-${String(1 + Math.floor(n / 28)).padStart(2, '0
 
 /** The chart the screen plays for `run`, and each of its played bars' written bar. */
 function runChart(piece: Chart, run: TempoRun): { chart: Chart; written: number[] } {
-  if (run.landing) {
-    const chart = lapSection(piece, run.firstBar, run.lastBar);
-    return { chart, written: unrollRepeats(chart).writtenBar.map((b) => b + run.firstBar) };
-  }
   const whole = run.firstBar === 0 && run.lastBar === piece.bars.length - 1;
-  return { chart: whole ? piece : sliceChart(piece, run.firstBar, run.lastBar), written: sectionWrittenBars(piece, run.firstBar, run.lastBar) };
+  const section = run.landing ? lapSection(piece, run.firstBar, run.lastBar) : whole ? piece : sliceChart(piece, run.firstBar, run.lastBar);
+  const { chart, writtenBar } = unrollRepeats(section);
+  return { chart, written: writtenBar.map((b) => b + run.firstBar) };
 }
 
 export function autotrainJourney(piece: Chart, who: AbilityGrade | JourneyStudent, options: JourneyOptions): Journey {
@@ -111,7 +109,7 @@ export function autotrainJourney(piece: Chart, who: AbilityGrade | JourneyStuden
         break;
       }
       const { chart, written } = runChart(piece, run);
-      const at = s + (Number.isFinite(stepsADay) ? (SITTING * steps) / stepsADay : 0);
+      const at = s + (SITTING * steps) / stepsADay;
       const played = student.play({ chart, written, percent: run.percent, timed: run.timed, at });
       const clockBpm = (chart.tempoMap[0]!.bpm * run.percent) / 100;
       const pulse = pulseRun(chart, played.events, clockBpm, run.clock === 'fixed' ? { fixedBpm: clockBpm } : {});

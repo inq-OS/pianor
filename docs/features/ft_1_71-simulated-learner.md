@@ -3,8 +3,8 @@ id: "ft_1_71"
 title: "Simulated learners"
 scope: "Simulated students who get better with practice, forget with days away and never stop slipping, under three rival theories of memory, living weeks and months with the game's own rules, so a change to levels, XP, the drill or Learn's gates can be tried on learners before a student meets it; the numbers behind them sit in one file that real play replaces when there is some"
 effort: "medium"
-status: "slices 1 to 4 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), and whole pieces through Learn's Notes stage (piece-trial-cli); not built: the Pulse and Tempo stages, the report on Learn's gates, the fit to real play, habits"
-completeness: 60
+status: "slices 1 to 5 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), and whole pieces through Learn's Notes, Pulse and Tempo stages (piece-trial-cli); not built: the report on Learn's gates, the fit to real play, habits"
+completeness: 75
 depends_on: ["ft_1_57", "ft_1_51", "ft_1_32"]
 ---
 # ft_1_71: Simulated learners
@@ -23,7 +23,8 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 6. **The trial** (`src/core/autoplay/trial.ts`, `npx tsx tools/analysis/learner-trial-cli.ts`): a crowd is served made phrases at its level and the next (as ft_1_57 rule 11), with the game's judge, practice record, level rule and XP; it plays for weeks, goes away and comes back; the same crowd then takes only the easiest phrases. It tells the level held against the level read, XP a minute against what was learned, and the first day back. The note drill (ft_1_51) is held against the same number of questions asked note after note and all in the first days. What a level adds and no phrase asks is listed too: that needs no learner.
 7. **A change against main** (`learner-trial-cli --against origin/main`): the same learners play the game as it is on another ref and on the branch, so only the game differs. The report says what moved up or down for all three theories, apart from what moved for some only, and which answers turned. The theories meet the same phrases, so a move counts only when it is bigger than what drawing other phrases alone makes (measured with `--pool`).
 8. **A piece through Learn's Notes stage** (`src/core/autoplay/pieceTrial.ts`, `piece-trial-cli`): the learner keeps a memory of every step of the piece and plays the runs the game asks (`learnPlan`, `currentRun`, the recall check of a new day, the measured runs, the rushing stop), a fixed number of steps a day, until the piece is learned or the days are up. The same crowd goes through four gates: as built, and the silver accuracy line (ft_1_67 rule 6) on the last whole play, on the joins too, and on every run. The page tells the days, how much of the piece comes right the day after and a week later, and the steps that hold learners. How much of a piece comes right at first sight is set (`--first-sight`), and a bar can be planted harder; neither is read off the game's difficulty score. What a learner played can be written as a player's export (`--exports`), which the reports of real play read. AX-3 provisional: `PIECE_TRIAL_RULES`.
-9. **What it cannot tell:** whether a feature is fun or clear, how many real days a thing takes, what hands, posture or a teacher change, and which review schedule is best (each theory favours its own). It ranks two designs and finds faults.
+9. **The stages after the notes** (`src/core/autoplay/stageTrial.ts`, `piece-trial-cli --stage pulse` and `--stage tempo`): the same learner, with the notes learned by the gentlest gate, plays Pulse (ft_1_64) by the game's own clock, plan and recall check, by the four gates of rule 8: by the line, a run counts when its wrong keys and its keys off the beat each stay within the silver line. What is held against the days is the share of the piece right and with no stop to think. Tempo (ft_1_35), whose passes the game already reads by the line, is played as built (`autotrainJourney`): days, the climb, and why bars failed. The learner has a pace it keeps up with, quicker in bars it knows, and takes no tempo above it. How often a learner stops to think and how even its fingers are rests on invented numbers, so an answer about these stages is tried again with other values (`--set thinkShareKnown=0.005`) and holds only where it does not turn.
+10. **What it cannot tell:** whether a feature is fun or clear, how many real days a thing takes, what hands, posture or a teacher change, and which review schedule is best (each theory favours its own). It ranks two designs and finds faults.
 
 ## Slices
 
@@ -33,8 +34,8 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 | 2 | The trial of levels, XP, a holiday and the note drill | built |
 | 3 | The same trial on a branch and on main, and what changed | built |
 | 4 | A piece through Learn's Notes stage: runs, days, where a learner gets stuck, how the piece goes the next day | built |
-| 5 | The Pulse and Tempo stages (`autotrain.ts` keeps its journey and takes this learner as its player) | next |
-| 6 | The report on Learn's gates: a perfect run against the accuracy lines | |
+| 5 | The Pulse and Tempo stages (`autotrain.ts` keeps its journey and takes this learner as its player) | built |
+| 6 | The report on Learn's gates: a perfect run against the accuracy lines | next |
 
 - TODO(R2): the fitting tool, first shown to find numbers planted in a simulated learner's own log, then used on a real export once there are weeks of play on the keyboard; it passes when it foretells the next week's first answers better than last week's share right does.
 - TODO(R2): habits: a learner who hunts easy XP, skips days, tires within a sitting or stops after repeated failure.
@@ -49,3 +50,4 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 - **ft_1_71.AC6** The note drill is held against the same number of questions asked otherwise.
 - **ft_1_71.AC7** The trial of a branch is held against the same learners' trial on another ref: a measure has moved up or down only where all three theories' crowds moved that way, by more than other phrases for the same game would move them.
 - **ft_1_71.AC8** A learner goes through a piece by Learn's own plan and rules and writes the game's own practice record; the trial tells the days each gate takes, what is left the day after, and names the step that holds the crowd.
+- **ft_1_71.AC9** The same learner goes on through Pulse by each gate and through Tempo as built, a day's music a day from the day the stage before ended; one who plays right and in time takes each step of Pulse's plan as often as it asks, one who stops to think never wins it; repeats are played twice; any of the learner's numbers can be set otherwise for a trial.
