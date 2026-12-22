@@ -2217,6 +2217,8 @@ export const strings = {
   'home.edit': 'Change: {words}',
   'home.edit.save': 'Save the change',
   'home.remove.yes': 'Remove',
+  'home.leave.ask': 'Go to {name}? What you are writing here is thrown away.',
+  'home.leave.yes': 'Go',
   'home.view.delivery': '🛵 Delivery',
   'home.view.routines': '⏰ Routines',
   'home.view.stats': '📊 Stats',

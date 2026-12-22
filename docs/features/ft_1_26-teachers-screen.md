@@ -49,4 +49,5 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - TODO(R4): the teacher's statistics, the trend chart, the calendar and requests (waits on players and a parent having used the first screen); the painter the chart's look.
 - AX-3 provisional (ft_1_26.AC8): the bar beside a curriculum piece's hat shows the measured level over the expected level, not the trend's predicted level at the deadline; and a piece not yet finished keeps the hat's usual colours (no purple or scaled green on the hat).
 - TODO(R2): on the Plans page the headings Given and Plans to give start on one line (moving the right one down takes a row or two from the teacher's own lessons under it, so the page needs its room dealt out anew).
+- TODO(R3): from the ergonomics review of the register's key: "learning" and "learned" are two near-equal greens; a tick or a ring on the learned one, in the dots too.
 - Young, Key lights and Learn help are written alike (`TeacherPage.choiceBoxes`, `saveItem`): each choice in a box, the chosen one filled; Not saved yet or ✓ Saved beside Save; after a first Back with something not saved, the warning beside Back.

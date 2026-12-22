@@ -722,6 +722,17 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.setViewportSize({ width: 390, height: 844 });
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
     await parent.getByRole('button', { name: 'Cy' }).click();
+    // a task being written is not thrown away by a stray press on another tab
+    await parent.getByRole('textbox', { name: 'task', exact: true }).fill('Water the plants');
+    await parent.locator('.boardTab').click();
+    await expect(parent.locator('.players .ask')).toContainText('thrown away');
+    await parent.screenshot({ path: 'test-results/errands-phone-leave-ask.png' });
+    await parent.locator('.players .ask').getByRole('button', { name: 'Cancel' }).click();
+    await expect(parent.getByRole('textbox', { name: 'task', exact: true })).toHaveValue('Water the plants');
+    await parent.locator('.boardTab').click();
+    await parent.locator('.players .ask').getByRole('button', { name: 'Go' }).click();
+    await expect(parent.locator('.boardTab')).toHaveAttribute('aria-pressed', 'true');
+    await parent.getByRole('button', { name: 'Cy' }).click();
     // ✕ asks first, the words struck through; Cancel leaves the errand
     await parent.getByRole('button', { name: 'Remove Make the bed' }).click();
     await expect(parent.locator('.errand.asking .words.struck')).toHaveText('Make the bed');

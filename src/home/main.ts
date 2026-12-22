@@ -258,6 +258,9 @@ interface BlockDraft { text: string; button: string; confirmed: boolean; minutes
 const BLOCK_TIMES = [15, 30, 60, 120, 240, 480, 720] as const;
 let blockDraft: BlockDraft | null = null;
 
+/** Another player's or the board's tab pressed while something is being written: it goes there only on a second press (ft_Y_17.AC39). */
+let leavingTo: { name: string; go: () => void } | null = null;
+
 const state: { read: BookRead | null; player: string | null; /** the whiteboard's tab is open (ft_Y_17.AC40): the default */ board: boolean; draft: Draft | null; offer: OfferDraft | null; repeat: RepeatDraft | null; pending: Pending | null; notice: string; photo: PhotoDraft | null; view: View; lessons: LessonState } = {
   read: null, player: null, board: true, draft: null, offer: null, repeat: null, pending: null, notice: '', photo: null, view: 'errands', lessons: { draft: null, picking: null },
 };
@@ -321,8 +324,11 @@ function theirs(by: SetBy | undefined): HTMLElement | null {
   return h('span', { class: 'by', title: t('home.by', { name: by.name }) }, `👤 ${by.name}`);
 }
 
-async function refresh(): Promise<void> {
-  state.read = await client.readBook();
+/** Reads the book and draws the page anew; with `idle`, only when it still holds once the book has come. */
+async function refresh(idle?: () => boolean): Promise<void> {
+  const read = await client.readBook();
+  if (idle && !idle()) return;
+  state.read = read;
   if (state.read.ok) {
     takeStand(desk ? deskStand(state.read.book.desk, state.read.book.ledger) : recordStand(ownKey, stored(RECORD_STORE), state.read.book.ledger));
     const check = ledgerCheck(state.read.book);
@@ -348,12 +354,30 @@ function tabs(book: ErrandBook): HTMLElement | null {
   // errands go to everyone by default: the whiteboard's tab comes first (ft_Y_17.AC40); lessons are always one player's
   const board = state.view === 'errands';
   if (book.players.length < (board ? 1 : 2)) return null;
-  const leave = () => { state.draft = null; state.offer = null; state.repeat = null; state.pending = null; state.lessons = { draft: null, picking: null }; blockDraft = null; quick = null; editing = null; };
-  return h('div', { class: 'tabs players', role: 'tablist' },
-    board && h('button', { class: 'boardTab', 'aria-pressed': String(state.board), onclick: () => { state.board = true; leave(); render(); } }, `🗒 ${t('home.board')}`),
+  const leave = () => { state.draft = null; state.offer = null; state.repeat = null; state.pending = null; state.lessons = { draft: null, picking: null }; blockDraft = null; quick = null; editing = null; leavingTo = null; };
+  // the row stays under the thumb while the page scrolls, so a stray press must not throw away what is being written
+  const go = (name: string, to: () => void) => {
+    const move = () => { to(); leave(); render(); };
+    if (!writing()) return move();
+    leavingTo = { name, go: move };
+    render();
+  };
+  const row = h('div', { class: 'tabs players', role: 'tablist' },
+    board && h('button', { class: 'boardTab', 'aria-pressed': String(state.board), onclick: () => go(t('home.board'), () => { state.board = true; }) }, `🗒 ${t('home.board')}`),
     ...book.players.map((p) => h('button', {
-      'aria-pressed': String(p.id === state.player && !(board && state.board)), onclick: () => { state.player = p.id; state.board = false; leave(); render(); },
-    }, p.name)));
+      'aria-pressed': String(p.id === state.player && !(board && state.board)), onclick: () => go(p.name, () => { state.player = p.id; state.board = false; }),
+    }, p.name)),
+    leavingTo && h('div', { class: 'ask inline', role: 'alert' }, h('p', {}, t('home.leave.ask', { name: leavingTo.name })),
+      h('button', { onclick: () => { leavingTo = null; render(); } }, t('home.cancel')), h('button', { class: 'danger', onclick: leavingTo.go }, t('home.leave.yes'))));
+  return row;
+}
+
+/** Whether something the parent is writing would be lost by going to another player. */
+function writing(): boolean {
+  const empty = blankErrand();
+  // the quick task line opens at a touch of its field: it counts once something is in it
+  const started = quick !== null && (quick.e.words.trim() !== '' || quick.e.picture !== empty.picture || quick.e.steps.length > 0 || quick.e.piece !== undefined);
+  return [state.draft, started, editing, state.offer, state.repeat, state.lessons.draft, blockDraft?.text].some(Boolean);
 }
 
 function prizeText(book: ErrandBook, prize: Prize): string {
@@ -1843,7 +1867,7 @@ window.addEventListener('hashchange', () => {
 // the desk's window made wider or narrower: the errands folder changes between columns and subtabs (ft_Y_17.AC45)
 if (desk) window.matchMedia(WIDE_DESK).addEventListener('change', () => render());
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
+const idle = () => mayRefresh([state.draft, quick, editing, state.offer, state.repeat, state.pending, state.photo, sharing, leavingTo, state.lessons.draft, state.lessons.picking, document.hidden], document.activeElement?.tagName);
 setInterval(() => {
-  const busy = [state.draft, quick, editing, state.offer, state.repeat, state.pending, state.photo, sharing, state.lessons.draft, state.lessons.picking, document.hidden];
-  if (mayRefresh(busy, document.activeElement?.tagName)) void refresh();
+  if (idle()) void refresh(idle);
 }, 5000);

@@ -2194,6 +2194,8 @@ export const stringsEt: Record<StringKey, string> = {
   'home.edit': 'Muuda: {words}',
   'home.edit.save': 'Salvesta muudatus',
   'home.remove.yes': 'Eemalda',
+  'home.leave.ask': 'Kas minna edasi: {name}? Siin pooleli olev läheb kaotsi.',
+  'home.leave.yes': 'Mine',
   'home.view.delivery': '🛵 Kullerid',
   'home.view.routines': '⏰ Kordused',
   'home.view.stats': '📊 Arvud',
