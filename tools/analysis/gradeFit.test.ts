@@ -93,6 +93,9 @@ describe('fitting the points above Beginner to graded pieces (core_08.AC12)', ()
     expect(b.points).toBe(54);
     expect(scored.items.map((i) => i.id)).toEqual(['a', 'b', 'c']);
     expect(scored.items.find((i) => i.id === 'a')!.score).toBeLessThan(b.score);
+    // core_08.AC39: a printed tempo stands in for the file's here too
+    const printed = scoreItems({ ...manifest, items: manifest.items.map((i) => (i.id === 'a' ? { ...i, bpm: 180 } : i)) }, dir);
+    expect(printed.items.find((i) => i.id === 'a')!.score).toBeGreaterThan(scored.items.find((i) => i.id === 'a')!.score);
 
     const lines = gradeFitReport(manifest.name, fitTail(scored.items, DIFFICULTY_WEIGHTS.beginnerEnd), scored.skipped);
     expect(lines[0]).toContain('CIPI: 3 item(s)');

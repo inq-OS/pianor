@@ -70,6 +70,13 @@ describe('reading a labelled set (core_08.AC11)', () => {
     expect(readScore(join(tmp, 'piece.abc')).ok).toBe(false);
   });
 
+  it('core_08.AC39 trains on a piece at its printed tempo where the set gives it', () => {
+    const set = ownSet();
+    const speed = (bpm?: number) => buildSamples({ ...set, items: [{ ...set.items[0]!, ...(bpm ? { bpm } : {}) }] }, PIECES).samples[0]!.x;
+    expect(speed(240)).not.toEqual(speed());
+    expect(speed(240).every((v, i) => v >= speed()[i]!)).toBe(true);
+  });
+
   it('validates a manifest file', () => {
     const file = join(tmp, 'set.json');
     writeFileSync(file, JSON.stringify(ownSet()));
