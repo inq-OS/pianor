@@ -9,7 +9,7 @@ import { noteLengthOf } from '../chart/time.ts';
 import { GRIND_SHARE, HELD_TOP } from '../templates/index.ts';
 import type { AddedNote, Change, KnownPhrase, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
-import { keyNote, refuse, tracksOf, type Changed } from './parts.ts';
+import { isPickup, keyNote, refuse, tracksOf, type Changed } from './parts.ts';
 
 export function held(change: Extract<Change, { kind: 'held' }>, phrase: KnownPhrase): Changed | Refusal {
   if (change.arg !== 1 && change.arg !== 5) return refuse('bad-argument', `held takes 1 (the home note) or 5 (home and the fifth), not ${String(change.arg)}`);
@@ -46,11 +46,6 @@ export function held(change: Extract<Change, { kind: 'held' }>, phrase: KnownPhr
   if (lengths.some((ticks) => noteLengthOf(ticks) === undefined)) return refuse('nothing-to-change', 'no one note fills the bar');
   return { hand: 'RH', moved: [], ...withLeftHand(chart, under.map((u) => ({ bar: u.bar, spelling: keyNote(fifths.fifths, u.index) }))) };
 }
-
-const isPickup = (chart: Chart, bar: number) => {
-  const length = (b: number) => chart.bars[b]!.endTick - chart.bars[b]!.startTick;
-  return bar === 0 && chart.bars.length > 1 && length(0) < length(1);
-};
 
 /** The degree of a note in the key, 1 the home note. */
 const degreeOf = (n: ChartNote, home: number) => ((((diatonicIndex(n.spelling) - home) % 7) + 7) % 7) + 1;

@@ -100,6 +100,15 @@ describe('shift (core_19 rule 3)', () => {
   });
 });
 
+describe('the ledger lines of a moved phrase (core_19 rule 6)', () => {
+  it('core_19.AC10 core_19.AC11 refuses a move that puts most of the notes on ledger lines they did not need', () => {
+    const high = phraseOf('c d e f | g2 c2 |]');
+    expect(variation({ kind: 'shift', arg: 4 }, high, 's')).toMatchObject({ ok: false, reason: 'ledger' });
+    // a tune that fills the staff leaves it above a fourth up, and below a fifth down
+    expect(variation({ kind: 'key', arg: -1 }, phraseOf('F f F f | F f F2 |]'), 's')).toMatchObject({ ok: false, reason: 'ledger' });
+  });
+});
+
 describe('dotted (core_19 rule 3)', () => {
   it('core_19.AC12 dots two equal notes in every bar of the rhythm most bars share', () => {
     const phrase = phraseOf('C D E F | G F E2 | E F G F | D C2 z |]');
@@ -148,6 +157,11 @@ describe('dotted (core_19 rule 3)', () => {
     refused('E D z2 | D C z2 | C4 |]');
     refused(hands('C D E2 | E4 | D E D2 | C4 |]', 'E, F, C,2 | E, F, C,2 | E, F, C,2 | C,4 |]'));
     refused(hands('C E D2 | E4 | D F E2 | C4 |]', 'C,4 | C, E, D,2 | C,4 | C,4 |]'));
+  });
+
+  it('core_19.AC12 leaves a pick-up even: its notes stand before the strong beat', () => {
+    const pickup = inBars(phraseOf('C D E | F4 | G |]'), 0, 1);
+    expect(variation({ kind: 'dotted', arg: 4 }, pickup, 's')).toMatchObject({ ok: false, reason: 'nothing-to-change' });
   });
 
   it('core_19.AC12 keeps a slur on its notes', () => {

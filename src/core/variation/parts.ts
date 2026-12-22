@@ -118,3 +118,9 @@ export function lettersAway(s: Spelling, letters: number, from: number, to = fro
   const moved = keyNote(to, diatonicIndex(s) + letters);
   return { ...moved, alter: moved.alter + s.alter - keyAlters(from)[s.step] };
 }
+
+/** Whether a bar is the piece's pick-up: a first bar shorter than the next, its notes before the first strong beat. */
+export function isPickup(chart: Chart, bar: number): boolean {
+  const length = (b: number) => chart.bars[b]!.endTick - chart.bars[b]!.startTick;
+  return bar === 0 && chart.bars.length > 1 && length(0) < length(1);
+}

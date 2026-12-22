@@ -9,7 +9,7 @@ import { phrasesOf } from '../phrases/index.ts';
 import { Random } from '../random.ts';
 import type { Change, KnownPhrase, MovedNote, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
-import { handFor, refuse, tracksOf, type Changed } from './parts.ts';
+import { handFor, isPickup, refuse, tracksOf, type Changed } from './parts.ts';
 import { barFigure, topLine } from './tune.ts';
 
 /** The notes `dotted` pairs: halves, quarters or eighths, by the part of a whole note each is. */
@@ -33,7 +33,7 @@ export function dotted(change: Extract<Change, { kind: 'dotted' }>, phrase: Know
   const byRhythm = new Map<string, number[]>();
   for (let b = bars.from; b <= bars.to; b++) {
     const rhythm = rhythmOf(chart, tune, b);
-    if (rhythm !== '') byRhythm.set(rhythm, [...(byRhythm.get(rhythm) ?? []), b]);
+    if (rhythm !== '' && !isPickup(chart, b)) byRhythm.set(rhythm, [...(byRhythm.get(rhythm) ?? []), b]);
   }
   const lasts = lastOnsets(phrase, tune);
   const places = [...byRhythm.values()].flatMap((alike) => {
