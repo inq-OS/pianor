@@ -14,6 +14,12 @@ export const CLEF_FLIGHT = {
   afterMs: 1200,
 } as const;
 
+/**
+ * Over from one layer to the other in a sitting (ft_1_64 rule 17): the new layer's sign stands big on the sheet, then drops onto
+ * the prize column, so the same bars asked again read as a new task, not a repeat. The first key takes it away.
+ */
+export const SIGN_ARRIVAL = { grow: 5, holdMs: 600, dropMs: 600 } as const;
+
 export interface Box {
   x: number;
   y: number;
