@@ -12,7 +12,7 @@ import type { ColdBar, PracticeLog } from '../../src/core/progression/practiceLo
 import { solve, spearman } from './fitting';
 
 /** AX-3 provisional: first plays a bar needs before it is measured, measured bars before anything is concluded, and how alike the two halves of the days must rank them. */
-export const PLAYED_RULES = { minDays: 3, minBars: 30, minAlike: 0.5 } as const;
+export const PLAYED_RULES = { minPlays: 5, minBars: 30, minAlike: 0.5 } as const;
 
 /** One bar's first play of a day by one player. */
 export interface Answer {
@@ -62,8 +62,8 @@ const SPEED_COST = { from: -0.5, within: 0.4 } as const;
 const STEPS = 12;
 
 export interface Played {
-  /** Each bar's difficulty, 0 the middle, above it harder (logits), and the days it was answered on by all players. */
-  bars: Map<string, { hard: number; days: number }>;
+  /** Each bar's difficulty, 0 the middle, above it harder (logits), and its first plays of a day, all players together. */
+  bars: Map<string, { hard: number; plays: number }>;
   players: Map<string, number>;
   /** What one doubling of speed, the clock and an e-fold of days on a bar add to the chance of a right key (logits). */
   speed: number;
@@ -101,18 +101,18 @@ export function fitPlayed(answers: readonly Answer[]): Played {
     move.forEach((m, i) => (w[i]! += m * Math.min(1, 2 / longest)));
     if (longest < 1e-6) break;
   }
-  const days = new Map<string, number>();
-  for (const a of answers) days.set(a.bar, (days.get(a.bar) ?? 0) + 1);
+  const plays = new Map<string, number>();
+  for (const a of answers) plays.set(a.bar, (plays.get(a.bar) ?? 0) + 1);
   return {
-    bars: new Map(bars.map((b) => [b, { hard: w[barAt.get(b)!]!, days: days.get(b)! }])),
+    bars: new Map(bars.map((b) => [b, { hard: w[barAt.get(b)!]!, plays: plays.get(b)! }])),
     players: new Map(players.map((p) => [p, w[playerAt.get(p)!]!])),
     speed: w[first]!, timed: w[first + 1]!, seen: w[first + 2]!,
   };
 }
 
 export interface PlayedCheck {
-  /** Bars measured on enough days, with their measured difficulty and each measure of theirs, by name. */
-  bars: { bar: string; hard: number; days: number; measures: Record<string, number> }[];
+  /** Bars with enough plays, with their measured difficulty and each measure of theirs, by name. */
+  bars: { bar: string; hard: number; plays: number; measures: Record<string, number> }[];
   /** How alike two halves of the days rank those bars, stepped up to all the days (-1 to 1): how far the plays agree with themselves. */
   alike: number;
   /** Each measure's rank correlation with the measured difficulty. */
@@ -122,11 +122,11 @@ export interface PlayedCheck {
 }
 
 /** The measured bars against their `measures` (the estimator's bar score, the count of notes); a bar with none is left out. */
-export function checkPlayed(answers: readonly Answer[], measuresOf: (bar: string) => Record<string, number> | null, rules: { minDays: number; minBars: number; minAlike: number } = PLAYED_RULES): PlayedCheck {
+export function checkPlayed(answers: readonly Answer[], measuresOf: (bar: string) => Record<string, number> | null, rules: { minPlays: number; minBars: number; minAlike: number } = PLAYED_RULES): PlayedCheck {
   const played = fitPlayed(answers);
-  const bars = [...played.bars].flatMap(([bar, { hard, days }]) => {
-    const measures = days >= rules.minDays ? measuresOf(bar) : null;
-    return measures ? [{ bar, hard, days, measures }] : [];
+  const bars = [...played.bars].flatMap(([bar, { hard, plays }]) => {
+    const measures = plays >= rules.minPlays ? measuresOf(bar) : null;
+    return measures ? [{ bar, hard, plays, measures }] : [];
   });
   // each bar's own answers dealt in turn to two halves, so both see every bar, early and late
   const dealt = new Map<string, number>();
@@ -140,7 +140,7 @@ export function checkPlayed(answers: readonly Answer[], measuresOf: (bar: string
   if (bars.length >= 2) {
     const [a, b] = halves.map(fitPlayed) as [Played, Played];
     const half = spearman(bars.map((x) => a.bars.get(x.bar)!.hard), bars.map((x) => b.bars.get(x.bar)!.hard));
-    alike = (2 * half) / (1 + half);
+    alike = half > 0 ? (2 * half) / (1 + half) : half; // halves that disagree are not stepped up: there is nothing in them to add up
   }
   const names = Object.keys(bars[0]?.measures ?? {});
   const agrees = Object.fromEntries(names.map((n) => [n, spearman(bars.map((b) => b.measures[n]!), bars.map((b) => b.hard))]));
@@ -153,7 +153,7 @@ export function playedReport(check: PlayedCheck, options: { whose: ColdPlayer; p
   const { bars, alike, agrees, enough, played } = check;
   const lines = [
     whose === 'auto' ? 'SIMULATED students: this checks the tool and says nothing about real difficulty.' : 'Real plays.',
-    `${options.answers} first plays of a day by ${options.players} player(s); ${bars.length} bars measured on ${PLAYED_RULES.minDays} days or more.`,
+    `${options.answers} first plays of a day by ${options.players} player(s); ${bars.length} bars measured on ${PLAYED_RULES.minPlays} of them or more.`,
     ...(options.noSpeed > 0 ? [`Left out, kept before the speed was: ${options.noSpeed}.`] : []),
     ...(bars.length < 2 ? [] : [`The plays agree with themselves: ${alike.toFixed(2)} (two halves of the days, 1 is perfect).`, ...Object.entries(agrees).map(([n, r]) => `Agrees with ${n}: ${r.toFixed(2)}${n === measure && alike > 0 ? ` of the ${Math.sqrt(alike).toFixed(2)} a perfect score could reach` : ''}.`)]),
     ...(options.answers === 0 ? [] : [`Half speed is worth ${(-played.speed).toFixed(2)}, a clock that does not wait ${played.timed.toFixed(2)} (logits, above 0 is easier).`]),
@@ -162,5 +162,5 @@ export function playedReport(check: PlayedCheck, options: { whose: ColdPlayer; p
   const place = (of: (b: (typeof bars)[number]) => number) => new Map([...bars].sort((a, b) => of(a) - of(b)).map((b, i) => [b.bar, i]));
   const hard = place((b) => b.hard), scored = place((b) => b.measures[measure]!);
   const apart = bars.map((b) => ({ ...b, by: (hard.get(b.bar)! - scored.get(b.bar)!) / bars.length })).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, most);
-  return [...lines, '', `Farthest from ${measure} (places among the bars, in hundredths):`, ...apart.map((b) => `  ${b.bar}: ${b.by > 0 ? 'harder' : 'easier'} to play than scored, by ${Math.round(Math.abs(b.by) * 100)}; ${b.days} days`)];
+  return [...lines, '', `Farthest from ${measure} (places among the bars, in hundredths):`, ...apart.map((b) => `  ${b.bar}: ${b.by > 0 ? 'harder' : 'easier'} to play than scored, by ${Math.round(Math.abs(b.by) * 100)}; ${b.plays} plays`)];
 }

@@ -31,7 +31,9 @@ if (args.includes('--planted')) {
         return checkPlayed(answers, (bar) => ({ planted: planted.hard[Number(bar.split('#')[1])]! }));
       });
       const mean = (of: (c: (typeof checks)[number]) => number) => (checks.reduce((s, c) => s + of(c), 0) / SEEDS).toFixed(2);
-      console.log(`  ${students} student(s), ${String(days).padStart(2)} days: found ${mean((c) => c.agrees['planted']!)}, agree with themselves ${mean((c) => c.alike)}; enough to judge a score in ${checks.filter((c) => c.enough).length} of ${SEEDS}`);
+      const head = `  ${students} student(s), ${String(days).padStart(2)} days:`;
+      if (checks.every((c) => c.bars.length < 2)) console.log(`${head} too few plays of any bar`);
+      else console.log(`${head} found ${mean((c) => c.agrees['planted']!)}, agree with themselves ${mean((c) => c.alike)}; enough to judge a score in ${checks.filter((c) => c.enough).length} of ${SEEDS}`);
     }
   }
 } else if (files.length === 0) {
@@ -63,5 +65,5 @@ if (args.includes('--planted')) {
   const report = playedReport(check, { whose, players: files.length, answers: answers.length, noSpeed: read.reduce((n, r) => n + r.noSpeed, 0), measure: 'our bar score' });
   for (const line of report) console.log(line);
   if (missing.size > 0) console.log(`Pieces not in content/pieces or private/pieces, left out: ${missing.size}.`);
-  if (check.bars.length < PLAYED_RULES.minBars) console.log('A bar counts once it was played on enough different days, at any speed.');
+  if (check.bars.length < PLAYED_RULES.minBars) console.log('A bar counts once it has enough first plays of a day, at any speed.');
 }

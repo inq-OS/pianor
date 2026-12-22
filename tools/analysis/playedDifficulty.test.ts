@@ -38,6 +38,15 @@ describe('difficulty measured from play (core_08 rule 23, synthetic students)', 
     expect(text).not.toContain('planted#');
   });
 
+  it('core_08.AC33 one day by a few students is too little too, and halves that disagree give a number from -1 to 1', () => {
+    for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) expect(check({ students: 3, days: 1, seed }).check.enough).toBe(false);
+    for (let seed = 0; seed < 12; seed++) {
+      const planted = plantedPlays({ bars: 2, students: 1, days: 3, seed: `${seed}` });
+      const { alike } = checkPlayed(answersOf('x', planted.logs[0]!, dayOf, 'auto').answers, () => ({ any: 1 }), { minPlays: 3, minBars: 2, minAlike: 0.5 });
+      expect(Math.abs(alike)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('core_08.AC33 a simulated report says so in its first line, a real one never does, and the farthest bars are named', () => {
     const c = check({ students: 3, days: 14, seed: 'a' });
     expect(reportOf(c, 'auto')[0]).toMatch(/^SIMULATED/);
