@@ -8,6 +8,7 @@ import type { ErrandBook, Step } from '../core/errands/errands';
 import { askLesson, curriculumRows, dropAsk, waitingAsks, type CurriculumRow, type LessonAsk } from '../core/errands/lessons';
 import { nowShown } from '../core/errands/nowPlaying';
 import { t, type StringKey } from '../core/text/strings';
+import { sharePercent } from '../core/text/sharePercent';
 
 /** A new piece is due in two weeks with priority 5, as on the laptop (`NEW_PIECE_DAYS`, `NEW_PIECE_PRIORITY` in ft_1_26). */
 export const NEW_DAYS = 14;
@@ -279,7 +280,7 @@ export function nowCard(page: LessonsPage, book: ErrandBook, player: string, pho
   const { h } = page;
   const live = nowShown(now, phoneMs) === 'live';
   const minutes = Math.max(0, Math.round((now.at - now.since) / 60_000));
-  const share = now.notes > 0 ? Math.round((now.firstTry / now.notes) * 100) : null;
+  const share = now.notes > 0 ? sharePercent(now.firstTry / now.notes) : null;
   const numbers = [
     t(now.mode === 'tempo' ? 'home.now.tempo' : 'home.now.wait'),
     t('home.now.minutes', { minutes }),
