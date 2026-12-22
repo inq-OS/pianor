@@ -290,7 +290,7 @@ export class AdventureScene extends PixelScene {
     void this.worldRead.then(async () => {
       if (visit === this.talkVisit && this.helped && this.sys.isActive()) await this.talkTo(this.helped);
       this.helped = null;
-      this.askOnShoulder(visit);
+      void this.askOnShoulder(visit);
     });
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
@@ -927,8 +927,7 @@ export class AdventureScene extends PixelScene {
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const name = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
       // its thought is pressed as itself is
-      const thoughtBox = thought as PixelImage | null;
-      const press = thoughtBox ? { x: Math.min(box.x, head.x - THOUGHT_SIZE.w / 2 / ART_DETAIL), y: box.y - THOUGHT_SIZE.h / ART_DETAIL, w: Math.max(box.w, THOUGHT_SIZE.w / ART_DETAIL), h: box.h + THOUGHT_SIZE.h / ART_DETAIL } : box;
+      const press = thought ? { x: Math.min(box.x, head.x - THOUGHT_SIZE.w / 2 / ART_DETAIL), y: box.y - THOUGHT_SIZE.h / ART_DETAIL, w: Math.max(box.w, THOUGHT_SIZE.w / ART_DETAIL), h: box.h + THOUGHT_SIZE.h / ART_DETAIL } : box;
       this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
       this.characterSpots.set(def.id, { head });
     }
