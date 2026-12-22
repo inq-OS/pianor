@@ -174,7 +174,11 @@ export class SpotTheSlipScene extends PixelScene {
   private listen(): void {
     const { piano, clock } = contextOf(this).audio;
     this.listenAlong ??= new ListenAlong(piano, clock);
-    this.listenAlong.start(this.round.heard, 100, () => this.stopListening());
+    this.listenAlong.start(this.round.heard, 100, () => {
+      // a hidden tab stops the timer below, not the sound
+      this.openBars();
+      this.stopListening();
+    });
     const { heard, places } = this.round;
     this.firstBar?.remove();
     this.firstBar = this.open ? null : this.time.delayedCall(tickToMs(heard.tempoMap, heard.bars[places[0]!.to]!.endTick, heard.ppq), () => this.openBars());

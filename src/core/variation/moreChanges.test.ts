@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
 import { chartSchema, levelsFileSchema, type Chart } from '../chart';
+import { spellingToMidi } from '../chart/pitch';
 import { profileOf } from '../difficulty';
 import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
@@ -267,6 +268,11 @@ describe('slip (core_19 rules 3 and 7)', () => {
     ['the other third over the bass', 'sign', '1:E>Eb', 'D E A2 | C4 |] // C4 | z4 |]', 'D E A2 | C4 |] // z4 | z4 |]'],
     ['a semitone under the note before', 'sign', '1:G>Gb', 'G2 G2 | c2 G2 |]', 'A2 G2 | c2 G2 |]'],
     ['a key between its neighbours', 'sign', '2:A>A#', 'A2 A2 | A2 c2 |]', 'A2 A2 | A2 F2 |]'],
+    ['a leap of a seventh into the next note', 'leap', '1:G>B', 'E2 G2 | C2 E2 |]', 'E2 G2 | E2 C2 |]'],
+    ['a leap onto the key after', 'leap', '1:G>E', 'C2 G2 | E2 C2 |]', 'C2 G2 | c2 C2 |]'],
+    ['a leap the other hand plays as written, if only a moment', 'leap', '2:G>E', 'C4 | C2 G2 | C4 |] // z4 | [C,E,]3 C,/ G,/ | C,4 |]', 'C4 | C2 G2 | C4 |] // z4 | [C,E,]3 C,/ C,/ | C,4 |]'],
+    ['a leap the other hand plays as written', 'leap', '2:G>E', 'C4 | C2 G2 | C4 |] // z4 | [E,G,]4 | C,4 |]', 'C4 | C2 G2 | C4 |] // z4 | [E,C,]4 | C,4 |]'],
+    ['a leap to the last note of the phrase', 'leap', '2:G>E', 'C4 | C2 G2 |]', 'C4 | C2 G2 | C4 |]'],
     ['a seventh chord that leads into the next bar', 'sign', '2:C>C#', 'c2 G2 | E C G E | D4 |]', 'c2 G2 | E C G E | E4 |]'],
     ['a major seventh, unless a semitone grinds too', 'scale', '2:G>B', 'G4 | G4 |] // E4 | [C,G,]4 |]', 'G4 | G4 |] // E4 | [C,^A,]4 |]'],
     ['another ending with no home note under it', 'scale', '2:C>D', 'F4 | A C c2 |]', 'F4 | A C c2 |] // z4 | C4 |]'],
@@ -276,6 +282,26 @@ describe('slip (core_19 rules 3 and 7)', () => {
     const written = (abc: string) => (abc.includes(' // ') ? hands(...(abc.split(' // ') as [string, string])) : abc);
     expect(heard(written(refused), by)).not.toContain(slip);
     expect(heard(written(twin), by)).toContain(slip);
+  });
+
+  it('core_19.AC14 a slip by the leap hears one leap as another that fits the bar: only the page tells', () => {
+    // the leap C to G, a fifth, as a third
+    expect(heard('C2 G2 | c2 E2 |]', 'leap')).toEqual(expect.arrayContaining(['1:G>E']));
+    const all = slipChoices(phraseOf('C2 G2 | E2 c2 | A2 F2 | C4 |]'), 'leap');
+    expect(all.length).toBeGreaterThan(0);
+    const line = [60, 67, 64, 72, 69, 65, 60];
+    for (const c of all) {
+      const i = line.indexOf(c.note.midi, 1), before = line[i - 1]!, midi = spellingToMidi(c.heard);
+      expect(Math.abs(c.arg)).toBe(2);
+      // both are leaps the same way, an octave at most
+      expect(Math.sign(midi - before)).toBe(Math.sign(c.note.midi - before));
+      expect([Math.abs(midi - before) >= 3, Math.abs(c.note.midi - before) >= 3, Math.abs(midi - before) <= 12]).toEqual([true, true, true]);
+    }
+    // never what the other kinds serve, a step, or a key that sounds against its bar
+    const wrong = slipChoices(phraseOf('C2 G2 | E2 c2 | A2 F2 | C4 |]'), 'scale').map((c) => `${c.note.tick}:${c.heard.step}`);
+    expect(all.filter((c) => wrong.includes(`${c.note.tick}:${c.heard.step}`))).toEqual([]);
+    expect(heard('C2 D2 | E2 F2 |]', 'leap')).toEqual([]);
+    expect(variation({ kind: 'slip', arg: 1, by: 'leap' }, phraseOf('C2 G2 | E2 c2 |]'), 's')).toMatchObject({ ok: false, reason: 'bad-argument' });
   });
 
   it('core_19.AC16 is never the raised seventh of a minor key, which is at home there', () => {

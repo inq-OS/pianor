@@ -24,8 +24,8 @@ export const CHANGE_LADDER: Readonly<Record<ChangeKind, Ladder['kind']>> = {
 };
 
 export type Hand = 'RH' | 'LH';
-/** How a slip misses its key: by keys of the scale, or by a sharp or flat on the same letter. */
-export type SlipBy = 'scale' | 'sign';
+/** How a slip misses its key: by keys of the scale, by a sharp or flat on the same letter, or by another leap that fits as well. */
+export type SlipBy = 'scale' | 'sign' | 'leap';
 
 /**
  * One change and its argument (core_19 rule 3).
@@ -40,7 +40,8 @@ export type SlipBy = 'scale' | 'sign';
  *   note and the fifth, whichever the bar's tune asks (`arg` 5).
  * - `slip`: one note of the melody one or two keys of the scale (`arg` 1, 2 up, -1, -2 down) from where it is written, or
  *   with `by` 'sign' the same letter a semitone off, outside the key (a sharp or flat forgotten or added), for the student to
- *   find by ear; never a key that would do as well (rule 7).
+ *   find by ear; never a key that would do as well (rule 7). With `by` 'leap' the end of a leap a third off (2 or -2), still a
+ *   leap the same way and at home in its bar, so nothing but the page gives it away.
  * `hand` names the hand changed; without it, the hand of the phrase's melody. `key`, `shift` and `held` take none.
  */
 export type Change =
