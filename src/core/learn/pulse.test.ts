@@ -122,6 +122,20 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(run.bars.map((b) => b?.wrong)).toEqual([false, true]);
   });
 
+  it('ft_1_64.AC3 a piece of one chunk, played whole at once, counts with one wrong key and not with two, however soon the right key follows', () => {
+    const piece = quarters(4);
+    const plan = pulsePlan(piece);
+    expect(plan.map((step) => step.kind)).toEqual(['whole']);
+    const after = (wrong: number[], first: number) => {
+      const times = steady(piece, 500).map((time, i) => (i === 0 ? time : time - 500 + first));
+      return afterPulseRun(plan, START_PULSE, pulseRun(piece, played(piece, times, wrong.map((step) => ({ step, atMs: times[step]! - 10 }))), null), '2000-01-05');
+    };
+    for (const first of [30, 500]) {
+      expect(after([1], first)).toMatchObject({ streak: 1, streakMedals: ['silver'], uneven: 0 });
+      expect(after([1, 2], first)).toMatchObject({ streak: 0, uneven: 1 });
+    }
+  });
+
   it('ft_1_64.AC3 a join and the whole piece count with a wrong key and a key off the beat, each within the silver line, at silver at most, a run of one chunk and the recall check do not', () => {
     const plan = pulsePlan(quarters(16));
     const at = (kind: string, more: Partial<PulseProgress> = {}): PulseProgress => ({ ...START_PULSE, step: plan.findIndex((s) => s.kind === kind), lastDay: '2000-01-05', ...more });
