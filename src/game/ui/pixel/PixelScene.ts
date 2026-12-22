@@ -13,6 +13,7 @@ import { panelBitmap } from './frames';
 import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
+import { pressableNow, type PressableScene } from './pressable';
 import { heldAgain, type PressPlace } from './heldPress';
 import { restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
@@ -2757,26 +2758,7 @@ export abstract class PixelScene extends Phaser.Scene {
       if (bag.focus !== undefined) this.focusOn(this.focusables().find((b) => b.labelText === bag.focus));
     }
     if (press) heldAgain(press.on, this.buttons.map(pressPlace))?.button.holdOn(press.since);
-    this.pressableNow();
-  }
-
-  /**
-   * Makes what was just drawn pressable at once. Phaser takes new objects into its hit test, and orders them by what lies over
-   * what, only at the next frame, so a press that waited while a slow machine drew the screen found nothing and was lost.
-   */
-  private pressableNow(): void {
-    const input = this.input as unknown as { _list: Phaser.GameObjects.GameObject[]; _pendingInsertion: Phaser.GameObjects.GameObject[] };
-    input._list = input._list.concat(input._pendingInsertion.splice(0));
-    this.children.depthSort();
-    const order: Phaser.GameObjects.GameObject[] = [];
-    const walk = (objects: readonly Phaser.GameObjects.GameObject[]): void => {
-      for (const o of objects) {
-        order.push(o);
-        if (o instanceof Phaser.GameObjects.Container) walk(o.list);
-      }
-    };
-    walk(this.children.list);
-    this.cameras.main.renderList = order;
+    pressableNow(this as unknown as PressableScene);
   }
 
   /** The press now down on a button of this screen, so a redraw before its release does not lose it (`heldAgain`). */

@@ -1,5 +1,6 @@
 import type { DayString, PieceId } from '../../core/contracts';
 import type { Curriculum, CurriculumPiece } from '../../core/curriculum/curriculum';
+import { deadlineSetAt } from '../../core/errands/lessons';
 import { DEFAULT_EVALUATION_RULES, type EvaluationRules } from '../../core/curriculum/evaluate';
 
 /**
@@ -83,7 +84,7 @@ export function stepField(
  */
 export function withPiece(curriculum: Curriculum, given: CurriculumPiece, now: string): Curriculum {
   const stored = curriculum.pieces.find((p) => p.piece === given.piece);
-  const setAt = stored?.deadline === given.deadline ? stored.setAt : now;
+  const setAt = deadlineSetAt(stored, given.deadline, now);
   const cp: { -readonly [K in keyof CurriculumPiece]: CurriculumPiece[K] } = { ...given };
   if (setAt === undefined) delete cp.setAt;
   else cp.setAt = setAt;

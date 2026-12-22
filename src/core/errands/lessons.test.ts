@@ -18,6 +18,7 @@ const remove = (piece: string, over: Partial<LessonAsk> = {}): LessonAsk => {
   delete ask.priority;
   return ask as LessonAsk;
 };
+const NOW = '2000-03-01T10:00:00.000Z';
 const curriculum = (pieces: Curriculum['pieces'] = []): Curriculum => ({ base: 85, pieces, calendar: [] });
 const week = (pieces: Week['pieces']): Week => ({ player: 'mia', written: 1, minutes: [0, 0, 0, 0, 0, 0, 0], today: 0, level: 2, progress: 0.5, pieces });
 
@@ -58,11 +59,19 @@ describe('the teacher\'s pieces from the phone (ft_Y_18 step 9)', () => {
 
   it('ft_Y_18.AC9 an ask applied to the curriculum puts the piece on with its deadline and priority, keeps what the teacher set under More, or takes it off', () => {
     const before = curriculum([{ piece: 'polka', deadline: '2000-01-01', priority: 2, overrides: { base: 70 } }]);
-    expect(applyAsk(before, set('polka')).pieces).toEqual([{ piece: 'polka', deadline: '2000-03-14', priority: 7, overrides: { base: 70 } }]);
-    expect(applyAsk(before, set('waltz')).pieces.map((p) => p.piece)).toEqual(['polka', 'waltz']);
-    expect(applyAsk(before, remove('polka')).pieces).toEqual([]);
+    expect(applyAsk(before, set('polka'), NOW).pieces).toEqual([{ piece: 'polka', deadline: '2000-03-14', priority: 7, overrides: { base: 70 }, setAt: NOW }]);
+    expect(applyAsk(before, set('waltz'), NOW).pieces.map((p) => p.piece)).toEqual(['polka', 'waltz']);
+    expect(applyAsk(before, remove('polka'), NOW).pieces).toEqual([]);
     // the rest of the curriculum stays as it was
-    expect(applyAsk({ ...before, testTime: '17:00' }, set('waltz')).testTime).toBe('17:00');
+    expect(applyAsk({ ...before, testTime: '17:00' }, set('waltz'), NOW).testTime).toBe('17:00');
+  });
+
+  it('ft_1_27.AC2 a piece set anew from the phone counts only the check-ups after it; the same deadline sent again keeps its time', () => {
+    const once = applyAsk(curriculum(), set('polka'), NOW);
+    expect(once.pieces[0]).toMatchObject({ setAt: NOW });
+    const later = '2000-03-02T10:00:00.000Z';
+    expect(applyAsk(once, set('polka', { priority: 9 }), later).pieces[0]).toMatchObject({ priority: 9, setAt: NOW });
+    expect(applyAsk(once, set('polka', { deadline: '2000-04-01' }), later).pieces[0]).toMatchObject({ setAt: later });
   });
 
   it('ft_Y_18.AC9 settled asks leave the book, refused ones stay with their reason until the phone drops them', () => {
