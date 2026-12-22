@@ -42,6 +42,7 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 - TODO(R2): split a run by the beats of the meter (an off-beat start written as taught, eighth tied to quarter), not longest first.
 - TODO(R2): a take at a slower tempo than the piece's (a percent, as in practice), the piece's tempo kept.
 - TODO(R2): the click's loudness while a take runs. It is a new control (steps under the write mode's click choice would fit); it waits on the maintainer's word on a picture (d282).
+- TODO(R3): from the ergonomics review of the write mode's menu: its own choices stand as close to the lengths as neighbours do, so a length and the click both look chosen from one set; a wider gap or a line between the two columns.
 - IDEA(Later): the sustain pedal holds the notes it holds.
 - IDEA(Later): the key velocity of a take as dynamic marks (core_23).
 - IDEA(Later): two voices in one hand from overlapping keys, once the piece maker writes voices.
