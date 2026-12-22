@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { CharacterId, PieceId } from '../contracts';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 import type { Change, PlayedKind } from '../variation/index.ts';
-import { maxTurns, type ExchangeRecord, type ExchangeRules } from './answer';
+import { maxTurns, type ExchangeRecord, type ExchangeRules, type MadeAt } from './answer';
 import { pickQuestions, type Askable } from './picker';
 import { Random } from '../random';
 
@@ -129,6 +129,10 @@ export function conceptQuestions(input: MadeAsk & {
   });
   return questions;
 }
+
+/** The ladder and level each made question of an exchange was made at, by its pair, for the exchange's record (core_22 rule 22). */
+export const madeLevelsOf = (concept: Pick<ConceptDef, 'ladder'>, questions: readonly ConceptQuestion[]): Map<string, MadeAt> =>
+  new Map(questions.flatMap((q) => (q.kind === 'made' ? [[q.made.id, { ladder: concept.ladder, level: q.made.level }]] : [])));
 
 /** `count` distinct turns for the made pairs, in rising order, never the first turn while there are others. */
 function madeSlots(turns: number, count: number, seed: string): number[] {

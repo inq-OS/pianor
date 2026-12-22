@@ -263,9 +263,11 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
       const { profiles } = window.__game.registry.get('context');
       const world = await profiles.worldOf(profiles.profile.id);
       const { record } = await (profiles.knowledge() as Promise<{ record?: { items: Record<string, unknown> } }>);
-      return { asked: Object.keys(record?.items ?? {}), outcomes: (profiles.profile.exchanges as { outcome: string }[]).map((e) => e.outcome), items: world.items as string[], pairs: Object.keys(world.pairs ?? {}), practised: (profiles.profile.practice.bars as { pieceId: string }[]).map((b) => b.pieceId) };
+      return { asked: Object.keys(record?.items ?? {}), outcomes: (profiles.profile.exchanges as { outcome: string }[]).map((e) => e.outcome), made: (profiles.profile.exchanges as { turns: { made?: unknown }[] }[]).at(-1)!.turns.flatMap((t) => (t.made ? [t.made] : [])), items: world.items as string[], pairs: Object.keys(world.pairs ?? {}), practised: (profiles.profile.practice.bars as { pieceId: string }[]).map((b) => b.pieceId) };
     });
     expect(kept.outcomes).toEqual(['lost', 'won']);
+    // each made question is kept with what it was made at (core_22 rule 22)
+    expect(kept.made).toEqual([{ ladder: 'intervals', level: 4 }, { ladder: 'intervals', level: 5 }]);
     // the rung of level 4 is the second (rule 5); made pairs are practice, never in the book (rule 2)
     expect(kept.items).toEqual(['acorn']);
     expect(kept.pairs.length).toBeGreaterThan(0);

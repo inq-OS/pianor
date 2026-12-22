@@ -4,7 +4,7 @@ import type { Pair } from '../phrases/index.ts';
 import { parseRecipe, WARM_UP_ARGS } from '../variation/index.ts';
 import { EXCHANGE_RULES } from './answer';
 import {
-  askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, conceptSchema, madeRequests, parseConcept,
+  askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, conceptSchema, madeLevelsOf, madeRequests, parseConcept,
   type ConceptDef,
 } from './concept';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
@@ -96,6 +96,14 @@ describe('the concept character (ft_1_52)', () => {
     const { made, asked } = source();
     expect(madeLevels(conceptQuestions({ concept: { ...concept, madeQuestions: 1 }, level: 4, top: 15, askable, rules, seed: 's', made })!)).toEqual([5]);
     expect(asked.map((r) => r.level)).toEqual([5]);
+  });
+
+  it('core_22.AC24 each made question is kept with the ladder and level it was made at, the book\'s pairs with none', () => {
+    expect([...madeLevelsOf(concept, ask(4, source().made)).values()]).toEqual([{ ladder: 'intervals', level: 4 }, { ladder: 'intervals', level: 5 }]);
+    expect([...madeLevelsOf(concept, ask(15, source().made)).values()].map((m) => m.level)).toEqual([15, 15]);
+    const q = ask(4, source().made);
+    expect([...madeLevelsOf(concept, q).keys()]).toEqual(q.flatMap((x) => (x.kind === 'made' ? [x.made.id] : [])));
+    expect(madeLevelsOf(concept, ask(4, source([4, 5]).made)).size).toBe(0);
   });
 
   it('ft_1_52 rule 2 with no made questions the exchange is the stage 1 one', () => {

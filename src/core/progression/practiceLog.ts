@@ -73,7 +73,7 @@ export const barPlaySchema = z.object({
   misses: z.array(barMissSchema),
   /** Tempo mode with hold grading: the bar's notes let go too early (core_01 slice f, d093); absent in Wait mode, without hold grading and in older saves. */
   short: count.exactOptional(),
-  /** Per hand (core_12.AC2): from the chart track's hand; absent in older saves. */
+  /** Per hand (core_12.AC2): from the chart track's hand; absent in older saves and in a bar for two hands that a learning run stopped in. */
   hands: z.object({ LH: handBarSchema.exactOptional(), RH: handBarSchema.exactOptional() }).exactOptional(),
   /** The bar's wrong keys by reason (core_14 slice 2); absent with none and in older saves (d069.3). */
   reasons: barReasonsSchema.exactOptional(),

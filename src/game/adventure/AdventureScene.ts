@@ -68,7 +68,7 @@ import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } f
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
 import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
-import { askedLevel, conceptFormOn, conceptPrize, conceptQuestions, madeRequests, type MadeAsk } from '../../core/exchange/concept';
+import { askedLevel, conceptFormOn, conceptPrize, conceptQuestions, madeLevelsOf, madeRequests, type MadeAsk } from '../../core/exchange/concept';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
@@ -1403,7 +1403,7 @@ export class AdventureScene extends PixelScene {
       return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
     const first = questions.find((q) => !q.made) ?? questions[0]!;
-    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept } : {}) };
+    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(concept.concept, asked) } : {}) };
   }
 
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
@@ -1578,13 +1578,6 @@ export class AdventureScene extends PixelScene {
     return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: y + strip }, [], { x: 0, width: this.scale.width, above: strip }), layout, area: { x: 0, y, w: this.scale.width, h: height } };
   }
 
-  /** The ladder and level each made question of an exchange was made for (core_22 rule 22). */
-  private madeAt({ questions, concept }: AskedExchange): Map<string, MadeAt> {
-    if (!concept) return new Map();
-    const level = askedLevel(concept.level, concept.top);
-    return new Map(questions.flatMap((q) => (q.made ? [[q.pair, { ladder: concept.concept.ladder, level: q.made === 'next' ? level + 1 : level }]] : [])));
-  }
-
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
   private async keepExchange(def: CharacterDef, state: ExchangeState, asked: AskedExchange, player: string): Promise<void> {
     const { profiles } = contextOf(this);
@@ -1592,7 +1585,7 @@ export class AdventureScene extends PixelScene {
     const at = new Date().toISOString();
     // every exchange is kept, a left one too, even before its first answer: the trial reads it (ft_1_21.AC36); a left one
     // keeps its XP as a lesson's notes do (AX-1)
-    const record = exchangeRecord(state, at, this.madeAt(asked));
+    const record = exchangeRecord(state, at, asked.made);
     if (record) await profiles.completeExchange({ ...record, turns: record.turns.map((turn) => ({ ...turn })) });
     if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
     const before = this.world.items.length;
@@ -1689,6 +1682,8 @@ interface AskedExchange {
   readonly piece: string;
   readonly heardOn: Map<string, string>;
   readonly concept?: MadeAsk;
+  /** The made questions by their pair, with the ladder and level each was made at. */
+  readonly made?: ReadonlyMap<string, MadeAt>;
 }
 
 /** A scene an exit can lead to: one of the adventure scenes the game registers. */
