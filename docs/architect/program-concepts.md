@@ -136,16 +136,16 @@ The simulated players, as fixed tests: the perfect player always wins three to n
 
 Each is `AX-3 provisional` until the maintainer or the home trial says otherwise.
 
-1. **The word.** "Exchange" in the repo; the characters call it whatever their line says, through string keys. TODO(R2): the maintainer's word.
+1. **The word.** "Exchange" in the repo; the characters call it whatever their line says, through string keys.
 2. **The numbers** (`EXCHANGE_RULES`, System config's exchange group): `tokensToWin` 3, `wrongToLose` 2, `weekShare` 0.5, `minPairs` 3 (d362: an exchange is at most five turns; with fewer pairs a pair comes back at most once, never twice in a row, so a visitor waits for at least half its turns in pairs, `pairsNeeded`). TODO(R2): tune at the home trial.
-3. **The week's piece** is the piece in hand (ft_1_62), else the assigned piece with the nearest due day (core_16), else the piece learned or practised most recently. TODO(R2): settle with the home trial.
+3. **The week's piece** is the piece in hand (ft_1_62), else the assigned piece with the nearest due day (core_16), else the piece learned or practised most recently.
 4. **The stage 1 visitor** (the maintainer's choice): Puuvaim on the knoll, from his talk: his menu offers the exchange in place of the tug once the student's book holds `minPairs` askable pairs; the tug stays for a smaller book until slice 1.6.
 5. **First concepts:** steps and leaps first, carried by the oak spirit, the only character in an open scene: it has a ladder of fifteen levels, a level the student already earns from played pieces, and made pairs at every level; register (no ladder, needs core_19 first) and note values (needs rhythm in the exchange, spike B.1) after it. The maintainer chose it, switched on as soon as it is built, without waiting for the home trial.
-6. **The cast:** the oak spirit register, the fisherman note values, the border guard syncopation, the teacher scales and evenness, Kiur none (he shows every change first and plays the other side), every other concept a family. TODO(R2): the maintainer's word before stage 2.
+6. **The cast:** the oak spirit steps and leaps first (choice 5) and then register, the fisherman note values, the border guard syncopation, the teacher scales and evenness, Kiur none (he shows every change first and plays the other side), every other concept a family. TODO(R2): the maintainer's word before a second character carries a concept.
 7. **Approving variations** follows d262: one sample board of twenty per change and band of ten levels (two phrases a level) is marked by the board-reviewer agent, after which that band's variations and made pairs show without a per-item yes; the maintainer may still refuse by ear.
-8. **Helpers and errands:** one mechanism underneath, two faces: helpers for music, errands for chores, never sharing a carrier. TODO(R2): the maintainer's word before A.2.
+8. **Helpers and errands:** one mechanism underneath, two faces: helpers for music, errands for chores, never sharing a carrier.
 9. **Family names and homes:** none invented. KERI-TODO: a family shows its concept's symbol until the maintainer names it.
-10. **The tug** stays until the exchange passes the home trial, then goes in one change (slice 1.6). TODO(R2): the maintainer's say at gate 1.
+10. **The tug** stays until the exchange passes the home trial, then goes in one change (slice 1.6).
 11. **Hands:** an answer is asked in the hands the student last learned that piece in (ft_1_32), both when unknown.
 12. **How many levels.** A ladder of ten to fifty or more levels per concept, one new thing a level, shared with the trainers (d355, [pillars.md](pillars.md) section 5). A sample board covers a band of ten levels, two phrases a level (choice 7 still waits on the maintainer).
 
@@ -161,7 +161,6 @@ Not planned. Games that music traditions already play share one shape, a frame t
 - IDEA: **two halves.** Character and student each hold a part that is incomplete alone and makes the tune only together (the interlocking parts of Balinese music). Needs strict time.
 - IDEA: **tunes that fit.** Two phrases the student knows, found by reflection to share a harmony plan, played at once, one per hand or one each (rounds, partner songs, a new tune on old chords).
 - IDEA: **say it first.** Before a hard rhythm the student taps it on one key (the spoken rhythm of South Indian drumming). Nearer a trainer than a game.
-- IDEA: **a style is a pack of templates.** A visiting family brings its rhythm pattern, its figures and its frames, and playing with it teaches the style ([ft_Y_22](../features/ft_Y_22-style-and-artist-courses.md)); a swing guitarist's solos have been catalogued as a few dozen formulas, so a style's vocabulary is finite. Frames and plain figures are free to use; a named tune or a recorded solo is checked piece by piece before it ships.
 
 ## 10. What Learn and the world give the programme
 

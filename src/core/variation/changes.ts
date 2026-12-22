@@ -63,7 +63,7 @@ export function widen(change: Extract<Change, { kind: 'widen' }>, phrase: KnownP
   return { hand, ...rebuilt(chart, new Map([[step.to, step.spelling]]), null) };
 }
 
-/** AX-3 provisional (TODO(R2) in core_19): the shortest note a slip falls on: an eighth, long enough to be heard as wrong. */
+/** AX-3 provisional: the shortest note a slip falls on: an eighth, long enough to be heard as wrong. */
 export const SLIP_SHORTEST = NOTE_TICKS.eighth;
 
 /**

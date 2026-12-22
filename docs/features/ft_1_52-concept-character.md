@@ -47,7 +47,7 @@ Built (slice 3): `src/core/exchange/warmUp.ts` (`warmUpAsked` over core_19's `wa
 
 Built (slice 4): `src/core/exchange/mistakeSpots.ts` (`notesMistakes`, `spotsAfterAnswer`), `mistakes` in `pickQuestions` and `conceptQuestions`; the spots stay ft_1_67's one record, with nothing new saved.
 
-- TODO(R2): the warm-up marks notes that moved; a concept whose change adds notes instead (core_19's `held`) needs its leaf and its half to echo read from the added ones, before the first such concept.
+- TODO(R2): the warm-up marks notes that moved; a concept whose change adds notes instead (core_19's `held`) needs its leaf and its half to echo read from the added ones; waits on the first such concept.
 - TODO(painter, R2): the oak leaf over a made question is a plain shape; paint it.
 - TODO(R2): a prize won with no token lost should glow (rule 5): `conceptPrize` says so, but the backpack keeps no such mark yet and has no look for it.
 

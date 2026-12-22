@@ -34,6 +34,6 @@ What the levels are for: level 2 mirrors level 1 for the left hand; level 3 adds
 
 ## TODO
 
-- AX-3 provisional: level 7 holds real classics as written: the keyboard's whole range (C2 to C7), leaps of any size in practice, up to 200 bars (the maintainer raised it from 64 so a whole concert piece fits as one); every other limit is level 6's. Levels lock nothing, so a student who wants a famous étude slowly can play it (tempo percent, wait mode). TODO(R2): review level 7 with the rest of the table.
-- AX-3 provisional: level 6 is level 5 with a wider range and larger leaps, made for the first arranged classics (Ständchen, the Impromptu in C minor); it gets its own place in the order once a method book is chosen. TODO(Later): review level 6 with the rest of the table.
+- AX-3 provisional: level 7 holds real classics as written: the keyboard's whole range (C2 to C7), leaps of any size in practice, up to 200 bars (the maintainer raised it from 64 so a whole concert piece fits as one); every other limit is level 6's. Levels lock nothing, so a student who wants a famous étude slowly can play it (tempo percent, wait mode).
+- AX-3 provisional: level 6 is level 5 with a wider range and larger leaps, made for the first arranged classics (Ständchen, the Impromptu in C minor); it gets its own place in the order once a method book is chosen.
 - IDEA: the faithful full scores of the arranged classics (chords, both hands as written, the whole Impromptu with its key changes) as advanced songs, once the levels have chords and a song part can draw its own key. The beginner arrangements come first.

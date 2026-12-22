@@ -3,8 +3,8 @@ id: "core_06"
 title: "Piece decomposition"
 scope: "A piece in logical parts, each practised and levelled; the whole levels up with them"
 effort: "medium"
-status: "slices A and B built in code and unit tests; part cards not yet looked at on a device"
-completeness: 0
+status: "slices A and B built: nested parts, each played from the song page, each with its stars; the whole does not level up from its parts"
+completeness: 80
 ---
 # core_06: Piece decomposition
 
@@ -17,7 +17,6 @@ A piece is made of logical parts the student can practise and level up one by on
 1. The meta file gets named parts (`phrases`: a name and 1-based bars). Parts may **nest** (a tricky 4 bars inside "A") but never **cross**, so every bar has one innermost part. The generators and the editor (ft_1_02) can fill them in later.
 2. In the piece list (`MenuScene`; the song list of the room's book until [ft_1_12](ft_1_12-training-piano.md) merged the two), a piece with parts has a small parts button that opens the song page with the piece at its root (`SongScene`, [ft_1_36](ft_1_36-songs.md)), the whole piece first and its parts as rows; a part's play button starts section practice on its bars (core_03). A tap on the card itself plays the whole piece.
 3. Part stars and progress are in slice B (AC7, AC8). Part plays earn no XP.
-4. Planned: the part cards become rows of the song screen ([ft_1_36](ft_1_36-songs.md)), one tree for a piece's parts and a song's pieces; the phrases stay in the meta file.
 
 ## Acceptance criteria
 
@@ -35,9 +34,3 @@ Slice B:
 - **core_06.AC8** The part cards show the part's best stars (0 to 5, the empty ones dark). Part plays earn no XP and change no piece stats.
 
 Needs core_03 and core_04.
-
-## TODO
-
-Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
-
-- TODO(R2): the front matter still says `idea` and 0 while slices A and B are built; set `status` and `completeness` by the rule in FEATURES.md. Then the part cards need the maintainer's look on a device.

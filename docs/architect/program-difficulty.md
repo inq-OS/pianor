@@ -75,7 +75,7 @@ Slice 2.1 put the first ten numbers of Beyer Op. 101 (the pupil's part, Edition 
 - **Decision (technical, ours): the books of 2.2 are typed by agents.** Correcting a machine reading is quick per bar, but the machine way needs the maintainer's PC for every page, refuses a third of the parts outright (those are typed anyway), reads no fingering, and the PDF run has the bug below. Typing runs in the cloud with no one's machine and keeps the printed fingering.
 - **One read is not enough either way.** A second read caught most of the typist's wrong bars, but it also moved two right bars and missed two wrong ones (each played twice); all of them showed up where the two ways disagreed and were settled by eye on the scan. So 2.2 types each piece once, has a second agent check and correct it bar by bar, compares the two charts, and looks at the scan only where they differ. Cost measured here: about 15 thousand tokens a piece to type and 13 thousand to check (Sonnet, medium effort), so roughly 12 million for the 430 pieces of 2.2.
 - **How 2.2 types** ([core_08](../features/core_08-difficulty-estimator.md) rule 19): a typist, a checker who corrects a copy without the typist's notes, a comparison of the two charts, and a judge who looks at the print only in the bars that differ. Every printed bar is typed once (repeats are named in the meta, not played out), the printed fingers are kept, and the Handstücke are two books of sixty numbers (the first and the second part of the first print). In the first quarters of the books the checker's reading was the right one in nearly every differing bar; most differences are fingers (a printed 1 against a 4).
-- What the game cannot hold yet decides the shape of the corpus: a variation in another meter is left out (Beyer No. 1 Var. 3 and 8, No. 2 Var. 3, 4, 5 and 8); a printed finger the level's hand position refuses is dropped (Czerny Nos. 3, 6, 8: 27 fingers). TODO(R2): in 2.2 each such variation becomes a piece of its own, numbered after its theme.
+- What the game cannot hold yet decides the shape of the corpus: a variation in another meter is left out (Beyer No. 1 Var. 3 and 8, No. 2 Var. 3, 4, 5 and 8); a printed finger the level's hand position refuses is dropped (Czerny Nos. 3, 6, 8: 27 fingers). IDEA(Later): each such variation as a piece of its own, numbered after its theme, if importing opens again (core_08).
 - Machine reading is worth a second trial now: the importer keeps a bar it cannot take as a bar to fill instead of refusing the whole part (ft_Y_04.AC33), and reads the chosen pages of a PDF whole, every movement kept ([ft_Y_04](../features/ft_Y_04-piece-import.md)). Measured on the importer's test set: about 4 bars in 5 right on clean typeset pages, 2 in 5 on old scans.
 
 
@@ -159,7 +159,7 @@ What it adds up to: every published scale is coarse (three to eleven steps), sit
 
 - `unread`: one exam board's sight-reading table by grade (its site refuses programs; what is quoted in 3.3 comes from summaries of an older copy); a publisher's own description of its levels; the measured difficulty of rhythm and tone patterns from the pattern-teaching school; the numbers of the study of second-year students; the definitions of the syncopation measures at their source; the paper on evolving sight-reading exercises; how well bots predict players' pass rates in a puzzle game.
 - Not found at all: hand spans of young students by age, the order in which students master rhythm patterns, any trial of reading approaches beyond one small thesis, any validated automatic judge of a beginner tune.
-- TODO(R3): read the exam board's table and the publisher's levels by hand and add them to section 3.3.
+- IDEA(Later): the exam board's table and the publisher's levels read by hand from a printed copy and added to section 3.3, if the ladders' order is ever doubted: both sites refuse programs.
 
 ## 4. Design
 
@@ -259,7 +259,6 @@ Read by reflection it is the form question and answer with these four pairs of c
 - The pass mark of spike C.1 in program-concepts: the asked demand exactly and the load inside the band, for half of what is drawn; by ear, on a board of twenty, no more than four refused.
 - What the checks can promise: no wrong notes, a clear key, a closed form, playable in position, not a copy. What they cannot: that a tune is worth playing twice. That is a listener's call (section 5.3).
 - **Done by hand before** (read in summaries, section 8; the books themselves are `unread`). Pupils of the eighteenth-century conservatories learned a stock of named phrases and joined them over a given bass, an opening phrase answered by a replying one: so a figure carries a role (opening, answer, close), and a form asks for roles, not for any figure. The dice games of the same century printed a table of ready bars for every position of a short dance, any bar of a position fitting any bar of the next, sixteen positions of eleven bars giving about 8 × 10^14 dances; what made them work was the form behind the table, not the dice. A program of the last century that cut analysed works into units and joined them again wrote well from bar to bar and poorly over a whole piece: so the form is always a template from the top, never what is left over when units are chained.
-- TODO(R3): read the two books on the stock phrases and on the conservatories' exercises before the template kinds are fixed.
 
 ### 4.7 Reward
 
@@ -273,7 +272,7 @@ For the work on XP ([d343](../decisions/game.md#d343)):
 ### 4.8 The student's level
 
 - The rule of pillars.md section 5.2 (twenty answers on the level, a third on its new thing, nine in ten right at first try) is a count rule of the kind that holds up (3.5). Its pass rates on twenty answers, by the student's true share right: 0.75 passes 9 times in 100, 0.85 passes 40, 0.90 passes 68, 0.95 passes 93. So it rarely lets a level through by luck and often holds back a student who is ready.
-- TODO(R3): the ladders' feature prints this table from its own rule and decides between a fixed twenty and the last twenty answers at any moment; the second passes a ready student sooner without passing an unready one more often (AX-1 keeps nine in ten).
+- The rule as built ([core_22](../features/core_22-concept-ladders.md) rule 14) reads the latest answers at any moment instead of a fixed twenty, so a ready student passes sooner, and asks more of them.
 - **What is served:** phrases whose demand is at the student's level on the asked ladder and at or below it elsewhere, load in the level's band. The share right at first try is logged against the band; the aim is three in four to five in six (`AX-3 provisional`, the harder end by AX-1). No source gives a tested optimum for people.
 
 ### 4.9 Where the code lives
@@ -384,11 +383,11 @@ Each is `AX-3 provisional` until the maintainer or a check says otherwise.
 
 1. **Who confirms a grade** (d138, d262): the checks of section 5 confirm it, never a person reading the music. The maintainer's part is the pick board, by ear: a draft that sounds ugly or broken is refused there, and the pick says nothing about difficulty. A teacher may overrule any grade by writing it. Until the weights have passed the checks, a proposal stays marked `proposed`.
 2. **A teacher's reading:** the first ladder sheet (reading notes) goes to the maintainer when slice 1.3 has made it, and the maintainer chose not to ask a teacher for now (core_22.AC12): the ladders ship marked as drafted from books, their contested levels flagged, and phase 2 checks their order against the old books' order instead. A teacher may still read a sheet later; then the ladder is marked read.
-3. **Found phrases from the old books** are asked by characters when the student's own pieces hold too few at a level, after the student's own. TODO(R2): the maintainer's word before phase 3.
+3. **Found phrases from the old books** are asked by characters when the student's own pieces hold too few at a level, after the student's own.
 4. **The books' music in the game:** the corpus is content for fitting and for phrases; a whole piece of it enters the song list only through the usual approval.
 5. **Contested orders** follow the piano methods until a teacher says otherwise (section 4.3).
 6. **Anchors are picked by lookup,** not by taste: a piece enters with its sources and leaves when they turn out to disagree (5.4).
-7. **Numbers:** twenty phrases a level, the tenth to ninetieth percentile band, pairs three places apart, the acceptance line of 4.4, the aim of 4.8. TODO(R3): settle each when its check first runs.
+7. **Numbers:** twenty phrases a level, the tenth to ninetieth percentile band, pairs three places apart, the acceptance line of 4.4, the aim of 4.8.
 
 ## 8. Sources
 

@@ -106,6 +106,5 @@ Every slice that adds or changes a musical element runs the auto-player sweep be
 ## 7. Open
 
 - The guitarist's own ballads come first (Nuages, Manoir de mes rêves, Anouman), kept private; arranged once the importer's triplet work is in, from tabs or recordings so the melodies are exact.
-- TODO(R2): AX-3 provisional: swing ratio 2 to 1 for every tempo; real players swing less at speed.
-- IDEA: guitar tabs shown in the game for a student who also plays guitar.
+- AX-3 provisional: swing ratio 2 to 1 for every tempo; real players swing less at speed ([core_09](../features/core_09-notation-growth.md) keeps the work).
 - IDEA: the shrinking exchange and the pump and the tune (program-concepts section 9) played in the manouche style.

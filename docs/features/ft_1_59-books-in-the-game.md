@@ -61,4 +61,3 @@ Planned, tagged per slice as each is built: every number in the build plays righ
 - TODO(R2): the maintainer chooses where the student meets the books (slice 4).
 - TODO(R2): a piece reviewer agent for d262 (like `board-reviewer`, reading one piece's notes: fine, weak or refuse) before slice 3.
 - TODO(R2): the maintainer's word on found phrases in the characters' exchanges (program-difficulty section 7 item 3) before slice 6.
-- TODO(R2): with the corpus closed, the printed signs not shown yet (tenuto, hairpins, 8va lines, breath marks, cross-hand slurs; [ft_Y_04](ft_Y_04-piece-import.md)) are put to the maintainer with their tally.
