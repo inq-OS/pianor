@@ -25,7 +25,7 @@ export const DEFAULT_TOGETHER_WINDOW_MS = 300;
  * A press of a key sooner than this after its last press is the same press sent twice (a bounce, a light second touch) and
  * is ignored (ft_0_08, Rules). A repeat of a key the open step already has, pressed this long after it or later, is kept for
  * the next step when that step has the same key: one hand plays a repeated note before the other hand's key of the step
- * came in. AX-3 provisional: TODO(R2) in ft_0_08.
+ * came in. AX-3 provisional, held against play as `press.double` (core_24).
  */
 export const DOUBLE_PRESS_MS = 80;
 /** A key sent twice comes back this soon or sooner (a contact's bounce): never a note, however fast the music repeats it. */
@@ -37,7 +37,7 @@ export const REPEAT_SHARE = 0.4;
  * How soon a press of a key after its last press is the same press sent twice: `DOUBLE_PRESS_MS`, or less when the note the
  * step awaits on this key follows its last written note on the key sooner (`gapMs`: a fast repeated note, written as close
  * as 70 ms in repeated-note studies, found by the human players over the corpus): `REPEAT_SHARE` of that gap, never below
- * `BOUNCE_MS`. AX-3 provisional: TODO(R2) in ft_0_08, with the EZ-220's measured bounce.
+ * `BOUNCE_MS`. AX-3 provisional (`press.double`, core_24).
  */
 export function doublePressMs(gapMs: number | null): number {
   return gapMs === null ? DOUBLE_PRESS_MS : Math.max(BOUNCE_MS, Math.min(DOUBLE_PRESS_MS, gapMs * REPEAT_SHARE));

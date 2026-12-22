@@ -1,23 +1,36 @@
 /**
- * The game's guessed numbers held against real play (core_24): `npm run play:report -- <export.json>...`, players' backups from
- * the grown-ups' user table. Prints only; a person changes a number. An export holds a player's data: keep it and this report
- * out of the repository.
+ * The game's guessed numbers held against real play (core_24): `npm run play:report -- <export.json or timing CSV or folder>...`:
+ * players' backups from the grown-ups' user table, and the timing lab's CSV files, one by one or by their folder
+ * (`logs/playlogs`). Prints only; a person changes a number. The files hold a player's data: keep them and this report out of
+ * the repository.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { dayString } from '../../src/io/teacher/teacherDesk';
 import { GUESSED_NUMBERS } from './guessedNumbers';
 import { measureNumber, playReport, realPlayOf } from './realPlay';
+import { timingSessions } from './timingCsv';
+import { TIMING_NUMBERS } from './timingNumbers';
 
-const files = process.argv.slice(2);
-if (files.length === 0 || files.some((file) => file.startsWith('--'))) {
-  console.error('usage: npm run play:report -- <export.json>...');
+const given = process.argv.slice(2);
+const csvIn = (folder: string) => readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.csv')).sort().map((name) => join(folder, name));
+
+if (given.length === 0 || given.some((file) => file.startsWith('--'))) {
+  console.error('usage: npm run play:report -- <export.json or timing CSV or folder of them>...');
   process.exitCode = 2;
 } else {
-  const plays = files.map((file) => realPlayOf(JSON.parse(readFileSync(file, 'utf8')), (iso) => dayString(new Date(iso))));
+  const files = given.flatMap((path) => (statSync(path).isDirectory() ? csvIn(path) : [path]));
+  const backups = files.filter((file) => !file.endsWith('.csv')), csv = files.filter((file) => file.endsWith('.csv'));
+  const plays = backups.map((file) => realPlayOf(JSON.parse(readFileSync(file, 'utf8')), (iso) => dayString(new Date(iso))));
+  const sessions = csv.flatMap((file) => timingSessions(readFileSync(file, 'utf8')));
   plays.forEach(({ dropped, autoBars }, i) => {
-    if (dropped.length > 0) console.log(`${files[i]}: entries the game cannot read, left out: ${dropped.join(', ')}\n`);
-    if (autoBars > 0) console.log(`${files[i]}: the auto-player played ${autoBars} bars on this profile. They are left out, but its passes, trainer visits, exchanges and answers carry no mark and are counted: read this report with care.\n`);
+    if (dropped.length > 0) console.log(`${backups[i]}: entries the game cannot read, left out: ${dropped.join(', ')}\n`);
+    if (autoBars > 0) console.log(`${backups[i]}: the auto-player played ${autoBars} bars on this profile. They are left out, but its passes, trainer visits, exchanges and answers carry no mark and are counted: read this report with care.\n`);
   });
-  for (const line of playReport(GUESSED_NUMBERS.map((number) => ({ number, measured: measureNumber(number, plays) })))) console.log(line);
-  console.log(`More on one matter, each with the same file: levels and Learn's steps one by one, tools/analysis/cold-report-cli.ts; the difficulty score against play, tools/analysis/play-difficulty-cli.ts; its weights, tools/analysis/calibrate-cli.ts.`);
+  const rows = [
+    ...(backups.length === 0 ? [] : GUESSED_NUMBERS.map((number) => ({ number, measured: measureNumber(number, plays) }))),
+    ...(csv.length === 0 ? [] : TIMING_NUMBERS.map((number) => ({ number, measured: measureNumber(number, [sessions]) }))),
+  ];
+  for (const line of playReport(rows)) console.log(line);
+  if (backups.length > 0) console.log("More on one matter, each with the same backup: levels and Learn's steps one by one, tools/analysis/cold-report-cli.ts; the difficulty score against play, tools/analysis/play-difficulty-cli.ts; its weights, tools/analysis/calibrate-cli.ts.");
 }

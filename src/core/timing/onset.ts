@@ -7,7 +7,7 @@
  * stand above `edge` times the floor, the first edge of the wave.
  */
 
-/** `AX-3 provisional:` TODO(R2) in ft_Y_27: settle on the maintainer's recordings. */
+/** `AX-3 provisional:` a first guess. */
 export const ONSET_RULES = {
   /** The sound must be this many times the noise floor's RMS. */
   rise: 8,

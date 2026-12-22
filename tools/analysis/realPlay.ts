@@ -37,8 +37,8 @@ export interface Answer {
   readonly of?: number;
 }
 
-/** A guessed number of the game and how play tells whether it does what it was meant to. */
-export interface GuessedNumber {
+/** A guessed number of the game and how play (a player's backup, or the timing lab's sessions) tells whether it does what it was meant to. */
+export interface GuessedNumber<Play = RealPlay> {
   readonly id: string;
   /** The feature file that holds the guess. */
   readonly doc: string;
@@ -57,8 +57,10 @@ export interface GuessedNumber {
   /** Fewer answers than this, or of fewer groups than `groups`, say nothing. */
   readonly least: number;
   readonly groups?: number;
+  /** A share's own floor in place of `LEAST_TOGETHER`: 0 where chance alone deals the answers (a contact that bounces has no bad days). */
+  readonly together?: number;
   /** The answers in one player's backup, by the part they speak for (a ladder, a trainer; '' when there is one part). */
-  readonly read: (play: RealPlay) => ReadonlyMap<string, readonly Answer[]>;
+  readonly read: (play: Play) => ReadonlyMap<string, readonly Answer[]>;
 }
 
 /** The groups (days, pieces) an answer needs by default: five days are the least that can differ. */
@@ -98,11 +100,11 @@ const LEAST_TOGETHER = 0.4;
  * A share and its interval: Wilson's, with the answers counted for less by how far the groups differ (the ratio estimate's
  * variance between groups) and at least by `LEAST_TOGETHER`, and Student's factor for few groups.
  */
-function shareOf(answers: readonly Answer[]): { value: number; between: readonly [number, number] } {
+function shareOf(answers: readonly Answer[], together: number): { value: number; between: readonly [number, number] } {
   const groups = byGroup(answers).map((g) => ({ right: sum(g.map((a) => a.value)), asked: sum(g.map((a) => a.of ?? 1)) }));
   const asked = sum(groups.map((g) => g.asked)), p = sum(groups.map((g) => g.right)) / asked, G = groups.length;
   const between = (G / (G - 1)) * sum(groups.map((g) => (g.right - p * g.asked) ** 2)) / asked ** 2;
-  const most = asked ** 2 / sum(groups.map((g) => g.asked * (1 + (g.asked - 1) * LEAST_TOGETHER)));
+  const most = asked ** 2 / sum(groups.map((g) => g.asked * (1 + (g.asked - 1) * together)));
   const n = between > 0 ? Math.min(most, (p * (1 - p)) / between) : most;
   const z = factorOf(G);
   const middle = (p + z ** 2 / (2 * n)) / (1 + z ** 2 / n);
@@ -125,17 +127,17 @@ function middleOf(answers: readonly Answer[]): { value: number; between: readonl
 }
 
 /** One part's answers against what the number was meant to bring about. */
-export function measure(number: Pick<GuessedNumber, 'by' | 'meant' | 'least' | 'groups'>, part: string, answers: readonly Answer[]): Measured {
+export function measure(number: Pick<GuessedNumber, 'by' | 'meant' | 'least' | 'groups' | 'together'>, part: string, answers: readonly Answer[]): Measured {
   const counted = sum(answers.map((a) => a.of ?? 1)), groups = new Set(answers.map((a) => a.on)).size;
   if (counted < number.least || groups < Math.max(2, number.groups ?? LEAST_GROUPS)) return { part, answers: counted, groups, value: null, between: null, verdict: 'few' };
-  const { value, between } = number.by === 'share' ? shareOf(answers) : middleOf(answers);
+  const { value, between } = number.by === 'share' ? shareOf(answers, number.together ?? LEAST_TOGETHER) : middleOf(answers);
   const [from, to] = number.meant(), [low, high] = between;
   const verdict: Verdict = high < from ? 'under' : low > to ? 'over' : low >= from && high <= to ? 'holds' : 'open';
   return { part, answers: counted, groups, value, between, verdict };
 }
 
-/** Every part of a number over all players' backups; a day of one player is no day of another. */
-export function measureNumber(number: GuessedNumber, plays: readonly RealPlay[]): Measured[] {
+/** Every part of a number over all plays (players' backups); a day of one player is no day of another. */
+export function measureNumber<Play>(number: GuessedNumber<Play>, plays: readonly Play[]): Measured[] {
   const parts = new Map<string, Answer[]>();
   plays.forEach((play, player) => {
     for (const [part, answers] of number.read(play)) parts.set(part, [...(parts.get(part) ?? []), ...answers.map((a) => ({ ...a, on: `${player} ${a.on}` }))]);
@@ -149,7 +151,7 @@ const shown = (value: number, unit: GuessedNumber['unit']): string => {
 };
 
 /** The report's lines: first what play says to change, then what holds or is still open, last what has too little play. */
-export function playReport(rows: readonly { number: GuessedNumber; measured: readonly Measured[] }[]): string[] {
+export function playReport(rows: readonly { number: Omit<GuessedNumber, 'read'>; measured: readonly Measured[] }[]): string[] {
   const all = rows.flatMap(({ number, measured }) => measured.map((m) => ({ number, m })));
   const range = (unit: GuessedNumber['unit'], [from, to]: readonly [number, number]) => `${shown(from, unit)} to ${shown(to, unit)}${unit === '%' ? '%' : unit && ` ${unit}`}`;
   const line = ({ number, m }: (typeof all)[number]) => {
@@ -165,7 +167,7 @@ export function playReport(rows: readonly { number: GuessedNumber; measured: rea
     ...block('Play says to change (a person decides):', ['under', 'over']),
     ...block('Does what it was meant to:', ['holds']),
     ...block('Not settled yet:', ['open']),
-    ...(few.length === 0 ? [] : ['Too little play to say anything:', ...few.map(({ number, m }) => `  ${number.id}${m.part && ` (${m.part})`}: ${m.answers} of ${number.least} answers, ${m.groups} of ${number.groups ?? LEAST_GROUPS} groups (days or pieces)`), '']),
+    ...(few.length === 0 ? [] : ['Too little play to say anything:', ...few.map(({ number, m }) => `  ${number.id}${m.part && ` (${m.part})`}: ${m.answers} of ${number.least} answers, ${m.groups} of ${number.groups ?? LEAST_GROUPS} groups (days, pieces or sessions)`), '']),
   ];
 }
 
