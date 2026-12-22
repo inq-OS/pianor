@@ -106,6 +106,29 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(slips([2, 6, 9, 12])).toMatchObject({ counts: false, medal: null });
   });
 
+  it('ft_1_64.AC3 a short run mostly found by wrong keys does not count: too little of it says anything of the beat', () => {
+    const chart = quarters(1);
+    const times = steady(chart, 500);
+    const run = (steps: number[]) => pulseRun(chart, played(chart, times, steps.map((step) => ({ step, atMs: times[step]! - 10 }))), 120);
+    expect(run([1]).counts).toBe(true);
+    expect(run([1, 2]).counts).toBe(false);
+    expect(run([0, 1, 2]).counts).toBe(false);
+  });
+
+  it('ft_1_64.AC3 a run of one note has no beat to keep: played right it counts', () => {
+    const chart = chartWith([{ tick: 0, dur: 1920, midi: 60 }]);
+    expect(pulseRun(chart, played(chart, [1000]), 120)).toMatchObject({ counts: true, medal: 'gold', bpm: null });
+    expect(pulseRun(chart, played(chart, [1000], [{ step: 0, atMs: 900 }]), 120).counts).toBe(false);
+  });
+
+  it('ft_1_64.AC1 with no pace yet, the wait for a right key does not set the clock', () => {
+    const chart = quarters(4);
+    const times = steady(chart, 500).map((t, i) => t + (i >= 1 ? 3000 : 0));
+    const run = pulseRun(chart, played(chart, times, [{ step: 1, atMs: times[1]! - 2500 }]), null);
+    expect(run.bpm).toBe(120);
+    expect(run.counts).toBe(true);
+  });
+
   it('ft_1_64.AC3 a wrong key does not excuse another note off the beat', () => {
     const chart = quarters(4);
     const times = steady(chart, 500).map((t, i) => t + (i === 10 ? 150 : 0));
@@ -347,6 +370,8 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     const at = (bpm: number) => pulseStartBpm({ ...START_PULSE, bpm: 100, tests: [{ day: '2000-01-03', step: 0, kind: 'whole', firstBar: 0, bpm, spread: 30, drift: 0, stops: 0, counts: false, bars: [] }] }, []);
     expect([60, 100, 145].map(at)).toEqual([100, 100, 100]);
     expect([40, 160].map(at)).toEqual([null, null]);
+    // a run with no gap to measure is kept with no pace: it says nothing of the student's
+    expect(at(1)).toBe(100);
   });
 });
 

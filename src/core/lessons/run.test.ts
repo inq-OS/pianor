@@ -379,6 +379,20 @@ describe('a done step played again', () => {
     expect(run.checkScore()).toEqual({ firstTry: 8, of: 8 });
   });
 
+  it('ft_1_39.AC7 the ended check begun again and left keeps its score beside its medal', () => {
+    const run = runAt('check');
+    const check = run.at();
+    while (run.step() === 'check') playRight(run);
+    expect(run.replay(check)).toBe(true);
+    playRight(run);
+    expect(run.checkScore()).toEqual({ firstTry: 1, of: 8 });
+    expect(run.replay(1)).toBe(true);
+    playRight(run);
+    expect(run.step()).toBe('done');
+    expect(run.medal()).toBe('gold');
+    expect(run.checkScore()).toEqual({ firstTry: 8, of: 8 });
+  });
+
   it('ft_1_39.AC7 a check left for an earlier step begins again, its first tries counted anew on other items', () => {
     const run = runAt('check');
     const dealt = run.current()!.answer.join();

@@ -28,9 +28,9 @@ const LIST_TOP = 4;
 const BOOK_SIDE = 1;
 /** A row is set this far in from its page's cell. */
 const ROW_INSET = 3;
-/** The small buttons of a row: a finger wide at the usual zoom, as the book's own. */
 /** The composer over a song's title: this much of the letters' size, as on a piece's card. */
 const COMPOSER_SCALE = 0.6;
+/** The small buttons of a row: a finger wide at the usual zoom, as the book's own. */
 const SMALL = 11;
 const SMALL_GAP = 3;
 /** The new song's title field, in layout cells: a line of big letters. */

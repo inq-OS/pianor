@@ -99,6 +99,8 @@ export class LessonRun {
   private run = 0;
   private finishedInStep = 0;
   private firstTry = 0;
+  /** The first tries of the last check played to its end: a check begun again and left keeps them. */
+  private scored: number | null = null;
   private earned = 0;
   private result: Medal | null = null;
   private tryRound = 0;
@@ -260,9 +262,9 @@ export class LessonRun {
     return this.run;
   }
 
-  /** The check's items right the first time, of all its items (0 of 0 in a lesson with no check). */
+  /** The check's items right the first time, so far while it is played, else in the last one ended, of all its items (0 of 0 in a lesson with no check). */
   checkScore(): { firstTry: number; of: number } {
-    return { firstTry: this.firstTry, of: this.steps[this.medalStep]?.task?.count ?? 0 };
+    return { firstTry: this.stepIndex === this.medalStep ? this.firstTry : this.scored ?? this.firstTry, of: this.steps[this.medalStep]?.task?.count ?? 0 };
   }
 
   /** The lesson's medal once the check is played (gold, silver or bronze by its items not right the first time), else null. */
@@ -296,7 +298,10 @@ export class LessonRun {
     const stepDone = untilRun ? this.run >= LESSON_RULES.tryRun : this.itemIndex + 1 >= this.items.length;
     if (stepDone) {
       if (this.tally) this.finished.push({ ref: this.playing()!.ref, tally: this.tally });
-      if (medal) this.result = medalOf(this.checkScore().of - this.firstTry);
+      if (medal) {
+        this.scored = this.firstTry;
+        this.result = medalOf(this.checkScore().of - this.firstTry);
+      }
       this.onward();
     } else {
       this.itemIndex += 1;
