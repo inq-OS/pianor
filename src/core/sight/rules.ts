@@ -11,7 +11,8 @@ export const sightRulesSchema = z.object({
   schemaVersion: z.literal(1),
   note: z.string().optional(),
   start: z.object({ level: z.int().positive(), bars: z.int().positive(), bpm: z.int().positive() }),
-  bars: z.object({ min: z.int().positive(), max: z.int().positive() }),
+  /** A passage is two phrases of two bars or of four, as the phrase generator writes them. */
+  bars: z.object({ min: z.int().positive(), max: z.int().positive(), step: z.int().positive() }),
   bpm: z.object({ min: z.int().positive(), max: z.int().positive(), step: z.int().positive() }),
   /** A step up after `need` of the latest `of` counted passages at a frame reached both shares. */
   up: line.and(z.object({ rightOnTime: share, pulse: share })),

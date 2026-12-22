@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import rulesJson from '../../../content/exchange/rules.json';
-import { answer, exchangeRecord, exchangeXp, exchangeRulesSchema, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
+import { answer, exchangeRecord, exchangeXp, EXCHANGE_RULES, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
 
-const rules: ExchangeRules = exchangeRulesSchema.parse(rulesJson);
+const rules: ExchangeRules = { ...EXCHANGE_RULES };
 const questions = ['a', 'b', 'c', 'd', 'e'];
 const start = () => startExchange({ visitor: 'wanderer', seed: 's', questions }, rules);
 const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(wrong, notes), notes });
 
 describe('the exchange rules (ft_1_21.AC23)', () => {
-  it('ft_1_21.AC23 reads its numbers from content/exchange/rules.json', () => {
-    expect(rules).toEqual({ schemaVersion: 1, tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 });
+  it('ft_1_21.AC23 its numbers are the System config tunables\' defaults (ft_1_63)', () => {
+    expect(rules).toEqual({ tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 });
     expect(maxTurns(rules)).toBe(5);
-    expect(() => exchangeRulesSchema.parse({ ...rules, schemaVersion: 2 })).toThrow();
   });
 
   it('ft_1_21.AC23 the token is whole, cracked by the first wrong key, the visitor\'s at the second', () => {
@@ -58,10 +56,31 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     let s = answer(start(), turn(3, 8), rules);
     s = leave(s);
     expect(s.done).toBe('left');
-    expect(exchangeRecord(s, '2000-01-10T08:00:00Z')).toBeNull();
     expect(exchangeXp(s)).toBe(5);
     let lost = start();
     for (const w of [2, 2, 2]) lost = answer(lost, turn(w, 6), rules);
     expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 12 });
+  });
+
+  it('core_22.AC24 the record says for which ladder and level a question was made, and nothing for a pair of the book', () => {
+    let s = answer(start(), turn(0, 8), rules);
+    s = leave(answer(s, turn(1, 8), rules));
+    const [first, second] = s.turns;
+    const made = new Map([[s.questions[0]!, { ladder: 'intervals', level: 3 }]]);
+    const both = { ...s, turns: [{ ...first!, pair: s.questions[0]! }, { ...second!, pair: 'book#1' }] };
+    expect(exchangeRecord(both, '2000-01-10T08:00:00Z', made)!.turns.map((t) => t.made)).toEqual([{ ladder: 'intervals', level: 3 }, undefined]);
+  });
+
+  it('ft_1_21.AC36 a left exchange is kept as left, with its XP, even before its first answer', () => {
+    const s = leave(answer(start(), turn(3, 8), rules));
+    expect(exchangeRecord(s, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'left', turns: s.turns, xp: 5 });
+    expect(exchangeRecord(leave(start()), '2000-01-10T08:00:00Z')).toMatchObject({ outcome: 'left', turns: [], xp: 0 });
+    expect(exchangeRecord(start(), '2000-01-10T08:00:00Z')).toBeNull();
+  });
+
+  it('ft_1_21.AC36 an answer keeps the keys pressed in the visitor\'s turn and the echoes of the question', () => {
+    const s = answer(start(), { ...turn(2), outOfTurn: 3, echoes: 2 }, rules);
+    expect(s.turns[0]).toMatchObject({ outOfTurn: 3, echoes: 2 });
+    expect(answer(start(), turn(0), rules).turns[0]).not.toHaveProperty('outOfTurn');
   });
 });

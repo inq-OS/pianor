@@ -15,7 +15,7 @@ const open = (page: Page, key: string, data: object = {}) => page.evaluate(([k, 
 }, [key, data] as const);
 
 test.describe('place sounds (ft_1_40)', () => {
-  test('ft_1_40.AC1 the room plays its stove, the knoll its wind, waves and embers, and a play screen is silent', async ({ page }) => {
+  test('ft_1_40.AC1 the room plays its stove, the knoll its wind, waves and embers, and the settings book keeps the knoll sounds', async ({ page }) => {
     // the screens are opened directly, so the page stops at the player list
     const errors = await openGame(page, undefined, 'en', 'profiles');
     await open(page, 'profile');
@@ -29,8 +29,9 @@ test.describe('place sounds (ft_1_40)', () => {
     expect(knoll.surf).toBeGreaterThan(0);
     await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
-    await expect.poll(() => playing(page)).toMatchObject({ fire: null, surf: 0, wind: 0 });
-    expect(await musicFor(page)).toBeNull();
+    // the settings book is a browsing screen: the knoll's sounds go on over it (a play screen's silence is in placeSounds.test.ts)
+    await expect.poll(() => playing(page)).toMatchObject({ fire: 'embers' });
+    expect((await playing(page)).surf).toBeGreaterThan(0);
     expectNoErrors(errors);
   });
 

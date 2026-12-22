@@ -7,7 +7,8 @@ import { diatonicIndex, noteName } from '../chart/pitch.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { barIndexAtTick, fullBarTicks, noteLengthOf, pulseTicks, ticksPerBar, type MeterChange } from '../chart/time.ts';
-import { MAX_INTERVAL_STEPS, thingsOf, type Ladder } from './ladder.ts';
+import { handsThings } from './hands.ts';
+import { levelsByThing, MAX_INTERVAL_STEPS, type Ladder } from './ladder.ts';
 
 /** One thing found in a passage and the first bar (0-based, as written) that holds it. */
 export interface Found {
@@ -30,18 +31,23 @@ export function demandOf(chart: Chart, ladders: readonly Ladder[]): DemandReport
   const demand: Record<string, number> = {};
   const why: Record<string, { level: number; thing: string; bar: number } | undefined> = {};
   const beyond: { ladder: string; thing: string; bar: number }[] = [];
+  // the ladders of one kind are its branches (rule 19): each counts only its own things, and a thing is beyond them when none holds it
+  const things = new Map<Ladder['kind'], { found: Found[]; held: Set<string>; first: string }>();
   for (const ladder of ladders) {
-    const levelOf = new Map<string, number>();
-    for (const level of ladder.levels) for (const thing of thingsOf(level.rule)) if (!levelOf.has(thing)) levelOf.set(thing, level.level);
+    const levelOf = levelsByThing(ladder);
+    let kind = things.get(ladder.kind);
+    if (!kind) things.set(ladder.kind, (kind = { found: findThings(chart, ladder.kind), held: new Set(), first: ladder.id }));
     let top: { level: number; thing: string; bar: number } | undefined;
-    for (const found of findThings(chart, ladder.kind)) {
+    for (const found of kind.found) {
       const level = levelOf.get(found.thing);
-      if (level === undefined) beyond.push({ ladder: ladder.id, ...found });
-      else if (!top || level > top.level) top = { level, ...found };
+      if (level === undefined) continue;
+      kind.held.add(found.thing);
+      if (!top || level > top.level) top = { level, ...found };
     }
     demand[ladder.id] = top?.level ?? 0;
     why[ladder.id] = top;
   }
+  for (const { found, held, first } of things.values()) for (const f of found) if (!held.has(f.thing)) beyond.push({ ladder: first, ...f });
   return { demand, why, beyond };
 }
 
@@ -64,6 +70,9 @@ export function findThings(chart: Chart, kind: Ladder['kind']): Found[] {
     case 'intervals':
       findIntervals(chart, notes, play, add);
       break;
+    case 'hands':
+      for (const f of handsThings(chart)) add(f.thing, f.bar);
+      break;
     case 'ear':
       // hearing is asked by the ear trainer; written music holds nothing of it
       break;
@@ -78,10 +87,11 @@ type Add = (thing: string, bar: number, at: At) => void;
 
 /**
  * The note values and the steps of a passage by the note or rest that holds each (the finders of `findThings`, kept per
- * place): a note's length, its tie, syncopation or triplet; a rest's length; the step that lands on a note. What a played
- * piece's answers on those ladders are keyed by (core_22 rule 14). Reading and ear give nothing here.
+ * place): a note's length, its tie, syncopation or triplet; a rest's length; the step that lands on a note; the hands
+ * ladder's things at the notes that hold them (rule 18). What a played piece's answers on those ladders are keyed by
+ * (core_22 rule 14). Reading and ear give nothing here.
  */
-export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals'): { notes: Map<number, string[]>; rests: Map<number, string[]> } {
+export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals' | 'hands'): { notes: Map<number, string[]>; rests: Map<number, string[]> } {
   const notes = new Map<number, string[]>();
   const rests = new Map<number, string[]>();
   const add: Add = (thing, _bar, at) => {
@@ -94,7 +104,8 @@ export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals'): { not
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const played = chart.notes.filter((n) => play.has(n.track));
   if (kind === 'values') findValues(chart, played, play, add);
-  else findIntervals(chart, played, play, add);
+  else if (kind === 'intervals') findIntervals(chart, played, play, add);
+  else for (const f of handsThings(chart)) add(f.thing, f.bar, { note: f.note });
   return { notes, rests };
 }
 

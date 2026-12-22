@@ -1,0 +1,286 @@
+{
+  "id": "schubert-d935-2",
+  "title": "Schubert, Impromptu in A flat, D 935 No. 2",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    },
+    {
+      "name": "Bars 53-56",
+      "bars": [
+        53,
+        56
+      ]
+    },
+    {
+      "name": "Bars 57-60",
+      "bars": [
+        57,
+        60
+      ]
+    },
+    {
+      "name": "Bars 61-64",
+      "bars": [
+        61,
+        64
+      ]
+    },
+    {
+      "name": "Bars 65-68",
+      "bars": [
+        65,
+        68
+      ]
+    },
+    {
+      "name": "Bars 69-72",
+      "bars": [
+        69,
+        72
+      ]
+    },
+    {
+      "name": "Bars 73-76",
+      "bars": [
+        73,
+        76
+      ]
+    },
+    {
+      "name": "Bars 77-80",
+      "bars": [
+        77,
+        80
+      ]
+    },
+    {
+      "name": "Bars 81-84",
+      "bars": [
+        81,
+        84
+      ]
+    },
+    {
+      "name": "Bars 85-88",
+      "bars": [
+        85,
+        88
+      ]
+    },
+    {
+      "name": "Bars 89-92",
+      "bars": [
+        89,
+        92
+      ]
+    },
+    {
+      "name": "Bars 93-96",
+      "bars": [
+        93,
+        96
+      ]
+    },
+    {
+      "name": "Bars 97-100",
+      "bars": [
+        97,
+        100
+      ]
+    },
+    {
+      "name": "Bars 101-104",
+      "bars": [
+        101,
+        104
+      ]
+    },
+    {
+      "name": "Bars 105-108",
+      "bars": [
+        105,
+        108
+      ]
+    },
+    {
+      "name": "Bars 109-112",
+      "bars": [
+        109,
+        112
+      ]
+    },
+    {
+      "name": "Bars 113-116",
+      "bars": [
+        113,
+        116
+      ]
+    },
+    {
+      "name": "Bars 117-120",
+      "bars": [
+        117,
+        120
+      ]
+    },
+    {
+      "name": "Bars 121-124",
+      "bars": [
+        121,
+        124
+      ]
+    },
+    {
+      "name": "Bars 125-128",
+      "bars": [
+        125,
+        128
+      ]
+    },
+    {
+      "name": "Bars 129-132",
+      "bars": [
+        129,
+        132
+      ]
+    },
+    {
+      "name": "Bars 133-136",
+      "bars": [
+        133,
+        136
+      ]
+    },
+    {
+      "name": "Bars 137-140",
+      "bars": [
+        137,
+        140
+      ]
+    },
+    {
+      "name": "Bars 141-144",
+      "bars": [
+        141,
+        144
+      ]
+    },
+    {
+      "name": "Bars 145-148",
+      "bars": [
+        145,
+        148
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "imported"
+  ],
+  "source": "Franz Schubert, Impromptu in A flat major D 935 No. 2, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 1195, edition: Breitkopf & Härtel 1888, public domain); converted to MusicXML by our own script and checked note for note against its MIDI file with its repeats played (two notes of 2,686 differ, where a repeat joins), then read by the game's reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "schubert-d935-2.xml"
+    }
+  }
+}

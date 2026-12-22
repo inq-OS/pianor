@@ -8,6 +8,7 @@ import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
 import type { PieceApprovals } from '../io/admin/pieceApprovals';
 import type { CastDefaultsAccess } from '../io/admin/castDefaults';
+import type { GeneratorMarksAccess } from '../io/admin/generatorMarks';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
@@ -133,6 +134,8 @@ export interface GameContext {
   powerLock: PasswordLock;
   /** The cast's defaults for every player of this device, set on the admin's character dashboard (ft_1_50, d342). */
   castDefaults: CastDefaultsAccess;
+  /** The generator workbench's marks (ft_1_69): kept on this device and sent to the game's own server. Absent on a dev page. */
+  generatorMarks?: GeneratorMarksAccess;
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** Play this step (ft_1_43): the studio's lesson and step this tab was opened to play, saving nothing; null as usual. */

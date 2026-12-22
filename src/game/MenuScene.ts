@@ -15,7 +15,10 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { clefPrize, signaturePrize } from './practice/rewardNotes';
+import { barlinePrize, clefPrize, eyePrize, touchPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { performanceRewards } from '../core/learn/performance';
+import { tempoRewards } from '../core/autotrain/prizes';
+import { autotrainRulesFor } from '../core/autotrain/rules';
 import { CHARACTER_INK } from './ui/pixel/talkArt';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -24,6 +27,7 @@ import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
+import { panelBitmap } from './ui/pixel/frames';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { complexityOf } from '../core/properties/complexity';
@@ -42,12 +46,14 @@ import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
 import { learnBook } from './ui/pixel/standArt';
 import { CLEF_FLIGHT, clefDrop, type Box } from '../core/layout/clefFlight';
-import { clefSpaceFor, drawMedalClef, drawMedalSignature, signatureSpaceFor } from './practice/prizeGlyphs';
+import { barlineSpaceFor, clefSpaceFor, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, markSpaceFor, signatureSpaceFor } from './practice/prizeGlyphs';
 import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
-import { WORKSETS, firstFill, type Workset } from '../core/progression/worksets';
+import { WORKSETS, firstFill, tidyCandidates, type Workset } from '../core/progression/worksets';
+import { tidyCardOn } from '../core/learn/progress';
+import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
@@ -90,6 +96,15 @@ export interface ClefFlight {
   then?: KeriScreen | 'profile' | 'pieceMap';
   /** Pulse won (ft_1_64 rule 9): the piece's own time signature comes instead of the clef, onto its own sign; the medals are its. */
   signature?: { num: number; den: number };
+  /** Tempo won (ft_1_35 rule 13): the piece's metronome mark (♩ = `bpm`) comes instead, onto its own sign; the medals are its. */
+  mark?: { bpm: number };
+  /** Performance's medal won or raised (ft_1_67 rule 8): the piece's final double barline comes instead, onto its own sign. */
+  barline?: true;
+}
+
+/** Which sign of the card a flight lands on. */
+function flightKind(flight: ClefFlight): 'barline' | 'mark' | 'signature' | 'clef' {
+  return flight.barline ? 'barline' : flight.mark ? 'mark' : flight.signature ? 'signature' : 'clef';
 }
 
 const CARD_HEIGHT = 32;
@@ -114,6 +129,9 @@ const FINISHED_HAT: Readonly<Record<Medal | 'none', readonly [number, number, nu
   bronze: [C.orangeLight, C.orange, C.orangeDark],
   none: [C.leafLight, C.leaf, C.leafDark],
 };
+/** A prize on a piece's card, by the stage or quest it is of. */
+interface CardSign { bitmap: Bitmap; name: string; kind: 'touch' | 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }
+
 /** Each bookmark's picture (ft_1_12.AC10): the book's whole list, the pencil of an own piece, the teacher's hat, a head for the characters'. */
 const BOOKMARK_ICON: Readonly<Record<Bookmark, () => Bitmap>> = { all: () => TOOL_ICONS.bookOpen, own: () => ICONS.maker, curriculum: () => TOOL_ICONS.teacherHat, character: () => TOOL_ICONS.head, drafts: () => TOOL_ICONS.draftSeal };
 /** Each bookmark's silk in the book's palette (`paintBookmark`): red, green, violet, teal, and orange for the drafts. */
@@ -235,6 +253,10 @@ export class MenuScene extends PixelScene {
   protected workset: Workset | null = null;
   /** The worksets' ribbons as drawn, by workset (for the tests and the keyboard). */
   protected worksetButtons = new Map<Workset, PixelButton>();
+  /** The tidy card over the book (ft_1_65 rule 8): the workset and the pieces it offers, or null; kept for the tests. */
+  protected tidy: { n: Workset; rows: TidyRow[] } | null = null;
+  /** The tidy card's buttons while it is open: the keys reach only them. */
+  private tidyButtons: PixelButton[] = [];
   /** A page turn restarts the book: it stays at the workset and bookmark it is open at. */
   private turning = false;
   /** Whether a bookmark or workset was pressed in this visit: the first fill, coming late, then opens nothing. */
@@ -328,6 +350,7 @@ export class MenuScene extends PixelScene {
 
   /** The cards and their small buttons, the stars that open a piece's details, and the bookmarks. */
   protected override focusables(): PixelButton[] {
+    if (this.tidy !== null) return this.tidyButtons;
     return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.starsButtons.values(), ...this.hideButtons.values(), ...this.worksetChoices.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
   }
 
@@ -336,6 +359,12 @@ export class MenuScene extends PixelScene {
     // a learned piece's clef on its way: Back goes on at once to where the piece goes back to
     if (this.goOnTo) {
       this.goOn();
+      return;
+    }
+    // the tidy card closes first (ft_1_65 rule 8)
+    if (this.tidy !== null) {
+      this.tidy = null;
+      this.redraw();
       return;
     }
     // open workset choices close first (ft_1_65 rule 4)
@@ -366,6 +395,7 @@ export class MenuScene extends PixelScene {
 
   init(data?: MenuData): void {
     this.setsOpenFor = null;
+    this.tidy = null;
     this.maker = this.registry.get(MAKER_KEY) === true && contextOf(this).flags.editor;
     this.forKiur = this.maker ? null : (data?.forKiur ?? null);
     this.holds = this.forKiur === 'learn' && data?.holds === true;
@@ -418,6 +448,7 @@ export class MenuScene extends PixelScene {
         for (const p of curriculum.pieces) if (!marks.has(p.piece)) marks.set(p.piece, { finished: false, daysLeft: Math.max(0, dayNumber(p.deadline) - dayNumber(today)), closeness: 0 });
       }
       if (this.fillWorksets(curriculum?.pieces.map((p) => p.piece).filter((id) => marks.get(id)?.finished !== true) ?? [])) return;
+      this.offerTidy(curriculum?.pieces.map((p) => p.piece) ?? []);
       if (JSON.stringify([...marks]) === JSON.stringify([...this.curriculumMarks])) return;
       this.curriculumMarks = marks;
       this.redraw();
@@ -446,6 +477,58 @@ export class MenuScene extends PixelScene {
       this.redraw();
     });
     return true;
+  }
+
+  /**
+   * The tidy card (ft_1_65 rule 8): at most once a day, when the open workset is longer than `TIDY_RULES.overPieces` and
+   * holds pieces that rest; never the teacher's `assigned` pieces or a half-learned one (its recall check is due, AX-0), and
+   * never while the teacher switched it off for the player, while picking for Kiur or while a clef flies in.
+   */
+  private offerTidy(assigned: readonly string[]): void {
+    const context = contextOf(this);
+    const { profiles, pieces, flags } = context;
+    const n = this.workset;
+    if (n === null || this.maker || this.forKiur !== null || this.flight || this.tidy !== null || !tidyCardOn(profiles.learnSettings)) return;
+    const now = new Date(flags.sky.now ?? Date.now());
+    const today = dayString(now);
+    if (!profiles.tidyDueToday(today)) return;
+    const learn = context.flags.learn;
+    const kept = new Set(assigned);
+    const mastered = new Set<string>();
+    const ids = profiles.worksetIds(n).filter((id) => pieces.find(id) !== undefined);
+    for (const id of ids) {
+      const piece = pieces.find(id)!;
+      if (!learn) continue;
+      const progress = profiles.learnProgressOf(id);
+      if (progress.step > 0 && !pieceLearned(piece.chart, progress, profiles.learnSettings)) kept.add(id);
+      if (pieceClef(piece.chart, progress, profiles.learnSettings, profiles.practiceFor(id)) === 'gold') mastered.add(id);
+    }
+    const found = tidyCandidates({ ids, lastPlayed: (id) => profiles.recordFor(id)?.lastPlayedAt, added: profiles.worksetAdded, mastered, kept, now });
+    if (found.length === 0) return;
+    this.tidy = { n, rows: found.map((c) => ({ ...c, title: pieceTitle(pieces.find(c.id)!.chart) })) };
+    void profiles.setTidyShown(today);
+    this.redraw();
+  }
+
+  /** The tidy card over the book, its buttons kept for the keyboard (ft_1_65 rule 8). */
+  private drawTidy(): void {
+    const tidy = this.tidy;
+    this.tidyButtons = [];
+    if (tidy === null) return;
+    const { profiles } = contextOf(this);
+    // the change holds at once (its save follows): the book and the card are drawn again with it now
+    const after = (saved: Promise<boolean>, rows: TidyRow[]) => {
+      void saved;
+      this.tidy = rows.length > 0 ? { ...tidy, rows } : null;
+      this.redraw();
+    };
+    this.tidyButtons = drawTidyCard({
+      scene: this, root: this.root, width: this.px.width, height: this.px.height, n: tidy.n, rows: tidy.rows,
+      measure: (v) => this.textWidth(v),
+      out: (id) => after(profiles.setInWorkset(tidy.n, id, false), tidy.rows.filter((r) => r.id !== id)),
+      all: () => after(profiles.takeOutOfWorkset(tidy.n, tidy.rows.map((r) => r.id)), []),
+      done: () => { this.tidy = null; this.redraw(); },
+    }).map((b) => this.own(b));
   }
 
   /** The groups of a piece in the book (ft_1_12.AC10). */
@@ -919,6 +1002,7 @@ export class MenuScene extends PixelScene {
     this.inkWriting = false;
     this.raiseTools();
     this.startFlight();
+    this.drawTidy();
   }
 
   /**
@@ -939,9 +1023,13 @@ export class MenuScene extends PixelScene {
     const to = { x: this.root.x + sign.x * k, y: this.root.y + sign.y * k, w: bitmap.width * k, h: bitmap.height * k };
     const { start, end } = clefDrop(flight.from, to);
     const sig = flight.signature;
-    const flyer = (sig
-      ? drawMedalSignature(this, sig.num, sig.den, flight.after, { x: start.x, y: start.y }, signatureSpaceFor(flight.from.h))
-      : drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h))).setName('clefFlight').setDepth(10);
+    const flyer = (flight.barline
+      ? drawMedalBarline(this, flight.after, { x: start.x, y: start.y }, barlineSpaceFor(flight.from.h))
+      : flight.mark
+      ? drawMedalMark(this, flight.mark.bpm, flight.after, true, { x: start.x, y: start.y }, markSpaceFor(flight.from.h))
+      : sig
+        ? drawMedalSignature(this, sig.num, sig.den, flight.after, { x: start.x, y: start.y }, signatureSpaceFor(flight.from.h))
+        : drawMedalClef(this, flight.after, { x: start.x, y: start.y }, clefSpaceFor(flight.from.h))).setName('clefFlight').setDepth(10);
     this.flyer = flyer;
     if (!motionAllowed()) {
       this.landFlight();
@@ -950,8 +1038,10 @@ export class MenuScene extends PixelScene {
     this.tweens.add({ targets: flyer, x: end.x, y: end.y, scale: end.scale, delay: CLEF_FLIGHT.waitMs, duration: CLEF_FLIGHT.dropMs, ease: 'Quad.easeIn', onComplete: () => this.landFlight() });
   }
 
-  /** The small sign a flight lands as: the book's clef, or the piece's time signature for Pulse. */
+  /** The small sign a flight lands as: the book's clef, the piece's time signature for Pulse, its metronome mark for Tempo. */
   private flightPrize(flight: ClefFlight): Bitmap {
+    if (flight.barline) return barlinePrize(flight.after);
+    if (flight.mark) return metronomePrize(flight.mark.bpm, flight.after, true);
     return flight.signature ? signaturePrize(flight.signature.num, flight.signature.den, flight.after) : clefPrize(flight.after);
   }
 
@@ -965,7 +1055,7 @@ export class MenuScene extends PixelScene {
       this.flyer = null;
     }
     this.flight = null;
-    this.flightSign?.setBitmap(this.flightPrize(flight)).setName(`${flight.signature ? 'signaturePrize' : 'clefPrize'}:${flight.after}`);
+    this.flightSign?.setBitmap(this.flightPrize(flight)).setName(`${{ barline: 'barlinePrize', mark: 'metronomePrize', signature: 'signaturePrize', clef: 'clefPrize' }[flightKind(flight)]}:${flight.after}`);
     if (this.goOnTo) this.time.delayedCall(CLEF_FLIGHT.afterMs, () => this.goOn());
   }
 
@@ -1038,7 +1128,7 @@ export class MenuScene extends PixelScene {
     const open = this.workset;
     if (open !== null) {
       const out = this.own(new PixelButton(this, this.root, {
-        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), look: 'ink', inkBox: true, icon: TOOL_ICONS.hide, iconOnly: true,
+        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), look: 'ink', inkBox: true, icon: TOOL_ICONS.fromWorkset, iconOnly: true,
         onClick: this.orGoOn(() => {
           void profiles.setInWorkset(open, id, false).then(() => {
             if (this.scene.isActive()) this.redraw();
@@ -1059,8 +1149,13 @@ export class MenuScene extends PixelScene {
     toggle.setActive(shown || WORKSETS.some((n) => profiles.worksetIds(n).includes(id)));
     this.hideButtons.set(id, toggle);
     if (!shown) return;
-    // 1 2 3 from left to right on either page; the workset the piece is in is drawn solid, its numeral cut out
+    // 1 2 3 from left to right on either page, on a slip of their own so they never read as the card's other buttons;
+    // the workset the piece is in is drawn solid, its numeral cut out
     const xs = [...places].sort((a, b) => a.x - b.x);
+    const slipLeft = Math.round(xs[0]!.x - INFO_SIZE / 2 - 3), slipTop = Math.round(xs[0]!.y - INFO_SIZE / 2 - 3);
+    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(Math.round(xs.at(-1)!.x + INFO_SIZE / 2 + 3) - slipLeft, INFO_SIZE + 6, 'bubble')).setName('worksetSlip');
+    slip.setInteractive(); // a press between the choices never reaches the card under it
+    this.root.add(slip);
     WORKSETS.forEach((n, i) => {
       const inside = profiles.worksetIds(n).includes(id);
       const choice = this.own(new PixelButton(this, this.root, {
@@ -1086,20 +1181,54 @@ export class MenuScene extends PixelScene {
    * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
    * placeholder before; none in the piece maker or with learning off.
    */
-  private clefSigns(piece: Piece): { bitmap: Bitmap; name: string; kind: 'signature' | 'clef' }[] {
+  private clefSigns(piece: Piece): CardSign[] {
     const context = contextOf(this);
     if (this.maker || !context.flags.learn) return [];
     const profiles = context.profiles;
     // the piece whose prize is coming shows the one it had until the new one lands
     const coming = this.flight?.chartId === piece.chart.id ? this.flight : null;
     const kept = profiles.learnProgressOf(piece.chart.id);
-    const medal = coming && !coming.signature ? coming.before : pieceClef(piece.chart, kept, profiles.learnSettings, profiles.practiceFor(piece.chart.id));
+    const kind = coming ? flightKind(coming) : null;
+    const medal = kind === 'clef' ? coming!.before : pieceClef(piece.chart, kept, profiles.learnSettings, profiles.practiceFor(piece.chart.id));
     const clef = { bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}`, kind: 'clef' as const };
     // Pulse's time signature before the clef once Pulse was played on the piece (ft_1_64 rule 9): its outline, then its medal
     const meter = piece.chart.meterMap[0];
-    if (!kept.pulse || !meter) return [clef];
-    const sig = coming?.signature ? coming.before : kept.pulse.signature ?? null;
-    return [{ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' as const }, clef];
+    const signs: CardSign[] = [clef];
+    if (kept.pulse && meter) {
+      const sig = kind === 'signature' ? coming!.before : kept.pulse.signature ?? null;
+      signs.unshift({ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' });
+    }
+    // Tempo's metronome mark before them once the layer was opened on the piece (ft_1_35 rule 13): its outline, then its medal
+    if (kept.tempo) {
+      const mark = tempoRewards(piece.chart, kept.tempo, autotrainRulesFor(profiles.learnSettings)).mark;
+      const shown = kind === 'mark' ? { ...mark, medal: coming!.before, won: coming!.before !== null } : mark;
+      const state = shown.medal ?? (shown.won ? 'won' : 'empty');
+      signs.unshift({ bitmap: metronomePrize(shown.bpm, shown.medal, shown.won), name: `metronomePrize:${state}`, kind: 'mark' });
+    }
+    // Performance's final barline before them once a run was played (ft_1_67 rule 8): its outline, then the stage's medal
+    if (kept.performance) {
+      const medal = kind === 'barline' ? coming!.before : performanceRewards(kept.performance).barline.medal;
+      signs.unshift({ bitmap: barlinePrize(medal), name: `barlinePrize:${medal ?? 'empty'}`, kind: 'barline' });
+    }
+    return [...this.questSigns(piece), ...signs];
+  }
+
+  /** The side quests' prizes on a card, outside the stages' (ft_1_68): Touch's sign, then First sight's eye, each an outline once begun. */
+  private questSigns(piece: Piece): CardSign[] {
+    const { profiles } = contextOf(this);
+    const kept = profiles.learnProgressOf(piece.chart.id);
+    const signs: CardSign[] = [];
+    // the eye once a passage of the piece was counted (ft_1_68 rule 2): its outline, then won
+    const sightWon = kept.quests?.firstSight !== undefined;
+    if (sightWon || profiles.sightLog.passages.some((r) => r.focus === `piece-${piece.chart.id}`)) {
+      signs.unshift({ bitmap: eyePrize(sightWon), name: `eyePrize:${sightWon ? 'won' : 'empty'}`, kind: 'eye' });
+    }
+    // and the Touch quest's sign once a run of it was played (ft_1_68 rule 3): its outline, then won
+    if (kept.touch?.played) {
+      const won = kept.quests?.touch !== undefined;
+      signs.unshift({ bitmap: touchPrize(won, kept.touch.medal ?? null), name: `touchPrize:${won ? 'won' : 'empty'}`, kind: 'touch' });
+    }
+    return signs;
   }
 
   /**
@@ -1236,7 +1365,7 @@ export class MenuScene extends PixelScene {
     if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
     prizes.forEach((p) => {
       const image = sign(p.bitmap, p.name);
-      if (this.flight?.chartId === piece.chart.id && (p.kind === 'signature') === (this.flight.signature !== undefined)) this.flightSign = image;
+      if (this.flight?.chartId === piece.chart.id && p.kind === flightKind(this.flight)) this.flightSign = image;
     });
     const stars = this.difficultyStars(piece, { cursor, top, flip });
     this.cardButtons(piece, at, mirrored);
@@ -1261,7 +1390,8 @@ export class MenuScene extends PixelScene {
     this.root.add(image);
     const label = complexity === null ? t('menu.details') : t('info.difficulty', { grade: t(`grade.${complexity.grade}`) });
     const button = this.own(new PixelButton(this, this.root, {
-      x: flip(cursor + INSIGNIA_WIDTH / 2), y: top + CARD_HEIGHT / 4, width: INSIGNIA_WIDTH, height: CARD_HEIGHT / 2, label, tooltip: label, iconOnly: true, picture: createBitmap(INSIGNIA_WIDTH, CARD_HEIGHT / 2),
+      // a box drawn by hand round the insignia, as round the card's other buttons, so it reads as something to press
+      x: flip(cursor + INSIGNIA_WIDTH / 2), y: top + CARD_HEIGHT / 4, width: INSIGNIA_WIDTH + 4, height: CARD_HEIGHT / 2 + 2, label, tooltip: label, look: 'ink', inkBox: true, iconOnly: true, icon: createBitmap(1, 1),
       onClick: this.orGoOn(() => startScene(this, 'results', { chartId: piece.chart.id, tab: 'info' })),
     }));
     this.starsButtons.set(piece.chart.id, button);

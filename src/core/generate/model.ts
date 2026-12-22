@@ -1,4 +1,4 @@
-import type { LevelDefinition, Spelling } from '../chart/index';
+import type { LevelDefinition } from '../chart/index';
 
 export type Hand = 'RH' | 'LH';
 
@@ -19,8 +19,6 @@ export function generatorMeters(level: LevelDefinition): Meter[] {
 export interface Slot {
   midi: number | null;
   beats: number;
-  /** How the note is written when not as the key spells it: a chromatic neighbour keeps its letter (F# beside G in C). */
-  spelling?: Spelling;
 }
 
 /** What one hand plays: a list of bars, each a list of slots that fill the bar exactly. */
@@ -36,8 +34,6 @@ export interface Draft {
   comment: string;
   meter: Meter;
   bpm: number;
-  /** The key signature as fifths (major); the key of C when absent. */
-  fifths?: number;
   voices: DraftVoice[];
   /** Bars are 1-based and inclusive, like the meta file. */
   phrases: { name: string; bars: [number, number] }[];
@@ -53,8 +49,6 @@ export interface Setup {
   bars: number;
   /** True when the request named the number of bars; otherwise `bars` is only the generator's usual size. */
   barsGiven: boolean;
-  /** The key signature as fifths (major); the key of C when absent. Only the First sight lines read it so far. */
-  fifths?: number;
 }
 
 /** A generator asks for another attempt with `Rejected`; any other error is a bug or a bad request. */

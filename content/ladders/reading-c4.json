@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "id": "reading-c4",
+  "kind": "reading",
+  "title": "Reading notes: the hands around middle C",
+  "status": "drafted",
+  "branch": {
+    "mark": "C4",
+    "order": 1,
+    "after": {}
+  },
+  "sources": [
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
+    },
+    {
+      "id": "note-trainer",
+      "name": "the note trainer steps, content/trainer/steps.json (ft_0_17)",
+      "what": "white keys around middle C first, then the black keys from C3 to C5, then the whole keyboard (C2 to C7)"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "C4 and D4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C4",
+          "D4"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "E4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E4"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "F4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "F4"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "G4 on the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G4"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "C4 and B3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "C4",
+          "B3"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "A3 on the bass staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "A3"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "both staves at once",
+      "sources": [
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "bothStaves": true
+      }
+    },
+    {
+      "level": 8,
+      "adds": "the black keys of the position from C4 to G4 as sharps, treble staff",
+      "sources": [
+        "note-trainer",
+        "pillars"
+      ],
+      "contested": "pillars.md 5.2 put the white keys of the whole staff before any black key; a branch ends with the black keys of its own position, as the note trainer asks those of C3 to C5 in its third step",
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#4",
+          "D#4",
+          "F#4",
+          "G#4"
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "the black keys of the position from C4 to G4 as flats, treble staff",
+      "sources": [
+        "note-trainer",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "Db4",
+          "Eb4",
+          "Gb4"
+        ]
+      }
+    },
+    {
+      "level": 10,
+      "adds": "the black keys around A3 and B3, bass staff",
+      "sources": [
+        "note-trainer",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "bass",
+        "notes": [
+          "A#3",
+          "Bb3",
+          "Ab3"
+        ]
+      }
+    }
+  ]
+}

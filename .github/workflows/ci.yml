@@ -220,3 +220,22 @@ jobs:
       full: ${{ github.event_name != 'pull_request' }}
       e2e: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:e2e') }}
       visual: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:visual') }}
+
+  # A red nightly run opens (or comments on) one issue, so it is seen the next morning (d090).
+  nightly-alert:
+    name: nightly alert
+    if: ${{ always() && github.event.schedule == '0 2 * * *' && contains(needs.*.result, 'failure') }}
+    needs: [check, art, music, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="the nightly run on main is red"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          body="The nightly full run failed: $RUN_URL (fix first, ahead of other work, d090)."
+          if [ -n "$open" ]; then gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi

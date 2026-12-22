@@ -6,6 +6,11 @@ import { LEARN_HANDS, LEARN_RULES, learnUnits, oneHandOnly, type LearnHands, typ
 import { TEMPO_RULES, type RunTempo } from './tempo';
 import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane';
 import { pulseProgressSchema, type PulseProgress } from './pulse';
+import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
+import { performanceProgressSchema, type PerformanceProgress } from './performance';
+import { spotsSchema, type Spot } from './spots';
+import { touchProgressSchema, type TouchProgress } from './touchQuest';
+import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
 
 /**
  * Where a player is in learning one piece (ft_1_32.AC2), and what that has earned (AC4). Pure. Saved per player and piece
@@ -68,6 +73,19 @@ export interface LearnProgress {
   clef?: Medal;
   /** Where the piece stands in Learn's second layer, Pulse (ft_1_64 rule 13). Absent before its first run; no version bump (d069.3). */
   pulse?: PulseProgress;
+  /** Where the piece stands in Learn's Tempo layer, the Autotrainer (ft_1_35 rule 17). Absent before it opened; no version bump (d069.3). */
+  tempo?: TempoProgress;
+  /** Where the piece stands in Learn's fourth stage, Performance (ft_1_67 rule 12). Absent before its first run; no version bump (d069.3). */
+  performance?: PerformanceProgress;
+  /** The side quests won, each by the day it was first won (ft_1_68): absent none; no version bump (d069.3). */
+  quests?: { firstSight?: DayString; touch?: DayString };
+  /** Where the piece stands in the Touch side quest (ft_1_68 rule 3), with the touch chosen for it. Absent before its first run or choice; no version bump (d069.3). */
+  touch?: TouchProgress;
+  /**
+   * The piece's mistakes counted per stage at their spots (ft_1_67 rules 9 and 12, `src/core/learn/spots.ts`): written by the
+   * stages' runs, read by the gates' pins and the grind screen. Absent: none; no version bump (d069.3).
+   */
+  spots?: Spot[];
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -137,6 +155,11 @@ export const learnProgressSchema = z.object({
   hands: z.enum(LEARN_HANDS as [LearnHands, ...LearnHands[]]).exactOptional(),
   clef: medalSchema.exactOptional(),
   pulse: pulseProgressSchema.exactOptional(),
+  tempo: tempoProgressSchema.exactOptional(),
+  performance: performanceProgressSchema.exactOptional(),
+  quests: z.object({ firstSight: z.string().min(1).exactOptional(), touch: z.string().min(1).exactOptional() }).exactOptional(),
+  touch: touchProgressSchema.exactOptional(),
+  spots: spotsSchema.exactOptional(),
 });
 
 /**
@@ -189,6 +212,31 @@ export const learnSettingsSchema = z.object({
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
   pulseHelp: z.boolean().optional(),
+  /**
+   * The teacher's Autotrainer settings for the player (ft_1_35 rule 18): aids switched off and numbers set over the System config
+   * values (`autotrainRulesFor`). Absent: every aid on, every number as configured. An optional field, no version bump (d069.3).
+   */
+  autotrain: z.object({
+    numbers: z.partialRecord(z.enum(Object.keys(AUTOTRAIN_BOUNDS) as [AutotrainNumber, ...AutotrainNumber[]]), z.number()).optional(),
+    aids: z.partialRecord(z.enum(AUTOTRAIN_AIDS), z.boolean()).optional(),
+  }).optional(),
+  /**
+   * The book's tidy card for a long workset (ft_1_65 rule 8), off when false (the teacher's switch per player; absent reads
+   * as on). AX-3 provisional (TODO(R2) in ft_1_65): kept with the Learn aids, on the teacher's one page of a player's aids.
+   */
+  tidyCard: z.boolean().optional(),
+  /**
+   * The concept form of a character's exchange (ft_1_52 rule 7), the teacher's switch per player; absent reads as the System
+   * config's value. An optional field, no version bump (d069.3); kept with the Learn aids as `tidyCard` is.
+   */
+  conceptExchange: z.boolean().optional(),
+  /**
+   * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
+   * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
+   * Optional fields, no version bump (d069.3); the slip counts saved before them are left out when read (zod drops unknown keys).
+   */
+  performanceCounts: medalSchema.optional(),
+  teacherCounts: medalSchema.optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */
@@ -225,6 +273,11 @@ export function learnPaceClick(settings: LearnSettings): boolean {
 /** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */
 export function learnPulseHelp(settings: LearnSettings): boolean {
   return settings.pulseHelp !== false;
+}
+
+/** Whether the book offers the tidy card for a long workset (ft_1_65 rule 8): unless the teacher switched it off. */
+export function tidyCardOn(settings: LearnSettings): boolean {
+  return settings.tidyCard !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;
@@ -506,8 +559,15 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.bpm ? { bpm: progress.bpm } : {}), ...(progress.tests ? { tests: progress.tests } : {}),
     // a piece learned before and being learned again stays learned, with its clef (ft_1_32.AC24)
     ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
-    // the Pulse layer is its own: starting Notes over keeps it (ft_1_64)
+    // the Pulse, Tempo and Performance stages are their own: starting Notes over keeps them (ft_1_64, ft_1_35 rule 17, ft_1_67)
     ...(progress.pulse ? { pulse: progress.pulse } : {}),
+    ...(progress.tempo ? { tempo: progress.tempo } : {}),
+    ...(progress.performance ? { performance: progress.performance } : {}),
+    // a side quest won stays won (ft_1_68)
+    ...(progress.quests ? { quests: progress.quests } : {}),
+    ...(progress.touch ? { touch: progress.touch } : {}),
+    // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)
+    ...(progress.spots ? { spots: progress.spots } : {}),
   };
 }
 

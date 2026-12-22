@@ -3,6 +3,7 @@ import { buildSteps } from '../judge/steps';
 import type { JudgeEvent, WrongNoteJudged } from '../judge/types';
 import type { BarMiss, BarPlay } from '../progression/practiceLog';
 import { reasonsOf, type BarPlayInfo } from '../progression/recordBars';
+import { handsIn } from './plan';
 import { rushing } from './tempo';
 
 /**
@@ -63,7 +64,8 @@ export class LearnRunJudge {
  * The bar a learning run stopped in, as a play of the practice log (core_10): the judge never finished it, so no
  * `BarCompleted` logs it, yet the mistake that ended the run must reach the mistake markers (ft_1_32.AC5). `events` are the
  * judge's events of the run since its last finished bar; `chart` is the played chart. Its misses are the bar's late notes
- * and the note the wrong key was played for; null when that bar is not in the chart.
+ * and the note the wrong key was played for; null when that bar is not in the chart. A bar with notes for one hand names that
+ * hand, so its cold play checks the hand's own steps (core_22 rule 22); one for two hands names none, as the notes never reached are neither's.
  */
 export function stoppedBarPlay(chart: Chart, events: readonly JudgeEvent[], wrong: WrongNoteJudged, info: BarPlayInfo): BarPlay | null {
   const bar = chart.bars[wrong.bar];
@@ -86,8 +88,9 @@ export function stoppedBarPlay(chart: Chart, events: readonly JudgeEvent[], wron
   const firstTry = inBar.filter((e) => e.type === 'NoteJudged' && e.verdict === 'correct' && e.firstTry).length;
   const wrongs = events.filter((e): e is WrongNoteJudged => e.type === 'NoteJudged' && e.verdict === 'wrong' && e !== wrong);
   const reasons = reasonsOf([...wrongs, wrong], wrong.bar);
+  const [hand, other] = handsIn(chart, wrong.bar, wrong.bar);
   return {
     at: info.at, pieceId: info.pieceId, bar: wrong.bar + (info.section?.first ?? 0), notes, firstTry, timing: null, mode: info.mode,
-    tempoPercent: info.tempoPercent, section: info.section, misses, ...(reasons ? { reasons } : {}),
+    tempoPercent: info.tempoPercent, section: info.section, misses, ...(hand && !other ? { hands: { [hand]: { notes, firstTry } } } : {}), ...(reasons ? { reasons } : {}),
   };
 }

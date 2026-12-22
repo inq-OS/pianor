@@ -36,7 +36,7 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     ...chart,
     id: `${chart.id}#bars-${firstBar + 1}-${lastBar + 1}`,
     // the id keeps its index-based name (it is a key); the title numbers bars as printed, a pick-up 0 (core_09.AC25)
-    title: firstBar === lastBar ? `${chart.title} (bar ${printedBar(chart, firstBar)})` : `${chart.title} (bars ${printedBar(chart, firstBar)} to ${printedBar(chart, lastBar)})`,
+    title: sectionTitle(chart, firstBar, lastBar),
     tempoMap: shiftMap(chart.tempoMap, offset, end),
     meterMap: shiftMap(chart.meterMap, offset, end),
     keyMap: shiftMap(chart.keyMap, offset, end),
@@ -59,6 +59,13 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     ...(chart.tuplets ? { tuplets: chart.tuplets.filter((t) => t.startTick >= offset && t.endTick < end).map((t) => ({ ...t, startTick: t.startTick - offset, endTick: t.endTick - offset })) } : {}),
     range: midis.length > 0 ? { low: Math.min(...midis), high: Math.max(...midis) } : chart.range,
   });
+}
+
+/** A section's title: the piece's with the bars it holds; the piece's alone when it holds them all. */
+function sectionTitle(chart: Chart, firstBar: number, lastBar: number): string {
+  if (firstBar === 0 && lastBar === chart.bars.length - 1) return chart.title;
+  const first = printedBar(chart, firstBar), last = printedBar(chart, lastBar);
+  return firstBar === lastBar ? `${chart.title} (bar ${first})` : `${chart.title} (bars ${first} to ${last})`;
 }
 
 /** True for the chart `sliceChart` made. */

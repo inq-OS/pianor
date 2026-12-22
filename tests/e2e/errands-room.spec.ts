@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { LITTLE_STEPS, buttonPoint, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 type Shown = { call: string | null; saying: string | null; asking: boolean; sheet: boolean };
 type Errand = { id: string; picture: string; words: string; line?: string; state: string; lineOwed: boolean };
@@ -317,20 +317,29 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(names).toEqual(expect.arrayContaining(['desk:name:0:e1', 'desk:name:1:e2', 'desk:box:1:open:grey']));
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('Make the bed');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('+ Tidy up 0/2');
-    // one press asks (the box ringed), the second ticks
+    // one press asks (the box ringed) and alone ticks nothing: the ring goes out again
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
     await expect.poll(names).toContain('desk:box:0:open:asking');
+    await expect.poll(names, { timeout: 30_000 }).not.toContain('desk:box:0:open:asking');
     expect(await states()).toEqual(['open', 'open,open,open']);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
+    // the second press within the ring's time ticks: made at once where the box stands, as a slow machine takes seconds to look for it
+    const pressTwice = async (label: string, row: number) => {
+      const box = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', label));
+      const frame = await page.evaluate(() => window.__game.loop.frame);
+      await page.mouse.click(box.x, box.y);
+      await expect.poll(names, { intervals: [50] }).toContain(`desk:box:${row}:open:asking`);
+      // the box drawn again takes a press from the next frame on
+      await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
+      await page.mouse.click(box.x, box.y);
+    };
+    await pressTwice('Tick Make the bed', 0);
     await expect.poll(states).toEqual(['ticked', 'open,open,open']);
     // the task of steps opens: its steps under it, each ticked from its own box
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Tidy up'));
     await expect.poll(async () => (await sceneTexts(page, 'profile')).join(' ')).toContain('Books');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('- Tidy up 0/2');
-    for (const [step, after] of [['Toys', 'open,ticked,open'], ['Books', 'ticked,ticked,ticked']] as const) {
-      await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
-      await expect.poll(names).toEqual(expect.arrayContaining([expect.stringMatching(/:asking$/u)]));
-      await clickButton(page, 'profile', await sceneButton(page, 'profile', `Tick ${step}`));
+    for (const [step, row, after] of [['Toys', 2, 'open,ticked,open'], ['Books', 3, 'ticked,ticked,ticked']] as const) {
+      await pressTwice(`Tick ${step}`, row);
       await expect.poll(states).toEqual(['ticked', after]);
     }
     await letGameRun(page, 5, 200);
@@ -441,6 +450,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Exchange'));
     await expect.poll(async () => await sceneTexts(page, 'teacherHome'), { timeout: 15_000 }).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today', '0+0', '0', '✗ +3']));
     await page.screenshot({ path: 'test-results/power-user-exchange-readout.png' });
+    // Trial turns to the home trial (ft_1_21.AC36): a line per player, none played yet; Pairs turns back
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Trial'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHome')).some((text) => text.includes('no exchange yet'))).toBe(true);
+    await page.screenshot({ path: 'test-results/power-user-exchange-trial.png' });
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Pairs'));
+    await expect.poll(async () => await sceneTexts(page, 'teacherHome')).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today']));
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Done'));
     await expect.poll(async () => (await sceneTexts(page, 'teacherHome')).includes('Today')).toBe(false);
     // Back leads back to the room, and the main menu's gear still asks the password (ft_Y_20.AC6)

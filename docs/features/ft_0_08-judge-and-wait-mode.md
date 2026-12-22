@@ -36,6 +36,8 @@ right in Wait mode and both Tempo clocks (AC5); each musical element has its own
 plays the same likely ways (`humanRuns`, no press straying more than a third of the gap to its neighbours, so in dense music the hands come closer than the 60 ms) over every
 bundled and corpus piece and each hand alone in CI (`npm run autoplay:check`).
 
+IDEA: a fourth reason for a wrong key, "right shape, wrong place": the student plays the written interval or figure but from the wrong key (a shape read without its notes, the common slip of a reader taught by shapes first). It would be found over the last two or three keys, not one, and shown as its own symbol by the staff.
+
 ## Acceptance criteria
 
 - **ft_0_08.AC1** Deterministic unit, property and replay tests with scripted and recorded event sequences, including chords in any press order, repeated notes, wrong-then-right, and note-off handling.

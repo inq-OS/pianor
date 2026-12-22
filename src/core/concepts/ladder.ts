@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { parseNoteName, spellingToMidi } from '../chart/pitch.ts';
 import { NOTE_TICKS, type NoteLength } from '../chart/time.ts';
+import { HANDS_THINGS } from './hands.ts';
 
 /** The marks of the values ladder that are not a length: a tie, a note off the beat held past the next, a triplet. */
 export const VALUE_MARKS = ['tie', 'syncopation', 'triplet'] as const;
@@ -57,8 +58,14 @@ const earRuleSchema = z
   })
   .refine((rule) => rule.notes !== undefined || rule.semitones !== undefined, 'an ear level adds notes or intervals');
 
+/** The rule of a hands level (rule 18): the things of `HANDS_THINGS` it adds, a hand, a way the hands move, keys at once, a voice. */
+const handsRuleSchema = z.strictObject({
+  kind: z.literal('hands'),
+  things: z.array(z.enum(HANDS_THINGS)).min(1),
+});
+
 /** A level's rule, by the ladder's kind. A new kind is one more member here, one more case in `thingsOf` and a finder in find.ts. */
-const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema, valuesRuleSchema, intervalsRuleSchema, earRuleSchema]);
+const ruleSchema = z.discriminatedUnion('kind', [readingRuleSchema, valuesRuleSchema, intervalsRuleSchema, earRuleSchema, handsRuleSchema]);
 
 const sourceSchema = z.strictObject({
   /** How a level names it. */
@@ -84,10 +91,15 @@ export const ladderSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z][a-z0-9-]*$/),
-    kind: z.enum(['reading', 'values', 'intervals', 'ear']),
+    kind: z.enum(['reading', 'values', 'intervals', 'ear', 'hands']),
     title: z.string().min(1),
     /** `drafted`: ordered from books, no teacher has read it yet; `read`: a teacher has (program-difficulty section 5.3). */
     status: z.enum(['drafted', 'read']),
+    /**
+     * A ladder that is one branch of its kind (rule 19: the reading ladder, a branch per hand position): the short mark the
+     * screens show it by (its position's note), its place in the teaching order, and the level of each other branch it grows from.
+     */
+    branch: z.strictObject({ mark: z.string().min(1).max(4), order: z.int().min(1), after: z.record(z.string().min(1), z.int().min(1)) }).optional(),
     sources: z.array(sourceSchema).min(1),
     levels: z.array(levelSchema),
   })
@@ -124,20 +136,31 @@ export function thingsOf(rule: LadderLevel['rule']): string[] {
       return rule.steps.map((steps) => `interval ${steps}`);
     case 'ear':
       return [...(rule.notes ?? []).map((note) => `ear note ${note}`), ...(rule.semitones ?? []).map((n) => `ear interval ${n}`)];
+    case 'hands':
+      return [...rule.things];
   }
+}
+
+/** Each thing a ladder holds and the level that adds it (the lowest, when a thing is named twice). */
+export function levelsByThing(ladder: Ladder): Map<string, number> {
+  const levels = new Map<string, number>();
+  for (const level of ladder.levels) for (const thing of thingsOf(level.rule)) if (!levels.has(thing)) levels.set(thing, level.level);
+  return levels;
 }
 
 /**
  * The practice record's item of a note value or a step a finder names (`thingsOf`'s keys): "note quarter" is `value:quarter`,
  * "rest half" `rest:half`, a mark `value:tie`, "interval 2" `step:2`. Null for a thing no ladder level holds (an odd length,
- * a tuplet other than the triplet, a step wider than two octaves) and for the other kinds.
+ * a tuplet other than the triplet, a step wider than two octaves) and for reading and ear. A hands thing is `hands:` and
+ * its words after "hands" joined by dashes (`hands:over-held`, `hands:right-hand`).
  */
 export function itemOfThing(thing: string): string | null {
   const m = /^(note|rest) ([A-Za-z]+)$/u.exec(thing);
   if (m) return m[1] === 'note' ? `value:${m[2]}` : `rest:${m[2]}`;
   if ((VALUE_MARKS as readonly string[]).includes(thing)) return `value:${thing}`;
   const step = /^interval (\d+)$/u.exec(thing);
-  return step ? `step:${step[1]}` : null;
+  if (step) return `step:${step[1]}`;
+  return (HANDS_THINGS as readonly string[]).includes(thing) ? `hands:${thing.replace(/^hands /u, '').replaceAll(' ', '-')}` : null;
 }
 
 /**
@@ -152,6 +175,7 @@ export function recordItemsOf(rule: LadderLevel['rule']): string[] {
       return (rule.notes ?? []).map((note) => `note:${spelledToMidi(note)}`);
     case 'values':
     case 'intervals':
+    case 'hands':
       return thingsOf(rule).flatMap((thing) => itemOfThing(thing) ?? []);
     case 'ear':
       return [...(rule.notes ?? []).map((note) => `ear:${spelledToMidi(note)}`), ...(rule.semitones ?? []).flatMap((n) => [`ear:up${n}`, `ear:down${n}`])];
@@ -186,16 +210,18 @@ export interface ReadingAllowed {
   readonly bothStaves: boolean;
 }
 
-/** Everything a reading ladder holds up to and including `level`; level 0 allows nothing. */
-export function readingAllowed(ladder: Ladder, level: number): ReadingAllowed {
+/** Everything the reading branches hold up to each one's level (rule 19); a branch not named allows nothing. */
+export function readingAllowed(branches: readonly Ladder[], levels: Readonly<Record<string, number>>): ReadingAllowed {
   const treble = new Set<number>();
   const bass = new Set<number>();
   let bothStaves = false;
-  for (const at of ladder.levels) {
-    if (at.level > level || at.rule.kind !== 'reading') continue;
-    const into = at.rule.clef === 'bass' ? bass : treble;
-    for (const note of at.rule.notes ?? []) into.add(spelledToMidi(note));
-    if (at.rule.bothStaves === true) bothStaves = true;
+  for (const ladder of branches) {
+    for (const at of ladder.levels) {
+      if (at.level > (levels[ladder.id] ?? 0) || at.rule.kind !== 'reading') continue;
+      const into = at.rule.clef === 'bass' ? bass : treble;
+      for (const note of at.rule.notes ?? []) into.add(spelledToMidi(note));
+      if (at.rule.bothStaves === true) bothStaves = true;
+    }
   }
   return { treble, bass, bothStaves };
 }

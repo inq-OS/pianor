@@ -75,7 +75,7 @@ export function handChart(chart: Chart, hand: Hand | undefined): Chart {
 }
 
 /** The hands with notes to play in chart bars `first` to `last`. */
-function handsIn(chart: Chart, first: number, last: number): Hand[] {
+export function handsIn(chart: Chart, first: number, last: number): Hand[] {
   const handOf = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t.hand]));
   const hands = new Set<Hand>();
   for (const n of chart.notes) {

@@ -1,7 +1,7 @@
 // Covers core_05.AC3, core_05.AC5, ft_1_12.AC16.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, expectNoErrors, openDetails, openGame, sceneTexts, showMenuPageWith } from './helpers';
+import { activeScenes, expectNoErrors, letGameRun, openDetails, openGame, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 /**
  * Click on the details screen with the real mouse: the info card's Close button, or a point near the left edge halfway down
@@ -27,7 +27,7 @@ async function click(page: Page, target: 'close' | 'outside'): Promise<void> {
 const tab = (page: Page): Promise<string> => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab);
 
 test.describe('the info tab of a piece', () => {
-  test('the stars open it: it shows the grade, the style and what the chart says, and Close turns to the stats tab', async ({ page }) => {
+  test('the stars open it: it shows the grade, the style and what the chart says, and Close goes back to the book', async ({ page }) => {
     const errors = await openGame(page);
     await showMenuPageWith(page, 'Au Clair de la Lune');
     await openDetails(page, 'au-clair-de-la-lune');
@@ -36,8 +36,21 @@ test.describe('the info tab of a piece', () => {
     );
     expect((await sceneTexts(page, 'results')).join('|')).not.toMatch(/c position|stepwise/);
 
+    if (process.env.WORKSET_SHOTS) await page.screenshot({ path: 'test-logs/worksets/9-details-info.png' });
+    await click(page, 'close');
+    await waitForScene(page, 'menu');
+    expectNoErrors(errors);
+  });
+
+  test('turned to from the stats tab, its Close turns back to the stats', async ({ page }) => {
+    const errors = await openGame(page);
+    await showMenuPageWith(page, 'Au Clair de la Lune');
+    await openDetails(page, 'au-clair-de-la-lune', 'stats');
+    await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tabButtons: Map<string, { press(): void }> }).tabButtons.get('info')!.press());
+    await expect.poll(() => tab(page)).toBe('info');
     await click(page, 'close');
     await expect.poll(() => tab(page)).toBe('stats');
+    if (process.env.WORKSET_SHOTS) await page.screenshot({ path: 'test-logs/worksets/10-details-stats.png' });
     expect(await sceneTexts(page, 'results')).not.toContain('How hard: Beginner');
     expect(await activeScenes(page)).toEqual(['results']);
     expectNoErrors(errors);
@@ -51,13 +64,14 @@ test.describe('the info tab of a piece', () => {
     expectNoErrors(errors);
   });
 
-  test('a tap outside the card turns to the stats tab and does not press what is behind it', async ({ page }) => {
+  test('a tap outside the card does nothing: the tab stays and nothing behind it is pressed', async ({ page }) => {
     const errors = await openGame(page);
     await showMenuPageWith(page, 'Au Clair de la Lune');
     await openDetails(page, 'au-clair-de-la-lune');
     await click(page, 'outside');
-    await expect.poll(() => tab(page)).toBe('stats');
-    expect(await sceneTexts(page, 'results')).not.toContain('How hard: Beginner');
+    await letGameRun(page, 10);
+    expect(await tab(page)).toBe('info');
+    expect(await sceneTexts(page, 'results')).toContain('How hard: Beginner');
     expect(await activeScenes(page)).toEqual(['results']);
     expectNoErrors(errors);
   });

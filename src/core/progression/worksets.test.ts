@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema, type PiecesSettings } from './pieceSwitch';
-import { WORKSET_RULES, firstFill, isInWorkset, lastWorkset, withFirstFill, withInWorkset, withWorksetOpened, worksetIds, worksetsMade } from './worksets';
+import { TIDY_RULES, WORKSET_RULES, firstFill, isInWorkset, lastWorkset, tidyCandidates, tidyDueToday, withFirstFill, withInWorkset, withOutOfWorkset, withTidyShown, withWorksetOpened, worksetIds, worksetsMade, type TidyFrom } from './worksets';
 
 const at = (day: number) => new Date(Date.UTC(2000, 0, day)).toISOString();
 
@@ -49,5 +49,57 @@ describe('worksets (ft_1_65)', () => {
     expect(lastWorkset(s)).toBe(3);
     expect(worksetsMade(s)).toBe(true);
     expect(piecesSettingsSchema.safeParse(s).success).toBe(true);
+  });
+
+  it('ft_1_65.AC9 a piece put in keeps when, until it is in no workset; the first fill keeps its time for each piece', () => {
+    let s: PiecesSettings = withFirstFill(DEFAULT_PIECES_SETTINGS, ['a'], at(1));
+    expect(s.worksetAdded).toEqual({ a: at(1) });
+    s = withInWorkset(s, 2, 'b', true, at(3));
+    s = withInWorkset(s, 3, 'b', true, at(5));
+    expect(s.worksetAdded).toEqual({ a: at(1), b: at(3) });
+    s = withInWorkset(s, 2, 'b', false);
+    expect(s.worksetAdded?.b).toBe(at(3));
+    s = withOutOfWorkset(s, 3, ['b']);
+    s = withOutOfWorkset(s, 1, ['a']);
+    expect(s.worksetAdded).toBeUndefined();
+    expect(piecesSettingsSchema.safeParse(s).success).toBe(true);
+  });
+
+  describe('the tidy card (rule 8)', () => {
+    const ids = Array.from({ length: TIDY_RULES.overPieces + 1 }, (_, i) => `p${i}`);
+    const from = (change: Partial<TidyFrom> = {}): TidyFrom => ({
+      ids, lastPlayed: () => at(30), added: {}, mastered: new Set(), kept: new Set(), now: new Date(at(31)), ...change,
+    });
+
+    it('ft_1_65.AC9 a workset no longer than the limit offers nothing', () => {
+      expect(tidyCandidates(from({ ids: ids.slice(1), lastPlayed: () => at(1) }))).toEqual([]);
+    });
+
+    it('ft_1_65.AC9 offers mastered pieces after their days, any piece after its days and pieces never played since put in, the longest first', () => {
+      const played: Record<string, string> = { p0: at(31 - TIDY_RULES.masteredDays), p1: at(31 - TIDY_RULES.masteredDays + 1), p2: at(31 - TIDY_RULES.idleDays), p3: at(31 - TIDY_RULES.idleDays + 1) };
+      const got = tidyCandidates(from({
+        lastPlayed: (id) => (id === 'p4' || id === 'p5' ? undefined : played[id] ?? at(30)),
+        mastered: new Set(['p0', 'p1']),
+        added: { p4: at(31 - TIDY_RULES.unplayedDays), p5: at(31 - TIDY_RULES.unplayedDays + 1) },
+      }));
+      expect(got).toEqual([
+        { id: 'p2', reason: 'idle', days: TIDY_RULES.idleDays },
+        { id: 'p4', reason: 'unplayed', days: TIDY_RULES.unplayedDays },
+        { id: 'p0', reason: 'mastered', days: TIDY_RULES.masteredDays },
+      ]);
+    });
+
+    it('ft_1_65.AC9 never offers the teacher\'s pieces or a half-learned one, nor one with no time put in, and at most the rows', () => {
+      expect(tidyCandidates(from({ lastPlayed: () => at(1), kept: new Set(ids) }))).toEqual([]);
+      expect(tidyCandidates(from({ lastPlayed: () => undefined }))).toEqual([]);
+      expect(tidyCandidates(from({ lastPlayed: () => at(1) }))).toHaveLength(TIDY_RULES.rows);
+    });
+
+    it('ft_1_65.AC9 shows at most once a day', () => {
+      const s = withTidyShown(DEFAULT_PIECES_SETTINGS, '2000-01-05');
+      expect(tidyDueToday(s, '2000-01-05')).toBe(false);
+      expect(tidyDueToday(s, '2000-01-06')).toBe(true);
+      expect(tidyDueToday(DEFAULT_PIECES_SETTINGS, '2000-01-05')).toBe(true);
+    });
   });
 });

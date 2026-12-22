@@ -1,5 +1,6 @@
 import type { Issue } from './lint.ts';
 import type { Repo } from './repo.ts';
+import { deadPointers, itemsIn } from './todo.ts';
 
 /**
  * Work tags (d116, `docs/how-we-work.md`): in a doc a tag names the painter when the work is the
@@ -32,5 +33,8 @@ export function lintTags(repo: Repo): Issue[] {
       }
     });
   }
+  const items = [...repo.docs].flatMap(([file, text]) => itemsIn(file, text));
+  const code = new Map([...repo.sources].filter(([file]) => CODE.test(file)));
+  for (const { file, line, id } of deadPointers(code, items)) issues.push({ severity: 'error', file, line, message: `points at a tag in ${id}, whose file holds none: delete the pointer, or write the tag there (d116)` });
   return issues;
 }

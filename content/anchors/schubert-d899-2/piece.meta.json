@@ -1,0 +1,524 @@
+{
+  "id": "schubert-d899-2",
+  "title": "Schubert, Impromptu in E flat, D 899 No. 2",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    },
+    {
+      "name": "Bars 53-56",
+      "bars": [
+        53,
+        56
+      ]
+    },
+    {
+      "name": "Bars 57-60",
+      "bars": [
+        57,
+        60
+      ]
+    },
+    {
+      "name": "Bars 61-64",
+      "bars": [
+        61,
+        64
+      ]
+    },
+    {
+      "name": "Bars 65-68",
+      "bars": [
+        65,
+        68
+      ]
+    },
+    {
+      "name": "Bars 69-72",
+      "bars": [
+        69,
+        72
+      ]
+    },
+    {
+      "name": "Bars 73-76",
+      "bars": [
+        73,
+        76
+      ]
+    },
+    {
+      "name": "Bars 77-80",
+      "bars": [
+        77,
+        80
+      ]
+    },
+    {
+      "name": "Bars 81-84",
+      "bars": [
+        81,
+        84
+      ]
+    },
+    {
+      "name": "Bars 85-88",
+      "bars": [
+        85,
+        88
+      ]
+    },
+    {
+      "name": "Bars 89-92",
+      "bars": [
+        89,
+        92
+      ]
+    },
+    {
+      "name": "Bars 93-96",
+      "bars": [
+        93,
+        96
+      ]
+    },
+    {
+      "name": "Bars 97-100",
+      "bars": [
+        97,
+        100
+      ]
+    },
+    {
+      "name": "Bars 101-104",
+      "bars": [
+        101,
+        104
+      ]
+    },
+    {
+      "name": "Bars 105-108",
+      "bars": [
+        105,
+        108
+      ]
+    },
+    {
+      "name": "Bars 109-112",
+      "bars": [
+        109,
+        112
+      ]
+    },
+    {
+      "name": "Bars 113-116",
+      "bars": [
+        113,
+        116
+      ]
+    },
+    {
+      "name": "Bars 117-120",
+      "bars": [
+        117,
+        120
+      ]
+    },
+    {
+      "name": "Bars 121-124",
+      "bars": [
+        121,
+        124
+      ]
+    },
+    {
+      "name": "Bars 125-128",
+      "bars": [
+        125,
+        128
+      ]
+    },
+    {
+      "name": "Bars 129-132",
+      "bars": [
+        129,
+        132
+      ]
+    },
+    {
+      "name": "Bars 133-136",
+      "bars": [
+        133,
+        136
+      ]
+    },
+    {
+      "name": "Bars 137-140",
+      "bars": [
+        137,
+        140
+      ]
+    },
+    {
+      "name": "Bars 141-144",
+      "bars": [
+        141,
+        144
+      ]
+    },
+    {
+      "name": "Bars 145-148",
+      "bars": [
+        145,
+        148
+      ]
+    },
+    {
+      "name": "Bars 149-152",
+      "bars": [
+        149,
+        152
+      ]
+    },
+    {
+      "name": "Bars 153-156",
+      "bars": [
+        153,
+        156
+      ]
+    },
+    {
+      "name": "Bars 157-160",
+      "bars": [
+        157,
+        160
+      ]
+    },
+    {
+      "name": "Bars 161-164",
+      "bars": [
+        161,
+        164
+      ]
+    },
+    {
+      "name": "Bars 165-168",
+      "bars": [
+        165,
+        168
+      ]
+    },
+    {
+      "name": "Bars 169-172",
+      "bars": [
+        169,
+        172
+      ]
+    },
+    {
+      "name": "Bars 173-176",
+      "bars": [
+        173,
+        176
+      ]
+    },
+    {
+      "name": "Bars 177-180",
+      "bars": [
+        177,
+        180
+      ]
+    },
+    {
+      "name": "Bars 181-184",
+      "bars": [
+        181,
+        184
+      ]
+    },
+    {
+      "name": "Bars 185-188",
+      "bars": [
+        185,
+        188
+      ]
+    },
+    {
+      "name": "Bars 189-192",
+      "bars": [
+        189,
+        192
+      ]
+    },
+    {
+      "name": "Bars 193-196",
+      "bars": [
+        193,
+        196
+      ]
+    },
+    {
+      "name": "Bars 197-200",
+      "bars": [
+        197,
+        200
+      ]
+    },
+    {
+      "name": "Bars 201-204",
+      "bars": [
+        201,
+        204
+      ]
+    },
+    {
+      "name": "Bars 205-208",
+      "bars": [
+        205,
+        208
+      ]
+    },
+    {
+      "name": "Bars 209-212",
+      "bars": [
+        209,
+        212
+      ]
+    },
+    {
+      "name": "Bars 213-216",
+      "bars": [
+        213,
+        216
+      ]
+    },
+    {
+      "name": "Bars 217-220",
+      "bars": [
+        217,
+        220
+      ]
+    },
+    {
+      "name": "Bars 221-224",
+      "bars": [
+        221,
+        224
+      ]
+    },
+    {
+      "name": "Bars 225-228",
+      "bars": [
+        225,
+        228
+      ]
+    },
+    {
+      "name": "Bars 229-232",
+      "bars": [
+        229,
+        232
+      ]
+    },
+    {
+      "name": "Bars 233-236",
+      "bars": [
+        233,
+        236
+      ]
+    },
+    {
+      "name": "Bars 237-240",
+      "bars": [
+        237,
+        240
+      ]
+    },
+    {
+      "name": "Bars 241-244",
+      "bars": [
+        241,
+        244
+      ]
+    },
+    {
+      "name": "Bars 245-248",
+      "bars": [
+        245,
+        248
+      ]
+    },
+    {
+      "name": "Bars 249-252",
+      "bars": [
+        249,
+        252
+      ]
+    },
+    {
+      "name": "Bars 253-256",
+      "bars": [
+        253,
+        256
+      ]
+    },
+    {
+      "name": "Bars 257-260",
+      "bars": [
+        257,
+        260
+      ]
+    },
+    {
+      "name": "Bars 261-264",
+      "bars": [
+        261,
+        264
+      ]
+    },
+    {
+      "name": "Bars 265-268",
+      "bars": [
+        265,
+        268
+      ]
+    },
+    {
+      "name": "Bars 269-272",
+      "bars": [
+        269,
+        272
+      ]
+    },
+    {
+      "name": "Bars 273-276",
+      "bars": [
+        273,
+        276
+      ]
+    },
+    {
+      "name": "Bars 277-280",
+      "bars": [
+        277,
+        280
+      ]
+    },
+    {
+      "name": "Bars 281-283",
+      "bars": [
+        281,
+        283
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "imported"
+  ],
+  "source": "Franz Schubert, Impromptu in E flat major D 899 No. 2, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 1551, edition: Breitkopf & Härtel 1888, public domain); converted to MusicXML by our own script and checked note for note against its MIDI file, then read by the game's reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "schubert-d899-2.xml"
+    }
+  }
+}

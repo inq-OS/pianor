@@ -64,12 +64,15 @@ test.describe('touch trainer (ft_1_60)', () => {
     await page.evaluate(async (key) => {
       const { notes } = (window.__game.scene.getScene(key) as unknown as View).round.chart;
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const start = performance.now();
       for (const [i, note] of notes.entries()) {
         window.__virtualDevice!.press(note.midi, 64);
         if (i > 0) window.__virtualDevice!.release(notes[i - 1]!.midi);
         await wait(400);
       }
-      await wait(400);
+      // the last note (two beats) is judged by the pace of the notes before it, which late timers draw out on a slow
+      // machine: held four beats of that pace, it is long there too
+      await wait((3 * (performance.now() - start)) / notes.length);
       window.__virtualDevice!.release(notes.at(-1)!.midi);
     }, SCENE);
     await expect.poll(() => view(page, (v) => v.round.state())).toMatchObject({ done: true, right: 0 });

@@ -226,6 +226,8 @@ export interface PixelButtonOptions {
   worn?: boolean;
   /** With the `ink` look: a box drawn round it by hand, so a small button written on paper reads as something to press (d130). */
   inkBox?: boolean;
+  /** With `inkBox`: while chosen (`setActive`) the box is filled with ink and its letters are cream, so the chosen one reads at a glance. */
+  inkFilled?: boolean;
   /** Letters twice as big, for headings. */
   big?: boolean;
   /** `left` puts the label at the left edge (cards), `right` at the right edge (a card on a book's left page); the default centres it. */
@@ -613,7 +615,7 @@ export class PixelButton {
     const align = this.options.align ?? 'center';
     const base = { maxWidth: this.maxLabelWidth, align, ...(this.options.keepCase ? { keepCase: true } : {}) } as const;
     if (this.look === 'bandCell' || this.look === 'bandSlot' || this.isBubble()) return { color: this.disabled ? C.honeyDark : this.active ? C.goldLight : this.hover ? C.cream : C.honey, ...base };
-    if (this.look === 'ink') return { color: this.inkColour(), ...base };
+    if (this.look === 'ink') return { color: this.filled() ? C.cream : this.inkColour(), ...base };
     if (this.disabled) return { color: C.dim, ...base };
     if (this.active && this.look === 'tab') return { color: C.gold, shadow: C.groove, ...base };
     if (this.active) return { color: C.ink, ...base };
@@ -635,6 +637,11 @@ export class PixelButton {
     return this.active ? C.ink : C.featherStreak;
   }
 
+  /** Whether the ink box is drawn filled: chosen, and asked to be (`inkFilled`). */
+  private filled(): boolean {
+    return this.options.inkFilled === true && this.options.inkBox === true && this.active && !this.disabled;
+  }
+
   /** A written line has no panel: only, under the pointer, a line of red ink drawn under it by hand. */
   private inkFace(): Bitmap {
     const { width, height } = this.box;
@@ -642,6 +649,7 @@ export class PixelButton {
     if (this.options.inkBox) {
       // a box drawn by hand: corners left open, a side bowed out a pixel here and there
       const ink = this.inkColour();
+      if (this.filled()) face.pixels.fill(ink);
       for (let x = 1; x < width - 1; x++) {
         face.pixels[x] = ink;
         face.pixels[(height - 1) * width + x] = ink;
@@ -856,7 +864,9 @@ export class PixelButton {
     const subHeight = this.sublabel ? this.sublabel.height + 2 : 0;
     // a label shrunk to its plate (d338) is centred to the fraction: its capitals are no whole number of pixels tall
     const free = (height - capsHeight - subHeight) / 2;
-    const top = y + (this.labelScale < 1 ? free : Math.floor(free)) + sink;
+    const centred = y + (this.labelScale < 1 ? free : Math.floor(free)) + sink;
+    // a shrunk label of two lines, its last line with a tail, would reach past the plate's inner edge: lift it back inside
+    const top = this.labelScale < 1 && !this.sublabel ? Math.min(centred, y + sink + height - 2 - labelHeight) : centred;
     const iconWidth = this.icon && !this.options.iconOnly ? this.icon.displayWidth + ICON_PAD : 0;
     if (this.icon) {
       // a fine icon is placed on the fine grid, half a cell at a time

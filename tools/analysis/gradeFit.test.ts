@@ -96,7 +96,7 @@ describe('fitting the points above Beginner to graded pieces (core_08.AC12)', ()
 
     const lines = gradeFitReport(manifest.name, fitTail(scored.items, DIFFICULTY_WEIGHTS.beginnerEnd), scored.skipped);
     expect(lines[0]).toContain('CIPI: 3 item(s)');
-    expect(lines.join('\n')).toMatch(/tail [\d.]+ \(today \d+\)/);
+    expect(lines.join('\n')).toMatch(/tail [\d.]+ \(today [\d.]+\)/);
     expect(lines.join('\n')).toContain('DIFFICULTY_WEIGHTS');
   });
 });

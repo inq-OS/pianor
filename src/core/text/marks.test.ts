@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, lapMark, missMark, notInMark, pitchMark, sectionLogChips, tempoMark } from './marks';
+import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, lapMark, missMark, notInMark, pitchMark, sectionLogChips, tempoMark, metronomeMarkText } from './marks';
 
 describe('the marks said in play instead of words (d312)', () => {
   it('a count is a number pair', () => {
@@ -54,5 +54,10 @@ describe('the marks said in play instead of words (d312)', () => {
     expect(taughtMarkOf('neighbour-key')).toBe('half');
     expect(taughtMarkOf('wrong-letter')).toBeNull();
     expect(MARK_TIP_KEYS).toEqual({ octave: 'marks.octaveTip', half: 'marks.halfTip' });
+  });
+
+  it('ft_1_35 rule 15 writes the pass tempo as a metronome mark, in the beat\'s note', () => {
+    expect(metronomeMarkText(84)).toBe('♩ = 84');
+    expect(metronomeMarkText(90, 1.5)).toBe('♩· = 60');
   });
 });

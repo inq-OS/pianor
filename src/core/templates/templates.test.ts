@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
-import { barShapes, beatShapes, cadenceIdOf, cellIdOf, figureIdOf, formIdOf, pairShapes, parseTemplates, reflect, reflectPairs, templateProblems, type TemplateRepository } from './index';
+import { barShapes, beatShapes, cadenceIdOf, cellIdOf, figureIdOf, formIdOf, pairShapes, parseTemplates, reflect, reflectPairs, templateProblems, thingsOfCell, thingsOfFigure, type TemplateRepository } from './index';
 
 const meta = (hands: string[]) => JSON.stringify({ id: 't', title: 'T', level: 7, status: 'draft', hands, phrases: [{ name: 'a', bars: [1, 1] }], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const chartOf = (abc: string, hands = ['RH'], key = 'C') => {
@@ -44,7 +44,7 @@ describe('the shapes of a bar (core_21.AC2)', () => {
 
 describe('the template repository (core_21.AC1)', () => {
   const file = (kind: string, templates: unknown[]) => ({ schemaVersion: 1, kind, templates });
-  const cell = (id: string, num = 4) => ({ id, meter: { num, den: 4 }, lengths: [{ ticks: 1920, rest: false }], from: place });
+  const cell = (id: string, num = 4) => ({ id, meter: { num, den: 4 }, lengths: [{ ticks: 1920, rest: false }], adds: ['note whole'], from: place });
 
   it('core_21.AC1 reads rhythm cells and figures with a schema version and refuses another kind or a figure that does not start at 0', () => {
     expect(parseTemplates(file('rhythm-cells', [cell('4-4-w')])).kind).toBe('rhythm-cells');
@@ -59,7 +59,18 @@ describe('the template repository (core_21.AC1)', () => {
     expect(templateProblems(parseTemplates(file('rhythm-cells', [cell('4-4-w')])))).toEqual([]);
     expect(templateProblems(parseTemplates(file('rhythm-cells', [cell('whole')])))).toEqual(['whole: the id of this shape is 4-4-w']);
     expect(templateProblems(parseTemplates(file('rhythm-cells', [cell('3-4-w', 3)])))).toEqual(['3-4-w: lasts 1920 ticks, a 3/4 bar 1440']);
-    expect(templateProblems(parseTemplates(file('figures', [{ id: 'fig-u1', steps: [0, 1], from: place }, { id: 'fig-u1', steps: [0, 1], from: place }])))).toEqual(['fig-u1: twice']);
+    expect(templateProblems(parseTemplates(file('figures', [{ id: 'fig-u1', steps: [0, 1], adds: ['interval 1'], from: place }, { id: 'fig-u1', steps: [0, 1], adds: ['interval 1'], from: place }])))).toEqual(['fig-u1: twice']);
+  });
+
+  it('core_21.AC29 a cell or a figure states the ladder things its shape adds, and a statement that differs from the shape is a fault', () => {
+    expect(templateProblems(parseTemplates(file('figures', [{ id: 'fig-u2-u1', steps: [0, 2, 1], adds: ['interval 1', 'interval 2'], from: place }])))).toEqual([]);
+    expect(templateProblems(parseTemplates(file('figures', [{ id: 'fig-u2-u1', steps: [0, 2, 1], adds: ['interval 1'], from: place }])))).toEqual(['fig-u2-u1: states interval 1, its shape adds interval 1, interval 2']);
+    expect(templateProblems(parseTemplates(file('figures', [{ id: 'fig-u1', steps: [0, 1], from: place }])))).toEqual(['fig-u1: states nothing it adds, its shape adds interval 1']);
+    const triplet = { id: '4-4-t160-t160-t160-q-h', meter: { num: 4, den: 4 }, lengths: [160, 160, 160, 480, 960].map((ticks) => ({ ticks, rest: false })), from: place };
+    expect(thingsOfCell(triplet)).toEqual(['note half', 'note quarter', 'triplet']);
+    expect(thingsOfCell({ meter: { num: 3, den: 4 }, lengths: [{ ticks: 1440, rest: true }] })).toEqual(['rest whole']);
+    expect(thingsOfCell({ meter: { num: 4, den: 4 }, lengths: [240, 480, 240, 960].map((ticks) => ({ ticks, rest: false })) })).toEqual(['note eighth', 'note half', 'note quarter', 'syncopation']);
+    expect(thingsOfFigure([0, 4, 3, 3])).toEqual(['interval 0', 'interval 1', 'interval 4']);
   });
 });
 

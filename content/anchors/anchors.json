@@ -8,15 +8,20 @@
     "RCM": {
       "name": "Royal Conservatory of Music, Piano Syllabus, levels 1 to 10 and ARCT",
       "step": 7,
-      "mapping": "AX-3 provisional: levels 1 to 10 taken as spanning ABRSM grades 1 to 8 (d157), about 7 points a level, Level 1 at 18 and Level 10 at 80; a level's points are its centre and 3 either side"
+      "mapping": "AX-3 provisional: levels 1 to 10 about 7 points a level, Level 3 at 30 and Level 7 at 58 (the two entries first read), taken as spanning ABRSM grades 1 to 8 (d157); a level's points are its centre and 3 either side"
     },
     "Henle": {
       "name": "G. Henle Verlag difficulty levels 1 to 9",
       "step": 11,
-      "mapping": "linear onto 10 to 98, as core_08 rule 15"
+      "mapping": "linear onto 10 to 98, as core_08 rule 15: level L is the point 10 + 11 (L - 1), so 1 is 10, 2 is 21, 3 is 32, 4 is 43"
+    },
+    "ABRSM": {
+      "name": "ABRSM piano grades 1 to 8, as printed beside a work on the Henle product page (abrsm.org refuses bots)",
+      "step": 7,
+      "mapping": "AX-3 provisional, as d157: grades 1 to 3 over the points 21 to 40, 4 to 6 over 41 to 60, 7 and 8 over 61 to 80; a grade is 1 [21,27], 2 [28,34], 3 [35,40], 4 [41,47], 5 [48,54], 6 [55,60], 7 [61,70], 8 [71,80]"
     }
   },
-  "ratchet": 0,
+  "ratchet": 11,
   "anchors": [
     {
       "id": "hot-cross-buns",
@@ -212,7 +217,7 @@
       "title": "Burgmuller, Arabesque, Op. 100 No. 2",
       "piece": "content/anchors/burgmuller-op100-02-arabesque",
       "band": {
-        "min": 27,
+        "min": 10,
         "max": 33
       },
       "kind": "fast in the left hand, then both, staccato",
@@ -227,6 +232,16 @@
           "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
           "page": 31,
           "why": "Level 3 Etudes list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 1",
+          "points": [
+            10,
+            10
+          ],
+          "url": "https://www.henle.de/en/25-Etudes-op.-100/HN-1726",
+          "why": "25 Etudes, No. 2 listed at level 1"
         }
       ]
     },
@@ -235,7 +250,7 @@
       "title": "J. S. Bach, Invention No. 8 in F major, BWV 779",
       "piece": "content/anchors/bach-invention-08-bwv779",
       "band": {
-        "min": 55,
+        "min": 43,
         "max": 61
       },
       "kind": "two voices of equal weight, imitation, fast",
@@ -250,6 +265,850 @@
           "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
           "page": 60,
           "why": "Level 7 Repertoire, List A"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 4",
+          "points": [
+            43,
+            43
+          ],
+          "url": "https://www.henle.de/en/Two-Part-Inventions/HN-591",
+          "why": "Two Part Inventions, Invention 8 listed at level 4 (medium)"
+        },
+        {
+          "grader": "ABRSM",
+          "grade": "Grade 5",
+          "points": [
+            48,
+            54
+          ],
+          "url": "https://www.henle.de/en/Two-Part-Inventions/HN-591",
+          "why": "the Henle page prints \"ABRSM: Piano Grade 5\" beside Invention 8"
+        }
+      ]
+    },
+    {
+      "id": "yankee-doodle-eighths",
+      "title": "Yankee Doodle, eighth notes",
+      "piece": "content/anchors/yankee-doodle-eighths",
+      "band": {
+        "min": 3,
+        "max": 8
+      },
+      "kind": "one hand, fast, eighths all through",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 3",
+          "points": [
+            5,
+            6
+          ],
+          "why": "a four-bar line of nothing but eighth notes with a rest at the end, one hand, five-finger range"
+        }
+      ]
+    },
+    {
+      "id": "london-bridge-turns",
+      "title": "London Bridge, hands in turn",
+      "piece": "content/anchors/london-bridge-turns",
+      "band": {
+        "min": 3,
+        "max": 8
+      },
+      "kind": "hands taking turns, eighth pairs, bass clef",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 3",
+          "points": [
+            5,
+            6
+          ],
+          "why": "eighth pairs and rests, the right hand plays two bars and the left hand answers two bars an octave lower"
+        }
+      ]
+    },
+    {
+      "id": "lightly-row-drone",
+      "title": "Lightly Row over a held fifth",
+      "piece": "content/anchors/lightly-row-drone",
+      "band": {
+        "min": 5,
+        "max": 10
+      },
+      "kind": "tune in the right hand over a held fifth",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 4",
+          "points": [
+            7,
+            8
+          ],
+          "why": "a tune in the right hand over a drone in the left, both hands, eight bars, quarters and halves"
+        }
+      ]
+    },
+    {
+      "id": "jingle-bells-left-hand-tune",
+      "title": "Jingle Bells chorus in the left hand",
+      "piece": "content/anchors/jingle-bells-left-hand-tune",
+      "band": {
+        "min": 5,
+        "max": 10
+      },
+      "kind": "tune in the left hand, bass clef, held fifth in the right",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 4",
+          "points": [
+            7,
+            8
+          ],
+          "why": "a tune over a held fifth, the moving hand is the left, read in the bass clef, eight bars"
+        }
+      ]
+    },
+    {
+      "id": "duvernoy-op176-02",
+      "title": "Duvernoy, Op. 176 No. 2",
+      "piece": "content/anchors/duvernoy-op176-02/score.chart.json",
+      "band": {
+        "min": 11,
+        "max": 16
+      },
+      "kind": "two hands moving in turn, a pick-up, 25 bars",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 7",
+          "points": [
+            13,
+            14
+          ],
+          "why": "a first-year piece: both clefs moving, a half-bar pick-up, 25 bars in C, one passing accidental"
+        }
+      ],
+      "outlier": "20 points against 11 to 16, most from hands: both hands moving from the first bar; every two-hand first-year piece scores 20 or more, so the hands weight or the step 7 band is off (feature, or label)"
+    },
+    {
+      "id": "beyer-op101-67",
+      "title": "Beyer, Op. 101 No. 67",
+      "piece": "content/anchors/beyer-op101-67/score.chart.json",
+      "band": {
+        "min": 11,
+        "max": 16
+      },
+      "kind": "right-hand broken chords over held left-hand notes, ties, a pick-up",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 7",
+          "points": [
+            13,
+            14
+          ],
+          "why": "a first-year piece: a pick-up, notes tied across the bar, 18 bars in 2/4, right hand figuration over left-hand held notes"
+        }
+      ],
+      "outlier": "24 points against 11 to 16, most from hands: broken-chord figures over a held left hand, with ties and a pick-up; read with duvernoy-op176-02"
+    },
+    {
+      "id": "lemoine-op37-17",
+      "title": "Lemoine, Op. 37 No. 17",
+      "piece": "content/anchors/lemoine-op37-17/score.chart.json",
+      "band": {
+        "min": 13,
+        "max": 18
+      },
+      "kind": "two sharps, quick right-hand pairs over left-hand chords, ties, a page",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 8",
+          "points": [
+            15,
+            16
+          ],
+          "why": "two sharps (D major), chords in the left hand, notes tied over the bar line, a pick-up, 27 bars"
+        }
+      ],
+      "outlier": "30 points against 13 to 18, most from tempo (fast pairs at 120 in 2/4) on top of hands; the step 8 reading holds no syncopation or tempo change, so the label may be wrong (label, or tempo weight)"
+    },
+    {
+      "id": "duvernoy-op176-19",
+      "title": "Duvernoy, Op. 176 No. 19",
+      "piece": "content/anchors/duvernoy-op176-19/score.chart.json",
+      "band": {
+        "min": 13,
+        "max": 18
+      },
+      "kind": "two flats, running eighths in both hands, scale passages, a page",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 8",
+          "points": [
+            15,
+            16
+          ],
+          "why": "two flats (B flat major), eighth-note runs and a scale passage in both hands, 40 bars"
+        }
+      ],
+      "outlier": "27 points against 13 to 18, most from hands: running eighths in both hands in B flat, 40 bars; the length and the two hands together read as more than a step 8 page (feature, or label)"
+    },
+    {
+      "id": "bach-prelude-in-c-bars-1-16",
+      "title": "Bach, Prelude in C, bars 1 to 16",
+      "piece": "content/anchors/bach-prelude-in-c-bars-1-16",
+      "band": {
+        "min": 15,
+        "max": 20
+      },
+      "kind": "a real classic's own texture, steady sixteenth broken chords",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 9",
+          "points": [
+            17,
+            18
+          ],
+          "why": "a section of a real classic in its own texture: a broken-chord figure in the right hand over held bass notes in the left, a chord change every bar"
+        }
+      ],
+      "outlier": "45 points against 15 to 20, most from hands: a three to five voice layout of steady broken chords; step 9 (a section of a real classic) does not bound the texture, so the label is probably wrong, it lands in the range of the Bach invention"
+    },
+    {
+      "id": "schumann-op68-04-bars-1-16",
+      "title": "Schumann, Op. 68 No. 4, bars 1 to 16",
+      "piece": "content/anchors/schumann-op68-04-bars-1-16/score.chart.json",
+      "band": {
+        "min": 15,
+        "max": 20
+      },
+      "kind": "a real classic's own texture, four-part chorale chords, slow",
+      "sources": [
+        {
+          "grader": "d138",
+          "grade": "step 9",
+          "points": [
+            17,
+            18
+          ],
+          "why": "a section of a real classic in its own texture: a chorale in four parts, two in each hand, a sharp key"
+        }
+      ],
+      "outlier": "21 points against 15 to 20, most from hands: a four-part chorale with two voices in each hand, one point over; read with the other two-hand outliers"
+    },
+    {
+      "id": "schumann-op68-02",
+      "title": "Schumann, Soldier's March, Op. 68 No. 2",
+      "piece": "content/anchors/schumann-op68-02/score.chart.json",
+      "band": {
+        "min": 20,
+        "max": 26
+      },
+      "kind": "both hands, march rhythm, one position",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 2",
+          "points": [
+            20,
+            26
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 24,
+          "why": "Level 2 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 2",
+          "points": [
+            21,
+            21
+          ],
+          "url": "https://www.henle.de/en/Album-for-the-Young-op.-68/HN-45",
+          "why": "Album for the Young, Op. 68 No. 2 listed at level 2 (easy)"
+        }
+      ]
+    },
+    {
+      "id": "schumann-op68-10",
+      "title": "Schumann, The Happy Farmer, Op. 68 No. 10",
+      "piece": "content/anchors/schumann-op68-10/score.chart.json",
+      "band": {
+        "min": 32,
+        "max": 40
+      },
+      "kind": "both hands, quick repeated chords and leaps",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 4",
+          "points": [
+            34,
+            40
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 37,
+          "why": "Level 4 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 3",
+          "points": [
+            32,
+            32
+          ],
+          "url": "https://www.henle.de/en/Album-for-the-Young-op.-68/HN-45",
+          "why": "Album for the Young, Op. 68 No. 10 listed at level 3 (easy)"
+        }
+      ]
+    },
+    {
+      "id": "bach-polonaise-g-minor-anh119",
+      "title": "Bach (attributed), Polonaise in G minor, BWV Anh. 119",
+      "piece": "content/anchors/bach-polonaise-g-minor-anh119",
+      "band": {
+        "min": 21,
+        "max": 33
+      },
+      "kind": "two voices in a minor key, dance rhythm, slow",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 3",
+          "points": [
+            27,
+            33
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 30,
+          "why": "Level 3 Repertoire list, Baroque"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 2",
+          "points": [
+            21,
+            21
+          ],
+          "url": "https://www.henle.de/en/Notebook-for-Anna-Magdalena-Bach/HN-349",
+          "why": "Notebook for Anna Magdalena Bach, Polonaise Anh. 119 listed at level 2 (easy)"
+        }
+      ]
+    },
+    {
+      "id": "schumann-op68-08",
+      "title": "Schumann, The Wild Rider, Op. 68 No. 8",
+      "piece": "content/anchors/schumann-op68-08/score.chart.json",
+      "band": {
+        "min": 32,
+        "max": 40
+      },
+      "kind": "both hands, galloping rhythm, quick",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 4",
+          "points": [
+            34,
+            40
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 43,
+          "why": "Level 4 Repertoire list, The Wild Horseman"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 3",
+          "points": [
+            32,
+            32
+          ],
+          "url": "https://www.henle.de/en/Album-for-the-Young-op.-68/HN-45",
+          "why": "Album for the Young, Op. 68 No. 8 listed at level 3 (easy)"
+        },
+        {
+          "grader": "ABRSM",
+          "grade": "Grade 3",
+          "points": [
+            35,
+            40
+          ],
+          "url": "https://www.henle.de/en/Album-for-the-Young-op.-68/HN-45",
+          "why": "the Henle page prints \"ABRSM: Piano Grade 3\" beside No. 8"
+        }
+      ],
+      "outlier": "29 points against 32 to 40 (RCM 4, Henle 3, ABRSM 3), most from hands: below all three graders; its file names no tempo, so it runs at 120 quarters a minute, slow for a gallop in 6/8, and at 180 it would score 34, inside: the printed tempo is needed before a feature is called missing"
+    },
+    {
+      "id": "schumann-op68-01",
+      "title": "Schumann, Melody, Op. 68 No. 1",
+      "piece": "content/anchors/schumann-op68-01/score.chart.json",
+      "band": {
+        "min": 21,
+        "max": 33
+      },
+      "kind": "a singing tune over running eighths, one position",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 3",
+          "points": [
+            27,
+            33
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 35,
+          "why": "Level 3 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 2",
+          "points": [
+            21,
+            21
+          ],
+          "url": "https://www.henle.de/en/Complete-Piano-Works-Volume-V/HN-9928",
+          "why": "Op. 68 No. 1 listed at level 2"
+        }
+      ]
+    },
+    {
+      "id": "schumann-op68-07",
+      "title": "Schumann, Hunting Song, Op. 68 No. 7",
+      "piece": "content/anchors/schumann-op68-07/score.chart.json",
+      "band": {
+        "min": 32,
+        "max": 47
+      },
+      "kind": "both hands in octaves and chords, quick 6/8",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 5",
+          "points": [
+            41,
+            47
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 50,
+          "why": "Level 5 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 3",
+          "points": [
+            32,
+            32
+          ],
+          "url": "https://www.henle.de/en/Complete-Piano-Works-Volume-V/HN-9928",
+          "why": "Op. 68 No. 7 listed at level 3"
+        }
+      ]
+    },
+    {
+      "id": "schumann-op68-11",
+      "title": "Schumann, Siciliano, Op. 68 No. 11",
+      "piece": "content/anchors/schumann-op68-11/score.chart.json",
+      "band": {
+        "min": 32,
+        "max": 47
+      },
+      "kind": "dotted 6/8, a quick middle part",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 5",
+          "points": [
+            41,
+            47
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 50,
+          "why": "Level 5 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 3",
+          "points": [
+            32,
+            32
+          ],
+          "url": "https://www.henle.de/en/Complete-Piano-Works-Volume-V/HN-9928",
+          "why": "Op. 68 No. 11 listed at level 3"
+        }
+      ]
+    },
+    {
+      "id": "schumann-op68-14",
+      "title": "Schumann, Little Study, Op. 68 No. 14",
+      "piece": "content/anchors/schumann-op68-14/score.chart.json",
+      "band": {
+        "min": 32,
+        "max": 40
+      },
+      "kind": "even broken chords passed between the hands, long",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 4",
+          "points": [
+            34,
+            40
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 43,
+          "why": "Level 4 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 3",
+          "points": [
+            32,
+            32
+          ],
+          "url": "https://www.henle.de/en/Complete-Piano-Works-Volume-V/HN-9928",
+          "why": "Op. 68 No. 14 listed at level 3"
+        }
+      ],
+      "outlier": "26 points against 32 to 40 (RCM 4, Henle 3), most from hands: below both graders; one broken chord a bar passed from hand to hand, which no feature reads (hands taking turns, a chord held through its notes)"
+    },
+    {
+      "id": "schumann-op68-16",
+      "title": "Schumann, First Loss, Op. 68 No. 16",
+      "piece": "content/anchors/schumann-op68-16/score.chart.json",
+      "band": {
+        "min": 34,
+        "max": 43
+      },
+      "kind": "two voices, slow, phrasing between the hands",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 4",
+          "points": [
+            34,
+            40
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 43,
+          "why": "Level 4 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 4",
+          "points": [
+            43,
+            43
+          ],
+          "url": "https://www.henle.de/en/Complete-Piano-Works-Volume-V/HN-9928",
+          "why": "Op. 68 No. 16 listed at level 4"
+        }
+      ],
+      "outlier": "27 points against 34 to 43 (RCM 4, Henle 4), most from hands: below both graders; slow and thin, hard in its voices and its phrasing, which the scorer reads only as notes"
+    },
+    {
+      "id": "schumann-op68-19",
+      "title": "Schumann, Little Romance, Op. 68 No. 19",
+      "piece": "content/anchors/schumann-op68-19/score.chart.json",
+      "band": {
+        "min": 41,
+        "max": 47
+      },
+      "kind": "a tune shared by both hands over off-beat chords",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 5",
+          "points": [
+            41,
+            47
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 50,
+          "why": "Level 5 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 4",
+          "points": [
+            43,
+            43
+          ],
+          "url": "https://www.henle.de/en/Complete-Piano-Works-Volume-V/HN-9928",
+          "why": "Op. 68 No. 19 listed at level 4"
+        }
+      ],
+      "outlier": "49 points against 41 to 47 (RCM 5, Henle 4), most from hands: two points over; its repeated off-beat chords count as moving parts in both hands"
+    },
+    {
+      "id": "clementi-op36-01-1",
+      "title": "Clementi, Sonatina in C, Op. 36 No. 1, first movement",
+      "piece": "content/anchors/clementi-op36-01-1/score.chart.json",
+      "band": {
+        "min": 27,
+        "max": 33
+      },
+      "kind": "scales and broken chords, quick, a sonatina movement",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 3",
+          "points": [
+            27,
+            33
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 33,
+          "why": "Level 3 Repertoire list, Sonatina in C major, 1st movement"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 3",
+          "points": [
+            32,
+            32
+          ],
+          "url": "https://www.henle.de/en/Six-Piano-Sonatinas-op.-36/HN-848",
+          "why": "Sonatina Op. 36 No. 1 listed at level 3 as a whole"
+        }
+      ]
+    },
+    {
+      "id": "schumann-op15-01",
+      "title": "Schumann, Of Foreign Lands and Peoples, Op. 15 No. 1",
+      "piece": "content/anchors/schumann-op15-01/score.chart.json",
+      "band": {
+        "min": 43,
+        "max": 54
+      },
+      "kind": "three voices, the middle one shared by the hands, slow",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 6",
+          "points": [
+            48,
+            54
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 59,
+          "why": "Level 6 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 4",
+          "points": [
+            43,
+            43
+          ],
+          "url": "https://www.henle.de/en/Scenes-from-Childhood-op.-15/HN-44",
+          "why": "Op. 15 No. 1 listed at level 4"
+        },
+        {
+          "grader": "ABRSM",
+          "grade": "Grade 5",
+          "points": [
+            48,
+            54
+          ],
+          "url": "https://www.henle.de/en/Scenes-from-Childhood-op.-15/HN-44",
+          "why": "the Henle page prints \"ABRSM: Piano Grade 5 recommended\" beside Op. 15 No. 1; what \"recommended\" adds is not explained there"
+        }
+      ]
+    },
+    {
+      "id": "schubert-d780-3",
+      "title": "Schubert, Moment musical No. 3 in F minor, D 780",
+      "piece": "content/anchors/schubert-d780-3/score.chart.json",
+      "band": {
+        "min": 54,
+        "max": 75
+      },
+      "kind": "light staccato chords, grace notes, four flats",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 9",
+          "points": [
+            69,
+            75
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 84,
+          "why": "Level 9 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 5",
+          "points": [
+            54,
+            54
+          ],
+          "url": "https://www.henle.de/en/Moments-Musicaux-op.-94-D-780/HN-375",
+          "why": "D 780 No. 3 listed at level 5"
+        },
+        {
+          "grader": "ABRSM",
+          "grade": "Grade 6",
+          "points": [
+            55,
+            60
+          ],
+          "url": "https://www.henle.de/en/Moments-Musicaux-op.-94-D-780/HN-375",
+          "why": "the Henle page prints \"ABRSM: Piano Grade 6\" beside D 780 No. 3"
+        }
+      ],
+      "outlier": "51 points against 54 to 75 (ABRSM 6, Henle 5, RCM 9), most from hands: three points under; its grace notes, staccato and leaping bass are cheap to the scorer, so features are missing (ornaments, leaps at speed)"
+    },
+    {
+      "id": "chopin-op64-1",
+      "title": "Chopin, Waltz in D flat, Op. 64 No. 1",
+      "piece": "content/anchors/chopin-op64-1/score.chart.json",
+      "band": {
+        "min": 65,
+        "max": 75
+      },
+      "kind": "one hand very fast, the other a leaping waltz bass",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 9",
+          "points": [
+            69,
+            75
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 84,
+          "why": "Level 9 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 6",
+          "points": [
+            65,
+            65
+          ],
+          "url": "https://www.henle.de/en/Waltzes/HN-230",
+          "why": "Op. 64 No. 1 listed at level 6"
+        }
+      ],
+      "outlier": "57 points against 65 to 75 (RCM 9, Henle 6), most from hands, then tempo: below both graders; the leaping left hand at speed is cheap to the scorer (leaps at speed), and the tempo part is near its top"
+    },
+    {
+      "id": "schubert-d899-2",
+      "title": "Schubert, Impromptu in E flat, D 899 No. 2",
+      "piece": "content/anchors/schubert-d899-2/score.chart.json",
+      "band": {
+        "min": 65,
+        "max": 82
+      },
+      "kind": "long fast scales in triplets, a trio in B minor",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 10",
+          "points": [
+            76,
+            82
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 95,
+          "why": "Level 10 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 6",
+          "points": [
+            65,
+            65
+          ],
+          "url": "https://www.henle.de/en/Impromptus-and-Moments-musicaux/HN-138",
+          "why": "D 899 No. 2 listed at level 6"
+        }
+      ],
+      "outlier": "64 points against 65 to 82 (RCM 10, Henle 6), most from hands: one point under; long unbroken fast runs add little beyond the first bars (stamina, scale passages)"
+    },
+    {
+      "id": "schubert-d899-4",
+      "title": "Schubert, Impromptu in A flat, D 899 No. 4",
+      "piece": "content/anchors/schubert-d899-4/score.chart.json",
+      "band": {
+        "min": 65,
+        "max": 82
+      },
+      "kind": "fast falling broken chords, long, many accidentals at the start",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 10",
+          "points": [
+            76,
+            82
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 95,
+          "why": "Level 10 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 6",
+          "points": [
+            65,
+            65
+          ],
+          "url": "https://www.henle.de/en/Impromptus-and-Moments-musicaux/HN-138",
+          "why": "D 899 No. 4 listed at level 6"
+        }
+      ]
+    },
+    {
+      "id": "schubert-d935-2",
+      "title": "Schubert, Impromptu in A flat, D 935 No. 2",
+      "piece": "content/anchors/schubert-d935-2/score.chart.json",
+      "band": {
+        "min": 54,
+        "max": 80
+      },
+      "kind": "slow full chords, then flowing triplets",
+      "sources": [
+        {
+          "grader": "RCM",
+          "grade": "Level 9",
+          "points": [
+            69,
+            75
+          ],
+          "url": "https://rcmusic-production-strapi-media.s3.ca-central-1.amazonaws.com/piano_syllabus_2022_edition_9c6a49bb96.pdf",
+          "page": 84,
+          "why": "Level 9 Repertoire list"
+        },
+        {
+          "grader": "Henle",
+          "grade": "level 5",
+          "points": [
+            54,
+            54
+          ],
+          "url": "https://www.henle.de/en/Impromptus-and-Moments-musicaux/HN-138",
+          "why": "D 935 No. 2 listed at level 5"
+        },
+        {
+          "grader": "ABRSM",
+          "grade": "Grade 8",
+          "points": [
+            71,
+            80
+          ],
+          "url": "https://www.henle.de/en/Impromptus-and-Moments-musicaux/HN-138",
+          "why": "the Henle page prints \"ABRSM: Piano Grade 8 recommended\" beside D 935 No. 2; what \"recommended\" adds is not explained there"
         }
       ]
     }

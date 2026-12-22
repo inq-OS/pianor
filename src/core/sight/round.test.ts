@@ -71,7 +71,7 @@ describe('counting a First sight passage', () => {
 
 describe('the frame the student sets', () => {
   it('stays inside the limits and starts the level\'s climb again', () => {
-    expect(chosenFrame({ level: 3, bars: 6, bpm: 90 }, rules, MAX_LEVEL)).toEqual({ level: 3, bars: 6, bpm: 90, climb: 0 });
+    expect(chosenFrame({ level: 3, bars: 6, bpm: 90 }, rules, MAX_LEVEL)).toEqual({ level: 3, bars: 8, bpm: 90, climb: 0 });
     expect(chosenFrame({ level: 99, bars: 99, bpm: 999 }, rules, MAX_LEVEL)).toEqual({ level: MAX_LEVEL, bars: rules.bars.max, bpm: rules.bpm.max, climb: 0 });
     expect(chosenFrame({ level: 0, bars: 1, bpm: 1 }, rules, MAX_LEVEL)).toEqual({ level: 1, bars: rules.bars.min, bpm: rules.bpm.min, climb: 0 });
   });

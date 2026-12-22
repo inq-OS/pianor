@@ -7,21 +7,28 @@
  * and written into the rules object once when a page starts (`applyTunables`). A tunable's field must never be copied into
  * another constant at load (`tunables.test.ts` checks the ones it can).
  */
+import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
 import { LEARN_RULES } from '../learn/plan';
+import { PERFORMANCE_RULES } from '../learn/performance';
+import { ACCURACY_RULES } from '../learn/accuracy';
+import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
+import { EXCHANGE_RULES } from '../exchange/answer';
+import { CONCEPT_RULES } from '../exchange/concept';
 import { TOUCH_RULES } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
 import { HOLD_RULES } from '../young/hold';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
 import { ROW_RULES } from '../young/rowTunes';
+import { TIDY_RULES, WORKSET_RULES } from '../progression/worksets';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
 
-export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's';
+export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's' | 'days';
 
 export interface Tunable {
   /** Stable id, kept in the saved record: `<group>.<object>.<field>`. Never renamed without a migration. */
@@ -56,7 +63,7 @@ export interface Tunable {
  */
 export type TunableMeasure = 'delay' | 'velocity' | 'notesSpread';
 
-export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young'] as const;
+export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young', 'book', 'exchange'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 
 type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
@@ -161,6 +168,31 @@ export const TUNABLES: readonly Tunable[] = [
     lockBars: { feature: 'ft_1_64', note: 'Pulse clock: bars of locking on before it holds', unit: 'bars', min: 1, max: 4, step: 1 },
     lockGaps: { feature: 'ft_1_64', note: 'Pulse clock: and at least this many gaps, so a first bar of one long note still locks', unit: 'count', min: 1, max: 12, step: 1 },
   }, { context: ['DEFAULT_FOLLOW_RULES'] }),
+  ...fieldsOf('learn', 'AUTOTRAIN_RULES', 'autotrain', AUTOTRAIN_RULES, Object.fromEntries((Object.keys(AUTOTRAIN_BOUNDS) as AutotrainNumber[]).map((key) => {
+    const { unit, min, max, step, note } = AUTOTRAIN_BOUNDS[key];
+    return [key, { feature: 'ft_1_35', note, unit, min, max, step }];
+  })), { context: ['PULSE_RULES', 'TEMPO_RULES', 'MAX_PULSE_TESTS'] }),
+  ...fieldsOf('learn', 'PERFORMANCE_RULES', 'performance', PERFORMANCE_RULES, {
+    silverDays: { feature: 'ft_1_67', note: 'Performance: different days with a silver run or better that make the stage silver', unit: 'days', min: 1, max: 10, step: 1 },
+    goldDays: { feature: 'ft_1_67', note: 'Performance: different days with a gold run that make the stage gold', unit: 'days', min: 1, max: 10, step: 1 },
+    breakdownSteps: { feature: 'ft_1_67', note: 'Performance: slipped steps in a row that are a breakdown (the run does not count)', unit: 'count', min: 2, max: 20, step: 1 },
+    missionRuns: { feature: 'ft_1_67', note: 'Performance: laps in a row a spot of the grind screen holds before the next spot', unit: 'count', min: 1, max: 10, step: 1 },
+    fastMs: { feature: 'ft_1_67', note: 'Mistake spots: steps closer than this are fast notes, whose late or missed note counts under Tempo', unit: 'ms', min: 100, max: 1000, step: 10 },
+  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS', 'ACCURACY_RULES'] }),
+  ...fieldsOf('learn', 'ACCURACY_RULES', 'accuracy', ACCURACY_RULES, {
+    bronze: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a bronze run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
+    silver: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a silver run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
+    gold: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a gold run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
+    sure: { feature: 'ft_1_67', note: 'Accuracy lines: share of runs a player at a line\'s accuracy stays within its slips', unit: 'share', min: 0.5, max: 0.99, step: 0.01 },
+    goldFloor: { feature: 'ft_1_67', note: 'Accuracy lines: slips a gold run may always have, however short the piece', unit: 'count', min: 0, max: 5, step: 1 },
+    silverFloor: { feature: 'ft_1_67', note: 'Accuracy lines: slips a silver run may always have', unit: 'count', min: 0, max: 8, step: 1 },
+    bronzeFloor: { feature: 'ft_1_67', note: 'Accuracy lines: slips a bronze run may always have', unit: 'count', min: 0, max: 12, step: 1 },
+  }, { context: ['PERFORMANCE_RULES'] }),
+  ...fieldsOf('learn', 'SIDE_QUEST_RULES', 'sideQuests', SIDE_QUEST_RULES, {
+    sightPassages: { feature: 'ft_1_68', note: 'First sight quest: counted passages of the piece\'s focus whose median must reach the player\'s own', unit: 'count', min: 1, max: 50, step: 1 },
+    touchCount: { feature: 'ft_1_68', note: 'Touch quest: share of the asked notes in band for a run to count', unit: 'share', min: 0.5, max: 1, step: 0.01 },
+    touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before each chunk is offered on its own', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },
@@ -178,6 +210,27 @@ export const TUNABLES: readonly Tunable[] = [
     shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
     goOnMs: { feature: 'ft_1_61', note: 'A colour-row tune over goes on by itself after this long (the next if clean, else the same again)', unit: 'ms', min: 1000, max: 30000, step: 500 },
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
+  ...fieldsOf('book', 'TIDY_RULES', 'tidy', TIDY_RULES, {
+    overPieces: { feature: 'ft_1_65', note: 'The tidy card is offered when the open workset holds more pieces than this', unit: 'count', min: 5, max: 100, step: 1 },
+    masteredDays: { feature: 'ft_1_65', note: 'A piece with a gold clef is offered for taking out after this many days unplayed', unit: 'days', min: 1, max: 90, step: 1 },
+    idleDays: { feature: 'ft_1_65', note: 'Any piece is offered for taking out after this many days unplayed', unit: 'days', min: 1, max: 180, step: 1 },
+    unplayedDays: { feature: 'ft_1_65', note: 'A piece never played is offered after this many days in the workset', unit: 'days', min: 1, max: 180, step: 1 },
+    rows: { feature: 'ft_1_65', note: 'Most pieces one tidy card offers', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['WORKSET_RULES'] }),
+  ...fieldsOf('book', 'WORKSET_RULES', 'workset', WORKSET_RULES, {
+    firstFillDays: { feature: 'ft_1_65', note: 'The first fill of workset 1 takes the pieces played within this many days', unit: 'days', min: 1, max: 90, step: 1 },
+  }, { context: ['TIDY_RULES'] }),
+  ...fieldsOf('exchange', 'EXCHANGE_RULES', 'rules', EXCHANGE_RULES, {
+    tokensToWin: { feature: 'ft_1_21', note: 'First to this many tokens wins the exchange (it lasts at most twice this less one turns)', unit: 'count', min: 1, max: 5, step: 1 },
+    wrongToLose: { feature: 'ft_1_21', note: 'The answer\'s wrong key that sends the token to the visitor (one fewer cracks it)', unit: 'count', min: 1, max: 5, step: 1 },
+    weekShare: { feature: 'ft_1_21', note: 'At least this share of the questions come from the piece in hand', unit: 'share', min: 0, max: 1, step: 0.1 },
+    minPairs: { feature: 'ft_1_21', note: 'A visitor offers the exchange from this many askable pairs; fewer, it offers teaching', unit: 'count', min: 1, max: 9, step: 1 },
+  }, { context: ['TEACH_TRIES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
+  ...fieldsOf('exchange', 'CONCEPT_RULES', 'concept', CONCEPT_RULES, {
+    on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
+    levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
+    warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
+  }, { context: ['EXCHANGE_RULES'] }),
 ];
 
 /**
@@ -189,6 +242,15 @@ export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
   // the Pulse bands widen from gold to bronze (ft_1_64)
   ['learn.pulse.bandGold', 'learn.pulse.bandSilver', 'learn.pulse.bandBronze'],
+  // the Autotrainer's medals by share rise to gold at 1 (silverFrom's bound keeps it below), and slow lies below rush (ft_1_35)
+  ['learn.autotrain.bronzeFrom', 'learn.autotrain.silverFrom'],
+  ['learn.autotrain.slowBy', 'learn.autotrain.rushBy'],
+  // the accuracy lines rise from bronze to gold, and their floors from gold to bronze (ft_1_67)
+  ['learn.accuracy.bronze', 'learn.accuracy.silver', 'learn.accuracy.gold'],
+  ['learn.accuracy.goldFloor', 'learn.accuracy.silverFloor', 'learn.accuracy.bronzeFloor'],
+  // a fix's clean laps and its Wait lap come before the guard that ends it
+  ['learn.autotrain.fixLaps', 'learn.autotrain.lapsMax'],
+  ['learn.autotrain.fixWaitAfter', 'learn.autotrain.lapsMax'],
   // the light's wait shrinks below and grows at a count within the notes looked at
   ['young.lightWait.backBelow', 'young.lightWait.growAt'],
   ['young.row.minNotes', 'young.row.maxNotes'],

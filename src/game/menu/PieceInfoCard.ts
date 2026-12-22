@@ -26,13 +26,15 @@ export interface InfoCardHost {
   height: number;
   /** Close the card (the scene draws again without it). */
   close(): void;
+  /** False: a tap outside the card does nothing (the details screen, where it would turn the tab by accident); only Close closes it. */
+  outsideCloses?: boolean;
 }
 
 const PAD = 8;
 const MARGIN = 6;
 const CLOSE = { width: 56, height: 16 };
 
-/** A dither of ink (one pixel in four) over the screen: the menu behind looks dimmed, and a tap on it closes the card. */
+/** A dither of ink (one pixel in four) over the screen: the menu behind looks dimmed, and a tap on it closes the card (unless `outsideCloses` is false). */
 function dither(width: number, height: number) {
   const bitmap = createBitmap(width, height);
   for (let y = 0; y < height; y += 2) for (let x = 0; x < width; x += 2) bitmap.pixels[y * width + x] = C.ink;
@@ -55,7 +57,7 @@ export function drawPieceInfo(host: InfoCardHost, piece: Piece, kind: 'piece' | 
 
   const backdrop = new PixelImage(scene, 0, 0, dither(width, height));
   backdrop.setInteractive();
-  backdrop.on('pointerup', () => host.close());
+  if (host.outsideCloses !== false) backdrop.on('pointerup', () => host.close());
   const panel = new PixelImage(scene, left, 0, panelBitmap(panelWidth, 20, 'bubble'));
   panel.setInteractive(); // a tap on the card itself must not reach the backdrop
   root.add([backdrop, panel]);

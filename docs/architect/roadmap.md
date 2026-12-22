@@ -28,12 +28,12 @@ A release's work is the open issues in its milestone plus every doc tag carrying
 
 ## Status
 
-Open work is a doc tag (d116). Count a release's work with the grep in [how-we-work.md](../how-we-work.md#finding-work).
+Open work is a doc tag (d116). `npm run todo` counts and lists a release's work ([how-we-work.md](../how-we-work.md#finding-work)).
 
 | Release | Open |
 |---|---|
 | R1 | **Done** |
-| R2 | **Open now.** About 190 tags (the painter's among them); count them with the grep above. The open work, by area, is the R2 table below |
+| R2 | **Open now.** Count its tags with `npm run todo`. The open work, by area, is the R2 table below |
 | R3 | ft_1_21 (challenges with characters, d129), each character's learn, practise, show in the scenes of ft_1_19, the admin settings page, four character songs, harder challenge defaults, EZ-220 sounds; per-piece XP built, try-out open |
 | R4 | "Living characters" (d132): the phrase book, the knowledge layer, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |

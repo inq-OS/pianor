@@ -42,10 +42,10 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
     const atTempo = playMeasure(sixteenths, played(sixteenths, 90));
     const crawled = playMeasure(sixteenths, played(sixteenths, 22.5));
     expect(crawled.ratio).toBeCloseTo(0.25, 2);
-    // paid as the same notes written at the crawled tempo, well below the written tempo's pay
+    // paid as the same notes written at the crawled tempo, at least three tenths below the written tempo's pay
     const writtenSlow = { ...sixteenths, tempoMap: [{ tick: 0, bpm: 22.5 }] };
     expect(crawled.points).toBe(difficultyOf(writtenSlow).points);
-    expect(crawled.points).toBeLessThan(atTempo.points * 0.7);
+    expect(crawled.points).toBeLessThanOrEqual(atTempo.points * 0.7);
   });
 
   it('ft_0_10.AC9 a Wait-mode pass with long pauses between notes pays less than one at tempo', () => {

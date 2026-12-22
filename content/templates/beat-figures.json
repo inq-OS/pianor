@@ -8,6 +8,9 @@
     0,
     -1
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 66,
     "places": [
@@ -39,6 +42,9 @@
    "steps": [
     0,
     1
+   ],
+   "adds": [
+    "interval 1"
    ],
    "from": {
     "pieces": 51,
@@ -72,6 +78,9 @@
     0,
     2
    ],
+   "adds": [
+    "interval 2"
+   ],
    "from": {
     "pieces": 49,
     "places": [
@@ -103,6 +112,9 @@
    "steps": [
     0,
     -2
+   ],
+   "adds": [
+    "interval 2"
    ],
    "from": {
     "pieces": 44,
@@ -136,6 +148,9 @@
     0,
     0
    ],
+   "adds": [
+    "interval 0"
+   ],
    "from": {
     "pieces": 27,
     "places": [
@@ -167,6 +182,9 @@
    "steps": [
     0,
     3
+   ],
+   "adds": [
+    "interval 3"
    ],
    "from": {
     "pieces": 26,
@@ -200,6 +218,9 @@
     0,
     4
    ],
+   "adds": [
+    "interval 4"
+   ],
    "from": {
     "pieces": 20,
     "places": [
@@ -231,6 +252,9 @@
    "steps": [
     0,
     -3
+   ],
+   "adds": [
+    "interval 3"
    ],
    "from": {
     "pieces": 17,
@@ -264,6 +288,9 @@
     0,
     5
    ],
+   "adds": [
+    "interval 5"
+   ],
    "from": {
     "pieces": 14,
     "places": [
@@ -296,6 +323,9 @@
     0,
     -1,
     -2
+   ],
+   "adds": [
+    "interval 1"
    ],
    "from": {
     "pieces": 12,
@@ -331,6 +361,9 @@
     -2,
     -3
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 12,
     "places": [
@@ -365,6 +398,9 @@
     -2,
     -1
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 9,
     "places": [
@@ -396,6 +432,9 @@
    "steps": [
     0,
     -4
+   ],
+   "adds": [
+    "interval 4"
    ],
    "from": {
     "pieces": 9,
@@ -431,6 +470,9 @@
     2,
     3
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 9,
     "places": [
@@ -463,6 +505,9 @@
     0,
     -1,
     0
+   ],
+   "adds": [
+    "interval 1"
    ],
    "from": {
     "pieces": 8,
@@ -497,6 +542,9 @@
     0,
     0
    ],
+   "adds": [
+    "interval 0"
+   ],
    "from": {
     "pieces": 7,
     "places": [
@@ -528,6 +576,9 @@
    "steps": [
     0,
     -7
+   ],
+   "adds": [
+    "interval 7"
    ],
    "from": {
     "pieces": 7,
@@ -561,6 +612,9 @@
     0,
     6
    ],
+   "adds": [
+    "interval 6"
+   ],
    "from": {
     "pieces": 7,
     "places": [
@@ -592,6 +646,9 @@
    "steps": [
     0,
     -5
+   ],
+   "adds": [
+    "interval 5"
    ],
    "from": {
     "pieces": 6,
@@ -626,6 +683,9 @@
     1,
     2
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 6,
     "places": [
@@ -658,6 +718,9 @@
     0,
     2,
     4
+   ],
+   "adds": [
+    "interval 2"
    ],
    "from": {
     "pieces": 6,
@@ -692,6 +755,10 @@
     3,
     5
    ],
+   "adds": [
+    "interval 2",
+    "interval 3"
+   ],
    "from": {
     "pieces": 6,
     "places": [
@@ -723,6 +790,9 @@
    "steps": [
     0,
     7
+   ],
+   "adds": [
+    "interval 7"
    ],
    "from": {
     "pieces": 6,
@@ -757,6 +827,10 @@
     -1,
     -3
    ],
+   "adds": [
+    "interval 1",
+    "interval 2"
+   ],
    "from": {
     "pieces": 5,
     "places": [
@@ -789,6 +863,10 @@
     0,
     2,
     5
+   ],
+   "adds": [
+    "interval 2",
+    "interval 3"
    ],
    "from": {
     "pieces": 5,
@@ -823,6 +901,9 @@
     1,
     0
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 4,
     "places": [
@@ -856,6 +937,10 @@
     -1,
     -1
    ],
+   "adds": [
+    "interval 0",
+    "interval 1"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -881,6 +966,9 @@
     -2,
     0,
     -2
+   ],
+   "adds": [
+    "interval 2"
    ],
    "from": {
     "pieces": 3,
@@ -916,6 +1004,9 @@
     0,
     -1
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -950,6 +1041,9 @@
     0,
     1
    ],
+   "adds": [
+    "interval 1"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -979,6 +1073,10 @@
     2,
     1,
     0
+   ],
+   "adds": [
+    "interval 1",
+    "interval 2"
    ],
    "from": {
     "pieces": 3,
@@ -1013,6 +1111,10 @@
     3,
     2
    ],
+   "adds": [
+    "interval 1",
+    "interval 3"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -1046,6 +1148,10 @@
     4,
     2
    ],
+   "adds": [
+    "interval 2",
+    "interval 4"
+   ],
    "from": {
     "pieces": 3,
     "places": [
@@ -1078,6 +1184,10 @@
     0,
     4,
     6
+   ],
+   "adds": [
+    "interval 2",
+    "interval 4"
    ],
    "from": {
     "pieces": 3,

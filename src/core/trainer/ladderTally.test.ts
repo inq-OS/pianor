@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { JudgeEvent } from '../judge/types';
 import { compilePiece } from '../piece/compile';
-import { PieceLadderTally, RHYTHM_RULES } from './ladderTally';
+import { PieceLadderTally } from './ladderTally';
 
 const chartOf = (abc: string) => {
   const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -39,10 +39,11 @@ describe('the note values and steps a played piece answers (core_22.AC16)', () =
     ]);
   });
 
-  it('core_22.AC16 a gap off the run\'s own pace is a wrong value; a slow but even student is measured against their own beat', () => {
+  it('core_22.AC16 a gap that sounds like another value is a wrong value; a slow but even student is measured against their own beat', () => {
     const slowEven = play([0, 2000, 4000, 10000, 12000]);
     expect(slowEven.every((a) => a.firstTry)).toBe(true);
-    const late = play([0, 1000, 2000, 5000, 6000 + 1000 * (1 + RHYTHM_RULES.tolerance)]);
+    // the last quarter held as long as a half
+    const late = play([0, 1000, 2000, 5000, 7000]);
     expect(sorted(late).filter((a) => a.startsWith('value'))).toEqual(['value:quarter ✓', 'value:quarter ✓', 'value:quarter ✗']);
   });
 
@@ -63,5 +64,18 @@ describe('the note values and steps a played piece answers (core_22.AC16)', () =
     tally.judged(right(0, C4, 20000));
     tally.judged(right(1, D4, 21000));
     expect(sorted(tally.take())).toEqual(['step:1 ✓', 'step:1 ✓']);
+  });
+
+  it('core_22.AC23 a pick-up stands at the end of its bar: a dotted pair after it is still read as a pair', () => {
+    const chart = chartOf('G | C3/2 D/ E2 | C3/2 D/ E |');
+    const played = (long: number) => {
+      const tally = new PieceLadderTally(chart);
+      const beats = [1, long, 2 - long, 2, long, 2 - long];
+      const midis = [G4, C4, D4, E4, C4, D4, E4];
+      midis.forEach((midi, k) => tally.judged(right(k, midi, 1000 * beats.slice(0, k).reduce((a, b) => a + b, 0))));
+      return sorted(tally.take()).filter((a) => a.startsWith('value:dotted'));
+    };
+    expect(played(1.4)).toEqual(['value:dottedQuarter ✓', 'value:dottedQuarter ✓']);
+    expect(played(1)).toEqual(['value:dottedQuarter ✗', 'value:dottedQuarter ✗']);
   });
 });

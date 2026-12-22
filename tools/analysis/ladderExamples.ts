@@ -5,7 +5,7 @@
  * `AX-3 provisional:` the shapes of the examples (two bars or more of 4/4, quarter notes unless the level is a value).
  */
 import { parseNoteName, abcPitch, midiToSpelling, noteName, STEPS, type Spelling } from '../../src/core/chart/pitch';
-import type { Ladder } from '../../src/core/concepts';
+import type { HandsThing, Ladder } from '../../src/core/concepts';
 
 type Level = Ladder['levels'][number];
 type Rule = Level['rule'];
@@ -17,11 +17,12 @@ export interface LadderExample {
   hands: ('RH' | 'LH')[];
 }
 
-/** The example of one level of a ladder. Throws for a level the ladder does not hold. */
-export function ladderExample(ladder: Ladder, level: number): LadderExample {
+/** The example of one level of a ladder, `ladders` holding the branches it grows from (core_22 rule 19). Throws for a level the ladder does not hold. */
+export function ladderExample(ladder: Ladder, level: number, ladders: readonly Ladder[] = []): LadderExample {
   const at = ladder.levels.find((l) => l.level === level);
   if (!at) throw new Error(`${ladder.id} has no level ${level}`);
-  const below = ladder.levels.filter((l) => l.level < level);
+  const ground = Object.entries(ladder.branch?.after ?? {}).flatMap(([id, to]) => ladders.filter((l) => l.id === id).flatMap((l) => l.levels.filter((x) => x.level <= to)));
+  const below = [...ground, ...ladder.levels.filter((l) => l.level < level)];
   switch (at.rule.kind) {
     case 'reading':
       return readingExample(at.rule, below);
@@ -31,7 +32,29 @@ export function ladderExample(ladder: Ladder, level: number): LadderExample {
       return tune(['RH'], { RH: at.rule.steps.map(intervalBars).join(' ') });
     case 'ear':
       return earExample(at.rule);
+    case 'hands':
+      return handsExample(at.rule.things[0]!);
   }
+}
+
+/** Two bars of each hand that hold one thing of the hands ladder and nothing above it (core_22 rule 18). */
+const HANDS_BARS: Readonly<Record<HandsThing, Partial<Record<'RH' | 'LH', string>>>> = {
+  'right hand': { RH: 'C D E F | G F E D |' },
+  'left hand': { LH: 'C, D, E, F, | G, F, E, D, |' },
+  'hands by turns': { RH: 'C D E F | z4 |', LH: 'z4 | G, F, E, D, |' },
+  'hands parallel': { RH: 'C D E F | G F E D |', LH: 'C, D, E, F, | G, F, E, D, |' },
+  'hands over held': { RH: 'C D E F | G F E D |', LH: 'C,4 | G,4 |' },
+  'two at once': { RH: '[CE] [DF] [EG] [DF] | [CE]4 |' },
+  'hands contrary': { RH: 'C D E F | G F E D |', LH: 'G, F, E, D, | C, D, E, F, |' },
+  'three at once': { RH: '[CEG]2 [B,DG]2 | [CEG]4 |' },
+  'hands two rhythms': { RH: 'C2 D E | F2 E D |', LH: 'C, D, E,2 | F, E, D,2 |' },
+  'four at once': { RH: '[CEGc]2 [B,DGB]2 | [CEGc]4 |' },
+  'two voices': { RH: 'c4 & E2 G2 | B4 & D2 G2 |' },
+};
+
+function handsExample(thing: HandsThing): LadderExample {
+  const bodies = HANDS_BARS[thing];
+  return tune((['RH', 'LH'] as const).filter((h) => bodies[h] !== undefined), bodies);
 }
 
 /**

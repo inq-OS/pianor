@@ -24,6 +24,13 @@ export const piecesSettingsSchema = z.object({
   worksets: z.tuple([z.array(z.string().min(1)), z.array(z.string().min(1)), z.array(z.string().min(1))]).optional(),
   /** The workset the player opened last (ft_1_65 rule 2): the book opens there. Optional, no version bump (d069.3). */
   workset: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  /**
+   * When each piece in a workset was put in (ISO time, by piece id; ft_1_65 rule 8): the tidy card's "never played since put
+   * in". A piece put in before the field has none and is never a candidate for that reason. Optional, no version bump (d069.3).
+   */
+  worksetAdded: z.record(z.string(), z.string().min(1)).optional(),
+  /** The player's day the tidy card was last shown (ft_1_65 rule 8): at most once a day. Optional, no version bump (d069.3). */
+  tidyShownOn: z.string().min(1).optional(),
 });
 
 export type PiecesSettings = z.infer<typeof piecesSettingsSchema>;

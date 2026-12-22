@@ -1,8 +1,14 @@
-// Covers ft_1_32.AC3.
+// Covers ft_1_32.AC3, core_22.AC24.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { WaitMode } from '../judge/wait';
-import type { JudgeEvent, NoteEvent } from '../judge/types';
+import type { Chart } from '../chart';
+import type { JudgeEvent, NoteEvent, WrongNoteJudged } from '../judge/types';
+import { coldBarsOf } from '../progression/coldBars';
+import type { BarPlay } from '../progression/practiceLog';
+import { gateRows } from './gateCheck';
+import { handChart, learnPlan } from './plan';
+import { START_PROGRESS, type LearnProgress } from './progress';
 import { LearnRunJudge, stoppedBarPlay } from './run';
 
 const chart = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }, { tick: 960, dur: 480, midi: 64 }]);
@@ -62,8 +68,25 @@ describe('stoppedBarPlay', () => {
     if (wrong.state !== 'stopped') throw new Error('expected a stop');
     expect(stoppedBarPlay(chart, events, wrong.wrong, info)).toEqual({
       at: info.at, pieceId: 'p', bar: 4, notes: 3, firstTry: 1, timing: null, mode: 'wait', tempoPercent: 100, section: info.section,
-      misses: [{ tick: 480, track: 'rh', midi: 62 }], reasons: { 'neighbour-key': 1 },
+      misses: [{ tick: 480, track: 'rh', midi: 62 }], reasons: { 'neighbour-key': 1 }, hands: { RH: { notes: 3, firstTry: 1 } },
     });
+  });
+
+  it('core_22.AC24 a run stopped with one hand counts against that hand\'s step, as one played to its end does', () => {
+    const both = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }, { tick: 0, dur: 480, midi: 48, track: 'lh' }]);
+    const dayOf = (iso: string) => iso.slice(0, 10);
+    const stop = (played: Chart) => {
+      const events = new WaitMode(played, { hints: { noteNames: false, fingers: false } }).handle(press(65, 0));
+      const wrong = events.find((e): e is WrongNoteJudged => e.type === 'NoteJudged' && e.verdict === 'wrong')!;
+      return stoppedBarPlay(played, events, wrong, { ...info, at: '1998-11-23T10:00:00Z', section: null })!;
+    };
+    const plan = learnPlan(both, 1, 'RH');
+    const won: LearnProgress = { ...START_PROGRESS, step: 1, medals: ['gold'], medalDays: ['1998-11-22'] };
+    const asked = (play: BarPlay) => gateRows(both, plan, won, coldBarsOf({ bars: [play] }, 'p', dayOf), dayOf).map((r) => [r.asked, r.right]);
+    expect(asked(stop(handChart(both, 'RH')))).toEqual([[1, 0]]);
+    // a bar stopped with both hands is no play of the right hand's step, and names no hand: the notes never reached are nobody's
+    expect(stop(both).hands).toBeUndefined();
+    expect(asked(stop(both))).toEqual([]);
   });
 
   it('keeps an earlier late note of the bar as a miss too', () => {
