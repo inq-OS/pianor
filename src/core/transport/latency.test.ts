@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { estimateLatencyOffset, MIDI_LATENCY, midiKeyTime, MIN_TAPS_FOR_ESTIMATE } from './latency';
 
@@ -51,8 +51,8 @@ describe('estimateLatencyOffset', () => {
     expect(estimateLatencyOffset(tapsAt(beats, 50).slice(1), beats)).toBeNull();
   });
 
-  it('shifts by exactly k when all taps move by k (property)', () => {
-    fc.assert(
+  it('shifts by exactly k when all taps move by k (property)', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -150, max: 300 }),
         fc.integer({ min: -100, max: 100 }),
@@ -66,8 +66,8 @@ describe('estimateLatencyOffset', () => {
     );
   });
 
-  it('does not depend on the order of the taps (property)', () => {
-    fc.assert(
+  it('does not depend on the order of the taps (property)', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: -200, max: 200 }), { minLength: 3, maxLength: 12 }), (diffs) => {
         const expected = diffs.map((_, i) => i * 500);
         const taps = diffs.map((d, i) => expected[i]! + d);

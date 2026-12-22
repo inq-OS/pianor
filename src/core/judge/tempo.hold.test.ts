@@ -1,5 +1,5 @@
 // Covers core_01.AC6, core_01.AC7, core_01.AC9: Tempo mode grades how long each note is held (d093).
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
@@ -252,12 +252,12 @@ describe('TempoMode: results wait for the holds (core_01.AC7)', () => {
     expect(mode.getState().timings![0]).toMatchObject({ hold: 99, score: 99 });
   });
 
-  it('how often the scene calls advance changes nothing, with holds', () => {
+  it('how often the scene calls advance changes nothing, with holds', async () => {
     const c = chartWith([
       { tick: 0, dur: 960, midi: 60 }, { tick: 0, dur: 1920, midi: 48, track: 'lh' }, { tick: 960, dur: 480, midi: 62 },
       { tick: 1440, dur: 480, midi: 64 }, { tick: 1920, dur: 1920, midi: 65 },
     ]);
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.array(fc.option(fc.integer({ min: 0, max: 2500 })), { minLength: 5, maxLength: 5 }), fc.array(fc.boolean(), { minLength: 5, maxLength: 5 }),
       fc.integer({ min: 7, max: 300 }),
       (holds, play, every) => {
@@ -286,12 +286,12 @@ describe('TempoMode: results wait for the holds (core_01.AC7)', () => {
     ));
   });
 
-  it('every right note ends with a hold and the piece completes once, whatever the holds', () => {
+  it('every right note ends with a hold and the piece completes once, whatever the holds', async () => {
     const c = chartWith([
       { tick: 0, dur: 960, midi: 60 }, { tick: 0, dur: 1920, midi: 48, track: 'lh' }, { tick: 960, dur: 480, midi: 62 },
       { tick: 1440, dur: 480, midi: 64 }, { tick: 1920, dur: 1920, midi: 65 },
     ]);
-    fc.assert(fc.property(fc.array(fc.option(fc.integer({ min: 0, max: 2500 })), { minLength: 5, maxLength: 5 }), (holds) => {
+    await fc.assert(fc.property(fc.array(fc.option(fc.integer({ min: 0, max: 2500 })), { minLength: 5, maxLength: 5 }), (holds) => {
       const { mode } = start(c);
       const order = [...c.notes.keys()].sort((a, b) => c.notes[a]!.tick - c.notes[b]!.tick);
       const timeline: { at: number; e: NoteEvent }[] = [];

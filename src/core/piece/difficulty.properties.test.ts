@@ -1,7 +1,7 @@
 // Covers core_08.AC15.
 // Properties of the prior (program-difficulty section 5.1): the scorer cannot run backwards. Charts are random and small
 // (1 to 8 bars of 4/4, one or two hands, notes inside MIDI 36..96, eighths, quarters and halves, a few keys).
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, spellingToMidi, STEPS, type Chart } from '../chart';
@@ -102,8 +102,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     return fc.constant({ spec, more: { ...spec, notes: spec.notes.map((n, j) => (j === i ? { ...n, rel } : n)) } });
   });
 
-  it('adding an accidental on the same kind of key or onto a black one never lowers a bar score', () => {
-    fc.assert(
+  it('adding an accidental on the same kind of key or onto a black one never lowers a bar score', async () => {
+    await fc.assert(
       fc.property(accidentalArb, ({ spec, more }) => {
         fc.pre(inRange(more) && !offBlack(spec, more));
         const before = difficultyOf(build(spec));
@@ -114,8 +114,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('adding an accidental on the same kind of key or onto a black one never lowers the piece score', () => {
-    fc.assert(
+  it('adding an accidental on the same kind of key or onto a black one never lowers the piece score', async () => {
+    await fc.assert(
       fc.property(accidentalArb, ({ spec, more }) => {
         fc.pre(inRange(more) && !offBlack(spec, more));
         expect(difficultyOf(build(more)).score).toBeGreaterThanOrEqual(difficultyOf(build(spec)).score);
@@ -124,8 +124,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('turning a step into a leap never lowers the pitch part of a bar', () => {
-    fc.assert(
+  it('turning a step into a leap never lowers the pitch part of a bar', async () => {
+    await fc.assert(
       fc.property(specArb, fc.nat(), fc.integer({ min: 1, max: 4 }), (spec, at, by) => {
         // a note with a neighbour before it in its hand, moved further from that neighbour (and not nearer to the one after it)
         const lines = (['rh', 'lh'] as const).map((t) => spec.notes.filter((n) => n.track === t).sort((a, b) => a.tick - b.tick));
@@ -145,8 +145,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('adding a second hand that moves never lowers the piece score', () => {
-    fc.assert(
+  it('adding a second hand that moves never lowers the piece score', async () => {
+    await fc.assert(
       fc.property(addedHandArb, ({ base, added }) => {
         expect(difficultyOf(build(added)).score).toBeGreaterThanOrEqual(difficultyOf(build(base)).score);
       }),
@@ -154,8 +154,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('a faster written tempo never lowers a bar score nor the piece score', () => {
-    fc.assert(
+  it('a faster written tempo never lowers a bar score nor the piece score', async () => {
+    await fc.assert(
       fc.property(specArb, fc.integer({ min: 1, max: 100 }), (spec, faster) => {
         const before = difficultyOf(build(spec));
         const after = difficultyOf(build({ ...spec, bpm: spec.bpm + faster }));
@@ -178,8 +178,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
 
   // The bar's score as a whole may fall when the split lands on the other hand's onset (the hands join in one rhythm, easier:
   // the property below leaves that out); its rhythm part never falls.
-  it('splitting a note into two of half its value inside the same bar never lowers that bar rhythm part', () => {
-    fc.assert(
+  it('splitting a note into two of half its value inside the same bar never lowers that bar rhythm part', async () => {
+    await fc.assert(
       fc.property(splitArb, ({ spec, split, bar }) => {
         expect(difficultyOf(build(split)).bars[bar]!.parts.rhythm).toBeGreaterThanOrEqual(difficultyOf(build(spec)).bars[bar]!.parts.rhythm);
       }),
@@ -188,8 +188,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
   });
 
   // A split that lands on the other hand's onset brings the hands into one rhythm, which is easier (core_08 rule 2): left out.
-  it('splitting a note whose length the bar keeps, off the onsets of the other hand, never lowers that bar score', () => {
-    fc.assert(
+  it('splitting a note whose length the bar keeps, off the onsets of the other hand, never lowers that bar score', async () => {
+    await fc.assert(
       fc.property(splitArb, ({ spec, split, n, bar }) => {
         fc.pre(spec.notes.some((m) => m !== n && Math.floor(m.tick / BAR) === bar && m.dur === n.dur));
         fc.pre(!spec.notes.some((m) => m.track !== n.track && m.tick === n.tick + n.dur / 2));
@@ -199,8 +199,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('a passage moved a whole octave has the same parts everywhere', () => {
-    fc.assert(
+  it('a passage moved a whole octave has the same parts everywhere', async () => {
+    await fc.assert(
       fc.property(specArb, fc.constantFrom(-7, 7), (spec, by) => {
         const moved: Spec = { ...spec, notes: spec.notes.map((n) => ({ ...n, d: n.d + by })) };
         fc.pre(inRange(moved));
@@ -214,8 +214,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('a passage moved to another key, respelled, changes only the reading part', () => {
-    fc.assert(
+  it('a passage moved to another key, respelled, changes only the reading part', async () => {
+    await fc.assert(
       fc.property(specArb, fc.integer({ min: -3, max: 3 }), (spec, fifths) => {
         // up by the letters between the two tonics; each note keeps its place in the scale and its accidental beyond the signature
         const shift = (STEPS.indexOf(tonicStep(fifths, 'major')) - STEPS.indexOf(tonicStep(spec.fifths, 'major')) + 7) % 7;
@@ -230,8 +230,8 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('the parts of a bar, a piece and a passage add up to its score', () => {
-    fc.assert(
+  it('the parts of a bar, a piece and a passage add up to its score', async () => {
+    await fc.assert(
       fc.property(specArb, fc.nat(), fc.nat(), (spec, a, b) => {
         const chart = build(spec);
         const first = a % spec.bars;

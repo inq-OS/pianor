@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartSchema, type Chart } from '../chart/schema.ts';
 import { compilePiece } from '../piece/compile.ts';
@@ -88,7 +88,7 @@ describe('resolved song', () => {
     expect(rows.get('l')!.bpm).toEqual({ value: 60, own: true, parent: 80 });
   });
 
-  it('ft_1_36.AC2 over random trees, a value is own exactly where a node sets it, else its parent\'s', () => {
+  it('ft_1_36.AC2 over random trees, a value is own exactly where a node sets it, else its parent\'s', async () => {
     const bpm = fc.option(fc.integer({ min: 40, max: 200 }), { nil: undefined });
     let next = 0;
     const tree: fc.Arbitrary<unknown[]> = fc.letrec((tie) => ({
@@ -105,7 +105,7 @@ describe('resolved song', () => {
       if (node.kind === 'group') node.nodes = depth >= 3 ? [] : withIds(node.nodes as unknown[], depth + 1);
       return node;
     });
-    fc.assert(fc.property(tree, fc.integer({ min: 40, max: 200 }), (raw, songBpm) => {
+    await fc.assert(fc.property(tree, fc.integer({ min: 40, max: 200 }), (raw, songBpm) => {
       next = 0;
       const s = song(withIds(raw), { bpm: songBpm });
       const rows = resolveSong(s, () => undefined).rows;

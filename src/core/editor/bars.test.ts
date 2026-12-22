@@ -1,5 +1,5 @@
 // Covers ft_1_02d.AC28, ft_1_02d.AC37. Covers the bar editing of the piece editor: copy, cut, paste, drag-repeat, replace, clear and move by step or octave.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, isValidRange, moveBars, pasteAt, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, PASTE_CONFIRM_MS, replaceBars, shiftedNumbers, type BarRange } from './bars';
 import { MAX_BARS, emptyPiece, pieceProblem, type Edit, type EditorNote, type EditorPiece } from './model';
@@ -59,8 +59,8 @@ describe('cutting bars', () => {
     expect(sorted(ok(insertBars(cut, 1, clip)).notes)).toEqual(sorted(p.notes));
   });
 
-  it('property: cut then insert at the same bar gives back the same notes', () => {
-    fc.assert(fc.property(
+  it('property: cut then insert at the same bar gives back the same notes', async () => {
+    await fc.assert(fc.property(
       fc.array(fc.integer({ min: 0, max: 7 }), { maxLength: 8 }),
       fc.integer({ min: 0, max: 7 }),
       fc.integer({ min: 0, max: 7 }),
@@ -244,13 +244,13 @@ describe('moving the notes of bars up and down', () => {
 });
 
 describe('the piece stays valid through bar edits', () => {
-  it('property: no sequence of cut, paste, repeat and clear leaves a piece the model refuses', () => {
+  it('property: no sequence of cut, paste, repeat and clear leaves a piece the model refuses', async () => {
     const op = fc.oneof(
       fc.record({ kind: fc.constant('cut' as const), from: fc.integer({ min: 0, max: 7 }), len: fc.integer({ min: 1, max: 3 }) }),
       fc.record({ kind: fc.constant('paste' as const), at: fc.integer({ min: 0, max: 7 }), times: fc.integer({ min: 1, max: 3 }) }),
       fc.record({ kind: fc.constant('clear' as const), from: fc.integer({ min: 0, max: 7 }) }),
     );
-    fc.assert(fc.property(fc.array(op, { maxLength: 12 }), (ops) => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 12 }), (ops) => {
       let p = piece({ notes: [note({ bar: 0 }), note({ bar: 2, step: 'E' })] });
       const clip = copyBars(p, range(0, 1));
       for (const o of ops) {

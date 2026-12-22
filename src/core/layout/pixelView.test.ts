@@ -1,5 +1,5 @@
 // Covers ft_0_13.AC1.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { pixelView } from './pixelView';
 
@@ -26,8 +26,8 @@ describe('pixelView', () => {
     expect(v.height * v.scale).toBeGreaterThanOrEqual(768);
   });
 
-  it('always leaves at least 320x180 art pixels to lay out when the screen is that big (property)', () => {
-    fc.assert(
+  it('always leaves at least 320x180 art pixels to lay out when the screen is that big (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 320, max: 4000 }), fc.integer({ min: 180, max: 2500 }), (w, h) => {
         const v = pixelView(w, h);
         expect(Number.isInteger(v.scale)).toBe(true);
