@@ -99,6 +99,7 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 
 ## TODO
 
+- TODO(R2): a made pair is held to its level as a whole, so in about four of ten the new step stands only in the question and the student never plays it in the answer (9 of 24 in one trial). Prefer a pair whose answer shows the level; keep today's pair when none is found.
 - TODO(R2): textures for the hands levels with none (two rhythms, four notes at once, two voices in one hand), and the chords on the strong beats only, with the bass note alone between.
 - Board g3 (seed `g3-board`, the new textures, marked by a reviewer agent from the notes; that agent told made phrases from book phrases at chance in a blind test, so its marks are hints, never a pass): 11 fine, 9 weak, 1 refused; its patterns became rule 28's checks (a long tune note a second from the left hand, the question over a home sonority, the last chord off its root). Board g3-2 (seed `g3-board-2`, open fifths and chords after them): 6 fine, 8 weak, 0 refused, none of the three left; chords in second inversion mid-tune remain. TODO(R2): its tune patterns, which hold for every pair: a last note shorter than half a bar, two stiff bars of four, a tritone leap, an answer of fewer than three pitches.
 - Intervals level 1 (the same note again) is never served alone: a pair of one repeated note cannot end its question away from home, so a character asks it from intervals level 2 on.
