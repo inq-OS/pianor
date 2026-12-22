@@ -60,7 +60,7 @@ describe('a simulated learner through Learn\'s Notes stage (ft_1_71)', () => {
     expect(held[0]!.runs.fading).toBeGreaterThan(PIECE_TRIAL_RULES.heldRuns);
   });
 
-  it('ft_1_71.AC8 a gate by the accuracy line lets a slip by where the gate as built starts the run again', () => {
+  it('ft_1_71.AC8 a gate by the accuracy line lets a slip by where a perfect run starts again', () => {
     // twenty-four bars known from the start by someone who slips now and then: only luck stands between them and the end
     const long = pieceOf(Array.from({ length: 24 }, () => 'C D E F').join('|'));
     const slips = options({ numbers: having({ slipShare: 0.02 }), firstSight: 0.98 });
@@ -89,6 +89,9 @@ describe('a simulated learner through Learn\'s Notes stage (ft_1_71)', () => {
     expect(counts('whole', at(last, 2), { ...slipped, slips: 5 })).toBe(false);
     expect(counts('whole', at(0))).toBe(false);
     expect(counts('every', at(0))).toBe(true);
+    // the game's own gate
+    expect([0, 1, 2].map((streak) => counts('long', at(last, streak)))).toEqual([false, false, true]);
+    expect(counts('long', at(0))).toBe(false);
     expect(counts('perfect', at(0), { state: 'perfect', slips: 0, steps: 4 })).toBe(true);
   });
 

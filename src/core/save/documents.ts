@@ -15,12 +15,12 @@ import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
 import { helperRecordSchema } from '../plans/helper';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
-import { PROFILE_SCHEMA_VERSION, type ProfileData } from '../progression/profile';
+import { PROFILE_SCHEMA_VERSION, profileSchema, type ProfileData } from '../progression/profile';
 import { upgradeToCurrent } from '../upgrade';
 import { emptyStudio, studioSchema, type Studio } from '../studio/studio';
-import type { InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
+import type { DroppedEntry, InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
 
-export type { SaveDocument, SaveDocumentName } from './document';
+export type { DroppedEntry, SaveDocument, SaveDocumentName } from './document';
 
 /** Every document, in the order they are written and exported. */
 export const SAVE_DOCUMENT_NAMES: readonly SaveDocumentName[] = ['profile', 'practiceLog', 'world', 'curriculum', 'knowledge'];
@@ -31,20 +31,91 @@ export class SaveDocumentError extends Error {}
 type Raw = Record<string, unknown> & { schemaVersion: number };
 type Migration = SaveDocument<unknown>['migrations'][number];
 
-/** Builds a document from its version, its steps and a validator of the current shape. */
+/** How the entries of one list or table are read: each by `entry`, a table's keys by `key`. */
+interface EntryRule {
+  readonly path: readonly string[];
+  readonly entry: z.ZodType;
+  readonly key: z.ZodType | null;
+}
+
+/**
+ * Every list and table of a document's schema, at any depth of its plain fields: their entries stand alone, so one that
+ * cannot be read costs only itself. Read from the schema, so a list added to a document is never forgotten here. A list,
+ * table or block with a rule over all of it (at most three lanes, every key of a set) stands or falls as one.
+ */
+function entryRules(schema: unknown, path: readonly string[] = []): EntryRule[] {
+  if (schema instanceof z.ZodOptional || schema instanceof z.ZodExactOptional || schema instanceof z.ZodNullable) return entryRules(schema.unwrap(), path);
+  if (path.length > 0 && schema instanceof z.ZodType && (schema.def as { checks?: readonly unknown[] }).checks?.length) return [];
+  if (schema instanceof z.ZodArray) return [{ path, entry: schema.element as z.ZodType, key: null }];
+  if (schema instanceof z.ZodRecord) return schema.safeParse({}).success ? [{ path, entry: schema.valueType as z.ZodType, key: schema.keyType as z.ZodType }] : [];
+  if (schema instanceof z.ZodObject) return Object.entries(schema.shape as Record<string, unknown>).flatMap(([field, of]) => entryRules(of, [...path, field]));
+  return [];
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** `value` with what stands at `path` changed by `change`; `value` itself when nothing stands there. */
+function changedAt(value: Record<string, unknown>, path: readonly string[], change: (at: unknown) => unknown): Record<string, unknown> {
+  const [head, ...rest] = path as [string, ...string[]];
+  const at = value[head];
+  if (at === undefined) return value;
+  if (rest.length === 0) return { ...value, [head]: change(at) };
+  return isRecord(at) ? { ...value, [head]: changedAt(at, rest, change) } : value;
+}
+
+/** Whether `entry` can be read; if not it is named in `dropped`. An entry in `known` was found readable before. */
+function reads(where: string, entry: unknown, schema: z.ZodType, dropped: DroppedEntry[], known?: WeakSet<object>): boolean {
+  const isObject = typeof entry === 'object' && entry !== null;
+  if (isObject && known?.has(entry)) return true;
+  // as it reads back from its text: an absent field and an undefined one are the same there
+  const result = schema.safeParse(known ? JSON.parse(JSON.stringify(entry) ?? 'null') : entry);
+  if (!result.success) dropped.push({ where, why: formatIssues(result.error).join('; '), entry });
+  else if (isObject) known?.add(entry);
+  return result.success;
+}
+
+/** `value` with only the readable entries in its lists and tables. A list numbered 1, 2, 3 ... (`n`) keeps being so. */
+function mended(value: Record<string, unknown>, rules: readonly EntryRule[], dropped: DroppedEntry[], known?: WeakSet<object>): Record<string, unknown> {
+  return rules.reduce((out, { path, entry: schema, key: keys }) => changedAt(out, path, (at) => {
+    const name = path.join('.');
+    if (Array.isArray(at)) {
+      return at.filter((entry, i) => reads(`${name}.${i}`, entry, schema, dropped, known))
+        .map((entry: unknown, i) => (isRecord(entry) && typeof entry.n === 'number' && NUMBERED.has(name) && entry.n !== i + 1 ? { ...entry, n: i + 1 } : entry));
+    }
+    if (!isRecord(at) || !keys) return at;
+    const goodKey = (key: string, entry: unknown) => {
+      const result = keys.safeParse(key);
+      if (!result.success) dropped.push({ where: `${name}.${key}`, why: formatIssues(result.error).join('; '), entry });
+      return result.success;
+    };
+    return Object.fromEntries(Object.entries(at).filter(([key, entry]) => entry !== undefined && goodKey(key, entry) && reads(`${name}.${key}`, entry, schema, dropped, known)));
+  }), value);
+}
+
+/** The lists whose entries are numbered 1, 2, 3 ... by `n`. */
+const NUMBERED: ReadonlySet<string> = new Set(['attempts', 'tugs']);
+
+/** `value` with its lists and tables emptied. */
+function withoutEntries(value: Record<string, unknown>, rules: readonly EntryRule[]): Record<string, unknown> {
+  return rules.reduce((out, { path }) => changedAt(out, path, (at) => (Array.isArray(at) ? [] : isRecord(at) ? {} : at)), value);
+}
+
+/** Builds a document from its version, its steps, a validator of the current shape and the schema its lists and tables are read from. */
 function document<T>(
   name: SaveDocumentName | InstallDocumentName,
   schemaVersion: number,
   migrations: readonly Migration[],
   empty: () => T,
   validate: (current: Record<string, unknown>) => T,
+  schema: z.ZodType,
 ): SaveDocument<T> {
+  const lists = entryRules(schema);
   const self: SaveDocument<T> = {
     name,
     schemaVersion,
     migrations,
     empty,
-    parse(text) {
+    parse(text, dropped) {
       if (text === null) return empty();
       let raw: unknown;
       try {
@@ -62,9 +133,14 @@ function document<T>(
       }, (message) => new SaveDocumentError(message));
       const value: Record<string, unknown> = { ...upgraded };
       delete value.schemaVersion;
-      return validate(value);
+      return validate(dropped ? mended(value, lists, dropped) : value);
     },
     serialize: (value) => JSON.stringify({ schemaVersion, ...value }),
+    checkedText(value, known, dropped) {
+      const kept = mended(value as Record<string, unknown>, lists, dropped, known);
+      self.parse(self.serialize(withoutEntries(kept, lists) as T)); // everything but the entries, which are checked above
+      return self.serialize(kept as T);
+    },
   };
   return self;
 }
@@ -75,10 +151,10 @@ function check<S extends z.ZodType>(name: SaveDocumentName | InstallDocumentName
   return result.data;
 }
 
-/** A document's stored text read without throwing: the value, or why it cannot be read. */
-export function readDocument<T>(doc: SaveDocument<T>, text: string | null): { ok: true; value: T } | { ok: false; errors: string[] } {
+/** A document's stored text read without throwing: the value, or why it cannot be read. With `dropped`, unreadable entries are left out (`SaveDocument.parse`). */
+export function readDocument<T>(doc: SaveDocument<T>, text: string | null, dropped?: DroppedEntry[]): { ok: true; value: T } | { ok: false; errors: string[] } {
   try {
-    return { ok: true, value: doc.parse(text) };
+    return { ok: true, value: doc.parse(text, dropped) };
   } catch (e) {
     return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
   }
@@ -107,12 +183,13 @@ export function profileDocument(): SaveDocument<ProfileCore> {
     const parsed = validateProfile({ ...value, schemaVersion: PROFILE_SCHEMA_VERSION, practice: { bars: [] } });
     if (!parsed.ok) throw new SaveDocumentError(`profile: ${parsed.errors.join('; ')}`);
     return splitProfile(parsed.profile).core;
-  });
+  }, profileSchema);
 }
 
 /** The practice log document (core_10, d092). */
 export const practiceLogDocument: SaveDocument<PracticeLog> = document<PracticeLog>(
   'practiceLog', 1, [], () => ({ bars: [] }), (value) => check('practiceLog', practiceLogSchema, value),
+  practiceLogSchema,
 );
 
 const day = storedDaySchema;
@@ -139,6 +216,7 @@ const worldStateSchema = z.object({
 /** The world document: `WorldState` (ft_1_25; contract A.8). */
 export const worldDocument: SaveDocument<WorldState> = document<WorldState>(
   'world', 1, [], () => ({ flags: [], items: [], met: {}, teacherVisits: [] }), (value) => check('world', worldStateSchema, value),
+  worldStateSchema,
 );
 
 /** A time of day, `HH:MM` (24 h). */
@@ -217,11 +295,13 @@ const curriculumSchema = z.object({
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */
 export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>(
   'curriculum', 1, [], () => ({ base: 85, pieces: [], calendar: [] }), (value) => check('curriculum', curriculumSchema, value),
+  curriculumSchema,
 );
 
 /** The knowledge document: evidence per topic, the lesson medals, and (optional, d069.3) the ladder and the axes' best values (core_14 rule 6, d325). New at version 1 with nothing to move. */
 export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
   'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value),
+  knowledgeSchema,
 );
 
 /**
@@ -230,6 +310,7 @@ export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
  */
 export const studioDocument: SaveDocument<Studio> = document<Studio>(
   'studio', 1, [], emptyStudio, (value) => check('studio', studioSchema, value),
+  studioSchema,
 );
 
 /** Where the studio document is kept in the save store. */
