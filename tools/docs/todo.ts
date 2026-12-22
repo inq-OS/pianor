@@ -41,6 +41,22 @@ export function itemsIn(file: string, markdown: string): TagItem[] {
   });
 }
 
+/**
+ * The lines that seem to hold a tag the list cannot read: one with a release or a painter but no colon, or one written
+ * whole inside a code span. A tag that only points at the file that holds it (`TODO(R3) in ft_1_30`) is none.
+ */
+export function oddTags(file: string, markdown: string): string[] {
+  let fenced = false;
+  return markdown.split('\n').flatMap((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    if (fenced) return [];
+    const plain = line.replace(/`[^`]*`/g, '');
+    const noColon = /\b(?:ASAP|TODO|IDEA)\([^)]*\)(?!:|`?\s+(?:in|of|below|above|tags?)\b)/.test(plain);
+    const inCode = [...line.matchAll(/`([^`]*)`/g)].some((m) => /^(?:ASAP|TODO|IDEA)\((?:painter|R[1-5]|Later)[^)<]*\):?$/.test(m[1]!) && /^\s*:?\s*\S/.test(line.slice(m.index + m[0].length)) && !/^\s*(?:in|of|below|above|tags?)\b/.test(line.slice(m.index + m[0].length)));
+    return noColon || inCode ? [`${file}:${i + 1}`] : [];
+  });
+}
+
 /** The tag as it is written. */
 export const label = (i: TagItem): string => {
   const inside = [i.who, i.release].filter(Boolean).join(', ');

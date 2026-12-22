@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { readItems } from './generate.ts';
 import { loadRepo } from './repo.ts';
-import { itemsIn, label, netChange, tally, waitsOn, type TagItem } from './todo.ts';
+import { itemsIn, label, netChange, oddTags, tally, waitsOn, type TagItem } from './todo.ts';
 
 const args = process.argv.slice(2);
 const has = (name: string) => args.includes(`--${name}`);
@@ -39,7 +39,7 @@ if (has('list') || has('oldest') || has('waiting')) {
       (!has('in') || i.file.includes(value('in') ?? '')),
   );
   if (has('waiting')) {
-    const built = new Map(readItems(repo).map((f) => [f.fileId, f.meta?.['completeness']]));
+    const built = new Map(readItems(repo).flatMap((f) => (typeof f.meta?.['completeness'] === 'number' ? [[f.fileId, f.meta['completeness']] as const] : [])));
     for (const i of kept) {
       const on = waitsOn(i);
       if (on.length > 0) print(i, `[${on.map((id) => `${id} ${built.get(id) ?? '?'}%`).join(', ')}] `);
@@ -58,6 +58,8 @@ if (has('list') || has('oldest') || has('waiting')) {
 
 for (const [name, n] of tally(all)) console.log(`${String(n).padStart(4)}  ${name}`);
 console.log(`${String(all.length).padStart(4)}  in all`);
+const odd = [...repo.paths].filter(isDoc).sort().flatMap((path) => oddTags(path, repo.read(path) ?? ''));
+if (odd.length > 0) console.log(`${String(odd.length).padStart(4)}  not counted, a tag in a code span or with no colon: ${odd.join(' ')}`);
 
 const since = value('since') ?? '7 days ago';
 try {
