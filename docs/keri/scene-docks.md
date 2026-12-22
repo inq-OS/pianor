@@ -55,12 +55,24 @@ What moves (the shared motion kit, `paint/motion.ts`, `windMotion.ts`): the sea'
 
 Props, not known on Keri (the maintainer may take any out): the lantern on the tower, the stair up the boulder, the landing's bollard, coil of rope, small barrel and ladder, the barrel and the crate on the near planks, the mooring post near the viewer with its board and painted fish, the rope rail, the gull on the hut's knob and the spyglass on its rail. The fisherman's tarred rowing boat is moored alongside the walk where it bends round the boulder, in the open water before it with its hull clear of the deck (the maintainer circled the place; `DOCKS_BOAT`, painted into the picture by `rowBoat.ts`, so the walk's legs stand before it).
 
+## The hut's own scenes (planned)
+
+The hut gets two scenes of its own, an outside and an inside. They are at the pencil stage: the view is chosen from sketches first, then painted. What the maintainer decided:
+
+- **Outside:** seen from the sea beside the walk, looking back at the island, with the end of the docks in the picture and room for a boat there.
+- **The hut is round:** its base and its railing are circles, not a square.
+- **The floor is one flat stone with mysterious engravings,** circles of runes, part of a later puzzle. What the signs mean is not decided.
+- **The stair is carved into the boulder itself,** on the seaward side, and is not visible from the shore.
+- **The boulder is carved away on one side** (the left, seen from the sea), so the hut stands at the edge over empty space.
+- **Inside:** the engravings on the floor are what the view is for; the lighthouse just shows at the far right.
+
+TODO(painter, R2): paint the two scenes once the view is picked, then bring the docks picture in line with them (its hut is square with a wooden stair on the side facing the shore; `TOWER` in `src/core/layout/docks.ts` and the stair in `docksPicture.ts`).
+
 ## Improvement tips (not built; the maintainer picks)
 
 - The leading marks of "Liitsiht", once the maintainer says what they look like.
 - Kiur or a gull standing on the bollard.
 - The blue mooring rope from the landing down into the water, as on the photograph.
-- IDEA(painter, Later): the hut as a close-up scene of its own (planned by the maintainer, no look chosen yet); the tower as a scene of its own (it can become an additional scene later): the view from its platform over the bay, with birds to watch.
 - The other two viewpoints (B from the shore to the east, C back to the house) as more scenes or a second look.
 
 The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He stands in the hut on the boulder (the place `in-the-hut`, the scene's last, where a character stands; the maintainer asked for it), holds his fishing rod (`rod` in `figureModel.ts`: tip high before him, a line and a red float), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
