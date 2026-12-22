@@ -167,7 +167,7 @@ export function playReport(rows: readonly { number: Omit<GuessedNumber, 'read'>;
     ...block('Play says to change (a person decides):', ['under', 'over']),
     ...block('Does what it was meant to:', ['holds']),
     ...block('Not settled yet:', ['open']),
-    ...(few.length === 0 ? [] : ['Too little play to say anything:', ...few.map(({ number, m }) => `  ${number.id}${m.part && ` (${m.part})`}: ${m.answers} of ${number.least} answers, ${m.groups} of ${number.groups ?? LEAST_GROUPS} groups (days, pieces or sessions)`), '']),
+    ...(few.length === 0 ? [] : ['Too little play to say anything:', ...few.map(({ number, m }) => `  ${number.id}${m.part && ` (${m.part})`}: ${m.answers} of ${number.least} answers, ${m.groups} of ${number.groups ?? LEAST_GROUPS} groups (days or pieces)`), '']),
   ];
 }
 

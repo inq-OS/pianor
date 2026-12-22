@@ -31,8 +31,8 @@ little nor too much), so nothing waits on a tool then.
    (the whole range is inside what was meant), it is under or over (the whole range is outside), it is not settled yet, or there is
    too little play. A bad day is rare, so days that all went alike are not taken as proof that there are none: near 100 in 100 it
    takes two to six months of days to say that a number asks too little; until then it says "not settled".
-4. **It reports, a person decides.** Nothing changes a number by itself. Bars of the auto-player are left out; its passes and answers carry
-   no mark, so the report warns when it played on the profile.
+4. **It reports, a person decides.** Nothing changes a number by itself. In the recordings only keys of a MIDI keyboard count. Of a
+   backup the auto-player's bars are left out; its passes and answers carry no mark, so the report warns when it played on the profile.
 5. **A backup is a player's own data:** it and its report never enter the repository, a pull request or a test. Tests plant
    synthetic students.
 

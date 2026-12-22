@@ -12,7 +12,7 @@ import { ROW_KIND, type LogRow, type LogSession } from './midiLog';
  * - `early`: a missed note whose key came before its window opened (ignored too).
  * - `unplayed`: a missed note with no press of its key near it.
  * - `late-into-next`: a wrong key that is the missed note before it, pressed late into the next note's window.
- * - `double`: a wrong key that repeats the right key just judged, within `DOUBLE_MS` (a key bounce or a second strike).
+ * - `double`: a wrong key that repeats a right key (of a chord too), within `DOUBLE_MS` (a key bounce or a second strike).
  * - `other-key`: a wrong key that is none of these.
  */
 export type FindingKind = 'late' | 'early' | 'unplayed' | 'late-into-next' | 'double' | 'other-key';
@@ -70,11 +70,11 @@ export function reviewSession(session: LogSession): PassReview {
   const counts = { correct: 0, wrong: 0, missed: 0 };
   const findings: Finding[] = [];
   const lateMissed: { key: number; songMs: number }[] = [];
-  let lastRight: LogRow | null = null;
+  const lastRight = new Map<number, LogRow>();
   for (const r of rows) {
     if (r.kind === ROW_KIND.correct) {
       counts.correct++;
-      lastRight = r;
+      lastRight.set(r.b1, r);
     } else if (r.kind === ROW_KIND.missed) {
       counts.missed++;
       const key = r.b2;
@@ -90,9 +90,10 @@ export function reviewSession(session: LogSession): PassReview {
     } else if (r.kind === ROW_KIND.wrong) {
       counts.wrong++;
       const spilled = lateMissed.find((m) => m.key === r.b1 && r.songMs >= m.songMs && r.songMs - m.songMs <= LATE_LOOK_MS);
+      const before = lastRight.get(r.b1);
       if (spilled) findings.push({ kind: 'late-into-next', songMs: r.songMs, key: r.b1, awaited: r.b2, deltaMs: r.songMs - spilled.songMs, bar: barOf(r) });
-      else if (lastRight && lastRight.b1 === r.b1 && r.songMs - lastRight.songMs <= DOUBLE_MS) {
-        findings.push({ kind: 'double', songMs: r.songMs, key: r.b1, awaited: r.b2, deltaMs: r.songMs - lastRight.songMs, bar: barOf(r) });
+      else if (before && r.songMs - before.songMs <= DOUBLE_MS) {
+        findings.push({ kind: 'double', songMs: r.songMs, key: r.b1, awaited: r.b2, deltaMs: r.songMs - before.songMs, bar: barOf(r) });
       } else findings.push({ kind: 'other-key', songMs: r.songMs, key: r.b1, awaited: r.b2, deltaMs: null, bar: barOf(r) });
     }
   }

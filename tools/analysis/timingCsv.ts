@@ -1,6 +1,6 @@
 /**
  * The timing lab's CSV read back (ft_Y_27 rule 1, core_24): the sessions as `logCsv` wrote them, as far as the readers of
- * `timingNumbers.ts` need them. The notes awaited (`score`) and the start's time are not read. Pure.
+ * `timingNumbers.ts` need them. The notes awaited (`score`) are not read, and a file from before the start's time was written reads it as 0. Pure.
  */
 import { ROW_KIND, type IntervalStats, type LogRow, type LogSession } from '../../src/core/timing/midiLog';
 
@@ -34,6 +34,7 @@ export function timingSessions(csv: string): LogSession[] {
     const label = /^"([^"]*)": /.exec(rest)?.[1];
     if (label !== undefined) session(Number(n)).label = label;
     if (rest.startsWith('context: ')) session(Number(n)).context = Object.fromEntries(rest.slice('context: '.length).split('; ').map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)]));
+    if (rest.startsWith('started: ')) session(Number(n)).startedAt = Date.parse(rest.slice('started: '.length));
     const clock = /^MIDI clock: (\d+) messages, interval mean (\S+) ms, sd (\S+) ms/.exec(rest);
     if (clock) session(Number(n)).clock = { ...NO_STATS, count: Number(clock[1]), meanMs: clock[2] === '-' ? null : Number(clock[2]), sdMs: clock[3] === '-' ? null : Number(clock[3]) };
   }

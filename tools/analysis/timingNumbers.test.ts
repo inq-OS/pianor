@@ -6,7 +6,7 @@ import { logCsv } from '../../src/core/timing/logFile';
 import { ROW_KIND, type LogRow, type LogSession } from '../../src/core/timing/midiLog';
 import { measureNumber } from './realPlay';
 import { timingSessions } from './timingCsv';
-import { TIMING_NUMBERS } from './timingNumbers';
+import { TIMING_NUMBERS, type TimedSession } from './timingNumbers';
 
 const NONE = { count: 0, intervals: 0, meanMs: null, sdMs: null, minMs: null, maxMs: null };
 const row = (kind: LogRow['kind'], key: number, awaited: number, songMs: number, expectedMs = NaN): LogRow =>
@@ -14,22 +14,24 @@ const row = (kind: LogRow['kind'], key: number, awaited: number, songMs: number,
 const press = (key: number, songMs: number): LogRow => ({ kind: ROW_KIND.midi, b0: 0x90, b1: key, b2: 70, stampMs: songMs, handledMs: songMs + 28, songMs, expectedMs: NaN, bar: NaN });
 
 /** Forty notes a second apart, each `lateMs` after its due time; after some a wrong key, `wrongAfter` from the right one. */
-function session(n: number, { lateMs = 0, clockSd = 1, wrongs = 0, wrongAfter = 100, wrongKey = 0 }): LogSession {
+function session(n: number, { lateMs = 0, clockSd = 1, wrongs = 0, wrongAfter = 100, wrongKey = 0, mode = 'tempo', keyboard = true }): LogSession {
   const rows = Array.from({ length: 40 }, (_, i) => {
     const due = 1000 * (i + 1), at = due + lateMs + ((i % 5) - 2) * 8;
     const wrong = i < wrongs ? [press(60 + wrongKey, at + wrongAfter), row(ROW_KIND.wrong, 60 + wrongKey, 64, at + wrongAfter)] : [];
     return [press(60, at), row(ROW_KIND.correct, 60, 60, at, due), ...wrong];
-  }).flat();
-  return { label: `tempo:synthetic-${n}`, context: { screen: 'practice', midiLateMs: '0' }, startedAt: 0, rows, lost: 0, clock: { ...NONE, count: 2000, intervals: 1999, meanMs: 22.3, sdMs: clockSd, minMs: 20, maxMs: 25 }, activeSensing: NONE };
+  }).flat().filter((r) => keyboard || r.kind !== ROW_KIND.midi);
+  return { label: `tempo:synthetic-${n}`, context: { screen: 'practice', mode, midiLateMs: '0' }, startedAt: Date.UTC(1999, 0, 1 + n), rows, lost: 0, clock: { ...NONE, count: 2000, intervals: 1999, meanMs: 22.3, sdMs: clockSd, minMs: 20, maxMs: 25 }, activeSensing: NONE };
 }
 const sessions = (count: number, change: (n: number) => Parameters<typeof session>[1]) => timingSessions(logCsv(Array.from({ length: count }, (_, n) => session(n, change(n)))));
-const found = (id: string, of: LogSession[]) => measureNumber(TIMING_NUMBERS.find((n) => n.id === id)!, [of])[0]!;
+const daily = (of: LogSession[]): TimedSession[] => of.map((s) => ({ day: new Date(s.startedAt).toISOString().slice(0, 10), session: s }));
+const measured = (id: string, of: TimedSession[]) => measureNumber(TIMING_NUMBERS.find((n) => n.id === id)!, [of])[0]!;
+const found = (id: string, of: LogSession[]) => measured(id, daily(of));
 
 describe('the timing CSV read back (core_24.AC5)', () => {
   it('core_24.AC5 gives the sessions as the game wrote them, several in one file', () => {
     const own = [session(1, { wrongs: 2 }), session(2, { clockSd: 3 })];
     const read = timingSessions(logCsv(own));
-    expect(read.map(({ label, context, rows }) => ({ label, context, rows }))).toEqual(own.map(({ label, context, rows }) => ({ label, context, rows })));
+    expect(read.map(({ label, context, startedAt, rows }) => ({ label, context, startedAt, rows }))).toEqual(own.map(({ label, context, startedAt, rows }) => ({ label, context, startedAt, rows })));
     expect(read.map((s) => [s.clock.count, s.clock.sdMs])).toEqual([[2000, 1], [2000, 3]]);
   });
 
@@ -61,6 +63,18 @@ describe('the timing numbers against planted sessions (core_24.AC1)', () => {
     expect(at(85).verdict).toBe('over');
     expect(at(85).value).toBeCloseTo(85, 0);
     expect(at(-85).verdict).toBe('under');
+  });
+
+  it('core_24.AC1 tempo.offset: the clock that follows the player hides a delay, so its passes are not read', () => {
+    expect(found('tempo.offset', sessions(12, () => ({ mode: 'tempo-follow' })))).toMatchObject({ answers: 0, verdict: 'few' });
+  });
+
+  it('core_24.AC1 many laps of one day are one day, and too little', () => {
+    expect(measured('press.double', sessions(30, () => ({ wrongs: 3 })).map((s) => ({ day: '1999-01-01', session: s })))).toMatchObject({ groups: 1, verdict: 'few' });
+  });
+
+  it.each(['press.double', 'press.slip', 'tempo.offset'])('core_24.AC1 %s: keys with no MIDI message behind them (the auto-player, the screen) are not counted', (id) => {
+    expect(found(id, sessions(30, () => ({ wrongs: 2, wrongKey: 1, wrongAfter: 20, keyboard: false }))).answers).toBe(0);
   });
 
   it.each(TIMING_NUMBERS.map((n) => [n.id, n.doc] as const))('core_24.AC4 the file that holds the guess names %s', (id, doc) => {

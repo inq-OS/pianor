@@ -77,6 +77,15 @@ describe('the review of a logged pass (ft_Y_27 rule 8)', () => {
     expect(reviewSession(s).findings).toEqual([{ kind: 'double', songMs: 1040, key: 60, awaited: 62, deltaMs: 40, bar: 0 }]);
   });
 
+  it('ft_Y_27.AC9 a second touch of a chord\'s first key is a double too, though another right key came between', () => {
+    const s = pass((log, press) => {
+      press(60, 1000); log.judged(right(60, 1000));
+      press(64, 1010); log.judged(right(64, 1010));
+      press(60, 1100); log.judged(wrong(60, 62, 1100));
+    });
+    expect(reviewSession(s).findings).toEqual([{ kind: 'double', songMs: 1100, key: 60, awaited: 62, deltaMs: 100, bar: 0 }]);
+  });
+
   it('ft_Y_27.AC9 a truly other key stays a wrong key, and a right note is no finding', () => {
     const s = pass((log, press) => {
       press(60, 1000); log.judged(right(60, 1000));

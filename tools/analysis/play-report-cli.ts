@@ -13,16 +13,19 @@ import { timingSessions } from './timingCsv';
 import { TIMING_NUMBERS } from './timingNumbers';
 
 const given = process.argv.slice(2);
-const csvIn = (folder: string) => readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.csv')).sort().map((name) => join(folder, name));
+const filesIn = (folder: string) => readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => /\.(csv|json)$/.test(name)).sort().map((name) => join(folder, name));
 
 if (given.length === 0 || given.some((file) => file.startsWith('--'))) {
   console.error('usage: npm run play:report -- <export.json or timing CSV or folder of them>...');
   process.exitCode = 2;
 } else {
-  const files = given.flatMap((path) => (statSync(path).isDirectory() ? csvIn(path) : [path]));
+  const files = given.flatMap((path) => (statSync(path).isDirectory() ? filesIn(path) : [path]));
   const backups = files.filter((file) => !file.endsWith('.csv')), csv = files.filter((file) => file.endsWith('.csv'));
   const plays = backups.map((file) => realPlayOf(JSON.parse(readFileSync(file, 'utf8')), (iso) => dayString(new Date(iso))));
-  const sessions = csv.flatMap((file) => timingSessions(readFileSync(file, 'utf8')));
+  // a file from before sessions carried their start: the day its folder is named for, else the file itself is one day
+  const dayFor = (file: string, startedAt: number) => (startedAt > 0 ? dayString(new Date(startedAt)) : /\d{4}-\d\d-\d\d/.exec(file)?.[0] ?? file);
+  const sessions = csv.flatMap((file) => timingSessions(readFileSync(file, 'utf8')).map((session) => ({ day: dayFor(file, session.startedAt), session })));
+  if (files.length === 0) console.log('no backup (.json) and no timing log (.csv) there');
   plays.forEach(({ dropped, autoBars }, i) => {
     if (dropped.length > 0) console.log(`${backups[i]}: entries the game cannot read, left out: ${dropped.join(', ')}\n`);
     if (autoBars > 0) console.log(`${backups[i]}: the auto-player played ${autoBars} bars on this profile. They are left out, but its passes, trainer visits, exchanges and answers carry no mark and are counted: read this report with care.\n`);
