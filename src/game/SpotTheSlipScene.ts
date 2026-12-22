@@ -1,4 +1,4 @@
-import type { Chart } from '../core/chart';
+import { tickToMs, type Chart } from '../core/chart';
 import { sliceChart } from '../core/chart/section';
 import type { NoteJudged } from '../core/judge';
 import { handChart } from '../core/learn/plan';
@@ -21,10 +21,9 @@ import { createBitmap } from './ui/pixel/bitmap';
 import { ICONS } from './ui/pixel/iconArt';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
-import { SIGHT_ICONS } from './ui/pixel/sightArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { slipMark, slipRow, type SlipMark } from './ui/sharp/slipShapes';
+import { slipFrame, slipMark, slipRow, type SlipMark } from './ui/sharp/slipShapes';
 
 /** The count's line and the staff under it, in art pixels from the main area's top; the staff's sheet starts under it. */
 const COUNT_Y = 4;
@@ -32,6 +31,10 @@ const STAFF_TOP = 20;
 /** A bar's mark and a tick of the count, in art pixels; the mark's gap over the notes and how far a bar's press reaches past its staff (staff spaces). */
 const MARK = 12;
 const MARK_GAP = 0.5;
+/** The sheet's torn edge at its top, in art pixels: nothing is drawn on it. */
+const SHEET_EDGE = 3;
+/** The frame round a bar to press is faint: the notes stay what is read. */
+const FRAME_ALPHA = 0.35;
 const TICK = 7;
 const REACH = 3;
 /** The round sounds once the screen has been seen, and again after a wrong press once its cross has (ms). */
@@ -74,12 +77,16 @@ export class SpotTheSlipScene extends PixelScene {
   private listenAlong: ListenAlong | null = null;
   /** The places pressed that did not hold the slip. */
   private missed = new Set<number>();
+  /** The bars can be pressed: from the end of the first one heard, so a stray press while nothing was heard costs nothing. */
+  private open = false;
   /** The notes are lit as they sound: in the first steps, and after a wrong press. */
   private lit = false;
   /** This round's count shows from its end on: the row it made, and what it paid. */
   private ended: { row: number; xp: number; won: boolean } | null = null;
   /** The bar being played: its right keys this time through (one a moment), and the wrong ones, now and in all. */
   private line: { notes: number[]; ms: number[]; ticks: Set<number>; wrong: number; misses: number } = { notes: [], ms: [], ticks: new Set(), wrong: 0, misses: 0 };
+  /** The bar is played again for a wrong key: a loop stands over it. */
+  private again = false;
   private overAtMs = 0;
   private rounds = 0;
 
@@ -148,13 +155,14 @@ export class SpotTheSlipScene extends PixelScene {
     this.missed = new Set();
     this.ended = null;
     this.lit = slipLit(this.steps, step);
+    this.open = false;
     const { written, hand } = this.round;
-    this.open({ chart: handChart(written, hand), keyboard: NO_KEYS, callbacks: { onJudged: () => undefined, onCompleted: () => undefined } });
+    this.show({ chart: handChart(written, hand), keyboard: NO_KEYS, callbacks: { onJudged: () => undefined, onCompleted: () => undefined } });
     this.time.delayedCall(LISTEN_AFTER_MS, () => { if (this.phase === 'find' && !this.listenAlong?.isPlaying) this.listen(); });
   }
 
   /** The staff of the round, the hand that does not sound resting grey on its own. */
-  private open(options: ConstructorParameters<typeof PlaySession>[1]): void {
+  private show(options: ConstructorParameters<typeof PlaySession>[1]): void {
     const { written, hand } = this.round;
     this.session?.destroy();
     const resting = hand ? written.tracks.filter((track) => track.role === 'play' && track.hand !== hand).map((track) => track.id) : [];
@@ -166,12 +174,22 @@ export class SpotTheSlipScene extends PixelScene {
     const { piano, clock } = contextOf(this).audio;
     this.listenAlong ??= new ListenAlong(piano, clock);
     this.listenAlong.start(this.round.heard, 100, () => this.stopListening());
+    const { round } = this;
+    if (!this.open) this.time.delayedCall(tickToMs(round.heard.tempoMap, round.heard.bars[round.places[0]!.to]!.endTick, round.heard.ppq), () => { if (this.round === round) this.openBars(); });
     this.redraw();
   }
 
   private stopListening(): void {
     this.listenAlong?.stop();
+    this.open = true;
     if (this.phase === 'find') this.redraw();
+  }
+
+  /** The bars take a press from here on: each gets its frame and its mark. */
+  private openBars(): void {
+    if (this.open || this.phase !== 'find') return;
+    this.open = true;
+    this.redraw();
   }
 
   override update(): void {
@@ -181,7 +199,7 @@ export class SpotTheSlipScene extends PixelScene {
 
   /** A press on a place (rule 4): the first one decides whether the round counts, a wrong one lets the bars sound again, lit. */
   private press(place: number): void {
-    if (this.phase !== 'find' || this.missed.has(place)) return;
+    if (this.phase !== 'find' || !this.open || this.missed.has(place)) return;
     this.listenAlong?.stop();
     if (place === this.round.place) {
       this.startBar();
@@ -200,8 +218,9 @@ export class SpotTheSlipScene extends PixelScene {
     const { from, to } = places[place]!;
     const { chart, faint, offset } = shownWithPiece(written, { firstBar: from, lastBar: to, ...(hand ? { hand } : {}) });
     this.phase = 'play';
+    this.again = false;
     this.line = { notes: [], ms: [], ticks: new Set(), wrong: 0, misses: 0 };
-    this.open({
+    this.show({
       chart: handChart(sliceChart(written, from, to), hand),
       // the four bars stay as they lay while the bar was looked for
       section: { whole: handChart(written, hand), first: 0 },
@@ -251,6 +270,8 @@ export class SpotTheSlipScene extends PixelScene {
   /** The bar's last key: with a wrong one on the way the same bar again, else the round is over. */
   private barDone(): void {
     if (this.line.wrong > 0) {
+      this.again = true;
+      this.redraw();
       this.time.delayedCall(BAR_AGAIN_MS, () => {
         if (this.phase !== 'play') return;
         this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
@@ -270,6 +291,7 @@ export class SpotTheSlipScene extends PixelScene {
     const played: PlayedLine = { notes: line.notes, ms: line.ms, misses: line.misses };
     const xp = this.linePay()(`slip:${this.piece.id}:${round.bars.from + round.places[round.place]!.from}`, played);
     this.phase = 'over';
+    this.again = false;
     this.overAtMs = performance.now();
     this.session?.stop();
     this.ended = { row, xp, won };
@@ -318,8 +340,10 @@ export class SpotTheSlipScene extends PixelScene {
     const box = this.placeBox(place);
     if (!box) return;
     const here = place === this.round.place && this.phase !== 'find';
-    const mark: SlipMark | null = here ? 'tick' : this.missed.has(place) ? 'cross' : this.phase === 'find' ? 'ask' : null;
-    if (this.phase === 'find' && !this.missed.has(place)) {
+    const asked = this.phase === 'find' && this.open && !this.missed.has(place);
+    const mark: SlipMark | null = here ? (this.again ? 'again' : 'tick') : this.missed.has(place) ? 'cross' : asked ? 'ask' : null;
+    if (asked) {
+      layer.add(new SharpImage(this, box.x + 1, box.y, slipFrame(box.w - 2, box.h), new Map(), this.root.scaleX).setAlpha(FRAME_ALPHA).setName(`slipFrame:${place}`));
       const label = t('slip.bar', { n: place + 1 });
       this.button({ x: box.x + box.w / 2, y: box.y + box.h / 2, label, tooltip: label, width: box.w, height: box.h, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => this.press(place) });
     }
@@ -340,8 +364,8 @@ export class SpotTheSlipScene extends PixelScene {
     const left = Math.min(...own.map((b) => b.x)), right = Math.max(...own.map((b) => b.x + b.width));
     const middle = (left + right) / 2, near = (MARK * scale) / 2 + layout.staffSpace;
     const under = layout.notes.filter((n) => n.system === system && Math.abs(n.x - middle) < near).flatMap((n) => [n.y - layout.staffSpace / 2, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]);
-    const markY = Math.max(STAFF_TOP + 1, STAFF_TOP + (Math.min(topLineY, ...under) - MARK_GAP * layout.staffSpace) / scale - MARK);
-    const y = Math.min(markY, Math.max(STAFF_TOP, STAFF_TOP + (topLineY - reach) / scale));
+    const markY = Math.max(STAFF_TOP + SHEET_EDGE, STAFF_TOP + (Math.min(topLineY, ...under) - MARK_GAP * layout.staffSpace) / scale - MARK);
+    const y = Math.min(markY, Math.max(STAFF_TOP + SHEET_EDGE, STAFF_TOP + (topLineY - reach) / scale));
     return { x: left / scale, y, w: (right - left) / scale, h: STAFF_TOP + (bottomLineY + reach) / scale - y, markY };
   }
 
@@ -351,7 +375,7 @@ export class SpotTheSlipScene extends PixelScene {
       label: displayText(t(listening ? 'slip.stop' : 'slip.listen')), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: t(listening ? 'slip.stop' : 'slip.listen'),
       disabled: this.phase !== 'find', main: this.phase === 'find', onClick: () => (listening ? this.stopListening() : this.listen()),
     };
-    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: SIGHT_ICONS.newPassage, iconOnly: true, tooltip: t('slip.next'), disabled: this.phase !== 'over', main: this.phase !== 'find', onClick: () => this.next() };
+    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: this.phase !== 'over', main: this.phase !== 'find', onClick: () => this.next() };
     return this.phase === 'find' ? [next, listen] : [listen, next];
   }
 

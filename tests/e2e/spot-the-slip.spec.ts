@@ -29,7 +29,7 @@ const snap = (page: Page) => page.evaluate((key) => {
     phase: v.phase, step: round.step, place: round.place, missed: [...v.missed], playing: v.listenAlong?.isPlaying ?? false,
     sounded: (v.listenAlong?.notes ?? []).map((n) => n.midi), written: round.written.notes.map((n) => n.midi), slip: { note: round.note, midi: round.midi },
     bar: round.written.notes.filter((n) => n.bar >= place.from && n.bar <= place.to).map((n) => n.midi), ended: v.ended,
-    marks: v.children.getByName('slipMarks')?.list.map((o) => o.name) ?? [],
+    marks: v.children.getByName('slipMarks')?.list.map((o) => o.name).filter((n) => n.startsWith('slipMark:')) ?? [],
   };
 }, SCENE);
 const kept = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.learnProgressOf(id), PIECE);
@@ -62,7 +62,9 @@ test.describe('Spot the slip (ft_1_68)', () => {
     const round = await snap(page);
     // what sounds is what is written but for the slip
     expect(round.sounded.filter((midi, i) => midi !== round.written[i])).toEqual([round.slip.midi]);
-    expect(round.marks).toEqual([0, 1, 2, 3].map((p) => `slipMark:${p}:ask`));
+    // the bars can be pressed once the first one was heard
+    expect(round.marks).toEqual([]);
+    await expect.poll(() => snap(page).then((s) => s.marks)).toEqual([0, 1, 2, 3].map((p) => `slipMark:${p}:ask`));
     if (SHOTS) await page.waitForTimeout(900);
     await shot(page, 'listen');
     const wrong = (round.place + 1) % 4;
@@ -79,7 +81,8 @@ test.describe('Spot the slip (ft_1_68)', () => {
     // a wrong key on the way: the bar is asked again
     await playWithVirtualPiano(page, [round.bar[0]! + 1, ...round.bar]);
     await page.waitForTimeout(700);
-    expect((await snap(page)).phase).toBe('play');
+    expect(await snap(page)).toMatchObject({ phase: 'play', marks: expect.arrayContaining([`slipMark:${round.place}:again`]) });
+    await shot(page, 'again');
     await playWithVirtualPiano(page, round.bar);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');
     await shot(page, 'over');
@@ -102,6 +105,7 @@ test.describe('Spot the slip (ft_1_68)', () => {
     const round = await snap(page);
     expect(round.step).toBe('unlit');
     // the bar may be pressed while the notes still sound
+    await expect.poll(() => snap(page).then((s) => s.marks.length)).toBe(4);
     await pressBar(page, round.place);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
     await playWithVirtualPiano(page, round.bar);

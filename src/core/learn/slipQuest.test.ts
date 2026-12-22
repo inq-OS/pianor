@@ -51,6 +51,25 @@ describe('a round of the Ear quest (ft_1_68 rule 4)', () => {
     expect(slipRound(one, 'outside', 's')!.hand).toBeUndefined();
   });
 
+  it('ft_1_68.AC5 asks no phrase where another bar has a key of its own outside the key, or no note to hear', () => {
+    // bar 2's F# belongs to the piece: beside it no wrong note is the only odd one
+    const odd = chartFromAbc('C2 G2 | A2 ^F2 | F2 A2 | G4 | C2 G2 | A2 F2 | E2 D2 | C4 |]');
+    const rest = chartFromAbc('C2 G2 | z4 | F2 A2 | G4 | C2 G2 | A2 F2 | E2 D2 | C4 |]');
+    const bar = 1;
+    for (const chart of [odd, rest]) {
+      const rounds = SLIP_STEPS.flatMap((step) => seeds.flatMap((seed) => slipRound(chart, step, seed) ?? []));
+      expect(rounds.length).toBeGreaterThan(0);
+      for (const { bars, heard, note, places, written } of rounds) {
+        expect(places.every((p) => heard.notes.some((n) => n.bar >= p.from && n.bar <= p.to))).toBe(true);
+        if (chart === odd) expect(bars.from > bar || written.notes[note]!.bar + bars.from === bar).toBe(true);
+      }
+    }
+    // the raised seventh of a minor key is the key's own
+    const minor = chartFromAbc('A2 c2 | e2 ^G2 | c2 A2 | e2 c2 |]', { key: 'Am' });
+    expect(seeds.some((seed) => slipRound(minor, 'outside', seed) !== null)).toBe(true);
+    expect(seeds.some((seed) => slipRound(chartFromAbc('A2 c2 | e2 ^F2 | c2 A2 | e2 c2 |]'), 'outside', seed)?.place === 2)).toBe(false);
+  });
+
   it('ft_1_68.AC5 a hand alone takes only a slip that is fair by itself and with the other hand', () => {
     const alone = { ...two, notes: two.notes.filter((n) => n.track === 'rh') };
     for (const seed of seeds) {

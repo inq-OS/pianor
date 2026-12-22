@@ -1,7 +1,7 @@
 import type { Chart, ChartNote } from '../chart';
 import { sliceChart } from '../chart/section';
 import { Random } from '../random';
-import { slipChoices, slipped, type SlipChoice } from '../variation';
+import { atHome, slipChoices, slipped, type SlipChoice } from '../variation';
 import type { QuestStatus } from './pieceMap';
 import { learnUnits } from './plan';
 import type { LearnProgress } from './progress';
@@ -75,14 +75,27 @@ function slipsOf(chart: Chart): Readonly<Record<SlipStep, readonly Slip[]>> {
     // one hand alone takes only a slip that is fair by itself too
     const alone = new Set(!twoHands || signs.length === 0 ? signs.map(markOf) : slipChoices({ chart: oneHand(chart, signs[0]!.note), bars }, 'sign', handOf(chart, signs[0]!.note)).map(markOf));
     const one = signs.filter((c) => alone.has(markOf(c))).map(slip);
-    slips.outside.push(...one);
-    slips.unlit.push(...one);
-    if (twoHands) slips.together.push(...signs.map(slip));
-    slips.inside.push(...slipChoices({ chart, bars }, 'scale').map(slip));
+    if (one.length > 0) {
+      const clear = one.filter(onlyOdd(twoHands ? oneHand(chart, one[0]!.choice.note) : chart));
+      slips.outside.push(...clear);
+      slips.unlit.push(...clear);
+    }
+    const whole = onlyOdd(chart);
+    if (twoHands) slips.together.push(...signs.map(slip).filter(whole));
+    slips.inside.push(...slipChoices({ chart, bars }, 'scale').map(slip).filter(whole));
   }
   found.set(chart, slips);
   return slips;
 }
+
+/**
+ * Whether a slip is the one odd sound of its four bars when `heard` sounds: no other place has a key of its own outside the
+ * piece's key, which would sound as wrong, and each place has a note to hear.
+ */
+const onlyOdd = (heard: Chart) => ({ places, place }: Slip): boolean => places.every(({ from, to }, i) => {
+  const notes = heard.notes.filter((n) => n.bar >= from && n.bar <= to);
+  return notes.length > 0 && (i === place || notes.every((n) => atHome(heard, n)));
+});
 
 const markOf = ({ note, heard }: SlipChoice) => `${noteMark(note)}>${heard.step}${heard.alter}`;
 const noteMark = (note: ChartNote) => `${note.track}@${note.tick}`;

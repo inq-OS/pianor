@@ -1,11 +1,11 @@
 import { C } from '../pixel/palette';
-import { ellipse, line, pt, text, type SharpIcon, type SharpPart } from './shapes';
+import { arc, ellipse, line, loop, polygon, pt, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The Ear quest's marks (ft_1_68 rule 4), the application layer (d338): what stands over each bar of a round (a `?` to press, a
- * cross where it was not, a tick where it was) and the row of ticks that clears a step.
+ * cross where it was not, a tick where it was, a loop when it is played again) and the row of ticks that clears a step.
  */
-export type SlipMark = 'ask' | 'cross' | 'tick';
+export type SlipMark = 'ask' | 'cross' | 'tick' | 'again';
 
 /** A mark `size` cells across: the ask on a light disc, for it is to be pressed. */
 export function slipMark(mark: SlipMark, size: number): SharpIcon {
@@ -14,8 +14,19 @@ export function slipMark(mark: SlipMark, size: number): SharpIcon {
     ? [ellipse(c, c, c, c, { fill: C.umberDark }), ellipse(c, c, c - 0.9, c - 0.9, { fill: C.cream }), text('?', c, c - size * 0.27, size * 0.54, C.umberDark)]
     : mark === 'cross'
       ? [line([pt(c - r, c - r), pt(c + r, c + r)], size * 0.18, C.red), line([pt(c - r, c + r), pt(c + r, c - r)], size * 0.18, C.red)]
-      : tickParts(c, c, size * 0.8, C.leafDark);
+      : mark === 'tick' ? tickParts(c, c, size * 0.8, C.leafDark) : againParts(c, r);
   return { width: size, height: size, parts };
+}
+
+/** A loop that ends in an arrow head, at three o'clock. */
+const againParts = (c: number, r: number): SharpPart[] => {
+  const head = r * 0.7;
+  return [arc(c, c, r, 0.25 * Math.PI, 1.9 * Math.PI, r * 0.32, C.umberDark), polygon([pt(c + r - head, c - head * 0.4), pt(c + r + head, c - head * 0.4), pt(c + r, c + head * 0.8)], C.umberDark)];
+};
+
+/** The frame round a bar that can be pressed, `w` by `h` cells. */
+export function slipFrame(w: number, h: number): SharpIcon {
+  return { width: w, height: h, parts: [loop([pt(0.5, 0.5), pt(w - 0.5, 0.5), pt(w - 0.5, h - 0.5), pt(0.5, h - 0.5)], 0.6, C.umberDark)] };
 }
 
 const tickParts = (cx: number, cy: number, size: number, ink: number): SharpPart[] => [line([pt(cx - size / 2, cy), pt(cx - size * 0.12, cy + size * 0.36), pt(cx + size / 2, cy - size * 0.4)], size * 0.2, ink)];
