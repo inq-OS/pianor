@@ -64,6 +64,9 @@ describe('what a tune of the placing round tells (ft_1_74.AC1)', () => {
     const after = (ms: number) => answersOfTune(chart, play(chart, { late: { 5: ms } }), ladders).answers.filter((a) => a.kind === 'step')[5]!.outcome;
     expect(after(1500)).toBe('slow');
     expect(after(400)).toBe('quick');
+    // an even tune a good deal slower than an earlier one: no stop anywhere
+    const { pace } = answersOfTune(chart, play(chart), ladders);
+    expect(answersOfTune(chart, play(chart, { beatMs: 1000 }), ladders, pace).answers.filter((a) => a.outcome === 'slow')).toEqual([]);
   });
   it('ft_1_74.AC1 a gap that holds two things is one answer, laid to the harder', () => {
     const chart = tune('C D E F|C/ D E F/ C|C D E F|C4');
@@ -136,11 +139,17 @@ describe('the round (ft_1_74.AC3, ft_1_74.AC4)', () => {
     expect(state.asked.length).toBeLessThanOrEqual(3);
     expect(placedLevels(state)).toEqual({});
   });
-  it('ft_1_74.AC3 one tune played cleanly gives no level past the one it asked', () => {
+  it('ft_1_74.AC3 no ladder is given a level above the highest that came out right', () => {
     const chart = tune('F D F C|D F E F|C4');
     const { answers } = answersOfTune(chart, play(chart), ladders);
+    const highest = (id: string) => Math.max(0, ...answers.flatMap((a) => a.asked).filter((a) => a.ladder === id).map((a) => a.level));
     const levels = placedLevels(afterTune(startPlacing(), PLACING_RULES.first, answers, 18_000, ladders));
-    expect(levels['reading-c4'] ?? 0).toBeLessThanOrEqual(PLACING_RULES.first.level);
+    expect(Object.keys(levels).length).toBeGreaterThan(1);
+    for (const [id, level] of Object.entries(levels)) expect(level, id).toBeLessThanOrEqual(highest(id));
+    // twelve clean tunes at one level still say nothing of the levels above it
+    let state = startPlacing({ values: 2 });
+    for (let n = 0; n < 12; n++) state = afterTune(state, { ladder: 'values', level: 5 }, [{ kind: 'length', asked: [{ ladder: 'values', level: 5, weight: 1 }], outcome: 'right' }, { kind: 'length', asked: [{ ladder: 'values', level: 9, weight: 1 }], outcome: 'wrong' }], 1000, ladders);
+    expect(placedLevels(state).values).toBeLessThanOrEqual(5);
   });
   it('ft_1_74.AC3 it does not start on a level without tunes', () => {
     expect(nextAsk(startPlacing(), ladders, () => false)).toBeNull();

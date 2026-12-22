@@ -13,7 +13,7 @@ import type { Asked, PlacingAnswer } from './belief';
 export const ANSWER_RULES = {
   /** A key that came this many times later than the student's own pace was worked out, not read. AX-3 provisional. */
   slowFactor: 2,
-  /** ... and at least this much later (ms), so a short note is not slow by a hair; a long note is given no more than a quarter's time over. AX-3 provisional. */
+  /** ... and at least this much later (ms), so a short note is not slow by a hair. AX-3 provisional. */
   slowMs: 600,
   /** The student's own pace is that of their quicker steps: this share of the steps is quicker. AX-3 provisional. */
   paceShare: 0.3,
@@ -97,6 +97,8 @@ export function answersOfTune(chart: Chart, events: readonly JudgeEvent[], ladde
   const paces = gaps.flatMap((g, k) => (g && !plays.get(k)!.wrong ? [g.ms / g.ticks] : [])).sort((a, b) => a - b);
   const pace = paces[Math.floor(paces.length * ANSWER_RULES.paceShare)] ?? null;
   const own = Math.min(ANSWER_RULES.slowestBeatMs / chart.ppq, pace ?? Infinity, (ownPace ?? Infinity) * ANSWER_RULES.paceSlack);
+  // late by more than the time of `allowed` ticks: of the gap itself against the student's pace, of a quarter against this tune's (a stop)
+  const lateBy = (gap: { ticks: number; ms: number }, msPerTick: number, allowed: number) => gap.ms - gap.ticks * msPerTick > Math.max(ANSWER_RULES.slowMs, (ANSWER_RULES.slowFactor - 1) * allowed * msPerTick);
   const things = thingsPerStep(chart);
   const at = { reading: levelsOfThings(ladders, 'reading'), intervals: levelsOfThings(ladders, 'intervals') };
   const times = new Map<string, number>();
@@ -111,8 +113,8 @@ export function answersOfTune(chart: Chart, events: readonly JudgeEvent[], ladde
     if (asked.length === 0) continue;
     const gap = gaps[k];
     // a key with no gap before it (the first one, after a look at the page) is right with nothing to time it by
-    const over = gap ? Math.max(ANSWER_RULES.slowMs, (ANSWER_RULES.slowFactor - 1) * Math.min(gap.ticks, chart.ppq) * own) : 0;
-    answers.push({ kind: 'step', asked, outcome: play.wrong ? 'wrong' : !gap ? 'right' : gap.ms - gap.ticks * own > over ? 'slow' : 'quick' });
+    const slow = gap !== null && gap !== undefined && (lateBy(gap, own, gap.ticks) || lateBy(gap, Math.max(own, pace ?? 0), chart.ppq));
+    answers.push({ kind: 'step', asked, outcome: play.wrong ? 'wrong' : !gap ? 'right' : slow ? 'slow' : 'quick' });
   }
   const values = ladders.find((l) => l.kind === 'values');
   if (values) {

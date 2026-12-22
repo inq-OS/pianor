@@ -27,7 +27,7 @@ export const PLACING_RULES = {
   leastChance: 0.3,
   /** Note lengths and leaps are asked in tunes from C4 to G4: they wait until those are read. */
   ground: { ladder: 'reading-c4', level: 4 },
-  /** One tune changes how likely a level is by at most this many times, so luck in one tune gives no more than the early levels it asked. */
+  /** One tune changes how likely a level is by at most this many times, so one lucky tune does not carry the round. */
   oneTune: 10,
   /** The chance left that a level the student already has is too high: it is where a round goes on from, never taken away by it. */
   doubt: 0.08,
@@ -47,6 +47,8 @@ export interface PlacingAsk {
 export interface PlacingState {
   /** Per ladder already asked something, what is believed of it. */
   readonly belief: Belief;
+  /** Per ladder the highest level that came out right: nothing above it is given, however likely it looks. */
+  readonly shown: Readonly<Record<string, number>>;
   /** The levels held before the round, earned or from an earlier one. */
   readonly from: Readonly<Record<string, number>>;
   /** The tunes asked, in order. */
@@ -75,7 +77,7 @@ function startOf(ladder: Ladder, ladders: readonly Ladder[], state: PlacingState
   return Array.from({ length: top + 1 }, (_, level) => (level < held ? doubt / held : (1 - doubt) * ((1 - spike) / (top - held + 1) + (level === top ? spike : 0))));
 }
 
-export const startPlacing = (from: Readonly<Record<string, number>> = {}): PlacingState => ({ belief: {}, from, asked: [], ms: 0 });
+export const startPlacing = (from: Readonly<Record<string, number>> = {}): PlacingState => ({ belief: {}, shown: {}, from, asked: [], ms: 0 });
 
 /** The belief on a ladder, its start where nothing was asked of it yet. */
 export const beliefOn = (state: PlacingState, ladder: Ladder, ladders: readonly Ladder[]): readonly number[] => state.belief[ladder.id] ?? startOf(ladder, ladders, state);
@@ -83,7 +85,7 @@ export const beliefOn = (state: PlacingState, ladder: Ladder, ladders: readonly 
 /** The level surely read on each ladder: what was held, and what the tunes showed above it. */
 function surelyRead(state: PlacingState): Record<string, number> {
   const levels: Record<string, number> = { ...state.from };
-  for (const [id, at] of Object.entries(state.belief)) levels[id] = Math.max(levels[id] ?? 0, surely(at, PLACING_RULES.sure));
+  for (const [id, at] of Object.entries(state.belief)) levels[id] = Math.max(levels[id] ?? 0, Math.min(state.shown[id] ?? 0, surely(at, PLACING_RULES.sure)));
   return levels;
 }
 
@@ -147,7 +149,9 @@ export function afterTune(state: PlacingState, ask: PlacingAsk, answers: readonl
   const before = belief;
   for (const answer of answers) belief = believe(belief, answer);
   belief = Object.fromEntries(Object.entries(belief).map(([id, at]) => [id, seen.has(id) ? heldBack(before[id]!, at, PLACING_RULES.oneTune) : at]));
-  return { ...state, belief, asked: [...state.asked, ask], ms: state.ms + ms };
+  const shown: Record<string, number> = { ...state.shown };
+  for (const { asked, outcome } of answers) if (outcome !== 'wrong') for (const a of asked) shown[a.ladder] = Math.max(shown[a.ladder] ?? 0, a.level);
+  return { ...state, belief, shown, asked: [...state.asked, ask], ms: state.ms + ms };
 }
 
 /**
