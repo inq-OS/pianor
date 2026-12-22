@@ -1,0 +1,95 @@
+import type { AilmentPicture } from '../../../core/ailment/ailment';
+import { createBitmap, type Bitmap } from './bitmap';
+import { C } from './palette';
+
+/**
+ * What a character is unwell with, as a thought over its head on Keri and as a mark in its rounds (ft_1_73 rule 4): the
+ * picture is the character's own, never the trainer's. In fine pixels. AX-3 provisional: first sketches from shapes; the
+ * painter draws the real ones (TODO(painter, R2) in ft_1_73).
+ */
+
+type Pen = (x: number, y: number, colour: number) => void;
+/** The picture's own size, and the thought around it with the two small puffs that lead down to the head. */
+const PICTURE = { w: 36, h: 26 } as const;
+export const THOUGHT_SIZE = { w: 52, h: 46, padX: 8, padY: 6 } as const;
+
+function pictureOf(w: number, h: number, draw: (pen: Pen) => void): Bitmap {
+  const bitmap = createBitmap(w, h);
+  draw((x, y, colour) => { if (x >= 0 && y >= 0 && x < w && y < h) bitmap.pixels[y * w + x] = colour; });
+  return bitmap;
+}
+
+const within = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+
+function blob(pen: Pen, cx: number, cy: number, rx: number, ry: number, colour: number, rim: number): void {
+  for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+    if (within(x, y, cx, cy, rx, ry)) pen(x, y, within(x, y, cx, cy, rx - 1.2, ry - 1.2) ? colour : rim);
+  }
+}
+
+/** A limb from one point to the other, `thick` pixels high, its upper row light and its lowest dark. */
+function limb(pen: Pen, from: readonly [number, number], to: readonly [number, number], thick: number): void {
+  for (let x = from[0]; x <= to[0]; x++) {
+    const y = Math.round(from[1] + ((to[1] - from[1]) * (x - from[0])) / Math.max(1, to[0] - from[0]));
+    for (let i = 0; i < thick; i++) pen(x, y + i, i === 0 ? C.brownLight : i === thick - 1 ? C.umberDark : C.brown);
+  }
+}
+
+const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
+  // the stump of a branch on the left, its splinters pale, and the rest hanging down from it with its leaves
+  'broken-branch': (pen) => {
+    limb(pen, [0, 5], [14, 8], 5);
+    for (const [x, y, n] of [[15, 8, 4], [15, 10, 2], [15, 12, 3]] as const) for (let i = 0; i < n; i++) pen(x + i, y, C.cream);
+    limb(pen, [18, 13], [31, 22], 4);
+    for (const [x, y, n] of [[17, 13, 2], [16, 15, 3]] as const) for (let i = 0; i < n; i++) pen(x + i, y, C.cream);
+    for (const [cx, cy] of [[30, 15], [34, 20], [25, 23]] as const) blob(pen, cx, cy, 3.6, 2.6, C.leaf, C.leafDark);
+  },
+  // a sorry face in a thick scarf
+  'sore-throat': (pen) => {
+    blob(pen, 18, 11, 12, 11, C.cream, C.brownLight);
+    for (const cx of [13, 23]) for (let y = 8; y <= 11; y++) for (const x of [cx, cx + 1]) pen(x, y, C.ink);
+    for (let x = 14; x <= 22; x++) pen(x, Math.round(14 + ((x - 18) / 4) ** 2 * 2), C.umberDark);
+    for (let x = 6; x <= 30; x++) for (let y = 18; y <= 23; y++) pen(x, y, y === 18 ? C.redLight : y === 23 ? C.redDark : C.red);
+    for (let y = 21; y < 26; y++) for (let x = 23; x <= 28; x++) pen(x, y, y === 25 && x % 2 === 0 ? C.redDark : C.red);
+  },
+};
+
+/** The same made well. */
+const WELL: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
+  // the branch whole, in full leaf
+  'broken-branch': (pen) => {
+    limb(pen, [0, 13], [31, 9], 5);
+    for (const [cx, cy] of [[8, 9], [15, 6], [23, 5], [31, 6], [13, 20], [21, 19], [29, 17]] as const) blob(pen, cx, cy, 3.8, 2.8, C.leaf, C.leafDark);
+  },
+  // the face glad, its scarf off
+  'sore-throat': (pen) => {
+    blob(pen, 18, 13, 12, 11, C.cream, C.brownLight);
+    for (const cx of [13, 23]) for (let y = 9; y <= 12; y++) for (const x of [cx, cx + 1]) pen(x, y, C.ink);
+    for (let x = 13; x <= 23; x++) for (const d of [0, 1]) pen(x, Math.round(19 - ((x - 18) / 5) ** 2 * 3) + d, C.umberDark);
+  },
+};
+
+const pictures = new Map<string, Bitmap>();
+/** The picture alone, or the same made well. */
+export function ailmentPicture(id: AilmentPicture, well = false): Bitmap {
+  const key = `${id}:${well}`, made = pictures.get(key) ?? pictureOf(PICTURE.w, PICTURE.h, (well ? WELL : PICTURES)[id]);
+  pictures.set(key, made);
+  return made;
+}
+
+const thoughts = new Map<AilmentPicture, Bitmap>();
+/** The picture in a thought, its puffs leading down toward the head under its middle. */
+export function ailmentThought(id: AilmentPicture): Bitmap {
+  const picture = ailmentPicture(id);
+  const made = thoughts.get(id) ?? pictureOf(THOUGHT_SIZE.w, THOUGHT_SIZE.h, (pen) => {
+    blob(pen, THOUGHT_SIZE.w / 2 - 0.5, 18.5, THOUGHT_SIZE.w / 2 - 0.5, 18.5, C.white, C.dim);
+    blob(pen, 25, 39, 3.4, 2.6, C.white, C.dim);
+    blob(pen, 26, 44, 1.8, 1.5, C.white, C.dim);
+    for (let y = 0; y < PICTURE.h; y++) for (let x = 0; x < PICTURE.w; x++) {
+      const c = picture.pixels[y * PICTURE.w + x]!;
+      if (c !== C.clear) pen(x + THOUGHT_SIZE.padX, y + THOUGHT_SIZE.padY, c);
+    }
+  });
+  thoughts.set(id, made);
+  return made;
+}

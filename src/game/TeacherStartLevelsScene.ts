@@ -108,19 +108,19 @@ export class TeacherStartLevelsScene extends TeacherPage {
     // the found levels on the right page, under the choice
     const found = this.foundLines(saved.found);
     if (found.length === 0) {
-      this.label(right.x, line(2), t('teacher.startLevels.none'), C.umberDark);
+      this.label(right.x, line(1), t('teacher.startLevels.none'), C.umberDark);
     } else {
-      this.label(right.x, line(2), t('teacher.startLevels.found'), C.umberDark);
+      this.label(right.x, line(1), t('teacher.startLevels.found'), C.umberDark);
       const ink = draft.take ? C.buffDeep : C.ink;
-      found.forEach((text, i) => this.label(right.x + 4, line(3 + i), text, ink, { maxWidth: right.w - 4 }));
-      const at = 4 + found.length;
-      this.choiceBoxes(right, right.x, line(at), [{ label: t(draft.take ? 'teacher.startLevels.putBack' : 'teacher.startLevels.takeBack'), chosen: false, onClick: () => this.change({ take: !draft.take }) }]);
-      if (draft.take) this.label(right.x, line(at + 1) + 2, t('teacher.startLevels.taken'), C.redDark, { maxWidth: right.w });
+      found.forEach((text, i) => this.label(right.x + 4, line(2 + i), text, ink, { maxWidth: right.w - 4 }));
+      const at = 2 + found.length;
+      this.choiceBoxes(right, right.x, line(at) + 4, [{ label: t(draft.take ? 'teacher.startLevels.putBack' : 'teacher.startLevels.takeBack'), chosen: false, onClick: () => this.change({ take: !draft.take }) }]);
+      if (draft.take) this.label(right.x, line(at + 1) + 4, t('teacher.startLevels.taken'), C.redDark, { maxWidth: right.w });
     }
     if (this.status) this.label(left.x, line(row), this.status, C.redDark, { maxWidth: left.w });
   }
 
-  /** The found levels as lines: the reading branches by their notes, four to a line, then lengths, then steps and leaps. */
+  /** The found levels as lines: the reading branches by their notes, three to a line, then lengths, then steps and leaps. */
   private foundLines(found: Readonly<Record<string, number>>): string[] {
     const branches = READING_LADDERS.flatMap((l) => (found[l.id] ? [`${l.branch?.mark ?? l.id}: ${found[l.id]}`] : []));
     const lines: string[] = [];
@@ -154,4 +154,4 @@ export class TeacherStartLevelsScene extends TeacherPage {
 }
 
 /** The branches' levels of a line, wide enough apart to read as pairs. */
-const BRANCHES_A_LINE = 4;
+const BRANCHES_A_LINE = 3;

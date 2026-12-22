@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { FirstSightData } from './FirstSightScene';
+import type { TransposeData } from './TransposeScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
 import type { NameData } from './NameScene';
@@ -73,7 +74,7 @@ export interface SceneData {
   'firstSight': FirstSightData | undefined;
   'spotTheSlip': QuestSceneData;
   'mend': QuestSceneData;
-  'transpose': undefined;
+  'transpose': TransposeData | undefined;
   'mixedBars': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;

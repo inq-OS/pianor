@@ -3,8 +3,8 @@ id: "ft_1_73"
 title: "Ailments and moods: characters who ask the student for help"
 scope: "The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last"
 effort: "large"
-status: "designed and approved by the maintainer; of the ailments only the exercise under the first, transposing (ft_1_72), is built, and no character asks for it yet"
-completeness: 5
+status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, steps 1 to 5); left: the painted looks, homesickness and every later ailment, mood"
+completeness: 12
 depends_on: ["ft_1_72", "ft_1_22", "ft_1_70", "core_19"]
 ---
 # ft_1_73: Ailments and moods
@@ -45,6 +45,8 @@ It makes the world and its lore, and characters the student can relate to; it is
    | A round with one voice | keeping an own part | the second voice of a round | one held note | the round, one bar apart |
 
 5. **Who asks first:** the oak spirit has a broken branch, for it hums old songs in its crown and stands in an open scene. The fisherman has the sore throat once the docks open; a traveller far from home has homesickness.
+   How it is asked (built for the oak spirit): the character unwell today shows its picture as a thought over its head, and its next talk, once the student has met it, opens with what happened to it and three answers: help, something else, later. Help opens the rounds at the student's own step, with the character's picture and its count in place of the trainer's step (`AILMENT_RULES.rounds` counted rounds; one that does not count takes nothing away, and help broken off is kept). With the last one it is well, its picture whole again: the student is back with it, and it says so, its hours over or not. Its hours never change who is unwell today. A character is unwell only when the student has learned a tune and the need's switch is on, one a day at most; one helped in part comes first, and one made well is well for at least `AILMENT_RULES.wellDays` days.
+
 6. **Mood** is a trait, not an ailment: it colours how a character stands, talks and plays all day and needs no healing. It is kept as places on dials, never as a yes or no of major and minor, so that a new mode or gesture is only data:
    - **energy**, calm to lively, and **colour**, bright to grey: merry, stormy, peaceful, wistful;
    - the levers come in the order children hear and play them: pace, register, touch, then major and minor, then an even or dotted rhythm, then loudness once it is judged;
@@ -56,7 +58,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 
 9. **A grey day depends on the day** (the maintainer's choice): on some days the character asks for company, the bright tune is played grey and the round ends in minor; on others it asks to be cheered up, and the grey tune is played bright. The character says which it wants, both ways are trained by the same steps, and neither is shown as the better one.
 
-`AX-3 provisional:` the order of the levers, the pairings of moods, and grey day's count: a round counts when every changed note is right at the first key and nine in ten of the others.
+`AX-3 provisional:` `AILMENT_RULES` (3 rounds, 3 days), the order of the levers, the pairings of moods, and grey day's count: a round counts when every changed note is right at the first key and nine in ten of the others.
 
 ## Grey day, its steps
 
@@ -66,7 +68,7 @@ Example, for a day of company (a day of cheering up asks the same steps from Eâ™
 
 | Slice | What | Effort |
 |---|---|---|
-| 1 | Transposing as an exercise (ft_1_72 slices 2 and 3), then the oak spirit's broken branch (its slice 4), its name, picture and words as the character's data | medium |
+| 1 | (built) Transposing as an exercise (ft_1_72 slice 2), then the oak spirit's broken branch (its slice 4), its name, picture and words as the character's data | medium |
 | 2 | Homesickness; the shape every ailment shares, taken from the two real cases | medium |
 | 3 | `mode` in core_19 with its board, then grey day | medium |
 | 4 | Mood's energy: pace, register and touch in the characters' own playing, talk and stance | small |
@@ -74,14 +76,17 @@ Example, for a day of company (a day of cheering up asks the same steps from Eâ™
 | 6 | Mood's colour in the voice pack, then the other modes and gesture | large |
 | 7 | Hiccups, the round with one voice | medium |
 
-- Once an ailment's steps are cleared, the character asks for the pleasure of it instead: healed today and unwell tomorrow feels hollow.
-- TODO(painter): a pose each for unwell, better and the four moods.
+- Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailment` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/ailmentArt.ts` (the pictures and the thought); the rounds in `src/game/TransposeScene.ts`.
+- TODO(R2): once an ailment's steps are cleared, the character asks for the pleasure of it instead: healed today and unwell tomorrow feels hollow.
+- IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
+- TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
+- TODO(painter): a pose for each of the four moods.
 
 ## Acceptance criteria
 
-- **ft_1_73.AC1** A character with an ailment asks for help in its talk, and a round of it is played to its end from there (slice 1).
-- **ft_1_73.AC2** One character at most is unwell on a day, and neither mistakes nor days away bring or worsen an ailment (slice 1).
-- **ft_1_73.AC6** The same need asked by two characters shows each one's own name, picture and words, and the same rounds; on the stand it shows none of them (slice 1).
+- **ft_1_73.AC1** (built, `tests/e2e/ailments.spec.ts`) A character with an ailment asks for help in its talk, and a round of it is played to its end from there (slice 1).
+- **ft_1_73.AC2** (built, `src/core/ailment/ailment.test.ts`) One character at most is unwell on a day, and neither mistakes nor days away bring or worsen an ailment (slice 1).
+- **ft_1_73.AC6** (built for the oak spirit; the second character comes with the docks) The same need asked by two characters shows each one's own name, picture and words, and the same rounds; on the stand it shows none of them (slice 1).
 - **ft_1_73.AC3** A tune that stopped away from home is ended by the student on its home note (slice 2).
 - **ft_1_73.AC4** A mood changes how a phrase is played and never raises its demand on any ladder (slice 4).
 - **ft_1_73.AC5** A grey day asks for minor on some days and major on others, the character names which, and either is trained by the same steps (slice 3).

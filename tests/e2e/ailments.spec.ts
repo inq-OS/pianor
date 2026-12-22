@@ -1,0 +1,144 @@
+// Covers ft_1_73.AC1, ft_1_73.AC2, ft_1_73.AC6.
+// A character who is unwell asks for help in its talk; the rounds are played, and it is well (ft_1_73).
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { clickButton, clickToolbar, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+
+const SHOTS = process.env.SHOT_DIR;
+if (SHOTS) test.use({ deviceScaleFactor: 2 });
+const shot = async (page: Page, name: string) => {
+  if (!SHOTS) return;
+  await page.waitForTimeout(400);
+  // the dev switch's demo cast is no part of the picture
+  await page.evaluate(() => {
+    const root = (window.__game.scene.getScene('knoll') as unknown as { root?: Phaser.GameObjects.Container }).root;
+    for (const o of root?.list ?? []) if (/^actor:(kiur|villager|placeholder)$/.test(o.name) || (o as unknown as { text?: string }).text === 'placeholder') (o as unknown as { setVisible(on: boolean): void }).setVisible(false);
+  });
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
+
+const talk = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkState: { node: string; showing: string } | null }).talkState);
+const thought = (page: Page) => page.evaluate(() => ((window.__game.scene.getScene('knoll') as unknown as { root: Phaser.GameObjects.Container }).root.getByName('ailment:puuvaim') as unknown as { visible: boolean } | null)?.visible ?? false);
+const helped = (page: Page) => page.evaluate(async () => {
+  const { profiles } = window.__game.registry.get('context');
+  return (await profiles.worldOf(profiles.profile.id))?.helped?.puuvaim ?? null;
+});
+/** What Settings would open this screen with again. */
+const afterSettings = (page: Page, key: 'knoll' | 'transpose') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { settingsReturnData(): unknown }).settingsReturnData(), key);
+/** The rounds as the screen holds them: the keys still asked and what the character's help stands at. */
+const rounds = (page: Page) => page.evaluate(() => {
+  const v = window.__game.scene.getScene('transpose') as unknown as { phase: string; ask: { rounds: number; well: boolean } | null; round: { asked: number[]; moved: { notes: { midi: number }[] } } };
+  return { phase: v.phase, rounds: v.ask?.rounds, well: v.ask?.well, asked: v.round.asked.map((i) => v.round.moved.notes[i]!.midi) };
+});
+
+/** A student who has learned `pieces` and met the oak spirit, on the way from the pieces to the knoll: the room, its door, the map. */
+async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | 'et' = 'en') {
+  const errors = await openGame(page, '?device=virtual&actors=1', lang);
+  await page.evaluate(async (learned) => {
+    const { profiles } = window.__game.registry.get('context');
+    for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+    const world = await profiles.worldOf(profiles.profile.id);
+    await profiles.saveWorld(profiles.profile.id, { ...world!, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+  }, [...pieces]);
+  if (lang === 'et') {
+    await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('knoll'); });
+  } else {
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+  }
+  await waitForScene(page, 'knoll');
+  return errors;
+}
+
+/** Press Space until the talk shows its choices (or ends). */
+async function pressToChoices(page: Page): Promise<void> {
+  for (let i = 0; i < 12; i++) {
+    const state = await talk(page);
+    if (!state || state.showing === 'choices') return;
+    await page.keyboard.press('Space');
+  }
+}
+
+/** Pick the first choice, and through what is said after it. */
+async function askToHelp(page: Page): Promise<void> {
+  await pressToChoices(page);
+  await page.keyboard.press('1');
+  for (let i = 0; i < 12 && (await talk(page).catch(() => null)) !== null; i++) await page.keyboard.press('Space');
+  await waitForScene(page, 'transpose');
+}
+
+test.describe('A character who is unwell (ft_1_73)', () => {
+  test('ft_1_73.AC1 ft_1_73.AC2 ft_1_73.AC6 the oak spirit thinks of its broken branch and asks for help; the rounds are played, help kept when the student leaves between them, and it is well', async ({ page }) => {
+    const errors = await walkToKnoll(page, ['au-clair-de-la-lune']);
+    await expect.poll(() => thought(page)).toBe(true);
+    await shot(page, 'oak-1-thought');
+    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
+    await expect.poll(async () => (await talk(page))?.node).toBe('unwell');
+    // its words stand where the thought stood
+    await expect.poll(() => thought(page)).toBe(false);
+    await shot(page, 'oak-2-asks');
+    await pressToChoices(page);
+    await shot(page, 'oak-3-choices');
+    await askToHelp(page);
+    expect(await rounds(page)).toMatchObject({ phase: 'play', rounds: 0, well: false });
+    // the character's rounds carry its picture and not the trainer's steps
+    expect(await sceneTexts(page, 'transpose')).not.toContain('1/5');
+    await shot(page, 'oak-4-round');
+    await playWithVirtualPiano(page, (await rounds(page)).asked);
+    await expect.poll(() => rounds(page)).toMatchObject({ phase: 'over', rounds: 1 });
+    // away and back: the help so far is kept, and it still asks
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'knoll');
+    expect(await helped(page)).toEqual({ rounds: 1 });
+    await expect.poll(() => thought(page)).toBe(true);
+    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
+    await expect.poll(async () => (await talk(page))?.node).toBe('unwell');
+    await askToHelp(page);
+    for (const done of [2, 3]) {
+      await expect.poll(() => rounds(page).then((r) => r.phase)).toBe('play');
+      await playWithVirtualPiano(page, (await rounds(page)).asked);
+      await expect.poll(() => rounds(page)).toMatchObject({ phase: 'over', rounds: done, well: done === 3 });
+      // Settings opened now leads back to the same count
+      expect(await afterSettings(page, 'transpose')).toMatchObject({ ask: { helped: done } });
+      if (done === 3) await shot(page, 'oak-5-well');
+      await page.waitForTimeout(4100);
+      await playWithVirtualPiano(page, [60]);
+    }
+    // back by itself: the spirit says that it is well, and thinks of the branch no more
+    await waitForScene(page, 'knoll');
+    await expect.poll(async () => (await talk(page))?.node).toBe('helped');
+    expect(await thought(page)).toBe(false);
+    await shot(page, 'oak-6-helped');
+    // and a thanks once heard is not said again after Settings
+    expect((await afterSettings(page, 'knoll') as { helped?: string }).helped).toBeUndefined();
+    expect(await helped(page)).toMatchObject({ rounds: 0, wellOn: expect.any(String) });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_73.AC1 it asks nothing of a student who has no learned tune, or whose teacher switched transposing off', async ({ page }) => {
+    const errors = await walkToKnoll(page, []);
+    await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
+    expect(await thought(page)).toBe(false);
+    // a learned tune, and he asks at the next visit; the teacher's switch off, and he does not
+    const again = async (transpose: boolean) => {
+      await page.evaluate(async (on) => {
+        const { profiles } = window.__game.registry.get('context');
+        await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+        await profiles.updateLearnSettings({ transpose: on });
+        window.__game.scene.start('knoll');
+      }, transpose);
+      await waitForScene(page, 'knoll');
+    };
+    await again(true);
+    await expect.poll(() => thought(page)).toBe(true);
+    await again(false);
+    // the world is read once the backpack or the cast is drawn: the talk opens only after it
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'))).toBe(true);
+    expect((await talk(page))?.node).toBe('menu');
+    expectNoErrors(errors);
+  });
+});

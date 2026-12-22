@@ -30,6 +30,8 @@ async function seedStudent(page: Page, shown: boolean, learnedPieces: readonly s
     await profiles.saveWorld(profiles.profile.id, {
       ...world,
       flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said', ...(shown ? ['exchange-shown'] : [])],
+      // made well this minute, so his talk is of nothing else first (ft_1_73)
+      helped: { puuvaim: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } },
       met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } },
     });
   }, { learned: [...learnedPieces], shown, levels });
