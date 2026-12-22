@@ -909,7 +909,7 @@ export class AdventureScene extends PixelScene {
         if (named && this.sys.isActive()) this.redraw();
       },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
-      // TODO(R3) in ft_1_22: `checkup` starts playing here
+      // `checkup` only ends the talk: a check-up starts from `checkupsDue` (ft_1_27)
       ended: (outcome) => {
         this.talk = null;
         if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;

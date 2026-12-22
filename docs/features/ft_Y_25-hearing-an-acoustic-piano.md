@@ -34,7 +34,7 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    level; three seconds of silence for the noise floor; a few keys for the piano's tuning (pianos sit at 440 to 442 Hz
    or below); the input's latency, measured by a click the microphone hears, or by eight taps with headphones; and, by
    choice, every key once for the piano's own sound (better chords). `AX-3 provisional:` this order and these steps.
-   TODO(R3): sketch the page for the maintainer before building it (d282).
+   TODO(R3): sketch the page for the maintainer before building it (d282); waits on a first try of a real acoustic piano (AC7).
 6. **The game's own sound.** With a listener the game's piano voice is silent for the student's keys; the listener
    ignores the time the game sounds notes (phrases, demos, questions) and the metronome's clicks; place sounds and music
    are turned down while it listens. Accompaniment under the student's own notes asks for headphones.
@@ -70,9 +70,9 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    inharmonicity curve (`keys.ts`, fitted per key from "every key once" once calibration has it).
 1c. TODO(R3): while the acoustic piano is chosen and the microphone is not on (refused, none, failed), the practice and
    trainer screens show a crossed-microphone symbol (d312), so a student is never left playing to a game that cannot
-   hear (ergonomics review of slice 1). A new visual: sketch it for the maintainer first (d282). Until then only the admin
+   hear (ergonomics review of slice 1). It waits on a sketch the maintainer has seen (d282). Until then only the admin
    page says it.
-2. TODO(R3): the calibration page (rule 5) after its sketch; the game's own sound (rule 6).
+2. TODO(R3): the calibration page (rule 5), which waits on its sketch; the game's own sound (rule 6).
 3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
 5. IDEA(Later): playing freely with nothing awaited (writing a piece by playing) through a streaming transcription

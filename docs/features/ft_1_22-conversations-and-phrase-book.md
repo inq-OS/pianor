@@ -3,7 +3,7 @@ id: "ft_1_22"
 title: "Conversations with characters, the phrases they teach and the phrase book"
 scope: "Pressing a character in a scene opens a short conversation in the manner of the classic adventure games; the character says who it is and how it ties to music, offers to teach a phrase of its style (three tries, on the staff and heard), and the phrases learned fill the student's phrase book; an optional knowledge layer per player (the character's field, gated by playing, with control questions and a level per subject); the tug of ft_1_21 is one outcome of a conversation"
 effort: "large"
-status: "in progress: dialogue engine, its linter, Puuvaim (character, conversation, three draft phrases, face), the conversation view in the scene and teaching a phrase over the scene (AC3) and ??? until asked who they are (AC10) built; presence, heard to mine, the other characters and the phrase book are to come; pairs in the book built in the core (AC11, AC12), the book in the backpack built (AC13)"
+status: "in progress: dialogue engine, its linter, Puuvaim (character, conversation, three draft phrases, face), the conversation view in the scene and teaching a phrase over the scene (AC3) and ??? until asked who they are (AC10) built; the other characters and the phrase book in the room are to come; pairs in the book built in the core (AC11, AC12), the book in the backpack built (AC13)"
 completeness: 35
 depends_on: ["ft_1_21", "ft_1_19", "ft_1_20", "core_18"]
 ---
@@ -49,16 +49,13 @@ All AX-3 provisional (d132) until it has been playtested.
 
 - TODO(painter, R2): the phrase book's home mark (`homeMark` in `phraseBookArt.ts`, a plain 9x9 house built without a sketch) drawn properly; its place over the answer's last note is AX-3 provisional until the maintainer confirms it.
 - TODO(R3): the border guard, the third character, after the fisherman (d135): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
-- TODO(R3): the conversation's outcome `checkup` starts playing; today the talk just closes there (`AdventureScene.openTalk`). (`tug` opens the tug of ft_1_21; `teach` opens the teaching.)
 - TODO(R3): where a character stands in a scene. AX-3 provisional: on the scene's last place (the knoll's is `in-the-tree`); `presence` names its place after the scene (ft_1_25). A place per character in `CharacterDef` or in the scene would settle it (a contract field).
-- TODO(R3): the student standing in the scene. The student figure (d154, `content/actors/student.json`, a template actor ready for `actorFrames`); today nobody stands under the student's line. Standing them needs a place for the student in each scene (a contract field in `SceneData` or the character's place) and their line over their head instead of `studentHead`; then they stand there, facing the character, in idle, talk and listen.
+- IDEA(Later): the student's figure (d154, `content/actors/student.json`) stands in the scene facing the character, their line over their head; needs a place for the student in each scene.
 
-- TODO(R3): review `MetRecord.taughtOn` (contract A.8), the scaffold's field for heard to mine, and its fallback to the character's `lastDay` for a phrase saved before it.
-- TODO(R2): the phrase book after the home trial (AC13, the ergonomics review's later points): a pair lit under the pointer with a play mark, the book's notes as big as the play staff, a shape cue beside the two colours for a student who cannot tell violet from blue.
+- TODO(R2): the phrase book (AC13, the ergonomics review's later points; waits on the home trial, ft_1_21.AC30): a pair lit under the pointer with a play mark, the book's notes as big as the play staff, a shape cue beside the two colours for a student who cannot tell violet from blue.
 - TODO(R3): the rest of the phrase book in the core: the check from memory on the next visit; the student's style as the style that fills most of the book (AC8). A new field in a contract follows rule 1. Teaching itself (AC3) is built, see the rule above.
-- TODO(R3): the phrase book in the room: phrases by character and style with heard and mine apart, a phrase opened and practised like a short piece (AC5), and the teaching moment in the scene on ft_1_22's conversation view. After ft_1_24 and the teaching core; its look is AX-3 provisional on the room's kit until the painter has a free order.
+- TODO(R3): the phrase book in the room: phrases by character and style with heard and mine apart, a phrase opened and practised like a short piece (AC5); its look is AX-3 provisional on the room's kit until the painter has a free order.
 
-- TODO(R3): Puuvaim's presence on the knoll at dusk and night once ft_1_25's presence exists, and the demo scenario that meets it (with the conversation view and the painter's actor).
 - NEEDS-HUMAN: read Puuvaim's Estonian lines (`talk.puuvaim.*`, `character.puuvaim.*` in `src/core/text/strings.et.ts`); "Ma kuulan.", "Tule tagasi, kui tuul vaikseks jääb." and the teaching's closing lines (`talk.puuvaim.teachHeard`, `teachNotYet`) are new, the rest is cast-and-phrases.md section 5.
 - TODO(painter, R3): the knoll tree's branches swaying with the notes while Puuvaim plays [CT-P5]; his face is built (above). After the ground's motion comes back (it is held still for now).
 

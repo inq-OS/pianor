@@ -39,7 +39,7 @@ Larger than a maintenance fix, or touching a seam; each names its issue when one
    (a lint pattern `**/core/*/*` for `src/game` and `src/io` enforces it), or barrels go. The first gives each core
    module a declared public interface, which is the encapsulation the rest of the design assumes. A design choice,
    and mechanical once chosen, with items 2 and 3.
-   **Decided:** barrels go. A core module's interface is its file's exports, kept small by knip's unused-export check and the lint boundaries; the four `index.ts` files are removed and their importers import the file. Writing and enforcing some forty barrels would rewrite about 900 imports for no change in behaviour (AX-3: the simplest version). TODO(R3): remove the four barrels.
+   **Decided:** barrels go. A core module's interface is its file's exports, kept small by knip's unused-export check and the lint boundaries; the `index.ts` files are removed and their importers import the file. Writing and enforcing some forty barrels would rewrite about 900 imports for no change in behaviour (AX-3: the simplest version). TODO(R3): remove the ten barrels under `src/core/` (autoplay, chart, concepts, difficulty, judge, phrases, progression, templates, transport, variation).
 2. **Application services outside the coverage gate.** `game/profile/ProfileService.ts` (300 lines) and
    `game/editor/OwnPieces.ts` import no Phaser and no DOM: they are the application layer between the scenes and core
    (saves, unlocks, own-piece compile and storage). Living in `src/game` puts them outside the 90% gate on `src/core`

@@ -3,7 +3,7 @@
  * or none (sleep time: nothing to press, only the parent unblocks). It is a list that takes over the screen (AC33, AC35)
  * with one errand, the text, and no prize: a press on the button ticks it and waits for the parent's confirmation, or frees
  * the game at once when the parent confirmed it before; a time set closes it by itself. Pure.
- * AX-3 provisional: the text 60 letters (an errand's words), the button 24; the times are the couriers' (TODO(R3) in ft_Y_17).
+ * AX-3 provisional: the text 60 letters (an errand's words), the button 24; the times are the couriers'.
  */
 import { takeoverList, takeoverWaiting, type ErrandBook, type ErrandList, type ListDraft } from './errands.ts';
 
