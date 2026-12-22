@@ -455,8 +455,16 @@ export function currentPulseRun(plan: readonly LearnStep[], progress: PulseProgr
   return { kind: recall ? 'recall' : 'step', step, firstBar: step.firstBar, lastBar: step.lastBar };
 }
 
+/** Runs kept at the step awaited now that were of other bars: the plan was another when they were played. They say nothing of this step. */
+function withoutStrayRuns(plan: readonly LearnStep[], progress: PulseProgress): PulseProgress {
+  const step = plan[progress.step];
+  const tests = progress.tests?.filter((t) => !step || t.step !== progress.step || (t.kind === step.kind && t.firstBar === step.firstBar));
+  return tests === undefined || tests.length === progress.tests?.length ? progress : { ...progress, tests, uneven: 0 };
+}
+
 /** The player opens the layer on `today`: on a later day than the last run the recall check is due (rule 11). */
-export function pulseSitDown(plan: readonly LearnStep[], progress: PulseProgress, today: DayString): PulseProgress {
+export function pulseSitDown(plan: readonly LearnStep[], kept: PulseProgress, today: DayString): PulseProgress {
+  const progress = withoutStrayRuns(plan, kept);
   const later = progress.lastDay !== null && today > progress.lastDay;
   return later && progress.step > 0 && !pulseWon(plan, progress) ? { ...progress, recall: true } : progress;
 }
@@ -572,7 +580,7 @@ export function pulseRewards(piece: Chart, plan: readonly LearnStep[], progress:
 /**
  * Which Pulse prizes a run is for, so the column can light them (rule 9): `chunk` the chunk whose quarter rests are shown (of
  * a step over several chunks, the first with a bar still unpainted), `units` the step's bars in it (0 to 3), `chunks` the
- * chunk whose rest the run paints (only a step that is that chunk), `signature` a run of the whole piece.
+ * chunks whose rest the run paints (the chunk the step is, or one that is no step of its own), `signature` a run of the whole piece.
  */
 export interface PulseFocus {
   chunk: number;
@@ -581,7 +589,7 @@ export interface PulseFocus {
   signature: boolean;
 }
 
-export function pulsePrizeFocus(step: LearnStep, rewards: PulseRewards): PulseFocus {
+export function pulsePrizeFocus(plan: readonly LearnStep[], step: LearnStep, rewards: PulseRewards): PulseFocus {
   const size = LEARN_RULES.chunkUnits;
   const first = Math.floor(step.firstUnit / size);
   const last = Math.floor(step.lastUnit / size);
@@ -589,8 +597,7 @@ export function pulsePrizeFocus(step: LearnStep, rewards: PulseRewards): PulseFo
   while (chunk < last && rewards.units.slice(chunk * size, (chunk + 1) * size).every((m) => m !== null)) chunk++;
   const units: number[] = [];
   for (let u = Math.max(step.firstUnit, chunk * size); u <= Math.min(step.lastUnit, (chunk + 1) * size - 1); u++) units.push(u - chunk * size);
-  const own = step.firstUnit % size === 0 && first === last && step.lastUnit === Math.min(step.firstUnit + size - 1, rewards.units.length - 1);
-  return { chunk, units, chunks: own ? [first] : [], signature: step.kind === 'whole' };
+  return { chunk, units, chunks: chunksPaintedBy(plan, step), signature: step.kind === 'whole' };
 }
 
 /** The Pulse gate (rule 14): won with the time signature's medal; its numbers the bars even of the piece's bars and the latest spread. */

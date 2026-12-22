@@ -205,17 +205,17 @@ describe('the Pulse prizes (ft_1_64 rule 9)', () => {
     const steps = pulsePlan(big);
     const none = pulseRewards(big, steps, START_PULSE);
     // a chunk's own step: its four bars and its rest
-    expect(pulsePrizeFocus(steps[1]!, none)).toEqual({ chunk: 1, units: [0, 1, 2, 3], chunks: [1], signature: false });
+    expect(pulsePrizeFocus(steps, steps[1]!, none)).toEqual({ chunk: 1, units: [0, 1, 2, 3], chunks: [1], signature: false });
     // a join: the quarter rests of its first chunk with a bar still to paint, no chunk rest
-    expect(pulsePrizeFocus(steps[2]!, none)).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [], signature: false });
+    expect(pulsePrizeFocus(steps, steps[2]!, none)).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [], signature: false });
     const firstPainted = { ...none, units: none.units.map((m, u) => (u < 4 ? 'gold' as const : m)) };
-    expect(pulsePrizeFocus(steps[2]!, firstPainted).chunk).toBe(1);
+    expect(pulsePrizeFocus(steps, steps[2]!, firstPainted).chunk).toBe(1);
     // the whole piece: the time signature
-    expect(pulsePrizeFocus(steps.at(-1)!, none)).toMatchObject({ chunk: 0, chunks: [], signature: true });
+    expect(pulsePrizeFocus(steps, steps.at(-1)!, none)).toMatchObject({ chunk: 0, chunks: [], signature: true });
     // a piece of one chunk: its whole runs are its chunk's step too
     const small = quarters(4);
     const one = pulsePlan(small);
-    expect(pulsePrizeFocus(one[0]!, pulseRewards(small, one, START_PULSE))).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [0], signature: true });
+    expect(pulsePrizeFocus(one, one[0]!, pulseRewards(small, one, START_PULSE))).toEqual({ chunk: 0, units: [0, 1, 2, 3], chunks: [0], signature: true });
   });
 
   it('ft_1_64.AC5 paints a bar\'s rest the first time it is even, in the band its notes met, also in a run that does not count', () => {
@@ -351,6 +351,22 @@ describe('a last chunk with no beat of its own (ft_1_64 rule 2)', () => {
     const whole = play(song, plan, first);
     expect(whole.chunks).toEqual(['gold', 'gold']);
     expect(whole.units).toEqual(Array.from({ length: 5 }, () => 'gold'));
+    // and the prize column shows that this run is for that rest
+    expect(pulsePrizeFocus(plan, plan[1]!, pulseRewards(song, plan, first))).toMatchObject({ chunks: [1], signature: true });
+  });
+
+  it('ft_1_64.AC4 who was held at such a step goes on with the next one afresh: no uneven run of it counts toward the help', () => {
+    const plan = pulsePlan(song);
+    const first = play(song, plan, START_PULSE);
+    const test = { day: '2000-01-03', step: 1, kind: 'confirm' as const, firstBar: 4, bpm: 1, spread: 0, drift: 0, stops: 0, counts: false, bars: [0] };
+    const held: PulseProgress = { ...first, uneven: 7, tests: [...first.tests!, test, test] };
+    const now = pulseSitDown(plan, held, '2000-01-03');
+    expect(currentPulseRun(plan, now)).toMatchObject({ firstBar: 0, lastBar: 4 });
+    expect(pulseHelpDue(now, true)).toBe(false);
+    expect(now.tests).toEqual(first.tests);
+    // uneven runs of the step itself stay
+    const own: PulseProgress = { ...first, uneven: 3, tests: [...first.tests!, { ...test, kind: 'whole', firstBar: 0 }] };
+    expect(pulseSitDown(plan, own, '2000-01-03')).toEqual(own);
   });
 
   it('ft_1_64.AC4 a chunk with a gap to judge stays a step, one whose only gap is under a fermata does not', () => {
