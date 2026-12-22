@@ -802,6 +802,16 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     await a.completePiece(result('a'));
     const boss = await a.createPlayer('Boss');
     expect(boss).toBe('ok');
+    // the late write's look at the save is slow, so the switch is asked for while it waits
+    const load = repository.load.bind(repository);
+    let slow = true;
+    repository.load = async (id) => {
+      if (id === sam && slow) {
+        slow = false;
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      return load(id);
+    };
     const [late, drill, switched] = await Promise.all([b.updateKeyLights({ enabled: true }), b.addDrillItems(['note:60'], sam), b.switchTo(p1)]);
     expect([late, drill, switched, b.profile.id]).toEqual([false, true, 'ok', p1]);
     expect(await a.switchTo(sam)).toBe('ok');

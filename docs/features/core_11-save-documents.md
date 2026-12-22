@@ -37,5 +37,5 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 ## TODO
 
-- TODO(R3): a scene keeps the world (who was met) it read at its start: a window that gets its player late can still write that older world once. Needs two windows on one player; read the world again on a late claim.
+- TODO(R3): a scene keeps the world (who was met) it read at its start: a window that gets its player late can still write that older world once, and two world saves during one late claim can land in the wrong order until the next one. Needs two windows on one player; read the world again on a late claim.
 - TODO(R4): remove the old profile records (`pianor/v1/profile/<id>`) and their move one release after core_11 reached a real install (d136).

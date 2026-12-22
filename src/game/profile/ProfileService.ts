@@ -154,13 +154,13 @@ export class ProfileService {
     const fresh = options.askFirstPlayer === true && (await options.repository.listProfiles()).length === 0;
     // claimed before it is read, so nothing another window saves falls between the two
     const wanted = fresh ? null : await options.repository.getActiveId();
-    if (wanted !== null) await options.lock?.claim(wanted);
+    const refused = wanted !== null && options.lock !== undefined && !(await options.lock.claim(wanted));
     const active = fresh ? options.repository.newProfile('') : await options.repository.loadActiveOrCreate();
     const service = new ProfileService(options, active, await options.repository.listProfiles(), await options.repository.damagedProfiles());
     service.standIn = fresh;
     // the player this window starts on is claimed at once, so a second window started later cannot take it (d159); when another
     // window has it, this one shows it but writes nothing until that one lets it go
-    await service.claim(active.id);
+    if (!(refused && active.id === wanted)) await service.claim(active.id);
     return service;
   }
 
@@ -1185,7 +1185,7 @@ export class ProfileService {
       if (!loaded.ok) return 'unreadable';
       if (!(await this.claim(id))) return 'busy';
       // and read again under it: the window that had the player may have saved in between
-      const profile = this.options.lock ? ((await this.loadOk(id)) ?? loaded.profile) : loaded.profile;
+      const profile = this.options.lock ? ((await this.loadOk(id).catch(() => null)) ?? loaded.profile) : loaded.profile;
       await this.options.repository.setActiveId(id);
       this.knowledgeCache = null;
       await this.adopt(profile);
