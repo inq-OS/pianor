@@ -714,8 +714,8 @@ async function pagerButton(page: Page, which: 'Previous' | 'Next'): Promise<numb
 }
 
 /**
- * Turn the menu's page with a real click on its Previous or Next and wait for the new page. A page turn restarts the menu
- * scene, which can take longer than the two frames `clickButton` waits on a busy machine, so reading the labels right after
+ * Turn the menu's page with a real click on its Previous or Next and wait for the new page. A page turn draws the menu
+ * again, which can take longer than the two frames `clickButton` waits on a busy machine, so reading the labels right after
  * the click could still find the old page (a piece list read twice, seen with three and four browsers at once).
  */
 export async function turnMenuPage(page: Page, index: number): Promise<void> {

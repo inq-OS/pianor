@@ -204,8 +204,8 @@ test.describe('keyboard navigation', () => {
     expect(await walkFocusTo(page, 'menu', 'Next')).toBe(true);
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await menu()).page).toBe(1);
-    // back the same way: the previous page's corner, with the ring on it while the book turns
-    await page.keyboard.press('ArrowDown');
+    // the ring stayed on the corner while the book turned, so a second Enter would turn on; back the same way
+    expect(await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { focusedButton?: { labelText: string } }).focusedButton?.labelText)).toBe('Next');
     expect(await walkFocusTo(page, 'menu', 'Previous')).toBe(true);
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await menu()).page).toBe(0);

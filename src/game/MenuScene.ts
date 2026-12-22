@@ -257,8 +257,6 @@ export class MenuScene extends PixelScene {
   protected tidy: { n: Workset; rows: TidyRow[] } | null = null;
   /** The tidy card's buttons while it is open: the keys reach only them. */
   private tidyButtons: PixelButton[] = [];
-  /** A page turn restarts the book: it stays at the workset and bookmark it is open at. */
-  private turning = false;
   /** Whether a bookmark or workset was pressed in this visit: the first fill, coming late, then opens nothing. */
   private markPressed = false;
   /** The parts button of a piece that has parts (core_06), by piece id. */
@@ -291,7 +289,7 @@ export class MenuScene extends PixelScene {
   private paging: { total: number; options: PagingOptions; first: number } = { total: 0, options: {}, first: 0 };
   /**
    * The marks of the pieces in the curriculum of the player `curriculumPlayer` (ft_1_26.AC8), by piece id: read again on
-   * each visit and kept over a page turn (a restart), so a hat does not blink away while the read is out.
+   * each visit and kept from the last one, so a hat does not blink away while the read is out.
    */
   protected curriculumMarks: ReadonlyMap<string, CurriculumMark> = new Map();
   /** The bookmark the book is open at (ft_1_12.AC10): this visit of the game only, not saved (AX-3 provisional). */
@@ -413,15 +411,12 @@ export class MenuScene extends PixelScene {
       return;
     }
     const { profiles } = contextOf(this);
-    if (!this.turning) {
-      // each visit the book opens at the workset used last, when it holds pieces (ft_1_65 rule 2); the piece whose clef is
-      // coming is looked for where it is
-      const last = profiles.lastWorkset;
-      this.workset = last !== null && profiles.worksetIds(last).length > 0 ? last : null;
-      if (this.workset !== null && this.flight && !profiles.worksetIds(this.workset).includes(this.flight.chartId)) this.workset = null;
-      this.markPressed = false;
-    }
-    this.turning = false;
+    // each visit the book opens at the workset used last, when it holds pieces (ft_1_65 rule 2); the piece whose clef is
+    // coming is looked for where it is
+    const last = profiles.lastWorkset;
+    this.workset = last !== null && profiles.worksetIds(last).length > 0 ? last : null;
+    if (this.workset !== null && this.flight && !profiles.worksetIds(this.workset).includes(this.flight.chartId)) this.workset = null;
+    this.markPressed = false;
     const player = profiles.profile.id;
     if (player !== this.curriculumPlayer) this.curriculumMarks = new Map();
     this.curriculumPlayer = player;
@@ -994,8 +989,8 @@ export class MenuScene extends PixelScene {
       this.bookPager(slice, book, (page) => {
         this.page = page;
         this.setsOpenFor = null;
-        this.turning = true;
-        this.scene.restart();
+        // drawn again in place, so the ring stays on the corner and the next key is never lost to a restart (ft_Y_13.AC6)
+        this.redraw();
       });
     }
 
