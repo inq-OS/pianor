@@ -3,8 +3,8 @@ id: "ft_1_71"
 title: "Simulated learners"
 scope: "Simulated students who get better with practice, forget with days away and never stop slipping, under three rival theories of memory, living weeks and months with the game's own rules, so a change to levels, XP, the drill or Learn's gates can be tried on learners before a student meets it; the numbers behind them sit in one file that real play replaces when there is some"
 effort: "medium"
-status: "slices 1 to 5 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), and whole pieces through Learn's Notes, Pulse and Tempo stages (piece-trial-cli); not built: the report on Learn's gates, the fit to real play, habits"
-completeness: 75
+status: "slices 1 to 6 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), and whole pieces through Learn's Notes, Pulse and Tempo stages (piece-trial-cli), with the finding on Learn's gates; not built: the fit to real play, habits"
+completeness: 80
 depends_on: ["ft_1_57", "ft_1_51", "ft_1_32"]
 ---
 # ft_1_71: Simulated learners
@@ -35,7 +35,7 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 | 3 | The same trial on a branch and on main, and what changed | built |
 | 4 | A piece through Learn's Notes stage: runs, days, where a learner gets stuck, how the piece goes the next day | built |
 | 5 | The Pulse and Tempo stages (`autotrain.ts` keeps its journey and takes this learner as its player) | built |
-| 6 | The report on Learn's gates: a perfect run against the accuracy lines | next |
+| 6 | The report on Learn's gates: a perfect run against the accuracy lines (the finding is in the TODO tags of ft_1_32 and ft_1_64) | built |
 
 - TODO(R2): the fitting tool, first shown to find numbers planted in a simulated learner's own log, then used on a real export once there are weeks of play on the keyboard; it passes when it foretells the next week's first answers better than last week's share right does.
 - TODO(R2): habits: a learner who hunts easy XP, skips days, tires within a sitting or stops after repeated failure.
