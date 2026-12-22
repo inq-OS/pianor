@@ -129,7 +129,8 @@ const worldStateSchema = z.object({
     tugs: z.object({ won: z.int().min(0), lost: z.int().min(0), bestLevel: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }),
     lastLostTug: z.object({ piece: z.string().min(1), at: z.string().min(1) }).exactOptional(),
   })),
-  teacherVisits: z.array(z.object({ day, piece: z.string().min(1), result: z.enum(['passed', 'notYet']) })),
+  // `at` added without a version step (d069.3); absent, the visit is older than any `setAt` of the curriculum
+  teacherVisits: z.array(z.object({ day, piece: z.string().min(1), result: z.enum(['passed', 'notYet']), at: z.string().min(1).exactOptional() })),
   // ft_1_37: added without a version step (d069.3)
   wandererGifts: z.array(z.object({ day, wanderer: z.string().min(1), item: z.string().min(1) })).exactOptional(),
   // ft_1_22.AC12: added without a version step (d069.3)
@@ -161,6 +162,8 @@ const curriculumSchema = z.object({
   pieces: z.array(z.object({
     piece: z.string().min(1),
     deadline: day,
+    // ft_1_27: added without a version step (d069.3); absent, a check-up passed at any time counts
+    setAt: z.string().min(1).exactOptional(),
     priority: z.int().min(1).max(10),
     overrides: z.object({
       base: z.number().min(0).max(100).exactOptional(),

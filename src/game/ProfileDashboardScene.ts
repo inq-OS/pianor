@@ -1045,7 +1045,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (play === null || expected === undefined) return false;
     // heard once: Phaser starts the room with this data again when it is next started with none
     this.heardSince = heard.since;
-    const { world, verdict } = holdCheckup(this.world!, this.day, play, expected);
+    const { world, verdict } = holdCheckup(this.world!, this.day, play, expected, new Date().toISOString());
     this.world = world;
     if (this.worldSaves) void this.watchSave(`world:${player}`, contextOf(this).profiles.saveWorld(player, world));
     this.teacherHere = true;

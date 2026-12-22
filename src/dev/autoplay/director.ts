@@ -314,7 +314,7 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
     const today = dayString(new Date());
     const curriculum = await context.profiles.curriculumOf(player);
     if (curriculum === null) throw new Error("The player's curriculum cannot be read");
-    if (!(await context.profiles.saveCurriculum(player, withPiece(curriculum, { ...newCurriculumPiece(pieceId, today), priority: 7 })))) throw new Error("The player's curriculum was not saved");
+    if (!(await context.profiles.saveCurriculum(player, withPiece(curriculum, { ...newCurriculumPiece(pieceId, today), priority: 7 }, new Date().toISOString())))) throw new Error("The player's curriculum was not saved");
   }
 
   /**
@@ -327,7 +327,7 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
     const today = dayString(now);
     const curriculum = await context.profiles.curriculumOf(player);
     if (curriculum === null) throw new Error("The player's curriculum cannot be read");
-    const week = { ...withPiece(curriculum, { ...newCurriculumPiece(pieceId, today), deadline: today, priority: 7 }), testWeekdays: [] };
+    const week = { ...withPiece(curriculum, { ...newCurriculumPiece(pieceId, today), deadline: today, priority: 7 }, new Date().toISOString()), testWeekdays: [] };
     if (!(await context.profiles.saveCurriculum(player, week))) throw new Error("The player's curriculum was not saved");
     say('waiting', `${PAST_DAYS} days of practice before today`);
     if (!(await context.profiles.recordBarPlays(pastWeek(context.pieces.find(pieceId)!.chart, now, PAST_DAYS)))) throw new Error('The past days were not saved');

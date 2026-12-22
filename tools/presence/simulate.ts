@@ -65,7 +65,7 @@ export function simulate(options: SimulationOptions): SimulatedDay[] {
   return days.map((day, index) => {
     const today = random.chance(options.restChance) ? 0 : random.int(options.minutes[0], options.minutes[1]);
     const before = curriculumStatuses(curriculum, plays, day, DEFAULT_EVALUATION_RULES);
-    const kiur = kiurSays({ occasion: 'open', advice: kiurAdvice(before, DEFAULT_KIUR_RULES, passedPieces(world)), remindedToday: false, headsUps: [], minPlays: DEFAULT_EVALUATION_RULES.minPlays })
+    const kiur = kiurSays({ occasion: 'open', advice: kiurAdvice(before, DEFAULT_KIUR_RULES, passedPieces(world, curriculum)), remindedToday: false, headsUps: [], minPlays: DEFAULT_EVALUATION_RULES.minPlays })
       .map((l) => [l.line, ...Object.entries(l.params).map(([k, v]) => `${k}=${v}`)].join(' '));
     if (today > 0) {
       const count = random.int(options.plays[0], options.plays[1]);

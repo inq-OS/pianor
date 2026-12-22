@@ -109,7 +109,7 @@ export function orderTest(curriculum: Curriculum, day: DayString, time: string):
  * and those already checked today. Empty when the teacher does not land.
  */
 export function checkupsDue(day: DayString, curriculum: Curriculum, statuses: readonly PieceStatus[], world: WorldState, minutes = DAY_MINUTES): PieceId[] {
-  const passed = passedPieces(world);
+  const passed = passedPieces(world, curriculum);
   const due = new Set<PieceId>();
   for (const c of comings(day, curriculum)) {
     if (c.at > minutes) continue;
@@ -169,15 +169,21 @@ export function checkupVerdict(play: { readonly piece: PieceId; readonly score: 
 }
 
 /** The check-up in the world document (A.8 `teacherVisits`): one entry per piece and day, a later one replacing it. */
-export function recordCheckup(world: WorldState, visit: { readonly day: DayString; readonly piece: PieceId; readonly result: 'passed' | 'notYet' }): WorldState {
+export function recordCheckup(world: WorldState, visit: { readonly day: DayString; readonly piece: PieceId; readonly result: 'passed' | 'notYet'; readonly at?: string }): WorldState {
   const others = world.teacherVisits.filter((v) => !(v.day === visit.day && v.piece === visit.piece));
-  return { ...world, teacherVisits: [...others, { day: visit.day, piece: visit.piece, result: visit.result }] };
+  return { ...world, teacherVisits: [...others, { day: visit.day, piece: visit.piece, result: visit.result, ...(visit.at === undefined ? {} : { at: visit.at }) }] };
 }
 
 /**
  * The pieces the teacher passed at a check-up (A.8 `teacherVisits`): Kiur no longer reminds of them (`kiurAdvice`) and the teacher
- * does not check them again. Over all time: a passed piece given a new deadline stays passed (TODO in ft_1_27).
+ * does not check them again. A piece whose deadline she set anew (`setAt`) counts only the check-ups after that; a visit kept
+ * without its time is older than any `setAt`.
  */
-export function passedPieces(world: WorldState): ReadonlySet<PieceId> {
-  return new Set(world.teacherVisits.filter((v) => v.result === 'passed').map((v) => v.piece));
+export function passedPieces(world: WorldState, curriculum: Pick<Curriculum, 'pieces'>): ReadonlySet<PieceId> {
+  const setAt = new Map(curriculum.pieces.map((p) => [p.piece, p.setAt]));
+  const counts = (v: WorldState['teacherVisits'][number]) => {
+    const since = setAt.get(v.piece);
+    return since === undefined || (v.at !== undefined && Date.parse(v.at) > Date.parse(since));
+  };
+  return new Set(world.teacherVisits.filter((v) => v.result === 'passed' && counts(v)).map((v) => v.piece));
 }

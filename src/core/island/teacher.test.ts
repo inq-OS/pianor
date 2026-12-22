@@ -110,10 +110,23 @@ describe('the check-up (ft_1_27.AC2)', () => {
   it('ft_1_27.AC3 Kiur no longer reminds of a piece she passed; a piece not yet passed stays forced', () => {
     let world = recordCheckup(empty, { day: '1998-11-25', piece: 'b', result: 'passed' });
     world = recordCheckup(world, { day: '1998-11-25', piece: 'a', result: 'notYet' });
-    expect([...passedPieces(world)]).toEqual(['b']);
+    expect([...passedPieces(world, curriculum)]).toEqual(['b']);
     const out = { ...status('b'), band: { low: 70, high: 80 } };
-    expect(kiurAdvice([out, status('a')], DEFAULT_KIUR_RULES, passedPieces(world))).toMatchObject({ forced: { piece: 'a' }, shoulder: null });
+    expect(kiurAdvice([out, status('a')], DEFAULT_KIUR_RULES, passedPieces(world, curriculum))).toMatchObject({ forced: { piece: 'a' }, shoulder: null });
     expect(kiurAdvice([out, status('a')], DEFAULT_KIUR_RULES)).toMatchObject({ forced: { piece: 'b' }, shoulder: { piece: 'b' } });
+  });
+
+  it('ft_1_27.AC2 a passed piece given a new deadline is checked again; the check-up after it passes it anew', () => {
+    const passed = recordCheckup(empty, { day: '1998-11-20', piece: 'b', result: 'passed', at: '1998-11-20T17:00:00.000Z' });
+    expect(checkupsDue('1998-11-25', curriculum, statuses, passed)).not.toContain('b');
+    // set anew the same evening
+    const renewed: Curriculum = { ...curriculum, pieces: curriculum.pieces.map((p) => (p.piece === 'b' ? { ...p, setAt: '1998-11-20T19:00:00.000Z' } : p)) };
+    expect([...passedPieces(passed, renewed)]).toEqual([]);
+    expect(checkupsDue('1998-11-25', renewed, statuses, passed)).toContain('b');
+    const again = recordCheckup(passed, { day: '1998-11-25', piece: 'b', result: 'passed', at: '1998-11-25T17:00:00.000Z' });
+    expect([...passedPieces(again, renewed)]).toEqual(['b']);
+    // a visit of an older save, kept without its time, came before
+    expect([...passedPieces(recordCheckup(empty, { day: '1998-11-20', piece: 'b', result: 'passed' }), renewed)]).toEqual([]);
   });
 
   it('every line she can say has text (write-ui-text)', () => {
