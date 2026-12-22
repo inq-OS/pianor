@@ -9,7 +9,8 @@ import { ownLessonName } from './road/nodeName';
 import { TEMPLATE_GOALS, type Plan } from '../core/plans/plan';
 import { copyTemplate, isTemplate, nearestTemplate, type Template } from '../core/plans/template';
 import type { PlayerRoad } from '../core/plans/playerRoad';
-import { fitScale, SMALLEST_BUTTON_SCALE } from '../core/text/fitText';
+import { clipToWidth } from '../core/text/clip';
+import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
@@ -242,7 +243,7 @@ export class TeacherPlansScene extends TeacherPage {
     // the plans given: a press asks to take one back
     const given = playerAssignments(curriculum, this.player);
     let y = first + REGISTER.row;
-    this.label(left.x, y, t('teacher.plans.given'), C.umberDark);
+    this.heading(left.x, y, t('teacher.plans.given'));
     // the teacher's own plans, started from a template, are given too
     const own = (curriculum.plans ?? []).filter((p) => p.own !== undefined && !given.some((a) => a.plan === p.plan));
     if (given.length === 0 && own.length === 0) this.note(left, y + REGISTER.row, t('teacher.plans.none'), C.umber);
@@ -259,7 +260,7 @@ export class TeacherPlansScene extends TeacherPage {
     this.listPage = page;
     for (const { label, asked } of shown) {
       y += REGISTER.row;
-      this.button({ x: left.x + left.w / 2, y: y + 4, width: left.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: left.w - 6, onClick: () => { this.asked = asked; this.go('takeBack'); } });
+      this.button({ x: left.x + left.w / 2, y: y + 4, width: left.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, align: 'left', label, labelWidth: left.w - 12, onClick: () => { this.asked = asked; this.go('takeBack'); } });
     }
     if (pages > 1) {
       const fy = book.bottom - REGISTER.row;
@@ -271,12 +272,11 @@ export class TeacherPlansScene extends TeacherPage {
     }
     // the plans to give, each opening the form
     let ry = book.top + 2;
-    this.label(right.x, ry, t('teacher.plans.shipped'), C.umberDark);
+    this.heading(right.x, ry, t('teacher.plans.shipped'));
     for (const plan of SHIPPED_PLANS.values()) {
       ry += REGISTER.row;
       const steps = plan.nodes.filter((n) => n.kind !== 'group').length;
-      const label = `${planName(plan.id)}  ${t('teacher.plans.steps', { n: steps })}`;
-      this.button({ x: right.x + right.w / 2, y: ry + 4, width: right.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: right.w - 6, onClick: () => this.write(plan.id) });
+      this.countedRow(right, ry, planName(plan.id), steps, () => this.write(plan.id));
     }
     // the starter: the teacher's own copy of the template nearest the player
     ry += REGISTER.row + 4;
@@ -286,13 +286,26 @@ export class TeacherPlansScene extends TeacherPage {
     if (this.status) this.note(right, book.bottom - 2 * REGISTER.row, this.status, C.umberDark);
   }
 
+  /** A section's heading, smaller than the names under it. */
+  private heading(x: number, y: number, value: string): void {
+    this.scaled(x, y, value, C.umberDark, SMALLEST_SCALE);
+  }
+
+  /** A box to press over `page`'s width: the name at its left, its number of steps at its right edge. */
+  private countedRow(page: { x: number; w: number }, y: number, name: string, steps: number, onClick: () => void): void {
+    const count = t('teacher.plans.steps', { n: steps });
+    const room = page.w - this.textWidth(count) - 18;
+    this.button({ x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, align: 'left', label: clipToWidth(name, room, (v) => this.textWidth(v)), onClick });
+    this.label(page.x + page.w - 6 - this.textWidth(count), y, count, C.umberDark);
+  }
+
   /**
    * The teacher's own lessons to give (ft_1_43.AC7), under the plans: each a press that opens the same form for that lesson
    * alone, its steps counted, ticked once given to the player; a page at a time when they are more than the page holds. None yet says where they come from.
    */
   private drawLessons(book: RegisterLayout, top: number): void {
     const { right } = book;
-    this.label(right.x, top, t('teacher.plans.mine'), C.umberDark);
+    this.heading(right.x, top, t('teacher.plans.mine'));
     if (this.lessons.length === 0) {
       this.note(right, top + REGISTER.row, t('teacher.plans.mine.none'), C.umber);
       return;
@@ -305,8 +318,7 @@ export class TeacherPlansScene extends TeacherPage {
     let y = top;
     for (const lesson of rows) {
       y += REGISTER.row;
-      const label = `${given.has(lesson.id) ? '✓ ' : ''}${ownLessonName(this.lessons, lesson.id)}  ${t('teacher.plans.steps', { n: lesson.steps.length })}`;
-      this.button({ x: right.x + right.w / 2, y: y + 4, width: right.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: right.w - 6, onClick: () => this.writeLesson(lesson.id) });
+      this.countedRow(right, y, `${given.has(lesson.id) ? '✓ ' : ''}${ownLessonName(this.lessons, lesson.id)}`, lesson.steps.length, () => this.writeLesson(lesson.id));
     }
     if (pages > 1) {
       y += REGISTER.row;

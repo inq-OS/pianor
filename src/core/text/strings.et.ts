@@ -377,6 +377,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.open': 'Õpetaja',
   'teacher.title': 'Õppekava',
   'teacher.empty': 'Õppekavas pole veel palasid.',
+  'teacher.empty.add': 'Lisamiseks vajuta ülal +.',
   'teacher.password': 'Parool',
   'teacher.add': 'Lisa',
   'teacher.pick': 'Lisa pala',

@@ -17,7 +17,8 @@ import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import { C } from './ui/pixel/palette';
 import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
@@ -64,14 +65,12 @@ const shown = (value: number | null): string => (value === null ? '-' : String(M
  * the chosen one ringed in red ink; then a ruled line a piece, its status's dot, its name and its date on the left page and
  * its marks on the right, as a class register is kept.
  */
-export class TeacherScene extends PixelScene {
+export class TeacherScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   /** No player here (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
-  /** An administrative screen: the application layer, its words and icons sharp (d338). */
-  protected override sharpText = true;
   private player = '';
   private page = 0;
   /** The chosen player's curriculum and its statuses, most urgent first; null while they are read (or when they cannot be). */
@@ -130,7 +129,8 @@ export class TeacherScene extends PixelScene {
     const { statuses, curriculum } = this;
     if (statuses === null || curriculum === null) return;
     if (statuses.length === 0) {
-      this.label(left.x, below, t('teacher.empty'), C.dim, { maxWidth: left.w });
+      const lines = this.ruledText(left, below, t('teacher.empty'), C.dim);
+      this.note(left, below + lines * REGISTER.row, t('teacher.empty.add'), C.dim);
       return;
     }
     const first = below + REGISTER.row;

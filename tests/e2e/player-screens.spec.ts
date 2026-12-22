@@ -730,6 +730,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
     await waitForScene(page, 'teacherGate');
     expect((await sceneTexts(page, 'teacherGate')).join(' ')).toContain('child lock');
+    await page.screenshot({ path: 'test-results/teacher-gate.png' });
     await page.keyboard.type('teacher');
     await page.keyboard.press('Enter');
     // written on the register's page, line by line: the sentence may wrap
@@ -737,7 +738,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.']));
+    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.', 'Press + at the top to add one.']));
+    await page.screenshot({ path: 'test-results/teacher-empty.png' });
     expectNoErrors(errors);
   });
 

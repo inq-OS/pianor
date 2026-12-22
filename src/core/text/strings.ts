@@ -392,6 +392,7 @@ export const strings = {
   'teacher.open': 'Teacher',
   'teacher.title': 'Curriculum',
   'teacher.empty': 'No curriculum pieces yet.',
+  'teacher.empty.add': 'Press + at the top to add one.',
   'teacher.password': 'Password',
   'teacher.add': 'Add',
   'teacher.pick': 'Add a piece',

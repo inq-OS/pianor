@@ -166,7 +166,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     // the register's Plans page lists it under the plans to give; its form draws the road before Give keeps it (d286)
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Plans'));
     await waitForScene(page, 'teacherPlans');
-    const row = 'Half steps  6 steps';
+    const row = 'Half steps';
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', row)) >= 0).toBe(true);
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', row));
     await expect.poll(async () => (await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { preview: { nodes: { id: string }[] } | null }).preview?.nodes.map((n) => n.id)))).toEqual(['my-half-step']);
