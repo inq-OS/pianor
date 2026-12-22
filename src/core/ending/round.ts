@@ -55,8 +55,10 @@ function stopped(written: Chart, bars: BarSpan, step: EndingStep): EndingRound[]
   const line = melodyIn(written), [least, most] = step.missing;
   const rounds: EndingRound[] = [];
   for (let n = least; n <= Math.min(most, line.length - 1); n++) {
-    const gone = line.slice(-n), stop = diatonicIndex(line.at(-n - 1)!.spelling);
+    const gone = line.slice(-n), before = line.at(-n - 1)!, stop = diatonicIndex(before.spelling);
     if (gone[0]!.bar < ROUND_BARS - LAST_BARS) break;
+    // the held half of a tied note is no key of its own
+    if (before.tieNext) continue;
     const away = homeAway(written, stop);
     // a walk has a note for every letter of the way
     if (away < step.away[0] || away > step.away[1] || (step.move !== null && away > n * step.move)) continue;
@@ -117,10 +119,17 @@ export function beforeEnd(round: EndingRound): ChartNote {
 /** The sharps (or flats, under nought) of a round's one key. */
 export const fifthsAt = (chart: Chart): number => chart.keyMap[0]!.fifths;
 
+/** A note on another key; the finger written for the old one says nothing of it. */
+function moveNote(note: ChartNote, spelling: Spelling): ChartNote {
+  const there = { ...note, spelling, midi: spellingToMidi(spelling) };
+  delete there.finger;
+  return there;
+}
+
 /** The tune with the student's ending in place of its own. */
 export function endedTune(round: EndingRound, placed: readonly Spelling[]): Chart {
   const at = new Map(placed.map((spelling, i) => [round.missing[i]!, spelling]));
-  const notes = round.written.notes.map((n, i) => { const s = at.get(i); return s ? { ...n, spelling: s, midi: spellingToMidi(s) } : n; });
+  const notes = round.written.notes.map((n, i) => { const s = at.get(i); return s && spellingToMidi(s) !== n.midi ? moveNote(n, s) : n; });
   const { range } = round.written, midis = notes.map((n) => n.midi);
   return { ...round.written, notes, range: { ...range, low: Math.min(range.low, ...midis), high: Math.max(range.high, ...midis) } };
 }

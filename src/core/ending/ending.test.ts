@@ -59,6 +59,16 @@ describe('a tune that stopped before its end (ft_1_75 rule 2)', () => {
     expect(missing(endingRounds(tune('G A B c | d2 B2 | c B A B | A2 G2 |]', 'G'), WHOLE, otherKey), 1, 1)).toBeDefined();
   });
 
+  it('ft_1_75.AC2 a walk and an own ending come in C and in the other keys', () => {
+    for (const s of [walk, own]) expect(new Set(endingRounds(stepHome, WHOLE, s).map((r) => r.written.keyMap[0]!.fifths))).toEqual(new Set([-3, -2, -1, 0, 1, 2, 3]));
+  });
+
+  it('ft_1_75.AC1 never starts the missing notes at the held half of a tied note', () => {
+    const tied = tune('C D E F | G2 E2- | E D E D | C3 z |');
+    for (const s of ENDING_STEPS) for (const round of endingRounds(tied, WHOLE, s)) expect(beforeEnd(round).tieNext ?? false).toBe(false);
+    expect(endingRounds(tied, WHOLE, walk).length).toBeGreaterThan(0);
+  });
+
   it('ft_1_75.AC1 draws the same round for the same seed, and none where the tune does not serve the step', () => {
     const one = () => endingRound(stepHome, [WHOLE], own, 's');
     expect(one()).toEqual(one());
@@ -71,6 +81,12 @@ describe('which keys are right (ft_1_75 rule 4)', () => {
     const round = endingRounds(stepHome, WHOLE, step)[0]!;
     expect(places(round)).toBe('C4 C5 C6');
     expect(names(endedTune(round, played(round, 'C5')))).toBe('C4 D4 E4 F4 G4 E4 F4 E4 D4 E4 D4 C5');
+  });
+
+  it('ft_1_75.AC3 a note on another key loses the finger written for the old one', () => {
+    const round = endingRounds(tune('C D E F | G2 E2 | F E D E | !2!D2 !1!C2 |]'), WHOLE, step)[0]!;
+    const finger = (keys: string) => endedTune(round, played(round, keys)).notes.at(-1)!.finger;
+    expect([finger('C4'), finger('C5')]).toEqual([1, undefined]);
   });
 
   it('ft_1_75.AC3 a walk goes home by steps, and never so far that home is out of reach', () => {

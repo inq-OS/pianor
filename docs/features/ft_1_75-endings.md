@@ -42,7 +42,7 @@ A tune stops just before its end, and everybody waits for the note that is missi
 ## Acceptance criteria
 
 - **ft_1_75.AC1** A round lacks as many of its last notes as its step says, and takes only four bars that end on the home note of a major key (slice 1).
-- **ft_1_75.AC2** From the second step on the tune stands in keys of one to three sharps or flats, its own or one it is moved to (slice 1).
+- **ft_1_75.AC2** The second step stands in keys of one to three sharps or flats, the tune's own or one it is moved to; the later steps in those and in C (slice 1).
 - **ft_1_75.AC3** Any home note near the staff ends the tune; a walk moves by steps, an own ending by a fifth at most; the tune's own ending is always right, and home stays within reach (slice 1).
 - **ft_1_75.AC4** A wrong key is named as outside the key, or by the way and the distance to the nearest right place (slice 1).
 - **ft_1_75.AC5** The tune is one the student has learned while enough of them serve the step, never the piece in hand nor the same bars twice running (slice 1).
