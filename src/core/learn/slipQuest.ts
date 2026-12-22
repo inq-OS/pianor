@@ -164,8 +164,7 @@ export function slipRound(chart: Chart, step: SlipStep, seed: string, last?: str
 
 /** The bars played once through: a repeat inside them would play the slip twice. */
 function once(chart: Chart): Chart {
-  const { repeats: _repeats, ...rest } = chart;
-  return rest;
+  return { ...chart, repeats: undefined };
 }
 
 /** The Ear quest as the map shows it (rules 1 and 4): won once kept in the learning progress, and its steps cleared of the piece's. */
