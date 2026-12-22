@@ -531,6 +531,8 @@ export class PracticeScene extends PixelScene {
   private learnedGoOn: (() => void) | null = null;
   /** The learned piece's clef on its way to the book (ft_1_32.AC22): set at the learned moment, flown when the screen goes on. */
   private clefFlight: Omit<ClefFlight, 'then'> | null = null;
+  /** Lifts the prize just won again after the staff is drawn again (another window size), so it stands by the new column. */
+  private relift: (() => void) | null = null;
   /** Where the intro's lesson is in learning its bars, handed to the next run (ft_1_31.AC8). */
   private introLearning: LearnProgress | null = null;
   /** This start follows a learning run that ended (the end-to-end tests wait on it for the next run). */
@@ -654,6 +656,7 @@ export class PracticeScene extends PixelScene {
     this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
     this.clefFlight = null;
+    this.relift = null;
     this.introLearning = null;
     this.preview = data.preview === true;
     this.returnTo = data.returnTo ?? 'preview';
@@ -1807,7 +1810,8 @@ export class PracticeScene extends PixelScene {
     const markBefore = this.playSession.tempoPrizesShown?.mark;
     if (learn instanceof TouchSession && learn.result) this.sayTouchRun(learn, learn.result);
     this.redraw(); // the new note shows at once
-    this.liftPrize(learn, clefBefore, markBefore);
+    this.relift = () => this.liftPrize(learn, clefBefore, markBefore);
+    this.relift();
     // the Touch quest's hold bars stay as long as a pass's score, to be looked over
     this.loopTimer = this.time.delayedCall(learn instanceof TouchSession ? PASS_SCORE_MS : LEARN_NEXT_MS, () => {
       this.loopTimer = null;
@@ -2132,6 +2136,7 @@ export class PracticeScene extends PixelScene {
     const staffView = this.playSession.drawStaff({ top: staffTop, width: this.scale.width, height: staffHeight }, contextOf(this).profiles);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
+    this.relift?.();
     const layout = this.playSession.layout!;
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
     if (this.listening) {
@@ -2243,6 +2248,7 @@ export class PracticeScene extends PixelScene {
     this.drawSongMap(staffView, this.mainTopRows + strip.rows + mapGap);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
+    this.relift?.();
     const layout = this.playSession.layout!;
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
     if (this.listening) {
@@ -2325,6 +2331,7 @@ export class PracticeScene extends PixelScene {
     const staffView = this.playSession.drawStaff({ top: this.staffOrigin, width: this.scale.width, height: Math.max(1, this.mainRows * this.px.scale) }, contextOf(this).profiles);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
+    this.relift?.();
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
     if (this.listening) {
       staffView.followPlayhead(false);
