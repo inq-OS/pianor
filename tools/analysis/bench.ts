@@ -12,7 +12,7 @@ import type { Chart } from '../../src/core/chart';
 import { DEFAULT_BPM } from '../../src/core/import/musicxml';
 import { DIFFICULTY_WEIGHTS, DIMENSIONS, difficultyOf, type BarFeatures, type Difficulty, type Dimension, type DimensionParts } from '../../src/core/difficulty';
 import { spearman } from './fitting';
-import { readScore, type Manifest, type ReadResult } from './labelledSet';
+import { atPrintedTempo, readScore, type Manifest, type ReadResult } from './labelledSet';
 import { fitFeaturesOf } from './fitFeatures';
 import { pitchEntropy } from './pitchEntropy';
 
@@ -31,7 +31,7 @@ export interface BenchItem {
   fit: number[];
   /** What the score reader simplified (MusicXML): a hint that an outlier may be a misread score. */
   warnings: number;
-  /** The tempo the scorer used, quarter notes a minute. */
+  /** The tempo the scorer used, quarter notes a minute: the printed one where the set gives it, else the one the file opens at. */
   bpm: number;
   /** The score names no tempo, so its speed says nothing: in a book it ran at `ASSUMED_BPM`. */
   tempoAssumed: boolean;
@@ -228,7 +228,7 @@ export function tempoIsAssumed(path: string, chart: Chart): boolean {
 type Scored = Omit<BenchItem, 'id' | 'book' | 'piece' | 'label'>;
 
 /** The files of one item scored as its hardest movement, or why they cannot be read. */
-function scoreFiles(files: readonly string[], inBook: boolean, read: (file: string) => ReadResult, { peak, weights }: { peak?: number; weights?: readonly number[] }): Scored | { reason: string } {
+function scoreFiles({ files, bpm, book }: Manifest['items'][number], read: (file: string) => ReadResult, { peak, weights }: { peak?: number; weights?: readonly number[] }): Scored | { reason: string } {
   let tempoAssumed = false;
   const movements: { d: Difficulty; chart: Chart; warnings: number }[] = [];
   const reasons = new Set<string>();
@@ -238,11 +238,11 @@ function scoreFiles(files: readonly string[], inBook: boolean, read: (file: stri
       reasons.add(result.reason);
       continue;
     }
-    let { chart } = result;
-    if (tempoIsAssumed(f, chart)) {
+    let chart = atPrintedTempo(result.chart, bpm);
+    if (bpm === undefined && tempoIsAssumed(f, chart)) {
       tempoAssumed = true;
       // a set of grades is scored as the game scores it: its points are fitted, not only their order (several graders: only the order, so as a book)
-      if (inBook) chart = { ...chart, tempoMap: [{ ...chart.tempoMap[0]!, bpm: ASSUMED_BPM }] };
+      if (book !== undefined) chart = { ...chart, tempoMap: [{ ...chart.tempoMap[0]!, bpm: ASSUMED_BPM }] };
     }
     movements.push({ d: difficultyOf(chart), chart, warnings: result.warnings?.length ?? 0 });
   }
@@ -254,7 +254,7 @@ function scoreFiles(files: readonly string[], inBook: boolean, read: (file: stri
     fit: fitFeaturesOf(hardest.d, peak, weights),
     parts: hardest.d.parts,
     warnings: movements.reduce((n, m) => n + m.warnings, 0),
-    bpm: movements[0]!.chart.tempoMap[0]?.bpm ?? 0,
+    bpm: bpm ?? movements[0]!.chart.tempoMap[0]?.bpm ?? 0,
     tempoAssumed,
   };
 }
@@ -262,7 +262,7 @@ function scoreFiles(files: readonly string[], inBook: boolean, read: (file: stri
 /**
  * Score every item of a manifest; a work in movements is its hardest movement by score (by `weights` over the fit's
  * features, one for each of `FIT_FEATURES`, where they are given). A book's piece whose file names no tempo is scored at
- * `ASSUMED_BPM`, one under several graders too. Items whose book is not given are one book named after the set; a file that cannot be read is listed with why.
+ * `ASSUMED_BPM`, one under several graders too; an item that gives its printed tempo (`bpm`) is scored at that. Items whose book is not given are one book named after the set; a file that cannot be read is listed with why.
  */
 export function benchItems(manifest: Manifest, baseDir: string, read: (path: string) => ReadResult = readScore, options: { peak?: number; weights?: readonly number[] } = {}): { items: BenchItem[]; skipped: { id: string; reason: string }[] } {
   const items: BenchItem[] = [];
@@ -270,8 +270,8 @@ export function benchItems(manifest: Manifest, baseDir: string, read: (path: str
   /** A piece under several graders is read and scored once. */
   const known = new Map<string, Scored | { reason: string }>();
   for (const it of manifest.items) {
-    const key = JSON.stringify([it.book === undefined, it.files]);
-    const scored = known.get(key) ?? scoreFiles(it.files, it.book !== undefined, (f) => read(join(baseDir, f)), options);
+    const key = JSON.stringify([it.book === undefined, it.files, it.bpm]);
+    const scored = known.get(key) ?? scoreFiles(it, (f) => read(join(baseDir, f)), options);
     known.set(key, scored);
     if ('reason' in scored) skipped.push({ id: it.id, reason: scored.reason });
     else items.push({ id: it.id, book: it.book ?? manifest.name, ...(it.piece === undefined ? {} : { piece: it.piece }), label: it.label, ...scored });

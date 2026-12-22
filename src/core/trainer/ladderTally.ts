@@ -80,6 +80,16 @@ export class PieceLadderTally {
     });
   }
 
+  /** The value and rest items asked by each gap of the piece that asks any, a gap's items together. */
+  gapsAsked(): string[][] {
+    return [...this.gapItems.values()];
+  }
+
+  /** The gaps of the pass in play that have an answer: their items together, and whether the gap was as written. */
+  gapsPlayed(): { items: string[]; right: boolean }[] {
+    return this.gapAnswers(this.pass);
+  }
+
   /** One judge event; other kinds are passed over. */
   judged(event: JudgeEvent): void {
     if (event.type === 'PieceCompleted') {
@@ -119,17 +129,21 @@ export class PieceLadderTally {
       if (step.hinted) continue;
       for (const item of this.landingItems.get(k) ?? []) out.push({ item, firstTry: !step.wrong });
     }
+    for (const { items, right } of this.gapAnswers(pass)) for (const item of items) out.push({ item, firstTry: right });
+    return out;
+  }
+
+  private gapAnswers(pass: ReadonlyMap<number, StepPlay>): { items: string[]; right: boolean }[] {
     const last = Math.max(0, ...pass.keys());
     const gaps = this.gaps.slice(1, last + 1).map((gap, i): PlayedGap => {
       const a = pass.get(i), b = pass.get(i + 1);
       const clean = a && b && !a.wrong && !b.wrong && a.onsetMs !== null && b.onsetMs !== null;
       return { ...gap, playedMs: clean ? b.onsetMs! - a.onsetMs! : null };
     });
-    if (gaps.filter((gap) => gap.playedMs !== null).length < RHYTHM_RULES.minGaps) return out;
-    sortRhythm(gaps).forEach((verdict, i) => {
-      if (verdict === null || verdict === 'unsure') return;
-      for (const item of this.gapItems.get(i + 1) ?? []) out.push({ item, firstTry: verdict === 'right' });
+    if (gaps.filter((gap) => gap.playedMs !== null).length < RHYTHM_RULES.minGaps) return [];
+    return sortRhythm(gaps).flatMap((verdict, i) => {
+      const items = this.gapItems.get(i + 1);
+      return items && (verdict === 'right' || verdict === 'wrong') ? [{ items, right: verdict === 'right' }] : [];
     });
-    return out;
   }
 }
