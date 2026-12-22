@@ -27,6 +27,8 @@ export interface PlayedMark {
   beyond: 'above' | 'below' | null;
   /** The centre of the accidental: between the awaited note's head and the mark's own ink, clear of both. */
   accidentalX: number;
+  /** The height its name stands under: the head's, or in a missing note's empty place at least the staff's foot, clear of the lines. */
+  nameUnder: number;
   ledgerLines: { y: number; x1: number; x2: number }[];
 }
 
@@ -80,6 +82,7 @@ export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly 
     system: nearest.system,
     x,
     y: yOf(position),
+    nameUnder: inGap ? Math.max(yOf(position), staff.bottomLineY) : yOf(position),
     rx: nearest.headRx,
     ry: nearest.headRy,
     spelling,

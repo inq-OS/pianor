@@ -164,12 +164,12 @@ export function earPrize(won: boolean): Bitmap {
 }
 
 /** The Mend quest's note put back: a head and its stem between the two halves of the line it fell from; 10 rows as the clef. d: the line; f: the head. */
-const MEND = ['......d..', '......d..', '......d..', '......d..', '......d..', '...dddd..', '..dffffd.', 'dddffffdd', '..dffffd.', '...dddd..'];
+const MEND = ['d.d.d.d.d', '......n..', 'd.....n.d', '......n..', 'd.....n.d', '...nnnn..', 'd.nfffn.d', '..nfffn..', 'd..nnn..d', '.........', 'd.d.d.d.d'];
 
 /**
- * The Mend quest's prize on a piece's card (ft_1_68 rule 6): a note back on its line, gold in the book's dark ink once the quest
- * is won (it has no medal), only its outline before. TODO(painter, R2) in ft_1_32.
+ * The Mend quest's prize on a piece's card (ft_1_68 rule 6): the empty box of a missing note, faint; once the quest is won in the
+ * book's dark ink with its note back in it, gold (it has no medal). TODO(painter, R2) in ft_1_32.
  */
 export function mendPrize(won: boolean): Bitmap {
-  return fromAscii(MEND, { '.': C.clear, ...(won ? { d: C.ink, f: C.gold } : COLOURS.todo) });
+  return fromAscii(MEND, { '.': C.clear, ...(won ? { d: C.ink, n: C.ink, f: C.gold } : { ...COLOURS.todo, n: C.clear }) });
 }

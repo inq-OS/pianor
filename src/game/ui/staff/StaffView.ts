@@ -1962,7 +1962,7 @@ export class StaffView {
     if (mark && this.onPage(mark.system) && !this.colourLook) {
       const S = this.layout.staffSpace;
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.1)}px`, color: PLAYED_INK };
-      this.playedName = this.own(this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.y + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA));
+      this.playedName = this.own(this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.nameUnder + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA));
       // an octave off names its reason as a mark (d312): an 8 right of the played head, which stands an octave from the awaited one
       if (octave) this.playedOctave = this.own(this.scene.add.text(this.origin.x + mark.x + mark.rx + 0.5 * S, this.origin.y + mark.y, MARK.octave, style).setOrigin(0, 0.5).setAlpha(PLAYED_NAME_ALPHA));
     }

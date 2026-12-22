@@ -206,8 +206,8 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
     const { piano, clock } = contextOf(this).audio;
     this.listenAlong ??= new ListenAlong(piano, clock);
     this.listenAlong.start(chart, 100, () => {
-      onEnd();
       this.stopListening();
+      onEnd();
     });
     this.redraw();
   }

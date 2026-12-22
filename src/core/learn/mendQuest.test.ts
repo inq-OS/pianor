@@ -9,7 +9,7 @@ import { fallenChart, mendLit, mendQuestFits, mendQuestStatus, mendRound, mendSt
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, START_PROGRESS, startOver } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
 
-const RIGHT = 'C2 G2 | A2 E2 | F2 A2 | G4 | C2 G2 | A2 F2 | E2 D2 | C4 |]';
+const RIGHT = 'C2 G2 | A2 E G | F2 A2 | G4 | C2 G E | A F E2 | D2 G2 | C4 |]';
 const two = chartFromAbc(`V:RH\n${RIGHT}\nV:LH\nC,4 | F,4 | F,4 | [E,G,]4 | C,4 | F,4 | G,4 | C,4 |]`);
 const one = chartFromAbc(RIGHT);
 const rules = { ...SIDE_QUEST_RULES };
@@ -74,6 +74,10 @@ describe('a round of the Mend quest (ft_1_68 rule 6)', () => {
     ['a letter its bar has with another sign', 'C ^F =F2 | A2 E2 | F2 A2 | G4 |]', '0:65'],
     ['under a grace note', 'C2 {A}G2 | A2 E2 | F2 A2 | G4 |]', '0:67'],
     ['one of two keys struck together', 'C2 [EG]2 | A2 E2 | F2 A2 | G4 |]', '0:67'],
+    ['right before the same key again', 'C2 G2 | A2 E2 | E2 A2 | G4 |]', '1:64'],
+    ['right after a chord', '[CE]2 G2 | A2 E2 | F2 A2 | G4 |]', '0:67'],
+    ['under a voice that moves', 'C2 G2 & z2 z E | A2 E2 | F2 A2 | G4 |]', '0:67'],
+    ['many lines over its staff', "C2 g'2 | A2 E2 | F2 A2 | G4 |]", '0:91'],
   ])('ft_1_68.AC7 never asks a note that is %s', (_, abc, never) => {
     const chart = chartFromAbc(abc);
     if (never !== null) expect(chart.notes.some((n) => `${n.bar}:${n.midi}` === never)).toBe(true);
@@ -83,9 +87,30 @@ describe('a round of the Mend quest (ft_1_68 rule 6)', () => {
     else expect(chart.notes.filter((n) => n.dur < 480).every((n) => !all.has(`${n.bar}:${n.midi}`))).toBe(true);
   });
 
-  it('ft_1_68.AC7 leaves a bar whole that has one key only, a chord or a tie over its bar line', () => {
-    const chart = chartFromAbc('C2 G2 | A2 A2 | [FA]2 A2 | G2 E2- | E2 C2 | D2 F2 |]');
+  it('ft_1_68.AC7 leaves a bar whole that has one key only, two notes, a chord or a tie over its bar line', () => {
+    const chart = chartFromAbc('C2 G2 | A2 A A | [FA]2 A F | G F E2- | E2 C2 | D F A2 |]');
     expect(new Set(rounds(chart, 'bar').map((r) => r.bars.from + r.play.from))).toEqual(new Set([5]));
+  });
+
+  it('ft_1_68.AC7 leaves a bar whole that stands elsewhere among the four, to be copied, or that goes too fast to follow', () => {
+    const bars = (abc: string) => new Set(rounds(chartFromAbc(abc), 'bar').map((r) => r.bars.from + r.play.from));
+    expect(bars('C2 G2 | D F A2 | C4 | D F A2 | E D C2 |]')).toEqual(new Set([4]));
+    expect(bars('C2 G2 | D F A2 | C4 | D/2F/2 A3 |]')).toEqual(new Set([1, 3]));
+    expect(bars('C2 G2 | D F A2 | C4 | D/4F/4 A3 z/2 |]')).toEqual(new Set([1]));
+  });
+
+  it('ft_1_68.AC7 asks no four bars with a silent one', () => {
+    expect(rounds(chartFromAbc('C2 G2 | z4 | F2 A2 | G4 |]'), 'heard')).toEqual([]);
+  });
+
+  it('ft_1_68.AC7 no fallen note is one its bar writes with another sign, or the same key by another name', () => {
+    const chart = chartFromAbc('C2 E2 | G2 ^F2 | A2 ^A2 | G4 |]', { key: 'F' });
+    const others = rounds(chart, 'near').map((r) => ({ bar: r.play.from, keys: r.fallen.map((s) => `${s.step}${s.alter}`) }));
+    expect(others.some((o) => o.bar === 0 && o.keys.includes('F0'))).toBe(true);
+    for (const { bar, keys } of others) {
+      if (bar === 1) expect(keys).not.toContain('F0');
+      if (bar === 2) expect(keys).not.toContain('B-1');
+    }
   });
 
   it('is the same for the same seed, and never asks the gap of the round before', () => {
@@ -130,10 +155,13 @@ describe('what a round does to the Mend quest (ft_1_68 rule 6)', () => {
 });
 
 describe('the steps of a piece (ft_1_68 rule 6)', () => {
-  it('ft_1_68.AC9 leaves out a step with too few different gaps, and a piece with fewer than two steps has no quest', () => {
+  it('ft_1_68.AC9 leaves out a step with too few different answers, and a piece with fewer than two steps has no quest', () => {
     expect(mendSteps(one)).toEqual([...MEND_STEPS]);
     expect(mendQuestFits(chartFromAbc('C2 G2 | A2 E2 | C4 |]'))).toBe(false);
     expect(mendQuestFits(chartFromAbc('C C C C | C C C C | C C C C | C C C C |]'))).toBe(false);
+    // many places for one missing note, two answers
+    const same = chartFromAbc('C2 G2 | C2 G2 | C2 G2 | C2 G2 | C2 G2 | C2 G2 |]');
+    expect([mendSteps(same), mendQuestFits(same)]).toEqual([['two'], false]);
     SIDE_QUEST_RULES.mendChoices = 1000;
     expect(mendSteps(one)).toEqual([]);
   });

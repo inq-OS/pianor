@@ -94,7 +94,7 @@ test.describe('Notes fell off (ft_1_68)', () => {
     // found at the second key: the round is played and paid, and does not count
     expect((await snap(page)).ended).toMatchObject({ row: 0, won: false });
     expect((await kept(page)).mend).toMatchObject({ cleared: [], row: 0, rounds: 1, last: round.gap });
-    expect(await sceneTexts(page, SCENE)).toContain('1/5');
+    expect(await sceneTexts(page, SCENE)).toContain('1/4');
     // any key brings the next round, on another gap
     await page.waitForTimeout(1600);
     await playWithVirtualPiano(page, [60]);

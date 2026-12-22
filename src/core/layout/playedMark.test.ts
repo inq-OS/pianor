@@ -95,6 +95,8 @@ describe('the key that was played, on the staff (ft_1_12.AC7)', () => {
     const plain = playedMark(layout, chart, [1], 69, true)!, black = playedMark(layout, chart, [1], 70, true)!;
     const sign = (ACCIDENTAL_BOX.sharp.width * S) / 2;
     expect(plain.x).toBe(glyph(1).column);
+    // its name stands under the staff, not on its lines
+    expect(plain.nameUnder).toBe(layout.systems[0]!.staves[0]!.bottomLineY);
     expect(black.accidental).toBe(1);
     expect(black.accidentalX + sign).toBeLessThan(black.x - black.rx);
     expect((black.accidentalX - sign + black.x + black.rx) / 2).toBeCloseTo(glyph(1).column);

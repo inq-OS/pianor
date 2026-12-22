@@ -19,6 +19,8 @@ import { StaffView } from './ui/staff/StaffView';
 
 /** The scraps with the fallen notes, in art pixels: their room under the staff, the gap between them, and how much wider than tall. */
 const SCRAPS = { rows: 74, gap: 16, ratio: 1.15 } as const;
+/** With no key for so long the bars of the gap sound again by themselves, so the hands stay on the piano; this often, then it is quiet (ms, times). */
+const REMIND = { afterMs: 5000, times: 3 } as const;
 /** The last note put back is seen on the staff before the bar is asked (ms). */
 const MENDED_MS = 900;
 
@@ -40,8 +42,9 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
   /** The keys count: from the first missing note heard, so nothing is guessed before there was something to hear. */
   private open = false;
   private heardGap: Phaser.Time.TimerEvent | null = null;
-  /** The bars with the gap sound again after a wrong key, unless the next key comes first. */
+  /** The bars with the gap sound again after a wrong key, or after no key, unless the next key comes first; how often since the last key. */
   private hearAgain: Phaser.Time.TimerEvent | null = null;
+  private reminded = 0;
   /** Where what sounds now starts in the round, in ticks. */
   private soundsFrom = 0;
   /** The missing notes sounding now. */
@@ -67,6 +70,7 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     this.wrongKeys = new Set();
     this.lit = mendLit(this.steps, this.round.step);
     this.open = false;
+    this.reminded = 0;
     this.showGaps();
   }
 
@@ -87,7 +91,7 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     const { written, missing } = this.round;
     this.soundsFrom = 0;
     // a hidden tab stops the timer below, not the sound
-    this.playOut(written, () => this.openGaps());
+    this.playOut(written, () => { this.openGaps(); this.remind(); });
     this.heardGap?.remove();
     const first = written.notes[missing[0]!]!;
     this.heardGap = this.open ? null : this.time.delayedCall(tickToMs(written.tempoMap, first.tick, written.ppq) + LISTEN_AFTER_MS, () => this.openGaps());
@@ -96,6 +100,8 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
   protected override stopListening(): void {
     this.heardGap?.remove();
     this.heardGap = null;
+    this.hearAgain?.remove();
+    this.hearAgain = null;
     this.sounding = new Set();
     super.stopListening();
   }
@@ -107,14 +113,16 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     this.redraw();
   }
 
-  /** A key for the gap asked now: the right one writes its note back; a wrong one stands beside it, and its bars sound again. */
+  /** A key for the gap asked now: the right one writes its note back; a wrong one stands in it, and its bars sound again. */
   private answered(event: NoteJudged, state: PlayState): void {
-    this.hearAgain?.remove();
-    this.hearAgain = null;
+    this.reminded = 0;
     this.session?.feedback(event, state);
+    // the student's own key is heard, not the round over it
+    this.stopListening();
     if (event.verdict === 'correct') {
       this.put += 1;
       this.redraw();
+      this.remind();
       return;
     }
     const { missing, fallen } = this.round, before = mendCounts(missing.length, this.missed.size);
@@ -122,8 +130,6 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     if (before && !mendCounts(missing.length, this.missed.size)) this.keep(afterMiss(this.progress));
     if (fallen.some((s) => spellingToMidi(s) === event.midi)) this.wrongKeys.add(event.midi);
     this.lit = true;
-    // the student's own key is heard, not the round over it
-    this.stopListening();
     this.hearAgain = this.listenSoon(LISTEN_AFTER_MS * 2, () => this.hearGap());
   }
 
@@ -132,7 +138,14 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     const { written, missing } = this.round;
     const { bar } = written.notes[missing[this.put]!]!, from = Math.max(0, bar - 1);
     this.soundsFrom = written.bars[from]!.startTick;
-    this.playOut(sliceChart(written, from, bar));
+    this.playOut(sliceChart(written, from, bar), () => this.remind());
+  }
+
+  /** The gap asked now sounds again if no key comes, a few times. */
+  private remind(): void {
+    if (this.reminded >= REMIND.times || this.put >= this.round.missing.length) return;
+    this.hearAgain?.remove();
+    this.hearAgain = this.listenSoon(REMIND.afterMs, () => { this.reminded += 1; this.hearGap(); });
   }
 
   /** Every note is back: they are seen, then their bars are played. */
@@ -186,7 +199,8 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
 
   protected drawMarks(layer: Phaser.GameObjects.Container): void {
     this.drawSlots(layer);
-    if (this.round.fallen.length > 0) this.drawScraps(layer);
+    // once the bar is played there is nothing to choose any more; their room stays
+    if (this.phase === 'find' && this.round.fallen.length > 0) this.drawScraps(layer);
     const box = this.again ? this.placeBox(this.playBars) : null;
     if (box) layer.add(new SharpImage(this, box.x + (box.w - MARK) / 2, box.markY, slipMark('again', MARK), new Map(), this.root.scaleX).setName('mendMark:again'));
   }

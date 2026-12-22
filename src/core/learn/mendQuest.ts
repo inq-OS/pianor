@@ -1,4 +1,5 @@
 import type { Chart, ChartNote } from '../chart';
+import { tickToMs } from '../chart';
 import { keyAt } from '../chart/key';
 import { diatonicIndex, ledgerLinePositions, spellingToMidi, staffPosition, type Spelling } from '../chart/pitch';
 import { sliceChart } from '../chart/section';
@@ -18,8 +19,10 @@ import { SIDE_QUEST_RULES } from './sideQuests';
 
 /** `AX-3 provisional:` a quest has at least this many steps, so a piece that serves only one has none. */
 const LEAST_STEPS = 2;
-/** `AX-3 provisional:` the fewest and most notes of a whole missing bar, and its fewest different keys. */
-const BAR_NOTES = { least: 2, most: 6, keys: 2 } as const;
+/** `AX-3 provisional:` the fewest and most notes of a whole missing bar (fewer is the step before), its fewest different keys, and its shortest note (ms). */
+const BAR_NOTES = { least: 3, most: 5, keys: 2, shortestMs: 350 } as const;
+/** `AX-3 provisional:` a missing note needs at most this many ledger lines, so finding its key is no puzzle of its own. */
+const GAP_LEDGER = 3;
 /** How far the two other fallen notes are from the missing one, in letters: a fourth to a seventh, or a second or a third. */
 const AWAY: Readonly<Partial<Record<MendStep, { readonly least: number; readonly most: number; readonly apart: number }>>> = {
   far: { least: 3, most: 6, apart: 2 },
@@ -64,20 +67,25 @@ function gapsOf(chart: Chart): Readonly<Record<MendStep, readonly Gap[]>> {
   const gaps: Record<MendStep, Gap[]> = { far: [], near: [], heard: [], two: [], bar: [] };
   for (const { bars, places } of fourBars(chart)) {
     const line = handLine(chart, bars);
-    const loose = line.filter(({ note }, i) => i > 0 && note.midi !== line[i - 1]!.note.midi && canFall(chart, line[i]!)).map(({ note }) => note);
+    // a silent bar, or a hand that rests through one, is no phrase to follow
+    if (!places.every((p) => line.some(({ note }) => inBars(note, p)))) continue;
+    // after one plain note on another key: the ear has a sound to start from, and what is written there is not the answer
+    const loose = line.filter((at, i) => i > 0 && line[i - 1]!.single && at.note.midi !== line[i - 1]!.note.midi && canFall(chart, at)).map(({ note }) => note);
+    // with nothing to choose from, the same key again right after would tell it
+    const unsaid = loose.filter((n) => line[line.findIndex(({ note }) => note === n) + 1]?.note.midi !== n.midi);
     const gap = (missing: readonly ChartNote[], others: Gap['others'] = []): Gap => ({ bars, places, missing, others });
     for (const note of loose) {
       for (const step of ['far', 'near'] as const) {
         const others = othersFor(chart, note, AWAY[step]!);
         if (others.length > 0) gaps[step].push(gap([note], others));
       }
-      gaps.heard.push(gap([note]));
     }
+    for (const note of unsaid) gaps.heard.push(gap([note]));
     const placeOf = (note: ChartNote) => places.findIndex((p) => note.bar <= p.to);
     // two in one bar or in bars side by side, so what is played at the end stays short
-    loose.forEach((a, i) => loose.slice(i + 1).filter((b) => placeOf(b) - placeOf(a) <= 1).forEach((b) => gaps.two.push(gap([a, b]))));
+    unsaid.forEach((a, i) => unsaid.slice(i + 1).filter((b) => placeOf(b) - placeOf(a) <= 1).forEach((b) => gaps.two.push(gap([a, b]))));
     // a note stands before it, for the ear to start from
-    for (const place of places) if (line[0] && line[0].note.bar < place.from && wholeFalls(chart, line, place)) gaps.bar.push(gap(line.map((l) => l.note).filter((n) => inBars(n, place))));
+    for (const place of places) if (line[0]!.note.bar < place.from && wholeFalls(chart, line, place) && !stoodElsewhere(line, place, places)) gaps.bar.push(gap(line.map((l) => l.note).filter((n) => inBars(n, place))));
   }
   found.set(chart, gaps);
   return gaps;
@@ -92,11 +100,14 @@ function handLine(chart: Chart, bars: Bars): Line {
   return lineOf(phrase, tracksOf(chart, handFor({ kind: 'slip', arg: 1 }, phrase)));
 }
 
-/** Whether a note stands plainly: alone in its hand, the key's own, with no tie, grace or ornament on it. */
+/** Whether a note stands plainly: alone in its hand as long as it lasts, the key's own, near its staff, with no tie, grace or ornament on it. */
 function plain(chart: Chart, { note, single }: Line[number]): boolean {
   const at = (s: { track: string; tick: number }) => s.track === note.track && s.tick === note.tick;
   const tiedOn = chart.notes.some((o) => o.tieNext && o.track === note.track && o.midi === note.midi && o.tick + o.dur === note.tick);
-  return single && !note.tieNext && !tiedOn && inKey(chart, note) && ![...(chart.graces ?? []), ...(chart.ornaments ?? [])].some(at);
+  const covered = chart.notes.some((o) => o !== note && o.track === note.track && o.tick < note.tick + note.dur && note.tick < o.tick + o.dur);
+  const { clef } = chart.tracks.find((t) => t.id === note.track)!;
+  const near = ledgerLinePositions(staffPosition(note.spelling, clef)).length <= GAP_LEDGER;
+  return single && !covered && near && !note.tieNext && !tiedOn && inKey(chart, note) && ![...(chart.graces ?? []), ...(chart.ornaments ?? [])].some(at);
 }
 
 /** Whether one note can fall off by itself: plain, long enough to be heard, in no tuplet, and no sharp or flat of its bar read from it. */
@@ -107,24 +118,31 @@ function canFall(chart: Chart, at: Line[number]): boolean {
   return plain(chart, at) && !tooShort(chart, note) && !inTuplet && !otherSign;
 }
 
-/** Whether a whole bar can fall off: a few plain notes on more than one key, none tied over its bar lines. */
+/** Whether a whole bar can fall off: a few plain notes on more than one key, slow enough to follow, none tied over its bar lines. */
 function wholeFalls(chart: Chart, line: Line, place: Bars): boolean {
   const its = line.filter(({ note }) => inBars(note, place));
   const track = its[0]?.note.track;
   // every note of the hand's staff there is one of the line, so nothing is left standing in the empty bar
   const all = chart.notes.filter((n) => n.track === track && inBars(n, place));
   return its.length >= BAR_NOTES.least && its.length <= BAR_NOTES.most && all.length === its.length && new Set(its.map((l) => l.note.midi)).size >= BAR_NOTES.keys
-    && its.every((l) => plain(chart, l) && !tooFast(chart, l.note));
+    && its.every((l) => plain(chart, l) && lengthMs(chart, l.note) >= BAR_NOTES.shortestMs);
 }
 
-/** Eighths fall with their bar; only a note too fast to follow keeps it whole. */
-function tooFast(chart: Chart, note: ChartNote): boolean {
-  return tooShort(chart, { ...note, dur: note.dur * 2 });
+const lengthMs = (chart: Chart, { tick, dur }: ChartNote) => tickToMs(chart.tempoMap, tick + dur, chart.ppq) - tickToMs(chart.tempoMap, tick, chart.ppq);
+
+/** Whether the same bar stands elsewhere among the four, to be copied and not heard. */
+function stoodElsewhere(line: Line, place: Bars, places: readonly Bars[]): boolean {
+  const content = (p: Bars) => {
+    const its = line.map((l) => l.note).filter((n) => inBars(n, p));
+    return its.map((n) => `${n.tick - its[0]!.tick}:${n.midi}`).join();
+  };
+  return places.some((p) => p !== place && content(p) === content(place));
 }
 
 /**
  * The pairs of notes of the key that can lie beside a missing one: each as far from it as the step asks, and from each other,
- * near what the hand plays in the piece, never the same letter in another octave (the seven letters `most` keeps out).
+ * near what the hand plays in the piece, never the same letter in another octave (the seven letters `most` keeps out), nor one its
+ * bar writes with another sign or name.
  */
 function othersFor(chart: Chart, note: ChartNote, away: NonNullable<(typeof AWAY)[MendStep]>): [Spelling, Spelling][] {
   const { fifths } = keyAt(chart.keyMap, note.tick);
@@ -135,7 +153,8 @@ function othersFor(chart: Chart, note: ChartNote, away: NonNullable<(typeof AWAY
   const open: number[] = [];
   for (let i = Math.max(low, own - away.most); i <= Math.min(high, own + away.most); i++) {
     const spelling = keyNote(fifths, i), midi = spellingToMidi(spelling);
-    const readable = ledgerLinePositions(staffPosition(spelling, clef)).length <= FALLEN_LEDGER;
+    const clash = chart.notes.some((n) => n.bar === note.bar && n.track === note.track && (diatonicIndex(n.spelling) === i) !== (n.midi === midi));
+    const readable = !clash && ledgerLinePositions(staffPosition(spelling, clef)).length <= FALLEN_LEDGER;
     if (Math.abs(i - own) >= away.least && readable && midi >= KEYBOARD.low && midi <= KEYBOARD.high) open.push(i);
   }
   return open.flatMap((a, i) => open.slice(i + 1).filter((b) => b - a >= away.apart).map((b): [Spelling, Spelling] => [keyNote(fifths, a), keyNote(fifths, b)]));
@@ -143,10 +162,13 @@ function othersFor(chart: Chart, note: ChartNote, away: NonNullable<(typeof AWAY
 
 const markOf = (gap: Gap) => gap.missing.map(noteMark).join('+');
 
-/** The steps `chart` can serve, in order: each with at least `mendChoices` different gaps. */
+/** What a gap asks: its keys in order. */
+const answerOf = (gap: Gap) => gap.missing.map((n) => n.midi).join('+');
+
+/** The steps `chart` can serve, in order: each with at least `mendChoices` different answers, so none is learned by heart. */
 export function mendSteps(chart: Chart): MendStep[] {
   const gaps = gapsOf(chart);
-  return MEND_STEPS.filter((step) => new Set(gaps[step].map(markOf)).size >= SIDE_QUEST_RULES.mendChoices);
+  return MEND_STEPS.filter((step) => new Set(gaps[step].map(answerOf)).size >= SIDE_QUEST_RULES.mendChoices);
 }
 
 /** Whether the Mend quest appears on `chart`: it serves two steps or more. */
