@@ -41,8 +41,8 @@ const MAX_LEDGERS = 2;
 
 /**
  * Where `midi` goes next to the awaited notes (`awaited`, indexes into `chart.notes`): on the staff of the nearest one in pitch. Null when none of them is laid out.
- * `inGap`: the awaited note is missing on the staff (ft_1_68 rule 6), so the mark stands in its empty column, its accidental on
- * its left as on a written note.
+ * `inGap`: the awaited note is missing on the staff (ft_1_68 rule 6), so the mark stands in its empty place, its accidental on
+ * its left as on a written note and the two in the middle of it.
  */
 export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly number[], midi: number, inGap = false): PlayedMark | null {
   const glyphs = layout.notes.filter((g) => awaited.includes(g.index));
@@ -68,12 +68,14 @@ export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly 
   // a printed accidental stands right of the awaited head and pushes the mark right by its width, so it covers neither
   const signWidth = accidental === null ? 0 : ACCIDENTAL_BOX[accidentalKind(accidental)].width * S;
   const leftReach = ledgers.length > 0 ? reach : nearest.headRx;
+  const inPlace = nearest.column + (accidental === null ? 0 : (signWidth + ACCIDENTAL_CLEAR * S) / 2);
   const accidentalX = inGap
-    ? nearest.column - leftReach - ACCIDENTAL_CLEAR * S - signWidth / 2
+    ? inPlace - leftReach - ACCIDENTAL_CLEAR * S - signWidth / 2
     : nearest.column + nearest.headRx + ACCIDENTAL_CLEAR * S + signWidth / 2;
-  const x = inGap ? nearest.column : accidental === null
+  const beside = accidental === null
     ? nearest.column + nearest.headRx * PLAYED_OFFSET
     : Math.max(nearest.column + nearest.headRx * PLAYED_OFFSET, accidentalX + signWidth / 2 + ACCIDENTAL_CLEAR * S + leftReach);
+  const x = inGap ? inPlace : beside;
   return {
     system: nearest.system,
     x,

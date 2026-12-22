@@ -38,8 +38,12 @@ describe('the empty places of missing notes', () => {
     expect(narrow[2]!.x + narrow[2]!.w).toBeCloseTo(200);
   });
 
-  it('ft_1_68.AC7: a scrap\'s staff is smaller only where a fallen note lies far off it', () => {
-    expect(scrapStaffSpace(400, 300, 0, 8)).toBe(scrapStaffSpace(400, 300, 1, 7));
-    expect(scrapStaffSpace(400, 300, -6, 8)).toBeLessThan(scrapStaffSpace(400, 300, 0, 8));
+  it('ft_1_68.AC7: a fallen note stays whole on its scrap, however far off the staff', () => {
+    const box = { width: 330, height: 320 }, staffSpace = scrapStaffSpace(box.width, box.height);
+    for (const midi of [55, 57, 65, 84, 88]) {
+      const scrap = layoutStaff(chartWith([{ tick: 0, dur: 480, midi }]), { viewport: box, staffSpace });
+      const note = scrap.notes[0]!, head = 1.5 * staffSpace;
+      expect([note.y - head > 0, note.y + head < box.height, note.column + head < box.width], `key ${midi}`).toEqual([true, true, true]);
+    }
   });
 });

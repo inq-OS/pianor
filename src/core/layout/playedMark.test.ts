@@ -91,11 +91,13 @@ describe('the key that was played, on the staff (ft_1_12.AC7)', () => {
     expect(far.y).toBeCloseTo(awaited.y + space);
   });
 
-  it('ft_1_68.AC7: against a missing note it stands in the empty column, its accidental on its left', () => {
+  it('ft_1_68.AC7: against a missing note it stands in the empty place, with its accidental on its left the two in the middle', () => {
     const plain = playedMark(layout, chart, [1], 69, true)!, black = playedMark(layout, chart, [1], 70, true)!;
-    expect([plain.x, black.x]).toEqual([glyph(1).column, glyph(1).column]);
+    const sign = (ACCIDENTAL_BOX.sharp.width * S) / 2;
+    expect(plain.x).toBe(glyph(1).column);
     expect(black.accidental).toBe(1);
-    expect(black.accidentalX + (ACCIDENTAL_BOX.sharp.width * S) / 2).toBeLessThan(black.x - black.rx);
+    expect(black.accidentalX + sign).toBeLessThan(black.x - black.rx);
+    expect((black.accidentalX - sign + black.x + black.rx) / 2).toBeCloseTo(glyph(1).column);
   });
 
   it('ft_1_12.AC7: is null when nothing is awaited or the note is not on the shown layout', () => {

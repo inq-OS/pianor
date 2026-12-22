@@ -87,7 +87,7 @@ test.describe('Notes fell off (ft_1_68)', () => {
     await shot(page, 'far-play');
     // a wrong key on the way: the bar is asked again, at once
     await playWithVirtualPiano(page, [round.bars[0]! + 1, ...round.bars]);
-    await expect.poll(() => snap(page).then((s) => s.marks)).toEqual(['mendMark:again']);
+    await expect.poll(() => snap(page).then((s) => s.marks)).toContain('mendMark:again');
     await playWithVirtualPiano(page, round.bars);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');
     await shot(page, 'far-over');

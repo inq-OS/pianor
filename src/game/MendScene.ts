@@ -18,7 +18,7 @@ import { slipMark } from './ui/sharp/slipShapes';
 import { StaffView } from './ui/staff/StaffView';
 
 /** The scraps with the fallen notes, in art pixels: their room under the staff, the gap between them, and how much wider than tall. */
-const SCRAPS = { rows: 66, gap: 14, ratio: 1.3 } as const;
+const SCRAPS = { rows: 74, gap: 16, ratio: 1.15 } as const;
 /** The last note put back is seen on the staff before the bar is asked (ms). */
 const MENDED_MS = 900;
 
@@ -215,7 +215,7 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     const boxes = scrapBoxes(fallen.length, { x: 0, y: top, w: this.px.width, h: SCRAPS.rows }, SCRAPS.ratio, SCRAPS.gap);
     const positions = fallen.map((s) => staffPosition(s, written.tracks[0]!.clef));
     const reserve = { shortestTicks: written.notes[missing[0]!]!.dur, low: Math.min(...positions), high: Math.max(...positions), widestChord: 0 };
-    const staffSpace = scrapStaffSpace(boxes[0]!.w * scale, boxes[0]!.h * scale, reserve.low, reserve.high);
+    const staffSpace = scrapStaffSpace(boxes[0]!.w * scale, boxes[0]!.h * scale);
     fallen.forEach((spelling, i) => {
       const box = boxes[i]!, midi = spellingToMidi(spelling);
       if (midi === own && this.put > 0) return;

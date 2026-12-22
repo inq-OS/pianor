@@ -41,11 +41,10 @@ export function scrapBoxes(count: number, area: { readonly x: number; readonly y
   return Array.from({ length: count }, (_, i) => ({ x: left + i * (w + gap), y: area.y, w, h: area.h }));
 }
 
-/** Room over and under a scrap's notes and clef, and the width of its clef and note, in staff spaces. */
-const SCRAP = { clef: 1.5, head: 1, width: 10, pad: 1 } as const;
+/** What a scrap of paper needs in staff spaces: a clef and its note across, a note two or three ledger lines off its staff and its name up or down. */
+const SCRAP = { width: 14, height: 12.5 } as const;
 
-/** The staff space of the scraps, as large as a box of `w` by `h` allows with every note between positions `low` and `high`. */
-export function scrapStaffSpace(w: number, h: number, low: number, high: number): number {
-  const over = Math.max(SCRAP.clef, (high - 8) / 2 + SCRAP.head), under = Math.max(SCRAP.clef, -low / 2 + SCRAP.head);
-  return Math.floor(Math.min(w / SCRAP.width, h / (4 + over + under + 2 * SCRAP.pad)));
+/** The staff space of a scrap, as large as its box of `w` by `h` allows. */
+export function scrapStaffSpace(w: number, h: number): number {
+  return Math.floor(Math.min(w / SCRAP.width, h / SCRAP.height));
 }
