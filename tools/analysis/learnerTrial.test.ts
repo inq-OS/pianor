@@ -48,8 +48,14 @@ describe('a change held against main (ft_1_71)', () => {
     expect(compareTrials(report([before]), report([one])).map((c) => c.moved)).toEqual(['split', 'split']);
   });
 
-  it('ft_1_71.AC7 a wobble below the least move is no change, and a new ladder is named', () => {
-    expect(compareTrials(report([before]), report([{ ...before, rows: all(row(6, 3.3)) }]))).toEqual([]);
+  it('ft_1_71.AC7 what drawing other phrases alone moves for all three theories is no change', () => {
+    // the widest moves seen when nothing but the phrases changed
+    const redrawn = { ...row(5.6, 3), servedXp: 7.5, easyXp: 7.5 * (9 / 8 - 0.15), rightBack: 0.926 };
+    expect(compareTrials(report([before]), report([{ ...before, rows: all(redrawn) }]))).toEqual([]);
+    expect(compareTrials(report([before]), report([{ ...before, rows: all(row(6.5, 3.5)) }]))).toEqual([]);
+  });
+
+  it('ft_1_71.AC7 a ladder main does not have is named', () => {
     expect(renderComparison(report([]), report([before]), 'main')).toContain('- values: new, nothing to compare with');
   });
 });
