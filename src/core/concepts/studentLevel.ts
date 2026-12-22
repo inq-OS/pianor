@@ -19,9 +19,9 @@ export const LEVEL_RISE = {
   newAnswers: 20,
   /** The share of the answers on the new items right at the first try: known notes never hide misses on the new one. */
   newFirstTry: 0.9,
-  /** From this many answers on, one new item's own latest answers count alone: the others never hide an item always missed. AX-3 provisional. */
+  /** A level waits until each new item has this many answers of its own (not on the ear ladder), and from as many on the item's latest count alone: the others never hide one never asked or always missed. AX-3 provisional. */
   itemAnswers: 3,
-  /** The least share of those right at the first try; under it the level waits. An item never asked, or fewer times, holds nothing back. AX-3 provisional. */
+  /** The least share of those right at the first try; under it the level waits. AX-3 provisional. */
   itemFirstTry: 0.5,
   /** The newest days the answers must span: one lucky day never raises a level, the bar is held on two. AX-3 provisional. */
   days: 2,
@@ -71,6 +71,9 @@ function count(record: PracticeRecord, items: ReadonlySet<string>, days: Readonl
   return { asked, right, days: seen };
 }
 
+/** How often the item was ever asked. */
+const answersOf = (record: PracticeRecord, item: string): number => Object.values(record.items[item]?.days ?? {}).reduce((sum, [n]) => sum + n, 0);
+
 /** Whether the item's latest answers (whole days, newest first, until `itemAnswers`) are right less than `itemFirstTry` of the time. */
 function mostlyMissed(record: PracticeRecord, item: string): boolean {
   const window = new Set<string>();
@@ -106,7 +109,7 @@ function fastEnough(record: PracticeRecord, added: ReadonlySet<string>, known: R
 
 /**
  * Whether the record passes level `level` (rule 14): its latest forty answers over two days, 95 in 100 right, twenty of them
- * on its new items and nine in ten of those right, none of the new items mostly missed, a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
+ * on its new items and nine in ten of those right, each new item answered a few times and none mostly missed (on the ear ladder one never asked holds nothing back: the ear trainer's own table picks what it asks, not the level), a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
  */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
   const allowed = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level)]);
@@ -126,6 +129,7 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   const fresh = count(record, added, window);
   if (needNew > 0 && (fresh.asked < needNew || fresh.right < LEVEL_RISE.newFirstTry * fresh.asked)) return false;
   if ([...added].some((item) => mostlyMissed(record, item))) return false;
+  if (ladder.kind !== 'ear' && [...added].some((item) => answersOf(record, item) < LEVEL_RISE.itemAnswers)) return false;
   if (level % LEVEL_RISE.secondDayEvery === 0) {
     const onDays = count(record, added.size > 0 ? added : allowed, allDays).days;
     if (onDays.size < 2) return false;
