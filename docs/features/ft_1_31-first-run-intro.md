@@ -43,7 +43,6 @@ AX-0: the intro ends with the student having read and played a piece three times
 
 ## TODO
 
-- TODO(R2): a test that the piece maker's keys tour has no skip button.
 - NEEDS-HUMAN: look at the intro on the laptop and check its Estonian wording, the lesson bar's label LÕPETA among it.
 - TODO(painter, R2): the arrow (own art in `src/game/IntroScene.ts`) and the frame round the light in the kit's look, with a gold frame.
 - AX-3 provisional: the lines, the tour order, the lesson length, what Esc does, where the skip button sits, whether the intro visits a scene, and the replay (today only the URL switch `?intro=1`).

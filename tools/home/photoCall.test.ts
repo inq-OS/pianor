@@ -4,7 +4,7 @@ import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encode as encodeJpeg } from 'jpeg-js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { encKey, open, seal } from '../../src/io/home/seal';
 import { macKey, newNonce, requestBase, sign } from '../../src/io/home/sign';
 import { MAX_PHOTOS_WAITING } from './photoCheck';
@@ -98,6 +98,12 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
     await new Promise<void>((r) => game.close(() => r()));
   });
 
+  // each test starts with an empty queue, whatever the one before it sent
+  beforeEach(() => {
+    waiting = 0;
+    taken.length = 0;
+  });
+
   it('ft_Y_18.AC4 a JPEG goes into the queue under a name the server makes, with the title typed', async () => {
     const got = await phone('/api/photo', { title: 'Polka', data: jpeg(40, 30).toString('base64') });
     expect(got).toEqual({ status: 200, answer: { ok: true, waiting: 1 } });
@@ -118,13 +124,12 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
   const refusedCount = async () => (JSON.parse((await call(gamePort, 'POST', '/home-api/look', { 'X-Pianor-Home': '1', Host: `127.0.0.1:${gamePort}` }, '')).body) as { refused: number }).refused;
 
   it('SEC-14 a body past the book\'s limit is read only when the call is already signed with the key', async () => {
-    waiting = 0;
     // 1.2 MB of photo, about 2.1 MB once in base64 and sealed: past the book's 1.5 MB
     const big = { title: 'Big', data: Buffer.concat([jpeg(40, 30), Buffer.alloc(1_200_000)]).toString('base64') };
     expect((await phone('/api/photo', big)).answer).toEqual({ ok: true, waiting: 1 });
-    const before = await refusedCount();
+    await refusedCount(); // the refusals of other tests are looked at: the next look counts from here
     expect((await phone('/api/photo', big, 'a key this phone never had')).status).toBe(413);
-    expect(await refusedCount()).toBe(before + 1);
+    expect(await refusedCount()).toBe(1);
   });
 
   it('SEC-14 shaped but wrongly signed headers declaring 20 MB, and a signed call declaring more than a photo, get 413 unread', async () => {
@@ -136,8 +141,10 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
 
   it('SEC-14 one photo arrives at a time: a second while the first is coming gets 409', async () => {
     const first = signed('/api/photo', { title: 'Slow', data: jpeg(8, 8).toString('base64') });
+    let firstDone = (): void => undefined;
+    const firstTaken = new Promise<void>((done) => (firstDone = done));
     const second = new Promise<number>((resolve) => {
-      const req = request({ agent: false, host: '127.0.0.1', port: homePort, method: 'POST', path: '/api/photo', headers: { Host: `127.0.0.1:${homePort}`, ...first.headers, 'Content-Length': String(first.body.length) } }, (res) => res.resume());
+      const req = request({ agent: false, host: '127.0.0.1', port: homePort, method: 'POST', path: '/api/photo', headers: { Host: `127.0.0.1:${homePort}`, ...first.headers, 'Content-Length': String(first.body.length) } }, (res) => res.resume().on('end', firstDone));
       req.on('error', () => undefined);
       req.write(first.body.slice(0, 10));
       setTimeout(() => {
@@ -148,6 +155,8 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
       }, 100);
     });
     expect(await second).toBe(409);
+    // the first is in before the next test sends its own
+    await firstTaken;
   });
 
   it('SEC-07 a photo without the key\'s signature is refused before its body is read', async () => {

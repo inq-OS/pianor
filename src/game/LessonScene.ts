@@ -1,3 +1,4 @@
+import { knownMarks, type MarkKind } from '../core/lessons/knownMarks';
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, type LessonStep } from '../core/lessons/run';
 import type { LessonSource } from '../core/lessons/source';
@@ -130,6 +131,9 @@ export class LessonScene extends PixelScene {
   private leaveAsk: { no: PixelButton; yes: PixelButton; on: PixelButton } | null = null;
   private asking = false;
 
+  /** The marks whose term the student has learned in a lesson with a medal: Show writes them as ½ or 1 alone (ft_1_39.AC7). */
+  private known: ReadonlySet<MarkKind> = new Set();
+
   constructor() {
     super('lesson');
   }
@@ -151,6 +155,7 @@ export class LessonScene extends PixelScene {
     this.keptMedal = null;
     this.nextLesson = null;
     this.asking = false;
+    this.known = new Set();
     this.showing = null;
     this.wrongUntil = 0;
     this.cardUntil = 0;
@@ -210,6 +215,11 @@ export class LessonScene extends PixelScene {
     });
     super.create();
     this.enterStep();
+    // a lesson tried from the studio shows the words, as a new student sees it
+    if (!this.preview) void contextOf(this).profiles.knowledge().then((knowledge) => {
+      this.known = knownMarks(LESSONS, knowledge.medals);
+      if (this.known.size > 0 && this.scene.isActive()) this.redraw();
+    });
   }
 
   protected override back(): void {
@@ -447,9 +457,8 @@ export class LessonScene extends PixelScene {
     const placed = marks.flatMap((mark) => {
       const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to);
       if (!a || !b) return [];
-      // the term in words where the lesson teaches it (Show), its mark after: ½ or 1 (d312)
-      // AX-3 provisional: the words stay in Show only; TODO in ft_1_39
-      const text = words ? t(mark.kind === 'half' ? 'lessons.mark.half' : 'lessons.mark.whole') : mark.kind === 'half' ? MARK.half : MARK.whole;
+      // the term in words in Show until its own lesson has a medal, its mark after: ½ or 1 (d312, ft_1_39.AC7)
+      const text = words && !this.known.has(mark.kind) ? t(mark.kind === 'half' ? 'lessons.mark.half' : 'lessons.mark.whole') : mark.kind === 'half' ? MARK.half : MARK.whole;
       const label = this.sceneText(0, 0, text, { color: mark.kind === 'half' ? C.red : C.blue });
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });

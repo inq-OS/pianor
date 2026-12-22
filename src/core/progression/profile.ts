@@ -69,14 +69,24 @@ export const pieceResultSchema = z.object({
   timing: timingStatsSchema.exactOptional(),
 });
 
-/** How a piece was played (version 5 on): the mode, and the speed as a percent of the written tempo. Older attempts are Wait mode at 100. */
+/**
+ * How a piece was played (version 5 on): the mode, and the speed as a percent of the written tempo. Older attempts are Wait
+ * mode at 100. With the following clock `pacePercent` is the pace the student really played at, beside the speed that was set
+ * (core_01.AC14); absent, the piece ran at `tempoPercent`.
+ */
 export const playInfoSchema = z.object({
   mode: z.union([z.literal('wait'), z.literal('tempo')]),
   tempoPercent: storedPercentSchema,
+  pacePercent: storedPercentSchema.exactOptional(),
 });
 
 export type PlayInfo = z.infer<typeof playInfoSchema>;
 export const DEFAULT_PLAY_INFO: PlayInfo = { mode: 'wait', tempoPercent: 100 };
+
+/** The percent of the written tempo a pass counts at: the pace played where the clock followed the student, else the speed set. */
+export function percentPlayed(play: PlayInfo): number {
+  return play.pacePercent ?? play.tempoPercent;
+}
 
 export const xpBreakdownSchema = z.object({
   kind: z.enum(['first', 'improved', 'replay']),
@@ -562,10 +572,10 @@ export function recordAttempt(
 ): AttemptOutcome {
   const before = deriveProgress(profile, config);
   const previous = before.pieces[result.chartId];
-  const grade = passGrade(result, play.tempoPercent);
+  const grade = passGrade(result, percentPlayed(play));
   const stars = starsFor(grade);
   const late = litKeyLate && helps.includes('litKey');
-  const passXp = pieceXp(result, play.tempoPercent, helps, late, previous, config);
+  const passXp = pieceXp(result, percentPlayed(play), helps, late, previous, config);
   // the consistency bonus, once: this pass first makes the piece retained with clean passes on several days
   const passes = [...profile.attempts.filter((a) => a.pieceId === result.chartId), { at: now.toISOString(), result, grade }].map((a) => ({
     day: dayOf(a.at), grade: 'grade' in a && a.grade !== undefined ? a.grade : a.result.accuracy, clean: a.result.firstTryCorrect === a.result.notes && a.result.mistakes === 0,

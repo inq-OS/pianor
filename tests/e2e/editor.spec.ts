@@ -2349,6 +2349,9 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     for (let step = 0; step < 5; step++) {
       await expect.poll(async () => (await showing())?.step).toBe(step);
       spots.push((await showing())!.spot);
+      // a page of help, not the first-run intro: no button to skip it (Esc ends it)
+      const labels = await page.evaluate(() => (window.__game.scene.getScene('intro').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+      expect(labels.filter((label) => /skip/iu.test(label))).toEqual([]);
       // a long line has more than one page; Enter turns each
       while ((await showing())?.step === step) await page.keyboard.press('Enter');
     }

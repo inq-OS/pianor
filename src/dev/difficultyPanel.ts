@@ -3,7 +3,7 @@ import type { SectionMarks } from '../game/ui/staff/StaffView';
 import { heatColour } from '../core/layout/analyzeLayout';
 import { difficultyMarks } from '../core/layout/difficultyMarks';
 import { formatBarList, parseBarList } from '../core/piece/barList';
-import { learnedSummary, type LearnedModel } from '../core/piece/learnedModel';
+import { learnedSummary, type LearnedModel } from '../core/difficulty/learnedModel';
 import { demandOf } from '../core/concepts';
 import { HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../game/profile/ladders';
 import { DIMENSIONS, difficultyOf, difficultyOfPassage, difficultySummary, partDifficulties, type BarDifficulty, type BarRange, type Difficulty, type DimensionParts } from '../core/difficulty';

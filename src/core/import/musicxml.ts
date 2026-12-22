@@ -9,6 +9,7 @@
  * order they appear. Divisions become ticks (480 a quarter). A measure lasts as long as its longest voice and at least its
  * time signature, unless it is a pick-up (`implicit="yes"`, or a first measure shorter than its time signature).
  */
+import { chordFingersUpright } from './chordFingers.ts';
 import { PPQ } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
@@ -1688,7 +1689,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     return v;
   };
 
-  const notes: Chart['notes'] = r.notes.map((n) => {
+  const read: Chart['notes'] = r.notes.map((n) => {
     const spelling = { step: n.step, alter: n.alter, octave: n.octave };
     return {
       tick: at({ measure: n.measure, at: n.start }),
@@ -1703,6 +1704,8 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
     };
   });
+  const { notes, turned } = chordFingersUpright(read, (track) => tracks.find((t) => t.id === track)?.hand ?? null);
+  if (turned > 0) r.warn.add(`fingers of a chord read from the wrong end turned over (${turned})`);
   const graces = chartGraces(r, notes);
   const rests: Chart['rests'] = r.rests
     .filter((x) => ids.has(x.track))

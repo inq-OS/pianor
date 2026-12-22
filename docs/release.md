@@ -27,4 +27,3 @@ the teacher, each its own record), written in the zip's `README.txt`.
 - TODO(R2): run `bash tools/release/pack.sh 0.1b` from a clean clone and hand the zip to the maintainer.
 - NEEDS-HUMAN: run that zip once on a Windows PC with a keyboard attached (step 2 above).
 - TODO(R2): after that run, make the 0.1b draft release with the zip attached.
-- TODO(R2): a unit test that an old single-profile record never gets the first-name box.

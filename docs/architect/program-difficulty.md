@@ -282,7 +282,7 @@ Three folders in `src/core`, each pure and with one `index.ts` that is its only 
 | Where | Holds |
 |---|---|
 | `src/core/concepts/` (planned) | the concepts of 4.6 as parts that combine, the ladders' reader, the finding rules and the demand of a passage |
-| `src/core/difficulty/` | the estimator (`estimator.ts`: the features of a bar, the load, the scale of d157 and d138), `profileOf`, `stretch`; `learnedModel.ts` follows when it next changes |
+| `src/core/difficulty/` | the estimator (`estimator.ts`: the features of a bar, the load, the scale of d157 and d138), `profileOf`, `stretch`, and the model fitted to a graded set (`learnedModel.ts`, read by the dev pages and the tools only, so not behind the door) |
 | `src/core/templates/` (planned) | the template kinds and their schemas, instantiation, the sampler, the checks of an instance, its derivation, and the matching half of reflection (the game reads a piece written at home, so matching cannot be a tool); `src/core/generate/` keeps its five kinds until each moves |
 | `content/ladders/`, `content/templates/`, `content/anchors/`, `content/corpus/` | one file per ladder; templates by kind; anchors with band and sources; the old books with their order, a folder for each book, typed or as open score files ([core_08](../features/core_08-difficulty-estimator.md) rules 19 and 20; the twenty of slice 2.1 still sit in `content/pieces` as drafts and move there, so the sweeps over every piece of the game do not grow by four books) |
 | `content/difficulty/` (planned) | the fitted weights as a file with a `schemaVersion`, written by the fit and changed only by a pull request that carries the acceptance report; `DIFFICULTY_WEIGHTS` in code stays the fallback and the prior the fit is pulled towards |

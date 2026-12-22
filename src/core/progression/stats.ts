@@ -1,5 +1,5 @@
 import type { StatsConfig } from './config';
-import type { Attempt } from './profile';
+import { percentPlayed, type Attempt } from './profile';
 
 /**
  * What a player's history says about one piece (docs/features/core_04-piece-stats.md). All of it is folded from the log of
@@ -37,7 +37,7 @@ export function pieceStats(attempts: readonly Attempt[], pieceId: string, config
   const all = attempts.filter((a) => a.pieceId === pieceId);
   const recent = all.slice(-config.window);
   const goodPlays = recent.filter((a) => playedWell(a, config)).length;
-  const tempoSpeeds = all.filter((a) => a.play.mode === 'tempo' && playedWell(a, config)).map((a) => a.play.tempoPercent);
+  const tempoSpeeds = all.filter((a) => a.play.mode === 'tempo' && playedWell(a, config)).map((a) => percentPlayed(a.play));
   return {
     plays: all.length,
     windowPlays: recent.length,
@@ -49,7 +49,7 @@ export function pieceStats(attempts: readonly Attempt[], pieceId: string, config
   };
 }
 
-/** The tempo percent a piece starts at: where the player last played it (100 for a piece not played yet). */
+/** The tempo percent a piece starts at: the speed the player last set for it (100 for a piece not played yet). */
 export function startPercent(attempts: readonly Attempt[], pieceId: string): number {
   for (let i = attempts.length - 1; i >= 0; i--) if (attempts[i]!.pieceId === pieceId) return attempts[i]!.play.tempoPercent;
   return 100;

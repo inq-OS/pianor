@@ -970,6 +970,16 @@ export class StaffView {
     this.drawTouch();
   }
 
+  /** Each judged note's head in its bar's colour (ft_1_60 rule 3, the trainer): the note and its bar say the same thing. */
+  tintByTouch(marks: readonly TouchMark[]): void {
+    const verdicts = new Map(marks.map((m) => [m.note, m.verdict]));
+    this.layout.notes.forEach((n, slot) => {
+      const verdict = verdicts.get(n.index) ?? null;
+      this.scoreColours[slot] = verdict === null ? null : TOUCH_COLOURS[verdict];
+    });
+    this.drawNotes();
+  }
+
   /** The touch marks on the page shown (for tests). */
   get touchMarksShown(): readonly TouchMark[] {
     return this.touchMarks.filter((m) => this.onPage(m.system));
@@ -985,7 +995,7 @@ export class StaffView {
       if (!this.onPage(m.system)) continue;
       g.fillStyle(TOUCH_COLOURS.band, 1);
       g.fillRect(m.x + m.band.from * m.width, m.y, (m.band.to - m.band.from) * m.width, m.height);
-      const colour = m.verdict === 'right' ? TOUCH_COLOURS.right : m.verdict === 'short' ? TOUCH_COLOURS.short : m.verdict === 'long' ? TOUCH_COLOURS.long : null;
+      const colour = m.verdict === null ? null : TOUCH_COLOURS[m.verdict];
       if (m.held !== null && colour !== null) {
         // a very short hold still shows: at least half a staff space of fill, so a quick tap is never an empty bar
         g.fillStyle(colour, 1);

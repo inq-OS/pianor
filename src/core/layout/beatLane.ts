@@ -203,6 +203,21 @@ export function clickWaveTick(bar: { startTick: number; endTick: number } | null
   return Math.max(bar.startTick, Math.min(bar.endTick, bar.startTick + quarters * ppq));
 }
 
+/** The tuning preview's late key (core_13 rule 10): on this quarter of the preview, this many quarters late (orange, not red). */
+export const PREVIEW_LATE_KEY = { quarter: 4, lateBy: 0.35 } as const;
+
+/**
+ * The preview's two waves (core_13 rule 10) `quarters` into its loop, as drawn ticks: the click's runs evenly round the
+ * bars; the student's runs with it to the late key, a little past its dot, goes back to that dot as the key comes and runs
+ * on behind the click, so a lane that follows the click is told from one that follows the student.
+ */
+export function previewWaves(quarters: number, ppq: number, loopTicks: number): { student: number; click: number } {
+  const loop = loopTicks / ppq;
+  const at = loop > 0 ? ((quarters % loop) + loop) % loop : 0;
+  const behind = at >= PREVIEW_LATE_KEY.quarter + PREVIEW_LATE_KEY.lateBy ? PREVIEW_LATE_KEY.lateBy : 0;
+  return { student: (at - behind) * ppq, click: at * ppq };
+}
+
 /** The colours of a played note's dot against the student's own pace (core_13.AC5): green in step, orange a little off, red far off. */
 export const PACE_COLOURS = { even: 0x1f9d55, near: 0xff7a00, far: SCORE_COLOURS.missed } as const;
 
