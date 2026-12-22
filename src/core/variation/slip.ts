@@ -24,11 +24,16 @@ const REMEMBERED_BARS = 2;
 
 const pitchClass = (midi: number) => ((midi % 12) + 12) % 12;
 
+/** How far each kind of slip goes: keys of the scale (`scale`, `leap`), or semitones (`sign`). */
+const SLIP_ARGS: Readonly<Record<SlipBy, readonly number[]>> = { scale: [1, -1, 2, -2], sign: [1, -1], leap: [2, -2] };
+/** A leap, in semitones: a third at least, an octave at most. */
+const LEAP = { least: 3, most: 12 } as const;
+
 /** One slip a phrase is open to: the note as written, and the key heard in its place. */
 export interface SlipChoice {
   readonly note: ChartNote;
   readonly heard: Spelling;
-  /** Keys of the scale away (`by` scale), or semitones (`by` sign). */
+  /** Keys of the scale away (`by` scale or leap), or semitones (`by` sign). */
   readonly arg: number;
 }
 
@@ -42,7 +47,7 @@ export function slipChoices(phrase: KnownPhrase, by: SlipBy, hand: Hand = handFo
     const at: Place = { phrase, note, before: line[i - 1]!.note, after: line[i + 1]?.note };
     return heardFor(chart, note, by).flatMap(({ spelling, arg }) => {
       const midi = spellingToMidi(spelling);
-      const fair = midi >= KEYBOARD.low && midi <= KEYBOARD.high && !hidden(chart, note, midi) && !fitsHarmony(chart, note, midi) && soundsWrong(at, midi, by);
+      const fair = midi >= KEYBOARD.low && midi <= KEYBOARD.high && !hidden(chart, note, midi) && (by === 'leap' ? otherLeap(at, midi) && fitsHarmony(chart, note, midi) : !fitsHarmony(chart, note, midi) && soundsWrong(at, midi, by));
       return fair ? [{ note, heard: spelling, arg }] : [];
     });
   });
@@ -56,8 +61,8 @@ export function slipped(phrase: KnownPhrase, choice: SlipChoice): KnownPhrase {
 /** The change `slip`: one of the choices of its kind and argument, picked by the seed. */
 export function slip(change: Extract<Change, { kind: 'slip' }>, phrase: KnownPhrase, seed: string): Changed | Refusal {
   const by = change.by ?? 'scale';
-  const most = by === 'scale' ? 2 : 1;
-  if (!Number.isInteger(change.arg) || change.arg === 0 || Math.abs(change.arg) > most) return refuse('bad-argument', `a slip by the ${by} takes at most ${most} up or down, not ${String(change.arg)}`);
+  const takes = SLIP_ARGS[by];
+  if (!takes.includes(change.arg)) return refuse('bad-argument', `a slip by the ${by} takes ${takes.join(', ')}, not ${String(change.arg)}`);
   const hand = handFor(change, phrase);
   if (lineOf(phrase, tracksOf(phrase.chart, hand)).length === 0) return refuse('no-hand', `no ${hand} notes in bars ${phrase.bars.from + 1} to ${phrase.bars.to + 1}`);
   const open = slipChoices(phrase, by, hand).filter((c) => c.arg === change.arg);
@@ -69,10 +74,10 @@ export function slip(change: Extract<Change, { kind: 'slip' }>, phrase: KnownPhr
 /** The keys a finger may strike instead: one or two keys of the scale away, or the same letter a semitone off, outside the key. */
 function heardFor(chart: Chart, note: ChartNote, by: SlipBy): { spelling: Spelling; arg: number }[] {
   const key = keyAt(chart.keyMap, note.tick);
-  if (by === 'scale') return [1, -1, 2, -2].map((arg) => ({ arg, spelling: keyNote(key.fifths, diatonicIndex(note.spelling) + arg) }));
+  if (by !== 'sign') return SLIP_ARGS[by].map((arg) => ({ arg, spelling: keyNote(key.fifths, diatonicIndex(note.spelling) + arg) }));
   if (!inKey(chart, note)) return [];
   const home = ownKeys(key);
-  return [1, -1]
+  return SLIP_ARGS.sign
     .map((arg) => ({ arg, spelling: { ...note.spelling, alter: note.spelling.alter + arg } }))
     .filter(({ spelling }) => Math.abs(spelling.alter) <= 1 && !home.has(pitchClass(spellingToMidi(spelling))));
 }
@@ -113,11 +118,22 @@ interface Place {
 }
 
 /**
+ * The written note ends a leap, and the key heard ends another one the same way, with nothing in the sound to tell: no awkward
+ * leap to it or on from it, not the key that comes next, the written key not sounding in the other hand, and not the phrase's ending.
+ */
+function otherLeap({ phrase, note, before, after }: Place, midi: number): boolean {
+  const isLeap = (to: number) => Math.abs(to - before.midi) >= LEAP.least && Math.abs(to - before.midi) <= LEAP.most;
+  if (after === undefined || after.midi === midi || [before.midi, after.midi].some((o) => AWKWARD.has(Math.abs(o - midi)))) return false;
+  if (phrase.chart.notes.some((o) => o !== note && overlap(o, note) > 0 && pitchClass(o.midi) === pitchClass(note.midi))) return false;
+  return isLeap(note.midi) && isLeap(midi) && Math.sign(note.midi - before.midi) === Math.sign(midi - before.midi);
+}
+
+/**
  * Whether a trained ear hears the key as wrong without the page (rule 7, from its boards): it must have something against it,
  * and must not pass as an ornament or a colour. Against it: it grinds by a semitone against a key that sounds with it, leaves
  * the phrase off its home note, or, outside the scale, makes a leap no such tune makes or contradicts the written key just heard.
  */
-function soundsWrong(at: Place, midi: number, by: SlipBy): boolean {
+function soundsWrong(at: Place, midi: number, by: Exclude<SlipBy, 'leap'>): boolean {
   const { note, before, after } = at;
   const { chart } = at.phrase;
   if (midi === before.midi || midi === after?.midi) return false;
@@ -136,7 +152,10 @@ function soundsWrong(at: Place, midi: number, by: SlipBy): boolean {
 
 /** The notes sounding through at least half of `note`. */
 const soundingWith = (chart: Chart, note: ChartNote): ChartNote[] =>
-  chart.notes.filter((o) => o !== note && 2 * (Math.min(o.tick + o.dur, note.tick + note.dur) - Math.max(o.tick, note.tick)) >= note.dur);
+  chart.notes.filter((o) => o !== note && 2 * overlap(o, note) >= note.dur);
+
+/** How long two notes sound together, in ticks; under 0 when they do not. */
+const overlap = (a: ChartNote, b: ChartNote): number => Math.min(a.tick + a.dur, b.tick + b.dur) - Math.max(a.tick, b.tick);
 
 /**
  * A semitone against a key that sounds with it: a semitone or a minor ninth above the other
@@ -191,7 +210,7 @@ function letterHeard({ phrase, note }: Place): boolean {
  * the home chord out): in the scale, over a home note in the other hand or else on the leading note alone, for any other key
  * of a tune with no bass is a question's ending.
  */
-function offHome({ phrase, note, after }: Place, midi: number, by: SlipBy): boolean {
+function offHome({ phrase, note, after }: Place, midi: number, by: Exclude<SlipBy, 'leap'>): boolean {
   const key = keyAt(phrase.chart.keyMap, note.tick);
   if (after !== undefined || note.dur < NOTE_TICKS.half || note.spelling.step !== tonicStep(key.fifths, key.mode) || !inKey(phrase.chart, note)) return false;
   return by === 'sign' || pitchClass(note.midi - midi) === 1 || soundingWith(phrase.chart, note).some((o) => pitchClass(o.midi) === pitchClass(note.midi));

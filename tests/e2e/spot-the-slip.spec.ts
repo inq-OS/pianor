@@ -64,6 +64,12 @@ test.describe('Spot the slip (ft_1_68)', () => {
     expect(round.sounded.filter((midi, i) => midi !== round.written[i])).toEqual([round.slip.midi]);
     // the bars can be pressed once the first one was heard
     expect(round.marks).toEqual([]);
+    // stopped before that, they wait for the next listening
+    await clickButton(page, SCENE, await reachButton(page, SCENE, 'Stop'));
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe(false);
+    await page.waitForTimeout(300);
+    expect((await snap(page)).marks).toEqual([]);
+    await clickButton(page, SCENE, await reachButton(page, SCENE, 'Listen again: one note is wrong'));
     await expect.poll(() => snap(page).then((s) => s.marks)).toEqual([0, 1, 2, 3].map((p) => `slipMark:${p}:ask`));
     if (SHOTS) await page.waitForTimeout(900);
     await shot(page, 'listen');
@@ -89,7 +95,7 @@ test.describe('Spot the slip (ft_1_68)', () => {
     expect((await snap(page)).ended).toMatchObject({ row: 0, won: false });
     expect((await kept(page)).ear).toMatchObject({ cleared: [], row: 0, rounds: 1 });
     expect(await totalXp(page)).toBeGreaterThanOrEqual(before);
-    expect(await sceneTexts(page, SCENE)).toContain('1/2');
+    expect(await sceneTexts(page, SCENE)).toContain('1/3');
     // any key brings the next round, on another note
     await page.waitForTimeout(1600);
     await playWithVirtualPiano(page, [60]);
@@ -100,9 +106,9 @@ test.describe('Spot the slip (ft_1_68)', () => {
   });
 
   test('ft_1_68.AC6 the third round found in a row clears the last step: the quest is won, its ear gold on the map and on the card', async ({ page }) => {
-    const errors = await openQuest(page, { cleared: ['outside'], row: 2, rounds: 5 });
+    const errors = await openQuest(page, { cleared: ['outside', 'unlit'], row: 2, rounds: 5 });
     const round = await snap(page);
-    expect(round.step).toBe('unlit');
+    expect(round.step).toBe('swapped');
     // the bar may be pressed while the notes still sound
     await expect.poll(() => snap(page).then((s) => s.marks.length)).toBe(4);
     await pressBar(page, round.place);
@@ -111,7 +117,7 @@ test.describe('Spot the slip (ft_1_68)', () => {
     await expect.poll(() => snap(page).then((s) => s.ended?.won)).toBe(true);
     await shot(page, 'won');
     const progress = await kept(page);
-    expect(progress.ear.cleared).toEqual(['outside', 'unlit']);
+    expect(progress.ear.cleared).toEqual(['outside', 'unlit', 'swapped']);
     expect(progress.quests.ear).toBeDefined();
     await clickButton(page, SCENE, await reachButton(page, SCENE, 'Next round (or any key)'));
     await waitForScene(page, 'pieceMap');

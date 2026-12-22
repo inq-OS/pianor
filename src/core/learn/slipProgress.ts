@@ -8,9 +8,10 @@ import { SIDE_QUEST_RULES } from './sideQuests';
 
 /**
  * The steps in order, one new thing each: a key outside the key signature with one hand sounding, the same with no notes lit,
- * the same with both hands, and a key of the scale that misses the harmony.
+ * the same with both hands, a key of the scale that misses the harmony, and a leap swapped for another that fits it, so only
+ * the page tells.
  */
-export const SLIP_STEPS = ['outside', 'unlit', 'together', 'inside'] as const;
+export const SLIP_STEPS = ['outside', 'unlit', 'together', 'inside', 'swapped'] as const;
 export type SlipStep = (typeof SLIP_STEPS)[number];
 
 export interface SlipProgress {
