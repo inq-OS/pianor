@@ -12,7 +12,7 @@ import type { JudgeEvent } from '../judge/types';
  *
  * AX-3 provisional: a gap is even when it is within `tolerance` of the run's own pace, a halt when it is `haltFactor`
  * times as long as written or longer, and a run is steady with no halt and at least `steadyShare` of its gaps even. An
- * uneven measured run is asked again at most `asks` times; the next run with every note right then counts with no tempo
+ * uneven measured run is asked again at most `asks` times; the next run whose notes are right enough then counts with no tempo
  * kept, so a student who cannot yet play evenly is never held at a step (no punishing fail state).
  */
 export const TEMPO_RULES = { tolerance: 0.5, haltFactor: 3, steadyShare: 0.6, roundTo: 5, asks: 1 } as const;
