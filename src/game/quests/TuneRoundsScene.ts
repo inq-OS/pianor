@@ -2,7 +2,7 @@ import { AILMENT_RULES, helpRound, type AilmentPicture } from '../../core/ailmen
 import type { Chart } from '../../core/chart';
 import type { CharacterId, DayString } from '../../core/contracts';
 import type { KeyboardInput } from '../../io/keyboard';
-import type { NoteEvent, NoteJudged } from '../../core/judge';
+import { SentTwice, type NoteEvent, type NoteJudged } from '../../core/judge';
 import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, type StepRow } from '../../core/learn/rowQuest';
@@ -142,8 +142,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     }
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave());
+    const twice = new SentTwice();
     const unsubscribe = keyboard.onNote((event) => {
-      if (!this.scene.isActive()) return;
+      // told here, before a judge: a judge made again within a round, or a press none hears, would not remember it
+      if (!this.scene.isActive() || twice.again(event)) return;
       if (this.phase === 'play') this.playKey(event);
       // the student's own tune is never cut off by a stray key; the strip's button is there for one who will not wait
       else if (event.kind === 'on' && event.velocity > 0 && this.heard) this.next();

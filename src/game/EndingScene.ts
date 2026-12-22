@@ -1,7 +1,7 @@
 import type { Chart } from '../core/chart';
 import { spellingToMidi, type Spelling } from '../core/chart/pitch';
 import { endedTune, endingAnswer, ENDING_RULES, ENDING_STEPS, nextEndingRound, openSpellings, tuneSoFar, type ChosenEnding, type EndingStep, type EndingStepId } from '../core/ending';
-import type { NoteEvent } from '../core/judge';
+import type { NoteEvent, NoteJudged } from '../core/judge';
 import { gapCharts } from '../core/learn/gaps';
 import type { StepRow } from '../core/learn/rowQuest';
 import type { RoundFor, TransposeTune } from '../core/transpose';
@@ -65,9 +65,13 @@ export class EndingScene extends TuneRoundsScene<EndingStepId, EndingStep, Chose
   /** The judge awaits one note at a time and any of several may be right: a right key becomes the one awaited. */
   protected override beforeJudged(event: NoteEvent): void {
     const answer = event.kind === 'on' && event.velocity > 0 ? endingAnswer(this.round, this.placed, event.midi) : null;
-    if (!answer?.right) return;
-    this.await(answer.spelling);
-    this.placed = [...this.placed, answer.spelling];
+    if (answer?.right) this.await(answer.spelling);
+  }
+
+  /** A note stands once the judge took it. */
+  protected override answered(event: NoteJudged): void {
+    if (event.verdict === 'correct') this.placed = [...this.placed, this.stand[this.placed.length]!];
+    super.answered(event);
   }
 
   /** The next note awaited is always a right one after the student's own. */

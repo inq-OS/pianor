@@ -98,4 +98,29 @@ test.describe('Endings (ft_1_75)', () => {
     await shot(page, '7-own-home');
     expectNoErrors(errors);
   });
+  test('ft_1_75.AC3 one press a real keyboard sends twice is one note, right or wrong, also along with the first hearing', async ({ page }) => {
+    const errors = await openEndings(page, { cleared: ['step', 'key', 'walk'], row: 0, rowOf: 'own', rounds: 9 });
+    const round = await snap(page);
+    // synthetic MIDI events: the virtual piano never bounces, so the judge does not look for it there
+    const bounce = (midi: number, atMs: number) => page.evaluate(([m, at]) => {
+      const { notes } = window.__game.registry.get('context').keyboard as unknown as { notes: { emit(e: object): void } };
+      for (const timeMs of [at!, at! + 20]) {
+        notes.emit({ kind: 'on', midi: m, velocity: 80, timeMs, source: 'midi' });
+        notes.emit({ kind: 'off', midi: m, velocity: 0, timeMs: timeMs + 5, source: 'midi' });
+      }
+    }, [midi, atMs]);
+    const wrong = await page.evaluate((key) => {
+      const v = window.__game.scene.getScene(key) as unknown as { isRight(midi: number): boolean };
+      return Array.from({ length: 12 }, (_, i) => 60 + i).find((m) => !v.isRight(m))!;
+    }, SCENE);
+    await bounce(wrong, 1000);
+    expect(await snap(page)).toMatchObject({ put: 0, missed: [], playing: null });
+    const own = round.own.at(-1)!, home = [own - 12, own, own + 12].sort((a, b) => Math.abs(a - round.before) - Math.abs(b - round.before))[0]!;
+    for (const i of round.own.keys()) {
+      await bounce(i === round.own.length - 1 ? home : round.before, 2000 + i * 500);
+      expect(await snap(page)).toMatchObject({ put: i + 1, missed: [] });
+    }
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 1]);
+    expectNoErrors(errors);
+  });
 });
