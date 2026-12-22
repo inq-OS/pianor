@@ -51,6 +51,12 @@ describe('a round as it is played (ft_1_74.AC8)', () => {
     expect(run.tune()).toBeNull();
     expect(run.result('2000-01-01').levels).toEqual({});
   });
+  it('ft_1_74.AC8 a page turned unplayed shows no level as read', () => {
+    const run = new PlacingRun(ladders, {}, 's', () => tunes);
+    run.skip(now(run), [], 3000);
+    const { state } = (run as unknown as { now: { state: { shown: Record<string, number> } } }).now;
+    expect(state.shown).toEqual({});
+  });
   it('ft_1_74.AC8 left early it keeps what was found, and a page left open does not end the round', () => {
     const run = new PlacingRun(ladders, {}, 's', () => tunes);
     run.finish(now(run), play(false), 3_600_000);

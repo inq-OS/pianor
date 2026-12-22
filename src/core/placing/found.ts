@@ -52,11 +52,12 @@ export function keepRound(placing: Placing, round: PlacedRound): Placing {
   return Object.keys(all).length > 0 ? { ...next, found: all } : next;
 }
 
-/** When Kiur brings the round, set by the teacher; "next visit" lets him ask again though the tunes wait already. */
+/** When Kiur brings the round, set by the teacher; "next visit" lets him ask again though the tunes wait already, and "never" hides them until it is lifted. */
 export function setWhen(placing: Placing, when: 'kiur' | 'next' | 'never'): Placing {
   const { waiting, found, last } = placing;
   const kept: Placing = { ...(found ? { found } : {}), ...(last ? { last } : {}) };
-  return when === 'kiur' ? { ...kept, ...(waiting ? { waiting } : {}) } : { ...kept, when };
+  if (when === 'next') return { ...kept, when };
+  return { ...kept, ...(waiting ? { waiting } : {}), ...(when === 'never' ? { when } : {}) };
 }
 
 /** The found levels taken back: what was earned by playing stays, and so does the last round's line. */

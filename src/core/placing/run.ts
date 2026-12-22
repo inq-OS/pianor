@@ -101,7 +101,7 @@ export class PlacingRun<T extends { readonly chart: Chart }> {
     const answers = [...told.answers, ...more];
     const keys = answers.filter((a) => a.kind === 'step');
     this.now = {
-      state: afterTune(state, tune.ask, answers, Math.min(ms, PLACING_RUN.longestMs), this.ladders),
+      state: afterTune(state, tune.ask, answers, Math.min(ms, PLACING_RUN.longestMs), this.ladders, told.answers),
       pace: told.pace === null ? pace : Math.min(pace ?? told.pace, told.pace),
       well: [...well, keys.filter((a) => a.outcome === 'quick' || a.outcome === 'right').length >= PLACING_RUN.well.keys * keys.length],
       played: played + (events.length > 0 ? 1 : 0),

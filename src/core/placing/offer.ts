@@ -66,7 +66,8 @@ export function kiurOffers(placing: Placing, today: string, readsMore: () => boo
   if (placing.when === 'never' || placing.waiting) return false;
   if (placing.when === 'next') return true;
   const { last } = placing;
-  if (last) return last.more && last.rounds === 1 && last.day < today;
+  // one left before its end goes on, also where the teacher's word took its tunes from the room
+  if (last) return last.rounds === 0 || (last.more && last.rounds === 1 && last.day < today);
   return readsMore();
 }
 

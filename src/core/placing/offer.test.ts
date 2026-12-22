@@ -72,6 +72,13 @@ describe('when Kiur brings the round (ft_1_74.AC6)', () => {
     expect(tunesWait(never)).toBe(false);
     expect(setWhen(setWhen(played, 'next'), 'kiur')).toEqual(played);
   });
+  it('ft_1_74.AC6 tunes put off or left half played come back when the teacher lets Kiur decide again', () => {
+    const left = keepRound(offered({}), round({ over: false }));
+    expect(tunesWait(setWhen(setWhen(left, 'never'), 'kiur'))).toBe(true);
+    const next = setWhen(setWhen(left, 'next'), 'kiur');
+    expect(tunesWait(next) || kiurOffers(next, '2000-01-02', () => false)).toBe(true);
+    expect(tunesWait(setWhen(setWhen(offered({}), 'never'), 'kiur'))).toBe(true);
+  });
   it('ft_1_74.AC7 the found levels are taken back and the last round stays known; the save reads back as written', () => {
     const played = keepRound(offered({}), round());
     expect(placingSchema.parse(played)).toEqual(played);
