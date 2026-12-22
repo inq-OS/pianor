@@ -43,15 +43,62 @@ export function key(change: Extract<Change, { kind: 'key' }>, phrase: KnownPhras
   // the fingers stay where each hand keeps one position and its thumb and little finger, the short ones, stay on white keys
   const fingers = leftPosition(phrase) === null && !notes.some((n) => (n.finger === 1 || n.finger === 5) && isBlackKey(midiAway(n.spelling, letters, from.fifths, change.arg)));
   const moved = moveAll(phrase, (s) => lettersAway(s, letters, from.fifths, change.arg), fingers);
-  if ('reason' in moved) return moved;
-  const after = keyAt(chart.keyMap, end);
+  return 'reason' in moved ? moved : inKeyOf(phrase, moved, change.arg);
+}
+
+/** The moved phrase under its new signature, the piece's own again after it. */
+function inKeyOf(phrase: KnownPhrase, moved: Changed, fifths: number): Changed {
+  const { chart, bars } = phrase;
+  const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
   const keyMap = [
     ...chart.keyMap.filter((k) => k.tick < start),
-    { tick: start, fifths: change.arg, mode: from.mode },
-    ...(end < chart.bars.at(-1)!.endTick ? [{ ...after, tick: end }] : []),
+    { tick: start, fifths, mode: keyAt(chart.keyMap, start).mode },
+    ...(end < chart.bars.at(-1)!.endTick ? [{ ...keyAt(chart.keyMap, end), tick: end }] : []),
     ...chart.keyMap.filter((k) => k.tick > end),
   ];
   return { ...moved, chart: { ...moved.chart, keyMap } };
+}
+
+/** Another place for a whole phrase, every interval kept: how far it is in keys and in letters, and the signature it stands in there. */
+export interface Home {
+  readonly semitones: number;
+  readonly letters: number;
+  readonly fifths: number;
+}
+
+/** The signatures a home is written in: one for each of the twelve keys, six sharps rather than six flats. */
+const HOME_FIFTHS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6] as const;
+
+/** Every other place within an octave up or down, the fewest sharps and flats first; none where the phrase changes its key itself. */
+export function homesOf(phrase: KnownPhrase): Home[] {
+  const { chart, bars } = phrase;
+  const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
+  if (chart.keyMap.some((k) => k.tick > start && k.tick < end)) return [];
+  const from = keyAt(chart.keyMap, start);
+  const tonic = (fifths: number) => STEPS.indexOf(tonicStep(fifths, from.mode));
+  return HOME_FIFTHS.flatMap((fifths) => {
+    const semitones = (((fifths - from.fifths) * 7) % 12 + 12) % 12;
+    if (semitones === 0) return [];
+    const letters = (tonic(fifths) - tonic(from.fifths) + 7) % 7;
+    // B to B flat is a semitone down on the same letter, so up it is the seventh above
+    const up = letters === 0 && semitones > 6 ? 7 : letters;
+    return [{ semitones, letters: up, fifths }, { semitones: semitones - 12, letters: up - 7, fifths }];
+  });
+}
+
+/**
+ * The whole phrase at another home, every interval kept (core_19 rule 8): `key` with the way named, and also where no note meets
+ * the new signature. Refused as `key` is where most notes newly need a ledger line or one a double sharp or flat.
+ */
+export function atHome(phrase: KnownPhrase, home: Home): Changed | Refusal {
+  const from = keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick).fifths;
+  const to = (s: Spelling) => lettersAway(s, home.letters, from, home.fifths);
+  const notes = notesIn(phrase);
+  const off = notes.find((n) => spellingToMidi(to(n.spelling)) !== n.midi + home.semitones);
+  if (off) return refuse('bad-argument', `${home.letters} letters and ${home.fifths} fifths are not ${home.semitones} semitones away`);
+  const fingers = leftPosition(phrase) === null && !notes.some((n) => (n.finger === 1 || n.finger === 5) && isBlackKey(n.midi + home.semitones));
+  const moved = moveAll(phrase, to, fingers);
+  return 'reason' in moved ? moved : inKeyOf(phrase, moved, home.fifths);
 }
 
 /**
