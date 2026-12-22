@@ -2,7 +2,7 @@ import type { Chart } from '../chart';
 import { beatQuarters, meterAt, MS_PER_MINUTE, msPerBeat, nearerGapMs, pulsesPerBar, pulseTicks } from '../chart';
 import type { JudgeEvent } from '../judge/types';
 import { paceMark, paceOff, type PaceMark } from '../layout/beat';
-import { onsetsOf, runTempo } from './tempo';
+import { onsetsOf, runTempo, slippedBetween, wrongTimes } from './tempo';
 
 /**
  * The live pace of a learning run (core_13 rule 9, ft_1_32 rule 8): the student's own pace, never a given one. The pace is the
@@ -17,7 +17,7 @@ export interface LearnPace {
   beatQuarters?: number;
   /** A quarter note at the student's pace, in ms; null before a pace is known. */
   beatMs: number | null;
-  /** The latest key played: its tick in the chart played, its place in beats (pulses) from its bar's first beat, its time, and its mark against the pace. */
+  /** The latest key played: its tick in the chart played, its place in beats (pulses) from its bar's first beat, its time, and its mark against the pace (none when a wrong key was played in its gap). */
   press: { tick: number; place: number; atMs: number; mark: PaceMark | null } | null;
 }
 
@@ -52,7 +52,7 @@ export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineB
   const place = placeInBar(chart, last.bar, last.tick, beats);
   const before = points[points.length - 2];
   let mark: PaceMark | null = null;
-  if (bpm !== null && before && last.writtenMs > before.writtenMs && last.timeMs > before.timeMs) {
+  if (bpm !== null && before && last.writtenMs > before.writtenMs && last.timeMs > before.timeMs && !slippedBetween(before, last, wrongTimes(events))) {
     // the pace as played against written time: 2 is half the written tempo
     const pace = chart.tempoMap[0]!.bpm / bpm;
     const playedMs = last.timeMs - before.timeMs;

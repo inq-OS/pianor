@@ -395,7 +395,7 @@ test('ft_1_32.AC22 while the learned clef drops, a press on a card\'s stars goes
   expectNoErrors(errors);
 });
 
-test('ft_1_32.AC2 the whole piece three times: the first plays go on past a wrong key and count, the third starts again on a mistake and stays the third', async ({ page }) => {
+test('ft_1_32.AC2 the whole piece three times: the first plays count with any mistakes, the third with one slip, and with more it is asked again and stays the third', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await learnPiece(page, 'Little Steps');
   const [steps, runs] = await page.evaluate(() => {
@@ -429,14 +429,17 @@ test('ft_1_32.AC2 the whole piece three times: the first plays go on past a wron
   await page.keyboard.press('Escape');
   await waitForScene(page, 'menu');
 
-  // the third play: a wrong key stops it, and it starts again from the first bar, still the third play
+  // the third play: two slips are one too many for its length, so it is played to its end and asked again, still the third
   await seed(2);
   await open();
-  await playWithKeys(page, [midis[0]! + 1]);
+  await playWithKeys(page, [midis[0]! + 1, midis[0]!, midis[1]! + 1, ...midis.slice(1)]);
   await expect.poll(() => nextRunStarted(page), { timeout: 10_000 }).toBe(true);
   expect(await progress(page)).toMatchObject({ step: steps - 1, wholeStreak: 2, misses: 1 });
   expect(await shown(page)).toMatchObject({ first: 0 });
   expect(await kiurSays(page)).toBe('');
+  // with one slip it counts, and the piece is learned; the medal pays for the two runs with slips and the uneven one before
+  await playWithKeys(page, [midis[0]! + 1, ...midis]);
+  await expect.poll(() => progress(page), { timeout: 10_000 }).toMatchObject({ step: steps, medals: ['bronze'] });
   expectNoErrors(errors);
 });
 

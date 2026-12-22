@@ -6,8 +6,8 @@ import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import { followRate, DEFAULT_FOLLOW_RULES } from '../judge/timing';
 import type { JudgeEvent } from '../judge/types';
-import { accuracyMedal } from './accuracy';
-import { LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
+import { slipLines } from './accuracy';
+import { isLongStep, LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
 import type { GateNumber, LayerStatus } from './pieceMap';
 import type { ChunkNote, LearnProgress, Medal } from './progress';
 import { baselineBpm, TEMPO_RULES } from './tempo';
@@ -33,9 +33,6 @@ import { baselineBpm, TEMPO_RULES } from './tempo';
  * helps after `helpAfter` runs of a step that did not count.
  */
 export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3 };
-
-/** The least a run must show of the beat to count (`AX-3 provisional`, rule 8): so many gaps without a wrong key, where it has them, and at most this share of its steps with one. */
-const PULSE_LEAST = { gaps: 2, slippedMost: 0.5 };
 
 /**
  * The clock's lock-on (`AX-3 provisional`, ft_1_64 rule 4): for the run's first `lockBars` bars, and its first `lockGaps`
@@ -103,9 +100,9 @@ export interface PulseRun {
   quarterMs: number | null;
   /** The student's pace, quarter notes a minute at the piece's first tempo mark (as `RunTempo.bpm`); null with no gap. */
   bpm: number | null;
-  /** The run counts (rule 8): complete, its wrong steps within an accuracy line, every other note in time and the drift within `driftMax`. */
+  /** The run counts at any step (rule 8): complete, clean, every bar even and the drift within `driftMax`; a long step's counts by `pulseByLine` too. */
   counts: boolean;
-  /** The lower of its accuracy line and the tightest band every note without a wrong key met, when the run counts. */
+  /** The tightest band every note met, when the run counts. */
   medal: Medal | null;
 }
 
@@ -176,17 +173,15 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
     .map(([index, timeMs]) => ({ step: index, tick: steps[index]!.tick, bar: steps[index]!.bar, timeMs, deviation: null, band: null }));
   const complete = steps.length > 0 && times.size === steps.length;
   const clock = new PulseClock(chart, options.fixedBpm ?? startBpm, notes[0]?.bar ?? 0, options.fixedBpm !== undefined);
-  let gaps = 0;
   for (let k = 1; k < notes.length; k++) {
     // a gap under a fermata is the student's to hold: not judged, not followed
     if (underFermata(chart, steps[notes[k - 1]!.step]!)) continue;
-    gaps++;
     clock.gap(notes[k - 1]!, notes[k]!, k, wrongSteps.has(notes[k]!.step));
   }
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
   const wrong = [...wrongSteps].map(([step, bar]) => ({ step, bar })).sort((a, b) => a.step - b.step);
-  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { gaps, complete, clean: wrongBars.size === 0, wrongSteps: wrong, paces: clock.paces, earlySearches: clock.earlySearches(), quarterMs: clock.quarterMs(notes.at(-1)) });
+  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, wrongSteps: wrong, paces: clock.paces, earlySearches: clock.earlySearches(), quarterMs: clock.quarterMs(notes.at(-1)) });
 }
 
 const underFermata = (chart: Chart, step: ReturnType<typeof buildSteps>[number]): boolean => [...step.noteIndices, ...step.tiedNoteIndices].some((i) => chart.notes[i]!.articulations?.includes('fermata'));
@@ -304,20 +299,15 @@ class PulseClock {
 }
 
 /** The run's verdict from its notes and bars (rule 8). */
-function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { gaps: number; complete: boolean; clean: boolean; wrongSteps: PulseRun['wrongSteps']; paces: readonly { x: number; pace: number }[]; earlySearches: number; quarterMs: number | null }): PulseRun {
+function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; wrongSteps: PulseRun['wrongSteps']; paces: readonly { x: number; pace: number }[]; earlySearches: number; quarterMs: number | null }): PulseRun {
   const { paces } = run;
   const judged = notes.filter((n) => isMedal(n.band) || n.band === 'out');
   const trend = theilSen(paces.map(({ x, pace }) => ({ x, y: Math.log(pace) })));
   const span = paces.length > 1 ? paces[paces.length - 1]!.x - paces[0]!.x : 0;
   const raw = trend ? Math.exp(-trend.slope * span) - 1 : 0;
   const drift = Number.isFinite(raw) ? raw : 0;
-  // the steps with a wrong key are within an accuracy line (ft_1_67 rule 6); every other note is in time, the slipped ones not asked
   const slipped = new Set(run.wrongSteps.map((w) => w.step));
-  const accuracy = accuracyMedal(notes.length, slipped.size);
-  const asked = notes.filter((n) => n.band !== null && !slipped.has(n.step)).map((n) => n.band);
-  // a run says something of the beat only when most of it was played without a wrong key
-  const heard = asked.length > 0 && asked.length >= Math.min(PULSE_LEAST.gaps, run.gaps) && slipped.size <= notes.length * PULSE_LEAST.slippedMost;
-  const counts = run.complete && accuracy !== null && heard && asked.every(isMedal) && Math.abs(drift) < PULSE_RULES.driftMax;
+  const counts = run.complete && run.clean && bars.some((b) => b !== null) && bars.every((b) => b === null || b.even) && Math.abs(drift) < PULSE_RULES.driftMax;
   return {
     notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
@@ -325,7 +315,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
     searches: notes.filter((n) => n.band === 'stop' && slipped.has(n.step)).length + run.earlySearches,
     quarterMs: run.quarterMs,
     bpm: paces.length === 0 ? null : Math.max(1, Math.round(chart.tempoMap[0]!.bpm / median(paces.map((p) => p.pace)))),
-    counts, medal: counts ? lowest([accuracy, ...asked.filter(isMedal)]) : null,
+    counts, medal: counts ? lowest(judged.map((n) => n.band as Medal)) : null,
   };
 }
 
@@ -528,15 +518,30 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
 }
 
 /**
+ * A run as the step it was of reads it (rule 8, d300): a join and the whole piece also count with wrong keys and keys off the
+ * beat, each kind counted apart and within the silver accuracy line, when the run never stopped and its tempo held. Such a run
+ * is silver at most, and no better than the notes that were in time.
+ */
+export function pulseByLine(at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
+  if (run.counts || at.kind === 'recall' || !isLongStep(at.step) || !run.complete || run.stops + run.searches > 0 || Math.abs(run.drift) >= PULSE_RULES.driftMax) return run;
+  const allowed = slipLines(run.notes.length).silver;
+  const off = run.notes.filter((n) => n.band === 'out').length;
+  const inTime = run.notes.map((n) => n.band).filter(isMedal);
+  return run.wrongSteps.length > allowed || off > allowed || inTime.length === 0 ? run : { ...run, counts: true, medal: lowest([...inTime, 'silver']) };
+}
+
+/**
  * A Pulse run of the current run (`currentPulseRun`) played to its end. Every bar that was even paints its unit's quarter
  * rest or raises it (rule 9); a run that counts moves the step on, paints its chunk's rest when the step is one chunk, and
  * the time signature once the whole piece counted `wholeRuns` times; a run that does not count is asked again. `helped`: the
- * click was on, so every prize of the run is bronze at most (rule 10).
+ * click was on, so every prize of the run is bronze at most (rule 10). `read` is how a step reads its runs, for trying another
+ * rule than the game's (ft_1_71).
  */
-export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgress, run: PulseRun, today: DayString, options: { helped?: boolean } = {}): PulseProgress {
+export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgress, played: PulseRun, today: DayString, options: { helped?: boolean; read?: typeof pulseByLine } = {}): PulseProgress {
   // a run left before its end paints and counts nothing
-  if (plan.length === 0 || !run.complete) return progress;
+  if (plan.length === 0 || !played.complete) return progress;
   const at = currentPulseRun(plan, progress);
+  const run = (options.read ?? pulseByLine)(at, played);
   const cap = (medal: Medal): Medal => (options.helped ? 'bronze' : medal);
   const barsOf = unitBars(plan);
   const units = [...progress.units];

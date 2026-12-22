@@ -23,7 +23,7 @@ import { riseLevel, type Ladder } from '../concepts';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
-import type { DayString } from '../contracts';
+import { storedPercentSchema, wholePercent, type DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
 import type { TrainerSessionRecord } from '../trainer/session';
 
@@ -72,7 +72,7 @@ export const pieceResultSchema = z.object({
 /** How a piece was played (version 5 on): the mode, and the speed as a percent of the written tempo. Older attempts are Wait mode at 100. */
 export const playInfoSchema = z.object({
   mode: z.union([z.literal('wait'), z.literal('tempo')]),
-  tempoPercent: z.int().positive(),
+  tempoPercent: storedPercentSchema,
 });
 
 export type PlayInfo = z.infer<typeof playInfoSchema>;
@@ -138,6 +138,9 @@ export const attemptSchema = z.object({
    */
   grade: z.number().min(0).max(1).exactOptional(),
 });
+
+/** An attempt as a profile keeps it: its result is of the same piece. */
+export const savedAttemptSchema = attemptSchema.refine((a) => a.pieceId === a.result.chartId, { message: 'pieceId must equal the result chartId', path: ['pieceId'] });
 
 /**
  * One finished tug with a character (ft_1_21; profile document version 2 on): the character, the piece, whether the student won, the XP the
@@ -229,7 +232,7 @@ export const profileSchema = z
     name: z.string().min(1).max(40),
     createdAt: z.string().min(1),
     settings: profileSettingsSchema,
-    attempts: z.array(attemptSchema),
+    attempts: z.array(savedAttemptSchema),
     /** The finished tugs (profile document version 2 on). */
     tugs: z.array(tugRecordSchema),
     /** The note-name trainer's XP (version 15 on): whole XP that only grows; it counts towards the level like a tug's (d021). */
@@ -288,9 +291,6 @@ export const profileSchema = z
     profile.attempts.forEach((a, i) => {
       if (a.n !== i + 1) {
         ctx.addIssue({ code: 'custom', message: `attempt numbers must be 1, 2, 3 ... (found ${a.n} at position ${i + 1})`, path: ['attempts', i, 'n'] });
-      }
-      if (a.pieceId !== a.result.chartId) {
-        ctx.addIssue({ code: 'custom', message: 'pieceId must equal the result chartId', path: ['attempts', i, 'pieceId'] });
       }
     });
   });
@@ -591,7 +591,7 @@ export function recordAttempt(
     contentVersion: result.contentVersion,
     stars,
     result: { ...result },
-    play: { ...play },
+    play: { ...play, tempoPercent: wholePercent(play.tempoPercent) },
     noteTimings: noteTimings.map((t) => ({ ...t })),
     helps: [...helps],
     ...(late ? { litKeyLate: true as const } : {}),

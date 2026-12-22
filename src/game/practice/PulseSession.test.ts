@@ -45,13 +45,13 @@ describe('PulseSession', () => {
     expect(session().run.firstBar).toBe(4);
   });
 
-  it('ft_1_64.AC7 waits for a wrong key and plays on: the run counts within an accuracy line, and its bar stays unpainted', async () => {
+  it('ft_1_64.AC7 waits for a wrong key, plays on, and the run does not count', async () => {
     const { kept, session } = open();
     const s = session();
     const { outcome } = playRun(s, 500, {}, 6);
     expect(s.verdict.state).toBe('flawed');
     await s.finish(outcome);
-    expect(kept.progress.pulse).toMatchObject({ step: 1, uneven: 0, units: ['gold', null, 'gold', 'gold'], chunks: ['silver'] });
+    expect(kept.progress.pulse).toMatchObject({ step: 0, uneven: 1 });
     expect(s.unevenBars).toEqual([1]);
   });
 
@@ -121,6 +121,16 @@ describe('PulseSession', () => {
     const again = session();
     await again.finish(playRun(again, 500).outcome);
     expect(again.learned).toBe(false);
+  });
+
+  it('ft_1_64.AC3 the last run of the whole piece wins the layer with one wrong key, in silver', async () => {
+    const pulse = { step: 2, streak: 1, streakMedals: ['gold' as const], recall: false, uneven: 0, lastDay: '2000-01-05', units: [], chunks: [] };
+    const { kept, session } = open({ ...START_PROGRESS, bpm: [120], pulse });
+    const s = session();
+    await s.finish(playRun(s, 500, {}, 6).outcome);
+    expect(s.learned).toBe(true);
+    expect(kept.progress.pulse).toMatchObject({ step: 3, signature: 'silver' });
+    expect(s.wrongKeyBars).toEqual([1]);
   });
 
   it('ft_1_64.AC9 brings the click after the set number of uneven runs, at the pace they were played, and counts that run at bronze at most', async () => {
