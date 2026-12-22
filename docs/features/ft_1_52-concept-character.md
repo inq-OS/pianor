@@ -3,8 +3,8 @@ id: "ft_1_52"
 title: "Concept character: a character that asks at the student's level on one concept ladder"
 scope: "A character stands for one concept ladder (core_22) and its level is the student's level on it; its exchange asks pairs from the student's book and pairs made at that level (core_21), held inside the level's load band; a warm-up plays a known pair plain, then changed by the concept's change (core_19); a won exchange gives a rung of the character's prize ladder by the level it was won at; a character with an exchange ready counts as available for Kiur's window; the concept form is switched per player, on from its build; the package contract a concept is written to"
 effort: "large"
-status: "in progress: the rules in the core (slice 1); the screen (slice 2): the oak spirit asks steps and leaps in the knoll, two of its five questions made by the phrase generator ahead of time in its worker, the level and the tally on a strip along the top of the parchment, the oak leaf on a made question, a won exchange kept with its level's rung, the switch per player on the teacher's Learn help page and for everyone on System config; the warm-up (slice 3) is next; not tried on the EZ-220"
-completeness: 60
+status: "in progress: the rules in the core (slice 1); the screen (slice 2): the oak spirit asks steps and leaps in the knoll, two of its five questions made by the phrase generator ahead of time in its worker, the level and the tally on a strip along the top of the parchment, the oak leaf on a made question, a won exchange kept with its level's rung, the switch per player on the teacher's Learn help page and for everyone on System config; the warm-up (slice 3); the mistake spots asked first (slice 4) are next; not tried on the EZ-220"
+completeness: 80
 depends_on: ["ft_1_21", "ft_1_22", "core_18", "core_19", "core_21", "core_22", "ft_1_66", "ft_1_62"]
 ---
 # ft_1_52: Concept character
@@ -18,7 +18,7 @@ AX-0: every question is read from the staff and played, and the made ones are ne
 1. **One ladder.** A concept character stands for one concept ladder (core_22); its level is the student's level on that ladder (`ladderLevels`), with no second count kept. Nothing locks: a student may exchange with it at any level, and the questions are at their level.
 2. **Its questions.** An exchange keeps the rules of ft_1_21 (tokens, wrong keys, turns). Of its questions, `madeQuestions` are made by the phrase generator (core_21 `poolFor`) for the student's level on the ladder, one of them at the next level up while there is one; the rest come from the student's book as in stage 1 (the piece in hand first). A made pair is read at sight: it is not saved in the book, its notes count as practice, evidence and ladder answers like any played notes (core_22 rule 16).
 3. **Held to the level.** A made pair is asked only when its load lies inside the band of its level (core_21 rule 25) and its band's sample board passed (d262); with none, that turn asks one more pair from the book. The generator needs from a tenth of a second to several seconds, so the questions are made in its worker as soon as the student comes to the place, and again after each exchange; an exchange opened before they are ready asks the book's pairs instead of waiting. The generator serves no pair for the ladder's first level alone, so there too the book asks.
-4. **The warm-up** (slice 3): before the first question of the day, the character plays one pair of the book plain, then changed by its concept's change (core_19), and the student echoes the changed answer. It cannot be lost and pays the notes played.
+4. **The warm-up**: before the first question of the day, the character plays one pair of the book plain, then changed by its concept's change (core_19) with the oak leaf over the changed note (the staff stands still between the two, and the leaf hops once as the note sounds), and the student echoes the half the change is in, in blue. The lit note breathes until the first key, there and at every answer. It cannot be lost: no token stands over the cursor, and the count of notes right first try is all it says; its notes are practice and pay as a lesson's do. The changed pair asks of no ladder more than the pair as written or the student's level, one level more on the concept's own. A pair whose change falls in a hand the student did not learn is passed over; with no pair that takes the change, the exchange starts at its first question. Once a day: until an exchange with the character got an answer that day, and not in the exchange Kiur shows (ft_1_21.AC27).
 5. **The prize.** A won exchange gives the rung of the character's prize ladder (ft_1_21.AC18) for the level it was won at, `levelsPerRung` levels a rung; the rung glows when no token was lost. Every rung stays (AX-1.1).
 6. **Available.** A concept character whose exchange can be offered today (the book holds `minPairs`, and the scene and hours allow) counts as available for Kiur's window. Nothing more is asked of it than of any character: ft_1_66 rule 1 counts whoever stands in an open scene, and `charactersAvailable` is the one rule for it.
 7. **Switched per player.** The concept form is on or off per player (System config's exchange group, overridden per player by the teacher); off, the character runs the stage 1 exchange. It is on from its build, without waiting for the home trial (the maintainer's word).
@@ -33,7 +33,7 @@ AX-0: every question is read from the staff and played, and the made ones are ne
 |---|---|---|
 | 1 | (built) The rules in the core: the questions mixed from the book and made at the level, the band, the prize rung, the availability, the switch; the four simulated players | medium |
 | 2 | (built) The screen: the oak spirit's exchange asking made questions (the exchange view already draws any pair with its chart), the level shown as rule 8 draws it, the switch on System config and the teacher's page | large |
-| 3 | The warm-up, on core_19 | medium |
+| 3 | (built) The warm-up, on core_19 | medium |
 | 4 | The piece's mistake spots asked first (after ft_1_67 slice 4) | small |
 
 ## Acceptance criteria
@@ -41,6 +41,8 @@ AX-0: every question is read from the staff and played, and the made ones are ne
 Built (slice 1): `src/core/exchange/concept.ts` (`conceptQuestions`, `madeRequests`, `askedLevel`, `conceptRung`, `conceptPrize`, `conceptFormOn`, `parseConcept`), `content/concepts/steps-and-leaps.json`, the contract test `tests/content/concepts.test.ts`, and the simulated players over the generator's own questions in `tests/content/exchange.test.ts`. Made pairs take seeded turns after the first, the next level's last (AX-3 provisional).
 
 Built (slice 2): `src/game/adventure/madeQuestions.ts` (the questions made ahead in the generator's worker), `src/core/layout/exchangeStrip.ts` (the strip: the level's plate, the tally, the made mark), drawn by `src/game/adventure/exchangeView.ts`. The numbers `CONCEPT_RULES` (`on`, `levelsPerRung`) are on System config's exchange group; the player's own switch is `conceptExchange` in the learning settings, absent reads as System config's.
+
+Built (slice 3): `src/core/exchange/warmUp.ts` (`warmUpAsked` over core_19's `warmUpFor`, `warmUpDue`), played by the exchange's view before its first question; the number `CONCEPT_RULES.warmUp` switches it off on System config. The change is a widened step, which about one in four of the shipped pieces' pairs takes, mostly in the question's half: so the student echoes whichever half changed (AX-3 provisional).
 
 - TODO(painter, R2): the oak leaf over a made question is a plain shape; paint it.
 - TODO(R2): a prize won with no token lost should glow (rule 5): `conceptPrize` says so, but the backpack keeps no such mark yet and has no look for it.
@@ -52,4 +54,4 @@ Built (slice 2): `src/game/adventure/madeQuestions.ts` (the questions made ahead
 - **ft_1_52.AC5** (built, through ft_1_66's `charactersAvailable`) A character with an exchange ready counts as available (rule 6).
 - **ft_1_52.AC6** (built, `tests/e2e/exchange.spec.ts`) With the switch off the character runs the stage 1 exchange; on, the concept exchange (rule 7).
 - **ft_1_52.AC7** (built, `tests/e2e/exchange.spec.ts`) A student reaches the concept exchange from the menu, loses once, wins once, and sees the level's mark.
-- **ft_1_52.AC8** The warm-up plays a pair plain and changed and takes the echo of the changed answer (slice 3).
+- **ft_1_52.AC8** (built, `src/core/exchange/warmUp.test.ts`, `tests/e2e/exchange.spec.ts`) The warm-up plays a pair plain and changed and takes the echo of the changed half, once a day, with nothing won or lost.

@@ -55,13 +55,15 @@ export interface ConceptRules {
   on: number;
   /** Ladder levels to a rung of the character's prize ladder (rule 5). */
   levelsPerRung: number;
+  /** The first exchange of the day starts with a warm-up (1) or with its first question (0) (rule 4). */
+  warmUp: number;
 }
 
 /**
  * The numbers in force: tunables on the System config page (ft_1_63, the exchange group), read at call time. On from its build
- * (the maintainer's word). `AX-3 provisional:` three ladder levels a rung, five rungs over fifteen levels.
+ * (the maintainer's word). `AX-3 provisional:` three ladder levels a rung, five rungs over fifteen levels; a warm-up once a day.
  */
-export const CONCEPT_RULES: ConceptRules = { on: 1, levelsPerRung: 3 };
+export const CONCEPT_RULES: ConceptRules = { on: 1, levelsPerRung: 3, warmUp: 1 };
 
 /** One question of a concept exchange: a pair of the student's book by its id, or a made pair. */
 export type ConceptQuestion = { readonly kind: 'book'; readonly id: string } | { readonly kind: 'made'; readonly made: MadeQuestion };

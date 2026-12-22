@@ -57,4 +57,15 @@ describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
       expect(arrow !== null).toBe(up);
     }
   });
+
+  it.each([['one line', lay(low)], ['two lines', lay(low, false, 2)], ['two lines of two staves', lay(high, true, 2)]])('ft_1_52 rule 4 the leaf over a changed note stands over its line, clear of it and of the line above (%s)', (_, layout) => {
+    for (const note of layout.notes) {
+      const { box } = madeMark(layout, PARCHMENT, false, note.index);
+      const near = (system: number) => layout.notes.filter((n) => n.system === system && n.x + n.headRx >= box.x && n.x - n.headRx <= box.x + box.w).flatMap((n) => [n.y - n.headRy, n.y + n.headRy, n.stem?.y1 ?? n.y, n.stem?.y2 ?? n.y]);
+      expect(Math.abs(box.x + box.w / 2 - note.x)).toBeLessThan(box.w / 2);
+      expect(box.y + box.h).toBeLessThan(Math.min(layout.systems[note.system]!.topLineY, ...near(note.system)));
+      if (note.system > 0) expect(box.y).toBeGreaterThanOrEqual(Math.max(layout.systems[note.system - 1]!.bottomLineY, ...near(note.system - 1)));
+      expect(box.y).toBeGreaterThanOrEqual(0);
+    }
+  });
 });

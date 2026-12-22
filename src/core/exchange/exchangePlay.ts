@@ -10,7 +10,7 @@ import { recordTug } from '../island/presenceRules';
 import { handChart, handsOf, type Hand } from '../learn/plan';
 import type { WorldState } from '../island/worldState';
 import { buildSteps, type JudgeEvent } from '../judge';
-import type { Pair } from '../phrases';
+import type { BarSpan, Pair } from '../phrases';
 import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
 import type { ExchangeState } from './answer';
@@ -45,19 +45,26 @@ export function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
   });
 }
 
+/** One turn of a pair: the visitor plays the question, the student the answer. */
 export function turnCharts(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): TurnCharts {
-  const { question: q, answer: a } = pair;
+  const { question, answer, piece } = pair;
+  return spanCharts(whole, { piece, span: { from: question.bars.from, to: answer.bars.to }, heard: question.bars, played: answer.bars }, hand);
+}
+
+/** The charts of the bars `span` on one staff, of which the visitor plays `heard` and the student `played`. */
+export function spanCharts(whole: Chart, turn: { readonly piece: PieceId; readonly span: BarSpan; readonly heard: BarSpan; readonly played: BarSpan }, hand?: Hand): TurnCharts {
+  const { piece, span, heard, played } = turn;
   // a piece last learned with one hand is answered with that hand (program-concepts section 8, choice 11): the other hand's
   // tracks become accompaniment, heard in the question, never awaited (Learn's `handChart`)
   const chart = hand !== undefined && handsOf(whole).length === 2 ? handChart(whole, hand) : whole;
-  const staff = sliceChart(chart, q.bars.from, a.bars.to);
-  const question = sliceChart(chart, q.bars.from, q.bars.to);
-  const answer = sliceChart(chart, a.bars.from, a.bars.to);
-  const answerBars = { from: a.bars.from - q.bars.from, to: a.bars.to - q.bars.from };
-  const offset = staff.bars[answerBars.from]!.startTick;
+  const staff = sliceChart(chart, span.from, span.to);
+  const question = sliceChart(chart, heard.from, heard.to);
+  const answer = sliceChart(chart, played.from, played.to);
+  const answerBars = { from: played.from - span.from, to: played.to - span.from };
+  const startOf = (bar: number) => staff.bars[bar - span.from]!.startTick;
   return {
-    staff, question, answer, answerBars, answerOnStaff: mapOnto(staff, answer, offset), questionOnStaff: mapOnto(staff, question, 0),
-    piece: pair.piece, answerInPiece: { first: a.bars.from, last: a.bars.to },
+    staff, question, answer, answerBars, answerOnStaff: mapOnto(staff, answer, startOf(played.from)), questionOnStaff: mapOnto(staff, question, startOf(heard.from)),
+    piece, answerInPiece: { first: played.from, last: played.to },
   };
 }
 

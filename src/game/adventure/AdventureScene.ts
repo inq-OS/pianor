@@ -60,7 +60,7 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { GENERATOR_LADDERS } from '../generatorContent';
+import { gateContent, GENERATOR_LADDERS } from '../generatorContent';
 import { tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
@@ -68,7 +68,8 @@ import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } f
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
 import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
-import { askedLevel, conceptFormOn, conceptPrize, conceptQuestions, madeRequests, type MadeAsk } from '../../core/exchange/concept';
+import { askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, madeRequests, type MadeAsk } from '../../core/exchange/concept';
+import { warmUpAsked, warmUpDue, type ExchangeWarmUp, type WarmUpBook } from '../../core/exchange/warmUp';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
@@ -1403,7 +1404,7 @@ export class AdventureScene extends PixelScene {
       return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
     const first = questions.find((q) => !q.made) ?? questions[0]!;
-    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept } : {}) };
+    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
@@ -1418,6 +1419,15 @@ export class AdventureScene extends PixelScene {
     const ladder = GENERATOR_LADDERS.find((l) => l.id === concept?.ladder);
     if (!concept || !ladder || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
     return { concept, level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: profiles.ladderLevels };
+  }
+
+  /** The day's warm-up with a concept character (ft_1_52 rule 4); none after today's first answered exchange, or while Kiur shows the exchange. */
+  private warmUpWith(visitor: string, asked: AskedExchange, show: boolean): ExchangeWarmUp | null {
+    const { profiles } = contextOf(this);
+    if (!asked.concept || !asked.warmUpBook || show || CONCEPT_RULES.warmUp < 1) return null;
+    if (!warmUpDue({ exchanges: profiles.profile.exchanges ?? [], visitor, today: this.todayString(), dayOf: (iso) => dayString(new Date(iso)) })) return null;
+    const { concept, levels = {}, seed } = asked.concept;
+    return warmUpAsked({ kind: concept.change.kind, book: asked.warmUpBook, seed, levels: { ladder: concept.ladder, of: levels, content: gateContent() } });
   }
 
   /** The page's made questions; a piece written by hand is never copied. */
@@ -1524,6 +1534,8 @@ export class AdventureScene extends PixelScene {
     const asked = this.exchangeQuestions(def.id);
     if (!asked || !this.talkLayer) return false;
     const player = context.profiles.profile.id;
+    const show = this.world ? showWanted(this.world) : false;
+    const warmUp = this.warmUpWith(def.id, asked, show);
     context.placeSounds?.setPlaying(true);
     this.exchange = ExchangeView.open(this, this.talkLayer, {
       visitor: def.id,
@@ -1533,11 +1545,12 @@ export class AdventureScene extends PixelScene {
       place: { area: { w: this.px.width, h: this.mainRows }, head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming },
       // the staff under the strip that holds the level and the tally
-      staff: (c) => this.exchangeStaff(c, exchangeStrip),
+      staff: (c, level) => this.exchangeStaff(c, exchangeStrip, level),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
       ...(asked.concept ? { concept: this.conceptShown(asked.concept) } : {}),
       // Kiur shows the exchange the first time (ft_1_21.AC27)
-      show: this.world ? showWanted(this.world) : false,
+      show,
+      ...(warmUp ? { warmUp } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       shown: () => {
@@ -1548,6 +1561,12 @@ export class AdventureScene extends PixelScene {
       // every answer is practice of its piece's bars: evidence, recall credit and the problem notes read from the log (AC29)
       answered: (events, turn) => {
         if (context.profiles.profile.id === player) void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
+      },
+      // the warm-up's echo pays its notes as a lesson's do (ft_1_52 rule 4)
+      warmedUp: (events, turn, firstTry) => {
+        if (context.profiles.profile.id !== player) return;
+        void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
+        if (firstTry > 0) void context.profiles.addTrainerXp(firstTry);
       },
       ended: (state) => {
         this.exchange = null;
@@ -1566,16 +1585,19 @@ export class AdventureScene extends PixelScene {
     return { ladder: concept.ladder, level: () => profiles.ladderLevel(concept.ladder), top };
   }
 
-  /** The exchange's staff: the teaching's, with its layout and its parchment's rectangle; `stripOf` its height is kept free over the staff. */
-  private exchangeStaff(chart: Chart, stripOf: (height: number) => number = () => 0): ExchangeStaff {
+  /** The exchange's staff: the teaching's, with its layout and its parchment's rectangle; `stripOf` its height is kept free over the staff; with `level`, its top line stands where that chart's would. */
+  private exchangeStaff(chart: Chart, stripOf: (height: number) => number = () => 0, level?: Chart): ExchangeStaff {
     const { profiles } = contextOf(this);
     const rows = Math.floor(this.mainRows / 2);
     const height = Math.max(1, Math.round((this.mainRows - rows) * this.px.scale));
     const strip = stripOf(height);
     const options = { viewport: { width: this.scale.width, height: height - strip }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
-    const layout = layoutForSettings(chart, options, profiles.staffSettings);
+    const own = layoutForSettings(chart, options, profiles.staffSettings);
+    const shift = level ? layoutForSettings(level, options, profiles.staffSettings).systems[0]!.topLineY - own.systems[0]!.topLineY : 0;
+    // moved down as a whole on the same parchment
+    const layout = { ...own, height: own.height - shift };
     const y = this.mainTop + rows * this.px.scale;
-    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: y + strip }, [], { x: 0, width: this.scale.width, above: strip }), layout, area: { x: 0, y, w: this.scale.width, h: height } };
+    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: y + strip + shift }, [], { x: 0, width: this.scale.width, above: strip + shift }), layout, area: { x: 0, y, w: this.scale.width, h: height } };
   }
 
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
@@ -1682,6 +1704,8 @@ interface AskedExchange {
   readonly piece: string;
   readonly heardOn: Map<string, string>;
   readonly concept?: MadeAsk;
+  /** The pairs a concept character's warm-up is drawn from. */
+  readonly warmUpBook?: readonly WarmUpBook[];
 }
 
 /** A scene an exit can lead to: one of the adventure scenes the game registers. */
