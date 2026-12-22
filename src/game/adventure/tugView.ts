@@ -446,6 +446,11 @@ export class TugView {
     tellAwaited(this.scene, null);
     // what the phrase needed, said once the stall kill raised it (AC17), read before the phrase counts
     const need = tugNeed(this.state, this.rules, result.notes);
+    // a phrase of rests has nothing to play or say: on to the next turn
+    if (result.notes === 0) {
+      this.state = advanceTug(this.state, this.rules, 'rest');
+      return this.next(AFTER_PHRASE_MS);
+    }
     this.state = advanceTug(this.state, this.rules, { share: studentShare(result, this.mode), hands: {}, reasons });
     // the standing has moved: the rag stands straight at its new place
     this.live = { right: 0, wrong: 0, notes: 0 };

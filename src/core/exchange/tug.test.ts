@@ -165,6 +165,18 @@ describe('advanceTug: exchanges and the standing (ft_1_21.AC4, ft_1_21.AC5)', ()
   });
 });
 
+describe('a phrase of rests (ft_1_21.AC5)', () => {
+  it('ft_1_21.AC5 a student phrase with nothing to play is passed over: no step either way and no exchange counted', () => {
+    let s = startTug({ kind: 'tug', piece: 'p', level: 2, bars: 8, pickup: false }, rules);
+    s = advanceTug(s, rules);
+    const after = advanceTug(s, rules, 'rest');
+    expect(after.turn).toBe(s.turn + 1);
+    expect(after.standing).toBe(s.standing);
+    expect(after.results).toEqual([]);
+    expect(after.outcome).toBeUndefined();
+  });
+});
+
 describe('the stall kill (ft_1_21.AC17)', () => {
   const start = () => startTug({ kind: 'tug', piece: 'p', level: 1, bars: 16, pickup: false }, rules);
   /** Plays the student's phrases with the shares given; the character's turns in between. */
