@@ -61,6 +61,16 @@ describe('errands that repeat (ft_Y_17.AC30)', () => {
 });
 
 describe('the clock on the desk (ft_Y_17.AC31)', () => {
+  it('ft_Y_17.AC30 while a finished list waits for its prize the repeating errand waits too, and is sent once the prize is given', () => {
+    const open = ok(sendList(ok(setSchedule(base, bed)), { id: 'l1', player: 'p1', carrier: { kind: 'kiur' }, prize: { kind: 'none' }, errands: [{ words: 'Sweep' }] }));
+    const finished: ErrandBook = { ...open, lists: open.lists.map((l) => ({ ...l, state: 'complete' as const })) };
+    const waiting = ok(applySchedules(finished, MONDAY, ids()));
+    expect([waiting.lists.length, waiting.schedules[0]!.last, dueSchedules(waiting, MONDAY).length]).toEqual([1, undefined, 1]);
+    const paid: ErrandBook = { ...waiting, lists: waiting.lists.map((l) => ({ ...l, state: 'prized' as const })) };
+    const sent = ok(applySchedules(paid, at(MONDAY, 970), ids()));
+    expect([openListOf(sent, 'p1')!.errands.map((e) => e.words), sent.schedules[0]!.last]).toEqual([['Make the bed'], MONDAY.day]);
+  });
+
   it("ft_Y_17.AC31 the clock marks the player's repeating errands of today from an hour ago to eleven hours ahead, done or still to come", () => {
     const evening = { ...bed, id: 's2', at: 19 * 60, days: [0] };
     const tomorrow = { ...bed, id: 's3', at: 7 * 60, days: [1] };
