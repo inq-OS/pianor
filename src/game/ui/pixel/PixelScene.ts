@@ -2017,7 +2017,9 @@ export abstract class PixelScene extends Phaser.Scene {
     // a resting palm or the side of a hand is no finger
     const PALM = 40;
     const start = (e: TouchEvent) => {
-      const now = this.time.now;
+      // when the finger landed, by the event's own clock: the scene's time stands still between two frames, so at a few
+      // frames a second two fingers that land together would read as a frame apart
+      const now = e.timeStamp;
       // a finger alone on the screen starts a new gesture: what the last one left behind is gone
       if (e.touches.length === 1) {
         this.manyFingers = false;
