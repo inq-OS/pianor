@@ -50,7 +50,7 @@ const openQuest = async (page: Page, ear?: unknown) => {
   await waitForScene(page, 'pieceMap');
   if (SHOTS) await page.waitForTimeout(1_000);
   await shot(page, 'map-open');
-  await clickButton(page, 'pieceMap', await reachButton(page, 'pieceMap', 'Ear'));
+  await clickButton(page, 'pieceMap', await reachButton(page, 'pieceMap', 'Fox ear'));
   await waitForScene(page, SCENE);
   return errors;
 };

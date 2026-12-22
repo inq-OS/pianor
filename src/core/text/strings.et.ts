@@ -1420,7 +1420,7 @@ export const stringsEt: Record<StringKey, string> = {
   'pieceMap.layer.firstSight': 'Lehelt lugemine',
   'pieceMap.layer.touch': 'Puudutus',
   'pieceMap.layer.home': 'Kodu',
-  'pieceMap.layer.ear': 'Kuulmine',
+  'pieceMap.layer.ear': 'Rebasekõrv',
   'pieceMap.swap': 'Teine lugu',
   'pieceMap.open': 'Loo kaart',
   'pieceMap.empty': 'Vali lugu, mida õppida',
