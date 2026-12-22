@@ -137,6 +137,8 @@ export interface LearnerOptions {
   readonly skill?: SkillKind;
   /** The learner's traits (default: drawn by the seed). */
   readonly traits?: LearnerTraits;
+  /** How much less often a new thing comes right than the learner's usual new thing (0 the same): the hard bars of a piece. */
+  readonly harder?: (item: string) => number;
 }
 
 /** A thing counts as known when it comes right at the first try at least this often (the game's own bar for a new item, d360). */
@@ -147,8 +149,10 @@ export class Learner {
   private readonly correct: Memory;
   private readonly steady: Memory;
   private readonly random: () => number;
+  private readonly harder: (item: string) => number;
 
-  constructor(private readonly n: LearnerNumbers, { theory, seed, skill = 'facts', traits }: LearnerOptions) {
+  constructor(private readonly n: LearnerNumbers, { theory, seed, skill = 'facts', traits, harder }: LearnerOptions) {
+    this.harder = harder ?? (() => 0);
     this.traits = traits ?? drawTraits(n, seed);
     this.random = mulberry32(seed * 7919 + 13);
     this.correct = memoryOf(theory, n.memories[skill], this.traits.speed, this.random);
@@ -159,7 +163,8 @@ export class Learner {
   /** The chance that `item` comes right at the first try on `day`; slips stay however well it is known. */
   right(item: string, day: number): number {
     const top = 1 - this.n.numbers.slipShare.value;
-    return this.traits.startRight + (top - this.traits.startRight) * this.correct.strength(item, day);
+    const start = Math.min(top, Math.max(0, this.traits.startRight - this.harder(item)));
+    return start + (top - start) * this.correct.strength(item, day);
   }
 
   /** Whether `item` is known (`KNOWN_SHARE`). */

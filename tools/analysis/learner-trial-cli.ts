@@ -4,13 +4,14 @@
 // is held against other ways of asking. --against <ref> runs the same learners on that ref too and says what moved; --pool N
 // draws other phrases for the same learners, which shows how much of a number is the luck of the draw.
 // An answer is given only where the three agree; `split` needs real play.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve as pathOf } from 'node:path';
 import { loadLearnerNumbers, trialDrill, trialLevels, type DrillTrial, type LevelTrial } from '../../src/core/autoplay';
 import { loadLadders } from '../piece/ladders';
 import { renderComparison, renderTrial, type TrialReport } from './learnerTrial';
+import { runParts } from './parts';
 import { pooledSource } from './pooledSource';
 
 const args = process.argv.slice(2);
@@ -36,17 +37,6 @@ function part(id: string): LevelTrial | DrillTrial {
   const ladder = ladders.find((l) => l.id === id);
   if (!ladder) throw new Error(`no ladder ${id}: ${ladders.map((l) => l.id).join(', ')}`);
   return trialLevels(pooledSource(ladders, count('pool', setup.seed)), ladder, ladders, { ...setup, numbers, atLevel: 4, above: 2 });
-}
-
-/** This program again on one part, in its own process, so the parts run at once on every core. */
-function worker(id: string): Promise<LevelTrial | DrillTrial> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args, '--part', id], { stdio: ['ignore', 'pipe', 'inherit'] });
-    const out: Buffer[] = [];
-    child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
-    child.on('error', reject);
-    child.on('close', (code) => (code === 0 ? resolve(JSON.parse(Buffer.concat(out).toString('utf-8')) as LevelTrial | DrillTrial) : reject(new Error(`the trial of ${id} stopped with code ${code}`))));
-  });
 }
 
 const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -101,12 +91,7 @@ if (args.includes('--part')) {
   const base = baseCommit();
   const asked = arg('ladder', '');
   const ids = asked ? asked.split(',') : ladders.filter((l) => l.kind === 'reading' || l.kind === 'values' || l.kind === 'intervals').map((l) => l.id);
-  const parts = [...ids, ...(asked ? [] : ['drill'])];
-  const done = new Map<string, LevelTrial | DrillTrial>();
-  const waiting = [...parts];
-  await Promise.all(Array.from({ length: Math.min(parts.length, Math.max(1, count('jobs', availableParallelism()))) }, async () => {
-    for (let id = waiting.shift(); id !== undefined; id = waiting.shift()) done.set(id, await worker(id));
-  }));
+  const done = await runParts([...process.execArgv, process.argv[1]!, ...args], [...ids, ...(asked ? [] : ['drill'])], count('jobs', availableParallelism()));
   const drill = done.get('drill') as DrillTrial | undefined;
   const report: TrialReport = { setup, levels: ids.map((id) => done.get(id) as LevelTrial), ...(drill ? { drill } : {}) };
   if (args.includes('--json')) writeFileSync(arg('json', 'test-logs/learner-trial.json'), JSON.stringify(report));
