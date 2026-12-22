@@ -1,15 +1,32 @@
 {
  "date": "2026-12-22",
- "commit": "1009d3c",
- "tests": 9962,
+ "commit": "ba879d5",
+ "tests": 10061,
  "areas": [
+  {
+   "area": "autoplay-templates",
+   "score": 0.568,
+   "killed": 4474,
+   "timeout": 334,
+   "survived": 2168,
+   "noCoverage": 1494
+  },
+  {
+   "area": "core-rest",
+   "score": 0.745,
+   "killed": 4982,
+   "timeout": 62,
+   "survived": 836,
+   "noCoverage": 890
+  },
   {
    "area": "editor-text",
    "score": 0.809,
    "killed": 6180,
    "timeout": 98,
    "survived": 1328,
-   "noCoverage": 156
+   "noCoverage": 156,
+   "date": "2026-12-22"
   },
   {
    "area": "import-trainer",
@@ -17,7 +34,8 @@
    "killed": 8641,
    "timeout": 106,
    "survived": 2454,
-   "noCoverage": 231
+   "noCoverage": 231,
+   "date": "2026-12-22"
   },
   {
    "area": "io",
@@ -25,7 +43,16 @@
    "killed": 2640,
    "timeout": 68,
    "survived": 944,
-   "noCoverage": 540
+   "noCoverage": 540,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "judge-learn",
+   "score": 0.837,
+   "killed": 5438,
+   "timeout": 59,
+   "survived": 967,
+   "noCoverage": 101
   },
   {
    "area": "layout",
@@ -33,7 +60,8 @@
    "killed": 8593,
    "timeout": 79,
    "survived": 3104,
-   "noCoverage": 231
+   "noCoverage": 231,
+   "date": "2026-12-22"
   },
   {
    "area": "piece-abc",
@@ -41,7 +69,8 @@
    "killed": 1696,
    "timeout": 198,
    "survived": 216,
-   "noCoverage": 40
+   "noCoverage": 40,
+   "date": "2026-12-22"
   },
   {
    "area": "piece-errands",
@@ -49,7 +78,8 @@
    "killed": 3812,
    "timeout": 93,
    "survived": 581,
-   "noCoverage": 112
+   "noCoverage": 112,
+   "date": "2026-12-22"
   },
   {
    "area": "progression-chart",
@@ -57,7 +87,8 @@
    "killed": 3545,
    "timeout": 62,
    "survived": 553,
-   "noCoverage": 101
+   "noCoverage": 101,
+   "date": "2026-12-22"
   },
   {
    "area": "tools-rest",
@@ -65,7 +96,8 @@
    "killed": 5256,
    "timeout": 128,
    "survived": 2298,
-   "noCoverage": 2074
+   "noCoverage": 2074,
+   "date": "2026-12-22"
   },
   {
    "area": "world",
@@ -73,7 +105,8 @@
    "killed": 7605,
    "timeout": 188,
    "survived": 1671,
-   "noCoverage": 497
+   "noCoverage": 497,
+   "date": "2026-12-22"
   }
  ]
 }
