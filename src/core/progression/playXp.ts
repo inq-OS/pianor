@@ -3,7 +3,7 @@ import type { Chart } from '../chart';
 import { midiToSpelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
 import { median } from '../median';
-import { difficultyOf } from '../difficulty';
+import { payPoints } from './payRuler';
 import { beatSpread, MIN_BEAT_TIMES } from '../trainer/evenness';
 import { evennessFactor } from './trainerReward';
 
@@ -12,7 +12,7 @@ import { evennessFactor } from './trainerReward';
  * student actually played it, times the pass's grade, times the steadiness of the beat. Not its notes: four bars of C in
  * quarters at an uneven beat pay about 1, two clean bars of eighth triplets in 3/4 at 90 bpm about 10. Pure.
  *
- * AX-3 provisional: `perPoint`, one XP per point of core_08's scale (d157), with the evenness curve the scales use
+ * AX-3 provisional: `perPoint`, one XP per point of the pay ruler (`payRuler.ts`), with the evenness curve the scales use
  * (`evennessFactor`: full to a spread of 0.1, a quarter from 0.5). TODO(R2) in ft_0_10: tune after a playtest.
  */
 export const PLAY_REWARD = { perPoint: 1 } as const;
@@ -67,7 +67,7 @@ function retimed(chart: Chart, ratio: number): Chart {
 export function playMeasure(chart: Chart, onsets: readonly PlayedOnset[]): PlayMeasure {
   const ratio = playedTempoRatio(chart, onsets) ?? 1;
   const spread = beatSpread(moments(onsets).map((o) => ({ ms: o.ms, beats: o.tick / PPQ })));
-  return { points: difficultyOf(retimed(chart, ratio)).points, spread, ratio };
+  return { points: payPoints(retimed(chart, ratio)), spread, ratio };
 }
 
 /** The XP a play earns before how new or due it is: its points by `perPoint`, by its grade (0 to 1) and by its steadiness; 0 or more. */

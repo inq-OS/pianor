@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DayString } from '../contracts';
-import { heardMs, meterAt, nearerGapMs, pulseTicks, tickToMs, type Chart } from '../chart';
+import { heardMs, meterAt, nearerGapMs, pulseTicks, sliceChart, tickToMs, type Chart } from '../chart';
+import { unrollRepeats } from '../chart/repeats';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import { followRate, DEFAULT_FOLLOW_RULES } from '../judge/timing';
@@ -167,18 +168,19 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
   const { times, wrongBars, wrongSteps } = stepTimes(chart, events);
   const notes: PulseNote[] = [...times].sort(([a], [b]) => a - b)
     .map(([index, timeMs]) => ({ step: index, tick: steps[index]!.tick, bar: steps[index]!.bar, timeMs, deviation: null, band: null }));
-  const fermata = (index: number) => [...steps[index]!.noteIndices, ...steps[index]!.tiedNoteIndices].some((i) => chart.notes[i]!.articulations?.includes('fermata'));
   const complete = steps.length > 0 && times.size === steps.length;
   const clock = new PulseClock(chart, options.fixedBpm ?? startBpm, notes[0]?.bar ?? 0, options.fixedBpm !== undefined);
   for (let k = 1; k < notes.length; k++) {
     // a gap under a fermata is the student's to hold: not judged, not followed
-    if (!fermata(notes[k - 1]!.step)) clock.gap(notes[k - 1]!, notes[k]!, k);
+    if (!underFermata(chart, steps[notes[k - 1]!.step]!)) clock.gap(notes[k - 1]!, notes[k]!, k);
   }
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
   const wrong = [...wrongSteps].map(([step, bar]) => ({ step, bar })).sort((a, b) => a.step - b.step);
   return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, wrongSteps: wrong, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
 }
+
+const underFermata = (chart: Chart, step: ReturnType<typeof buildSteps>[number]): boolean => [...step.noteIndices, ...step.tiedNoteIndices].some((i) => chart.notes[i]!.articulations?.includes('fermata'));
 
 /**
  * Each step's time from the judge's events: the middle of each hand's first right key, so two hands a little apart do not
@@ -332,9 +334,18 @@ export function pulseBars(chart: Chart, notes: readonly PulseNote[], wrongBars: 
   });
 }
 
-/** The Pulse steps (rule 2): Notes' plan without growing steps, both hands, the whole piece last, `wholeRuns` times. */
+/** Whether a step has a gap to judge: one note alone (a last bar of one long note) has no beat to hear, so no run of it could count. */
+function hasBeat(piece: Chart, { firstBar, lastBar }: LearnStep): boolean {
+  const { chart } = unrollRepeats(sliceChart(piece, firstBar, lastBar));
+  return buildSteps(chart).slice(0, -1).some((s) => !underFermata(chart, s));
+}
+
+/**
+ * The Pulse steps (rule 2): Notes' plan without growing steps, both hands, the whole piece last, `wholeRuns` times. A chunk with
+ * no gap to judge is no step of its own: it is played with the bars before it.
+ */
 export function pulsePlan(chart: Chart): LearnStep[] {
-  const steps = learnPlan(chart, 1, 'together').filter((s) => s.kind !== 'grow');
+  const steps = learnPlan(chart, 1, 'together').filter((s, i, all) => s.kind !== 'grow' && (i === all.length - 1 || hasBeat(chart, s)));
   const last = steps.at(-1);
   if (!last) return [];
   // a piece of one chunk has only its whole runs
@@ -444,8 +455,16 @@ export function currentPulseRun(plan: readonly LearnStep[], progress: PulseProgr
   return { kind: recall ? 'recall' : 'step', step, firstBar: step.firstBar, lastBar: step.lastBar };
 }
 
+/** Runs kept at the step awaited now that were of other bars: the plan was another when they were played. They say nothing of this step. */
+function withoutStrayRuns(plan: readonly LearnStep[], progress: PulseProgress): PulseProgress {
+  const step = plan[progress.step];
+  const tests = progress.tests?.filter((t) => !step || t.step !== progress.step || (t.kind === step.kind && t.firstBar === step.firstBar));
+  return tests === undefined || tests.length === progress.tests?.length ? progress : { ...progress, tests, uneven: 0 };
+}
+
 /** The player opens the layer on `today`: on a later day than the last run the recall check is due (rule 11). */
-export function pulseSitDown(plan: readonly LearnStep[], progress: PulseProgress, today: DayString): PulseProgress {
+export function pulseSitDown(plan: readonly LearnStep[], kept: PulseProgress, today: DayString): PulseProgress {
+  const progress = withoutStrayRuns(plan, kept);
   const later = progress.lastDay !== null && today > progress.lastDay;
   return later && progress.step > 0 && !pulseWon(plan, progress) ? { ...progress, recall: true } : progress;
 }
@@ -497,10 +516,7 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
   if (!run.counts || !run.medal) return at.kind === 'recall' ? kept : { ...kept, uneven: progress.uneven + 1 };
   const medal = cap(run.medal);
   const chunks = [...progress.chunks];
-  const size = LEARN_RULES.chunkUnits;
-  const wholeLast = plan.at(-1)!.lastUnit;
-  if (at.step.firstUnit % size === 0 && at.step.lastUnit === Math.min(at.step.firstUnit + size - 1, wholeLast)) {
-    const c = at.step.firstUnit / size;
+  for (const c of chunksPaintedBy(plan, at.step)) {
     while (chunks.length <= c) chunks.push(null);
     chunks[c] = better(chunks[c], medal);
   }
@@ -511,6 +527,15 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
   if (streakMedals.length < at.step.runs) return { ...counted, streak: streakMedals.length, streakMedals };
   const next: PulseProgress = { ...counted, step: progress.step + 1, streak: 0, streakMedals: [], uneven: 0 };
   return at.step.kind === 'whole' && progress.step + 1 >= plan.length ? { ...next, signature: better(progress.signature, lowest(streakMedals)) } : next;
+}
+
+/** The chunks whose rest a counted run of `step` paints (rule 9): the chunk the step is, and those it plays that are no step of their own. */
+function chunksPaintedBy(plan: readonly LearnStep[], step: LearnStep): number[] {
+  const size = LEARN_RULES.chunkUnits;
+  const wholeLast = plan.at(-1)!.lastUnit;
+  const isChunk = (s: LearnStep, c: number) => s.firstUnit === c * size && s.lastUnit === Math.min((c + 1) * size - 1, wholeLast);
+  const played = Array.from({ length: Math.floor(step.lastUnit / size) + 1 }, (_, c) => c).filter((c) => c * size >= step.firstUnit && Math.min((c + 1) * size - 1, wholeLast) <= step.lastUnit);
+  return played.filter((c) => isChunk(step, c) || !plan.some((s) => isChunk(s, c)));
 }
 
 /** The progress with the run kept as a record (rule 13): every Pulse run played to its end; `step` the plan's index of the step played (a recall's own). */
@@ -555,7 +580,7 @@ export function pulseRewards(piece: Chart, plan: readonly LearnStep[], progress:
 /**
  * Which Pulse prizes a run is for, so the column can light them (rule 9): `chunk` the chunk whose quarter rests are shown (of
  * a step over several chunks, the first with a bar still unpainted), `units` the step's bars in it (0 to 3), `chunks` the
- * chunk whose rest the run paints (only a step that is that chunk), `signature` a run of the whole piece.
+ * chunks whose rest the run paints (the chunk the step is, or one that is no step of its own), `signature` a run of the whole piece.
  */
 export interface PulseFocus {
   chunk: number;
@@ -564,7 +589,7 @@ export interface PulseFocus {
   signature: boolean;
 }
 
-export function pulsePrizeFocus(step: LearnStep, rewards: PulseRewards): PulseFocus {
+export function pulsePrizeFocus(plan: readonly LearnStep[], step: LearnStep, rewards: PulseRewards): PulseFocus {
   const size = LEARN_RULES.chunkUnits;
   const first = Math.floor(step.firstUnit / size);
   const last = Math.floor(step.lastUnit / size);
@@ -572,8 +597,7 @@ export function pulsePrizeFocus(step: LearnStep, rewards: PulseRewards): PulseFo
   while (chunk < last && rewards.units.slice(chunk * size, (chunk + 1) * size).every((m) => m !== null)) chunk++;
   const units: number[] = [];
   for (let u = Math.max(step.firstUnit, chunk * size); u <= Math.min(step.lastUnit, (chunk + 1) * size - 1); u++) units.push(u - chunk * size);
-  const own = step.firstUnit % size === 0 && first === last && step.lastUnit === Math.min(step.firstUnit + size - 1, rewards.units.length - 1);
-  return { chunk, units, chunks: own ? [first] : [], signature: step.kind === 'whole' };
+  return { chunk, units, chunks: chunksPaintedBy(plan, step), signature: step.kind === 'whole' };
 }
 
 /** The Pulse gate (rule 14): won with the time signature's medal; its numbers the bars even of the piece's bars and the latest spread. */
