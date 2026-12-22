@@ -4,7 +4,7 @@ import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { buildSteps } from '../judge/steps';
 import { compilePiece } from '../piece/compile';
 import { afterLap, afterMisses, loopChart, loopedRun, loopShown, loopSpan, NOTE_LOOP_RULES, type NoteLoop } from './noteLoop';
-import { learnPlan } from './plan';
+import { handChart, learnPlan, type LearnStep } from './plan';
 import { afterRun, currentRun, learnProgressSchema, learnRewards, sitDown, START_PROGRESS, type LearnProgress } from './progress';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
@@ -180,23 +180,32 @@ describe('the lap', () => {
     expect(buildSteps(lap(5 * Q)).map((s) => s.tick)).toEqual([3 * Q, 5 * Q, 6 * Q]);
   });
 
-  it('asks the piece\'s own steps at any note of every bundled piece, in the order the staff has them', () => {
+  it('asks the piece\'s own steps at any note of every bundled piece, with both hands and with each alone, in the order the staff has them', () => {
     const charts = Object.keys(abcs).flatMap((path) => compilePiece({ abc: abcs[path]!, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart ?? []);
     expect(charts.length).toBeGreaterThan(50);
     for (const chart of charts) {
-      const step = learnPlan(chart).at(-1);
-      if (!step) continue;
-      const steps = buildSteps(chart);
-      const spans = new Set<string>();
-      for (const { tick } of steps) {
-        const span = loopSpan(chart, step, tick);
-        if (!span || spans.has(`${span.from}-${span.to}`)) continue;
-        spans.add(`${span.from}-${span.to}`);
-        const lap = loopedRun(chart, { kind: 'step', firstBar: step.firstBar, lastBar: step.lastBar, step, noteNames: 'allowed' }, { tick, ...span, clean: 0, laps: 0 });
-        const asked = loopChart(chart, lap);
-        const { offset, chart: staff } = loopShown(chart, lap);
-        expect(buildSteps(asked).map((s) => s.tick + offset), `${chart.id} at ${tick}`).toEqual(steps.filter((s) => s.tick >= span.from && s.tick <= span.to).map((s) => s.tick));
-        expect(asked.notes.map((n) => [n.tick + offset, n.midi, n.track]), `${chart.id} at ${tick}`).toEqual(staff.notes.slice(0, asked.notes.length).map((n) => [n.tick, n.midi, n.track]));
+      const last = learnPlan(chart).at(-1);
+      if (!last) continue;
+      const both: LearnStep = { ...last };
+      delete both.hand;
+      const hands: LearnStep[] = [both, ...(chart.tracks.length > 1 ? [{ ...both, hand: 'RH' as const }, { ...both, hand: 'LH' as const }] : [])];
+      for (const step of hands) {
+        const where = `${chart.id} ${step.hand ?? 'both'}`;
+        const steps = buildSteps(handChart(chart, step.hand)).filter((s) => s.bar >= step.firstBar && s.bar <= step.lastBar);
+        const spans = new Set<string>();
+        const signs = [...(chart.graces ?? []), ...(chart.ornaments ?? [])].map((g) => g.tick);
+        for (const [i, { tick }] of steps.entries()) {
+          const span = loopSpan(chart, step, tick);
+          if (!span || spans.has(`${span.from}-${span.to}`)) continue;
+          spans.add(`${span.from}-${span.to}`);
+          // one hand alone: every loop with a grace or a sign in it, which may be the resting hand's, and one in eight of the others
+          if (step.hand && i % 8 !== 0 && !signs.some((t) => t >= span.from && t <= span.to)) continue;
+          const lap = loopedRun(chart, { kind: 'step', firstBar: step.firstBar, lastBar: step.lastBar, step, noteNames: 'allowed' }, { tick, ...span, clean: 0, laps: 0 });
+          const asked = loopChart(chart, lap);
+          const { offset, chart: staff } = loopShown(chart, lap);
+          expect(buildSteps(asked).map((s) => s.tick + offset), `${where} at ${tick}`).toEqual(steps.filter((s) => s.tick >= span.from && s.tick <= span.to).map((s) => s.tick));
+          expect(asked.notes.map((n) => [n.tick + offset, n.midi, n.track]), `${where} at ${tick}`).toEqual(staff.notes.slice(0, asked.notes.length).map((n) => [n.tick, n.midi, n.track]));
+        }
       }
     }
   });

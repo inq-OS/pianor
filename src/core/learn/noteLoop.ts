@@ -144,6 +144,9 @@ export function loopChart(piece: Chart, run: LearnRun): Chart {
   // the section keeps the piece's notes of its bars in their order
   const kept = piece.notes.flatMap((n, i) => (n.bar >= firstBar && n.bar <= lastBar ? [keep.has(i)] : []));
   const notes = section.notes.filter((_, i) => kept[i]);
+  // a grace or a sign goes with its own note: the resting hand's has none here
+  const starts = new Set(notes.map((n) => `${n.track} ${n.voice} ${n.tick}`));
+  const onNote = (g: { track: string; voice: number; tick: number }) => starts.has(`${g.track} ${g.voice} ${g.tick}`);
   return chartSchema.parse({
     ...section,
     id: `${section.id}#loop`,
@@ -152,8 +155,8 @@ export function loopChart(piece: Chart, run: LearnRun): Chart {
     rests: section.rests.filter((r) => inside(r.tick)),
     // what is drawn over several notes may lose one of its ends here; the staff draws the whole piece (`loopShown`)
     repeats: [], slurs: [], tuplets: [],
-    ...(section.graces ? { graces: section.graces.filter((g) => inside(g.tick)) } : {}),
-    ...(section.ornaments ? { ornaments: section.ornaments.filter((o) => inside(o.tick)) } : {}),
+    ...(section.graces ? { graces: section.graces.filter(onNote) } : {}),
+    ...(section.ornaments ? { ornaments: section.ornaments.filter(onNote) } : {}),
   });
 }
 

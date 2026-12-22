@@ -914,7 +914,8 @@ export class PracticeScene extends PixelScene {
 
   /** One awaited note of a young player's lit run (ft_1_61 rule 4): the wait grows or comes back by it, kept at the next save of answers. */
   private waitNote(reachMs: number | null): void {
-    if (!this.lightWait || !this.young) return;
+    // a lap of a missed note's loop is no reading of it, and earns nothing (ft_1_32 rule 24)
+    if (!this.lightWait || !this.young || this.looping) return;
     this.waitRun ??= { notes: [], startS: this.lightWait.startS, fromS: this.lightWait.waitS, toS: this.lightWait.waitS, lamps: false };
     // the teacher's switches decide what the note does (rule 6, `youngWaitNote`); the notes always count for the score screen
     const step = youngWaitNote(this.young, this.lightWait, reachMs);
@@ -999,7 +1000,8 @@ export class PracticeScene extends PixelScene {
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => {
         // a note looped is asked again and again at once: no reading of it (ft_1_32 rule 24)
-        if (!this.looping) void contextOf(this).profiles.keepAnswers(answers, false);
+        if (this.looping) return;
+        void contextOf(this).profiles.keepAnswers(answers, false);
         this.keepLightWait();
       },
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),

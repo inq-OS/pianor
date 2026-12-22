@@ -1,4 +1,4 @@
-// Covers ft_1_61.AC1, ft_1_61.AC2, ft_1_61.AC5, ft_1_61.AC6, ft_1_61.AC7, ft_1_61.AC8, ft_1_61.AC9, ft_1_61.AC10, ft_1_61.AC11, ft_1_61.AC12 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
+// Covers ft_1_61.AC1, ft_1_61.AC2, ft_1_61.AC5, ft_1_61.AC6, ft_1_61.AC7, ft_1_61.AC8, ft_1_61.AC9, ft_1_61.AC10, ft_1_61.AC11, ft_1_61.AC12, ft_1_32.AC28 and ft_Y_06.AC15: the teacher marks a player young from her screen, and the awaited key
 // then lights after the wait alone, in a piece the player picks and in a learning run.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -146,6 +146,32 @@ test.describe('young player (ft_1_61)', () => {
     await waitForScene(page, 'practice');
     // no wrong key and no policy: only the young wait can light it
     await expect.poll(() => litKeys(page), { timeout: 8000 }).toEqual([LITTLE_STEPS[0]]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_32.AC28 the laps of a missed note\'s loop leave a young player\'s light wait as it was, and the step\'s own notes move it on', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual&learn=1');
+    await makeYoung(page, 8);
+    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await waitForScene(page, 'practice');
+    const run = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean; learn: { run: { kind: string; loop?: { clean: number } } } };
+      return { kind: scene.learn.run.kind, clean: scene.learn.run.loop?.clean ?? null, ready: scene.afterLearnRun && !scene.leaving };
+    });
+    const wait = () => page.evaluate(() => (window.__game.registry.get('context').profiles.profile as { lightWait?: { recent: string } }).lightWait?.recent ?? '');
+    await playWithVirtualPiano(page, [LITTLE_STEPS[0]! + 1]);
+    await expect.poll(run, { timeout: 10_000 }).toEqual({ kind: 'step', clean: null, ready: true });
+    await playWithVirtualPiano(page, [LITTLE_STEPS[0]! + 1]);
+    await expect.poll(run, { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 0, ready: true });
+    const before = await wait();
+    await playWithVirtualPiano(page, LITTLE_STEPS.slice(0, 2));
+    await expect.poll(run, { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 1, ready: true });
+    await playWithVirtualPiano(page, LITTLE_STEPS.slice(0, 2));
+    await expect.poll(run, { timeout: 10_000 }).toEqual({ kind: 'step', clean: null, ready: true });
+    expect(await wait()).toBe(before);
+    await playWithVirtualPiano(page, LITTLE_STEPS.slice(0, 4));
+    await expect.poll(async () => (await wait()).length, { timeout: 10_000 }).toBeGreaterThan(before.length);
     expectNoErrors(errors);
   });
 
