@@ -214,8 +214,8 @@ describe('slip (core_19 rules 3 and 7)', () => {
   const heard = (abc: string, by: SlipBy, options = {}) => slipChoices(phraseOf(abc, options), by).map((c) => `${c.note.bar + 1}:${c.note.spelling.step}>${c.heard.step}${c.heard.alter === 1 ? '#' : c.heard.alter === -1 ? 'b' : ''}`);
 
   it('core_19.AC14 moves exactly one note after the first, as many keys of the scale as asked', () => {
-    const phrase = phraseOf(hands('D4 | A2 A2 | B2 B2 | G2 G2 | D4 |]', 'z4 | [D,F,]4 | [E,G,]4 | [C,E,]4 | D,4 |]'), { key: 'D' });
-    const slipped = new Set<number>();
+    const phrase = phraseOf(hands('D4 | B2 E2 | B2 A2 | F2 F2 | G2 G2 | D4 |]', 'z4 | [D,F,]4 | [D,F,]4 | [G,B,]4 | [C,E,]4 | D,4 |]'), { key: 'D' });
+    const slipped = new Set<number>(), served = new Set<number>();
     for (const arg of [1, -1, 2, -2]) {
       for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
         const made = variation({ kind: 'slip', arg }, phrase, seed, { content });
@@ -224,6 +224,7 @@ describe('slip (core_19 rules 3 and 7)', () => {
         expect(made.derivation.moved).toHaveLength(1);
         const [m] = made.derivation.moved;
         slipped.add(m!.tick);
+        served.add(arg);
         const note = made.phrase.chart.notes.find((n) => n.tick === m!.tick)!;
         const plain = phrase.chart.notes.find((n) => n.tick === m!.tick)!;
         expect('CDEFGAB'.indexOf(note.spelling.step) + 7 * note.spelling.octave - 'CDEFGAB'.indexOf(plain.spelling.step) - 7 * plain.spelling.octave).toBe(arg);
@@ -231,6 +232,7 @@ describe('slip (core_19 rules 3 and 7)', () => {
         expect(note.spelling.alter).toBe('FC'.includes(note.spelling.step) ? 1 : 0);
       }
     }
+    expect([...served]).toEqual([1, -1, 2, -2]);
     expect(slipped.has(0)).toBe(false);
     expect(slipped.size).toBeGreaterThan(1);
   });
@@ -246,26 +248,31 @@ describe('slip (core_19 rules 3 and 7)', () => {
     expect(variation({ kind: 'slip', arg: 2, by: 'sign' }, phrase, 's')).toMatchObject({ ok: false, reason: 'bad-argument' });
   });
 
-  it('core_19.AC16 is never a key that would do as well: a note of the harmony, a repeat, a passing step, a lead into the next note', () => {
-    // over C, E and G, the last G heard as E or C is a note of the chord
-    expect(heard('C E G G | C4 |]', 'scale').filter((h) => /^1:G>[CE]/.test(h))).toEqual([]);
-    // D between C and E heard as E, or as C, repeats a neighbour
-    expect(heard('C D E2 | C4 |]', 'scale').filter((h) => /^1:D>[CE]/.test(h))).toEqual([]);
-    // F between E and A heard as G goes by step on both sides
-    expect(heard('E F A2 | C4 |]', 'scale')).not.toContain('1:F>G');
-    // G raised before A leads into it
-    expect(heard(TUNE, 'sign')).not.toContain('1:G>G#');
-    expect(heard(TUNE, 'sign')).toContain('2:A>A#');
-    // the left hand's chord counts too: F belongs over its G, and grinds against its E
-    expect(heard(hands('C4 | G2 G2 |]', 'z4 | [G,D]4 |]'), 'scale')).not.toContain('2:G>F');
-    expect(heard(hands('C4 | G2 G2 |]', 'z4 | [C,E,]4 |]'), 'scale')).toContain('2:G>F');
+  // each refusal of rule 7 with its twin: the same slip on the same note, fair once only the thing that refuses it is gone
+  it.each<[string, SlipBy, string, string, string]>([
+    ['a note off the beat', 'scale', '2:D>F', 'F4 | C/ D C/ B2 |] // E,4 | E,4 |]', 'F4 | C D B2 |] // E,4 | E,4 |]'],
+    ['an ornament', 'sign', '2:C>C#', 'A2 F2 | D2 !trill!c2 |]', 'A2 F2 | D2 c2 |]'],
+    ['a note of a chord', 'sign', '2:A>Ab', 'C2 D2 | [DA]2 F2 |]', 'C2 D2 | A2 F2 |]'],
+    ['a tied note', 'scale', '1:C>B', 'c2 C2- | C4 |]', 'c2 C2 |]'],
+    ['the key before', 'scale', '2:C>D', 'A2 F2 | D2 C2 |] // z4 | C4 |]', 'A2 F2 | G2 C2 |] // z4 | C4 |]'],
+    ['the key after, a rest between', 'scale', '2:E>F', 'F F A2 | E z F2 |] // z4 | E4 |]', 'F F A2 | E z A2 |] // z4 | E4 |]'],
+    ['a step of the scale into the next note', 'scale', '1:E>F', 'C2 E2 | E A c2 |] // E,4 | E4 |]', 'C2 E2 | c A c2 |] // E,4 | E4 |]'],
+    ['a semitone into the next note', 'sign', '1:C>C#', 'c2 C2 | D2 A2 |]', 'c2 C2 | E2 A2 |]'],
+    ['a note of a harmony of the bar', 'scale', '2:C>B', 'A2 E2 | F2 C2 |]', 'A2 E2 | A2 C2 |]'],
+    ['a key that sounds already', 'scale', '2:C>B', 'B4 | C C z C |] // z4 | [B,C]4 |]', 'B4 | C C z C |] // z4 | [C,C]4 |]'],
+    ['a plain chord out of the key', 'sign', '2:E>Eb', 'E4 | A2 E2 |] // z4 | [G,_B,]4 |]', 'E4 | A2 E2 |] // z4 | [C,E,]4 |]'],
+    ['the other third over the bass', 'sign', '1:E>Eb', 'D E A2 | C4 |] // C4 | z4 |]', 'D E A2 | C4 |] // z4 | z4 |]'],
+    ['a semitone under the note before', 'sign', '1:G>Gb', 'G2 G2 | c2 G2 |]', 'A2 G2 | c2 G2 |]'],
+    ['a key between its neighbours', 'sign', '2:A>A#', 'A2 A2 | A2 c2 |]', 'A2 A2 | A2 F2 |]'],
+    ['a major seventh, unless a semitone grinds too', 'scale', '2:G>B', 'G4 | G4 |] // E4 | [C,G,]4 |]', 'G4 | G4 |] // E4 | [C,^A,]4 |]'],
+    ['another ending with no home note under it', 'scale', '2:C>D', 'F4 | A C c2 |]', 'F4 | A C c2 |] // z4 | C4 |]'],
+  ])('core_19.AC16 a slip is never %s', (_, by, slip, refused, twin) => {
+    const written = (abc: string) => (abc.includes(' // ') ? hands(...(abc.split(' // ') as [string, string])) : abc);
+    expect(heard(written(refused), by)).not.toContain(slip);
+    expect(heard(written(twin), by)).toContain(slip);
   });
 
-  it('core_19.AC16 is never a colour that passes: a plain chord out of the key, or the dark ninth over the fifth of a minor key', () => {
-    // E flat over G and B flat is a chord of its own; over C and E it grinds
-    expect(heard(hands('E4 | A2 E2 |]', 'z4 | [G,_B,]4 |]'), 'sign')).not.toContain('2:E>Eb');
-    expect(heard(hands('E4 | A2 E2 |]', 'z4 | [C,E,]4 |]'), 'sign')).toContain('2:E>Eb');
-    // F over E, the fifth of A minor; the same two keys in C major grind
+  it('core_19.AC16 is never the dark ninth over the fifth of a minor key; the same two keys in the major grind', () => {
     const ninth = hands('A4 | G2 G2 |]', 'z4 | [E,B,]4 |]');
     expect(heard(ninth, 'scale', { key: 'Am' })).not.toContain('2:G>F');
     expect(heard(ninth, 'scale')).toContain('2:G>F');

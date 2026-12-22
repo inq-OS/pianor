@@ -134,13 +134,13 @@ const soundingWith = (chart: Chart, note: ChartNote): ChartNote[] =>
   chart.notes.filter((o) => o !== note && 2 * (Math.min(o.tick + o.dur, note.tick + note.dur) - Math.max(o.tick, note.tick)) >= note.dur);
 
 /**
- * A semitone against a key that sounds with it, where the written note makes none: a semitone or a minor ninth above the other
+ * A semitone against a key that sounds with it: a semitone or a minor ninth above the other
  * key, or a semitone under it. A major seventh is a chord's own colour, and grinds only against the written key itself (the
  * tune doubled in the other hand).
  */
 function clashes(chart: Chart, note: ChartNote, midi: number): boolean {
   const harsh = (m: number, o: ChartNote) => pitchClass(m - o.midi) === 1 && m > o.midi || o.midi - m === 1 || (pitchClass(m - o.midi) === 11 && pitchClass(o.midi) === pitchClass(note.midi));
-  return soundingWith(chart, note).some((o) => harsh(midi, o) && !harsh(note.midi, o));
+  return soundingWith(chart, note).some((o) => harsh(midi, o));
 }
 
 /** The key and the two or more others that sound with it are a plain major or minor chord, from the key or not: a colour, never a mistake. */
