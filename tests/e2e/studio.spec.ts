@@ -133,8 +133,8 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
     // Show lasts two notes only: its step and the teacher's words by the hat (d326) are looked for inside the page, between its frames
     await game.waitForFunction(() => {
-      const lesson = window.__game.scene.getScenes(true).find((s) => s.scene.key === 'lesson') as unknown as { run?: { step(): string }; root?: { list: { text?: string }[] } } | undefined;
-      return lesson?.run?.step() === 'show' && lesson.root?.list.some((o) => o.text === 'Count the keys.') === true;
+      const lesson = window.__game.scene.getScenes(true).find((s) => s.scene.key === 'lesson') as unknown as { run?: { step(): string }; root?: { list: { text?: string; visible?: boolean }[] } } | undefined;
+      return lesson?.run?.step() === 'show' && lesson.root?.list.some((o) => o.visible === true && o.text === 'Count the keys.') === true;
     }, undefined, { polling: 50 });
     const run = () => game.evaluate(() => {
       const r = (window.__game.scene.getScene('lesson') as unknown as { run: { step(): string; current(): { answer: number[]; played: number } | null } }).run;
