@@ -313,10 +313,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       const list = read.ok ? (read.book as { lists: { id: string; errands: { state: string; steps?: { state: string }[] }[] }[] }).lists.find((l) => l.id === id) : undefined;
       return list?.errands.map((e) => [e.state, ...(e.steps ?? []).map((p) => p.state)].join(','));
     }, id);
-    // each task by its name; the task of steps closed with its count, its box grey
+    const marks = () => page.evaluate(() => (window.__game.scene.getScene('profile').root.list as { name: string }[]).map((o) => o.name).filter((n) => /^desk:(fold|steps|stepLine):/.test(n)));
+    // each task by its name; the task of steps closed with a dot a step, its box grey
     await expect.poll(names).toEqual(expect.arrayContaining(['desk:name:0:e1', 'desk:name:1:e2', 'desk:box:1:open:grey']));
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('Make the bed');
-    expect((await sceneTexts(page, 'profile')).join(' ')).toContain('+ Tidy up 0/2');
+    expect((await sceneTexts(page, 'profile')).join(' ')).toContain('Tidy up');
+    await expect.poll(marks).toEqual(['desk:fold:1:closed', 'desk:steps:1:0/2']);
     // one press asks (the box ringed) and alone ticks nothing: the ring goes out again
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
     await expect.poll(names).toContain('desk:box:0:open:asking');
@@ -337,7 +339,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // the task of steps opens: its steps under it, each ticked from its own box
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Tidy up'));
     await expect.poll(async () => (await sceneTexts(page, 'profile')).join(' ')).toContain('Books');
-    expect((await sceneTexts(page, 'profile')).join(' ')).toContain('- Tidy up 0/2');
+    await expect.poll(marks).toEqual(['desk:fold:1:open', 'desk:steps:1:0/2', 'desk:stepLine:2', 'desk:stepLine:3']);
     for (const [step, row, after] of [['Toys', 2, 'open,ticked,open'], ['Books', 3, 'ticked,ticked,ticked']] as const) {
       await pressTwice(`Tick ${step}`, row);
       await expect.poll(states).toEqual(['ticked', after]);
@@ -749,6 +751,9 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     await expect.poll(steps).toEqual([['open', 'ticked', 'open'], ['confirmed']]);
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-sheet-steps.png' });
+    // the cross at the sheet's corner closes it
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Close the list'));
+    await expect.poll(async () => (await room(page)).sheet).toBe(false);
     expectNoErrors(errors);
   });
   test('ft_Y_17.AC25 ft_Y_17.AC26 the quiet telephone opens the deliverers offered as a bubble; one called puts its errands in the backpack on a clock', async ({ page }) => {

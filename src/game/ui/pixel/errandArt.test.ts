@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { errandSheetLayout } from '../../../core/layout/errandSheet';
 import { inkBounds, inkCount } from './bitmap';
 import { ERRAND_PICTURES as CORE_ERRAND_PICTURES } from '../../../core/errands/errands';
-import { coinPicture, coinStacks, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, ERRAND_SIZE, errandSheet, snippetPicture, playBox, ticketPicture, TICK_BOX_SIZE, TICK_STATES, tickBox, TOKEN_IDS } from './errandArt';
+import { coinPicture, coinStacks, ERRAND_IDS, ERRAND_ITEM_PICTURES, ERRAND_PICTURES, ERRAND_SIZE, errandSheet, ringed, snippetPicture, playBox, ticketPicture, TICK_BOX_SIZE, TICK_STATES, tickBox, TOKEN_IDS } from './errandArt';
 import { ITEM_SIZE } from './itemArt';
 import { C } from './palette';
 
@@ -92,6 +92,14 @@ describe('the pictures of errands from home (ft_Y_17)', () => {
     expect(key(locked.pixels)).not.toBe(key(open.pixels));
     expect(new Set(locked.pixels).has(C.umber)).toBe(true);
     expect(key(tickBox('confirmed', true).pixels)).toBe(key(tickBox('confirmed').pixels));
+  });
+
+  it('ft_Y_17.AC37 the ring round a box that asks shrinks as the time to press again runs out', () => {
+    const gold = (left: number) => ringed(tickBox('open'), left).pixels.filter((p) => p === C.gold).length;
+    const whole = gold(1);
+    expect(gold(0.5)).toBeGreaterThan(whole * 0.4);
+    expect(gold(0.5)).toBeLessThan(whole * 0.6);
+    expect(gold(0)).toBe(0);
   });
 
   it('ft_Y_21 a snippet\'s box to play holds a play arrow, sent back the arrow turning back too, and once ticked is the tick box', () => {
