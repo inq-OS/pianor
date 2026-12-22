@@ -394,4 +394,4 @@ Search again now and then; a find closes the line.
 - How well two people agree on how hard one piece is.
 - A measure of portato, and a test of stop-and-go practice against a steady pulse.
 - Notes of manouche solos under an open licence.
-- An open trainer that teaches transposing at the keyboard (ZaneH/piano-trainer, MIT, has scales, chords and fifths only), and a measured singing range of young beginners, to size the voice of ft_1_72.
+- An open trainer that teaches transposing at the keyboard (ZaneH/piano-trainer, MIT, has scales, chords and fifths only), and a measured singing range of young beginners, to size the reach of ft_1_72.

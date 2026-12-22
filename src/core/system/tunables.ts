@@ -21,6 +21,7 @@ import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
+import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
 import { HOLD_RULES } from '../young/hold';
@@ -207,6 +208,11 @@ export const TUNABLES: readonly Tunable[] = [
     mendRight: { feature: 'ft_1_68', note: 'Mend quest: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.25, max: 1, step: 0.05 },
     mendLitSteps: { feature: 'ft_1_68', note: 'Mend quest: the notes and the empty places light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
   }, { context: ['TOUCH_RULES'] }),
+  ...fieldsOf('learn', 'TRANSPOSE_RULES', 'transpose', TRANSPOSE_RULES, {
+    firstTry: { feature: 'ft_1_72', note: 'Transposing: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
+    row: { feature: 'ft_1_72', note: 'Transposing: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+    tunes: { feature: 'ft_1_72', note: 'Transposing: a tune is drawn from this many that serve the step; fewer learned ones, and tunes of the level come in', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['SIDE_QUEST_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },

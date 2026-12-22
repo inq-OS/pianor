@@ -42,6 +42,9 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   await press(page, 'teacherLearnHelp', 'Next');
   const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
   for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);
+  // the stand's exercises
+  await press(page, 'teacherLearnHelp', 'Next');
+  for (const note of ['Exercises on the stand', 'Transpose', 'in another key']) await expect.poll(book).toContain(note);
   // the Tempo layer's aids on the page after it
   await press(page, 'teacherLearnHelp', 'Next');
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Tempo aids', 'Click in passes', 'Final pass without click']));

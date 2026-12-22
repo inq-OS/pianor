@@ -70,6 +70,13 @@ describe('the teacher\'s Learn help page', () => {
     }
   });
 
+  it('ft_1_72.AC10 the transposing trainer stands among the exercises unless the teacher turns it off for the player', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'transpose', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, transpose: false });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'transpose'), helpOn(off, 'transpose')]).toEqual([true, false]);
+    expect(setLearnHelp(off, 'transpose', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_67.AC4 sets the player\'s lowest counting medal over the student\'s, or leaves it to the student, and says it changed', () => {
     expect(TEACHER_COUNTS).toEqual([null, 'gold', 'silver', 'bronze']);
     expect(teacherCountsOf(DEFAULT_LEARN_SETTINGS)).toBeNull();
@@ -135,12 +142,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'book', 'tempo', 'numbers']);
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'book', 'stand', 'tempo', 'numbers']);
     // Performance's lowest counting medal is a line of the first page (ft_1_67 rule 5)
     expect(learnHelpPages(20)[0]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['learn', 'book', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(3).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['learn', 'book', 'stand', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(4).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });
