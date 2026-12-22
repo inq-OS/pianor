@@ -63,10 +63,12 @@ describe('the First sight staircase', () => {
     expect(low).toMatchObject({ level: 3, bars: rules.bars.min, bpm: rules.bpm.min });
   });
 
-  it('ft_1_49.AC6 a chosen long passage like a piece gets slower, then shorter, down to the easiest frame', () => {
-    let frame: Frame = { level: 1, bars: rules.bars.max, bpm: 50, climb: 0 };
-    for (let i = 0; i < 6; i++) frame = nextFrame(frame, at(frame, [0, 0, 0]), rules, MAX_LEVEL, 'piece').frame;
-    expect(frame).toMatchObject({ level: 1, bars: rules.bars.min, bpm: rules.bpm.min });
+  it('ft_1_49.AC6 a chosen long passage gets slower, then shorter, down to the easiest frame, like a piece or not', () => {
+    for (const climbing of ['piece', 'level'] as const) {
+      let frame: Frame = { level: 1, bars: rules.bars.max, bpm: 50, climb: 0 };
+      for (let i = 0; i < 6; i++) frame = nextFrame(frame, at(frame, [0, 0, 0]), rules, MAX_LEVEL, climbing).frame;
+      expect(frame).toMatchObject({ level: 1, bars: rules.bars.min, bpm: rules.bpm.min });
+    }
   });
 
   it('ft_1_49.AC6 after a step only the passages played since count, so one good passage does not step back', () => {

@@ -62,8 +62,8 @@ function down(frame: Frame, rules: SightRules): Frame | null {
   if (frame.level > 1) {
     return { level: frame.level - 1, bars: Math.min(bars.max, frame.bars + bars.step), bpm: Math.min(bpm.max, frame.bpm + bpm.step), climb: 2 };
   }
-  // the first level: only the tempo can still go down
-  return frame.bpm - bpm.step >= bpm.min ? { ...frame, bpm: frame.bpm - bpm.step, climb: 0 } : null;
+  // the first level: only the tempo and the length can still go down
+  return downLikePiece(frame, rules);
 }
 
 /** One step harder in passages like a piece: faster, then longer, then faster again at the shorter length. */
