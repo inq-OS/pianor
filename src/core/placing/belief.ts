@@ -6,14 +6,13 @@
  * AX-3 provisional: `PLACING_LIKELY`, the shares of a step read and of one guessed; no measured student is behind them.
  */
 
-/** How a step came out: its key right at once, right but found slowly, or a wrong key first. */
-export type Outcome = 'quick' | 'slow' | 'wrong';
+/** How a step came out: its key right at once, right but found slowly, right with nothing to time it by, or a wrong key first. A length is right or wrong. */
+export type Outcome = 'quick' | 'slow' | 'right' | 'wrong';
 
 /** How likely each outcome is when all a step asks is read, and when something in it is not. */
 export const PLACING_LIKELY = {
-  step: { read: { quick: 0.9, slow: 0.06, wrong: 0.04 }, unread: { quick: 0.35, slow: 0.3, wrong: 0.35 } },
-  /** A note's length has no slow answer: it was held as written or as another. */
-  length: { read: { quick: 0.9, slow: 0.1, wrong: 0.1 }, unread: { quick: 0.45, slow: 0.55, wrong: 0.55 } },
+  step: { read: { quick: 0.9, slow: 0.06, right: 0.96, wrong: 0.04 }, unread: { quick: 0.35, slow: 0.3, right: 0.65, wrong: 0.35 } },
+  length: { read: { right: 0.9, wrong: 0.1 }, unread: { right: 0.45, wrong: 0.55 } },
 } as const;
 
 /** One thing a step asked: the ladder, the level that adds it, and how much it counts (a thing met many times in a tune counts less each time). */
@@ -24,11 +23,9 @@ export interface Asked {
 }
 
 /** One step's answer: everything it asked and how it came out. */
-export interface PlacingAnswer {
-  readonly kind: keyof typeof PLACING_LIKELY;
-  readonly asked: readonly Asked[];
-  readonly outcome: Outcome;
-}
+export type PlacingAnswer =
+  | { readonly kind: 'step'; readonly asked: readonly Asked[]; readonly outcome: Outcome }
+  | { readonly kind: 'length'; readonly asked: readonly Asked[]; readonly outcome: 'right' | 'wrong' };
 
 /** Per ladder: the likelihood that the student reads up to exactly level 0, 1, 2 ... top; each adds up to 1. */
 export type Belief = Readonly<Record<string, readonly number[]>>;
@@ -46,8 +43,9 @@ export function chanceOf(at: readonly number[], level: number): number {
 
 /** The belief after one step. Each ladder asked is moved with the others taken as believed so far. */
 export function believe(belief: Belief, answer: PlacingAnswer): Belief {
-  const { read, unread } = PLACING_LIKELY[answer.kind];
-  const known = read[answer.outcome], guessed = unread[answer.outcome];
+  const [known, guessed] = answer.kind === 'step'
+    ? [PLACING_LIKELY.step.read[answer.outcome], PLACING_LIKELY.step.unread[answer.outcome]]
+    : [PLACING_LIKELY.length.read[answer.outcome], PLACING_LIKELY.length.unread[answer.outcome]];
   const hardest = new Map<string, Asked>();
   for (const a of answer.asked) if (belief[a.ladder] && a.level > (hardest.get(a.ladder)?.level ?? 0)) hardest.set(a.ladder, a);
   const chances = new Map([...hardest].map(([id, a]) => [id, chanceOf(belief[id]!, a.level)]));

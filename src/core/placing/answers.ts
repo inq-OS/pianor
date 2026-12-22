@@ -1,6 +1,7 @@
 /**
  * What a tune of the placing round tells (ft_1_74 rule 3): each step played in Wait mode, with the things it asked on the
- * ladders: its notes as written on their staff, the step or leap that lands on it, and the length of the note before it.
+ * ladders: its notes as written on their staff and the step or leap that lands on it; and each gap between two steps, with the
+ * lengths written in it.
  * Judge events in, answers out; pure.
  */
 import { buildSteps, type JudgeEvent } from '../judge';
@@ -12,7 +13,7 @@ import type { Asked, PlacingAnswer } from './belief';
 export const ANSWER_RULES = {
   /** A key that came this many times later than the student's own pace was worked out, not read. AX-3 provisional. */
   slowFactor: 2,
-  /** ... and at least this much later (ms), so a short note is not slow by a hair. AX-3 provisional. */
+  /** ... and at least this much later (ms), so a short note is not slow by a hair; a long note is given no more than a quarter's time over. AX-3 provisional. */
   slowMs: 600,
   /** The student's own pace is that of their quicker steps: this share of the steps is quicker. AX-3 provisional. */
   paceShare: 0.3,
@@ -48,31 +49,31 @@ function thingsPerStep(chart: Chart): { reading: string[]; intervals: string[] }
   });
 }
 
-/** How often a tune holds what a level adds: its notes, its step, or its length. */
+/** How often a tune asks what a level adds, where its play can answer it: its notes, its step, or its length. */
 export function timesAsked(chart: Chart, ladders: readonly Ladder[], ask: { readonly ladder: string; readonly level: number }): number {
   const ladder = ladders.find((l) => l.id === ask.ladder);
   const rule = ladder?.levels.find((l) => l.level === ask.level)?.rule;
   if (!ladder || !rule) return 0;
   const added = new Set(thingsOf(rule));
   const count = (things: Iterable<readonly string[]>) => [...things].flat().filter((thing) => added.has(thing)).length;
-  if (ladder.kind === 'values') {
-    const { notes, rests } = thingsByPlace(chart, 'values');
-    return count([...notes.values(), ...rests.values()]);
-  }
+  if (ladder.kind === 'values') return new PieceLadderTally(chart).gapsAsked().filter((items) => items.some((item) => itemDemand(ladder, item) === ask.level)).length;
   return ladder.kind === 'reading' || ladder.kind === 'intervals' ? count(thingsPerStep(chart).map((step) => step[ladder.kind as 'reading' | 'intervals'])) : 0;
 }
 
-/** The time of each step's right key and whether a wrong one came first; a step never reached is left out. */
-function stepPlays(events: readonly JudgeEvent[]): Map<number, { atMs: number; wrong: boolean }> {
-  const plays = new Map<number, { atMs: number; wrong: boolean }>();
+/** The time of each step's right key (its last, in a chord) and whether a wrong one came; a step left unfinished with no wrong key is left out. */
+function stepPlays(events: readonly JudgeEvent[], steps: ReturnType<typeof buildSteps>): Map<number, { atMs: number; wrong: boolean }> {
+  const pressed = new Map<number, number[]>();
   const missed = new Set<number>();
   for (const event of events) {
     if (event.type !== 'NoteJudged') continue;
     if (event.verdict === 'wrong') missed.add(event.stepIndex);
-    else plays.set(event.stepIndex, { atMs: event.timeMs, wrong: missed.has(event.stepIndex) });
+    else pressed.set(event.stepIndex, [...(pressed.get(event.stepIndex) ?? []), event.timeMs]);
   }
-  for (const k of missed) if (!plays.has(k)) plays.set(k, { atMs: NaN, wrong: true });
-  return plays;
+  return new Map(steps.flatMap((step, k) => {
+    const times = pressed.get(k) ?? [];
+    const done = times.length >= step.noteIndices.length;
+    return done || missed.has(k) ? [[k, { atMs: done ? times.at(-1)! : NaN, wrong: missed.has(k) }] as const] : [];
+  }));
 }
 
 export interface TuneAnswers {
@@ -87,7 +88,7 @@ export interface TuneAnswers {
  */
 export function answersOfTune(chart: Chart, events: readonly JudgeEvent[], ladders: readonly Ladder[], ownPace: number | null = null): TuneAnswers {
   const steps = buildSteps(chart);
-  const plays = stepPlays(events);
+  const plays = stepPlays(events, steps);
   const gaps = steps.map((step, k) => {
     const now = plays.get(k), then = plays.get(k - 1);
     const ticks = k === 0 ? 0 : step.tick - steps[k - 1]!.tick;
@@ -102,28 +103,31 @@ export function answersOfTune(chart: Chart, events: readonly JudgeEvent[], ladde
   for (const [k] of plays) for (const thing of [...(things[k]?.reading ?? []), ...(things[k]?.intervals ?? [])]) times.set(thing, (times.get(thing) ?? 0) + 1);
   const weightOf = (n: number) => Math.min(1, ANSWER_RULES.fullTimes / n);
   const answers: PlacingAnswer[] = [];
-  for (const [k, play] of [...plays].sort((a, b) => a[0] - b[0])) {
+  for (const [k, play] of plays) {
     const asked = (['reading', 'intervals'] as const).flatMap((kind): Asked[] => things[k]![kind].flatMap((thing) => {
       const place = at[kind].get(thing);
       return place ? [{ ...place, weight: weightOf(times.get(thing)!) }] : [];
     }));
     if (asked.length === 0) continue;
     const gap = gaps[k];
-    const late = gap ? gap.ms - gap.ticks * own : 0;
-    const slow = gap !== null && gap !== undefined && gap.ms > ANSWER_RULES.slowFactor * gap.ticks * own && late > ANSWER_RULES.slowMs;
-    answers.push({ kind: 'step', asked, outcome: play.wrong ? 'wrong' : slow ? 'slow' : 'quick' });
+    // a key with no gap before it (the first one, after a look at the page) is right with nothing to time it by
+    const over = gap ? Math.max(ANSWER_RULES.slowMs, (ANSWER_RULES.slowFactor - 1) * Math.min(gap.ticks, chart.ppq) * own) : 0;
+    answers.push({ kind: 'step', asked, outcome: play.wrong ? 'wrong' : !gap ? 'right' : gap.ms - gap.ticks * own > over ? 'slow' : 'quick' });
   }
   const values = ladders.find((l) => l.kind === 'values');
   if (values) {
     const tally = new PieceLadderTally(chart);
-    for (const event of events) tally.judged(event);
-    const lengths = tally.take().flatMap((a) => {
-      const level = itemDemand(values, a.item);
-      return level === null ? [] : [{ item: a.item, level, right: a.firstTry }];
-    });
+    for (const event of events) if (event.type !== 'PieceCompleted') tally.judged(event);
+    const played = tally.gapsPlayed();
     const met = new Map<string, number>();
-    for (const l of lengths) met.set(l.item, (met.get(l.item) ?? 0) + 1);
-    for (const l of lengths) answers.push({ kind: 'length', asked: [{ ladder: values.id, level: l.level, weight: weightOf(met.get(l.item)!) }], outcome: l.right ? 'quick' : 'wrong' });
+    for (const item of played.flatMap((g) => g.items)) met.set(item, (met.get(item) ?? 0) + 1);
+    for (const { items, right } of played) {
+      const asked = items.flatMap((item): Asked[] => {
+        const level = itemDemand(values, item);
+        return level === null ? [] : [{ ladder: values.id, level, weight: weightOf(met.get(item)!) }];
+      });
+      if (asked.length > 0) answers.push({ kind: 'length', asked, outcome: right ? 'right' : 'wrong' });
+    }
   }
   return { answers, pace };
 }

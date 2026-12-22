@@ -27,7 +27,7 @@ export const PLACING_RULES = {
   leastChance: 0.3,
   /** Note lengths and leaps are asked in tunes from C4 to G4: they wait until those are read. */
   ground: { ladder: 'reading-c4', level: 4 },
-  /** One tune changes how likely a level is by at most this many times, so no level is given on one lucky tune alone. */
+  /** One tune changes how likely a level is by at most this many times, so luck in one tune gives no more than the early levels it asked. */
   oneTune: 10,
   /** The chance left that a level the student already has is too high: it is where a round goes on from, never taken away by it. */
   doubt: 0.08,
@@ -120,7 +120,7 @@ function worth(at: readonly number[], level: number): number {
  */
 export function nextAsk(state: PlacingState, ladders: readonly Ladder[], serves: (ask: PlacingAsk) => boolean = () => true): PlacingAsk | null {
   if (state.ms >= PLACING_RULES.minutes * 60_000) return null;
-  if (state.asked.length === 0) return PLACING_RULES.first;
+  if (state.asked.length === 0 && serves(PLACING_RULES.first)) return PLACING_RULES.first;
   if (endsAtStart(state)) return null;
   const levels = surelyRead(state);
   const { ground } = PLACING_RULES;
@@ -152,7 +152,7 @@ export function afterTune(state: PlacingState, ask: PlacingAsk, answers: readonl
 
 /**
  * Of tunes made at `ask`, the one that tells the most for its length: how often it holds what the level adds (three times are
- * enough), over its beats. Null for none.
+ * enough), over its beats. Null when none asks it.
  */
 export function pickTune<T extends { readonly chart: Chart }>(tunes: readonly T[], ask: PlacingAsk, ladders: readonly Ladder[]): T | null {
   let best: { tune: T; worth: number } | null = null;
@@ -161,7 +161,7 @@ export function pickTune<T extends { readonly chart: Chart }>(tunes: readonly T[
     const times = timesAsked(chart, ladders, ask);
     const ticks = Math.max(1, ...chart.notes.map((n) => n.tick + n.dur));
     const worth = Math.min(ANSWER_RULES.fullTimes, times) / (ticks + PICK_LOOK_BEATS * chart.ppq);
-    if (!best || worth > best.worth) best = { tune, worth };
+    if (worth > (best?.worth ?? 0)) best = { tune, worth };
   }
   return best?.tune ?? null;
 }

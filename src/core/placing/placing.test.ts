@@ -3,7 +3,7 @@ import { shippedLadders } from '../../../tests/helpers/ladders';
 import type { Chart } from '../chart';
 import { WaitMode, type JudgeEvent } from '../judge';
 import { compilePiece } from '../piece/compile';
-import { afterTune, answersOfTune, believe, chanceOf, heldBack, nextAsk, pickTune, PLACING_RULES, placedLevels, shares, startPlacing, surely, timesAsked, type PlacingAnswer, type PlacingState } from './index';
+import { afterTune, answersOfTune, believe, chanceOf, heldBack, nextAsk, pickTune, PLACING_RULES, placedLevels, shares, startPlacing, surely, timesAsked, type Outcome, type PlacingAnswer, type PlacingState } from './index';
 
 const ladders = shippedLadders('reading', 'values', 'intervals');
 const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -23,14 +23,16 @@ function play(chart: Chart, { late = {}, wrong = [], beatMs = 600 }: { late?: Re
 }
 
 const even = (top: number) => shares(Array.from({ length: top + 1 }, () => 1));
-const answer = (ladder: string, level: number, outcome: PlacingAnswer['outcome'], weight = 1): PlacingAnswer => ({ kind: 'step', asked: [{ ladder, level, weight }], outcome });
+const answer = (ladder: string, level: number, outcome: Outcome, weight = 1): PlacingAnswer => ({ kind: 'step', asked: [{ ladder, level, weight }], outcome });
 
 /** A student who reads each ladder up to `reads`, answering every tune cleanly below it and wrongly above. */
 function round(reads: Record<string, number>, state: PlacingState = startPlacing(), tuneMs = 18_000): PlacingState {
   for (let ask = nextAsk(state, ladders); ask; ask = nextAsk(state, ladders)) {
     const good = ask.level <= (reads[ask.ladder] ?? 0);
-    const kind = ask.ladder === 'values' ? 'length' as const : 'step' as const;
-    state = afterTune(state, ask, Array.from({ length: 3 }, () => ({ ...answer(ask.ladder, ask.level, good ? 'quick' : 'wrong'), kind })), tuneMs, ladders);
+    const one: PlacingAnswer = ask.ladder === 'values'
+      ? { kind: 'length', asked: [{ ...ask, weight: 1 }], outcome: good ? 'right' : 'wrong' }
+      : answer(ask.ladder, ask.level, good ? 'quick' : 'wrong');
+    state = afterTune(state, ask, [one, one, one], tuneMs, ladders);
   }
   return state;
 }
@@ -40,22 +42,51 @@ describe('what a tune of the placing round tells (ft_1_74.AC1)', () => {
     const chart = tune('C D E F|G F E D|C4');
     const { answers } = answersOfTune(chart, play(chart, { late: { 3: 1500 }, wrong: [6] }), ladders);
     const steps = answers.filter((a) => a.kind === 'step');
-    expect(steps.map((a) => a.outcome)).toEqual(['quick', 'quick', 'quick', 'slow', 'quick', 'quick', 'wrong', 'quick', 'quick']);
+    expect(steps.map((a) => a.outcome)).toEqual(['right', 'quick', 'quick', 'slow', 'quick', 'quick', 'wrong', 'quick', 'quick']);
     expect(steps[4]!.asked).toEqual([expect.objectContaining({ ladder: 'reading-c4', level: 4 }), expect.objectContaining({ ladder: 'intervals', level: 2 })]);
   });
   it('ft_1_74.AC1 a tune worked out note by note is slow throughout, however even it is', () => {
     const chart = tune('C D E F|G F E D|C4');
     const { answers } = answersOfTune(chart, play(chart, { beatMs: 3200 }), ladders);
-    expect(answers.filter((a) => a.kind === 'step').map((a) => a.outcome)).toEqual(['quick', ...Array.from({ length: 8 }, () => 'slow')]);
+    expect(answers.filter((a) => a.kind === 'step').map((a) => a.outcome)).toEqual(['right', ...Array.from({ length: 8 }, () => 'slow')]);
     const { pace } = answersOfTune(chart, play(chart), ladders);
     expect(answersOfTune(chart, play(chart, { beatMs: 1600 }), ladders, pace).answers.filter((a) => a.outcome === 'slow')).toHaveLength(8);
   });
   it('ft_1_74.AC1 a length held as written is right, one held as another is wrong', () => {
     const chart = tune('C D E F|G2 F2|E D C D|C4');
     const lengths = (events: JudgeEvent[]) => answersOfTune(chart, events, ladders).answers.filter((a) => a.kind === 'length' && a.asked[0]!.level === 2).map((a) => a.outcome);
-    expect(lengths(play(chart))).toEqual(['quick', 'quick']);
+    expect(lengths(play(chart))).toEqual(['right', 'right']);
     // both half notes held as quarters
     expect(lengths(play(chart, { late: { 5: -600, 6: -600 } }))).toEqual(['wrong', 'wrong']);
+  });
+  it('ft_1_74.AC1 a long stop after a long note is slow too, and a long note held a little long is not', () => {
+    const chart = tune('C D E F|C4|D E F G|C4');
+    const after = (ms: number) => answersOfTune(chart, play(chart, { late: { 5: ms } }), ladders).answers.filter((a) => a.kind === 'step')[5]!.outcome;
+    expect(after(1500)).toBe('slow');
+    expect(after(400)).toBe('quick');
+  });
+  it('ft_1_74.AC1 a gap that holds two things is one answer, laid to the harder', () => {
+    const chart = tune('C D E F|C/ D E F/ C|C D E F|C4');
+    const { answers } = answersOfTune(chart, play(chart, { late: { 6: 600 } }), ladders);
+    const wrong = answers.filter((a) => a.kind === 'length' && a.outcome === 'wrong');
+    expect(wrong).toHaveLength(1);
+    expect(wrong[0]!.asked.length).toBeGreaterThan(1);
+  });
+  it('ft_1_74.AC1 a chord left after a right key and a wrong one is wrong, one left half pressed is no answer', () => {
+    const chart = tune('C D E F|[CE] D C D|C4');
+    const mode = new WaitMode(chart);
+    const press = (...keys: number[]) => keys.flatMap((midi, k) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs: k * 600, source: 'virtual' }));
+    const steps = (events: JudgeEvent[]) => answersOfTune(chart, events, ladders).answers.filter((a) => a.kind === 'step').map((a) => a.outcome);
+    const half = press(60, 62, 64, 65, 60);
+    expect(steps(half)).toHaveLength(4);
+    expect(steps([...half, ...press(70)]).at(-1)).toBe('wrong');
+  });
+  it('ft_1_74.AC1 a length is counted in a tune only where the play can answer it: not on the last note', () => {
+    const ask = { ladder: 'values', level: 2 };
+    const [last, inside] = [tune('C D E F|C D E2'), tune('C D E F|C2 D E|C4')].map((chart) => ({ chart }));
+    expect([last, inside].map((x) => timesAsked(x!.chart, ladders, ask))).toEqual([0, 1]);
+    expect(pickTune([last!, inside!], ask, ladders)).toBe(inside);
+    expect(pickTune([last!], ask, ladders)).toBeNull();
   });
   it('ft_1_74.AC1 a thing met ten times counts as three answers, not ten', () => {
     const chart = tune('C C C C|C C C C|C C D2');
@@ -104,6 +135,16 @@ describe('the round (ft_1_74.AC3, ft_1_74.AC4)', () => {
     expect(state.asked[0]).toEqual(PLACING_RULES.first);
     expect(state.asked.length).toBeLessThanOrEqual(3);
     expect(placedLevels(state)).toEqual({});
+  });
+  it('ft_1_74.AC3 one tune played cleanly gives no level past the one it asked', () => {
+    const chart = tune('F D F C|D F E F|C4');
+    const { answers } = answersOfTune(chart, play(chart), ladders);
+    const levels = placedLevels(afterTune(startPlacing(), PLACING_RULES.first, answers, 18_000, ladders));
+    expect(levels['reading-c4'] ?? 0).toBeLessThanOrEqual(PLACING_RULES.first.level);
+  });
+  it('ft_1_74.AC3 it does not start on a level without tunes', () => {
+    expect(nextAsk(startPlacing(), ladders, () => false)).toBeNull();
+    expect(nextAsk(startPlacing(), ladders, (a) => a.level !== PLACING_RULES.first.level)).toEqual(expect.objectContaining({ ladder: 'reading-c4' }));
   });
   it('ft_1_74.AC3 it climbs in leaps for who reads everything, and stops asking when the time is up', () => {
     const top = Object.fromEntries(ladders.map((l) => [l.id, l.levels.length]));
