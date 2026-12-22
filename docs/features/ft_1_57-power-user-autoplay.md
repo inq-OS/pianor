@@ -88,3 +88,5 @@ The check sees stalls, keys the judge lets through and the clean player's faults
 8. Built: **Faster** (AC15). The check shares the pieces among processes, one a core (`--jobs`), and merges their reports (`mergeSweeps`): the whole corpus went from about 4 minutes to about 70 seconds on 4 cores. `npm run check` plays the pieces a branch touches (`npm run autoplay:changed`).
 
 TODO(R2): rule 5's tuning step shows only in the button's tooltip (`autoplay.stepTip`); show it beside each number so the tuner sees it without hovering.
+
+TODO(R2): one uncapped way of playing in `src/core/autoplay/human.ts` that reports and fails nothing. Every way there keeps a press within a third of the gap to its neighbours, so the check cannot show where the judge is wrong about likely playing: two hands less than about 60 ms apart that land in swapped order are judged wrong, which among the bundled pieces happens only in the Fantaisie-Impromptu's cuts.

@@ -123,6 +123,16 @@ describe('PulseSession', () => {
     expect(again.learned).toBe(false);
   });
 
+  it('ft_1_64.AC3 the last run of the whole piece wins the layer with one wrong key, in silver', async () => {
+    const pulse = { step: 2, streak: 1, streakMedals: ['gold' as const], recall: false, uneven: 0, lastDay: '2000-01-05', units: [], chunks: [] };
+    const { kept, session } = open({ ...START_PROGRESS, bpm: [120], pulse });
+    const s = session();
+    await s.finish(playRun(s, 500, {}, 6).outcome);
+    expect(s.learned).toBe(true);
+    expect(kept.progress.pulse).toMatchObject({ step: 3, signature: 'silver' });
+    expect(s.wrongKeyBars).toEqual([1]);
+  });
+
   it('ft_1_64.AC9 brings the click after the set number of uneven runs, at the pace they were played, and counts that run at bronze at most', async () => {
     const { kept, session } = open();
     for (let i = 0; i < PULSE_RULES.helpAfter; i++) {

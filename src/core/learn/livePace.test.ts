@@ -30,6 +30,15 @@ describe('learnPace', () => {
     expect(pace.press!.mark!.at).toBeCloseTo(0.4); // the hand was not yet halfway to the dot
   });
 
+  it('core_13.AC5 gives no mark to a key whose gap held a wrong key: the time a slip takes to put right is no pace', () => {
+    const mode = new WaitMode(chart);
+    const press = (midi: number, timeMs: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
+    const slipped = [...press(60, 1000), ...press(62, 2000), ...press(64, 3000), ...press(66, 4000), ...press(65, 7000)];
+    expect(learnPace(chart, slipped, null)).toMatchObject({ beatMs: 1000, press: { atMs: 7000, mark: null } });
+    // the next key is held against the pace again
+    expect(learnPace(chart, [...slipped, ...press(67, 8000)], null).press!.mark).toMatchObject({ side: 'even' });
+  });
+
   it('core_13.AC5 follows the student\'s own pace once three keys are played, and marks a key late against it', () => {
     // a quarter a second, then a gap of 1300 ms: 30% late against the run's own pace of 60 BPM, not far off
     const pace = learnPace(chart, played([1000, 2000, 3000, 4000, 5300]), 120);
