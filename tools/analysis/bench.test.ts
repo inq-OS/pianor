@@ -5,7 +5,8 @@ import { PPQ } from '../../src/core/chart/time';
 import { difficultyOf } from '../../src/core/difficulty';
 import type { Manifest, ReadResult } from './labelledSet';
 import { fitFeaturesOf } from './fitFeatures';
-import { benchItems, benchReport, benchRows, measuresOf, outliers, pairwiseAccuracy, type BenchItem } from './bench';
+import { DEFAULT_BPM } from '../../src/core/import/musicxml';
+import { ASSUMED_BPM, benchItems, benchReport, benchRows, measuresOf, outliers, pairwiseAccuracy, setNotes, type BenchItem } from './bench';
 
 const Q = PPQ;
 /** synthetic: `n` quarter notes climbing a C major scale from C4 by `leap` steps, accidentals on every `sharpEvery`th. */
@@ -22,7 +23,7 @@ function climb(n: number, leap = 1, sharpEvery = 0) {
 
 const item = (id: string, book: string, label: number, chart = climb(4 * label)): BenchItem => {
   const d = difficultyOf(chart);
-  return { id, book, label, measures: measuresOf(d), fit: fitFeaturesOf(d), parts: d.parts, warnings: 0, bpm: 120 };
+  return { id, book, label, measures: measuresOf(d), fit: fitFeaturesOf(d), parts: d.parts, warnings: 0, bpm: 120, tempoAssumed: false };
 };
 
 describe('pairwise accuracy against an order (core_08.AC16)', () => {
@@ -93,6 +94,27 @@ describe('the bench over books (core_08.AC16)', () => {
     expect(read.items[1]!.warnings).toBe(1);
     expect(read.items[0]!.measures['piece.pitchEntropy']).toBeCloseTo(2); // core_08.AC25: four different pitches, once each
     expect(read.skipped).toEqual([{ id: 'bad', reason: 'no such file' }]);
+  });
+});
+
+describe('a tempo nobody wrote (core_08.AC31)', () => {
+  const at = (bpm: number): ReadResult => ({ ok: true, chart: { ...climb(8), tempoMap: [{ tick: 0, bpm }] } });
+  const charts: Record<string, ReadResult> = { 'none.chart.json': at(DEFAULT_BPM), 'named.chart.json': at(132), typed: at(DEFAULT_BPM), 'same.chart.json': at(ASSUMED_BPM) };
+  const read = (book?: string) =>
+    benchItems(
+      { schemaVersion: 1, name: 'synthetic', licence: 'ours', publishable: false, label: { name: 'place', min: 1, max: 4 }, items: Object.keys(charts).map((id, i) => ({ id, group: 'g', ...(book ? { book } : {}), label: i + 1, files: [id] })) },
+      '.', (path) => charts[path]!,
+    ).items;
+
+  it('core_08.AC31 a file of a book that names no tempo is scored at the assumed one, and said so; a typed or named one keeps its own', () => {
+    const items = read('A');
+    expect(items.map((i) => [i.id, i.bpm, i.tempoAssumed])).toEqual([['none.chart.json', ASSUMED_BPM, true], ['named.chart.json', 132, false], ['typed', DEFAULT_BPM, false], ['same.chart.json', ASSUMED_BPM, false]]);
+    expect(items[0]!.measures.score).toBe(items[3]!.measures.score);
+    expect(setNotes(items)[0]).toBe('Tempo: 1 of 4 pieces name none and ran at 80; speed is trusted only on the others.');
+  });
+
+  it('core_08.AC31 a set of grades is scored as the game scores it, the piece still named', () => {
+    expect(read().map((i) => [i.bpm, i.tempoAssumed])[0]).toEqual([DEFAULT_BPM, true]);
   });
 });
 

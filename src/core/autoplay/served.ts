@@ -65,7 +65,19 @@ export interface ServedRun {
   readonly plays: number;
   /** The practice record at the end. */
   readonly record: PracticeRecord;
+  /** Each day's playing. */
+  readonly days: readonly ServedDay[];
 }
+
+/** One day's playing: the ladder's answers right at the first try (null on a day away), the time played and the XP it paid. */
+export interface ServedDay {
+  readonly right: number | null;
+  readonly ms: number;
+  readonly xp: number;
+}
+
+/** The part of a day between two phrases: a few minutes, so a day's phrases are practice of the same sitting. */
+const PHRASE_DAYS = 0.002;
 
 const FIRST_DAY = Date.UTC(2000, 0, 1);
 const DAY_MS = 86_400_000;
@@ -90,10 +102,29 @@ export function stepItems(chart: Chart, ladder: Ladder): string[][] {
   ]);
 }
 
-/** What a student reads of one ladder: everything up to their true level, and above it what they answered often enough. */
-class Reader {
+/** Whoever plays the phrases served: how they play a step that asks these items, what playing it leaves, and what they truly read. */
+export interface ServedMind {
+  /** The player of a step that asks `items` on `day` (a fraction inside the day tells the phrases of a day apart). */
+  player(items: readonly string[], day: number): AbilityGrade;
+  /** The step that asked `items` was played. */
+  meet(items: readonly string[], day: number): void;
+  /** The highest level with everything up to it read. */
+  level(day: number): number;
+}
+
+/** A student of a set true level (rule 11): everything up to it is read, and above it what was answered often enough. */
+class Reader implements ServedMind {
   private readonly met = new Map<string, number>();
-  constructor(private readonly ladder: Ladder, private readonly student: ServedStudent) {}
+  private readonly read: AbilityGrade = { ...abilityGrade(4), ...UNREAD.read };
+  /** A length not read yet is held wrong, its key is not. */
+  private readonly unread: AbilityGrade;
+  constructor(private readonly ladder: Ladder, private readonly student: ServedStudent) {
+    this.unread = { ...this.read, ...UNREAD.unread, ...(ladder.kind === 'values' ? { rightShare: this.read.rightShare } : {}) };
+  }
+
+  player(items: readonly string[]): AbilityGrade {
+    return items.every((item) => this.reads(item)) ? this.read : this.unread;
+  }
 
   reads(item: string): boolean {
     const demand = itemDemand(this.ladder, item);
@@ -104,21 +135,23 @@ class Reader {
     for (const item of items) this.met.set(item, (this.met.get(item) ?? 0) + 1);
   }
 
-  /** The highest level with everything up to it read. */
   level(): number {
-    const stop = this.ladder.levels.find((at) => !recordItemsOf(at.rule).every((item) => this.reads(item)));
-    return (stop?.level ?? this.ladder.levels.length + 1) - 1;
+    return levelRead(this.ladder, (item) => this.reads(item));
   }
 }
 
-/** One phrase played at sight by the student: a step with anything unread in it is played as `UNREAD` says. */
-function playServed(chart: Chart, ladder: Ladder, reader: Reader, seed: number): PieceRun {
+/** The highest level of `ladder` with everything up to it read. */
+export function levelRead(ladder: Ladder, reads: (item: string) => boolean): number {
+  const stop = ladder.levels.find((at) => !recordItemsOf(at.rule).every(reads));
+  return (stop?.level ?? ladder.levels.length + 1) - 1;
+}
+
+/** One phrase played at sight: each step by the player `mind` is on what the step asks. */
+function playServed(chart: Chart, ladder: Ladder, mind: ServedMind, seed: number, day = 0): PieceRun {
   const items = stepItems(chart, ladder);
-  const read: AbilityGrade = { ...abilityGrade(4), ...UNREAD.read };
-  // a length not read yet is held wrong, its key is not
-  const unread: AbilityGrade = { ...read, ...UNREAD.unread, ...(ladder.kind === 'values' ? { rightShare: read.rightShare } : {}) };
-  const run = playPiece(chart, read, { seed, mode: 'wait', playerAt: (step) => ((items[step] ?? []).every((item) => reader.reads(item)) ? read : unread) });
-  for (const step of items) reader.meet(step);
+  const players = items.map((asked) => mind.player(asked, day));
+  const run = playPiece(chart, abilityGrade(4), { seed, mode: 'wait', playerAt: (step) => players[step] });
+  for (const step of items) mind.meet(step, day);
   return run;
 }
 
@@ -141,25 +174,77 @@ function answersOf(chart: Chart, run: PieceRun): ItemAnswer[] {
   return [...notes.take().map(noteAnswerItem), ...values.take(), ...reach.take()];
 }
 
-/** A student served day after day on one ladder. */
+/** Whether an answer is to something `ladder` holds. */
+const asksLadder = (ladder: Ladder, item: string) => (ladder.kind === 'reading' ? item.startsWith('note:') : itemDemand(ladder, item) !== null);
+
+/**
+ * What a finished phrase pays (ft_0_10.AC9, AC12): its difficulty at the tempo played, by the grade, the gap rule's bonus and
+ * how often the same phrase came back that day.
+ */
+function phrasePay(chart: Chart, run: PieceRun, ladder: Ladder, level: number, seen: TrainerItems[string] | undefined, today: string): number {
+  const bonus = Math.max(1, gapFactor(level, demandOf(chart, [ladder]).demand[ladder.id] ?? 0));
+  return (runXp(chart, run.events)?.xp ?? 0) * bonus * familiarity(seen, today);
+}
+
+/** A student of a set true level served day after day on one ladder. */
 export function serveStudent(source: PhraseSource, ladder: Ladder, ladders: readonly Ladder[], options: ServedOptions): ServedRun {
+  const { student, ...rest } = options;
+  return serveMind(source, ladder, ladders, { ...rest, mind: new Reader(ladder, student), press: runSeeds('served', 'wait', student.reads, 0, options.seed).play });
+}
+
+export interface ServeMindOptions extends Omit<ServedOptions, 'student'> {
+  readonly mind: ServedMind;
+  /** The seed of the key presses. */
+  readonly press: number;
+  /** Whether the student plays on this day (default: every day). */
+  readonly plays?: (day: number) => boolean;
+  /** `easiest`: the student only ever takes new phrases of the ladder's easiest level, as many as would be served. */
+  readonly choose?: 'served' | 'easiest';
+}
+
+/** Anyone served day after day on one ladder: the phrases, the judge, the practice record, the level and the pay are the game's own. */
+export function serveMind(source: PhraseSource, ladder: Ladder, ladders: readonly Ladder[], options: ServeMindOptions): ServedRun {
   const top = ladder.levels.length;
-  const reader = new Reader(ladder, options.student);
-  const press = mulberry32(runSeeds('served', 'wait', options.student.reads, 0, options.seed).play);
+  const { mind } = options;
+  const press = mulberry32(options.press);
   let record: PracticeRecord = { items: {}, drill: [] };
   let level = options.from ?? 0;
-  const levels: number[] = [], reads: number[] = [];
+  const levels: number[] = [], reads: number[] = [], days: ServedDay[] = [];
+  let seen: TrainerItems = {};
+  let easiest = 1;
   const share = { atLevel: [0, 0], above: [0, 0] } satisfies Record<string, [number, number]>;
   let plays = 0;
   for (let day = 0; day < options.days; day++) {
+    if (options.plays?.(day) === false) {
+      levels.push(level);
+      reads.push(mind.level(day + 0.5));
+      days.push({ right: null, ms: 0, xp: 0 });
+      continue;
+    }
     const asked = Math.max(1, level);
     const ask = (at: number, count: number) => (at > top || count === 0 ? [] : source({ ladder: ladder.id, level: at, count, seed: `${options.seed}:${day}` }));
-    for (const [where, phrases] of [['atLevel', ask(asked, options.atLevel)], ['above', ask(asked + 1, options.above)]] as const) {
-      for (const { chart } of phrases) {
-        const run = playServed(chart, ladder, reader, Math.floor(press() * 2 ** 31));
+    const onlyEasy = () => {
+      let found = ask(easiest, options.atLevel + options.above);
+      while (found.length === 0 && easiest < top) found = ask(++easiest, options.atLevel + options.above);
+      return found;
+    };
+    const serve = options.choose === 'easiest' ? [['atLevel', onlyEasy()]] as const : [['atLevel', ask(asked, options.atLevel)], ['above', ask(asked + 1, options.above)]] as const;
+    const today = { right: 0, asked: 0, ms: 0, xp: 0 };
+    let nth = 0;
+    for (const [where, phrases] of serve) {
+      for (const { id, chart } of phrases) {
+        const run = playServed(chart, ladder, mind, Math.floor(press() * 2 ** 31), day + PHRASE_DAYS * ++nth);
         const answers = answersOf(chart, run);
         record = keepAnswers(record, answers, noonOf(day), dayOf);
         plays++;
+        today.ms += run.keys.at(-1)?.timeMs ?? 0;
+        today.xp += phrasePay(chart, run, ladder, level, seen[id], dayOf(noonOf(day)));
+        seen = recordTrainerItem(seen, id, dayOf(noonOf(day)));
+        for (const a of answers) {
+          if (!asksLadder(ladder, a.item)) continue;
+          today.asked++;
+          if (a.firstTry) today.right++;
+        }
         for (const a of answers) {
           if (!a.item.startsWith('note:')) continue;
           share[where][0] += a.firstTry ? 1 : 0;
@@ -169,10 +254,11 @@ export function serveStudent(source: PhraseSource, ladder: Ladder, ladders: read
     }
     level = riseLevel(ladder, record, level, ladders);
     levels.push(level);
-    reads.push(reader.level());
+    reads.push(mind.level(day + 0.5));
+    days.push({ right: today.asked === 0 ? null : today.right / today.asked, ms: today.ms, xp: today.xp });
   }
   const of = ([right, n]: readonly [number, number]) => (n === 0 ? 0 : right / n);
-  return { levels, reads, firstTry: { atLevel: of(share.atLevel), above: of(share.above) }, plays, record };
+  return { levels, reads, firstTry: { atLevel: of(share.atLevel), above: of(share.above) }, plays, record, days };
 }
 
 /** What a student at a level earns a minute by what they choose to play. */
@@ -206,8 +292,7 @@ export function payPerMinute(source: PhraseSource, ladder: Ladder, level: number
     for (let n = 0; ms < options.minutes * 60_000; n++) {
       const { id, chart } = phrases[n % phrases.length]!;
       const run = playServed(chart, ladder, reader, Math.floor(press() * 2 ** 31));
-      const bonus = Math.max(1, gapFactor(level, demandOf(chart, [ladder]).demand[ladder.id] ?? 0));
-      xp += (runXp(chart, run.events)?.xp ?? 0) * bonus * familiarity(seen[id], today);
+      xp += phrasePay(chart, run, ladder, level, seen[id], today);
       seen = recordTrainerItem(seen, id, today);
       ms += Math.max(1, run.keys.at(-1)?.timeMs ?? 0);
     }
