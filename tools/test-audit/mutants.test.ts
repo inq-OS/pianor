@@ -30,8 +30,8 @@ describe('the mutation report read for the weekly audit (docs/testing.md section
 
   it('lists the survivors with their line, the change made and how many tests ran it', () => {
     expect(result.survivors).toEqual([
-      { file: 'src/core/xp.ts', line: 7, mutator: 'StringLiteral', replacement: '""', coveredBy: 3 },
-      { file: 'src/core/xp.ts', line: 9, mutator: 'BlockStatement', replacement: '{}', coveredBy: 0 },
+      { file: 'src/core/xp.ts', area: 'progression-piece', line: 7, mutator: 'StringLiteral', replacement: '""', coveredBy: 3 },
+      { file: 'src/core/xp.ts', area: 'progression-piece', line: 9, mutator: 'BlockStatement', replacement: '{}', coveredBy: 0 },
     ]);
   });
 
