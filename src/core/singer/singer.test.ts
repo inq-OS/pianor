@@ -45,6 +45,35 @@ describe('a round for the singer (ft_1_72 rule 2)', () => {
     expect(singerRounds(six, WHOLE, wide, 's').length).toBeGreaterThan(0);
   });
 
+  it('ft_1_72.AC1 the first steps refuse a tune with a black key of its own, before or after the move', () => {
+    for (const step of [missingNote, missingBar, firstOnly]) {
+      expect(singerRounds(tune('A B c B | ^G2 A2 | c B A ^G | A4 |]', 'Am'), WHOLE, step, 's')).toEqual([]);
+      expect(singerRounds(tune('C D E ^F | G2 E2 | ^F E D E | C4 |]'), WHOLE, step, 's')).toEqual([]);
+    }
+  });
+
+  it('ft_1_72.AC2 the new key has as many sharps or flats as the step names, and the tune meets one of them', () => {
+    const met = (r: SingerRound) => r.moved.notes.some((n) => n.spelling.alter !== 0);
+    for (const [step, least, most] of [[oneSign, 1, 1], [byEar, 1, 1], [farKeys, 2, 3]] as const) {
+      const rounds = singerRounds(fiveKeys, WHOLE, step, 's');
+      expect(rounds.length).toBeGreaterThan(0);
+      for (const r of rounds) {
+        expect(Math.abs(r.home.fifths)).toBeGreaterThanOrEqual(least);
+        expect(Math.abs(r.home.fifths)).toBeLessThanOrEqual(most);
+        expect(met(r)).toBe(true);
+      }
+    }
+    for (const step of [findStart, wide]) for (const r of singerRounds(fiveKeys, WHOLE, step, 's')) expect(Math.abs(r.home.fifths)).toBeLessThanOrEqual(1);
+  });
+
+  it('ft_1_72.AC2 the ear has exactly one black key to find', () => {
+    // C with an F sharp of its own stands all white in F, and in G it has a C sharp and no F
+    const own = tune('C D E ^F | G2 E2 | ^F E D E | C4 |]');
+    const black = (r: SingerRound) => new Set(r.moved.notes.filter((n) => [1, 3, 6, 8, 10].includes(n.midi % 12)).map((n) => n.midi % 12)).size;
+    for (const chart of [own, fiveKeys]) for (const r of singerRounds(chart, WHOLE, byEar, 's')) expect(black(r)).toBe(1);
+    expect(singerRounds(own, WHOLE, byEar, 's').map((r) => r.home.fifths)).not.toContain(-1);
+  });
+
   it('ft_1_72.AC2 draws the new signature, or leaves it out for the ear to find', () => {
     const drawn = at(singerRounds(fiveKeys, WHOLE, oneSign, 's'), 5);
     expect(names(drawn.moved)).toContain('Bb4');
@@ -88,6 +117,16 @@ describe('a round for the singer (ft_1_72 rule 2)', () => {
     expect(new Set(seeds.map((s) => asked(missingBar, s).asked[0])).size).toBeGreaterThan(1);
   });
 
+  it('ft_1_72.AC4 never asks for a note that is only held on by a tie', () => {
+    const tied = tune('C D E F | G2 E2 | F E D C- | C4 |]');
+    for (let i = 0; i < 20; i++) {
+      const round = at(singerRounds(tied, WHOLE, missingBar, `t${i}`), 7);
+      expect(round.asked.length).toBeGreaterThan(0);
+      expect(round.moved.notes[round.asked[0]!]!.bar).not.toBe(3);
+    }
+    expect(at(singerRounds(tied, WHOLE, firstOnly, 's'), 7).asked).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
   it('ft_1_72.AC4 both hands move together, and only the melody is sung', () => {
     const two = tune('V:RH clef=treble\nV:LH clef=bass\nV:RH\nC D E F | G2 E2 | F E D E | C4 |]\nV:LH\nC,4 | E,4 | G,4 | C,4 |]');
     expect(singerRounds(two, WHOLE, firstOnly, 's')[0]!.moved.tracks).toHaveLength(1);
@@ -119,6 +158,8 @@ describe('a round for the singer (ft_1_72 rule 2)', () => {
   it('ft_1_72.AC5 takes four bars of a tune of single notes, never a held pattern or chords', () => {
     expect(singerBars(tune('C D E F | G2 E2 | F E D E | C4 | E F G F | E2 D2 | E D C D | C4 |]'))).toEqual(expect.arrayContaining([{ from: 0, to: 3 }, { from: 4, to: 7 }]));
     expect(singerBars(tune('[CE] D E F | G2 E2 | F E D E | C4 |]'))).toEqual([]);
+    // a note held under the moving tune
+    expect(singerBars(tune('C D E F | G2 E2 | F E D E | C4 & z E G z |]'))).toEqual([]);
     expect(singerBars(tune('C D C D | C2 D2 | C D C D | C4 |]'))).toEqual([]);
   });
 });
@@ -132,6 +173,7 @@ describe('what a wrong key missed (ft_1_72 rule 5)', () => {
     expect(moveMiss(written, moved, 2, 65)).toBe('direction');
     expect(moveMiss(written, moved, 2, 72)).toBe('too-far');
     expect(moveMiss(written, moved, 5, 70)).toBe('too-near'); // C down to A, only to B flat
+    expect(moveMiss(written, moved, 2, 67)).toBe('too-near'); // G struck again where the tune moves on
     expect(moveMiss(written, moved, 1, 68)).toBe('sign'); // G with a sharp it does not have
     expect(moveMiss(written, moved, 0, 67)).toBe('too-far'); // the first note, from where it is written
     expect(moveMiss(written, moved, 0, 55)).toBe('direction');

@@ -3,9 +3,9 @@
  * bars moved to where it can sing them. The moved line is what is played; which of its notes the student supplies is the step's.
  * The move is core_19's (`moved`): every interval kept. Pure; the same tune, step and seed give the same round.
  */
-import { sliceChart, type Chart, type ChartNote } from '../chart';
+import { sliceChart, tieLinks, type Chart, type ChartNote } from '../chart';
 import { keyAlters, keyAt } from '../chart/key.ts';
-import { diatonicIndex } from '../chart/pitch.ts';
+import { diatonicIndex, isBlackKey, pitchClass } from '../chart/pitch.ts';
 import { melodyOf, phrasesOf, type BarSpan } from '../phrases/index.ts';
 import { Random } from '../random';
 import { songChart } from '../song/songChart';
@@ -48,7 +48,8 @@ export function singerBars(chart: Chart): BarSpan[] {
   });
   return spans.filter((span) => {
     const line = melodyIn(sliceChart(chart, span.from, span.to));
-    const single = line.every((n) => line.every((o) => o === n || o.tick !== n.tick));
+    // each note has ended when the next begins
+    const single = line.every((n, i) => i === 0 || line[i - 1]!.tick + line[i - 1]!.dur <= n.tick);
     return single && line.length >= NOTES.least && line.length <= NOTES.most && new Set(line.map((n) => n.midi)).size >= NOTES.keys;
   });
 }
@@ -63,13 +64,21 @@ export function singerRounds(chart: Chart, bars: BarSpan, step: SingerStep, seed
   return homesOf(phrase).flatMap((home) => {
     const made = moved(phrase, home, options);
     if (!made.ok) return [];
-    const signs = signsMet(made.phrase.chart);
-    if (signs < step.signs[0] || signs > step.signs[1]) return [];
-    // a first step keeps the hand's shape: white keys before, white keys after
-    if (step.signs[1] === 0 && signsMet(written) > 0) return [];
-    const voice = voiceFor(melodyIn(written), melodyIn(made.phrase.chart), step);
-    return voice ? [{ bars, written, moved: withSignature(made.phrase.chart, written, step), home, voice, asked: askedOf(made.phrase.chart, step, seed) }] : [];
+    const chart = made.phrase.chart;
+    if (!servesSigns(written, chart, home, step)) return [];
+    const voice = voiceFor(melodyIn(written), melodyIn(chart), step);
+    return [{ bars, written, moved: withSignature(chart, written, step), home, voice, asked: askedOf(chart, step, seed) }];
   });
+}
+
+/** Whether the new key is one the step names. */
+function servesSigns(written: Chart, chart: Chart, home: Home, step: SingerStep): boolean {
+  const [least, most] = step.signs;
+  // a first step keeps the hand's shape: white keys before, white keys after, whatever signature no note meets
+  if (most === 0) return blackKeys(written) === 0 && blackKeys(chart) === 0;
+  const signs = Math.abs(home.fifths);
+  if (signs < least || signs > most || (least > 0 && signsMet(chart) === 0)) return false;
+  return step.signature === 'drawn' || blackKeys(chart) === 1;
 }
 
 /** One round of `step` from the tunes, drawn by `seed`; null when none of them can serve it. */
@@ -121,6 +130,11 @@ function underOneHand(chart: Chart): boolean {
   return Math.max(...letters) - Math.min(...letters) <= FIVE_FINGERS;
 }
 
+/** How many different black keys the chart's notes stand on. */
+function blackKeys(chart: Chart): number {
+  return new Set(chart.notes.filter((n) => isBlackKey(n.midi)).map((n) => pitchClass(n.midi))).size;
+}
+
 /** How many letters of the chart's notes its signature alters. */
 function signsMet(chart: Chart): number {
   return new Set(chart.notes.filter((n) => keyAlters(keyAt(chart.keyMap, n.tick).fifths)[n.spelling.step] !== 0).map((n) => n.spelling.step)).size;
@@ -132,14 +146,13 @@ function withSignature(chart: Chart, written: Chart, step: SingerStep): Chart {
   return plain ? { ...chart, keyMap: [{ ...chart.keyMap[0]!, fifths: 0 }] } : chart;
 }
 
-/** The voice that can sing the moved tune and not the written one; null where the two overlap too much to tell them apart. */
-function voiceFor(before: readonly ChartNote[], after: readonly ChartNote[], step: SingerStep): Voice | null {
+/** The voice that can sing the moved tune and not the written one, which always goes past it on the side it came from. */
+function voiceFor(before: readonly ChartNote[], after: readonly ChartNote[], step: SingerStep): Voice {
   const slack = step.start === 'found' ? VOICE_SLACK : 0;
   const midis = after.map((n) => n.midi);
   const up = after[0]!.midi > before[0]!.midi;
   // the room is on the side away from the written tune, so that never fits
-  const voice = { low: Math.min(...midis) - (up ? 0 : slack), high: Math.max(...midis) + (up ? slack : 0) };
-  return outOfVoice(before, voice).length > 0 ? voice : null;
+  return { low: Math.min(...midis) - (up ? 0 : slack), high: Math.max(...midis) + (up ? slack : 0) };
 }
 
 /** The notes of a line the voice does not reach, by index. */
@@ -148,7 +161,9 @@ export function outOfVoice(line: readonly { readonly midi: number }[], voice: Vo
 }
 
 function askedOf(chart: Chart, step: SingerStep, seed: string): number[] {
-  const all = chart.notes.map((_, i) => i);
+  // a note held on by a tie is struck once, at its start
+  const { continuations } = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)));
+  const all = chart.notes.map((_, i) => i).filter((i) => !continuations.has(i));
   if (step.given === 'none') return all;
   const first = Math.min(...chart.notes.map((n) => n.tick));
   const later = all.filter((i) => chart.notes[i]!.tick > first);
@@ -156,7 +171,7 @@ function askedOf(chart: Chart, step: SingerStep, seed: string): number[] {
   const random = new Random(`singer-gap#${seed}`);
   if (step.given === 'all-but-a-note') {
     // a note that moves on from the one before: a key struck again asks nothing
-    const line = melodyIn(chart);
+    const line = melodyIn(chart).filter((n) => all.includes(chart.notes.indexOf(n)));
     const moves = line.filter((n, i) => i > 0 && n.midi !== line[i - 1]!.midi);
     return [chart.notes.indexOf(random.pick(moves))];
   }

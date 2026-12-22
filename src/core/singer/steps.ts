@@ -8,7 +8,7 @@ export type Given = 'all-but-a-note' | 'all-but-a-bar' | 'first' | 'none';
 
 export interface SingerStep {
   readonly given: Given;
-  /** The fewest and the most letters of the moved tune that a sharp or flat of its new key alters. */
+  /** The fewest and the most sharps or flats of the new key; above none, the tune meets at least one. At none, no black key stands in either line. */
   readonly signs: readonly [number, number];
   /** The new signature is drawn, or left for the ear to find: each sharp or flat stands by its note once played. */
   readonly signature: 'drawn' | 'heard';

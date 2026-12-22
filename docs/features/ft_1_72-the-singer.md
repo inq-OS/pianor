@@ -19,7 +19,7 @@ A singer has lost part of the voice and cannot reach the notes of a tune. The st
 2. **A round** is four bars of a tune the student knows, with a melody of single notes. The staff has two lines: the bars as the piece writes them, and under them the same bars at another home (core_19 rule 8), each interval kept. A band over both lines shows the keys the voice reaches: the moved tune lies inside it, and some of the written one always lies outside, so the reason is seen without words. The student plays the notes that are missing on the lower line at their own pace, the written line sounds first when asked, and at the end the singer's line sounds whole.
 3. **The steps** (`SINGER_STEPS`), one new thing each: 1, one note is missing, white keys to white keys under the same hand shape; 2, one whole bar; 3, all but the first note; 4, a key with one sharp or flat, its signature drawn; 5, the same with no signature, so the ear finds the black key; 6, nothing stands, and the student finds a first key that brings the whole tune into the voice (several do); 7, a tune wider than five fingers; 8, two or three sharps or flats; 9, both hands; 10, no singer's line: the written line is read and the moved one played; 11, the same in time with the singer. Beginners carry a tune over only where the hands do the same thing again, so the hand shape stays through step 3 and the new black key waits until then.
 4. **Which tunes:** those the student has learned; with too few, the shipped tunes at or below their level. Never the piece in hand: playing it in a second key while the first is being learned would blur both.
-5. **A wrong key** costs nothing and the round waits. The key shows as the faint red head a wrong key always has, with a symbol of what the move missed (`moveMiss`): the right letter without its sharp or flat, the old place (the tune was read and not moved), the wrong way, too far, or too near.
+5. **A wrong key** costs nothing and the round waits. The key shows as the faint red head a wrong key always has, with a symbol of what the move missed (`moveMiss`): the right letter without its sharp or flat, the old place (the tune was read and not moved), the wrong way, too far, or too near (the key before struck again is too near).
 6. **What counts:** a round counts when at least `firstTry` of the notes asked were right at the first key, so a round of one missing note allows none. `row` counted rounds in a row clear a step; a round not counted starts the row again and takes no step away. Any step can be opened at any time.
 7. **Where it is met:** a boxed trainer opened from the stand, whole without any character. A character in an open scene then brings the same trainer as a request. It is not a side quest of Learn (rule 4) and not a turn of the exchange (ft_1_21), which is too short for a tune. A teacher can switch it off per player.
 
@@ -37,16 +37,16 @@ NEEDS-HUMAN: who the singer is, and where they stand. The rules above hold with 
 | 4 | The singer asks for it in a scene, and sings the line at the end | medium |
 | 5 | Steps 10 and 11: off the page, then on the clock | medium |
 
-- In the 52 shipped pieces that hold a tune for it, steps 1 to 3 find a round in 29, steps 4 to 6 in 36, step 9 in 37 and the others in all.
+- In the 52 shipped pieces that hold a tune for it, steps 1 to 3 find a round in 28, step 4 in 27, step 5 in 26, step 6 in 36, step 9 in 37 and the others in all.
 - IDEA: the border guard's saxophone sounds in another key than it reads, the same need for a grown-up reason; after he is built.
 - IDEA: the voice changes from day to day, so the same tune comes back in another key.
 
 ## Acceptance criteria
 
-- **ft_1_72.AC1** A round moves the tune with every interval kept, up or down; the first steps go from white keys to white keys under one hand shape, and a tune that cannot waits for a later step (slice 1).
-- **ft_1_72.AC2** The new signature is drawn, or left out where the ear is to find its sharp or flat (slice 1).
+- **ft_1_72.AC1** A round moves the tune with every interval kept, up or down; the first steps go from white keys to white keys under one hand shape, and a tune that cannot, or that has a black key of its own, waits for a later step (slice 1).
+- **ft_1_72.AC2** The new key has as many sharps or flats as the step names and the tune meets one; its signature is drawn, or left out where the ear is to find the one black key (slice 1).
 - **ft_1_72.AC3** The voice reaches all of the moved tune and never all of the written one; where the student finds the start, more than one fits (slice 1).
-- **ft_1_72.AC4** A round asks one note, one bar, all but the first note, or every note, as its step says; with both hands the left moves along and only the melody is sung (slice 1).
+- **ft_1_72.AC4** A round asks one note, one bar, all but the first note, or every note, as its step says, never one that is only held on by a tie; with both hands the left moves along and only the melody is sung (slice 1).
 - **ft_1_72.AC5** Both lines stand on one page of eight bars; the same tunes, step and seed give the same round, and no round where no tune serves the step (slice 1).
 - **ft_1_72.AC6** A wrong key is named by what the move missed, and a round counts by the share of asked notes right at the first key (slice 1).
 - **ft_1_72.AC7** From the menu a student opens the trainer on the stand, plays a round of step 1 to its end, and sees it counted (slice 2).

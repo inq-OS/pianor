@@ -10,7 +10,7 @@ import { isBlackKey, pitchClass, spellingToMidi } from '../chart/pitch.ts';
  * - `sign`: the right letter without its sharp or flat (or with one it does not have);
  * - `old-place`: the key the written line has there, so the tune was read and not moved;
  * - `direction`: down where the tune goes up, or up where it goes down, or a move where it stays;
- * - `too-far`, `too-near`: the right way by too much or too little.
+ * - `too-far`, `too-near`: the right way by too much or too little (the key before struck again is no way at all: too near).
  */
 export type MoveMiss = 'sign' | 'old-place' | 'direction' | 'too-far' | 'too-near';
 
@@ -25,6 +25,7 @@ export function moveMiss(written: Chart, moved: Chart, index: number, played: nu
   // the first note has none before it: it is moved from where the tune is written
   const from = before?.midi ?? own;
   const asked = awaited.midi - from, went = played - from;
+  if (went === 0) return 'too-near';
   if (Math.sign(asked) !== Math.sign(went)) return 'direction';
   return Math.abs(went) > Math.abs(asked) ? 'too-far' : 'too-near';
 }
