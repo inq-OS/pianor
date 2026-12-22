@@ -185,7 +185,7 @@ type Key = { fifths: number; mode: 'major' | 'minor' };
 
 /** The jumps a `<sound>` can ask for, and the words a score writes for them. */
 const JUMPS = ['dacapo', 'dalsegno', 'segno', 'coda', 'tocoda', 'fine'] as const;
-const JUMP_WORDS = /\bD\. ?[CS]\.|\bda capo\b|\bdal segno\b|\b(to|al) coda\b|^\s*fine\s*$/i;
+const JUMP_WORDS = /(?<![\w.])D(?:\.\s*)?[CS]\b|\bda\s*capo\b|\bdal\s+segno\b|\b(?:to|al)\s+coda\b|^\W*(?:al\s+)?fine\W*$/i;
 
 /** What was left out or guessed, each once with how often. */
 class Warnings {
