@@ -5,7 +5,7 @@ scope: "The world and its lore: a character is unwell in a way that comes from i
 effort: "large"
 status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, steps 1 to 5); left: the painted looks, homesickness and every later ailment, mood"
 completeness: 12
-depends_on: ["ft_1_72", "ft_1_22", "ft_1_70", "core_19"]
+depends_on: ["ft_1_72", "ft_1_75", "ft_1_22", "ft_1_70", "core_19"]
 ---
 # ft_1_73: Ailments and moods
 
@@ -36,7 +36,7 @@ It makes the world and its lore, and characters the student can relate to; it is
    | Ailment | Skill | The student plays | First step | Last step |
    |---|---|---|---|---|
    | Sore throat, broken branch ([ft_1_72](ft_1_72-transposing.md)) | another key | the tune where all of it is within reach | one missing note | off the page, in time |
-   | Homesickness | the home note | the end of a tune that stopped away from home | the home note alone | an own ending |
+   | Homesickness ([ft_1_75](ft_1_75-endings.md)) | the home note | the end of a tune that stopped away from home | the home note alone | an own ending |
    | Grey day (melancholy) | major and minor | the same tune in the other colour (rule 9) | one changed note | major, then minor, in time |
    | Seasickness | a steady pulse | a tune in even sways | one note a sway | a 6/8 tune with both hands |
    | Cannot sleep | holding a slow pace | a tune that runs too fast, slowly | half pace | an even slowing at the end |
@@ -44,7 +44,7 @@ It makes the world and its lore, and characters the student can relate to; it is
    | Hiccups | joining notes | a chopped line, joined | two joined notes | joined and short as marked |
    | A round with one voice | keeping an own part | the second voice of a round | one held note | the round, one bar apart |
 
-5. **Who asks first:** the oak spirit has a broken branch, for it hums old songs in its crown and stands in an open scene. The fisherman has the sore throat once the docks open; a traveller far from home has homesickness.
+5. **Who asks first:** the oak spirit has a broken branch, for it hums old songs in its crown and stands in an open scene. The fisherman has the sore throat once the docks open; the traveller of [ft_1_37](ft_1_37-teacher-runs-the-cast.md), far from home, has homesickness.
    How it is asked (built for the oak spirit): the character unwell today shows its picture as a thought over its head, and its next talk, once the student has met it, opens with what happened to it and three answers: help, something else, later. Help opens the rounds at the student's own step, with the character's picture and its count in place of the trainer's step (`AILMENT_RULES.rounds` counted rounds; one that does not count takes nothing away, and help broken off is kept). With the last one it is well, its picture whole again: the student is back with it, and it says so, its hours over or not. Its hours never change who is unwell today. A character is unwell only when the student has learned a tune and the need's switch is on, one a day at most; one helped in part comes first, and one made well is well for at least `AILMENT_RULES.wellDays` days.
 
 6. **Mood** is a trait, not an ailment: it colours how a character stands, talks and plays all day and needs no healing. It is kept as places on dials, never as a yes or no of major and minor, so that a new mode or gesture is only data:
@@ -69,7 +69,7 @@ Example, for a day of company (a day of cheering up asks the same steps from Eâ™
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) Transposing as an exercise (ft_1_72 slice 2), then the oak spirit's broken branch (its slice 4), its name, picture and words as the character's data | medium |
-| 2 | Homesickness; the shape every ailment shares, taken from the two real cases | medium |
+| 2 | Homesickness: its rounds (ft_1_75), then the traveller who asks for them; the shape every ailment shares, taken from the two real cases | medium |
 | 3 | `mode` in core_19 with its board, then grey day | medium |
 | 4 | Mood's energy: pace, register and touch in the characters' own playing, talk and stance | small |
 | 5 | Seasickness and sleeplessness on the pulse's judge (ft_1_64) | medium |

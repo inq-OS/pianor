@@ -38,12 +38,15 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
     return { spreadMs: fits.reduce((all, f) => all + f.spreadMs, 0) / fits.length, think: fits.reduce((all, f) => all + f.think, 0) / fits.length };
   };
 
-  it('ft_1_71.AC11 tells a steady hand from one that stops to think', () => {
-    const steady = read('fading', 25, 0.005), thinks = read('fading', 25, 0.1);
-    for (const hand of [steady, thinks]) expect(hand.spreadMs).toBeLessThan(45);
-    // one in ten steps against one in two hundred: how often is rough from one piece, that they do is not
-    expect(thinks.think).toBeGreaterThan(0.03);
-    expect(steady.think).toBeLessThan(0.02);
+  // one in ten steps against one in two hundred: how often is rough from one piece, that they do is not
+  it.each([
+    { hand: 'a steady hand', share: 0.005, least: 0, most: 0.02 },
+    { hand: 'one that stops to think', share: 0.1, least: 0.03, most: 1 },
+  ])('ft_1_71.AC11 tells $hand from the other', ({ share, least, most }) => {
+    const { spreadMs, think } = read('fading', 25, share);
+    expect(spreadMs).toBeLessThan(45);
+    expect(think).toBeGreaterThanOrEqual(least);
+    expect(think).toBeLessThan(most);
   });
 
   it.each(['fading', 'two-store'] as const)('ft_1_71.AC11 %s: finds a shaky hand', (theory) => {
