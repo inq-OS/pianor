@@ -6,6 +6,8 @@
  */
 import type { Chart } from '../../src/core/chart';
 import { PPQ } from '../../src/core/chart';
+import { soundingTicks } from '../../src/core/autoplay';
+import { tieLinks } from '../../src/core/chart/ties';
 import { mulberry32 } from '../../src/core/random';
 
 /** The note lengths told apart, in ticks; any other counts as the nearest. */
@@ -34,10 +36,11 @@ function shares(size: number, at: readonly number[]): number[] {
   return out;
 }
 
-/** The numbers of a one-hand phrase, its notes in the order they start. */
+/** The numbers of a one-hand phrase, its notes in the order they start; a note tied on is part of the one before. */
 export function phraseNumbers(chart: Chart): PhraseNumbers {
   const play = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
-  const notes = chart.notes.filter((n) => play.has(n.track)).sort((a, b) => a.tick - b.tick || b.midi - a.midi);
+  const { continuations } = tieLinks(chart, play);
+  const notes = chart.notes.map((n, i) => ({ ...n, dur: soundingTicks(chart, i) })).filter((n, i) => play.has(n.track) && !continuations.has(i)).sort((a, b) => a.tick - b.tick || b.midi - a.midi);
   const lengths = notes.map((n) => nearestLength(n.dur));
   const moves = notes.slice(1).map((n, i) => Math.abs(n.midi - notes[i]!.midi));
   const midis = notes.map((n) => n.midi);

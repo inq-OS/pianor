@@ -31,8 +31,9 @@ type Cell = RhythmCell | HandCell;
 const HAND_CELL_PIECES = 3;
 const piecesOf = (c: Cell): number => ('from' in c ? c.from.pieces : HAND_CELL_PIECES);
 /**
- * AX-3 provisional (core_21 rule 35): inside a phrase a cell's chance grows with this power of the notes it strikes. By
- * the pieces they were met in alone, long bare bars crowd the draw: 3.8 notes a bar where the books have 4.9.
+ * AX-3 provisional (core_21 rule 35): inside a phrase a cell's chance grows with this power of the notes that sound in
+ * it (one tied in counts too). By the pieces they were met in alone, long bare bars crowd the draw: 3.8 notes a bar
+ * where the books have 4.9.
  */
 const NOTES_POWER = 2;
 /** How often a cell is drawn inside a phrase against the others; a phrase's last bar goes by `piecesOf` alone, so it still comes to rest on a long note. */

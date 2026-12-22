@@ -69,6 +69,7 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
       const moved = to.map((n, i) => n.midi - from[i]!.midi);
       // a lower neighbour goes up, an upper one down, each to a half step from the note after it
       expect(moved.some((m) => m !== 0)).toBe(true);
+      expect(new Set(moved.filter((m) => m !== 0)).size).toBe(1); // one remake brings them all from the same side
       expect(moved.every((m, i) => m === 0 || (Math.abs(m) === 1 && to[i + 1]!.midi === to[i]!.midi + m))).toBe(true);
     }
     expect([...results.map(({ r }) => r), ...pairs.map((p) => remake(p, { kind: 'neighbours' }, every))].some((r) => !r.ok && r.reason === 'no neighbour to bring closer')).toBe(true);

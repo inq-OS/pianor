@@ -179,6 +179,20 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(cellWeight({ ...cell([note(960), note(960)]), from: { ...repo.cells[0]!.from, pieces: 10 } })).toBe(2 * half);
   });
 
+  it('core_21.AC37 inside a phrase the pairs drawn use the fuller cell more, and a phrase still ends on the long one', () => {
+    const only = (id: string) => ({ ...repo.cells.find((c) => c.id === id)! });
+    const [halves, quarters] = [only('4-4-h-h'), only('4-4-q-q-q-q')].map((c) => ({ ...c, from: { ...c.from, pieces: 5 } }));
+    const small = { ...context, selfBand: false, repo: { ...repo, cells: [halves!, quarters!], handCells: [] } };
+    const pairs = ['a', 'b', 'c'].flatMap((seed) => poolFor({ ladder: 'values', level: 2, count: 20, seed }, small).pairs);
+    const share = (last: boolean) => {
+      const bars = pairs.flatMap((p) => p.derivation.bars.filter((_, i) => ((i + 1) % (p.derivation.bars.length / 2) === 0) === last));
+      return bars.filter((b) => b.cell === quarters!.id).length / bars.length;
+    };
+    expect(pairs.length).toBe(60);
+    expect(share(false)).toBeGreaterThan(0.68); // by the pieces alone: 0.56
+    expect(share(true)).toBeLessThan(0.38); // weighed by its notes too: 0.49
+  });
+
   it('core_21.AC22 a dull tune is refused: more than one bar in four on one pitch, too few different notes, a minor question ending on the major home note', () => {
     expect(dullProblem([[1], [1, 2], [1], [1, 0]], 7)).toBe('too many bars on one pitch'); // the second board's intervals 2
     expect(dullProblem([[1, 1], [2], [3, 1], [1, 0]], 7)).toBe('too many bars on one pitch');

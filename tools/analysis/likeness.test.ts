@@ -20,6 +20,13 @@ describe('how alike two sets of phrases are (core_21 rule 35)', () => {
     expect(n.lengths.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
   });
 
+  it('core_21.AC37 a note tied on is one note as long as both, not a second one', () => {
+    const n = phraseNumbers(chart('C4-|C4'));
+    expect(n.lastNote).toEqual([8]);
+    expect(n.notesPerBar).toEqual([0.5]);
+    expect(n.moves.every((m) => m === 0)).toBe(true);
+  });
+
   it('core_21.AC37 a set like the books stays inside the books\' own halves; one of long notes only falls out on the lengths', () => {
     const books = Array.from({ length: 24 }, (_, i) => phraseNumbers(chart(i % 2 ? 'C D E F|G F E D' : i % 4 ? 'C2 E2|D2 C2' : 'C/D/E/F/ G2|E D C2')));
     const same = likeness(books, books, 1);
