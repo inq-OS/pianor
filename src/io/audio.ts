@@ -32,7 +32,7 @@ export interface PianoSound {
   noteOn(midi: number, velocity: number, atMs?: number): void;
   /** Release a note (the damper comes down) now or at song time `atMs`. */
   noteOff(midi: number, atMs?: number): void;
-  /** Silence every note, also one due later; `keep` leaves the key the student has just struck sounding. */
+  /** Silence every note, also one due later; `keep` leaves the key the student has just struck sounding (the game's own sound; a keyboard's stops whole). */
   allNotesOff(keep?: number): void;
   /** Master volume, 0 to 1. */
   setVolume(volume: number): void;

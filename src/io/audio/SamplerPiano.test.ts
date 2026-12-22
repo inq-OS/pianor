@@ -152,8 +152,10 @@ describe('SamplerPiano notes', () => {
     piano.noteOn(62, 80, 200);
     piano.noteOff(62, 4000);
     piano.allNotesOff();
-    const faded = ctx.gains.filter((g) => g.gain.calls.some((c) => c.type === 'target' && c.args[0] === 0 && c.args[1] === ctx.currentTime));
-    expect(faded).toHaveLength(2);
+    const [sounding, ahead] = ctx.sources;
+    expect(ctx.gains[1]!.gain.calls.at(-1)).toMatchObject({ type: 'target', args: [0, ctx.currentTime, expect.any(Number)] });
+    expect(sounding!.stoppedAt).toBeLessThan(1);
+    expect(ahead!.stoppedAt).toBe(ctx.currentTime);
   });
 
   it('keeps the key asked for sounding on allNotesOff, not the same note played by the game', async () => {

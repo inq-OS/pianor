@@ -76,8 +76,14 @@ test.describe('Notes fell off (ft_1_68)', () => {
     await shot(page, 'far-wrong');
     // a fallen note that does not belong there gets its cross
     await playWithVirtualPiano(page, [wrong]);
-    // at once, not only when the bars sound again
-    await expect.poll(() => snap(page).then((s) => !s.playing && s.marks.includes(`fallen:${round.choices.indexOf(wrong)}:cross`))).toBe(true);
+    // at once, not only when the bars sound again: the first look that has the cross is a silent one
+    let crossed: Awaited<ReturnType<typeof snap>> | null = null;
+    await expect.poll(async () => {
+      const now = await snap(page);
+      if (now.marks.includes(`fallen:${round.choices.indexOf(wrong)}:cross`)) crossed ??= now;
+      return crossed !== null;
+    }, { intervals: [100] }).toBe(true);
+    expect(crossed).toMatchObject({ playing: false });
     await shot(page, 'far-cross');
     // the bars with the gap sound again by themselves
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe(true);

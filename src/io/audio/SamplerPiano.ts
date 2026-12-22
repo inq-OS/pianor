@@ -25,7 +25,9 @@ interface Voice {
   source: AudioBufferSourceNode;
   gain: GainNode;
   released: boolean;
-  /** When its release begins, in the context's seconds: it may be set ahead. */
+  /** When it begins, in the context's seconds: it may be set ahead. */
+  startsAt: number;
+  /** When its release begins: it may be set ahead. */
   endsAt: number;
 }
 
@@ -95,7 +97,7 @@ export class SamplerPiano implements PianoSound {
     gain.gain.setValueAtTime(velocityToGain(velocity), when);
     source.connect(gain);
     gain.connect(this.master);
-    const voice: Voice = { midi, source, gain, released: false, endsAt: Infinity };
+    const voice: Voice = { midi, source, gain, released: false, startsAt: when, endsAt: Infinity };
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
@@ -115,6 +117,12 @@ export class SamplerPiano implements PianoSound {
     for (const voice of this.voices) {
       // one let go already is fading; the game's own notes have their end set ahead
       if ((voice.released && voice.endsAt <= when) || (!voice.released && voice.midi === keep)) continue;
+      if (voice.startsAt > when) {
+        voice.source.stop(when); // never begins
+        voice.released = true;
+        voice.endsAt = when;
+        continue;
+      }
       voice.gain.gain.cancelScheduledValues(when);
       this.release(voice, when, 0.05);
     }
