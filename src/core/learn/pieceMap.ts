@@ -26,7 +26,7 @@ export interface LearnLayer {
   /**
    * What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369), its metronome
    * mark for Tempo (ft_1_35 rule 13), its final double barline for Performance (ft_1_67 rule 8), an eye sign for the First
-   * sight quest (ft_1_68 rule 2), the touch mark for the Touch quest (rule 3), an ear for the Ear
+   * sight quest (ft_1_68 rule 2), the touch mark for the Touch quest (rule 3), a fox for the Ear
    * quest (rule 4), a note put back for the Mend quest (rule 6); the later one is to come.
    */
   readonly prize: 'clef' | 'timeSignature' | 'metronomeMark' | 'finalBarline' | 'eye' | 'touch' | 'ear' | 'mend' | null;
