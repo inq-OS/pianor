@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnchorResult, AnchorsFile } from './anchors';
-import { graderPairs, graderReport, SCORER } from './graders';
+import type { BenchItem } from './bench';
+import { graderOrderReport, graderOrders, graderPairs, graderReport, SCORER } from './graders';
 
 /** synthetic: pieces graded by two boards, the first always `over` above the second but for `dispute` on every other piece. */
 const set = (over: number, dispute: number, max = 60) => {
@@ -35,5 +36,28 @@ describe('the graders beside each other (core_08.AC32)', () => {
     expect(graderPairs(file, unread).map((p) => [p.a, p.b])).toEqual([['First', 'Second']]);
     const beginner = set(8, 0, 20);
     expect(graderPairs(beginner.file, beginner.results)).toEqual([]);
+  });
+});
+
+describe('one piece under several graders (core_08.AC34)', () => {
+  /** synthetic: one grade of a piece. */
+  const grade = (piece: string, book: string, label: number, score: number): BenchItem => ({ id: `${piece}@${book}`, piece, book, label, measures: { score }, parts: { tempo: 0, rhythm: 0, pitch: 0, hands: 0, reading: 0, texture: 0, structure: 0, length: 0 }, fit: [], warnings: 0, bpm: 100, tempoAssumed: false });
+
+  it('core_08.AC34 the graders are held against each other and the score against them, on the same pairs, each grade inside its own scale', () => {
+    // the second board swaps the last two pieces and cannot tell the first two apart; the score follows the first board but for the first two
+    const items = [
+      grade('a', 'First', 1, 20), grade('b', 'First', 2, 10), grade('c', 'First', 3, 30), grade('d', 'First', 4, 40),
+      grade('a', 'Second', 70, 20), grade('b', 'Second', 70, 10), grade('c', 'Second', 90, 30), grade('d', 'Second', 80, 40), grade('only', 'Second', 1, 99),
+    ];
+    const [first, second] = graderOrders(items);
+    expect(first).toEqual({ grader: 'First', pieces: 4, others: 0.8, score: 1, pairs: 5 });
+    expect(second).toEqual({ grader: 'Second', pieces: 5, others: 0.8, score: 0.8, pairs: 5 });
+    const lines = graderOrderReport([first!, second!]);
+    expect(lines[1]).toBe('  First: the other graders 0.800, our score 1.000; 4 pieces, 5 pairs');
+    expect(lines[3]).toBe('  every grader: the other graders 0.800, our score 0.900');
+  });
+
+  it('core_08.AC34 says nothing of a set where no piece has two graders', () => {
+    expect(graderOrderReport(graderOrders([{ ...grade('a', 'First', 1, 1), piece: undefined! }, grade('b', 'Second', 2, 2)]))).toEqual([]);
   });
 });
