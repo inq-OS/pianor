@@ -3,7 +3,7 @@ import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
-import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
+import { followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type Medal } from '../core/learn/progress';
@@ -1951,14 +1951,17 @@ export class PracticeScene extends PixelScene {
     }
     // The piece loops (ft_1_12.AC3): the pass is saved (XP as before; ft_1_13 moves it to the piece), its score shows past
     // the last bar, and the piece starts again at bar 1. Back while the score shows ends the session (`leave`).
-    this.session = recordFreePlayRound(this.session, result, this.percent);
+    // with the following clock the pass counts at the pace really played (core_01.AC14)
+    const pace = this.transport && followsPlayer(this.playSettings()) ? followedPercent(this.playSession.chart, this.onsets, this.percent) : null;
+    const percentPlayed = pace ?? this.percent;
+    this.session = recordFreePlayRound(this.session, result, percentPlayed);
     this.lastResult = result;
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
-    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
+    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent, ...(pace !== null ? { pacePercent: pace } : {}) }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)
-    const passScore = { stars: passStarsFor(passGrade(result, this.percent)), numbers: passNumbers(result) };
+    const passScore = { stars: passStarsFor(passGrade(result, percentPlayed)), numbers: passNumbers(result) };
     this.playSession.showPassScore(passScore.stars, passScore.numbers);
     this.sayTouchCount();
     this.loopTimer = this.time.delayedCall(PASS_SCORE_MS, () => {

@@ -2,6 +2,7 @@ import { heardMs, nearerGapMs, tickToMs } from '../chart';
 import type { Chart } from '../chart';
 import { midiToSpelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
+import { DEFAULT_FOLLOW_RULES } from '../judge/timing';
 import { median } from '../median';
 import { difficultyOf } from '../difficulty';
 import { beatSpread, MIN_BEAT_TIMES } from '../trainer/evenness';
@@ -45,6 +46,23 @@ function moments(onsets: readonly PlayedOnset[]): PlayedOnset[] {
  * them over the time they took; at most 1, since playing faster than written is not asked. Null with too few moments.
  */
 export function playedTempoRatio(chart: Chart, onsets: readonly PlayedOnset[]): number | null {
+  const ratio = paceRatio(chart, onsets);
+  return ratio === null ? null : Math.min(1, ratio);
+}
+
+/**
+ * The pace of a pass with the following clock, as a percent of the written tempo (core_01.AC14): the pace its keys were played
+ * at (a wait does not move a median), kept inside the clock's own band round the speed set, since the clock ran no further
+ * off it. Null with too few moments to say.
+ */
+export function followedPercent(chart: Chart, onsets: readonly PlayedOnset[], setPercent: number, band = DEFAULT_FOLLOW_RULES.band): number | null {
+  const ratio = paceRatio(chart, onsets);
+  if (ratio === null) return null;
+  return Math.round(Math.min(setPercent * (1 + band), Math.max(setPercent * (1 - band), ratio * 100)));
+}
+
+/** As `playedTempoRatio`, also above 1. */
+function paceRatio(chart: Chart, onsets: readonly PlayedOnset[]): number | null {
   const ms = moments(onsets);
   const ratios: number[] = [];
   for (let i = 1; i < ms.length; i++) {
@@ -55,7 +73,7 @@ export function playedTempoRatio(chart: Chart, onsets: readonly PlayedOnset[]): 
     if (written > 0 && took > 0) ratios.push(written / took);
   }
   if (ratios.length < MIN_BEAT_TIMES) return null;
-  return Math.min(1, median(ratios) ?? 1);
+  return median(ratios);
 }
 
 /** The chart as if written at `ratio` of its tempo (every tempo of its map). */
