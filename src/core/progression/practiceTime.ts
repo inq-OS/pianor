@@ -4,26 +4,56 @@
  */
 import type { DayString } from '../contracts';
 import { dayNumber } from '../curriculum/evaluate';
-import type { PracticeLog } from './practiceLog';
+import type { BarPlay, PracticeLog } from './practiceLog';
 
 /** A gap between two bars longer than this starts a new session and counts nothing (AX-3 provisional). */
 export const SESSION_GAP_MS = 120_000;
 
 /**
- * The practice minutes in the log, and those of `day` (by `dayOf`, the player's local calendar day of a bar's time). Each
- * bar counts the time since the bar before it, when that is at most `SESSION_GAP_MS`; the first bar of a session counts 0.
+ * The practice time of some bars by local day, in ms: each bar counts, on its own day, the time since the bar before it when
+ * that is at most `SESSION_GAP_MS`; the first bar of a session counts 0.
  */
-export function practiceMinutes(log: PracticeLog, day: DayString, dayOf: (iso: string) => DayString): { total: number; today: number } {
-  const times = log.bars.map((b) => ({ ms: Date.parse(b.at), day: dayOf(b.at) })).filter((t) => Number.isFinite(t.ms)).sort((a, b) => a.ms - b.ms);
-  let total = 0;
-  let today = 0;
+function msByDay(bars: readonly BarPlay[], dayOf: (iso: string) => DayString): Map<DayString, number> {
+  const times = bars.map((b) => ({ ms: Date.parse(b.at), at: b.at })).filter((t) => Number.isFinite(t.ms)).sort((a, b) => a.ms - b.ms);
+  const byDay = new Map<DayString, number>();
   for (let i = 1; i < times.length; i++) {
     const gap = times[i]!.ms - times[i - 1]!.ms;
-    if (gap > SESSION_GAP_MS) continue;
-    total += gap;
-    if (times[i]!.day === day) today += gap;
+    if (gap === 0 || gap > SESSION_GAP_MS) continue;
+    const day = dayOf(times[i]!.at);
+    byDay.set(day, (byDay.get(day) ?? 0) + gap);
   }
-  return { total: total / 60_000, today: today / 60_000 };
+  return byDay;
+}
+
+/**
+ * What `log.droppedMs` becomes when only `kept` of the bars `all` stay in the log, so that no day's minutes change with the
+ * cap. Only the bars around the dropped ones are read: the time between two others is the same before and after.
+ */
+export function droppedMs(log: Pick<PracticeLog, 'droppedMs'>, all: readonly BarPlay[], kept: ReadonlySet<BarPlay>, dayOf: (iso: string) => DayString): NonNullable<PracticeLog['droppedMs']> {
+  const gone = all.filter((b) => !kept.has(b)).map((b) => Date.parse(b.at)).filter(Number.isFinite);
+  const [from, to] = [gone.reduce((a, b) => Math.min(a, b), Infinity) - SESSION_GAP_MS, gone.reduce((a, b) => Math.max(a, b), -Infinity) + SESSION_GAP_MS];
+  const near = all.filter((b) => {
+    const ms = Date.parse(b.at);
+    return ms >= from && ms <= to;
+  });
+  const out = { ...log.droppedMs };
+  const add = (byDay: ReadonlyMap<DayString, number>, sign: 1 | -1) => byDay.forEach((ms, day) => { out[day] = (out[day] ?? 0) + sign * ms; });
+  add(msByDay(near, dayOf), 1);
+  add(msByDay(near.filter((b) => kept.has(b)), dayOf), -1);
+  return Object.fromEntries(Object.entries(out).filter(([, ms]) => ms !== 0));
+}
+
+/** The practice time of the whole log by local day, in ms: its bars', and what those the cap dropped held. */
+function logMs(log: PracticeLog, dayOf: (iso: string) => DayString): Map<DayString, number> {
+  const byDay = msByDay(log.bars, dayOf);
+  for (const [day, ms] of Object.entries(log.droppedMs ?? {})) byDay.set(day, (byDay.get(day) ?? 0) + ms);
+  return byDay;
+}
+
+/** The practice minutes in the log, and those of `day` (by `dayOf`, the player's local calendar day of a bar's time). */
+export function practiceMinutes(log: PracticeLog, day: DayString, dayOf: (iso: string) => DayString): { total: number; today: number } {
+  const byDay = logMs(log, dayOf);
+  return { total: [...byDay.values()].reduce((a, b) => a + b, 0) / 60_000, today: (byDay.get(day) ?? 0) / 60_000 };
 }
 
 /** The seven days of the week `day` is in, from Monday (the student's board, ft_Y_17 step 6). */
@@ -36,12 +66,6 @@ export function weekOf(day: DayString): DayString[] {
 
 /** The practice minutes of each of `days`, counted as `practiceMinutes` counts them (the bar's own day). */
 export function practiceMinutesOn(log: PracticeLog, days: readonly DayString[], dayOf: (iso: string) => DayString): number[] {
-  const times = log.bars.map((b) => ({ ms: Date.parse(b.at), day: dayOf(b.at) })).filter((t) => Number.isFinite(t.ms)).sort((a, b) => a.ms - b.ms);
-  const ms = days.map(() => 0);
-  for (let i = 1; i < times.length; i++) {
-    const gap = times[i]!.ms - times[i - 1]!.ms;
-    const at = days.indexOf(times[i]!.day);
-    if (gap <= SESSION_GAP_MS && at >= 0) ms[at] = (ms[at] ?? 0) + gap;
-  }
-  return ms.map((m) => m / 60_000);
+  const byDay = logMs(log, dayOf);
+  return days.map((day) => (byDay.get(day) ?? 0) / 60_000);
 }
