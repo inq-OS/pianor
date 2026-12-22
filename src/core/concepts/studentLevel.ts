@@ -19,6 +19,10 @@ export const LEVEL_RISE = {
   newAnswers: 7,
   /** The share of the answers on the new items right at the first try: known notes never hide misses on the new one. */
   newFirstTry: 0.9,
+  /** From this many answers on, one new item's own latest answers count alone: the others never hide an item always missed. AX-3 provisional. */
+  itemAnswers: 3,
+  /** The least share of those right at the first try; under it the level waits. An item never asked, or fewer times, holds nothing back. AX-3 provisional. */
+  itemFirstTry: 0.5,
   /** The newest days the answers must span: one lucky day never raises a level, the bar is held on two. AX-3 provisional. */
   days: 2,
   /** The share right at the first try (mastery-learning practice puts it at 90 to 95; the grades of the auto-player sweep pick the upper end). */
@@ -67,6 +71,17 @@ function count(record: PracticeRecord, items: ReadonlySet<string>, days: Readonl
   return { asked, right, days: seen };
 }
 
+/** Whether the item's latest answers (whole days, newest first, until `itemAnswers`) are right less than `itemFirstTry` of the time. */
+function mostlyMissed(record: PracticeRecord, item: string): boolean {
+  const window = new Set<string>();
+  for (const day of Object.keys(record.items[item]?.days ?? {}).sort().reverse()) {
+    window.add(day);
+    const { asked, right } = count(record, new Set([item]), window);
+    if (asked >= LEVEL_RISE.itemAnswers) return right < LEVEL_RISE.itemFirstTry * asked;
+  }
+  return false;
+}
+
 /** The record's items a branch grows from (rule 19), among the ladders given: they count toward its answers, as the levels below do. */
 function grownFrom(ladder: Ladder, ladders: readonly Ladder[]): Set<string> {
   return new Set(Object.entries(ladder.branch?.after ?? {}).flatMap(([id, level]) => ladders.filter((l) => l.id === id).flatMap((l) => [...levelItems(l, level)])));
@@ -91,7 +106,7 @@ function fastEnough(record: PracticeRecord, added: ReadonlySet<string>, known: R
 
 /**
  * Whether the record passes level `level` (rule 14): its latest forty answers over two days, 95 in 100 right, seven of them
- * on its new items and nine in ten of those right, a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
+ * on its new items and nine in ten of those right, none of the new items mostly missed, a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
  */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
   const allowed = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level)]);
@@ -110,6 +125,7 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   if (window.size < LEVEL_RISE.days || all.asked < LEVEL_RISE.answers || all.right < LEVEL_RISE.firstTry * all.asked) return false;
   const fresh = count(record, added, window);
   if (needNew > 0 && (fresh.asked < needNew || fresh.right < LEVEL_RISE.newFirstTry * fresh.asked)) return false;
+  if ([...added].some((item) => mostlyMissed(record, item))) return false;
   if (level % LEVEL_RISE.secondDayEvery === 0) {
     const onDays = count(record, added.size > 0 ? added : allowed, allDays).days;
     if (onDays.size < 2) return false;
