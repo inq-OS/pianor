@@ -21,7 +21,7 @@
       "mapping": "AX-3 provisional, as d157: grades 1 to 3 over the points 21 to 40, 4 to 6 over 41 to 60, 7 and 8 over 61 to 80; a grade is 1 [21,27], 2 [28,34], 3 [35,40], 4 [41,47], 5 [48,54], 6 [55,60], 7 [61,70], 8 [71,80]"
     }
   },
-  "ratchet": 11,
+  "ratchet": 14,
   "anchors": [
     {
       "id": "hot-cross-buns",
@@ -392,7 +392,7 @@
           "why": "a first-year piece: both clefs moving, a half-bar pick-up, 25 bars in C, one passing accidental"
         }
       ],
-      "outlier": "20 points against 11 to 16, most from hands: both hands moving from the first bar; every two-hand first-year piece scores 20 or more, so the hands weight or the step 7 band is off (feature, or label)"
+      "outlier": "19 points against 11 to 16, most from hands: both hands moving from the first bar; two-hand first-year pieces score 19 or more, so a feature is missing or the step 7 band is off (feature, or label)"
     },
     {
       "id": "beyer-op101-67",
@@ -414,7 +414,7 @@
           "why": "a first-year piece: a pick-up, notes tied across the bar, 18 bars in 2/4, right hand figuration over left-hand held notes"
         }
       ],
-      "outlier": "24 points against 11 to 16, most from hands: broken-chord figures over a held left hand, with ties and a pick-up; read with duvernoy-op176-02"
+      "outlier": "22 points against 11 to 16, most from hands: broken-chord figures over a held left hand, with ties and a pick-up; read with duvernoy-op176-02"
     },
     {
       "id": "lemoine-op37-17",
@@ -436,7 +436,7 @@
           "why": "two sharps (D major), chords in the left hand, notes tied over the bar line, a pick-up, 27 bars"
         }
       ],
-      "outlier": "30 points against 13 to 18, most from tempo (fast pairs at 120 in 2/4) on top of hands; the step 8 reading holds no syncopation or tempo change, so the label may be wrong (label, or tempo weight)"
+      "outlier": "32 points against 13 to 18, most from tempo (fast pairs at 120 in 2/4) on top of hands; the step 8 reading holds no syncopation or tempo change, so the label may be wrong (label, or tempo weight)"
     },
     {
       "id": "duvernoy-op176-19",
@@ -458,7 +458,7 @@
           "why": "two flats (B flat major), eighth-note runs and a scale passage in both hands, 40 bars"
         }
       ],
-      "outlier": "27 points against 13 to 18, most from hands: running eighths in both hands in B flat, 40 bars; the length and the two hands together read as more than a step 8 page (feature, or label)"
+      "outlier": "31 points against 13 to 18, most from reading, then hands: running eighths in both hands in B flat, 40 bars; the length and the two hands together read as more than a step 8 page (feature, or label)"
     },
     {
       "id": "bach-prelude-in-c-bars-1-16",
@@ -480,7 +480,7 @@
           "why": "a section of a real classic in its own texture: a broken-chord figure in the right hand over held bass notes in the left, a chord change every bar"
         }
       ],
-      "outlier": "45 points against 15 to 20, most from hands: a three to five voice layout of steady broken chords; step 9 (a section of a real classic) does not bound the texture, so the label is probably wrong, it lands in the range of the Bach invention"
+      "outlier": "40 points against 15 to 20, most from hands: a three to five voice layout of steady broken chords; step 9 (a section of a real classic) does not bound the texture, so the label is probably wrong, it lands in the range of the Bach invention"
     },
     {
       "id": "schumann-op68-04-bars-1-16",
@@ -502,7 +502,7 @@
           "why": "a section of a real classic in its own texture: a chorale in four parts, two in each hand, a sharp key"
         }
       ],
-      "outlier": "21 points against 15 to 20, most from hands: a four-part chorale with two voices in each hand, one point over; read with the other two-hand outliers"
+      "outlier": "27 points against 15 to 20, most from hands: a four-part chorale with two voices in each hand, seven points over; read with the other two-hand outliers"
     },
     {
       "id": "schumann-op68-02",
@@ -645,7 +645,7 @@
           "why": "the Henle page prints \"ABRSM: Piano Grade 3\" beside No. 8"
         }
       ],
-      "outlier": "29 points against 32 to 40 (RCM 4, Henle 3, ABRSM 3), most from hands: below all three graders; its file names no tempo, so it runs at 120 quarters a minute, slow for a gallop in 6/8, and at 180 it would score 34, inside: the printed tempo is needed before a feature is called missing"
+      "outlier": "30 points against 32 to 40 (RCM 4, Henle 3, ABRSM 3), most from hands: below all three graders; its file names no tempo, so it runs at 120 quarters a minute, slow for a gallop in 6/8, and at a quicker tempo it would score higher: the printed tempo is needed before a feature is called missing"
     },
     {
       "id": "schumann-op68-01",
@@ -778,7 +778,7 @@
           "why": "Op. 68 No. 14 listed at level 3"
         }
       ],
-      "outlier": "26 points against 32 to 40 (RCM 4, Henle 3), most from hands: below both graders; one broken chord a bar passed from hand to hand, which no feature reads (hands taking turns, a chord held through its notes)"
+      "outlier": "30 points against 32 to 40 (RCM 4, Henle 3), most from hands: below both graders; one broken chord a bar passed from hand to hand, which no feature reads (hands taking turns, a chord held through its notes)"
     },
     {
       "id": "schumann-op68-16",
@@ -812,7 +812,7 @@
           "why": "Op. 68 No. 16 listed at level 4"
         }
       ],
-      "outlier": "27 points against 34 to 43 (RCM 4, Henle 4), most from hands: below both graders; slow and thin, hard in its voices and its phrasing, which the scorer reads only as notes"
+      "outlier": "32 points against 34 to 43 (RCM 4, Henle 4), most from hands: below both graders; slow and thin, hard in its voices and its phrasing, which the scorer reads only as notes"
     },
     {
       "id": "schumann-op68-19",
@@ -845,8 +845,7 @@
           "url": "https://www.henle.de/en/Complete-Piano-Works-Volume-V/HN-9928",
           "why": "Op. 68 No. 19 listed at level 4"
         }
-      ],
-      "outlier": "49 points against 41 to 47 (RCM 5, Henle 4), most from hands: two points over; its repeated off-beat chords count as moving parts in both hands"
+      ]
     },
     {
       "id": "clementi-op36-01-1",
@@ -965,8 +964,7 @@
           "url": "https://www.henle.de/en/Moments-Musicaux-op.-94-D-780/HN-375",
           "why": "the Henle page prints \"ABRSM: Piano Grade 6\" beside D 780 No. 3"
         }
-      ],
-      "outlier": "51 points against 54 to 75 (ABRSM 6, Henle 5, RCM 9), most from hands: three points under; its grace notes, staccato and leaping bass are cheap to the scorer, so features are missing (ornaments, leaps at speed)"
+      ]
     },
     {
       "id": "chopin-op64-1",
@@ -1000,7 +998,7 @@
           "why": "Op. 64 No. 1 listed at level 6"
         }
       ],
-      "outlier": "57 points against 65 to 75 (RCM 9, Henle 6), most from hands, then tempo: below both graders; the leaping left hand at speed is cheap to the scorer (leaps at speed), and the tempo part is near its top"
+      "outlier": "60 points against 65 to 75 (RCM 9, Henle 6), most from reading, then hands: below both graders; the leaping left hand at speed is cheap to the scorer (leaps at speed), and the tempo part is near its top"
     },
     {
       "id": "schubert-d899-2",
@@ -1033,8 +1031,7 @@
           "url": "https://www.henle.de/en/Impromptus-and-Moments-musicaux/HN-138",
           "why": "D 899 No. 2 listed at level 6"
         }
-      ],
-      "outlier": "64 points against 65 to 82 (RCM 10, Henle 6), most from hands: one point under; long unbroken fast runs add little beyond the first bars (stamina, scale passages)"
+      ]
     },
     {
       "id": "schubert-d899-4",

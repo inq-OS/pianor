@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
 import { complexityOf } from '../properties/complexity';
-import { DIFFICULTY_WEIGHTS, DIMENSIONS, confirmedPoints, difficultyOf, shownPoints, difficultyOfPassage, difficultySummary, lengthKind, partDifficulties, pointsOf, scaleOf } from '../difficulty';
+import { changesLoad, DIFFICULTY_WEIGHTS, DIMENSIONS, confirmedPoints, difficultyOf, featureLoad, shownPoints, difficultyOfPassage, difficultySummary, lengthKind, partDifficulties, pointsOf, scaleOf } from '../difficulty';
 
 const Q = PPQ;
 const BAR = 4 * Q;
@@ -54,6 +54,18 @@ describe('difficultyOf, per bar', () => {
   it('a hand that stays in five fingers never shifts; a run past them does', () => {
     expect(bar0([...run([64, 62, 60, 67])]).features.shifts).toBe(0); // E D C G: C position, whichever note comes first
     expect(bar0(run([60, 62, 64, 65, 67, 69, 71, 72], Q / 2)).features.shifts).toBe(1); // a C major scale
+  });
+
+  it("core_08.AC35 black keys count as a share of the bar's sounding time, whether the key signature gives them or not", () => {
+    const white = bar0(run([60, 62, 64, 65]));
+    const black = bar0(run([61, 63, 64, 65]));
+    expect([white.features.blackKeys, black.features.blackKeys]).toEqual([0, 0.5]);
+    const inD = { keyMap: [{ tick: 0, fifths: 2, mode: 'major' }] };
+    const given = bar0(run([62, 64, 66, 67]), inD);
+    expect(given.features).toMatchObject({ blackKeys: 0.25, accidentals: 0 });
+    expect(given.parts.reading).toBeGreaterThan(white.parts.reading);
+    expect(bar0([...run([61], 3 * Q), { tick: 3 * Q, dur: Q, midi: 60 }]).features.blackKeys).toBe(0.75);
+    expect(bar0([...run([61, 61, 61], Q), { tick: 3 * Q, dur: Q, midi: 60 }]).features.blackKeys).toBe(0.75); // split, the same share
   });
 
   it('an accidental is a note the key signature does not give', () => {
@@ -106,6 +118,35 @@ describe('difficultyOf, per bar', () => {
     expect(w.handsParallel).toBeLessThan(w.handsOverHeld);
     expect(w.handsOverHeld).toBeLessThan(w.handsContrary);
     expect(w.handsContrary).toBeLessThan(w.handsTwoRhythms);
+  });
+
+  it('core_08.AC36 each further one of a kind in a bar adds less than the one before it, and never less than nothing', () => {
+    const adds = [1, 2, 3, 4, 5, 6].map((n) => featureLoad(n) - featureLoad(n - 1));
+    expect(featureLoad(0)).toBe(0);
+    for (const [i, add] of adds.entries()) {
+      expect(add).toBeGreaterThan(0);
+      if (i > 0) expect(add).toBeLessThan(adds[i - 1]!);
+    }
+    // four accidentals in a bar cost less than four times one
+    const reading = (midis: number[]) => bar0(run(midis)).parts.reading - DIFFICULTY_WEIGHTS.bar.blackKeys * featureLoad(bar0(run(midis)).features.blackKeys);
+    expect(reading([61, 63, 66, 68])).toBeLessThan(4 * reading([61, 62, 64, 65]));
+  });
+
+  it('core_08.AC36 a piece’s changes of tempo, key and meter add less and less: a hundred never outweigh the notes', () => {
+    const load = (tempoChanges: number, keyChanges = 0, meterChanges = 0) => changesLoad({ tempoChanges, keyChanges, meterChanges });
+    expect(load(0)).toBe(0);
+    const doublings = [1, 2, 4, 8, 16, 32, 64].map((n) => load(2 * n) - load(n));
+    for (const add of doublings) {
+      expect(add).toBeGreaterThan(0);
+      expect(add).toBeLessThanOrEqual(1);
+    }
+    expect(load(100)).toBeLessThan(load(1) * 10);
+    expect(load(1, 1)).toBeGreaterThan(load(1));
+    expect(load(1, 1, 1)).toBeGreaterThan(load(1, 1));
+    // and the piece's score counts them so
+    const d = difficultyOf(chartWith([...run([60, 62, 64, 62]), ...run([60, 62, 64, 62], Q, 1)], { tempoMap: Array.from({ length: 8 }, (_, i) => ({ tick: i * Q, bpm: 80 + i })) }));
+    expect(d.piece.tempoChanges).toBe(7);
+    expect(d.parts.structure).toBeCloseTo(load(7), 1);
   });
 
   it('a tied-on note is not pressed again; a grace note is', () => {
@@ -184,9 +225,10 @@ describe('difficultySummary', () => {
 });
 
 describe('pointsOf (d157)', () => {
-  it('core_08.AC12 the points above Beginner climb at the rate fitted to the graded set', () => {
+  it('core_08.AC12 the points above Beginner climb at a rate that keeps the points fitted to the graded set', () => {
     // 20 + 80 (1 - 1/e) at one `tail` of score past the end of Beginner
-    expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd + 40.6)).toBe(71);
+    expect(DIFFICULTY_WEIGHTS.tail).toBe(42);
+    expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd + 42)).toBe(71);
   });
 
   it('core_08.AC2 gives 1 to 100, two points per step of d138 in the Beginner grade, never fewer for a higher score (property)', () => {

@@ -21,6 +21,8 @@ export interface BenchItem {
   id: string;
   /** The book it is compared inside. */
   book: string;
+  /** The piece, when several items are one piece under several graders (each a book). */
+  piece?: string;
   label: number;
   /** Every measure the bench compares with the label, by name (`measuresOf`). */
   measures: Record<string, number>;
@@ -34,6 +36,9 @@ export interface BenchItem {
   /** The score names no tempo, so its speed says nothing: in a book it ran at `ASSUMED_BPM`. */
   tempoAssumed: boolean;
 }
+
+/** What the order of a set is read from: all a stretch, a row and the check of candidate weights need. */
+export type OrderedItem = Pick<BenchItem, 'id' | 'book' | 'piece' | 'label' | 'measures'>;
 
 const BAR_FEATURES = Object.keys(DIFFICULTY_WEIGHTS.bar) as (keyof typeof DIFFICULTY_WEIGHTS.bar & keyof BarFeatures)[];
 
@@ -81,15 +86,15 @@ export interface BenchRow {
 }
 
 /** Books in the order of their first label. */
-function booksOf(items: readonly BenchItem[]): string[] {
+function booksOf(items: readonly OrderedItem[]): string[] {
   const first = new Map<string, number>();
   for (const it of items) first.set(it.book, Math.min(first.get(it.book) ?? Infinity, it.label));
   return [...first.keys()].sort((a, b) => first.get(a)! - first.get(b)! || a.localeCompare(b));
 }
 
-const byLabel = (items: readonly BenchItem[]) => [...items].sort((a, b) => a.label - b.label || a.id.localeCompare(b.id));
+const byLabel = <T extends OrderedItem>(items: readonly T[]) => [...items].sort((a, b) => a.label - b.label || a.id.localeCompare(b.id));
 
-function row(name: string, groups: readonly (readonly BenchItem[])[], pooled: boolean): BenchRow {
+function row(name: string, groups: readonly (readonly OrderedItem[])[], pooled: boolean): BenchRow {
   const names = Object.keys(groups.find((g) => g.length > 0)?.[0]?.measures ?? {});
   const measures: BenchRow['measures'] = {};
   let pairs = 0;
@@ -111,7 +116,7 @@ function row(name: string, groups: readonly (readonly BenchItem[])[], pooled: bo
 /** A part of the set whose order is looked at by itself: pairs are made only inside one of its groups. */
 export interface Stretch {
   name: string;
-  groups: readonly (readonly BenchItem[])[];
+  groups: readonly (readonly OrderedItem[])[];
   /** Its groups are books with scales of their own. */
   pooled: boolean;
 }
@@ -121,13 +126,13 @@ export interface Stretch {
  * first book to each later one, else every book pooled, pairs only inside one book. With one
  * book the first is the whole set, with several the last.
  */
-export function stretchesOf(items: readonly BenchItem[], options: { acrossBooks: boolean }): Stretch[] {
+export function stretchesOf(items: readonly OrderedItem[], options: { acrossBooks: boolean }): Stretch[] {
   const books = booksOf(items);
   const out: Stretch[] = [];
   for (const book of books) {
     const inBook = byLabel(items.filter((it) => it.book === book));
     const half = Math.ceil(inBook.length / 2);
-    const part = (name: string, group: readonly BenchItem[]): Stretch => ({ name, groups: [group], pooled: false });
+    const part = (name: string, group: readonly OrderedItem[]): Stretch => ({ name, groups: [group], pooled: false });
     out.push(part(book, inBook), part(`${book}, first half`, inBook.slice(0, half)), part(`${book}, second half`, inBook.slice(half)));
   }
   if (books.length > 1 && options.acrossBooks) {
@@ -137,7 +142,7 @@ export function stretchesOf(items: readonly BenchItem[], options: { acrossBooks:
 }
 
 /** The rows of the bench: every stretch of the set and how each measure orders it. */
-export function benchRows(items: readonly BenchItem[], options: { acrossBooks: boolean }): BenchRow[] {
+export function benchRows(items: readonly OrderedItem[], options: { acrossBooks: boolean }): BenchRow[] {
   return stretchesOf(items, options).map((s) => row(s.name, s.groups, s.pooled));
 }
 
@@ -220,35 +225,56 @@ export function tempoIsAssumed(path: string, chart: Chart): boolean {
   return extname(path) !== '' && extname(path) !== '.abc' && chart.tempoMap.length === 1 && chart.tempoMap[0]!.bpm === DEFAULT_BPM;
 }
 
+type Scored = Omit<BenchItem, 'id' | 'book' | 'piece' | 'label'>;
+
+/** The files of one item scored as its hardest movement, or why they cannot be read. */
+function scoreFiles(files: readonly string[], inBook: boolean, read: (file: string) => ReadResult, { peak, weights }: { peak?: number; weights?: readonly number[] }): Scored | { reason: string } {
+  let tempoAssumed = false;
+  const movements: { d: Difficulty; chart: Chart; warnings: number }[] = [];
+  const reasons = new Set<string>();
+  for (const f of files) {
+    const result = read(f);
+    if (!result.ok) {
+      reasons.add(result.reason);
+      continue;
+    }
+    let { chart } = result;
+    if (tempoIsAssumed(f, chart)) {
+      tempoAssumed = true;
+      // a set of grades is scored as the game scores it: its points are fitted, not only their order (several graders: only the order, so as a book)
+      if (inBook) chart = { ...chart, tempoMap: [{ ...chart.tempoMap[0]!, bpm: ASSUMED_BPM }] };
+    }
+    movements.push({ d: difficultyOf(chart), chart, warnings: result.warnings?.length ?? 0 });
+  }
+  if (reasons.size > 0) return { reason: [...reasons].join('; ') };
+  const scoreOf = (d: Difficulty) => (weights ? fitFeaturesOf(d, peak, weights).reduce((sum, v, i) => sum + v * weights[i]!, 0) : d.score);
+  const hardest = movements.map((m) => ({ ...m, by: scoreOf(m.d) })).reduce((a, b) => (b.by > a.by ? b : a));
+  return {
+    measures: { ...measuresOf(hardest.d), 'piece.pitchEntropy': pitchEntropy(hardest.chart) },
+    fit: fitFeaturesOf(hardest.d, peak, weights),
+    parts: hardest.d.parts,
+    warnings: movements.reduce((n, m) => n + m.warnings, 0),
+    bpm: movements[0]!.chart.tempoMap[0]?.bpm ?? 0,
+    tempoAssumed,
+  };
+}
+
 /**
  * Score every item of a manifest; a work in movements is its hardest movement by score (by `weights` over the fit's
  * features, one for each of `FIT_FEATURES`, where they are given). A book's piece whose file names no tempo is scored at
- * `ASSUMED_BPM`. Items whose book is not given are one book named after the set; a file that cannot be read is listed with why.
+ * `ASSUMED_BPM`, one under several graders too. Items whose book is not given are one book named after the set; a file that cannot be read is listed with why.
  */
 export function benchItems(manifest: Manifest, baseDir: string, read: (path: string) => ReadResult = readScore, options: { peak?: number; weights?: readonly number[] } = {}): { items: BenchItem[]; skipped: { id: string; reason: string }[] } {
   const items: BenchItem[] = [];
   const skipped: { id: string; reason: string }[] = [];
+  /** A piece under several graders is read and scored once. */
+  const known = new Map<string, Scored | { reason: string }>();
   for (const it of manifest.items) {
-    let tempoAssumed = false;
-    const results = it.files.map((f): ReadResult => {
-      const result = read(join(baseDir, f));
-      if (!result.ok || !tempoIsAssumed(f, result.chart)) return result;
-      tempoAssumed = true;
-      // a set of grades is scored as the game scores it: its points are fitted, not only their order
-      return it.book === undefined ? result : { ...result, chart: { ...result.chart, tempoMap: [{ ...result.chart.tempoMap[0]!, bpm: ASSUMED_BPM }] } };
-    });
-    const failed = results.filter((r): r is Extract<ReadResult, { ok: false }> => !r.ok);
-    if (failed.length > 0) {
-      skipped.push({ id: it.id, reason: [...new Set(failed.map((r) => r.reason))].join('; ') });
-      continue;
-    }
-    const scored = results.map((r) => ({ d: difficultyOf((r as Extract<ReadResult, { ok: true }>).chart), chart: (r as Extract<ReadResult, { ok: true }>).chart, warnings: (r as Extract<ReadResult, { ok: true }>).warnings?.length ?? 0 }));
-    const bpm = (results[0] as Extract<ReadResult, { ok: true }>).chart.tempoMap[0]?.bpm ?? 0;
-    const { peak, weights } = options;
-    const scoreOf = (d: Difficulty) => (weights ? fitFeaturesOf(d, peak, weights).reduce((s, v, i) => s + v * weights[i]!, 0) : d.score);
-    const hardest = scored.map((s) => ({ ...s, by: scoreOf(s.d) })).reduce((a, b) => (b.by > a.by ? b : a));
-    const measures = { ...measuresOf(hardest.d), 'piece.pitchEntropy': pitchEntropy(hardest.chart) };
-    items.push({ id: it.id, book: it.book ?? manifest.name, label: it.label, measures, fit: fitFeaturesOf(hardest.d, peak, weights), parts: hardest.d.parts, warnings: scored.reduce((n, s) => n + s.warnings, 0), bpm, tempoAssumed });
+    const key = JSON.stringify([it.book === undefined, it.files]);
+    const scored = known.get(key) ?? scoreFiles(it.files, it.book !== undefined, (f) => read(join(baseDir, f)), options);
+    known.set(key, scored);
+    if ('reason' in scored) skipped.push({ id: it.id, reason: scored.reason });
+    else items.push({ id: it.id, book: it.book ?? manifest.name, ...(it.piece === undefined ? {} : { piece: it.piece }), label: it.label, ...scored });
   }
   return { items, skipped };
 }
@@ -263,9 +289,11 @@ export function setNotes(items: readonly BenchItem[]): string[] {
   const assumed = items.filter((i) => i.tempoAssumed);
   lines.push(`Tempo: ${assumed.length} of ${items.length} pieces name none${assumed.length > 0 ? ` and ran at ${[...new Set(assumed.map((i) => i.bpm))].join(' or ')}; speed is trusted only on the others` : ''}.`);
   const seen = new Map<string, string>();
+  const pieceOf = new Map(items.map((i) => [i.id, i.piece]));
   for (const i of items) {
     const key = `${i.measures['bars']}|${i.measures['notes']}|${i.measures['score']}`;
     const first = seen.get(key);
+    if (first !== undefined && i.piece !== undefined && pieceOf.get(first) === i.piece) continue; // one piece under two graders
     if (first !== undefined) lines.push(`Double? ${i.id} has the bars, keys and score of ${first}`);
     else seen.set(key, i.id);
   }

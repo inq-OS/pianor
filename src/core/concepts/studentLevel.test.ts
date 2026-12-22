@@ -63,6 +63,24 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(riseLevel(reading, record(rows), 0)).toBeGreaterThanOrEqual(4);
   });
 
+  it('core_22.AC14 a new item missed every time holds its level back, however well the level\'s other new items go', () => {
+    // level 1 of the ear ladder adds C4, E4 and G4; two of them right every time are 96 in 100 of the answers
+    const clean: [string, string, number, number][] = [['ear:60', '1998-10-01', 25, 0], ['ear:64', '1998-10-01', 25, 0]];
+    expect(passesLevel(ear, steady([...clean, ['ear:67', '1998-10-01', 2, 2]]), 1)).toBe(false);
+    // half right is enough for the item alone, and one never asked or asked twice holds nothing back
+    expect(passesLevel(ear, steady([...clean, ['ear:67', '1998-10-01', 2, 1]]), 1)).toBe(true);
+    expect(passesLevel(ear, steady(clean), 1)).toBe(true);
+    expect(passesLevel(ear, record([...clean, ...clean.map(([k, , a, m]) => [k, '1998-09-30', a, m] as [string, string, number, number]), ['ear:67', '1998-10-01', 2, 2]]), 1)).toBe(true);
+  });
+
+  it('core_22.AC14 an item missed in its first days and read since holds nothing back, however rarely it is asked', () => {
+    const clean: [string, string, number, number][] = [['ear:60', '1998-10-01', 25, 0], ['ear:64', '1998-10-01', 25, 0]];
+    const rows = (last: number): [string, string, number, number][] => [['ear:67', '1998-09-01', 1, 1], ['ear:67', '1998-09-02', 1, 1], ['ear:67', '1998-09-20', 1, last], ['ear:67', '1998-09-21', 1, last], ['ear:67', '1998-09-22', 1, last]];
+    const other = clean.map(([k, , a, m]) => [k, '1998-09-30', a, m] as [string, string, number, number]);
+    expect(passesLevel(ear, record([...clean, ...other, ...rows(0)]), 1)).toBe(true);
+    expect(passesLevel(ear, record([...clean, ...other, ...rows(1)]), 1)).toBe(false);
+  });
+
   it('core_22.AC14 every fifth level needs its new keys on a second day', () => {
     // level 5 adds C4 and B3 on the bass staff: B3 is the key not met before
     const B3 = 59;

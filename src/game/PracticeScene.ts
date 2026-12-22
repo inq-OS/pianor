@@ -3,7 +3,8 @@ import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
-import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
+import { sharePercent } from '../core/text/sharePercent';
+import { backFromAway, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type Medal } from '../core/learn/progress';
@@ -525,6 +526,8 @@ export class PracticeScene extends PixelScene {
   private autoPlayed = false;
   /** The notes of this pass played right, where they stand and when (ft_0_10.AC9): what the player XP measures. */
   private onsets: PlayedOnset[] = [];
+  /** The piece went on after a page over it (`fromDoor`): the next note's gap is no playing. */
+  private wasAway = false;
   private session: FreePlaySession = emptyFreePlay();
   private loopTimer: Phaser.Time.TimerEvent | null = null;
   /** The piece just learned (ft_1_32 rule 5): the reward stays on the paper until a key or a press calls this, once. */
@@ -1012,6 +1015,7 @@ export class PracticeScene extends PixelScene {
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
     this.playBars = [];
     this.onsets = [];
+    this.wasAway = false;
     this.autoSinceLogged = false;
     this.barRecorder = this.preview ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
@@ -1651,7 +1655,10 @@ export class PracticeScene extends PixelScene {
   private onJudged(event: NoteJudged, state: PlayState): void {
     if (this.autoPlaying()) this.autoSinceLogged = this.autoPlayed = true;
     if (!this.preview) this.session = recordFreePlayNote(this.session, event, contextOf(this).audio.clock.nowMs());
-    if (event.verdict === 'correct') this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs });
+    if (event.verdict === 'correct') {
+      this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs, ...(this.wasAway ? backFromAway : {}) });
+      this.wasAway = false;
+    }
     this.shimmer(event, state);
     this.playSession.feedback(event, state);
     this.lightMapPart(event.bar);
@@ -1705,7 +1712,7 @@ export class PracticeScene extends PixelScene {
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
   }
 
-  /** Learning (ft_1_32): the first wrong key ends the run at once. */
+  /** Learning (ft_1_32): the first wrong key ends a run that may have none (`slipsAllowed`) at once. */
   private watchLearnRun(events: readonly JudgeEvent[]): void {
     const learn = this.learn;
     if (!learn || this.leaving || this.listening || this.atDoor) return;
@@ -1779,7 +1786,7 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * A learning run reached its end with every note right (ft_1_32.AC2): it counts unless note names were shown, or it was a
+   * A learning run reached its end with its notes right enough (ft_1_32.AC2): it counts unless note names were shown, or it was a
    * measured run (a confirmation play, the whole piece) whose pace was uneven, which Kiur asks again, slower (AC7). A
    * measured run of the whole piece is also a pass of the piece, saved as one (XP as before). The new prize note says how it
    * went, with no words; then the next run starts, or once the piece is learned the clef grows and waits for a key.
@@ -1791,7 +1798,7 @@ export class PracticeScene extends PixelScene {
     const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, result.hints.noteNames > 0);
     this.stopMetronome();
     // a pass of the piece only when the run counts (a play to the end with wrong keys counts, d300): one asked again does not
-    if (learn.wholePiece && (outcome === 'perfect' || outcome === 'flawed') && !this.intro) {
+    if (learn.wholePiece && ['perfect', 'slipped', 'flawed'].includes(outcome) && !this.intro) {
       // the run's chart is a slice of every bar (its id names the bars): the pass is the piece's own
       const pass = { ...result, chartId: this.fullChart.id };
       this.session = recordFreePlayRound(this.session, pass);
@@ -2094,6 +2101,7 @@ export class PracticeScene extends PixelScene {
     // a lap of the grind that waits for its start goes on waiting (ft_1_67 rule 11)
     if (this.grindWaits) return;
     this.guarded.setMuted(false);
+    this.wasAway = true;
     // a director's run with a count-in starts again too: its click stopped at the door
     if (this.transport || (this.learn instanceof LapSession && this.learn.tempoRun.countIn)) {
       this.scene.restart({ ...this.startData, ...this.carry() });
@@ -2698,7 +2706,7 @@ export class PracticeScene extends PixelScene {
     for (const bar of this.paneData.bars) this.label(0, bar.count.y, String(bar.mistakes), bar.mistakes > 0 ? C.redLight : C.green).centerAt(bar.count.x);
     const latest = this.paneData.bars.at(-1);
     if (latest) {
-      const text = t('practice.paneLatest', { percent: Math.round(latest.accuracy * 100) });
+      const text = t('practice.paneLatest', { percent: sharePercent(latest.accuracy) });
       this.label(latest.x + latest.w + 3, Math.max(top + 2, latest.y - 3), text, C.white);
     }
   }

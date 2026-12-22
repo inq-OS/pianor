@@ -41,4 +41,14 @@ describe('is a new order better, or lucky (core_08 rule 18)', () => {
     expect(gate(items).whole.name).toBe('a');
     expect(gate(items)).toEqual(gate(items));
   });
+
+  it('core_08.AC34 a piece graded by four boards is drawn as one piece, so its grades are not taken for four pieces', () => {
+    const one = book('a', 24, rough(7), (i) => i + 6 * Math.sin(i * 5));
+    const four = ['a', 'b', 'c', 'd'].flatMap((board) => one.map((it) => ({ ...it, book: board, piece: it.id })));
+    const alone = gate(one).whole, graded = gate(four).whole;
+    expect(graded.gain).toBeCloseTo(alone.gain, 10);
+    expect(graded.high - graded.low).toBeCloseTo(alone.high - alone.low, 1);
+    const asIfFour = gate(four.map((it) => ({ ...it, piece: undefined! }))).whole;
+    expect(asIfFour.high - asIfFour.low).toBeLessThan(0.7 * (graded.high - graded.low));
+  });
 });

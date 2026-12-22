@@ -26,7 +26,7 @@ export interface PulseMark {
 /**
  * Learn's Pulse layer on the practice screen (ft_1_64 slice 2): the steps, where the player is and the run played now, as
  * `LearnSession` is for Notes, with the members the practice screen reads of both. A run is played in Wait mode to its end
- * (a wrong key is waited for and the run does not count); its keys are measured by the Pulse clock (`pulseRun`), whose beat
+ * (a wrong key is waited for; only a long run may still count, `pulseByLine`); its keys are measured by the Pulse clock (`pulseRun`), whose beat
  * runs the lane's wave and whose verdict colours each key's dot. Rules live in `src/core/learn/pulse.ts`.
  */
 export class PulseSession {
@@ -101,7 +101,7 @@ export class PulseSession {
 
   /** The prizes the run on the staff is for. */
   pulseFocus(rewards: PulseRewards): PulseFocus {
-    return pulsePrizeFocus(currentPulseRun(this.plan, this.progress).step, rewards);
+    return pulsePrizeFocus(this.plan, currentPulseRun(this.plan, this.progress).step, rewards);
   }
 
   rewards(): LearnRewards {

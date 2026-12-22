@@ -30,7 +30,7 @@ export const learnerNumbersSchema = z.strictObject({
   note: z.string(),
   numbers: z.strictObject({
     slipShare: share, startRight: share, startSpread: share, speedSpread: number(0, 2), steadyRate: number(0, 5),
-    spreadMsNew: number(0, 1000), spreadMsKnown: number(0, 1000), thinkShareNew: share, thinkShareKnown: share,
+    spreadMsNew: number(0, 1000), spreadMsKnown: number(0, 1000), thinkShareNew: share, thinkShareKnown: share, comfortNew: number(0.1, 30), comfortKnown: number(0.1, 30),
   }),
   memories: z.strictObject({ facts: memoriesSchema, fingers: memoriesSchema }),
 });
@@ -39,6 +39,18 @@ export type LearnerNumbers = z.infer<typeof learnerNumbersSchema>;
 
 /** The numbers of `content/dev/learners.json`, checked. */
 export const loadLearnerNumbers = (json: unknown): LearnerNumbers => learnerNumbersSchema.parse(json);
+
+/** The numbers with some set otherwise (`spreadMsKnown=30`), to see whether an answer hangs on an invented one. */
+export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly string[]): LearnerNumbers {
+  const known = new Map(Object.entries(numbers.numbers));
+  const changed = changes.map((change) => {
+    const [name = '', value = ''] = change.split('=');
+    const before = known.get(name);
+    if (!before || value.trim() === '' || !Number.isFinite(Number(value))) throw new Error(`set one of ${[...known.keys()].join(', ')} to a number, such as spreadMsKnown=30, not ${change}`);
+    return [name, { ...before, value: Number(value), from: 'invented' }] as const;
+  });
+  return loadLearnerNumbers({ ...numbers, numbers: { ...numbers.numbers, ...Object.fromEntries(changed) } });
+}
 
 /** How well each thing is remembered: 0 as when first met, 1 as good as it gets. */
 interface Memory {
@@ -137,6 +149,8 @@ export interface LearnerOptions {
   readonly skill?: SkillKind;
   /** The learner's traits (default: drawn by the seed). */
   readonly traits?: LearnerTraits;
+  /** How much less often a new thing comes right than the learner's usual new thing (0 the same): the hard bars of a piece. */
+  readonly harder?: (item: string) => number;
 }
 
 /** A thing counts as known when it comes right at the first try at least this often (the game's own bar for a new item, d360). */
@@ -147,8 +161,10 @@ export class Learner {
   private readonly correct: Memory;
   private readonly steady: Memory;
   private readonly random: () => number;
+  private readonly harder: (item: string) => number;
 
-  constructor(private readonly n: LearnerNumbers, { theory, seed, skill = 'facts', traits }: LearnerOptions) {
+  constructor(private readonly n: LearnerNumbers, { theory, seed, skill = 'facts', traits, harder }: LearnerOptions) {
+    this.harder = harder ?? (() => 0);
     this.traits = traits ?? drawTraits(n, seed);
     this.random = mulberry32(seed * 7919 + 13);
     this.correct = memoryOf(theory, n.memories[skill], this.traits.speed, this.random);
@@ -159,7 +175,8 @@ export class Learner {
   /** The chance that `item` comes right at the first try on `day`; slips stay however well it is known. */
   right(item: string, day: number): number {
     const top = 1 - this.n.numbers.slipShare.value;
-    return this.traits.startRight + (top - this.traits.startRight) * this.correct.strength(item, day);
+    const start = Math.min(top, Math.max(0, this.traits.startRight - this.harder(item)));
+    return start + (top - start) * this.correct.strength(item, day);
   }
 
   /** Whether `item` is known (`KNOWN_SHARE`). */

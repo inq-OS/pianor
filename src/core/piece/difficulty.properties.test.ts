@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, spellingToMidi, STEPS, type Chart } from '../chart';
 import { keyAlters, tonicStep } from '../chart/key';
+import { isBlackKey } from '../chart/pitch';
 import { PPQ } from '../chart/time';
 import { DIMENSIONS, difficultyOf, difficultyOfPassage, type Dimension, type DimensionParts } from '../difficulty';
 
@@ -91,6 +92,8 @@ const addedHandArb = header
 const parts = (p: DimensionParts, skip?: Dimension) => DIMENSIONS.filter((d) => d !== skip).map((d) => p[d]);
 
 describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
+  // an accidental that takes a note off a black key can make the bar easier to play (rule 24): left out
+  const offBlack = (spec: Spec, more: Spec) => spec.notes.some((n, j) => isBlackKey(midiOf(n, spec.fifths)) && !isBlackKey(midiOf(more.notes[j]!, more.fifths)));
   const accidentalArb = fc.tuple(specArb, fc.nat(), fc.constantFrom(-1, 1)).chain(([spec, at, rel]) => {
     const naturals = spec.notes.map((n, i) => i).filter((i) => spec.notes[i]!.rel === 0);
     // fc.pre is for properties only: a chart with no natural note keeps itself, which holds trivially
@@ -99,10 +102,10 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     return fc.constant({ spec, more: { ...spec, notes: spec.notes.map((n, j) => (j === i ? { ...n, rel } : n)) } });
   });
 
-  it('adding an accidental never lowers a bar score', () => {
+  it('adding an accidental on the same kind of key or onto a black one never lowers a bar score', () => {
     fc.assert(
       fc.property(accidentalArb, ({ spec, more }) => {
-        fc.pre(inRange(more));
+        fc.pre(inRange(more) && !offBlack(spec, more));
         const before = difficultyOf(build(spec));
         const after = difficultyOf(build(more));
         before.bars.forEach((b, k) => expect(after.bars[k]!.score).toBeGreaterThanOrEqual(b.score));
@@ -111,10 +114,10 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('adding an accidental never lowers the piece score', () => {
+  it('adding an accidental on the same kind of key or onto a black one never lowers the piece score', () => {
     fc.assert(
       fc.property(accidentalArb, ({ spec, more }) => {
-        fc.pre(inRange(more));
+        fc.pre(inRange(more) && !offBlack(spec, more));
         expect(difficultyOf(build(more)).score).toBeGreaterThanOrEqual(difficultyOf(build(spec)).score);
       }),
       RUNS,

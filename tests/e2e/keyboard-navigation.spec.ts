@@ -203,7 +203,9 @@ test.describe('keyboard navigation', () => {
     await page.keyboard.press('ArrowDown');
     expect(await walkFocusTo(page, 'menu', 'Next')).toBe(true);
     await page.keyboard.press('Enter');
-    await expect.poll(async () => (await menu()).page).toBe(1);
+    // the page number changes at once, the scene restarts a step later: a key pressed in between goes to the old page
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { focusables(): { disabled: boolean; objects: { text?: string }[] }[] }).focusables().some((b) => !b.disabled && b.objects.some((o) => o.text === 'Previous')))).toBe(true);
+    expect((await menu()).page).toBe(1);
     // back the same way: the previous page's corner, with the ring on it while the book turns
     await page.keyboard.press('ArrowDown');
     expect(await walkFocusTo(page, 'menu', 'Previous')).toBe(true);

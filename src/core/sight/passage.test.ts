@@ -149,6 +149,28 @@ describe('composing a First sight passage', () => {
     expect(chart.keyMap[0]!.fifths).toBe(4);
   });
 
+  it('ft_1_49.AC1 any music in place of a passage like a piece is of the student\'s own row, never of the level the piece is tagged with', () => {
+    const odd = { ...pieceTraits(piece, ladders), level: 7, meter: { num: 2, den: 2 }, cells: [] };
+    for (let s = 0; s < 6; s++) {
+      const { chart, level } = composePassage({ seed: `row-${s}`, frame: frame(1), focus: { kind: 'piece', piece: odd } }, context);
+      expect([level, widest(chart) <= 1, chart.notes.every((n) => n.midi >= 57 && n.midi <= 72)]).toEqual([1, true, true]);
+    }
+  });
+
+  it('ft_1_49.AC1 a passage like a left-hand piece high on the treble staff stays in that piece\'s five notes', () => {
+    const high = compilePiece({
+      abc: 'X:1\nT:h\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nV:LH clef=treble\nV:LH\nG A B c | d2 d2 | c B A B | G4 | G A B c | d2 B2 | A B A2 | G4 |]\n',
+      meta: JSON.stringify({ id: 'h', title: 'h', level: 7, status: 'approved', hands: ['LH'], phrases: [], styles: [], tags: [], source: 's', license: 'CC0-1.0', generator: { kind: 'hand' } }),
+      abcFile: 'a', metaFile: 'm',
+    }).chart!;
+    const traits = pieceTraits(high, ladders);
+    expect([traits.staff, traits.hands]).toEqual(['treble', [{ hand: 'LH', low: 67, high: 74 }]]);
+    for (let s = 0; s < 6; s++) {
+      const { chart } = composePassage({ seed: `high-${s}`, frame: frame(1), focus: { kind: 'piece', piece: traits } }, context);
+      expect(chart.notes.every((n) => n.midi >= 67 && n.midi <= 74 && n.dur >= 480)).toBe(true);
+    }
+  });
+
   it('raises the level only where the focus needs it: both hands, or a wider interval than the level has', () => {
     expect(passageLevel({ kind: 'staves' }, 1, levels)).toBe(4);
     expect(passageLevel({ kind: 'staves' }, 6, levels)).toBe(6);

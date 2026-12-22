@@ -1,7 +1,7 @@
 // Covers ft_1_29.AC1.
 import { describe, expect, it } from 'vitest';
 import { SHAPE_REWARD } from '../progression/trainerReward.ts';
-import { difficultyOf } from '../difficulty/index.ts';
+import { payScore } from '../progression/payRuler.ts';
 import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
 import { buildSteps } from '../judge/steps.ts';
@@ -99,7 +99,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
   it('ft_1_29.AC9: a clean, even C major scale pays about 10 XP, not 45; the hardest key pays about twice that', () => {
     const c = new ShapeRound(shapeChart(C_MAJOR));
     playScale(c, C_SCALE);
-    expect(c.settle()).toBe(Math.round(SHAPE_REWARD.perScore * difficultyOf(shapeChart(C_MAJOR)).score));
+    expect(c.settle()).toBe(Math.round(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR))));
     expect(c.state().xp).toBeGreaterThanOrEqual(9);
     expect(c.state().xp).toBeLessThanOrEqual(11);
     expect(c.state().even).toBe(100);
@@ -107,6 +107,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     const sharp = new ShapeRound(hard);
     playScale(sharp, hard.notes.map((n) => n.midi));
     expect(sharp.settle()).toBeGreaterThan(1.6 * c.state().xp);
+    expect(sharp.state().xp).toBeLessThanOrEqual(3 * c.state().xp);
   });
 
   it('ft_1_29.AC9: more sharps or flats pay more, one step at a time', () => {
