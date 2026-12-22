@@ -9,10 +9,11 @@ import {
 } from '../../core/learn/pulse';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import { afterStageRun, measuredOutcomes, withSpots } from '../../core/learn/spots';
+import { layerAfterRun } from '../../core/learn/stageOrder';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import { shownWithPiece, type PrizeFocus } from '../../core/learn/view';
-import type { LearnStep } from '../../core/learn/plan';
+import { LEARN_RULES, type LearnStep } from '../../core/learn/plan';
 import type { PaceSide } from '../../core/layout/beat';
 import type { LearnProfile } from './LearnSession';
 
@@ -101,6 +102,8 @@ export class PulseSession {
 
   /** The prizes the run on the staff is for. */
   pulseFocus(rewards: PulseRewards): PulseFocus {
+    // back to Notes next (rule 17): the chunk just played keeps its rests in view, nothing is lit
+    if (this.leftAt) return { chunk: Math.floor(this.leftAt.lastUnit / LEARN_RULES.chunkUnits), units: [], chunks: [], signature: false };
     return pulsePrizeFocus(this.plan, currentPulseRun(this.plan, this.progress).step, rewards);
   }
 
@@ -240,18 +243,27 @@ export class PulseSession {
     this.ended = outcome === 'hinted' ? null : run;
     if (!run || outcome === 'hinted') return Promise.resolve(true);
     // the bars played, before the run moves the progress on
-    const section = this.chart, firstBar = this.endedFrom;
+    const section = this.chart, firstBar = this.endedFrom, { step } = this.run;
     const wasWon = pulseWon(this.plan, this.progress);
     this.progress = afterPulseRun(this.plan, this.progress, run, this.today, { helped: this.helped });
     this.won = !wasWon && pulseWon(this.plan, this.progress);
     const kept = this.profile.learnProgressOf(this.piece.id);
     // a wrong key counted under Notes and an uneven one under Pulse, each spot played right cleared (ft_1_67 rule 9)
     const spots = run.complete ? afterStageRun(kept.spots ?? [], 'pulse', measuredOutcomes(this.piece, section, firstBar, run)) : kept.spots ?? [];
-    return this.profile.saveLearnProgress(this.piece.id, withSpots({ ...kept, pulse: this.progress }, spots)).catch((error: unknown) => {
+    const next = withSpots({ ...kept, pulse: this.progress }, spots);
+    this.nextLayer = layerAfterRun('pulse', this.piece, kept, next, this.profile.learnSettings, this.today);
+    if (this.nextLayer === 'notes') this.leftAt = step;
+    return this.profile.saveLearnProgress(this.piece.id, next).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
     });
   }
+
+  /** The layer the sitting goes on in once the run ended (`finish`): Notes when the Pulse steps that were due are done or gave way (rule 17). */
+  nextLayer: 'notes' | 'pulse' = 'pulse';
+
+  /** The step played last before the sitting goes back to Notes; null while Pulse goes on. */
+  private leftAt: LearnStep | null = null;
 
   /** Where the piece stands in Pulse now (tests and the gate). */
   get kept(): PulseProgress {

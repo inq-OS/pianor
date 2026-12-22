@@ -30,9 +30,10 @@ import { baselineBpm, TEMPO_RULES } from './tempo';
  * `AX-3 provisional` (ft_1_64 rule 16), tunables of the System config page: a note within `bandGold` of a beat is gold,
  * `bandSilver` silver, `bandBronze` bronze and in time, or within `floorMs` whatever the beat (the keyboard's jitter); a run
  * counts with its tempo changed less than `driftMax` from start to end; the whole piece counts `wholeRuns` times; the click
- * helps after `helpAfter` runs of a step that did not count.
+ * helps after `helpAfter` runs of a step that did not count; a step met inside Notes gives way for the day after `chunkTries`
+ * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes.
  */
-export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3 };
+export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6 };
 
 /**
  * The clock's lock-on (`AX-3 provisional`, ft_1_64 rule 4): for the run's first `lockBars` bars, and its first `lockGaps`

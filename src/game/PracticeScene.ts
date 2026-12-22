@@ -274,6 +274,8 @@ export interface PracticeData {
   sanctuary?: SanctuaryCount;
   /** The wrong key that stopped the last learning run (ft_1_32.AC6): it stays on the staff until the first key of this run. */
   learnWrong?: { key: WrongKey; firstBar: number; lastBar: number; loop?: number };
+  /** The sitting went over from Notes to Pulse or back (ft_1_64 rule 17): the new layer's sign arrives on the sheet. */
+  layerChanged?: true;
   /** The uneven bars of the Pulse run that ended (ft_1_64 rule 12): marked until the first key of this run. */
   pulseUneven?: number[];
   /** Learning bar by bar: the student's pace so far in this sitting (BPM a quarter), so the beat lane's wave runs from the next run's first key (core_13 rule 9). */
@@ -545,6 +547,8 @@ export class PracticeScene extends PixelScene {
   private carriedWrong: PracticeData['learnWrong'] | null = null;
   /** The uneven bars carried from the Pulse run before, on the staff until this run's first key. */
   private carriedUneven: number[] = [];
+  /** The new layer's sign is still to arrive on the sheet (ft_1_64 rule 17). */
+  private signArrives = false;
   /** The numbers of the Performance run before this one (ft_1_67 rule 7): by the staff until this run's first key. */
   private carriedNumbers: PerformanceShown | null = null;
   /** The ramp buttons a mouse wheel changes: the button and what one notch up (1) or down does. */
@@ -1730,6 +1734,8 @@ export class PracticeScene extends PixelScene {
   private watchLearnRun(events: readonly JudgeEvent[]): void {
     const learn = this.learn;
     if (!learn || this.leaving || this.listening || this.atDoor) return;
+    // the new layer's sign makes way for the first key (ft_1_64 rule 17)
+    if (events.some((e) => e.type === 'NoteJudged')) this.playSession.endArrival();
     // the uneven bars of the run before stay until this run's first key (ft_1_64 rule 12)
     if (this.carriedUneven.length > 0 && events.some((e) => e.type === 'NoteJudged')) {
       this.carriedUneven = [];
@@ -1842,7 +1848,10 @@ export class PracticeScene extends PixelScene {
           // a walk's next lap one step faster carries the ramp's ▲ (ft_1_35 rule 15)
           const ramp = learn instanceof LapSession && learn.rampsUp ? { rampedUp: true as const } : {};
           const grind = learn instanceof GrindSession ? { grind: learn.next } : {};
-          this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven, ...ramp, ...numbers, ...grind });
+          const next = this.layerAfter(learn);
+          // over to the other layer (ft_1_64 rule 17): its run is a new one, with no bars marked from the run that ended
+          if (next) this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, layerChanged: true, layer: next === 'pulse' ? next : undefined });
+          else this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven, ...ramp, ...numbers, ...grind });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
@@ -1852,6 +1861,17 @@ export class PracticeScene extends PixelScene {
         };
       });
     });
+  }
+
+  /**
+   * The other layer the sitting goes on in after a run of `learn`, Notes and Pulse in turn chunk by chunk (ft_1_64 rule 17), or
+   * null to stay. Only for the piece in hand, whose map has both gates: a one-off or a character's piece is learned in Notes.
+   */
+  private layerAfter(learn: LearnLayerSession): 'notes' | 'pulse' | null {
+    const { teacher, oneOff, learn: asked } = this.startData;
+    if (this.intro || asked !== true || teacher || oneOff) return null;
+    if (learn instanceof LearnSession) return learn.nextLayer === 'pulse' ? 'pulse' : null;
+    return learn instanceof PulseSession && learn.nextLayer === 'notes' ? 'notes' : null;
   }
 
   /** The stage's prize a run won lifts off the column and grows, on its way to the book as `clefFlight` once the student goes on. */
@@ -2747,6 +2767,8 @@ export class PracticeScene extends PixelScene {
     this.carriedWrong = data.learnWrong ?? null;
     this.carriedUneven = data.pulseUneven ?? [];
     this.carriedNumbers = data.performanceShown ?? null;
+    this.signArrives = data.layerChanged === true;
+    delete this.startData.layerChanged;
     delete this.startData.performanceShown;
     delete this.startData.learnNext;
     delete this.startData.learnWrong;
@@ -3293,11 +3315,13 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof PulseSession) {
       const pulse = this.learn.pulseRewards();
       this.playSession.showPulsePrizes(pulse, this.learn.pulseFocus(pulse));
-      return;
+    } else {
+      const rewards = this.learn.rewards();
+      this.rewardsData = rewards;
+      this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));
     }
-    const rewards = this.learn.rewards();
-    this.rewardsData = rewards;
-    this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));
+    if (this.signArrives) this.playSession.arriveSign();
+    this.signArrives = false;
   }
 
   /** Leave for the Analyze screen of this piece; the metronome and the loop timer stop first. */

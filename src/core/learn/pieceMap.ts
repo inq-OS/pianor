@@ -82,6 +82,8 @@ export interface LayerStatus {
   readonly numbers: readonly GateNumber[];
   /** The piece's mistakes counted under this stage (ft_1_67 rule 10, `spotCounts`): the gate's pin. Absent: none. */
   readonly mistakes?: number;
+  /** A step of the layer comes before the stages ahead of it go on (Pulse, `pulseDue`): its gate is lit first. Absent: no. */
+  readonly due?: boolean;
 }
 
 export type GateState = 'won' | 'started' | 'ahead';
@@ -94,7 +96,7 @@ export interface Gate {
   readonly n: number;
   readonly state: GateState;
   readonly medal: Medal | null;
-  /** The suggested gate: the first in order not won (`AX-3 provisional`, ft_1_62 rule 3); none once all are won. */
+  /** The suggested gate: one with a step due now (ft_1_64 rule 17), else the first in order not won (`AX-3 provisional`, ft_1_62 rule 3); none once all are won. */
   readonly next: boolean;
   readonly numbers: readonly GateNumber[];
   /** The mistakes counted under the stage (ft_1_67 rule 10): a pin with the count on the gate when above 0. */
@@ -104,7 +106,8 @@ export interface Gate {
 /** The gates of a piece from each layer's status (rule 3): never a lock, only a state and the next one lit. */
 export function pieceGates(status: (layer: LayerId) => LayerStatus, layers: readonly LearnLayer[] = LEARN_LAYERS): Gate[] {
   const built = builtLayers(layers).map((layer) => ({ layer, s: status(layer.id) }));
-  const next = built.findIndex(({ s }) => s.medal === null);
+  const due = built.findIndex(({ s }) => s.due === true && s.medal === null);
+  const next = due >= 0 ? due : built.findIndex(({ s }) => s.medal === null);
   return built.map(({ layer, s }, i) => ({
     layer: layer.id, prize: layer.prize, n: i + 1, medal: s.medal, numbers: s.numbers, next: i === next, mistakes: s.mistakes ?? 0,
     state: s.medal !== null ? 'won' : s.started ? 'started' : 'ahead',

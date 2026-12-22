@@ -1,4 +1,4 @@
-// Covers ft_1_67.AC6 (a Pulse run writes the piece's mistakes), ft_1_64.AC6 (the lane runs on the clock that judges), ft_1_64.AC7 (a run kept with the piece's progress), ft_1_64.AC9 (the help click), ft_1_64 rule 12.
+// Covers ft_1_67.AC6 (a Pulse run writes the piece's mistakes), ft_1_64.AC6 (the lane runs on the clock that judges), ft_1_64.AC7 (a run kept with the piece's progress), ft_1_64.AC9 (the help click), ft_1_64.AC12 (back to Notes), ft_1_64 rule 12.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { buildSteps } from '../../core/judge/steps';
@@ -43,6 +43,27 @@ describe('PulseSession', () => {
     expect(kept.progress.pulse).toMatchObject({ step: 1, units: ['gold', 'gold', 'gold', 'gold'], chunks: ['gold'] });
     expect(kept.progress.bpm).toEqual([120]); // Notes' own progress stays as it was
     expect(session().run.firstBar).toBe(4);
+  });
+
+  it('ft_1_64.AC12 a chunk due inside Notes goes back to Notes once it counted, or after its tries of the day; opened ahead of Notes it stays', async () => {
+    // Notes has confirmed the first chunk: four growing steps and the confirmation play
+    const due = { ...START_PROGRESS, bpm: [120], step: 5, lastDay: '2000-01-05' };
+    const even = open(due).session();
+    await even.finish(playRun(even, 500).outcome);
+    expect(even.nextLayer).toBe('notes');
+    // its rests stay in view, and nothing of Pulse is lit while the screen goes back to Notes
+    expect(even.pulseFocus(even.pulseRewards())).toEqual({ chunk: 0, units: [], chunks: [], signature: false });
+    const { session } = open(due);
+    const layers: string[] = [];
+    for (let i = 0; i < PULSE_RULES.chunkTries; i++) {
+      const s = session();
+      await s.finish(playRun(s, 500, { 5: 200 }).outcome);
+      layers.push(s.nextLayer);
+    }
+    expect(layers).toEqual([...Array<string>(PULSE_RULES.chunkTries - 1).fill('pulse'), 'notes']);
+    const ahead = open().session();
+    await ahead.finish(playRun(ahead, 500).outcome);
+    expect(ahead.nextLayer).toBe('pulse');
   });
 
   it('ft_1_64.AC7 waits for a wrong key, plays on, and the run does not count', async () => {
