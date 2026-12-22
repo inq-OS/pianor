@@ -145,6 +145,14 @@ export function drawMedalSignature(scene: Phaser.Scene, num: number, den: number
   return g;
 }
 
+/** A layer's sign in the staff's ink about its centre (ft_1_64 rule 17): Notes' clef, or with `meter` Pulse's time signature. */
+export function drawLayerSign(scene: Phaser.Scene, meter: { num: number; den: number } | null, centre: { x: number; y: number }, staffSpace: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setPosition(centre.x, centre.y);
+  if (meter) signature(g, meter.num, meter.den, 0, 0, staffSpace, null, STAFF_INK);
+  else clef(g, { x: (-PRIZE.clefBox.w * PRIZE.clefScale * staffSpace) / 2, y: (-PRIZE.clefBox.h * PRIZE.clefScale * staffSpace) / 2 }, staffSpace, null, STAFF_INK);
+  return g;
+}
+
 /** The staff space a time signature of `drawMedalSignature` takes to fill a box `height` tall (its column box, padding in). */
 export function signatureSpaceFor(height: number): number {
   return height / (2 * PULSE_PRIZE.digit + PULSE_PRIZE.digitGap + 0.8);
