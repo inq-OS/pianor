@@ -655,13 +655,6 @@ test.describe('songs made of pieces', () => {
     await pressInBubble(page, 'song', 'Remove');
     await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Part 1', '2 Group 1', '2.1 Bells']);
     expect(await inSongs()).toBe(1);
-    // the notice of the removal goes after three seconds: the choices opened meanwhile stay open
-    await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
-    await pressInBubble(page, 'song', 'Add');
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { notice: string | null }).notice)).toBeNull();
-    await expect.poll(() => lastButton(page, 'song', 'New piece')).toBeGreaterThanOrEqual(0);
-    await page.keyboard.press('Escape');
-    await expect.poll(() => lastButton(page, 'song', 'New piece')).toBe(-1);
     // a new piece from the song page's Add is saved straight to its place, with no question
     await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
     await pressInBubble(page, 'song', 'Add');
@@ -673,6 +666,33 @@ test.describe('songs made of pieces', () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'song');
     await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Part 1', '2 Flute', '3 Group 1', '3.1 Bells']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_36.AC21 choices opened while a notice shows stay open when the notice ends', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(async () => {
+      const own = window.__game.registry.get('context').ownSongs as { create(title: string, blank: string): Promise<{ id: string }> };
+      const { id } = await own.create('Evening Tune', 'Part 1');
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('song', { songId: id });
+    });
+    await waitForScene(page, 'song');
+    const notice = () => page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { notice: string | null }).notice);
+    // the scene's clock stands still, so the notice is still up when the choices open, however slow the machine
+    const clock = (paused: boolean) => page.evaluate((p) => { window.__game.scene.getScene('song').time.paused = p; }, paused);
+    await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
+    await clock(true);
+    await pressInBubble(page, 'song', 'Remove'); // the only row stays, and the page says why
+    await expect.poll(notice).not.toBeNull();
+    await pressInBubble(page, 'song', 'Add');
+    await expect.poll(() => lastButton(page, 'song', 'New piece')).toBeGreaterThanOrEqual(0);
+    expect(await notice()).not.toBeNull();
+    await clock(false);
+    await expect.poll(notice).toBeNull();
+    const frame = await page.evaluate(() => window.__game.loop.frame);
+    await page.waitForFunction((f) => window.__game.loop.frame >= f + 3, frame);
+    expect(await lastButton(page, 'song', 'New piece')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 
