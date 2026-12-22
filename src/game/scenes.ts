@@ -73,6 +73,7 @@ export interface SceneData {
   'spotTheSlip': QuestSceneData;
   'mend': QuestSceneData;
   'transpose': undefined;
+  'mixedBars': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;
