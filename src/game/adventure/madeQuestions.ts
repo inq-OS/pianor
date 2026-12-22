@@ -25,7 +25,7 @@ export class MadeQuestions {
       const key = keyOf(request);
       if (this.kept.has(key) || this.asked.has(key)) continue;
       this.asked.add(key);
-      void this.make(request).then((made) => { this.kept.set(key, made); }, () => undefined).finally(() => {
+      void this.make(request).then((made) => { this.kept.set(key, made); }).catch(() => undefined).finally(() => {
         this.asked.delete(key);
         if (this.asked.size === 0) this.idle();
       });
