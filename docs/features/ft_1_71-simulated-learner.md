@@ -39,6 +39,7 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 
 - TODO(R2): the fitting tool, first shown to find numbers planted in a simulated learner's own log, then used on a real export once there are weeks of play on the keyboard; it passes when it foretells the next week's first answers better than last week's share right does.
 - TODO(R2): habits: a learner who hunts easy XP, skips days, tires within a sitting or stops after repeated failure.
+- TODO(R2): two outside sources for the invented numbers until the keyboard's own play is there: a study that tested adult beginners on a piano melody after an hour, a day and a week (Swarbrick 2020, https://doi.org/10.3389/fpsyg.2020.02154), as one more published check of rule 5; and the Rach3 practice recordings, over 750 hours of MIDI with one beginner among four pianists (https://zenodo.org/records/17811417 is the paper; where the MIDI is and its licence come first), for the fitting tool.
 
 ## Acceptance criteria
 
