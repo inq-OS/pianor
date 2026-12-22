@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { charactersAvailable } from './available';
 import type { CastToday } from './castToday';
 
-const NONE: CastToday = { characters: {}, wanderers: {}, helper: null };
+const NONE: CastToday = { characters: {}, picked: {}, wanderers: {}, helper: null };
 
 describe('charactersAvailable', () => {
   it('ft_1_66.AC1 is false before the cast is known and when nobody stands in a scene', () => {

@@ -68,7 +68,7 @@ export function learnedTaught(world: WorldState, characters: Iterable<Pick<Chara
   for (const def of characters) {
     const record = met[def.id];
     if (record === undefined) continue;
-    const pieces = Object.values(def.phrases).flatMap((p) => p ?? []).filter((piece) => !record.taught.includes(piece) && learned(piece));
+    const pieces = [...new Set(Object.values(def.phrases).flatMap((p) => p ?? []))].filter((piece) => !record.taught.includes(piece) && learned(piece));
     if (pieces.length === 0) continue;
     const taughtOn = { ...record.taughtOn, ...Object.fromEntries(pieces.map((piece) => [piece, day])) };
     met = { ...met, [def.id]: { ...record, taught: [...record.taught, ...pieces], taughtOn } };

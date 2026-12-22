@@ -39,10 +39,17 @@ export interface CastTodayInput {
 export interface CastToday {
   /** Each character standing in a scene today, by its scene. */
   readonly characters: Readonly<Record<CharacterId, string>>;
+  /** Each character picked for today in an open scene, inside its hours or not (`inHours`). */
+  readonly picked: Readonly<Record<CharacterId, string>>;
   /** Each wanderer sent for today: its scene and the piece it asks for. */
   readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece: PieceId }>>;
   /** The teacher's helper standing in a scene of Keri today (ft_1_55, d354): never in the room. */
   readonly helper: { readonly helper: Helper; readonly scene: string } | null;
+}
+
+/** The picked characters whose hours hold `minute` of `day` (ft_1_50.AC8): who stands in a scene as a window opens and closes. */
+export function inHours(picked: CastToday['picked'], curriculum: Curriculum, day: DayString, minute: number, rules: PresenceRules): Record<CharacterId, string> {
+  return Object.fromEntries(Object.entries(picked).filter(([id]) => presentAt(castSettingOf(curriculum, id, rules), id, day, minute)));
 }
 
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
@@ -57,19 +64,19 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
     day: input.day, practiceMinutes: minutes.total, practiceMinutesToday: minutes.today, characters: input.characters,
     world: input.world, curriculum: input.curriculum, statuses: [], cleanPlaysSinceLostTug: clean,
   }, rules.presence);
-  const characters: Record<CharacterId, string> = {};
+  const picked: Record<CharacterId, string> = {};
   for (const [id, c] of Object.entries(today.characters)) {
     if (c.where.at !== 'scene' || !input.openScenes.includes(c.where.scene)) continue;
-    if (input.minute !== undefined && !presentAt(castSettingOf(input.curriculum, id, rules.presence), id, input.day, input.minute)) continue;
-    characters[id] = c.where.scene;
+    picked[id] = c.where.scene;
   }
+  const characters = input.minute === undefined ? picked : inHours(picked, input.curriculum, input.day, input.minute, rules.presence);
   const wanderers: Record<string, { scene: string; piece: PieceId }> = {};
   for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers))) {
     const piece = wandererPiece(input.curriculum, id, input.day, input.learned);
     if (piece !== undefined) wanderers[id] = { scene, piece };
   }
   const helper = input.player === undefined ? null : helperToday(input.curriculum, input.player, input.day, input.openScenes);
-  return { characters, wanderers, helper };
+  return { characters, picked, wanderers, helper };
 }
 
 /** The wanderer hears the first whole play of `piece` after `since` (ft_1_37.AC7): notes right first try of its notes; null before one. */

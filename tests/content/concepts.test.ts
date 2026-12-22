@@ -31,7 +31,7 @@ describe('the shipped concepts (ft_1_52 rule 9)', () => {
 
   it.each(files)('ft_1_52.AC5 the character of %s counts as available while it stands in an open scene, so whenever its exchange can be offered', (file) => {
     const { carrier } = parseConcept(read(`content/concepts/${file}`));
-    const cast = { characters: {}, wanderers: {}, helper: null };
+    const cast = { characters: {}, picked: {}, wanderers: {}, helper: null };
     expect(charactersAvailable({ ...cast, characters: { [carrier]: 'knoll' } })).toBe(true);
     expect(charactersAvailable(cast)).toBe(false);
   });

@@ -65,6 +65,8 @@ export class TeachView {
   private page = 0;
   private playingNow: 'character' | 'student' | null = null;
   private done = false;
+  /** Kiur stands at the door over the teaching (`hold`). */
+  private held = false;
   /** The student's try waits with no note played: the character says once whose turn it is. */
   private nudge: Phaser.Time.TimerEvent | null = null;
   private nudged = false;
@@ -130,6 +132,21 @@ export class TeachView {
   /** Esc: the teaching ends here, with nothing kept. */
   leave(): void {
     this.finish();
+  }
+
+  /** Kiur comes to the door after key bashing (ft_1_15 rule 6): the teaching falls silent, the try begun not counted. */
+  hold(): void {
+    if (this.done || this.saying !== null) return;
+    this.held = true;
+    this.halt();
+    this.handlers.playing(false);
+  }
+
+  /** Back from Kiur's door: the character plays its phrase again (its clock ran on), and the same try follows. */
+  goOn(): void {
+    if (!this.held || this.done) return;
+    this.held = false;
+    this.play();
   }
 
   /** The tests and the demo: the character's playing ends now, as if it had been played. */

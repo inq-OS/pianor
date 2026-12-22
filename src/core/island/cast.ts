@@ -144,6 +144,16 @@ export function teachablePieces(def: Pick<CharacterDef, 'id' | 'phrases'>, curri
   });
 }
 
+/**
+ * The pieces a conversation reads as taught (`taught`, the player's): a character whose piece the teacher picked has taught
+ * its own once the pick is taught, as the pick stands in its own piece's place (ft_1_37.AC4), so the talk goes on to its tug.
+ */
+export function taughtInTalk(taught: readonly PieceId[], def: Pick<CharacterDef, 'id' | 'phrases'>, curriculum: Curriculum | undefined): PieceId[] {
+  const picked = curriculum?.cast?.characters?.[def.id]?.piece;
+  if (picked === undefined || !taught.includes(picked)) return [...taught];
+  return [...new Set([...taught, ...Object.values(def.phrases).flatMap((p) => p ?? [])])];
+}
+
 /** `own`'s fields over `base`'s, field by field: a field `own` leaves out is `base`'s. */
 export function layeredSetting(base: CastSetting | undefined, own: CastSetting | undefined): CastSetting {
   const merged: Record<string, unknown> = { ...(base ?? {}) };
