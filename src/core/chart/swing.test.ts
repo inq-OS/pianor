@@ -1,5 +1,5 @@
 // Covers core_09.AC80 and ft_1_58.AC4: a swing piece is played long-short and judged right at the even or the swung place.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { abilityGrade } from '../autoplay/grades';
 import { playPiece } from '../autoplay/run';
@@ -30,8 +30,8 @@ describe('the swing map (core_09.AC80)', () => {
     expect(swungTick(840, 120)).toBe(120 + 480 + 320);
   });
 
-  it('core_09.AC80 is undone by its inverse and never runs backwards', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 20000 }), fc.integer({ min: 0, max: 479 }), (t, phase) => {
+  it('core_09.AC80 is undone by its inverse and never runs backwards', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 20000 }), fc.integer({ min: 0, max: 479 }), (t, phase) => {
       expect(unswungTick(swungTick(t, phase), phase)).toBeCloseTo(t, 6);
       expect(swungTick(t + 1, phase)).toBeGreaterThan(swungTick(t, phase));
     }));

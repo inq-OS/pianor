@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { chartSchema } from './schema';
@@ -184,8 +184,8 @@ describe('properties', () => {
     return chartSchema.parse(chartWith(notes));
   });
 
-  it('plays every note once, in time order, with positive lengths', () => {
-    fc.assert(
+  it('plays every note once, in time order, with positive lengths', async () => {
+    await fc.assert(
       fc.property(chartArb, (chart) => {
         const notes = playbackNotes(chart);
         expect(notes.flatMap((n) => n.noteIndexes).sort((a, b) => a - b)).toEqual(chart.notes.map((_, i) => i));

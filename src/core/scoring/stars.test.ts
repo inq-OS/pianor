@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { GRADE_STARS, STAR_THRESHOLDS, starsFor, passStarsFor } from './stars';
 
@@ -17,8 +17,8 @@ describe('starsFor', () => {
     expect(starsFor(-1)).toBe(1);
   });
 
-  it('never gives fewer stars for better accuracy (property)', () => {
-    fc.assert(
+  it('never gives fewer stars for better accuracy (property)', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (a, b) => {
         const [low, high] = a <= b ? [a, b] : [b, a];
         expect(starsFor(high)).toBeGreaterThanOrEqual(starsFor(low));

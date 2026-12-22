@@ -1,5 +1,5 @@
 // Covers ft_0_15.AC4.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { BOTH_HANDS_MAX_BONUS, bothHandsMultiplier } from './handsBonus';
 
@@ -27,8 +27,8 @@ describe('bothHandsMultiplier', () => {
     expect(bothHandsMultiplier(stats(10, 99))).toBe(1.5); // more together than notes cannot exceed the maximum
   });
 
-  it('only ever adds: at least 1, at most 1.5, and more together never lowers it (property)', () => {
-    fc.assert(
+  it('only ever adds: at least 1, at most 1.5, and more together never lowers it (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 200 }), fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }), (notes, a, b) => {
         const [low, high] = a <= b ? [a, b] : [b, a];
         const m1 = bothHandsMultiplier(stats(notes, Math.min(low, notes)));

@@ -1,5 +1,5 @@
 // Covers ft_1_02d.AC27, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { naturalAtPosition, staffPosition } from '../chart/pitch';
 import type { StaffLayout } from '../layout/staff';
@@ -37,8 +37,8 @@ const ok = <T extends { ok: boolean }>(edit: T) => {
 };
 
 describe('the editor staff stays put while notes are written', () => {
-  it('no note or rest moves the clef, the lines or the time signature, or changes the staff size (ft_1_02a.AC11)', () => {
-    fc.assert(fc.property(
+  it('no note or rest moves the clef, the lines or the time signature, or changes the staff size (ft_1_02a.AC11)', async () => {
+    await fc.assert(fc.property(
       fc.constantFrom(...VIEWPORTS), fc.constantFrom<EditorHands>('RH', 'LH', 'both'), fc.constantFrom<2 | 3 | 4>(2, 3, 4), fc.constantFrom(4, 8, 12),
       fc.array(fc.record({
         hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.nat(11), slot: fc.nat(15), position: fc.integer({ min: -2, max: 10 }),

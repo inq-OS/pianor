@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { IdleDetector } from './idle';
 
@@ -58,8 +58,8 @@ describe('IdleDetector', () => {
     expect(idle.advance(1000)).toBe(0); // the same time twice is not going backwards
   });
 
-  it('never returns a negative count (property)', () => {
-    fc.assert(
+  it('never returns a negative count (property)', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 0, max: 3000 }), { minLength: 1, maxLength: 40 }), (steps) => {
         const idle = new IdleDetector({ barTicks: BAR });
         let now = 0;

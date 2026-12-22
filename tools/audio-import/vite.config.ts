@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { DENIED_FILES } from '../viteDeny.ts';
 
 /**
  * The audio import utility (ft_Y_23, experimental) is a program of its own beside the game: `npm run audio-import` serves one
@@ -14,5 +15,5 @@ const here = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   root: here,
   // the page imports the pure core and the model from src/, and the runtime from node_modules
-  server: { port: AUDIO_IMPORT_PORT, strictPort: true, fs: { allow: [resolve(here, '../..')] } },
+  server: { port: AUDIO_IMPORT_PORT, strictPort: true, fs: { allow: [resolve(here, '../..')], deny: DENIED_FILES } },
 });

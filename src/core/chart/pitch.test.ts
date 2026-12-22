@@ -1,5 +1,5 @@
 // Covers ft_0_02.AC2, ft_0_02.AC3, ft_0_05.AC3.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   isBlackKey,
@@ -42,8 +42,8 @@ describe('spelling and MIDI', () => {
     expect(() => midiToSpelling(1.5)).toThrow(RangeError);
   });
 
-  it('round-trips every MIDI note in both spellings (property)', () => {
-    fc.assert(
+  it('round-trips every MIDI note in both spellings (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 127 }), fc.boolean(), (midi, flats) => {
         const s = midiToSpelling(midi, flats);
         expect(spellingToMidi(s)).toBe(midi);
@@ -73,8 +73,8 @@ describe('staff position', () => {
     expect(staffPosition(sp('Db4'), 'treble')).toBe(staffPosition(sp('C4'), 'treble') + 1);
   });
 
-  it('the same pitch is 12 positions apart across the two clefs (property)', () => {
-    fc.assert(
+  it('the same pitch is 12 positions apart across the two clefs (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 24, max: 108 }), (midi) => {
         const s = midiToSpelling(midi);
         expect(staffPosition(s, 'bass') - staffPosition(s, 'treble')).toBe(12);
@@ -82,8 +82,8 @@ describe('staff position', () => {
     );
   });
 
-  it('moves up by zero or one step per semitone (property)', () => {
-    fc.assert(
+  it('moves up by zero or one step per semitone (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 36, max: 95 }), (midi) => {
         const a = midiToSpelling(midi);
         const b = midiToSpelling(midi + 1);
@@ -118,9 +118,9 @@ describe('pitch classes and key colour', () => {
     expect([60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map(isBlackKey)).toEqual([false, true, false, true, false, false, true, false, true, false, true, false]);
   });
 
-  it('agrees with the step table and with every octave, negative numbers included', () => {
+  it('agrees with the step table and with every octave, negative numbers included', async () => {
     for (const semitone of Object.values(STEP_SEMITONES)) expect(isWhiteKey(semitone)).toBe(true);
-    fc.assert(fc.property(fc.integer({ min: -200, max: 200 }), (midi) => {
+    await fc.assert(fc.property(fc.integer({ min: -200, max: 200 }), (midi) => {
       expect(pitchClass(midi)).toBeGreaterThanOrEqual(0);
       expect(pitchClass(midi)).toBeLessThan(12);
       expect(isWhiteKey(midi)).toBe(isWhiteKey(midi + 12));

@@ -1,5 +1,5 @@
 // Covers ft_0_10.AC1, ft_0_16.AC4, ft_Y_06.AC5.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import fixture from '../../../tests/fixtures/saves/profile.v17.json';
@@ -191,8 +191,8 @@ describe('recordAttempt', () => {
     expect(deriveProgress(profile, richer).totalXp).toBe(deriveProgress(profile, config).totalXp);
   });
 
-  it('the player XP and level never move, however attempts come (property, ft_1_13.AC2)', () => {
-    fc.assert(
+  it('the player XP and level never move, however attempts come (property, ft_1_13.AC2)', async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.tuple(fc.constantFrom('a', 'b', 'c'), fc.double({ min: 0, max: 1, noNaN: true }), fc.integer({ min: 0, max: 10 }), fc.integer({ min: 0, max: 10 })),

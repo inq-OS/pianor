@@ -89,13 +89,13 @@ describe('the template character', () => {
     expect(unknownFeatures(odd)).toEqual(['hair: mohawk', 'wings: yes']);
     expect(lookFromFeatures(odd).hair).toBe(lookFromFeatures({}).hair);
     expect(lookFromFeatures(odd).top).toBe('coat');
-    expect(unknownFeatures(SAMPLE_PEOPLE[1]!.features as Record<string, string>)).toEqual([]);
+    expect(unknownFeatures(SAMPLE_PEOPLE[1]!.features)).toEqual([]);
   });
 
   it('generates islanders from the feature set, never a ghost, a held thing or a pocket', () => {
     for (let i = 0; i < 60; i++) {
       const f = generateFeatures(i);
-      expect(unknownFeatures(f as Record<string, string>)).toEqual([]);
+      expect(unknownFeatures(f)).toEqual([]);
       expect(f.kind ?? 'living').toBe('living');
       expect(f.held ?? 'none').toBe('none');
       expect(f.pocket ?? 'none').toBe('none');
@@ -123,7 +123,7 @@ describe('the template character', () => {
 
   it('draws the sample children in every state on MI2\'s grid, standing at the anchor, clear of the frame\'s edge (d154)', () => {
     for (const { name, features } of SAMPLE_CHILDREN) {
-      expect(unknownFeatures(features as Record<string, string>), name).toEqual([]);
+      expect(unknownFeatures(features), name).toEqual([]);
       const numbers = templateActorNumbers(features);
       for (const state of STATES)
         for (const f of figureFrames(features, state)) {

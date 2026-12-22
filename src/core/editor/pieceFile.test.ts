@@ -1,5 +1,5 @@
 // Covers ft_1_02b.AC1, ft_1_02b.AC2, core_09.AC36.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import v1 from '../../../tests/fixtures/pieceFiles/piece-file.v1.json';
 import v2 from '../../../tests/fixtures/pieceFiles/piece-file.v2.json';
@@ -52,8 +52,8 @@ function exportLike(over: Record<string, unknown>): string {
 }
 
 describe('exporting and importing a piece file', () => {
-  it('ft_1_02b.AC1 export then import gives the same piece: the editor piece, the ABC text and the meta text (property)', () => {
-    fc.assert(fc.property(pieces, fc.string({ maxLength: 40 }), (piece, author) => {
+  it('ft_1_02b.AC1 export then import gives the same piece: the editor piece, the ABC text and the meta text (property)', async () => {
+    await fc.assert(fc.property(pieces, fc.string({ maxLength: 40 }), (piece, author) => {
       const file = fileOf(piece, { author });
       const result = importPieceFile(exportPieceFile(file));
       expect(result).toEqual({ ok: true, file });
@@ -221,8 +221,8 @@ describe('a file that cannot be used is refused with a reason, never a throw', (
     expect(importPieceFile(good, { reservedIds: [] }).ok).toBe(true);
   });
 
-  it('never throws, whatever the text is (property)', () => {
-    fc.assert(fc.property(fc.string(), fc.jsonValue(), (text, json) => {
+  it('never throws, whatever the text is (property)', async () => {
+    await fc.assert(fc.property(fc.string(), fc.jsonValue(), (text, json) => {
       expect(() => importPieceFile(text)).not.toThrow();
       expect(() => importPieceFile(JSON.stringify(json))).not.toThrow();
     }));

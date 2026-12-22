@@ -1,5 +1,5 @@
 // Covers ft_0_16.AC1, ft_0_16.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
 import littleSteps from '../../../tests/golden/little-steps.chart.json';
@@ -100,9 +100,9 @@ describe('pages of lines', () => {
     expect(before.systems.every((s) => s.page === 0)).toBe(true);
   });
 
-  it('keeps every note of every page inside the viewport, lines apart from each other (property)', () => {
+  it('keeps every note of every page inside the viewport, lines apart from each other (property)', async () => {
     const pitch = fc.integer({ min: 57, max: 81 }).filter((m) => [0, 2, 4, 5, 7, 9, 11].includes(m % 12));
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(pitch, { minLength: 4, maxLength: 40 }), fc.constantFrom(2, 4), fc.constantFrom(1, 2), fc.constantFrom(...PRACTICE_AREAS),
         (midis, barsPerLine, linesPerPage, vp) => {

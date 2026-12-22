@@ -1,5 +1,5 @@
 // Covers ft_1_32.AC1.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
@@ -98,8 +98,8 @@ describe('learnPlan', () => {
     expect(learnPlan(piece(4)).at(-1)).toMatchObject({ kind: 'confirm', firstBar: 0, lastBar: 3, runs: 3 });
   });
 
-  it('property: every plan ends on the whole piece, every chunk is confirmed, and every grow step starts its chunk and grows', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 40 }), fc.constantFrom(1 as const, 2 as const), (bars, size) => {
+  it('property: every plan ends on the whole piece, every chunk is confirmed, and every grow step starts its chunk and grows', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 40 }), fc.constantFrom(1 as const, 2 as const), (bars, size) => {
       const steps = learnPlan(piece(bars), size);
       expect(steps.at(-1)).toMatchObject({ kind: bars > 4 ? 'whole' : 'confirm', firstBar: 0, lastBar: bars - 1 });
       expect(steps.filter((s) => s.kind === 'confirm')).toHaveLength(Math.ceil(bars / 4));

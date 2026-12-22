@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { emptyPiece, LENGTH_TICKS, pieceProblem, placedRests, type EditorHand, type EditorPiece } from './model';
 import { startEntry, entryDown, entryTick, entryUp, entryBackspace, moveCursor, nextEntryPlace, type EntryOptions, type EntryState } from './entryMachine';
@@ -197,8 +197,8 @@ describe('entry: properties', () => {
     rests: fc.boolean(),
   });
 
-  it('after any event stream the piece is valid and no note crosses its bar', () => {
-    fc.assert(fc.property(fc.array(opArb, { maxLength: 80 }), optsArb, fc.constantFrom(2 as const, 3 as const, 4 as const), (ops, o, beats) => {
+  it('after any event stream the piece is valid and no note crosses its bar', async () => {
+    await fc.assert(fc.property(fc.array(opArb, { maxLength: 80 }), optsArb, fc.constantFrom(2 as const, 3 as const, 4 as const), (ops, o, beats) => {
       let s = startEntry(emptyPiece({ title: 'P', hands: 'both', beats, bars: 4 }));
       let now = 0;
       const held: (number | 'space')[] = [];
