@@ -28,10 +28,10 @@ function runsOf(theory: LearnerTheory, hands: readonly string[], seed = 1, piece
 
 describe('steady hands fitted to play (ft_1_71.AC11)', () => {
   /** One piece says it roughly: the mean of the fits that settled, of three learners with these hands. */
-  const read = (theory: LearnerTheory, spread: number, think: number) => {
+  const read = (theory: LearnerTheory, spread: number, think: number, piece = PIECE) => {
     const fits = [1, 2, 3].flatMap((seed) => {
-      const { tests, things, wrong } = runsOf(theory, [`spreadMsKnown=${spread}`, `thinkShareKnown=${think}`], seed);
-      const { fit, settled } = fitSteadiness(readerOf(theory, numbers, wrong), steadyRuns({ [PIECE]: tests }, things, pieceChart));
+      const { tests, things, wrong } = runsOf(theory, [`spreadMsKnown=${spread}`, `thinkShareKnown=${think}`], seed, piece);
+      const { fit, settled } = fitSteadiness(readerOf(theory, numbers, wrong), steadyRuns({ [piece]: tests }, things, pieceChart));
       return settled ? [fit] : [];
     });
     expect(fits.length).toBeGreaterThan(0);
@@ -47,9 +47,8 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
   });
 
   it.each(['fading', 'two-store'] as const)('ft_1_71.AC11 %s: finds a shaky hand', (theory) => {
-    const { spreadMs } = read(theory, 120, 0.03);
-    expect(spreadMs).toBeGreaterThan(90);
-    expect(spreadMs).toBeLessThan(190);
+    // a long piece, whose many bars tell a wide scatter best
+    expect(read(theory, 120, 0.03, 'burgmuller-op100-01-la-candeur').spreadMs).toBeGreaterThan(90);
   });
 
   it('ft_1_71.AC11 hands unlike the file take its place in the numbers, and a learner plays by them', () => {
@@ -68,10 +67,10 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
   });
 
   it('ft_1_71.AC11 a fit that runs off to a senseless scatter does not settle', () => {
-    // a piece of even sixteenths, by a learner as the file says whose scatter is read as 400 ms
-    const bach = 'bach-prelude-in-c-bwv846', { tests, things, wrong } = runsOf('fading', [], 7, bach);
+    // on even sixteenths a scatter of 120 ms is read like any wider one: with nothing to stop it this one is read as 400
+    const bach = 'bach-prelude-in-c-bwv846', { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 6, bach);
     const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [bach]: tests }, things, pieceChart));
-    expect(fit.spreadMs).toBeGreaterThan(300);
+    expect(fit.spreadMs).toBeCloseTo(150, 0);
     expect(settled).toBe(false);
   });
 

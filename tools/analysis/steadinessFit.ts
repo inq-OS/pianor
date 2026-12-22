@@ -36,6 +36,8 @@ export const STEADY_RULES = {
   step: 0.8,
   /** The scatter read from the auto-player's runs with the fit is this near the player's (as a logarithm: about a quarter off). */
   settled: 0.25,
+  /** Hands this much steadier must be read as steadier by half of that at least. */
+  steadier: 0.7,
 } as const;
 
 /** One bar of a Pulse run: how far its worst note was off, in how many gaps, and the practice it had had by then. */
@@ -133,11 +135,11 @@ export function fileSteadiness(theory: LearnerTheory, numbers: LearnerNumbers): 
   return { spreadMs: spreadMsKnown.value, think: thinkShareKnown.value, rate: steadyRate.value };
 }
 const pointOf = ({ spreadMs, think, rate }: SteadyFit): Point => [Math.log(spreadMs), logit(think), Math.log(rate)];
-/** How far from the file each is still likely, and the least and most it can be. */
+/** How far from the file each is still likely, and the least and most it can be: hands still this shaky on what they know well (a thing just met strays 220 ms) are not told from hands that learn slowly. */
 const LIKELY: Point = [0.7, 1.2, 0.8];
-const LEAST: Point = [Math.log(10), logit(0.005), -3], MOST: Point = [Math.log(400), 0, 1.6];
+const LEAST: Point = [Math.log(10), logit(0.005), -3], MOST: Point = [Math.log(150), 0, 1.6];
 /** The search begins at each of these scatters (ms) beside the file's, as one step alone does not lead from a wide scatter to a narrow one with more stops. */
-const BEGIN_MS = [20, 150];
+const BEGIN_MS = [20, 120];
 /** A wait after a wrong key is anything up to this long (ms). */
 const WRONG_WAIT_MS = 3000;
 
@@ -196,7 +198,7 @@ const middle = (a: Point, b: Point) => a.map((v, i) => (v + b[i]!) / 2) as unkno
 const again = (who: Reader, fit: SteadyFit, runs: readonly SteadyRun[], round: number) =>
   middle(...([1, 2].map((n) => readPlainly(who, playedAgain(who, fit, runs, 2 * round + n))) as [Point, Point]));
 
-/** Fits one theory's steadiness to `runs`. It is settled when the auto-player's runs with it are read as the player's were, and its scatter is none of the ends it may not pass. */
+/** Fits one theory's steadiness to `runs`. It is settled when the auto-player's runs with it are read as the player's were, steadier hands would be read otherwise, and neither its scatter nor its rate lies on an end it may not pass. */
 export function fitSteadiness(who: Reader, runs: readonly SteadyRun[]): { fit: SteadyFit; settled: boolean } {
   const seen = readPlainly(who, runs);
   let at = seen;
@@ -204,8 +206,11 @@ export function fitSteadiness(who: Reader, runs: readonly SteadyRun[]): { fit: S
     const read = again(who, fitOf(at), runs, round);
     at = at.map((v, i) => Math.min(MOST[i]!, Math.max(LEAST[i]!, v + STEADY_RULES.step * (seen[i]! - read[i]!)))) as unknown as Point;
   }
-  const read = again(who, fitOf(at), runs, STEADY_RULES.rounds);
-  return { fit: fitOf(at), settled: Math.abs(read[0] - seen[0]) < STEADY_RULES.settled && at[0] > LEAST[0] && at[0] < MOST[0] };
+  const fit = fitOf(at), read = again(who, fit, runs, STEADY_RULES.rounds);
+  // on quick notes a wide scatter is read like a still wider one: the runs must tell the fit from hands a third steadier
+  const steadier = again(who, { ...fit, spreadMs: fit.spreadMs * STEADY_RULES.steadier }, runs, STEADY_RULES.rounds);
+  const told = read[0] - steadier[0] > -Math.log(STEADY_RULES.steadier) / 2, inside = [0, 2].every((i) => at[i]! > LEAST[i]! && at[i]! < MOST[i]!);
+  return { fit, settled: inside && told && Math.abs(read[0] - seen[0]) < STEADY_RULES.settled };
 }
 
 export interface SteadyResult {
@@ -261,7 +266,7 @@ export function steadyReport(numbers: LearnerNumbers, fits: ReturnType<typeof fi
     `${name}: worth using under ${LEARNER_THEORIES.filter((t) => steadyWorth(fits[t])).length} of the ${LEARNER_THEORIES.length} theories of memory`,
     ...LEARNER_THEORIES.map((t) => {
       const { fit, settled, runs, ahead } = fits[t];
-      const file = fileSteadiness(t, numbers).think, stops = fit.think > file ? `stops to think before ${(100 * fit.think).toFixed(1)}% of the steps` : `stops to think no more than the file says (${(100 * file).toFixed(1)}% of the steps, kept)`;
+      const file = fileSteadiness(t, numbers).think, stops = fit.think > file ? `stops to think before ${(100 * fit.think).toFixed(1)}% of the steps` : `the runs show no more stops to think than the file has (${(100 * file).toFixed(1)}% of the steps, kept)`;
       return `  ${t}: on what is known well a press strays up to ${Math.round(fit.spreadMs)} ms, ${stops}, hands grow steady at ${fit.rate.toFixed(2)}; ahead of the file in ${ahead} of 2 halves of the newest runs (${runs} runs)${settled ? '' : '; not settled: the runs do not tell'}`;
     }),
   ];
