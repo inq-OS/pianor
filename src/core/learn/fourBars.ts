@@ -1,4 +1,6 @@
 import type { Chart, ChartNote } from '../chart';
+import { sliceChart } from '../chart/section';
+import { handFor, tracksOf } from '../variation';
 import { learnUnits } from './plan';
 
 /**
@@ -43,6 +45,19 @@ export function oneHand(chart: Chart, hand: 'RH' | 'LH'): Chart {
 /** The bars played once through: a repeat inside them would ask the same place twice. */
 export function once(chart: Chart): Chart {
   return { ...chart, repeats: undefined };
+}
+
+/** The tracks of the hand that has the melody in these bars: one hand sounds, so the ear has one line to follow. */
+export function melodyTracks(chart: Chart, bars: Bars): ReadonlySet<string> {
+  return tracksOf(chart, handFor({ kind: 'slip', arg: 1 }, { chart, bars }));
+}
+
+/** These bars as the melody's hand plays them alone, on its own staff. */
+export function melodyAlone(chart: Chart, bars: Bars): Chart {
+  const tracks = melodyTracks(chart, bars);
+  const hand = chart.tracks.some((t) => tracks.has(t.id) && t.hand === 'LH') ? 'LH' : 'RH';
+  const alone = oneHand(once(sliceChart(chart, bars.from, bars.to)), hand);
+  return { ...alone, tracks: alone.tracks.filter((t) => tracks.has(t.id)) };
 }
 
 export const noteMark = (note: ChartNote) => `${note.track}@${note.tick}`;

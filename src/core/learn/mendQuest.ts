@@ -2,11 +2,11 @@ import type { Chart, ChartNote } from '../chart';
 import { tickToMs } from '../chart';
 import { keyAt } from '../chart/key';
 import { diatonicIndex, ledgerLinePositions, spellingToMidi, staffPosition, type Spelling } from '../chart/pitch';
-import { sliceChart } from '../chart/section';
 import { Random } from '../random';
-import { handFor, inKey, KEYBOARD, keyNote, lineOf, tooShort, tracksOf } from '../variation';
-import { fourBars, noteMark, once, oneHand, type Bars } from './fourBars';
-import { MEND_STEPS, START_MEND, type MendStep } from './mendProgress';
+import { inKey, KEYBOARD, keyNote, lineOf, tooShort } from '../variation';
+import { fourBars, melodyAlone, melodyTracks, noteMark, type Bars } from './fourBars';
+import { isMix, MEND_STEPS, START_MEND, type GapStep, type MendStep } from './mendProgress';
+import { mixCount } from './mixQuest';
 import type { QuestStatus } from './pieceMap';
 import type { LearnProgress } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
@@ -24,7 +24,7 @@ const BAR_NOTES = { least: 3, most: 5, keys: 2, shortestMs: 350 } as const;
 /** `AX-3 provisional:` a missing note needs at most this many ledger lines, so finding its key is no puzzle of its own. */
 const GAP_LEDGER = 3;
 /** How far the two other fallen notes are from the missing one, in letters: a fourth to a seventh, or a second or a third. */
-const AWAY: Readonly<Partial<Record<MendStep, { readonly least: number; readonly most: number; readonly apart: number }>>> = {
+const AWAY: Readonly<Partial<Record<GapStep, { readonly least: number; readonly most: number; readonly apart: number }>>> = {
   far: { least: 3, most: 6, apart: 2 },
   near: { least: 1, most: 2, apart: 1 },
 };
@@ -42,7 +42,7 @@ interface Gap {
 
 /** A round as the screen plays it. */
 export interface MendRound {
-  readonly step: MendStep;
+  readonly step: GapStep;
   /** The bars of the piece on the staff. */
   readonly bars: Bars;
   /** Those bars as written, one hand's staff: what sounds, whole, and what stands but for the missing notes. */
@@ -58,13 +58,13 @@ export interface MendRound {
 }
 
 /** Each chart's gaps, found once: a chart never changes. */
-const found = new WeakMap<Chart, Readonly<Record<MendStep, readonly Gap[]>>>();
+const found = new WeakMap<Chart, Readonly<Record<GapStep, readonly Gap[]>>>();
 
 /** Every gap of `chart` for each step, over every four bars of the piece. */
-function gapsOf(chart: Chart): Readonly<Record<MendStep, readonly Gap[]>> {
+function gapsOf(chart: Chart): Readonly<Record<GapStep, readonly Gap[]>> {
   const known = found.get(chart);
   if (known) return known;
-  const gaps: Record<MendStep, Gap[]> = { far: [], near: [], heard: [], two: [], bar: [] };
+  const gaps: Record<GapStep, Gap[]> = { far: [], near: [], heard: [], two: [], bar: [] };
   for (const { bars, places } of fourBars(chart)) {
     const line = handLine(chart, bars);
     // a silent bar, or a hand that rests through one, is no phrase to follow
@@ -96,8 +96,7 @@ const inBars = (n: { readonly bar: number }, { from, to }: Bars) => n.bar >= fro
 
 /** The melody of the hand that has it in these bars: one hand sounds, so the ear has one line to follow. */
 function handLine(chart: Chart, bars: Bars): Line {
-  const phrase = { chart, bars };
-  return lineOf(phrase, tracksOf(chart, handFor({ kind: 'slip', arg: 1 }, phrase)));
+  return lineOf({ chart, bars }, melodyTracks(chart, bars));
 }
 
 /** Whether a note stands plainly: alone in its hand as long as it lasts, the key's own, near its staff, with no tie, grace or ornament on it. */
@@ -144,7 +143,7 @@ function stoodElsewhere(line: Line, place: Bars, places: readonly Bars[]): boole
  * near what the hand plays in the piece, never the same letter in another octave (the seven letters `most` keeps out), nor one its
  * bar writes with another sign or name.
  */
-function othersFor(chart: Chart, note: ChartNote, away: NonNullable<(typeof AWAY)[MendStep]>): [Spelling, Spelling][] {
+function othersFor(chart: Chart, note: ChartNote, away: NonNullable<(typeof AWAY)[GapStep]>): [Spelling, Spelling][] {
   const { fifths } = keyAt(chart.keyMap, note.tick);
   const own = diatonicIndex(note.spelling);
   const played = chart.notes.filter((n) => n.track === note.track).map((n) => diatonicIndex(n.spelling));
@@ -165,10 +164,13 @@ const markOf = (gap: Gap) => gap.missing.map(noteMark).join('+');
 /** What a gap asks: its keys in order. */
 const answerOf = (gap: Gap) => gap.missing.map((n) => n.midi).join('+');
 
-/** The steps `chart` can serve, in order: each with at least `mendChoices` different answers, so none is learned by heart. */
+/**
+ * The steps `chart` can serve, in order: each of the missing notes with at least `mendChoices` different answers, so none is learned by heart; each of the mixed-up bars
+ * with a phrase to mix, which can lie in many orders.
+ */
 export function mendSteps(chart: Chart): MendStep[] {
   const gaps = gapsOf(chart);
-  return MEND_STEPS.filter((step) => new Set(gaps[step].map(answerOf)).size >= SIDE_QUEST_RULES.mendChoices);
+  return MEND_STEPS.filter((step) => isMix(step) ? mixCount(chart, step) > 0 : new Set(gaps[step].map(answerOf)).size >= SIDE_QUEST_RULES.mendChoices);
 }
 
 /** Whether the Mend quest appears on `chart`: it serves two steps or more. */
@@ -176,9 +178,9 @@ export function mendQuestFits(chart: Chart): boolean {
   return mendSteps(chart).length >= LEAST_STEPS;
 }
 
-/** Whether the notes and the empty places are lit as they sound in `step`: the piece's first `mendLitSteps` steps. */
-export function mendLit(steps: readonly MendStep[], step: MendStep): boolean {
-  return steps.indexOf(step) < SIDE_QUEST_RULES.mendLitSteps;
+/** Whether the notes and the empty places are lit as they sound in `step`: the first `mendLitSteps` of the piece's steps with missing notes. */
+export function mendLit(steps: readonly MendStep[], step: GapStep): boolean {
+  return steps.filter((s) => !isMix(s)).indexOf(step) < SIDE_QUEST_RULES.mendLitSteps;
 }
 
 /**
@@ -186,7 +188,7 @@ export function mendLit(steps: readonly MendStep[], step: MendStep): boolean {
  * Whether the missing note is the lowest, the middle or the highest of the three fallen ones is drawn first, evenly, and they
  * lie in any order, so neither tells which it is. Null when the piece serves no gap of the step.
  */
-export function mendRound(chart: Chart, step: MendStep, seed: string, last?: string): MendRound | null {
+export function mendRound(chart: Chart, step: GapStep, seed: string, last?: string): MendRound | null {
   const all = gapsOf(chart)[step];
   const others = all.filter((g) => markOf(g) !== last);
   const open = others.length > 0 ? others : all;
@@ -194,17 +196,14 @@ export function mendRound(chart: Chart, step: MendStep, seed: string, last?: str
   const random = new Random(`mend-round#${chart.id}#${step}#${seed}`);
   const mark = random.pick([...new Set(open.map(markOf))]);
   const gap = random.pick(open.filter((g) => markOf(g) === mark));
-  const { bars: { from, to }, places, missing } = gap;
-  const first = missing[0]!, startTick = chart.bars[from]!.startTick;
-  const hand = tracksOf(chart, 'LH').has(first.track) ? 'LH' : 'RH';
-  const alone = oneHand(once(sliceChart(chart, from, to)), hand);
-  const tracks = tracksOf(chart, hand);
-  const written: Chart = { ...alone, tracks: alone.tracks.filter((t) => tracks.has(t.id)) };
+  const { bars, places, missing } = gap, { from } = bars;
+  const startTick = chart.bars[from]!.startTick;
+  const written = melodyAlone(chart, bars);
   const at = new Set(missing.map(noteMark));
   const index = written.notes.flatMap((n, i) => (at.has(noteMark({ ...n, tick: n.tick + startTick })) ? [i] : [])).sort((a, b) => written.notes[a]!.tick - written.notes[b]!.tick);
   const asked = places.filter((p) => missing.some((n) => inBars(n, p)));
   return {
-    step, bars: { from, to }, written, missing: index, fallen: fallenOf(gap, random),
+    step, bars, written, missing: index, fallen: fallenOf(gap, random),
     play: { from: asked[0]!.from - from, to: asked.at(-1)!.to - from }, gap: mark,
   };
 }
