@@ -35,7 +35,6 @@ A stage puts a new measured demand on every piece; a side quest trains one skill
    - **The bars mixed up** (Mend): four bars the student knows stand in the wrong order; the student plays them in the right one, and each bar played moves to its place. Only bars that all differ (81 of the 86 pieces of four bars or more have four such), and only an order the piece itself gives, never one of two good ones. Later the half bars, then the notes of one bar.
    - **The signature** (Ear): the piece sounds as if a sharp or flat of its signature were missing or one too many; the student finds which and plays the phrase with the right one. 45 of the 86 have a signature; `key` of core_19 gives one to most others.
    - **The chord** (Ear): a note missing from a chord, one too many, then the same notes in another order (an inversion, which almost sounds right). 8 of the 86 have three chords or more, so it waits for harder pieces.
-   - IDEA: **the singer who lost the high notes**, a mode of its own: a character asks for a known piece lower or higher. First the new key stands written, then the old one with its first note given, then the old one alone: transposing. `key` and `shift` of core_19 make the phrases. Needs its own feature file, and the maintainer to say who sings.
 
 ## Slices
 

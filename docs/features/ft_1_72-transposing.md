@@ -31,7 +31,7 @@ Some keys of a tune are out of reach, and the student moves the tune to where al
 |---|---|---|
 | 1 | The steps, the rounds, the reach, the page and the misses in the core (built) | medium |
 | 2 | The screen: steps 1 to 5 from the stand, the band, the miss symbols, the count, the teacher's switch, Estonian; an ergonomics review and tester runs (built) | medium |
-| 3 | Steps 6 to 9: the start found by the student, wide tunes, both hands | small |
+| 3 | Steps 6 to 9: the start found by the student, wide tunes, both hands; the mark of a move that keeps the letter (a semitone up is not a 1) | small |
 | 4 | The oak spirit asks for it on the knoll with its broken branch (ft_1_73), and the moved line sounds from it at the end | medium |
 | 5 | Steps 10 and 11: off the page, then on the clock | medium |
 
@@ -45,7 +45,7 @@ Some keys of a tune are out of reach, and the student moves the tune to where al
 - **ft_1_72.AC1** A round moves the tune with every interval kept, up or down; the first steps go from white keys to white keys under one hand shape, and a tune that cannot, or that has a black key of its own, waits for a later step (slice 1).
 - **ft_1_72.AC2** The new key has as many sharps or flats as the step names and the tune meets one; its signature is drawn, or left out where the ear is to find the one black key (slice 1).
 - **ft_1_72.AC3** The keys within reach hold all of the moved tune and never all of the written one; where the student finds the start, more than one fits (slice 1).
-- **ft_1_72.AC4** A round asks one note, one bar, all but the first note, or every note, as its step says, never one that is only held on by a tie; with both hands the left moves along and only the melody is sung (slice 1).
+- **ft_1_72.AC4** A round asks one note, one bar, all but the first note, or every note, as its step says, never one that is only held on by a tie; with both hands the left moves along and only the melody is held within reach (slice 1).
 - **ft_1_72.AC5** Both lines stand on one page of eight bars; the same tunes, step and seed give the same round, and no round where no tune serves the step (slice 1).
 - **ft_1_72.AC6** A wrong key is named by what the move missed, and a round counts by the share of asked notes right at the first key (slice 1).
 - **ft_1_72.AC7** From the menu a student opens the trainer on the stand, plays a round of step 1 to its end, and sees it counted (slice 2).

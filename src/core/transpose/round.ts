@@ -20,7 +20,7 @@ const REACH_SLACK = 2;
 /** The letters under five fingers. */
 const FIVE_FINGERS = 4;
 
-/** The keys the tune may use now: outside them it cannot be sung, or played. */
+/** The keys the tune may use now: no note of the moved tune lies outside them. */
 export interface Reach {
   readonly low: number;
   readonly high: number;

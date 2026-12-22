@@ -134,7 +134,7 @@ describe('a round of transposing (ft_1_72 rule 2)', () => {
     expect(at(transposeRounds(tied, WHOLE, firstOnly, 's'), 7).asked).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
-  it('ft_1_72.AC4 both hands move together, and only the melody is sung', () => {
+  it('ft_1_72.AC4 both hands move together, and only the melody is held within reach', () => {
     const two = tune('V:RH clef=treble\nV:LH clef=bass\nV:RH\nC D E F | G2 E2 | F E D E | C4 |]\nV:LH\nC,4 | E,4 | G,4 | C,4 |]');
     expect(transposeRounds(two, WHOLE, firstOnly, 's')[0]!.moved.tracks).toHaveLength(1);
     const { moved, reach, asked } = at(transposeRounds(two, WHOLE, bothHands, 's'), 5);
