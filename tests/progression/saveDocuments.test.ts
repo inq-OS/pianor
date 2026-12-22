@@ -25,7 +25,7 @@ import {
 } from '../../src/core/progression';
 import {
   PROFILE_DOCUMENT_V1_HOLDS, SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument,
-  splitProfile, studioDocument, worldDocument,
+  splitProfile, studioDocument, worldDocument, type DroppedEntry,
 } from '../../src/core/save/documents';
 import { DEFAULT_RAMP, rampAfterLap } from '../../src/core/transport';
 import { emptyStudio } from '../../src/core/studio/studio';
@@ -94,6 +94,9 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
+      const dropped: DroppedEntry[] = [];
+      expect(pretty((doc as typeof worldDocument).checkedText(value, new WeakSet(), dropped)), doc.name).toBe(fileText(fixture)); // core_11.AC6
+      expect(dropped).toEqual([]);
     }
   });
 
@@ -459,17 +462,20 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     const p = await repository.createProfile('Mia');
     const learned = { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: null };
     const passage = { at: '1998-11-17T10:00:00.000Z', day: '1998-11-17', seed: 's', frame: { level: 1, bars: 4, bpm: 60, climb: 0 as const }, focus: 'all', level: 1, cover: 'none' as const, notes: 4, rightOnTime: 4, beats: 8, beatsKept: 8, slips: 0, recovered: 0, xp: 5 };
-    await repository.save({ ...p, sight: { passages: [passage, { ...passage, beats: 0.5 }] }, learning: { a: learned, b: { ...learned, step: -1 } } });
+    await repository.save({ ...p, sight: { passages: [passage, { ...passage, beats: 0.5 }] }, learning: { a: learned, b: { ...learned, step: -1 }, '': learned }, ladderLevels: { 'note-values': 2, shapes: 0.5 } });
     const loaded = await repository.load(p.id);
-    expect(loaded.ok && [loaded.profile.sight!.passages.length, Object.keys(loaded.profile.learning!)]).toEqual([1, ['a']]);
+    expect(loaded.ok && [loaded.profile.sight!.passages.length, Object.keys(loaded.profile.learning!), loaded.profile.ladderLevels]).toEqual([1, ['a'], { 'note-values': 2 }]);
     await repository.saveDocument(p.id, 'world', { ...world, met: { ...world.met, x: { ...world.met.puuvaim!, firstDay: 'soon' } } });
     expect(await repository.loadDocument(p.id, 'world')).toEqual({ ok: true, value: world });
     await store.set(key(p.id, 'curriculum'), JSON.stringify({ schemaVersion: 1, ...curriculum, calendar: [...curriculum.calendar, { day: 'soon', kind: 'note' }] }));
     expect(await repository.loadDocument(p.id, 'curriculum')).toEqual({ ok: true, value: curriculum });
     const seen = { days: { '1998-11-17': [1, 0] as const }, times: [], lates: [] };
-    await repository.saveDocument(p.id, 'knowledge', { ...knowledge, record: { items: { 'note:60': seen, 'NOTE 61': seen, 'note:62': { ...seen, times: [['1998-11-17', -1]] } }, drill: [] } });
-    expect(Object.keys((await repository.loadKnowledge(p.id)).record!.items)).toEqual(['note:60']);
-    expect(told).toEqual(['learning.b', 'sight.passages.1', 'met.x', 'calendar.1', 'record.items.NOTE 61', 'record.items.note:62']);
+    await repository.saveDocument(p.id, 'knowledge', { ...knowledge, tests: { a: 1.5, b: 0.5 }, record: { items: { 'note:60': seen, 'NOTE 61': seen, 'note:62': { ...seen, times: [['1998-11-17', -1]] } }, drill: [] } });
+    const read = await repository.loadKnowledge(p.id);
+    expect([Object.keys(read.record!.items), read.tests]).toEqual([['note:60'], { b: 0.5 }]);
+    await store.set(key(p.id, 'knowledge'), (await store.get(key(p.id, 'knowledge')))!.replace('"half-step":"gold"', '"half-step":"gold","x":"tin"'));
+    expect((await repository.loadKnowledge(p.id)).medals).toEqual({ 'half-step': 'gold' });
+    expect([...told].sort()).toEqual(['calendar.1', 'ladderLevels.shapes', 'learning.', 'learning.b', 'medals.x', 'met.x', 'record.items.NOTE 61', 'record.items.note:62', 'sight.passages.1', 'tests.a']);
   });
 
   it('a damaged profile document is reported and copied aside; the player is listed as damaged, by the name the text still holds', async () => {

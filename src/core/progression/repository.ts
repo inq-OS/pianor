@@ -284,9 +284,10 @@ export class ProfileRepository {
    */
   async save(profile: ProfileData): Promise<void> {
     const { core, practiceLog } = splitProfile(profile);
-    const dropped: DroppedEntry[] = [];
-    const log = this.docs.practiceLog.checkedText(practiceLog, this.checked, dropped);
+    const [droppedBars, dropped]: [DroppedEntry[], DroppedEntry[]] = [[], []];
+    const log = this.docs.practiceLog.checkedText(practiceLog, this.checked, droppedBars);
     const text = this.docs.profile.checkedText(core, this.checked, dropped);
+    await this.keepDropped(profile.id, 'practiceLog', droppedBars);
     await this.keepDropped(profile.id, 'profile', dropped);
     await this.store.set(documentKey(profile.id, 'practiceLog'), log);
     await this.store.set(documentKey(profile.id, 'profile'), text);
