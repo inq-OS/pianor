@@ -41,6 +41,8 @@ export interface Score {
 
 export interface Survivor {
   readonly file: string;
+  /** Missing in reports made before a file could be shared by two areas. */
+  readonly area?: string;
   readonly line: number;
   readonly mutator: string;
   readonly replacement: string;
@@ -88,7 +90,7 @@ export const analyseMutants = (reports: readonly { readonly area: string; readon
         for (const id of m.coveredBy ?? []) ran.add(name(id));
         if (m.status === 'Killed') kills.push((m.killedBy ?? []).map(name));
         if (m.status === 'Survived' || m.status === 'NoCoverage') {
-          survivors.push({ file: rel(path), line: m.location.start.line, mutator: m.mutatorName, replacement: m.replacement ?? '', coveredBy: m.coveredBy?.length ?? 0 });
+          survivors.push({ file: rel(path), area, line: m.location.start.line, mutator: m.mutatorName, replacement: m.replacement ?? '', coveredBy: m.coveredBy?.length ?? 0 });
         }
       }
     }

@@ -33,6 +33,11 @@ export const manifestSchema = z.object({
       group: z.string().min(1),
       /** The book (or volume) the piece is in, for a label that is a place in a book; none: the whole set is one book. */
       book: z.string().min(1).optional(),
+      /**
+       * The piece it is, when several items are one piece: a piece graded by several boards is an item for each, its `book`
+       * the board and its `label` that board's grade, so grades are only compared inside one board.
+       */
+      piece: z.string().min(1).optional(),
       label: z.number(),
       /** Score files relative to the manifest; several for a work in movements. */
       files: z.array(z.string().min(1)).min(1),

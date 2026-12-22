@@ -171,7 +171,10 @@ export function afterTouchRun(progress: TouchProgress, run: TouchRun, at: { chun
 /** The touch chosen for the piece: one for every note, or null as marked. Each touch keeps its own count, so another one starts at its own; the medal won stays. */
 export function askTouch(progress: TouchProgress | undefined, asked: TrainerTouch | null): TouchProgress {
   if (progress && (progress.asked ?? null) === asked) return progress;
-  const { [asked ?? 'written']: counted = 0, ...others } = progress?.aside ?? {};
+  const before = progress?.aside ?? {};
+  const own = asked ?? 'written';
+  const counted = before[own] ?? 0;
+  const others = Object.fromEntries(Object.entries(before).filter(([touch]) => touch !== own));
   const aside = { ...others, ...(progress && progress.counted > 0 ? { [progress.asked ?? 'written']: progress.counted } : {}) };
   return {
     ...START_TOUCH, counted, ...(asked ? { asked } : {}), ...(Object.keys(aside).length > 0 ? { aside } : {}), ...(progress?.played ? { played: true as const } : {}), ...(progress?.medal ? { medal: progress.medal } : {}),
