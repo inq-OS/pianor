@@ -39,7 +39,7 @@ describe('a simulated learner through Learn\'s Pulse and Tempo stages (ft_1_71)'
     expect(trial.held[0]).toMatchObject({ step: 0, holds: 'yes' });
   });
 
-  it('ft_1_71.AC9 by the line a Pulse run counts with a few wrong keys or keys off the beat, as built with none', () => {
+  it('ft_1_71.AC9 by the line a Pulse run counts with a few wrong keys or keys off the beat, without it with none; the game reads the joins and the whole piece so', () => {
     const note = (band: PulseNote['band']): PulseNote => ({ step: 0, tick: 0, bar: 0, timeMs: 0, deviation: 0, band });
     const run = (off: number, wrong: number, more: Partial<PulseRun> = {}): PulseRun => ({
       notes: Array.from({ length: 40 }, (_, i) => note(i < off ? 'out' : 'gold')), bars: [], complete: true, clean: wrong === 0, drift: 0, spread: 0, stops: 0, quarterMs: 700, bpm: 80, counts: off + wrong === 0, medal: null,
@@ -50,6 +50,7 @@ describe('a simulated learner through Learn\'s Pulse and Tempo stages (ft_1_71)'
     expect(counts('perfect', whole, run(1, 0))).toBe(false);
     expect(counts('whole', whole, run(1, 1))).toBe(true);
     expect(counts('whole', first, run(1, 0))).toBe(false);
+    expect([first, { ...first, kind: 'join' as const }, whole].map((step) => counts('long', step, run(1, 1)))).toEqual([false, true, true]);
     expect(counts('every', first, run(1, 0))).toBe(true);
     expect(counts('every', whole, run(5, 0))).toBe(false);
     expect(counts('every', whole, run(1, 0, { drift: 0.2 }))).toBe(false);

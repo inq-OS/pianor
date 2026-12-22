@@ -95,9 +95,9 @@ Check: `src/core/piece/abc.test.ts` "reports a length that does not fit the 480 
 
 ## d281
 
-**Learning a piece is perfect runs, bar by bar in 4-bar chunks, each chunk tested, then the joins, then the whole piece; a run with every note right counts for its pace unless it was clearly uneven.** Features: ft_1_32.
+**Learning a piece is perfect runs, bar by bar in 4-bar chunks, each chunk tested, then the joins and the whole piece, which may slip (d300); a run whose notes were right enough counts for its pace unless it was clearly uneven.** Features: ft_1_32.
 
-Mistakes must not be practised, so a run counts only when it is played without fault. A beginner's wobble passes (`TEMPO_RULES` in `src/core/learn/tempo.ts`): a gap is even within 50% of the run's own pace, a stop is a gap three times as long as written at that pace or longer, a run is even with no stop and at least 60% of its gaps even, and an uneven measured run is asked again at most once before the next run with every note right counts.
+Mistakes must not be practised, so a chunk's run counts only when it is played without fault. A beginner's wobble passes (`TEMPO_RULES` in `src/core/learn/tempo.ts`): a gap is even within 50% of the run's own pace, a stop is a gap three times as long as written at that pace or longer, a run is even with no stop and at least 60% of its gaps even, and an uneven measured run is asked again at most once before the next run right enough counts.
 
 Check: `src/core/learn/plan.test.ts` "grows bar by bar inside chunks of four, confirms each chunk, then plays the whole piece"; `src/core/learn/plan.test.ts` "joins chunks by doubling on longer pieces"; `src/core/learn/run.test.ts` "stops at the first wrong key and says what it was"; `src/core/learn/tempo.test.ts` "ft_1_32.AC7 counts a slightly uneven run of a beginner as even: gaps a third off its pace, one pause of twice the gap"; `src/core/learn/progress.test.ts` "ft_1_32.AC7 asks an uneven run again once at most: the student is never held at a step for the pace"
 

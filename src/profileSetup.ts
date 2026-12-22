@@ -56,7 +56,10 @@ async function askToKeepSaves(): Promise<void> {
 export async function createProfileService(pieces: PieceCatalogue, testPlayers = false, inSongs: () => ReadonlySet<string> = () => new Set()): Promise<{ service: ProfileService; persistent: boolean }> {
   const { store, persistent } = await chooseStore();
   const service = await ProfileService.create({
-    repository: new ProfileRepository(store, progressionConfig, { seedNames: testPlayers ? TEST_PLAYER_NAMES : [] }),
+    repository: new ProfileRepository(store, progressionConfig, {
+      seedNames: testPlayers ? TEST_PLAYER_NAMES : [],
+      onDropped: (player, dropped) => console.error(`entries of player ${player} cannot be read and are left out; a copy is kept`, dropped),
+    }),
     askFirstPlayer: !testPlayers,
     config: progressionConfig,
     // a song's pieces are not in the piece book, so they never count as the piece that keeps it from going empty
