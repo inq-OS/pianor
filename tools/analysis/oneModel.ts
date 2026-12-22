@@ -35,6 +35,9 @@ const STEPS = 80;
 /** AX-3 provisional: a source with few ratings is expected to stray by this share of its own spread, with the say of three ratings. */
 const EXPECTED_NOISE = { share: 0.4, ratings: 3 } as const;
 
+/** Beside an exact source the others start as if they said little: started sure of itself, a score that hardly agrees with few plays could talk them down to nothing. */
+const STARTS_UNSURE = 100;
+
 /**
  * The places. `exact` names a source that strays only by the error of its ratings: with fewer than three sources nothing
  * else tells whose fault a difference is, and the plays are what the others are held against.
@@ -43,12 +46,13 @@ export function fitPlaces(ratings: readonly Rating[], options: { exact?: string 
   const things = [...new Set(ratings.map((r) => r.thing))];
   const names = [...new Set(ratings.map((r) => r.source))];
   const thingAt = new Map(things.map((t, i) => [t, i]));
+  // an exact source's step is never under its own spread (its errors taken out), or a source that hardly agrees with few plays would take their place
   const sources = names.map((name) => {
     const own = ratings.filter((r) => r.source === name).map((r) => ({ thing: thingAt.get(r.thing)!, value: r.value, known: (r.error ?? 0) ** 2 }));
     const at = own.reduce((s, r) => s + r.value, 0) / own.length;
     const known = own.reduce((s, r) => s + r.known, 0) / own.length;
     const spread = Math.max(1e-6, own.reduce((s, r) => s + (r.value - at) ** 2, 0) / own.length - known);
-    return { name, own, at, per: Math.sqrt(spread), noise: name === options.exact ? 0 : EXPECTED_NOISE.share ** 2 * spread, expected: EXPECTED_NOISE.share ** 2 * spread, least: 1e-4 * spread };
+    return { name, own, at, per: Math.sqrt(spread), noise: name === options.exact ? 0 : (options.exact === undefined ? EXPECTED_NOISE.share ** 2 : STARTS_UNSURE) * spread, expected: EXPECTED_NOISE.share ** 2 * spread, least: 1e-4 * spread, leastPer: name === options.exact ? Math.sqrt(spread) : 0 };
   });
   const place = new Array<number>(things.length).fill(0);
   const unsure = new Array<number>(things.length).fill(1);
@@ -84,7 +88,7 @@ export function fitPlaces(ratings: readonly Rating[], options: { exact?: string 
         xy += trust * r.value * place[r.thing]!;
       }
       const bend = n * xx - x * x;
-      if (bend > 0) s.per = Math.max(0, (n * xy - x * y) / bend);
+      if (bend > 0) s.per = Math.max(s.leastPer, (n * xy - x * y) / bend);
       s.at = (y - s.per * x) / n;
       if (s.name === options.exact) continue;
       const stray = s.own.reduce((sum, r) => sum + (r.value - s.at - s.per * place[r.thing]!) ** 2 + s.per ** 2 * unsure[r.thing]! - r.known, 0);

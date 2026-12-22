@@ -106,6 +106,11 @@ describe('difficulty measured from play (core_08 rule 23, synthetic students)', 
     expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.plays)));
   });
 
+  it('core_08.AC38 a score that hardly agrees with the plays never pushes them aside', () => {
+    const run = joinedOf(7, 'yc', 1.5);
+    expect(run.both).toBeGreaterThan(run.plays - 0.1);
+  });
+
   it('core_08.AC38 plays that swing from day to day are trusted less and do not spoil the score', () => {
     const runs = SEEDS.map((seed) => joinedOf(7, seed, 0.75, 2.5));
     expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.score)) - 0.06);
