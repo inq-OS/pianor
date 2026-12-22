@@ -23,6 +23,8 @@ const helped = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   return (await profiles.worldOf(profiles.profile.id))?.helped?.puuvaim ?? null;
 });
+/** What Settings would open this screen with again. */
+const afterSettings = (page: Page, key: 'knoll' | 'transpose') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { settingsReturnData(): unknown }).settingsReturnData(), key);
 /** The rounds as the screen holds them: the keys still asked and what the character's help stands at. */
 const rounds = (page: Page) => page.evaluate(() => {
   const v = window.__game.scene.getScene('transpose') as unknown as { phase: string; ask: { rounds: number; well: boolean } | null; round: { asked: number[]; moved: { notes: { midi: number }[] } } };
@@ -100,6 +102,8 @@ test.describe('A character who is unwell (ft_1_73)', () => {
       await expect.poll(() => rounds(page).then((r) => r.phase)).toBe('play');
       await playWithVirtualPiano(page, (await rounds(page)).asked);
       await expect.poll(() => rounds(page)).toMatchObject({ phase: 'over', rounds: done, well: done === 3 });
+      // Settings opened now leads back to the same count
+      expect(await afterSettings(page, 'transpose')).toMatchObject({ ask: { helped: done } });
       if (done === 3) await shot(page, 'oak-5-well');
       await page.waitForTimeout(4100);
       await playWithVirtualPiano(page, [60]);
@@ -109,6 +113,8 @@ test.describe('A character who is unwell (ft_1_73)', () => {
     await expect.poll(async () => (await talk(page))?.node).toBe('helped');
     expect(await thought(page)).toBe(false);
     await shot(page, 'oak-6-helped');
+    // and a thanks once heard is not said again after Settings
+    expect((await afterSettings(page, 'knoll') as { helped?: string }).helped).toBeUndefined();
     expect(await helped(page)).toMatchObject({ rounds: 0, wellOn: expect.any(String) });
     expectNoErrors(errors);
   });

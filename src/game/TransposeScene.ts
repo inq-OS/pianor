@@ -99,7 +99,7 @@ export class TransposeScene extends PixelScene {
   }
 
   init(data?: Partial<TransposeData>): void {
-    this.ask = data?.ask ? { ...data.ask, rounds: data.ask.helped, well: false } : null;
+    this.ask = data?.ask ? { ...data.ask, rounds: data.ask.helped, well: data.ask.helped >= AILMENT_RULES.rounds } : null;
     this.keeping = Promise.resolve();
   }
 
@@ -107,7 +107,8 @@ export class TransposeScene extends PixelScene {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
     this.tunes = transposeTunes(pieces.list(), profiles.learningRecords, profiles.learnSettings);
-    if (!this.newRound()) {
+    // back from Settings with the character already well, or no tune to play: nothing more to ask here
+    if (this.ask?.well || !this.newRound()) {
       this.leave();
       return;
     }
@@ -125,6 +126,12 @@ export class TransposeScene extends PixelScene {
       this.session = null;
     });
     super.create();
+  }
+
+  /** Back from Settings the character's help stands where it stood. */
+  protected override settingsReturnData(): object | undefined {
+    const { ask } = this;
+    return ask ? { ask: { ...ask, helped: ask.rounds } } : super.settingsReturnData();
   }
 
   protected override back(): void {

@@ -243,6 +243,12 @@ export class AdventureScene extends PixelScene {
     this.helped = this.stays = data?.helped ?? null;
   }
 
+  /** Back from Settings the place opens as it was started, but a thanks once heard is not said again (ft_1_73). */
+  protected override settingsReturnData(): object | undefined {
+    const data = super.settingsReturnData();
+    return this.stays !== null && this.helped === null ? { ...data, helped: undefined } : data;
+  }
+
   /** The script of this visit: whether one runs, is done, what it gave and the line said now. For the demo and the tests. */
   get scriptState(): { id: ScriptId; done: boolean; given: readonly string[]; saying: string | null; line: Rect | null; picture: Rect | null } | null {
     const s = this.scripted;
