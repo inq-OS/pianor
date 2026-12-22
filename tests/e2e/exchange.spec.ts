@@ -2,7 +2,7 @@
 // and won once, its records kept.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
 
 interface ExchangeView { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
