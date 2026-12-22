@@ -29,8 +29,8 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Tools and tests | 39 |
 | The world of Keri | 41 |
 | Characters and challenges | 52 |
-| Theory and ear | 58 |
 | Home and family | 59 |
+| Theory and ear | 60 |
 | Pieces to play | 61 |
 | The teacher and the curriculum | 65 |
 | Screens and controls | 72 |

@@ -201,8 +201,8 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
 /** A line of the page: an aid's Yes and No, a Tempo number's steps, or Performance's lowest counting medal (ft_1_67 rule 5). */
 export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly counts: true };
 
-/** The page's parts, each starting a page of its own: Notes' and Pulse's aids with Performance's lowest counting medal, the book's, the oak spirit's and the singer's aids, the Tempo layer's aids, its numbers. */
-export const LEARN_HELP_PARTS = ['learn', 'book', 'tempo', 'numbers'] as const;
+/** The page's parts, each starting a page of its own: Notes' and Pulse's aids with Performance's lowest counting medal, the book's and the oak spirit's aids, the stand's exercises, the Tempo layer's aids, its numbers. */
+export const LEARN_HELP_PARTS = ['learn', 'book', 'stand', 'tempo', 'numbers'] as const;
 export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 
 /**
@@ -213,7 +213,8 @@ export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: Le
   const per = Math.max(1, Math.floor(rows));
   const parts: Record<LearnHelpPart, LearnHelpEntry[]> = {
     learn: [...(['noteLoop', 'pulseClick'] as const).map((aid) => ({ aid })), { counts: true }],
-    book: (['tidyCard', 'conceptExchange', 'singer'] as const).map((aid) => ({ aid })),
+    book: (['tidyCard', 'conceptExchange'] as const).map((aid) => ({ aid })),
+    stand: [{ aid: 'singer' }],
     tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
     numbers: TEMPO_NUMBERS.map((number) => ({ number })),
   };

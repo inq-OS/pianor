@@ -1,4 +1,3 @@
-import type { Chart } from '../core/chart';
 import type { NoteJudged, PlayState } from '../core/judge';
 import { DEFAULT_DURATION_HELP } from '../core/layout/durationHelp';
 import { gapSlots } from '../core/layout/gapSlots';
@@ -28,14 +27,20 @@ const COUNT_Y = 4;
 const TICK = 7;
 /** The singer's face by a line, and its gap over the staff, in art pixels. */
 const FACE = 15;
-const FACE_GAP = 4;
+const FACE_GAP = 2;
+/** How far the clef reaches over its staff, in staff spaces: the face stands over it, clear of the notes. */
+const CLEF_TOP = 1.7;
 const PURPLE = PALETTE[C.purple]!;
-const BAND = { fill: 0.16, edge: 0.55 } as const;
+const BAND = { fill: 0.22, edge: 0.8 } as const;
 /** A written note the voice does not reach. */
 const OUT_OF_VOICE = 0x9a9aa6;
-/** The line that can be sung sounds once the last note was heard; after a round any key brings the next one, once the count was seen (ms). */
+/** The line that can be sung sounds once the last note was heard; after a round any key brings the next one, once the singer was heard to begin, so no stray key cuts it off (ms). */
 const SING_AFTER_MS = 900;
-const NEXT_AFTER_MS = 1500;
+const NEXT_AFTER_MS = 4000;
+/** With no key for so long the written line sounds again by itself, so the hands stay on the piano; this often, then it is quiet (ms, times). */
+const REMIND = { afterMs: 8000, times: 2 } as const;
+/** The widest step of a scale, in semitones: a key farther off gets the long arrow. */
+const A_STEP = 2;
 const STEP_CELL = { w: 16, h: 16 };
 
 /**
@@ -70,6 +75,9 @@ export class SingerScene extends PixelScene {
   private ended: { row: number; xp: number } | null = null;
   private overAtMs = 0;
   private rounds = 0;
+  /** The written line sounds again unless a key comes first, and how often it has since the last one. */
+  private hearAgain: Phaser.Time.TimerEvent | null = null;
+  private reminded = 0;
   private tunes: SingerTune[] = [];
 
   constructor() {
@@ -144,8 +152,22 @@ export class SingerScene extends PixelScene {
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
       callbacks: { onJudged: (event, state) => this.answered(event, state), onCompleted: () => this.finish() },
     });
+    this.reminded = 0;
     // the tune as it is written sounds first, so what is moved is a tune and not keys; a key ends it
-    this.time.delayedCall(LISTEN_AFTER_MS, () => { if (this.phase === 'play' && this.round === round && this.put === 0 && this.missed.size === 0) this.playLine('written'); });
+    this.hearSoon(LISTEN_AFTER_MS);
+  }
+
+  /** The written line sounds after a moment, unless a key comes first. */
+  private hearSoon(afterMs: number): void {
+    this.hearAgain?.remove();
+    this.hearAgain = this.time.delayedCall(afterMs, () => { if (this.phase === 'play' && !this.listenAlong?.isPlaying) this.playLine('written'); });
+  }
+
+  /** Nothing sounds and no key comes: the written line again, a few times. */
+  private remind(): void {
+    if (this.phase !== 'play' || this.reminded >= REMIND.times) return;
+    this.reminded += 1;
+    this.hearSoon(REMIND.afterMs);
   }
 
   /** A key for the note asked now: the right one writes it; a wrong one stands in its place with the sign of what it missed. */
@@ -166,6 +188,8 @@ export class SingerScene extends PixelScene {
       if (before && !singerCounts(round.asked, this.missed)) void profiles.saveSinger(afterMiss(profiles.singerProgress));
     }
     this.stopSound(event.midi);
+    this.reminded = 0;
+    this.remind();
   }
 
   private missOf(index: number, played: number): MissMark | null {
@@ -173,7 +197,7 @@ export class SingerScene extends PixelScene {
     const miss = moveMiss(written, moved, index, played), note = moved.notes[index]!;
     if (miss === null) return null;
     if (miss === 'sign') return { miss, alter: note.spelling.alter };
-    return { miss, up: miss === 'old-place' ? home.semitones > 0 : note.midi > played };
+    return { miss, up: miss === 'old-place' ? home.semitones > 0 : note.midi > played, far: Math.abs(note.midi - played) > A_STEP };
   }
 
   /** Every note is there: the round is counted, kept and paid, and the singer sings. */
@@ -200,10 +224,11 @@ export class SingerScene extends PixelScene {
   /** The written line, or the singer's own, from its first bar. */
   private playLine(which: 'written' | 'singer'): void {
     const { piano, clock } = contextOf(this).audio;
-    const chart: Chart = which === 'written' ? this.round.written : this.round.moved;
+    const chart = which === 'written' ? this.round.written : this.round.moved;
     this.sounds = which;
+    this.hearAgain?.remove();
     this.listenAlong ??= new ListenAlong(piano, clock);
-    this.listenAlong.start(chart, 100, () => this.stopSound());
+    this.listenAlong.start(chart, 100, () => { this.stopSound(); this.remind(); });
     this.redraw();
   }
 
@@ -269,10 +294,8 @@ export class SingerScene extends PixelScene {
       bands.fillStyle(PURPLE, BAND.fill).fillRect(x, y, w, h);
       bands.lineStyle(0.5, PURPLE, BAND.edge).lineBetween(x, y, x + w, y).lineBetween(x, y + h, x + w, y + h);
       const face: SingerFace = band.system === 0 ? 'hoarse' : this.phase === 'play' ? 'waiting' : 'singing';
-      // over the staff, the band and the stems under the face
-      const under = layout.notes.filter((n) => n.system === band.system && n.column < band.x + (FACE + 2) * scale).flatMap((n) => [n.y, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]);
-      const over = Math.min(layout.systems[band.system]!.topLineY, band.y, ...under) / scale;
-      image(x, Math.max(STAFF_TOP + SHEET_EDGE, STAFF_TOP + over - FACE - FACE_GAP), singerFace(face, FACE), `singerFace:${face}`);
+      const { topLineY } = layout.systems[band.system]!;
+      image(Math.min(...layout.staffLines.map((l) => l.x1)) / scale, Math.max(STAFF_TOP + SHEET_EDGE, STAFF_TOP + (topLineY - CLEF_TOP * layout.staffSpace) / scale - FACE - FACE_GAP), singerFace(face, FACE), `singerFace:${face}`);
     }
     for (const slot of gapSlots(layout, this.missing)) {
       const next = slot.note === this.put;
@@ -297,9 +320,9 @@ export class SingerScene extends PixelScene {
       menu: { items: () => SINGER_OPEN.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('singer.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: SINGER_OPEN.length },
     };
     const label = t(listening ? 'slip.stop' : over ? 'singer.sing' : 'singer.listen');
-    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, main: !over, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'singer' : 'written')) };
-    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: over, onClick: () => this.next() };
-    return over ? [steps, listen, next] : [steps, next, listen];
+    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'singer' : 'written')) };
+    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
+    return [steps, listen, next];
   }
 
   private leave(): void {

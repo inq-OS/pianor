@@ -1,8 +1,8 @@
-// Covers ft_1_72.AC7, ft_1_72.AC8.
+// Covers ft_1_72.AC7, ft_1_72.AC8, ft_1_72.AC10.
 // The singer from the stand: a tune over the same tune where a tired voice can sing it, the missing notes played there.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'singer';
 const SHOTS = process.env.SHOT_DIR;
@@ -43,7 +43,7 @@ const openSinger = async (page: Page, progress?: unknown) => {
 };
 
 test.describe('The singer (ft_1_72)', () => {
-  test('ft_1_72.AC7 ft_1_72.AC8 one note missing: a wrong key shows what it missed and writes nothing, the right one writes its note, the singer sings and the round is counted', async ({ page }) => {
+  test('ft_1_72.AC7 ft_1_72.AC8 ft_1_72.AC10 one note missing: a wrong key shows what it missed and writes nothing, the right one writes its note, the singer sings and the round is counted', async ({ page }) => {
     const errors = await openSinger(page);
     // the tune as it is written sounds first
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe('written');
@@ -64,7 +64,7 @@ test.describe('The singer (ft_1_72)', () => {
     // found at the second key: played and paid, not counted
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 1 });
     // any key brings the next one, on another tune or other bars; right at the first key it counts
-    await page.waitForTimeout(1600);
+    await page.waitForTimeout(4100);
     await playWithVirtualPiano(page, [60]);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
     await playWithVirtualPiano(page, (await snap(page)).asked);
@@ -74,6 +74,13 @@ test.describe('The singer (ft_1_72)', () => {
     await shot(page, '4-counted');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
+    // ft_1_72.AC10: the teacher switched it off for the player, and the stand no longer has it
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateLearnSettings({ singer: false }));
+    await expect(async () => {
+      if ((await sceneButton(page, 'profile', 'First sight')) < 0) await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
+      expect(await sceneButton(page, 'profile', 'First sight')).toBeGreaterThanOrEqual(0);
+    }).toPass();
+    expect(await sceneButton(page, 'profile', 'Sore throat: move the tune')).toBe(-1);
     expectNoErrors(errors);
   });
 

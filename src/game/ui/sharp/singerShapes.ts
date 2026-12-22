@@ -22,17 +22,17 @@ export function singerFace(face: SingerFace, size: number): SharpIcon {
   return { width: size, height: size * 1.1, parts: [ellipse(c, c, c, c, { fill: C.umberDark }), ellipse(c, c, c - size * 0.05, c - size * 0.05, { fill: C.cream }), eye(-1), eye(1), mouth, ...scarf] };
 }
 
-/** What stands over the empty place after a wrong key: the sign the note has, or which way and how far the key was off. */
-export type MissMark = { readonly miss: 'sign'; readonly alter: number } | { readonly miss: Exclude<MoveMiss, 'sign'>; readonly up: boolean };
-
 /**
- * A miss `size` cells across, in red on a light disc: the note's own sharp, flat or natural; the written note with an arrow the
- * way the tune moved; an arrow the way the tune goes here; two arrow heads toward each other (a smaller step) or apart (a wider one).
+ * What stands over the empty place after a wrong key: the sign the note has, or the way from the key played to the right one,
+ * `far` when that is more than a step, and from the written note when that was played (`old-place`).
  */
+export type MissMark = { readonly miss: 'sign'; readonly alter: number } | { readonly miss: Exclude<MoveMiss, 'sign'>; readonly up: boolean; readonly far: boolean };
+
+/** A miss `size` cells across, in red on a light disc: the note's own sharp, flat or natural; an arrow the way to go, short or long; the written note with the arrow the tune moved. */
 export function missMark(mark: MissMark, size: number): SharpIcon {
   const c = size / 2;
   const disc = [ellipse(c, c, c, c, { fill: C.redDark }), ellipse(c, c, c - 0.7, c - 0.7, { fill: C.cream })];
-  return { width: size, height: size, parts: [...disc, ...(mark.miss === 'sign' ? signParts(mark.alter, size) : wayParts(mark.miss, mark.up, size))] };
+  return { width: size, height: size, parts: [...disc, ...(mark.miss === 'sign' ? signParts(mark.alter, size) : wayParts(mark.miss === 'old-place', mark.up, mark.far, size))] };
 }
 
 function signParts(alter: number, size: number): SharpPart[] {
@@ -44,13 +44,10 @@ function signParts(alter: number, size: number): SharpPart[] {
   return [line([at(0.41, 0.2), at(0.41, 0.66)], thin, C.redDark), line([at(0.59, 0.34), at(0.59, 0.8)], thin, C.redDark), line([at(0.41, 0.42), at(0.59, 0.36)], thick, C.redDark), line([at(0.41, 0.64), at(0.59, 0.58)], thick, C.redDark)];
 }
 
-function wayParts(miss: Exclude<MoveMiss, 'sign'>, up: boolean, size: number): SharpPart[] {
-  const c = size / 2, half = size * 0.17, tall = size * 0.2;
-  const head = (tip: number, way: 1 | -1) => polygon([pt(c, tip), pt(c - half, tip - way * tall), pt(c + half, tip - way * tall)], C.redDark);
-  if (miss === 'too-far') return [head(size * 0.46, 1), head(size * 0.54, -1)];
-  if (miss === 'too-near') return [head(size * 0.18, -1), head(size * 0.82, 1), line([pt(c, size * 0.36), pt(c, size * 0.64)], size * 0.1, C.redDark)];
-  const way = up ? -1 : 1, tip = c + way * size * 0.32;
-  const arrow = [head(tip, way), line([pt(c, tip - way * tall), pt(c, c - way * size * (miss === 'direction' ? 0.3 : 0.1))], size * 0.12, C.redDark, 'butt')];
-  // where the tune was written: the arrow starts at a note
-  return miss === 'direction' ? arrow : [...arrow, ellipse(c, c - way * size * 0.22, size * 0.17, size * 0.12, { fill: C.umberDark })];
+function wayParts(fromNote: boolean, up: boolean, far: boolean, size: number): SharpPart[] {
+  const c = size / 2, way = up ? -1 : 1, half = size * 0.2, tall = size * 0.24;
+  const reach = fromNote || far ? 0.38 : 0.2, tip = c + way * size * reach, back = tip - way * tall;
+  const from = c - way * size * (fromNote ? 0.12 : reach);
+  const arrow = [polygon([pt(c, tip), pt(c - half, back), pt(c + half, back)], C.redDark), line([pt(c, back), pt(c, from)], size * 0.13, C.redDark, 'butt')];
+  return fromNote ? [...arrow, ellipse(c, c - way * size * 0.22, size * 0.21, size * 0.14, { fill: C.umberDark })] : arrow;
 }
