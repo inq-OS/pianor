@@ -92,7 +92,7 @@ const factorOf = (groups: number) => 1.96 + 2.37 / (groups - 1) + 2.8 / (groups 
  * How much answers of one group hang together, at least: 0 would be not at all, 1 a group that says no more than one answer.
  * `AX-3 provisional:` a bad day is rare, so days that all went alike do not show that there are none.
  */
-const LEAST_TOGETHER = 0.1;
+const LEAST_TOGETHER = 0.4;
 
 /**
  * A share and its interval: Wilson's, with the answers counted for less by how far the groups differ (the ratio estimate's

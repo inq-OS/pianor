@@ -31,19 +31,22 @@ describe('how sure a measure is (core_24.AC2)', () => {
     expect(held).toBeGreaterThanOrEqual(180);
   });
 
-  it.each([5, 8, 20])('core_24.AC2 the truth lies inside the interval at least nine times in ten when a bad day is rare: %i days', (days) => {
-    let held = 0;
+  const rare = [5, 8, 14, 20].flatMap((days) => [{ days, one: 7, bad: 0.5 }, { days, one: 10, bad: 0.3 }]);
+  it.each(rare)('core_24.AC2 the truth lies inside the interval at least nine times in ten when a bad day is rare: $days days, one in $one $bad right', ({ days, one, bad }) => {
+    const truth = 1 - (1 - bad) / one;
+    let held = 0, wrong = 0;
     for (let seed = 0; seed < 200; seed++) {
-      const random = new Random(`rare ${days} ${seed}`);
-      // every answer right but on one day in seven, half of them: 93 right in 100
+      const random = new Random(`rare ${days} ${one} ${seed}`);
       const answers = Array.from({ length: days }, (_, day) => {
-        const today = random.chance(1 / 7) ? 0.5 : 1;
+        const today = random.chance(1 / one) ? bad : 1;
         return Array.from({ length: 40 }, (): Answer => ({ on: `${day}`, value: random.chance(today) ? 1 : 0 }));
       }).flat();
-      const { between } = measure(number, '', answers);
-      if (between![0] <= 13 / 14 && 13 / 14 <= between![1]) held++;
+      const { between, verdict } = measure({ ...number, meant: () => [0.8, 0.95] }, '', answers);
+      if (between![0] <= truth && truth <= between![1]) held++;
+      if (verdict === 'under' || verdict === 'over') wrong++;
     }
     expect(held).toBeGreaterThanOrEqual(180);
+    expect(wrong).toBeLessThanOrEqual(10);
   });
 
   it('core_24.AC2 a hundred answers of one day say no more than that day: too few days say nothing', () => {
@@ -54,8 +57,8 @@ describe('how sure a measure is (core_24.AC2)', () => {
   });
 
   it('core_24.AC2 two players\' first days are two days, not one', () => {
-    const read = () => new Map([['', ['a', 'b', 'c'].flatMap((on) => Array.from({ length: 10 }, (): Answer => ({ on, value: 1 })))]]);
-    expect(measureNumber({ ...number, read }, [{} as RealPlay, {} as RealPlay])).toMatchObject([{ groups: 6, answers: 60, verdict: 'over' }]);
+    const read = () => new Map([['', ['a', 'b', 'c', 'd', 'e', 'f'].flatMap((on) => Array.from({ length: 10 }, (): Answer => ({ on, value: 1 })))]]);
+    expect(measureNumber({ ...number, read }, [{} as RealPlay, {} as RealPlay])).toMatchObject([{ groups: 12, answers: 120, verdict: 'over' }]);
   });
 });
 
@@ -64,7 +67,7 @@ describe('the report (core_24.AC3)', () => {
     const measured = (value: number, count = 60) => measure(number, '', Array.from({ length: count }, (_, i): Answer => ({ on: `${i % 10}`, value })));
     const lines = playReport([{ number: { ...number, id: 'thin' }, measured: [measured(1, 12)] }, { number, measured: [measured(0)] }]);
     expect(lines[0]).toMatch(/change/);
-    expect(lines[1]).toBe('  planted: answers right: 0 (0 to 11%), meant 60 to 80%; 60 answers in 10 groups. Today GUESS 3. UNDER: lower GUESS');
+    expect(lines[1]).toBe('  planted: answers right: 0 (0 to 20%), meant 60 to 80%; 60 answers in 10 groups. Today GUESS 3. UNDER: lower GUESS');
     expect(lines.find((l) => l.startsWith('  thin'))).toBe('  thin: 12 of 20 answers, 10 of 5 groups (days or pieces)');
   });
 

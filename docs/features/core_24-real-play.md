@@ -20,14 +20,16 @@ little nor too much), so nothing waits on a tool then.
    bring about, what to change when play lies under or over it, and a pure reader of a player's backup. The guess's own file names
    the entry beside the number.
 2. **Only a number whose value matters gets an entry:** it steers what the student is asked, how often, or what it pays, and another
-   value would change that by much. The others keep their value and have no tag: those that only store, sort or show; those worth
-   an XP or two (the chord change's time limits, the tempo a lesson's line is priced at); the note drill's and the recall
-   schedule's fine numbers, since simulated learners keep as much with plain turn-taking (ft_1_71); and the links' and axes'
-   weights of core_14, which one student's play could not tell apart.
+   value would change that by much. The others keep their value and have no tag: those that only store, sort or show; the chord
+   change's time limits and the tempo a lesson's line is priced at, whose pay `xp.trainers` or a small line of a lesson carries; how
+   many cards a day or a drill asks, which is a choice of the student's time that no play could prove wrong; in which order and how
+   soon the note drill and the recall schedule bring a card back, since simulated learners keep as much with plain turn-taking
+   (ft_1_71); and the links' and axes' weights of core_14, which one student's play could not tell apart.
 3. **How sure a measure is counts days (or pieces), not answers** (`tools/analysis/realPlay.ts`): a hundred answers of one day say
    little more than that day. Each measure has the range where the true value lies 95 times in 100, and a verdict from it: it holds
    (the whole range is inside what was meant), it is under or over (the whole range is outside), it is not settled yet, or there is
-   too little play.
+   too little play. A bad day is rare, so days that all went alike are not taken as proof that there are none: near 100 in 100 it
+   takes about three months of days to say that a number asks too little; until then it says "not settled".
 4. **It reports, a person decides.** Nothing changes a number by itself. Bars of the auto-player are left out; its passes and answers carry
    no mark, so the report warns when it played on the profile.
 5. **A backup is a player's own data:** it and its report never enter the repository, a pull request or a test. Tests plant

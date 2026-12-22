@@ -82,3 +82,4 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - TODO(R3): a play's record split by the bars that hold each topic, so a topic gets the first tries of its own bars and not the whole play's.
 - TODO(R3): nothing reads the wrong keys per bar yet; the teacher's screen and the mistake markers (ft_1_32) could show which reason a bar's mistakes have.
 - TODO(R3): the ladder does not yet climb by encompassing links, and repertoire counts pieces retained, not yet by level, from the kept `#retained` records, which no fold removes.
+- TODO(R3): a core_24 entry for the ladder's numbers (`content/curriculum/knowledge.json`): the first tries on a topic after it is called practised or mastered.

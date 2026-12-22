@@ -23,7 +23,8 @@ import { pieceChart } from './labelledSet';
 import { measureNumber, realPlayOf, type RealPlay } from './realPlay';
 
 const PIECE = 'twinkle-twinkle';
-const DAYS = 30;
+/** Long enough to tell a share near all right from one a little under it: bad days are rare, so few days prove little. */
+const DAYS = 90;
 const dayOf = (iso: string) => iso.slice(0, 10);
 const at = (day: number, minute = 0, second = 0) => new Date(Date.UTC(1999, 0, 1 + day, 10, minute, second)).toISOString();
 
