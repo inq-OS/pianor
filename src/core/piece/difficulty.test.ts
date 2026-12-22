@@ -208,7 +208,7 @@ describe('difficultySummary', () => {
 });
 
 describe('pointsOf (d157)', () => {
-  it('core_08.AC12 the points above Beginner climb at the rate fitted to the graded set', () => {
+  it('core_08.AC12 the points above Beginner climb at a rate that keeps the points fitted to the graded set', () => {
     // 20 + 80 (1 - 1/e) at one `tail` of score past the end of Beginner
     expect(DIFFICULTY_WEIGHTS.tail).toBe(42);
     expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd + 42)).toBe(71);
