@@ -36,8 +36,9 @@ describe('LearnRunJudge', () => {
     expect(verdict).toMatchObject({ state: 'stopped', wrong: { midi: 63, expectedMidi: 62, bar: 0, reason: 'neighbour-key' } });
   });
 
-  it('ft_1_32.AC3 in a step played to the end a wrong key does not stop the run: it ends flawed, with its mistakes counted', () => {
-    expect(playRun([60, 63, 62, 61, 64], { playOn: true })).toEqual({ state: 'flawed', mistakes: 2 });
+  it('ft_1_32.AC3 in a step played to the end a wrong key does not stop the run: it ends flawed, with its slips counted, a note missed twice as one', () => {
+    expect(playRun([60, 63, 62, 61, 64], { playOn: true })).toEqual({ state: 'flawed', slips: 2 });
+    expect(playRun([60, 63, 61, 62, 64], { playOn: true })).toEqual({ state: 'flawed', slips: 1 });
     expect(playRun([60, 62, 64], { playOn: true })).toEqual({ state: 'perfect' });
     expect(playRun([60, 63, 62], { playOn: true })).toEqual({ state: 'going' });
   });

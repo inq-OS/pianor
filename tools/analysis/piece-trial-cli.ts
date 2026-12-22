@@ -1,14 +1,14 @@
 // Simulated learners taken through whole pieces by one of Learn's stages (ft_1_71): days and runs until it is won, how the
-// piece goes the day after, and the steps that hold a learner, for the gate as built and for the accuracy lines (Tempo as built
-// only). Usage:
+// piece goes the day after, and the steps that hold a learner, for the game's gate and for harder and gentler ones (Tempo as
+// built only). Usage:
 //   npx tsx tools/analysis/piece-trial-cli.ts <piece id>... [--stage notes|pulse|tempo] [--set name=value]... [--learners 8] [--days 60] [--first-sight 80] [--seed 1] [--jobs N] [--json file] [--exports folder]
 // --set gives one of the learner's numbers (content/dev/learners.json) another value, to see whether an answer hangs on it.
 // --first-sight is the percent of a piece the middle learner reads right when it is new. --exports writes what each learner of
-// the gate as built played as a player's export, which play-difficulty-cli --simulated and the other reports of real play read.
+// the game's gate played as a player's export, which play-difficulty-cli --simulated and the other reports of real play read.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { byTheory, LEARN_GATES, learnPiece, LEARNER_THEORIES, loadLearnerNumbers, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, trialPulse, trialTempo, withLearnerNumbers, type GateTrial, type LearnerTheory, type LearnGate, type PieceTrial, type TempoTrialRow } from '../../src/core/autoplay';
+import { byTheory, GAME_GATE, LEARN_GATES, learnPiece, LEARNER_THEORIES, loadLearnerNumbers, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, trialPulse, trialTempo, withLearnerNumbers, type GateTrial, type LearnerTheory, type LearnGate, type PieceTrial, type TempoTrialRow } from '../../src/core/autoplay';
 import { pieceChart } from './labelledSet';
 import { runParts } from './parts';
 import { renderPieces, renderTempo } from './pieceTrialPage';
@@ -45,7 +45,7 @@ function writeExports(folder: string, piece: string): void {
   mkdirSync(folder, { recursive: true });
   for (const theory of LEARNER_THEORIES) {
     for (let seed = setup.seed; seed < setup.seed + setup.learners; seed++) {
-      const { log } = learnPiece(chartOf(piece), { ...setup, pieceId: piece, numbers, theory, seed, gate: 'perfect' });
+      const { log } = learnPiece(chartOf(piece), { ...setup, pieceId: piece, numbers, theory, seed, gate: GAME_GATE });
       writeFileSync(join(folder, `simulated-${piece}-${theory}-${seed}.json`), JSON.stringify({ format: 'pianor-profile', exportVersion: 2, documents: { practiceLog: { bars: log } } }));
     }
   }
@@ -65,7 +65,7 @@ if (args.includes('--part')) {
 } else {
   const started = Date.now();
   pieces.forEach(chartOf);
-  // the gate as built takes the most runs: first, so no core waits for it at the end
+  // perfect runs take the most: first, so no core waits for it at the end
   const whats = stage === 'tempo' ? LEARNER_THEORIES : [...(args.includes('--exports') ? ['exports'] : []), ...LEARN_GATES];
   const done = await runParts([...process.execArgv, process.argv[1]!, ...args], whats.flatMap((what) => pieces.map((piece) => `${piece} ${what}`)), count('jobs', availableParallelism()));
   const tempo = () => pieces.map((piece) => ({ piece, rows: byTheory((theory) => done.get(`${piece} ${theory}`) as TempoTrialRow) }));
