@@ -58,6 +58,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     const errors = await openBook(page);
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');
+    await expect.poll(() => sceneTexts(page, 'lesson')).toContain('Half step');
     await page.waitForTimeout(1500);
     await shot(page, 'show');
     await expect.poll(async () => (await run(page)).step, { timeout: 10_000 }).toBe('copy');
@@ -101,6 +102,16 @@ test.describe('theory lessons (ft_1_39)', () => {
       const texts = await sceneTexts(page, 'lessonBook');
       return texts[texts.indexOf('Next') - 1];
     }).toBe('Whole steps');
+    // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC7)
+    await page.evaluate(() => {
+      const book = window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } };
+      book.scene.start('lesson', { id: 'half-step' }); // nothing returned: the scene plugin would take seconds to send over
+    });
+    await expect.poll(async () => {
+      const texts = await sceneTexts(page, 'lesson');
+      return texts.filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
+    }).toEqual(['Whole step', 'Whole step', '½']);
+    await shot(page, 'show-known');
     expectNoErrors(errors);
   });
 });
