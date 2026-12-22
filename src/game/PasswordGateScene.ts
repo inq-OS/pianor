@@ -116,19 +116,19 @@ export abstract class PasswordGateScene extends PixelScene {
    */
   private drawInRegister(): void {
     const book = this.register();
-    const { left, right, top } = book;
+    const { left, top } = book;
     const line = (k: number) => top + k * REGISTER.row;
     this.ruleToFoot(book, line(1));
     const title = this.ruledText(left, top, this.title(), C.gold);
-    const field = line(title + 1);
+    const field = line(title);
     this.ruledField(left.x, field, Math.min(left.w, FIELD_WIDTH), '*'.repeat(this.typed.length), true).setName(PASSWORD_FIELD);
     this.placeField(left.x, field, Math.min(left.w, FIELD_WIDTH));
     if (this.wrong) this.ruledText(left, field + REGISTER.row, t('adminGate.wrong'), C.redDark);
     if (!this.bandShown) {
       this.button({ x: left.x - 3 + BUTTON_WIDTH / 4, y: field + 3 * REGISTER.row + 4, width: BUTTON_WIDTH / 2, height: REGISTER.row - 1, look: 'ink', inkBox: true, ...this.enter() });
     }
-    // the hint across both pages, so it stays a few lines under the button
-    this.ruledText({ x: left.x, w: right.x + right.w - left.x }, field + 5 * REGISTER.row, t(this.hintKey), C.dim);
+    // the hint in the same column, a line under the button
+    this.ruledText(left, field + 5 * REGISTER.row, t(this.hintKey), C.dim);
   }
 
   protected override bandActions(): ToolbarItem[] {

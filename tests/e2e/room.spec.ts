@@ -610,8 +610,13 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     await waitForScene(page, 'practice');
     await letGameRun(page, 5, 200);
     await playWithVirtualPiano(page, LITTLE_STEPS);
-    await letGameRun(page, 3);
-    await page.keyboard.press('Escape');
+    // pressed the moment the pass is being kept: a slow machine would else show the whole score first and Esc meet the teacher's talk
+    await page.waitForFunction(() => {
+      const practice = window.__game.scene.getScene('practice') as unknown as { pendingPass: unknown };
+      if (practice.pendingPass === null) return false;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+      return true;
+    });
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
     expect((await readTalk(page)).map((l) => l.text)).toEqual(['Score 100, I expected 90.', 'The piece is learned.']);

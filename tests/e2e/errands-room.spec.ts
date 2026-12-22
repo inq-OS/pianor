@@ -1021,7 +1021,8 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       return b && l ? { board: b.board.length, from: l.board, colour: l.errands[0]?.colour } : null;
     }, player);
     await expect.poll(book).toEqual({ board: 0, from: 'board-e2e', colour: 6 });
-    expect(await room(page)).toMatchObject({ saying: 'It is yours now. The list is in your backpack.' });
+    // the book is written first, the room says it after
+    await expect.poll(async () => (await room(page)).saying).toBe('It is yours now. The list is in your backpack.');
     for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
     await expect.poll(async () => (await room(page)).sheet, { timeout: 15_000 }).toBe(true);
     await letGameRun(page, 5, 200);
