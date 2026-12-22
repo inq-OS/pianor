@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 import type { ItemStat, PracticeRecord } from '../trainer/noteBook';
-import { keepRound, kiurOffers, offered, OFFER_RULES, placingSchema, readsAbove, setWhen, takeBack, tunesWait, type PlacedRound } from './index';
+import { keepRound, kiurOffers, offered, OFFER_RULES, placingSchema, readsAbove, setWhen, takeBack, tunesWait, type PlacedRound, type Placing } from './index';
 
 const ladders = shippedLadders('reading', 'values', 'intervals');
 const scale = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76];
@@ -74,10 +74,17 @@ describe('when Kiur brings the round (ft_1_74.AC6)', () => {
   });
   it('ft_1_74.AC6 tunes put off or left half played come back when the teacher lets Kiur decide again', () => {
     const left = keepRound(offered({}), round({ over: false }));
-    expect(tunesWait(setWhen(setWhen(left, 'never'), 'kiur'))).toBe(true);
-    const next = setWhen(setWhen(left, 'next'), 'kiur');
-    expect(tunesWait(next) || kiurOffers(next, '2000-01-02', () => false)).toBe(true);
-    expect(tunesWait(setWhen(setWhen(offered({}), 'never'), 'kiur'))).toBe(true);
+    const second = keepRound(offered(keepRound(offered({}), round({ more: true }))), round({ day: '2000-01-03', over: false }));
+    for (const placing of [left, second, offered({})]) for (const words of [['never'], ['next'], ['next', 'never']] as const) {
+      const back = setWhen(words.reduce<Placing>(setWhen, placing), 'kiur');
+      expect(back).toEqual(placing);
+      expect(tunesWait(back)).toBe(true);
+    }
+  });
+  it('ft_1_74.AC6 "next visit" has him ask once though the tunes wait, and then they wait again', () => {
+    const next = setWhen(offered({}), 'next');
+    expect(kiurOffers(next, '2000-01-02', () => false)).toBe(true);
+    expect(offered(next)).toEqual(offered({}));
   });
   it('ft_1_74.AC7 the found levels are taken back and the last round stays known; the save reads back as written', () => {
     const played = keepRound(offered({}), round());

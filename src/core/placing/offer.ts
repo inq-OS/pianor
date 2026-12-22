@@ -60,14 +60,13 @@ function readAtSight(met: readonly { day: number; asked: number; missed: number;
 /**
  * Whether Kiur offers the round on this visit: when the teacher asked for it; else once by himself, when the student reads
  * above their levels, and once more on another day where the first ran out of time with more to find. Never while it waits in
- * the room already, nor when the teacher switched it off.
+ * the room already, unless the teacher asked, nor when the teacher switched it off.
  */
 export function kiurOffers(placing: Placing, today: string, readsMore: () => boolean): boolean {
-  if (placing.when === 'never' || placing.waiting) return false;
-  if (placing.when === 'next') return true;
+  if (placing.when) return placing.when === 'next';
+  if (placing.waiting) return false;
   const { last } = placing;
-  // one left before its end goes on, also where the teacher's word took its tunes from the room
-  if (last) return last.rounds === 0 || (last.more && last.rounds === 1 && last.day < today);
+  if (last) return last.more && last.rounds === 1 && last.day < today;
   return readsMore();
 }
 

@@ -56,8 +56,7 @@ export function keepRound(placing: Placing, round: PlacedRound): Placing {
 export function setWhen(placing: Placing, when: 'kiur' | 'next' | 'never'): Placing {
   const { waiting, found, last } = placing;
   const kept: Placing = { ...(found ? { found } : {}), ...(last ? { last } : {}) };
-  if (when === 'next') return { ...kept, when };
-  return { ...kept, ...(waiting ? { waiting } : {}), ...(when === 'never' ? { when } : {}) };
+  return { ...kept, ...(waiting ? { waiting } : {}), ...(when === 'kiur' ? {} : { when }) };
 }
 
 /** The found levels taken back: what was earned by playing stays, and so does the last round's line. */
@@ -66,5 +65,5 @@ export function takeBack(placing: Placing): Placing {
   return { ...(when ? { when } : {}), ...(waiting ? { waiting } : {}), ...(last ? { last } : {}) };
 }
 
-/** Kiur has offered the tunes: they wait in the room. */
-export const offered = (placing: Placing): Placing => ({ ...placing, waiting: true });
+/** Kiur has offered the tunes: they wait in the room, and the teacher's "next visit" is done. */
+export const offered = (placing: Placing): Placing => ({ ...setWhen(placing, 'kiur'), waiting: true });
