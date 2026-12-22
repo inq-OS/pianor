@@ -206,11 +206,6 @@ export function outliers(items: readonly BenchItem[], options: { acrossBooks: bo
 }
 
 /**
- * Score every item of a manifest; a work in movements is its hardest movement by score (by `weights` over the fit's
- * features, one for each of `FIT_FEATURES`, where they are given). Items whose book is not given are
- * one book named after the set; a file that cannot be read is listed with why.
- */
-/**
  * AX-3 provisional: the tempo a book's piece is scored at when its score names none, the one the typed pieces of the corpus
  * take then (core_08 rule 19). One tempo for all of them, or a book typed up to a number and read from files after it would
  * grow faster there by nothing in the music.
@@ -225,6 +220,11 @@ export function tempoIsAssumed(path: string, chart: Chart): boolean {
   return extname(path) !== '' && extname(path) !== '.abc' && chart.tempoMap.length === 1 && chart.tempoMap[0]!.bpm === DEFAULT_BPM;
 }
 
+/**
+ * Score every item of a manifest; a work in movements is its hardest movement by score (by `weights` over the fit's
+ * features, one for each of `FIT_FEATURES`, where they are given). A book's piece whose file names no tempo is scored at
+ * `ASSUMED_BPM`. Items whose book is not given are one book named after the set; a file that cannot be read is listed with why.
+ */
 export function benchItems(manifest: Manifest, baseDir: string, read: (path: string) => ReadResult = readScore, options: { peak?: number; weights?: readonly number[] } = {}): { items: BenchItem[]; skipped: { id: string; reason: string }[] } {
   const items: BenchItem[] = [];
   const skipped: { id: string; reason: string }[] = [];

@@ -5,7 +5,6 @@
 //   npx tsx tools/analysis/cold-report-cli.ts <export.json> [--days 30]
 // The export holds a player's data: keep it and this report out of the repository.
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { z } from 'zod';
 import { COLD_RULES, coldRows, readingBranches } from '../../src/core/concepts';
 import { madeSums } from '../../src/core/exchange/madeCheck';
@@ -19,7 +18,7 @@ import { coldBarsOf } from '../../src/core/progression/coldBars';
 import { dayString } from '../../src/io/teacher/teacherDesk';
 import { loadLadders } from '../piece/ladders';
 import { practiceLogOfExport } from './calibrate';
-import { readScore } from './labelledSet';
+import { pieceChart } from './labelledSet';
 
 const args = process.argv.slice(2);
 const arg = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
@@ -51,13 +50,13 @@ const learning = z.record(z.string(), learnProgressSchema).parse(wrapper.documen
 const log = practiceLogOfExport(wrapper);
 const dayOf = (iso: string) => dayString(new Date(iso));
 for (const [id, progress] of Object.entries(learning)) {
-  const found = ['content/pieces', 'private/pieces'].map((dir) => readScore(join(dir, id))).find((r) => r.ok);
-  if (!found?.ok) {
+  const chart = pieceChart(id);
+  if (!chart) {
     notFound.push(id);
     continue;
   }
-  const plan = learnPlan(found.chart, progress.stepBars ?? 1, learnHands(progress, DEFAULT_LEARN_SETTINGS));
-  gates.push(...gateRows(found.chart, plan, progress, coldBarsOf(log, id, dayOf), dayOf));
+  const plan = learnPlan(chart, progress.stepBars ?? 1, learnHands(progress, DEFAULT_LEARN_SETTINGS));
+  gates.push(...gateRows(chart, plan, progress, coldBarsOf(log, id, dayOf), dayOf));
 }
 lines.push('', "Learn's steps: the first play of a day of each bar, on the days after its step was won. Right is every note at the first try.", '', '| step | medal | steps | cold bars | right | |', '| --- | --- | --- | --- | --- | --- |');
 for (const sum of gateSums(gates)) lines.push(`| ${sum.kind} | ${sum.medal} | ${sum.steps} | ${sum.asked} | ${Math.round((100 * sum.right) / sum.asked)}% | ${sum.verdict === 'few' ? 'too few to say' : sum.verdict} |`);
