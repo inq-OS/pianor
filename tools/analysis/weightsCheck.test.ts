@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BenchItem } from './bench';
-import { difficultyOf } from '../../src/core/difficulty';
+import { difficultyOf, featureLoad } from '../../src/core/difficulty';
 import { FIT_FEATURES, fitFeaturesOf, fitPrior } from './fitFeatures';
 import { readScore, type Manifest } from './labelledSet';
 import { candidatesSchema, checkWeights, weightsOf, weightsReport } from './weightsCheck';
@@ -61,7 +61,7 @@ describe('candidate weights side by side (core_08.AC29)', () => {
     if (!chart.ok) throw new Error(chart.reason);
     const d = difficultyOf(chart.chart);
     const only = (f: (typeof FIT_FEATURES)[number]) => FIT_FEATURES.map((g) => (g === f ? 1 : 0));
-    const most = (f: 'onsetsPerSecond' | 'leapPoints') => Math.max(...d.bars.filter((b) => b.features.presses > 0).map((b) => b.features[f]));
+    const most = (f: 'onsetsPerSecond' | 'leapPoints') => Math.max(...d.bars.filter((b) => b.features.presses > 0).map((b) => featureLoad(b.features[f])));
     expect(fitFeaturesOf(d, 1, only('leapPoints'))[at('leapPoints')]).toBe(most('leapPoints'));
     expect(fitFeaturesOf(d, 1, only('onsetsPerSecond'))[at('onsetsPerSecond')]).toBe(most('onsetsPerSecond'));
   });

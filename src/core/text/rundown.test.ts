@@ -53,6 +53,10 @@ describe('passNumbers: the numbers beside the stars after each pass (ft_1_12.AC3
     expect(passNumbers(pass({ mistakes: 0, firstTryCorrect: 11, accuracy: 1 }))).toEqual({ percent: 100, wrong: 0 });
   });
 
+  it('read 100 percent only when every note was right the first time', () => {
+    expect(passNumbers(pass({ notes: 300, firstTryCorrect: 299, accuracy: 299 / 300 })).percent).toBe(99);
+  });
+
   it('add the timing score in Tempo mode', () => {
     const timing = { played: 11, onTime: 9, early: 1, late: 1, missed: 0, meanAbsErrorMs: 40, score: 83.6 };
     expect(passNumbers(pass({ timing }))).toEqual({ percent: 91, wrong: 2, timing: 84 });

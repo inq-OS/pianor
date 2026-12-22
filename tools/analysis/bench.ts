@@ -37,6 +37,9 @@ export interface BenchItem {
   tempoAssumed: boolean;
 }
 
+/** What the order of a set is read from: all a stretch, a row and the check of candidate weights need. */
+export type OrderedItem = Pick<BenchItem, 'id' | 'book' | 'piece' | 'label' | 'measures'>;
+
 const BAR_FEATURES = Object.keys(DIFFICULTY_WEIGHTS.bar) as (keyof typeof DIFFICULTY_WEIGHTS.bar & keyof BarFeatures)[];
 
 /**
@@ -83,15 +86,15 @@ export interface BenchRow {
 }
 
 /** Books in the order of their first label. */
-function booksOf(items: readonly BenchItem[]): string[] {
+function booksOf(items: readonly OrderedItem[]): string[] {
   const first = new Map<string, number>();
   for (const it of items) first.set(it.book, Math.min(first.get(it.book) ?? Infinity, it.label));
   return [...first.keys()].sort((a, b) => first.get(a)! - first.get(b)! || a.localeCompare(b));
 }
 
-const byLabel = (items: readonly BenchItem[]) => [...items].sort((a, b) => a.label - b.label || a.id.localeCompare(b.id));
+const byLabel = <T extends OrderedItem>(items: readonly T[]) => [...items].sort((a, b) => a.label - b.label || a.id.localeCompare(b.id));
 
-function row(name: string, groups: readonly (readonly BenchItem[])[], pooled: boolean): BenchRow {
+function row(name: string, groups: readonly (readonly OrderedItem[])[], pooled: boolean): BenchRow {
   const names = Object.keys(groups.find((g) => g.length > 0)?.[0]?.measures ?? {});
   const measures: BenchRow['measures'] = {};
   let pairs = 0;
@@ -113,7 +116,7 @@ function row(name: string, groups: readonly (readonly BenchItem[])[], pooled: bo
 /** A part of the set whose order is looked at by itself: pairs are made only inside one of its groups. */
 export interface Stretch {
   name: string;
-  groups: readonly (readonly BenchItem[])[];
+  groups: readonly (readonly OrderedItem[])[];
   /** Its groups are books with scales of their own. */
   pooled: boolean;
 }
@@ -123,13 +126,13 @@ export interface Stretch {
  * first book to each later one, else every book pooled, pairs only inside one book. With one
  * book the first is the whole set, with several the last.
  */
-export function stretchesOf(items: readonly BenchItem[], options: { acrossBooks: boolean }): Stretch[] {
+export function stretchesOf(items: readonly OrderedItem[], options: { acrossBooks: boolean }): Stretch[] {
   const books = booksOf(items);
   const out: Stretch[] = [];
   for (const book of books) {
     const inBook = byLabel(items.filter((it) => it.book === book));
     const half = Math.ceil(inBook.length / 2);
-    const part = (name: string, group: readonly BenchItem[]): Stretch => ({ name, groups: [group], pooled: false });
+    const part = (name: string, group: readonly OrderedItem[]): Stretch => ({ name, groups: [group], pooled: false });
     out.push(part(book, inBook), part(`${book}, first half`, inBook.slice(0, half)), part(`${book}, second half`, inBook.slice(half)));
   }
   if (books.length > 1 && options.acrossBooks) {
@@ -139,7 +142,7 @@ export function stretchesOf(items: readonly BenchItem[], options: { acrossBooks:
 }
 
 /** The rows of the bench: every stretch of the set and how each measure orders it. */
-export function benchRows(items: readonly BenchItem[], options: { acrossBooks: boolean }): BenchRow[] {
+export function benchRows(items: readonly OrderedItem[], options: { acrossBooks: boolean }): BenchRow[] {
   return stretchesOf(items, options).map((s) => row(s.name, s.groups, s.pooled));
 }
 

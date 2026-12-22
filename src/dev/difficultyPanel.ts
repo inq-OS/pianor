@@ -72,6 +72,7 @@ function featureLine(b: BarDifficulty): string {
     f.leapPoints > 0 ? `leaps ${f.leapPoints}` : '',
     f.shifts > 0 ? `shifts ${f.shifts}` : '',
     f.accidentals > 0 ? `accidentals ${f.accidentals}` : '',
+    f.blackKeys > 0 ? `black keys ${Math.round(f.blackKeys * 100)}%` : '',
     f.chordNotes > 0 ? `chord notes ${f.chordNotes}` : '',
     f.handsParallel > 0 ? `hands parallel ${Math.round(f.handsParallel * 100)}%` : '',
     f.handsOverHeld > 0 ? `over a held note ${Math.round(f.handsOverHeld * 100)}%` : '',
