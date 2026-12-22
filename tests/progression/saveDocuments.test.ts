@@ -1,4 +1,4 @@
-// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_14.AC7, core_15 rule 7, core_16.AC6, core_17 rule 9.
+// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_11.AC6, core_14.AC7, core_15 rule 7, core_16.AC6, core_17 rule 9.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
@@ -27,6 +27,7 @@ import {
   PROFILE_DOCUMENT_V1_HOLDS, SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument,
   splitProfile, studioDocument, worldDocument,
 } from '../../src/core/save/documents';
+import { DEFAULT_RAMP, rampAfterLap } from '../../src/core/transport';
 import { emptyStudio } from '../../src/core/studio/studio';
 import type { WorldState } from '../../src/core/island/worldState';
 import type { Curriculum } from '../../src/core/curriculum/curriculum';
@@ -44,6 +45,12 @@ function setup(store = new MemoryStore()) {
   return { store, repository: new ProfileRepository(store, config, { now: () => new Date(Date.UTC(1998, 10, 17, 10)), idFactory: () => `id-${++id}` }) };
 }
 
+const perfect = (chartId: string) => ({
+  chartId, contentVersion: 1, notes: 4, firstTryCorrect: 4, mistakes: 0, accuracy: 1, rhythmErrorMs: null, hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 },
+});
+const bar = (n: number, tempoPercent: number) => ({
+  at: `1998-11-17T10:00:0${n}.000Z`, pieceId: 'a', bar: n, notes: 4, firstTry: 4, timing: null, mode: 'wait' as const, tempoPercent, section: null, misses: [],
+});
 const key = (id: string, name: string) => `pianor/v1/player/${id}/${name}`;
 const pretty = (text: string | null) => `${JSON.stringify(JSON.parse(text!), null, 2)}\n`;
 const fileText = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
@@ -378,6 +385,53 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect(await store.get(copies[0]!)).toBe('{ nope');
     expect(await store.get(key(p.id, 'profile'))).toBe(profileText);
     expect((await repository.listProfiles()).map((s) => s.name)).toEqual(['Mia']);
+  });
+
+  it('core_11.AC6 a play at a fraction of a percent, as a ramp in BPM gives, is saved as a whole one and opens again', async () => {
+    const { repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const percent = rampAfterLap({ ...DEFAULT_RAMP, step: 5 }, 96, 70, 0, true).percent;
+    expect(Number.isInteger(percent)).toBe(false);
+    const { profile } = recordAttempt(p, perfect('a'), config, new Date('1998-11-17T10:00:00.000Z'), { mode: 'wait', tempoPercent: percent });
+    await repository.save({ ...profile, practice: { bars: [bar(0, 100)] } });
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && loaded.profile.attempts[0]!.play.tempoPercent).toBe(75);
+  });
+
+  it('core_11.AC6 a save written with a fraction of a percent before that was rounded opens, with every bar and attempt', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const { profile } = recordAttempt(p, perfect('a'), config, new Date('1998-11-17T10:00:00.000Z'), { mode: 'wait', tempoPercent: 100 });
+    await repository.save({ ...profile, practice: { bars: [bar(0, 100), bar(1, 100)] } });
+    for (const name of ['profile', 'practiceLog']) await store.set(key(p.id, name), (await store.get(key(p.id, name)))!.replaceAll('"tempoPercent":100', '"tempoPercent":79.16666666666666'));
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && [loaded.profile.attempts.length, loaded.profile.practice.bars.map((b) => b.tempoPercent)]).toEqual([1, [79, 79]]);
+  });
+
+  it('core_11.AC6 one bar and one attempt that cannot be read cost only themselves; the damaged texts are copied aside', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    let profile = p;
+    for (const id of ['a', 'b', 'c']) profile = recordAttempt(profile, perfect(id), config, new Date('1998-11-17T10:00:00.000Z')).profile;
+    await repository.save({ ...profile, practice: { bars: [bar(0, 100), bar(1, 100), bar(2, 100)] } });
+    await store.set(key(p.id, 'practiceLog'), (await store.get(key(p.id, 'practiceLog')))!.replace('"bar":1,', '"bar":-1,'));
+    await store.set(key(p.id, 'profile'), (await store.get(key(p.id, 'profile')))!.replace('"at":"1998-11-17T10:00:00.000Z","pieceId":"b"', '"at":"","pieceId":"b"'));
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && loaded.profile.practice.bars.map((b) => b.bar)).toEqual([0, 2]);
+    expect(loaded.ok && loaded.profile.attempts.map((a) => [a.n, a.pieceId])).toEqual([[1, 'a'], [2, 'c']]);
+    expect(await store.keys(`pianor/v1/corrupt/${p.id}-`)).toHaveLength(2);
+  });
+
+  it('core_11.AC6 a save never writes what it could not read back: a bad entry is left out and named, a bad setting refuses the save', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const practice = { bars: [bar(0, 100), { ...bar(1, 100), notes: 0.5 }, bar(2, 100)] };
+    expect(await repository.save({ ...p, practice })).toEqual([expect.stringContaining('bars.1')]);
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && loaded.profile.practice.bars.map((b) => b.bar)).toEqual([0, 2]);
+    const before = await store.get(key(p.id, 'profile'));
+    await expect(repository.save({ ...p, trainerXp: Number.NaN })).rejects.toThrow('trainerXp');
+    expect(await store.get(key(p.id, 'profile'))).toBe(before);
   });
 
   it('a damaged profile document is reported and copied aside; the player is listed as damaged, by the name the text still holds', async () => {

@@ -116,6 +116,8 @@ export class ProfileRepository {
   private readonly now: () => Date;
   private readonly idFactory: () => string;
   private readonly seedNames: readonly string[];
+  /** The list entries already found readable, so a save checks only what is new. */
+  private readonly checked = new WeakSet<object>();
   private readonly docs: { [N in SaveDocumentName]: SaveDocument<PlayerDocuments[N]> };
 
   constructor(
@@ -185,14 +187,25 @@ export class ProfileRepository {
       await this.backUp(`${id}-profile`, profileText); // kept, in case the profile had moved on since the record
       return this.moveRecord(id);
     }
-    const core = readDocument(this.docs.profile, profileText);
-    if (!core.ok) return { ok: false, reason: 'corrupt', errors: core.errors, backupKey: await this.backUp(`${id}-profile`, profileText) };
+    const core = await this.readMended('profile', id, profileText);
+    if (!core.ok) return { ok: false, reason: 'corrupt', errors: core.errors, backupKey: core.backupKey };
     // A missing or unreadable practice log costs the bar history, never the player: the player loads with an
     // empty log, a damaged log is copied aside first, and the next save writes a fresh one.
-    const log = practiceLogText === null ? null : readDocument(this.docs.practiceLog, practiceLogText);
-    if (log?.ok) return { ok: true, profile: joinProfile(core.value, log.value) };
-    if (practiceLogText !== null) await this.backUp(`${id}-practiceLog`, practiceLogText);
-    return { ok: true, profile: joinProfile(core.value, this.docs.practiceLog.empty()) };
+    const log = practiceLogText === null ? null : await this.readMended('practiceLog', id, practiceLogText);
+    return { ok: true, profile: joinProfile(core.value, log?.ok ? log.value : this.docs.practiceLog.empty()) };
+  }
+
+  /**
+   * A player's document read; one that cannot be is copied aside, then read again without the list entries at fault, so one
+   * bad bar or attempt costs itself and not the document (core_11 rule 8).
+   */
+  private async readMended<N extends SaveDocumentName>(name: N, id: string, text: string): Promise<{ ok: true; value: PlayerDocuments[N] } | { ok: false; errors: string[]; backupKey: string }> {
+    const doc = this.docs[name] as SaveDocument<PlayerDocuments[N]>;
+    const read = readDocument(doc, text);
+    if (read.ok) return read;
+    const backupKey = await this.backUp(`${id}-${name}`, text);
+    const mended = readDocument(doc, text, []);
+    return mended.ok ? mended : { ...read, backupKey };
   }
 
   /**
@@ -257,11 +270,17 @@ export class ProfileRepository {
   /**
    * Writes the practice-log and profile documents, the profile last: a profile document means its practice log was written
    * (a move or save cut short is found and redone, core_11.AC2). The world and the curriculum are written alone (`saveDocument`).
+   * Both are checked first (core_11 rule 8): a list entry that would not read back is left out and returned by name; anything
+   * else that would not read back throws and leaves the save as it was.
    */
-  async save(profile: ProfileData): Promise<void> {
+  async save(profile: ProfileData): Promise<string[]> {
     const { core, practiceLog } = splitProfile(profile);
-    await this.store.set(documentKey(profile.id, 'practiceLog'), this.docs.practiceLog.serialize(practiceLog));
-    await this.store.set(documentKey(profile.id, 'profile'), this.docs.profile.serialize(core));
+    const dropped: string[] = [];
+    const log = this.docs.practiceLog.checkedText(practiceLog, this.checked, dropped);
+    const text = this.docs.profile.checkedText(core, this.checked, dropped);
+    await this.store.set(documentKey(profile.id, 'practiceLog'), log);
+    await this.store.set(documentKey(profile.id, 'profile'), text);
+    return dropped;
   }
 
   /** Every document, the profile last (it marks the move as done). */
@@ -281,7 +300,7 @@ export class ProfileRepository {
   /** Writes one document alone; the others stay byte for byte as they were (core_11.AC4). */
   async saveDocument<N extends OwnDocument>(id: string, name: N, value: PlayerDocuments[N]): Promise<void> {
     const doc = this.docs[name] as SaveDocument<PlayerDocuments[N]>;
-    await this.store.set(documentKey(id, name), doc.serialize(value));
+    await this.store.set(documentKey(id, name), doc.checkedText(value, this.checked, []));
   }
 
   /**
@@ -290,10 +309,9 @@ export class ProfileRepository {
    */
   async loadKnowledge(id: string): Promise<Knowledge> {
     const text = await this.store.get(documentKey(id, 'knowledge'));
-    const read = readDocument(this.docs.knowledge, text);
-    if (read.ok) return read.value;
-    if (text !== null) await this.backUp(`${id}-knowledge`, text);
-    return this.docs.knowledge.empty();
+    if (text === null) return this.docs.knowledge.empty();
+    const read = await this.readMended('knowledge', id, text);
+    return read.ok ? read.value : this.docs.knowledge.empty();
   }
 
   /** The active profile. With no player yet it makes the seeded players (`seedNames`), or else "Player 1"; also when the active one is gone. */

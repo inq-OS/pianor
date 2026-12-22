@@ -42,6 +42,11 @@ function daysInMonth(year: number, month: number): number {
 
 /** A stored day: 'YYYY-MM-DD', read onto the calendar (`nearestCalendarDay`). */
 export const storedDaySchema = z.string().regex(DAY_SHAPE, 'a day is YYYY-MM-DD').transform(nearestCalendarDay);
+
+/** A tempo percent as a save keeps it: a whole number, at least 1. A ramp in BPM plays at a fraction (95 of 120 BPM is 79.17%). */
+export const wholePercent = (percent: number): number => Math.max(1, Math.round(percent));
+/** A stored tempo percent, read onto a whole number: a save that kept a fraction still opens (core_11 rule 8). */
+export const storedPercentSchema = z.number().positive().transform(wholePercent);
 export type SceneId = string;
 export type PlaceId = string;
 export type ActorId = string;

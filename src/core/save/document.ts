@@ -17,8 +17,17 @@ export interface SaveDocument<T> {
   readonly migrations: readonly { readonly from: number; migrate(old: unknown): unknown }[];
   /** A fresh player's value. */
   empty(): T;
-  /** Any stored text of any released version (or null) to the current value; never throws on old data. */
-  parse(text: string | null): T;
+  /**
+   * Any stored text of any released version (or null) to the current value; never throws on old data. With `dropped`, an
+   * entry of a list that cannot be read is left out and named there, so it costs itself and never the document.
+   */
+  parse(text: string | null, dropped?: string[]): T;
   /** Always writes `{ schemaVersion, ...value }`. */
   serialize(value: T): string;
+  /**
+   * The text of `value`, checked before it is written: what cannot be read back is never saved. An unreadable list entry is
+   * left out and named in `dropped`; anything else unreadable throws. `known` holds the entries checked before (a log of
+   * thousands of bars is written many times and only its new bars are checked).
+   */
+  checkedText(value: T, known: WeakSet<object>, dropped: string[]): string;
 }

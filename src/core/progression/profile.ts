@@ -23,7 +23,7 @@ import { riseLevel, type Ladder } from '../concepts';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
-import type { DayString } from '../contracts';
+import { storedPercentSchema, wholePercent, type DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
 import type { TrainerSessionRecord } from '../trainer/session';
 
@@ -72,7 +72,7 @@ export const pieceResultSchema = z.object({
 /** How a piece was played (version 5 on): the mode, and the speed as a percent of the written tempo. Older attempts are Wait mode at 100. */
 export const playInfoSchema = z.object({
   mode: z.union([z.literal('wait'), z.literal('tempo')]),
-  tempoPercent: z.int().positive(),
+  tempoPercent: storedPercentSchema,
 });
 
 export type PlayInfo = z.infer<typeof playInfoSchema>;
@@ -591,7 +591,7 @@ export function recordAttempt(
     contentVersion: result.contentVersion,
     stars,
     result: { ...result },
-    play: { ...play },
+    play: { ...play, tempoPercent: wholePercent(play.tempoPercent) },
     noteTimings: noteTimings.map((t) => ({ ...t })),
     helps: [...helps],
     ...(late ? { litKeyLate: true as const } : {}),

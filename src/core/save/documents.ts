@@ -10,12 +10,15 @@ import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
+import { evidenceSchema } from '../knowledge/evidence';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
 import { helperRecordSchema } from '../plans/helper';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
-import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
-import { PROFILE_SCHEMA_VERSION, type ProfileData } from '../progression/profile';
+import { barPlaySchema, coldBarSchema, playSummarySchema, practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
+import { PROFILE_SCHEMA_VERSION, attemptSchema, exchangeRecordSchema, tugRecordSchema, type ProfileData } from '../progression/profile';
+import { recallCardSchema, recallReviewSchema } from '../recall/cards';
+import { trainerSessionSchema } from '../trainer/session';
 import { upgradeToCurrent } from '../upgrade';
 import { emptyStudio, studioSchema, type Studio } from '../studio/studio';
 import type { InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
@@ -31,20 +34,48 @@ export class SaveDocumentError extends Error {}
 type Raw = Record<string, unknown> & { schemaVersion: number };
 type Migration = SaveDocument<unknown>['migrations'][number];
 
-/** Builds a document from its version, its steps and a validator of the current shape. */
+/** The document's lists of records that stand alone, each with its entry's schema: an entry that cannot be read costs only itself. */
+type EntryLists = Readonly<Record<string, z.ZodType>>;
+
+/** The entries of `list` that can be read; the others are named in `dropped`. A list numbered 1, 2, 3 ... is numbered anew when one is gone. */
+function readable(name: string, list: readonly unknown[], schema: z.ZodType, dropped: string[], known?: WeakSet<object>): unknown[] {
+  const kept = list.filter((entry, i) => {
+    if (typeof entry === 'object' && entry !== null && known?.has(entry)) return true;
+    // as it reads back from its text: an absent field and an undefined one are the same there
+    const result = schema.safeParse(known ? JSON.parse(JSON.stringify(entry) ?? 'null') : entry);
+    if (!result.success) dropped.push(`${name}.${i}: ${formatIssues(result.error).join('; ')}`);
+    else if (typeof entry === 'object' && entry !== null) known?.add(entry);
+    return result.success;
+  });
+  if (kept.length === list.length) return kept;
+  return kept.map((entry, i) => (typeof entry === 'object' && entry !== null && 'n' in entry ? { ...entry, n: i + 1 } : entry));
+}
+
+/** `value` with only the readable entries in its lists. */
+function mended(value: Record<string, unknown>, lists: EntryLists, dropped: string[], known?: WeakSet<object>): Record<string, unknown> {
+  const out = { ...value };
+  for (const [name, schema] of Object.entries(lists)) {
+    const list = value[name];
+    if (Array.isArray(list)) out[name] = readable(name, list, schema, dropped, known);
+  }
+  return out;
+}
+
+/** Builds a document from its version, its steps, a validator of the current shape and its lists of records that stand alone. */
 function document<T>(
   name: SaveDocumentName | InstallDocumentName,
   schemaVersion: number,
   migrations: readonly Migration[],
   empty: () => T,
   validate: (current: Record<string, unknown>) => T,
+  lists: EntryLists = {},
 ): SaveDocument<T> {
   const self: SaveDocument<T> = {
     name,
     schemaVersion,
     migrations,
     empty,
-    parse(text) {
+    parse(text, dropped) {
       if (text === null) return empty();
       let raw: unknown;
       try {
@@ -62,9 +93,15 @@ function document<T>(
       }, (message) => new SaveDocumentError(message));
       const value: Record<string, unknown> = { ...upgraded };
       delete value.schemaVersion;
-      return validate(value);
+      return validate(dropped ? mended(value, lists, dropped) : value);
     },
     serialize: (value) => JSON.stringify({ schemaVersion, ...value }),
+    checkedText(value, known, dropped) {
+      const kept = mended(value as Record<string, unknown>, lists, dropped, known);
+      const rest = { ...kept, ...Object.fromEntries(Object.keys(lists).filter((name) => Array.isArray(kept[name])).map((name) => [name, []])) };
+      self.parse(self.serialize(rest as T)); // everything but the lists' entries, which are checked above
+      return self.serialize(kept as T);
+    },
   };
   return self;
 }
@@ -75,10 +112,10 @@ function check<S extends z.ZodType>(name: SaveDocumentName | InstallDocumentName
   return result.data;
 }
 
-/** A document's stored text read without throwing: the value, or why it cannot be read. */
-export function readDocument<T>(doc: SaveDocument<T>, text: string | null): { ok: true; value: T } | { ok: false; errors: string[] } {
+/** A document's stored text read without throwing: the value, or why it cannot be read. With `dropped`, unreadable list entries are left out (`SaveDocument.parse`). */
+export function readDocument<T>(doc: SaveDocument<T>, text: string | null, dropped?: string[]): { ok: true; value: T } | { ok: false; errors: string[] } {
   try {
-    return { ok: true, value: doc.parse(text) };
+    return { ok: true, value: doc.parse(text, dropped) };
   } catch (e) {
     return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
   }
@@ -107,12 +144,13 @@ export function profileDocument(): SaveDocument<ProfileCore> {
     const parsed = validateProfile({ ...value, schemaVersion: PROFILE_SCHEMA_VERSION, practice: { bars: [] } });
     if (!parsed.ok) throw new SaveDocumentError(`profile: ${parsed.errors.join('; ')}`);
     return splitProfile(parsed.profile).core;
-  });
+  }, { attempts: attemptSchema, tugs: tugRecordSchema, exchanges: exchangeRecordSchema, trainerSessions: trainerSessionSchema });
 }
 
 /** The practice log document (core_10, d092). */
 export const practiceLogDocument: SaveDocument<PracticeLog> = document<PracticeLog>(
   'practiceLog', 1, [], () => ({ bars: [] }), (value) => check('practiceLog', practiceLogSchema, value),
+  { bars: barPlaySchema, coldBars: coldBarSchema, wholePlays: playSummarySchema },
 );
 
 const day = storedDaySchema;
@@ -222,6 +260,7 @@ export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>
 /** The knowledge document: evidence per topic, the lesson medals, and (optional, d069.3) the ladder and the axes' best values (core_14 rule 6, d325). New at version 1 with nothing to move. */
 export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
   'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value),
+  { evidence: evidenceSchema, cards: recallCardSchema, reviews: recallReviewSchema },
 );
 
 /**
