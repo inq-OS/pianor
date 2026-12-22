@@ -8,12 +8,13 @@ import { PPQ } from '../chart';
  * - **Shape.** Two gaps that fill beats together (a dotted quarter and its eighth, two eighths, two quarters, a half and a
  *   quarter) are one figure, read by the ratio of the two on a log scale. The written ratio's rival is the even pair, and an
  *   even pair's rival is the swung one inside a beat (2 to 1) and the dotted one over beats (3 to 1).
- * - **Size.** A figure, a triplet's three gaps as one, or a gap alone is read by its length against the pace of the gaps
- *   beside it. The rival is half or twice the length, for a triplet three plain eighths (one and a half).
+ * - **Size.** A figure or a gap alone is read by its length against the pace of the figures beside it, a stop left out. The
+ *   rival is half or twice the length; for a dotted length alone and a triplet it is half as long again.
  *
- * The boundary stands half-way between the written value and its rival, with an unsure band round it that says nothing. A run
- * decides each figure over all its places, so one wobble does not; a place that sounds like the rival is never called right by the
- * others, and one far past it (a stop) is wrong on its own.
+ * A three (a triplet, or a beat's three eighths in 6/8) is one figure, read by its size; the eighths of 6/8, which no
+ * size tells from another rhythm in the beat, are also read each against the other two. The boundary stands half-way between the written value and its rival, with an unsure band round
+ * it that says nothing. A run decides each figure over all its places, so one wobble does not; a place that by itself says the
+ * opposite of the others gives no answer, and one that sounds like its rival, or lies past it (a stop), is wrong on its own.
  * Pure. AX-3 provisional: `RHYTHM_SORT`, measured on `synthetic` players only (tests/helpers/rhythmPlay.ts).
  */
 export const RHYTHM_SORT = {
@@ -21,12 +22,16 @@ export const RHYTHM_SORT = {
   unsure: 0.1,
   /** The rival of a figure's or a gap's size: this many times as long, or as short. */
   sizeRival: 2,
-  /** The rival of a triplet's size: three eighths in place of three in a beat. */
-  tripletRival: 1.5,
-  /** A place this many times as far off as its rival is wrong whatever the run's other places say (a stop). */
-  mistake: 1.5,
+  /** The rival of a dotted length alone (the dot left out) and of a triplet (three eighths in place of three in a beat). */
+  nearRival: 1.5,
+  /** A place as far off as this share of the way to its rival is wrong whatever the run's other places say, and no part of their pool. */
+  mistake: 1,
+  /** The rival inside a 6/8 beat's three eighths: one of them this many times as long as the other two. */
+  threeRival: 3,
   /** Figures on each side whose pace a size is read against. */
   beside: 2,
+  /** Figures on each side whose gaps say what the pace is there, so a stop is not read as one. */
+  around: 4,
 } as const;
 
 /** One gap between two onsets, in the order played. */
@@ -55,15 +60,18 @@ const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b
 const ticksOf = (figure: Figure): number => sum(figure.gaps.map((g) => g.ticks));
 const playedOf = (figure: Figure): number => sum(figure.gaps.map((g) => g.playedMs ?? 0));
 
-/** Three even gaps that fill a beat (or two, or half of one) from where it starts: a triplet, or a beat's three eighths in 6/8. */
+/** A length no plain note writes: a third of one, off the grid of sixty-fourths. */
+const isTuplet = (ticks: number): boolean => ticks % (PPQ / 16) !== 0;
+/** A dotted length: three of a plain one. */
+const isDotted = (ticks: number): boolean => ticks % 3 === 0 && Number.isInteger(Math.log2((4 * PPQ * 3) / ticks));
+
+/** Three even gaps read as one: a triplet, or the three eighths of a dotted quarter's beat, from where they start. */
 const isThree = (gaps: readonly PlayedGap[]): boolean => {
   const [first] = gaps;
   if (!first || gaps.length !== 3 || !gaps.every((g) => g.ticks === first.ticks)) return false;
   const span = first.ticks * 3;
-  return first.start % span === 0 && (span % first.beat === 0 || first.beat % span === 0);
+  return first.start % span === 0 && (isTuplet(first.ticks) || (span === first.beat && isDotted(span)));
 };
-/** A length no plain note writes: a third of one, off the grid of sixty-fourths. */
-const isTuplet = (ticks: number): boolean => ticks % (PPQ / 16) !== 0;
 
 const PAIR_RATIOS = [1, 2, 3];
 /** The longer written length over the shorter. */
@@ -72,7 +80,7 @@ const ratioOf = (a: PlayedGap, b: PlayedGap): number => Math.max(a.ticks, b.tick
 const isPair = ([a, b]: readonly PlayedGap[]): boolean => {
   if (!a || !b) return false;
   const span = a.ticks + b.ticks, ratio = ratioOf(a, b);
-  if (!PAIR_RATIOS.includes(ratio) || a.start % span !== 0) return false;
+  if (!PAIR_RATIOS.includes(ratio) || a.start % span !== 0 || a.start + span > a.bar) return false;
   // two halves are each long enough to be read alone; a half and a quarter are a figure where three beats fill the bar, not in 4/4
   if (ratio === 1 && span > 2 * PPQ) return false;
   return ratio === 2 ? span === a.beat || span === a.bar : span % a.beat === 0 || a.beat % span === 0;
@@ -93,18 +101,14 @@ function figuresOf(gaps: readonly PlayedGap[]): Figure[] {
   return out;
 }
 
-/**
- * The middle of `values` by weight, so a stop beside a gap does not move the pace it is read against. Of two that weigh the
- * same it is half-way between, or null when they lie as far apart as two note values: then either may be the wrong one.
- */
-function weightedMedian(values: readonly { value: number; weight: number }[]): number | null {
+/** The middle of `values` by weight; half-way between two that share it. */
+function weightedMedian(values: readonly { value: number; weight: number }[]): number {
   const sorted = [...values].sort((a, b) => a.value - b.value);
   const half = sum(sorted.map((v) => v.weight)) / 2;
   let seen = 0;
   for (const [i, { value, weight }] of sorted.entries()) {
     seen += weight;
-    const next = sorted[i + 1]?.value;
-    if (seen === half && next !== undefined) return next / value >= Math.sqrt(RHYTHM_SORT.sizeRival) ? null : (value + next) / 2;
+    if (seen === half && sorted[i + 1]) return (value + sorted[i + 1]!.value) / 2;
     if (seen > half) return value;
   }
   return sorted.at(-1)!.value;
@@ -116,26 +120,46 @@ const off = (played: number, written: readonly number[], rival: number): number 
   return (played < low ? played - low : played > high ? played - high : 0) / Math.log(rival);
 };
 
-/** A pair's shape against its rival; null for a figure that has none. */
-function shapeOff({ gaps }: Figure): number | null {
+/**
+ * How a figure's gaps share its time, each part against its rival: a pair by the ratio of the two, a beat's three
+ * eighths by each against the other two. Empty for a gap alone, and for a triplet, whose gaps are too short to say it one by one.
+ */
+function shapeOff({ gaps }: Figure): number[] {
   const [a, b] = gaps;
-  if (!a || !b || gaps.length > 2) return null;
+  if (!a || !b) return [];
+  if (gaps.length === 3) {
+    if (isTuplet(a.ticks)) return [];
+    const played = gaps.map((g) => Math.log(g.playedMs!));
+    return played.map((ms) => off(ms - (sum(played) - ms) / 2, [0], RHYTHM_SORT.threeRival));
+  }
   const ratio = ratioOf(a, b);
   const rival = ratio > 1 ? ratio : a.ticks + b.ticks <= a.beat ? 2 : 3;
   const written = a.writtenMs.map((ms, i) => Math.log(ms / (b.writtenMs[i] ?? b.writtenMs[0]!)));
-  return off(Math.log(a.playedMs! / b.playedMs!), written, rival);
+  return [off(Math.log(a.playedMs! / b.playedMs!), written, rival)];
 }
 
-/** A figure's size against the pace of the figures beside it; null when they give none. */
-function sizeOff(figures: readonly Figure[], i: number): number | null {
+const paceOf = (gaps: readonly PlayedGap[], heard = 0): number => sum(gaps.map((g) => g.playedMs ?? 0)) / sum(gaps.map((g) => g.writtenMs[heard] ?? g.writtenMs[0]!));
+
+/** Whether a figure's pace is that of the gaps around it, each counted once: a stop is no pace to read its neighbours by. */
+function keepsPace(figures: readonly Figure[], i: number): boolean {
+  const around = figures.slice(Math.max(0, i - RHYTHM_SORT.around), i + RHYTHM_SORT.around + 1).flatMap((f) => f.gaps);
+  const usual = weightedMedian(around.map((g) => ({ value: paceOf([g]), weight: 1 })));
+  return Math.abs(Math.log(paceOf(figures[i]!.gaps) / usual)) < Math.log(RHYTHM_SORT.sizeRival) / 2;
+}
+
+/** The size rival of a figure: a dot left out or a triplet as plain notes is half as long again, any other value twice. */
+const sizeRivalOf = ({ gaps }: Figure): number =>
+  isTuplet(gaps[0]!.ticks) || (gaps.length === 1 && isDotted(gaps[0]!.ticks)) ? RHYTHM_SORT.nearRival : RHYTHM_SORT.sizeRival;
+
+/** A figure's size against the pace of the figures beside it; empty when they give none. */
+function sizeOff(figures: readonly Figure[], steady: readonly boolean[], i: number): number[] {
   const figure = figures[i]!;
-  const paceOf = (f: Figure, heard: number) => playedOf(f) / sum(f.gaps.map((g) => g.writtenMs[heard] ?? g.writtenMs[0]!));
-  const beside = figures.slice(Math.max(0, i - RHYTHM_SORT.beside), i + RHYTHM_SORT.beside + 1).filter((f) => f !== figure);
-  if (beside.length === 0) return null;
-  const pace = weightedMedian(beside.map((f) => ({ value: paceOf(f, 0), weight: ticksOf(f) })));
-  if (pace === null) return null;
-  const written = figure.gaps[0]!.writtenMs.map((_, heard) => Math.log(playedOf(figure) / paceOf(figure, heard)));
-  return off(Math.log(playedOf(figure) / pace), written, isTuplet(figure.gaps[0]!.ticks) ? RHYTHM_SORT.tripletRival : RHYTHM_SORT.sizeRival);
+  const from = Math.max(0, i - RHYTHM_SORT.beside);
+  const beside = figures.slice(from, i + RHYTHM_SORT.beside + 1).filter((f, j) => f !== figure && steady[from + j]);
+  if (beside.length === 0) return [];
+  const pace = weightedMedian(beside.map((f) => ({ value: paceOf(f.gaps), weight: ticksOf(f) })));
+  const written = figure.gaps[0]!.writtenMs.map((_, heard) => Math.log(playedOf(figure) / paceOf(figure.gaps, heard)));
+  return [off(Math.log(playedOf(figure) / pace), written, sizeRivalOf(figure))];
 }
 
 const verdictOf = (share: number): RhythmVerdict => {
@@ -143,20 +167,29 @@ const verdictOf = (share: number): RhythmVerdict => {
   return far < 0.5 - RHYTHM_SORT.unsure ? 'right' : far > 0.5 + RHYTHM_SORT.unsure ? 'wrong' : 'unsure';
 };
 
+/** One measure of one place: what is pooled with it, and how far off it is (1 is the rival). */
+interface Place {
+  key: string;
+  share: number;
+}
+
 /**
- * The verdict on each place of one measure: a place far past its rival is wrong on its own and leaves its pool; the pool of a
- * figure's other places decides them, but never calls right a place that sounds like its rival.
+ * The verdict on each place: as far off as its rival it is wrong on its own and leaves its pool; the pool of a figure's other places
+ * decides them, and a place that by itself says the opposite of its pool gives no answer.
  */
-function pooled(places: readonly { key: string; share: number | null }[]): (RhythmVerdict | null)[] {
+function verdicts(places: readonly (readonly Place[])[]): (RhythmVerdict | null)[] {
   const isMistake = (share: number) => Math.abs(share) >= RHYTHM_SORT.mistake;
   const pools = new Map<string, number[]>();
-  for (const { key, share } of places) if (share !== null && !isMistake(share)) pools.set(key, [...(pools.get(key) ?? []), Math.max(-1, Math.min(1, share))]);
-  return places.map(({ key, share }) => {
-    if (share !== null && isMistake(share)) return 'wrong';
-    const pool = pools.get(key);
-    if (!pool) return null;
-    const verdict = verdictOf(sum(pool) / pool.length);
-    return verdict === 'right' && share !== null && Math.abs(share) >= 1 ? 'unsure' : verdict;
+  for (const { key, share } of places.flat()) if (!isMistake(share)) pools.set(key, [...(pools.get(key) ?? []), Math.max(-1, Math.min(1, share))]);
+  const verdict = ({ key, share }: Place): RhythmVerdict => {
+    if (isMistake(share)) return 'wrong';
+    const pool = pools.get(key)!;
+    const all = verdictOf(sum(pool) / pool.length), own = verdictOf(share);
+    return own !== 'unsure' && own !== all ? 'unsure' : all;
+  };
+  return places.map((measures) => {
+    const said = measures.map(verdict);
+    return said.length === 0 ? null : said.includes('wrong') ? 'wrong' : said.includes('unsure') ? 'unsure' : 'right';
   });
 }
 
@@ -165,14 +198,12 @@ export function sortRhythm(gaps: readonly PlayedGap[]): (RhythmVerdict | null)[]
   const figures = figuresOf(gaps);
   // where a lone gap stands in its pair of beats is part of its key, or a long and a short one would cancel out
   const keyOf = (f: Figure) => `${f.gaps.map((g) => g.ticks).join('+')}@${f.gaps[0]!.start % (2 * ticksOf(f))}`;
-  const shapes = pooled(figures.map((f) => ({ key: keyOf(f), share: shapeOff(f) })));
-  const sizes = pooled(figures.map((f, i) => ({ key: keyOf(f), share: sizeOff(figures, i) })));
+  const steady = figures.map((_, i) => keepsPace(figures, i));
+  const sorted = verdicts(figures.map((f, i) => [
+    ...shapeOff(f).map((share, part) => ({ key: `${keyOf(f)} shape ${part}`, share })),
+    ...sizeOff(figures, steady, i).map((share) => ({ key: `${keyOf(f)} size`, share })),
+  ]));
   const out: (RhythmVerdict | null)[] = gaps.map(() => null);
-  figures.forEach((figure, i) => {
-    const said = [shapes[i], sizes[i]].filter((v) => v != null);
-    if (said.length === 0) return;
-    const verdict = said.includes('wrong') ? 'wrong' : said.includes('unsure') ? 'unsure' : 'right';
-    figure.gaps.forEach((_, j) => { out[figure.at + j] = verdict; });
-  });
+  figures.forEach((figure, i) => figure.gaps.forEach((_, j) => { out[figure.at + j] = sorted[i]!; }));
   return out;
 }

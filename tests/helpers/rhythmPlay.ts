@@ -63,7 +63,7 @@ function chartOf(abc: string) {
 const chartFor = (abc: string) => charts.get(abc) ?? (charts.set(abc, chartOf(abc)), charts.get(abc)!);
 
 /** A standard normal number from a uniform source. */
-const normal = (random: () => number): number => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+export const normal = (random: () => number): number => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
 /** What was played: the written rhythm as it stands (`right`) or the other one (`wrong`). */
 export type Played = 'right' | 'wrong';

@@ -42,17 +42,17 @@ describe('a played rhythm sorted among its rivals (core_22.AC23)', () => {
     expect(sortRhythm(run(written.map((w, i) => [w, w * 3 * (1 + i / (2 * written.length))]))).every((v) => v === 'right')).toBe(true);
   });
 
-  it('core_22.AC23 a run decides a figure over its places: one that wobbles is carried, one that sounds like its rival is not', () => {
+  it('core_22.AC23 a run decides a figure over its places: one that wobbles is carried, one that says the opposite gives no answer, one at its rival is wrong', () => {
     const places = (last: number) => sortRhythm(run([[2, 2], [2, 2], ...[1.5, 1.5, 1.5, last].flatMap((long) => [[1.5, long], [0.5, 2 - long], [2, 2]] as const)]));
     expect(places(1.25)[11]).toBe('right');
-    expect(places(1)[11]).toBe('unsure');
+    expect(places(1.1)[11]).toBe('unsure');
+    expect(places(1)[11]).toBe('wrong');
     expect(places(1)[2]).toBe('right');
   });
 
   it('core_22.AC23 a stop is wrong where it is and does not make its neighbours wrong; a half held for a quarter is wrong', () => {
     const stop = sortRhythm(run([[2, 2], [1, 1], [1, 1], [2, 2 * 2 ** RHYTHM_SORT.mistake], [2, 2], [1, 1], [1, 1], [2, 2]]));
-    // the first half has only a right pair and the stop to be read against, one word against the other: no answer
-    expect(stop).toEqual([null, 'right', 'right', 'wrong', 'right', 'right', 'right', 'right']);
+    expect(stop).toEqual(['right', 'right', 'right', 'wrong', 'right', 'right', 'right', 'right']);
     expect(sortRhythm(run([[1, 1], [1, 1], [2, 1], [1, 1], [1, 1], [2, 1]]))[2]).toBe('wrong');
   });
 
@@ -61,5 +61,32 @@ describe('a played rhythm sorted among its rivals (core_22.AC23)', () => {
     const six = (long: number) => sortRhythm(run([[1.5, 1.5], [1.5, 1.5], [1, long], [0.5, 1.5 - long], [1.5, 1.5]], 720, 1440)).slice(2, 4);
     expect(six(1)).toEqual(['right', 'right']);
     expect(six(0.75)).toEqual(['wrong', 'wrong']);
+  });
+
+  it('core_22.AC23 after a stop only the figure it stands in is wrong, wherever it falls and however few gaps there are', () => {
+    const ones = (n: number) => Array.from({ length: n }, () => [1, 1] as const);
+    expect(sortRhythm(run([[1, 1], [1, 4], ...ones(6)]))).toEqual(['wrong', 'wrong', ...Array(6).fill('right')]);
+    expect(sortRhythm(run([...ones(4), [2, 8], [1, 1]]))).toEqual([...Array(4).fill('right'), 'wrong', 'right']);
+    expect(sortRhythm(run([[1, 1], [1, 4], [2, 2]]))[2]).not.toBe('wrong');
+  });
+
+  it('core_22.AC23 three quarters are no figure of three: played long and short in 3/4 and in 4/4 they are not right', () => {
+    const waltz = [2, 0.5, 0.5, 2, 0.5, 0.5].map((p) => [1, p] as const);
+    expect(sortRhythm(run([...waltz, [3, 3]], QUARTER, 3 * QUARTER)).filter((_, i) => i % 3 < 2 && i < 6)).toEqual(Array(4).fill('wrong'));
+    expect(sortRhythm(run([[1, 0.4], [1, 2.2], [1, 0.4], [1, 1]])).slice(0, 3)).not.toContain('right');
+  });
+
+  it('core_22.AC23 the three eighths of a 6/8 beat are read against each other: one twice as long as the others is wrong', () => {
+    const beat = (a: number, b: number, c: number) => sortRhythm(run([[1.5, 1.5], [0.5, a], [0.5, b], [0.5, c], [1.5, 1.5], [1.5, 1.5]], 720, 1440)).slice(1, 4);
+    expect(beat(0.55, 0.46, 0.49)).toEqual(['right', 'right', 'right']);
+    expect(beat(0.8, 0.35, 0.35)).toEqual(['wrong', 'wrong', 'wrong']);
+  });
+
+  it('core_22.AC23 two pairs uneven in opposite ways do not make each other right; a dotted half held for a half is wrong', () => {
+    const played = [0.65, 0.35, 1, 1, 1, 0.35, 0.65, 1, 1, 1];
+    const verdicts = sortRhythm(run(played.map((p, i) => [[0, 1, 5, 6].includes(i) ? 0.5 : 1, p] as const)));
+    for (const i of [0, 1, 5, 6]) expect(verdicts[i]).not.toBe('right');
+    expect(sortRhythm(run([[3, 3], [2, 2], [1, 1], [3, 2], [2, 2], [1, 1]], QUARTER, 3 * QUARTER))[3]).not.toBe('right');
+    expect(sortRhythm(run([[2, 2], [1, 1], [3, 2], [2, 2], [1, 1], [3, 2]], QUARTER, 3 * QUARTER))[2]).toBe('wrong');
   });
 });
