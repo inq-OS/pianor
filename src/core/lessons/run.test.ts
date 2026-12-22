@@ -351,3 +351,47 @@ describe('a sound heard, not shown (ft_1_44 rule 8)', () => {
     expect(run.fingers()).toBeNull();
   });
 });
+
+describe('a done step played again', () => {
+  it('ft_1_39.AC7 goes back to the step it was on when the step ends, and only a done step can be played again', () => {
+    const run = runAt('try');
+    const at = run.at();
+    expect(run.replay(at)).toBe(false);
+    expect(run.replay(at + 1)).toBe(false);
+    expect(run.replay(1)).toBe(true);
+    expect(run.step()).toBe('copy');
+    expect(run.furthest()).toBe(at);
+    playRight(run);
+    expect(run.step()).toBe('try');
+    // a watched step too
+    expect(run.replay(0)).toBe(true);
+    run.next();
+    expect(run.step()).toBe('try');
+  });
+
+  it('ft_1_39.AC7 from the end goes back to the end, with the check\'s medal as it was', () => {
+    const run = runAt('check');
+    while (run.step() === 'check') playRight(run);
+    expect(run.replay(1)).toBe(true);
+    playRight(run);
+    expect(run.step()).toBe('done');
+    expect(run.medal()).toBe('gold');
+    expect(run.checkScore()).toEqual({ firstTry: 8, of: 8 });
+  });
+
+  it('ft_1_39.AC7 a check left for an earlier step begins again, its first tries counted anew on other items', () => {
+    const run = runAt('check');
+    const dealt = run.current()!.answer.join();
+    playRight(run);
+    expect(run.checkScore().firstTry).toBe(1);
+    const seen = [dealt];
+    for (let i = 0; i < 4; i++) {
+      run.replay(1);
+      playRight(run);
+      expect(run.step()).toBe('check');
+      expect(run.checkScore().firstTry).toBe(0);
+      seen.push(run.current()!.answer.join());
+    }
+    expect(new Set(seen).size).toBeGreaterThan(1);
+  });
+});

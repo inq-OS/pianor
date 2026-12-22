@@ -88,6 +88,10 @@ export class LessonRun {
   /** The reason of the lesson's pitfall: a wrong key with it in an asked step brings the pitfall card back. */
   private readonly pitfallReason: WrongReason | null;
   private stepIndex = 0;
+  /** The furthest place reached: a done step played again goes back here when it ends. */
+  private reached = 0;
+  /** Steps begun so far, so a step begun twice deals other items the second time. */
+  private begun = 0;
   private items: LessonItem[] = [];
   private itemIndex = 0;
   private played = 0;
@@ -169,7 +173,24 @@ export class LessonRun {
 
   /** A step with nothing to play is watched: the student goes on (Kiur's show is over, or the step was read). */
   next(): void {
-    if (this.stepIndex < this.steps.length && !this.playing()!.task) this.enter(this.stepIndex + 1);
+    if (this.stepIndex < this.steps.length && !this.playing()!.task) this.onward();
+  }
+
+  /** The furthest place reached: the step after the last one done, or the number of steps when all are. */
+  furthest(): number {
+    return this.reached;
+  }
+
+  /** Plays the done step `index` again (ft_1_39.AC7); when it ends, the lesson goes on at the furthest place, that step from its start. False when the step is not done. */
+  replay(index: number): boolean {
+    if (index < 0 || index >= this.reached || index === this.stepIndex) return false;
+    this.enter(index);
+    return true;
+  }
+
+  /** The place after the step being played: the furthest when it was done before. */
+  private onward(): void {
+    this.enter(Math.max(this.stepIndex + 1, this.reached));
   }
 
   /** Starts at `index` (Play this step, ft_1_43): the steps before it count as not played. */
@@ -212,7 +233,7 @@ export class LessonRun {
    */
   awaited(): { key: number; id: string } | null {
     const key = this.playing()?.task === null ? undefined : this.items[this.itemIndex]?.answer[this.played];
-    return key === undefined ? null : { key, id: `${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
+    return key === undefined ? null : { key, id: `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
   }
 
   press(event: NoteEvent): LessonPress {
@@ -276,7 +297,7 @@ export class LessonRun {
     if (stepDone) {
       if (this.tally) this.finished.push({ ref: this.playing()!.ref, tally: this.tally });
       if (medal) this.result = medalOf(this.checkScore().of - this.firstTry);
-      this.enter(this.stepIndex + 1);
+      this.onward();
     } else {
       this.itemIndex += 1;
       if (untilRun && this.itemIndex >= this.items.length) this.moreItems();
@@ -294,7 +315,12 @@ export class LessonRun {
   }
 
   private enter(index: number): void {
+    // a check begun again counts its first tries from the start, on other items
+    const again = index < this.reached || this.begun > index;
+    this.begun += 1;
+    if (index === this.medalStep) this.firstTry = 0;
     this.stepIndex = index;
+    this.reached = Math.max(this.reached, index);
     this.itemIndex = 0;
     this.played = 0;
     this.wrongOnItem = 0;
@@ -306,7 +332,7 @@ export class LessonRun {
     this.tally = task ? new AnswerTally(this.clock()) : null;
     this.items = [];
     if (!step || !task) return;
-    if (task.items && task.count !== undefined) this.items = lessonItems(task.items, `${this.seed}#${step.ref}`, task.count);
+    if (task.items && task.count !== undefined) this.items = lessonItems(task.items, `${this.seed}#${step.ref}${again ? `#again${this.begun}` : ''}`, task.count);
     else if (task.items) this.moreItems();
     else {
       // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it
