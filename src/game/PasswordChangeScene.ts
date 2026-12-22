@@ -2,21 +2,24 @@ import type { StringKey } from '../core/text/strings';
 import { t } from '../core/text/strings';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import { REGISTER } from '../core/layout/register';
+import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
+import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { openSecretField, typingInto } from './ui/secretField';
 
 const MARGIN = 12;
 const TITLE_Y = 6;
 const HINT_Y = 32;
-const FIELD_Y = [66, 96, 126];
+/** The name of each box; the box itself is a line under it. */
+const FIELD_Y = [58, 87, 116];
 const LABEL_KEYS = ['adminPassword.old', 'adminPassword.new', 'adminPassword.repeat'] as const;
 const STATUS_Y = 150;
 const BUTTON_Y = 168;
 const BUTTON_HEIGHT = 14;
 const BUTTON_WIDTH = 120;
 const MAX_LENGTH = 32;
-/** A box to write a password in, in the register (layout cells). */
+/** A box to write a password in (layout cells). */
 const FIELD_WIDTH = 110;
 /** The see-through field a tablet's keyboard types into, over the box being written in (read by the tests). */
 export const PASSWORD_CHANGE_INPUT_ID = 'password-change-field';
@@ -130,8 +133,14 @@ export abstract class PasswordChangeScene extends PixelScene {
     this.label(MARGIN, HINT_Y, t(this.hintKey), C.dim, { maxWidth: w });
     LABEL_KEYS.forEach((key, i) => {
       if (i < this.first()) return;
-      this.label(MARGIN, FIELD_Y[i - this.first()]!, `${t(key)} ${'*'.repeat(this.fields[i]!.length)}`, i === this.active ? C.white : C.dim, { maxWidth: w });
-      if (i === this.active) this.placeField(MARGIN, FIELD_Y[i - this.first()]!, w, REGISTER.row - 2);
+      const y = FIELD_Y[i - this.first()]!;
+      this.label(MARGIN, y, t(key), i === this.active ? C.white : C.dim, { maxWidth: w });
+      const box = y + REGISTER.row;
+      // a plain light ground under the ink box, which is drawn for a page
+      const ground = createBitmap(FIELD_WIDTH, REGISTER.row - 2);
+      ground.pixels.fill(C.cream);
+      this.root.add(new PixelImage(this, MARGIN - 3, box - 1, ground));
+      this.passwordBox(MARGIN, box, FIELD_WIDTH, i);
     });
     if (this.status) this.label(MARGIN, STATUS_Y, this.status, C.dim, { maxWidth: w });
     if (!this.bandShown) this.extra().forEach((item, i) => this.button({ x: MARGIN + BUTTON_WIDTH / 2 + i * (BUTTON_WIDTH + MARGIN), y: BUTTON_Y, width: BUTTON_WIDTH, height: BUTTON_HEIGHT, ...item }));
@@ -152,10 +161,15 @@ export abstract class PasswordChangeScene extends PixelScene {
       if (i < this.first()) return;
       const at = line(title + 2 * (i - this.first()));
       this.label(left.x, at, t(key), C.umberDark, { maxWidth: left.w });
-      this.ruledField(left.x, at + REGISTER.row, Math.min(left.w, FIELD_WIDTH), '*'.repeat(this.fields[i]!.length), i === this.active);
-      if (i === this.active) this.placeField(left.x - 3, at + REGISTER.row - 1, Math.min(left.w, FIELD_WIDTH), REGISTER.row - 2);
+      this.passwordBox(left.x, at + REGISTER.row, Math.min(left.w, FIELD_WIDTH), i);
     });
     if (this.status) this.ruledText(right, line(hint + 1), this.status, C.redDark);
+  }
+
+  /** Box `i` under its name: framed, its stars in it, red with a caret while it is the one being typed in. */
+  private passwordBox(x: number, y: number, w: number, i: number): void {
+    this.ruledField(x, y, w, '*'.repeat(this.fields[i]!.length), i === this.active).setName(`passwordBox:${i}`);
+    if (i === this.active) this.placeField(x - 3, y - 1, w, REGISTER.row - 2);
   }
 
   /** Printable keys go to the active box; Tab moves on; Backspace deletes; Enter goes on or saves; Esc goes back. */

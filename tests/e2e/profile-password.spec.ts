@@ -24,6 +24,9 @@ test.describe('a player\'s own password', () => {
     await toPasswordScreen(page, 'My password: none');
     expect((await sceneTexts(page, 'profilePassword')).filter((text) => text.startsWith('Old password:'))).toEqual([]);
     expect((await sceneTexts(page, 'profilePassword')).filter((text) => text.startsWith('New password'))).toHaveLength(2);
+    // a framed box under each name, none for the old password
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profilePassword').root.list as { name: string }[]).map((o) => o.name).filter((n) => n.startsWith('passwordBox:')))).toEqual(['passwordBox:1', 'passwordBox:2']);
+    await page.screenshot({ path: 'test-results/password-boxes.png' });
     await page.keyboard.type('4711');
     await page.keyboard.press('Enter');
     await page.keyboard.type('4711');
