@@ -13,9 +13,12 @@ import type { PracticeLog } from './practiceLog';
 import { parseProfile } from './migrate';
 import { emptyProfile, type ProfileData } from './profile';
 
-/** Claims a player for this window; a claim on another player frees the one held before. False while another window holds it. */
+/** Which window may write a player (d159). */
 export interface PlayerLock {
+  /** Claims a player for this window; a claim on another player frees the one held before. False while another window holds it. */
   claim(id: string): Promise<boolean>;
+  /** Runs `work` while no other window can claim the player, and keeps the player held before; null, with nothing run, while another window holds it. */
+  during<T>(id: string, work: () => Promise<T>): Promise<T | null>;
 }
 
 /** Where saves live. Async so a later IndexedDB or file-sync implementation fits; the game never touches storage directly. */
