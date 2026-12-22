@@ -67,6 +67,11 @@ export class SongCatalogue {
     return new Set(this.list().flatMap((s) => walkSong(s.nodes).flatMap(({ node }) => (node.kind === 'piece' ? [node.piece] : []))));
   }
 
+  /** The song the piece `id` stands in, or undefined for a piece of its own. */
+  holding(id: string): Song | undefined {
+    return this.list().find((s) => walkSong(s.nodes).some(({ node }) => node.kind === 'piece' && node.piece === id));
+  }
+
   private chartOf = (id: string): Chart | undefined => this.sources.piece(id)?.chart;
 
   /** The song's outline with the active player's switches. */
