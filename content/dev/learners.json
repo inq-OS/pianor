@@ -8,9 +8,9 @@
     "speedSpread": { "value": 0.45, "from": "invented", "about": "how far learners differ in speed of learning (log-normal); studies disagree on its size (Koedinger 2023, Lee 2026)" },
     "steadyRate": { "value": 0.5, "from": "invented", "about": "how fast steadiness and quickness grow beside being right; children gain accuracy fastest (Savion-Lemieux 2009)" },
     "spreadMsNew": { "value": 220, "from": "published", "about": "timing scatter on a thing just met: 170 to 277 ms at 850 ms a note (Wiseheart 2017)" },
-    "spreadMsKnown": { "value": 60, "from": "invented", "about": "timing scatter on a thing known well; the study's beginners reached 71 to 100 ms in one session" },
+    "spreadMsKnown": { "value": 60, "from": "invented", "about": "timing scatter on a thing known well; the study's beginners reached 71 to 100 ms in one session; college players' polished takes of easy songs stray 28 ms, eight in ten between 18 and 113 (Jiang 2023's recordings)" },
     "thinkShareNew": { "value": 0.5, "from": "invented", "about": "share of steps before which the learner stops to think, on a thing just met" },
-    "thinkShareKnown": { "value": 0.03, "from": "invented", "about": "the same on a thing known well" },
+    "thinkShareKnown": { "value": 0.03, "from": "invented", "about": "the same on a thing known well; polished takes of easy songs stop at 1.7% of their moments, half of the takes never (Jiang 2023's recordings)" },
     "comfortNew": { "value": 1.5, "from": "invented", "about": "steps a second a learner keeps up with in bars just met; it sets the tempo they choose" },
     "comfortKnown": { "value": 6, "from": "invented", "about": "the same in bars known well: quavers at a quarter of 180" }
   },
