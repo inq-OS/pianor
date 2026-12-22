@@ -89,6 +89,11 @@ function ownKeys(key: { fifths: number; mode: 'major' | 'minor' }): Set<number> 
   return own;
 }
 
+/** Whether a note is at home in its key: one of `ownKeys`. */
+export function atHome(chart: Chart, note: ChartNote): boolean {
+  return ownKeys(keyAt(chart.keyMap, note.tick)).has(pitchClass(note.midi));
+}
+
 function tooShort(chart: Chart, note: ChartNote): boolean {
   const bpm = chart.tempoMap.filter((t) => t.tick <= note.tick).at(-1)?.bpm ?? chart.tempoMap[0]!.bpm;
   return note.dur < SLIP_SHORTEST || (note.dur / PPQ) * (MS_PER_MINUTE / bpm) < SLIP_SHORTEST_MS;
@@ -119,7 +124,7 @@ function soundsWrong(at: Place, midi: number, by: SlipBy): boolean {
   const next = after && after.tick <= note.tick + note.dur ? after.midi : null;
   // a step into the next note settles it, as an appoggiatura or a passing note does
   if (next !== null && Math.abs(next - midi) <= (by === 'scale' ? STEP : 1)) return false;
-  if (makesTriad(chart, note, midi) || darkNinth(chart, note, midi)) return false;
+  if (makesTriad(chart, note, midi) || darkNinth(chart, note, midi) || leadsOn(at, midi)) return false;
   if (clashes(chart, note, midi) || offHome(at, midi, by)) return true;
   if (by === 'scale') return false;
   // the other third over the bass is a change of colour, a semitone under the note before a turn round it, and a key between its neighbours a way through
@@ -157,6 +162,18 @@ function darkNinth(chart: Chart, note: ChartNote, midi: number): boolean {
   const fifth = pitchClass(spellingToMidi({ step, alter: keyAlters(key.fifths)[step], octave: 4 }) + 7);
   const low = Math.min(...soundingWith(chart, note).map((o) => o.midi));
   return low < midi && pitchClass(low) === fifth && pitchClass(midi - fifth) === 1;
+}
+
+/** The bar's keys with this one are a seventh chord (its third with its fifth or seventh, no other key) that leads into the harmony the next bar begins with: a borrowed chord. */
+function leadsOn({ phrase: { chart, bars }, note }: Place, midi: number): boolean {
+  const [bar, next] = [chart.bars[note.bar]!, chart.bars[note.bar + 1]];
+  if (!next || next.index > bars.to) return false;
+  const heard = new Set(chart.notes.filter((o) => o !== note && o.bar === bar.index).map((o) => pitchClass(o.midi)).concat(pitchClass(midi)));
+  const first = chart.notes.filter((o) => o.tick === next.startTick).map((o) => pitchClass(o.midi));
+  return heard.size > 2 && first.length > 0 && [...heard].some((third) => {
+    const root = pitchClass(third - 4), home = pitchClass(third + 1);
+    return [...heard].every((pc) => [0, 4, 7, 10].includes(pitchClass(pc - root))) && first.includes(home) && first.every((pc) => [0, 3, 4, 7].includes(pitchClass(pc - home)));
+  });
 }
 
 function thirdOverBass(chart: Chart, note: ChartNote, midi: number): boolean {

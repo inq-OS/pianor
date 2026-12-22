@@ -4,7 +4,7 @@ import type { MistakeKind } from './wrongKey';
 /**
  * How a player of one ability plays (ft_1_57): the auto-player's presets, and the simulated students of the difficulty
  * programme (program-difficulty phase 4) when they come. AX-3 provisional: the numbers are a first guess at a young beginner
- * in the first week (1) up to a steady, clean player (5); no measured student is behind them yet (TODO(R2) in ft_1_57).
+ * in the first week (1) up to a steady, clean player (5); a real student's go into the simulated learner (ft_1_71 rule 10).
  */
 export type Grade = 1 | 2 | 3 | 4 | 5;
 

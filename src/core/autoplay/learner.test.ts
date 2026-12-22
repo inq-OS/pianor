@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import numbersJson from '../../../content/dev/learners.json';
-import { drawTraits, KNOWN_SHARE, Learner, LEARNER_THEORIES, loadLearnerNumbers, type LearnerTheory, type SkillKind } from './learner';
+import { drawTraits, KNOWN_SHARE, Learner, LEARNER_THEORIES, loadLearnerNumbers, withLearnerNumbers, type LearnerTheory, type SkillKind } from './learner';
 
 const numbers = loadLearnerNumbers(numbersJson);
 const usual = { startRight: 0.7, speed: 1 };
@@ -110,6 +110,35 @@ describe('the crowd and its numbers (ft_1_71)', () => {
     Object.assign(fitted.numbers.startRight, { value: 0.8, from: 'fitted' });
     const crowd = Array.from({ length: 200 }, (_, i) => drawTraits(loadLearnerNumbers(fitted), i + 1).startRight);
     expect(crowd.reduce((a, b) => a + b, 0) / 200).toBeCloseTo(0.8, 1);
+  });
+
+  it('ft_1_71.AC3 one who slips often still knows what they practised, and a number set by hand holds over a theory\'s own', () => {
+    const own = structuredClone(numbers), about = { from: 'fitted', about: 'synthetic' };
+    for (const theory of LEARNER_THEORIES) Object.assign(own.memories.facts[theory], { startRight: { value: 0.3, ...about }, slipShare: { value: 0.15, ...about } });
+    const loaded = loadLearnerNumbers(own);
+    for (const theory of LEARNER_THEORIES) {
+      const learner = new Learner(loaded, { theory, seed: 5 });
+      expect(learner.knows('x', 0)).toBe(false);
+      for (let i = 0; i < 300; i++) learner.practise(['x'], 0);
+      expect(learner.knows('x', 0), theory).toBe(true);
+      const set = new Learner(withLearnerNumbers(loaded, ['slipShare=0.05']), { theory, seed: 5 });
+      expect(set.slips).toBe(0.05);
+      expect(set.traits).toEqual(new Learner(withLearnerNumbers(loaded, ['slipShare=0.05']), { theory: 'fading', seed: 5 }).traits);
+    }
+    expect(withLearnerNumbers(loaded, ['slipShare=0.05']).memories.facts.fading.startRight?.value).toBe(0.3);
+    expect(withLearnerNumbers(loaded, ['startRight=0.5']).memories.facts.fading.startRight).toBeUndefined();
+  });
+
+  it('ft_1_71.AC3 a theory with its own start and slips goes by them, on that skill alone', () => {
+    const own = structuredClone(numbers);
+    Object.assign(own.memories.facts.fading, { startRight: { value: 0.3, from: 'fitted', about: 'synthetic' }, slipShare: { value: 0.2, from: 'fitted', about: 'synthetic' } });
+    const loaded = loadLearnerNumbers(own), learner = (theory: LearnerTheory, skill: SkillKind) => new Learner(loaded, { theory, skill, seed: 5 });
+    const fitted = learner('fading', 'facts'), plain = new Learner(numbers, { theory: 'fading', seed: 5 });
+    expect(fitted.right('x', 0)).toBeCloseTo(plain.right('x', 0) - (numbers.numbers.startRight.value - 0.3), 9);
+    for (let i = 0; i < 200; i++) fitted.practise(['x'], 0);
+    expect(fitted.right('x', 0)).toBeCloseTo(0.8, 3);
+    expect(fitted.player(['x'], 0).rightShare).toBeCloseTo(0.8, 3);
+    for (const other of [learner('fading', 'fingers'), learner('two-store', 'facts')]) expect([other.slips, other.traits]).toEqual([plain.slips, plain.traits]);
   });
 
   it('ft_1_71.AC3 a number that does not say where it is from, or is no share, is refused', () => {

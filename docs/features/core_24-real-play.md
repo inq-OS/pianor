@@ -1,10 +1,10 @@
 ---
 id: "core_24"
 title: "Guessed numbers held against real play"
-scope: "One register of the game's guessed numbers that steer what the student is asked or paid, each with today's value, what it was meant to bring about and a reader that measures it in a player's backup or in the timing lab's recordings; one command that says which numbers play supports, which it says to change and which need more play; later the auto-player set from the same files"
+scope: "One register of the game's guessed numbers that steer what the student is asked or paid, each with today's value, what it was meant to bring about and a reader that measures it in a player's backup or in the timing lab's recordings; one command that says which numbers play supports, which it says to change and which need more play; and the simulated learners fitted to the same backup"
 effort: "medium"
-status: "slice 1 built: the register with 15 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; not built: the auto-player set from real play (slice 3); no real backup or recording read yet"
-completeness: 65
+status: "slice 1 built: the register with 15 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); no real backup or recording read yet"
+completeness: 90
 depends_on: ["core_22", "ft_1_32", "ft_1_71"]
 ---
 # core_24: Guessed numbers held against real play
@@ -44,7 +44,7 @@ little nor too much), so nothing waits on a tool then.
 |---|---|---|
 | 1 | The register, the command `npm run play:report`, 15 numbers read from the backup | built |
 | 2 | The timing lab's recordings: second touches judged wrong, neighbour keys struck beside a right one, the jitter on the way to the game, keys judged early or late in Tempo mode | built |
-| 3 | The auto-player's slips and the simulated learners' numbers set from the same files | planned, with ft_1_71's fitting tool |
+| 3 | The simulated learners' numbers fitted to the same backup ([ft_1_71](ft_1_71-simulated-learner.md) rule 10) | built |
 
 ## Acceptance criteria
 
@@ -56,5 +56,4 @@ little nor too much), so nothing waits on a tool then.
 
 ## TODO
 
-- NEEDS-HUMAN: `npm run play:report` on a real player's backup and the `logs/playlogs` folder beside it, once there are two weeks or more of play on the keyboard; with the same file `tools/analysis/play-difficulty-cli.ts` (core_08 rule 23), whether the bars turned out as hard as their score says.
-- TODO(R2): slice 3, the auto-player's slips by kind and share against the student's.
+- NEEDS-HUMAN: `npm run play:report` on a real player's backup and the `logs/playlogs` folder beside it, once there are two weeks or more of play on the keyboard; with the same file `tools/analysis/play-difficulty-cli.ts` (core_08 rule 23), whether the bars turned out as hard as their score says, and `tools/analysis/learner-fit-cli.ts` (ft_1_71 rule 10), what the simulated learners should be like.

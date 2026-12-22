@@ -198,6 +198,9 @@ export const TUNABLES: readonly Tunable[] = [
     sightPassages: { feature: 'ft_1_68', note: 'First sight quest: counted passages of the piece\'s focus whose median must reach the player\'s own', unit: 'count', min: 1, max: 50, step: 1 },
     touchCount: { feature: 'ft_1_68', note: 'Touch quest: share of the asked notes in band for a run to count', unit: 'share', min: 0.5, max: 1, step: 0.01 },
     touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before each chunk is offered on its own', unit: 'count', min: 1, max: 10, step: 1 },
+    slipRow: { feature: 'ft_1_68', note: 'Ear quest: rounds found at the first press, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+    slipChoices: { feature: 'ft_1_68', note: 'Ear quest: a step needs this many different wrong notes in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
+    slipLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 4, step: 1 },
   }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },

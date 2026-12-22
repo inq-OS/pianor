@@ -2475,4 +2475,8 @@ export const stringsEt: Record<StringKey, string> = {
   'sight.againTip': 'Sama lõik uuesti: ei loe',
   'sight.count': '{n}/{of}',
   'sight.xp': '+{xp} XP',
+  'slip.listen': 'Kuula uuesti: üks noot on vale',
+  'slip.stop': 'Peata',
+  'slip.bar': '{n}. takt: vale noot on siin',
+  'slip.next': 'Järgmine voor (või mis tahes klahv)',
 };

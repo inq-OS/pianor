@@ -2500,6 +2500,10 @@ export const strings = {
   'sight.againTip': 'Same passage again: not counted',
   'sight.count': '{n}/{of}',
   'sight.xp': '+{xp} XP',
+  'slip.listen': 'Listen again: one note is wrong',
+  'slip.stop': 'Stop',
+  'slip.bar': 'Bar {n}: the wrong note is here',
+  'slip.next': 'Next round (or any key)',
 } as const;
 
 export type StringKey = keyof typeof strings;

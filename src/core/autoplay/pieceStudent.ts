@@ -62,7 +62,7 @@ export class PieceStudent {
     this.items = steps.map((s) => itemOf(s.tick));
     const barOfItem = new Map(steps.map((s) => [itemOf(s.tick), s.bar]));
     // the crowd differs about its middle learner as the numbers say; a piece's middle is its own
-    const atSight = options.numbers.numbers.startRight.value - options.firstSight;
+    const { startRight = options.numbers.numbers.startRight } = options.numbers.memories.fingers[options.theory], atSight = startRight.value - options.firstSight;
     this.learner = new Learner(options.numbers, { theory: options.theory, seed: options.seed, skill: 'fingers', harder: (item) => atSight + (options.harder?.[barOfItem.get(item) ?? -1] ?? 0) });
     this.press = mulberry32(options.seed * 131 + 7);
   }

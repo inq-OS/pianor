@@ -1,21 +1,23 @@
 // Simulated learners taken through whole pieces by one of Learn's stages (ft_1_71): days and runs until it is won, how the
 // piece goes the day after, and the steps that hold a learner, for the game's gate and for harder and gentler ones (Tempo as
 // built only). Usage:
-//   npx tsx tools/analysis/piece-trial-cli.ts <piece id>... [--stage notes|pulse|tempo] [--set name=value]... [--learners 8] [--days 60] [--first-sight 80] [--no-loop] [--seed 1] [--jobs N] [--json file] [--exports folder]
+//   npx tsx tools/analysis/piece-trial-cli.ts <piece id>... [--stage notes|pulse|tempo] [--set name=value]... [--numbers file] [--learners 8] [--days 60] [--first-sight 80] [--no-loop] [--seed 1] [--jobs N] [--json file] [--exports folder]
 // --set gives one of the learner's numbers (content/dev/learners.json) another value, to see whether an answer hangs on it.
+// --numbers takes them all from another file, such as those learner-fit-cli fits to a player.
 // --no-loop leaves out the loop of a note missed again (ft_1_32 rule 24), to hold the game against itself without it.
 // --first-sight is the percent of a piece the middle learner reads right when it is new. --exports writes what each learner of
 // the game's gate played as a player's export, which play-difficulty-cli --simulated and the other reports of real play read.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { byTheory, GAME_GATE, LEARN_GATES, learnPiece, LEARNER_THEORIES, loadLearnerNumbers, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, trialPulse, trialTempo, withLearnerNumbers, type GateTrial, type LearnerTheory, type LearnGate, type PieceTrial, type TempoTrialRow } from '../../src/core/autoplay';
+import { byTheory, GAME_GATE, LEARN_GATES, learnPiece, LEARNER_THEORIES, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, trialPulse, trialTempo, withLearnerNumbers, type GateTrial, type LearnerTheory, type LearnGate, type PieceTrial, type TempoTrialRow } from '../../src/core/autoplay';
 import { pieceChart } from './labelledSet';
+import { numbersFile, readNumbers } from './learnerFiles';
 import { runParts } from './parts';
 import { renderPieces, renderTempo } from './pieceTrialPage';
 
 const args = process.argv.slice(2);
-const FLAGS = ['stage', 'set', 'learners', 'days', 'first-sight', 'seed', 'jobs', 'json', 'exports', 'part', 'no-loop'];
+const FLAGS = ['stage', 'set', 'numbers', 'learners', 'days', 'first-sight', 'seed', 'jobs', 'json', 'exports', 'part', 'no-loop'];
 const arg = (name: string, fallback: string) => {
   const at = args.indexOf(`--${name}`);
   return at >= 0 && args[at + 1] ? args[at + 1]! : fallback;
@@ -34,7 +36,7 @@ if (!['notes', 'pulse', 'tempo'].includes(stage)) throw new Error(`--stage takes
 if (args.includes('--exports') && stage !== 'notes') throw new Error('--exports goes with the Notes stage');
 const set = args.filter((_, i) => args[i - 1] === '--set');
 const setup = { set, noteLoop: !args.includes('--no-loop'), learners: count('learners', 8), seed: count('seed', 1), days: count('days', 60), firstSight: count('first-sight', 100 * PIECE_TRIAL_RULES.firstSight) / 100 };
-const numbers = withLearnerNumbers(loadLearnerNumbers(JSON.parse(readFileSync('content/dev/learners.json', 'utf-8'))), set);
+const numbers = withLearnerNumbers(readNumbers(numbersFile(args)), set);
 const chartOf = (id: string) => {
   const chart = pieceChart(id);
   if (!chart) throw new Error(`no piece ${id} in content/pieces or private/pieces`);
