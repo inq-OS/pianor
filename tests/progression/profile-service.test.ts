@@ -6,6 +6,7 @@ import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueS
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
+import { webPlayerLock, type LockRequester } from '../../src/io/storage/playerLock';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 import { chartWith } from '../helpers/charts';
@@ -758,6 +759,95 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     expect([await b.renamePlayer(sam, 'Mari'), await b.setKeyLightsOf(sam, true), await b.addDrillItems(['note:60'], sam)]).toEqual(['ok', true, true]);
     const after = await repository.load(sam);
     expect(after.ok && [after.profile.name, after.profile.settings.keyLights.enabled, after.profile.attempts.length]).toEqual(['Mari', true, 1]);
+  });
+
+  it('core_11.AC7 a player refused because they are open elsewhere leaves this window its own player: the next piece is saved', async () => {
+    const { a, b, repository } = await twoWindows();
+    const p1 = a.profiles.find((p) => p.name === 'Player 1')!.id;
+    await b.switchTo(p1);
+    await b.completePiece(result('a'));
+    expect(await b.switchTo(a.profile.id)).toBe('busy');
+    expect((await b.completePiece(result('b'))).saved).toBe(true);
+    const loaded = await repository.load(p1);
+    expect(loaded.ok && loaded.profile.attempts.map((x) => x.pieceId)).toEqual(['a', 'b']);
+  });
+
+  it('core_11.AC7 several writes at once on a late claim all wait for the one claim: none is refused by the window itself', async () => {
+    const owners = new Set<string>();
+    const locks: LockRequester = {
+      async request(name, _options, callback) {
+        if (owners.has(name)) return callback(null);
+        owners.add(name);
+        await callback({ name });
+        owners.delete(name);
+      },
+    };
+    const { repository, a: maker } = await twoWindows();
+    const sam = maker.profile.id;
+    const open = () => ProfileService.create({ repository, config, catalogue: () => CATALOGUE, lock: webPlayerLock(locks) });
+    const a = await open();
+    const b = await open();
+    await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
+    await Promise.resolve();
+    expect(await Promise.all([b.updateKeyLights({ enabled: true }), b.addDrillItems(['note:60'], sam), b.addTrainerXp(5).then((x) => x.saved)])).toEqual([true, true, true]);
+    const loaded = await repository.load(sam);
+    expect(loaded.ok && [loaded.profile.settings.keyLights.enabled, loaded.profile.trainerXp]).toEqual([true, 5]);
+    expect((await repository.loadKnowledge(sam)).record!.drill.map((c) => c.item)).toEqual(['note:60']);
+  });
+
+  it('core_11.AC7 a switch made while a late write waits stands, and the player left behind is not written', async () => {
+    const { a, b, repository } = await twoWindows();
+    const sam = a.profile.id;
+    const p1 = a.profiles.find((p) => p.name === 'Player 1')!.id;
+    await a.completePiece(result('a'));
+    const boss = await a.createPlayer('Boss');
+    expect(boss).toBe('ok');
+    const [late, drill, switched] = await Promise.all([b.updateKeyLights({ enabled: true }), b.addDrillItems(['note:60'], sam), b.switchTo(p1)]);
+    expect([late, drill, switched, b.profile.id]).toEqual([false, true, 'ok', p1]);
+    expect(await a.switchTo(sam)).toBe('ok');
+    expect((await b.completePiece(result('b'))).saved).toBe(true);
+    const loaded = await repository.load(sam);
+    expect(loaded.ok && loaded.profile.attempts.map((x) => x.pieceId)).toEqual(['a']);
+  });
+
+  it('core_11.AC7 a player deleted in another window, or whose save cannot be read now, is not written back', async () => {
+    const { a, b, store, repository } = await twoWindows();
+    const sam = a.profile.id;
+    await a.createPlayer('Boss');
+    await store.set(`pianor/v1/player/${sam}/profile`, 'xx{');
+    expect(await b.updateKeyLights({ enabled: true })).toBe(false);
+    expect(await store.get(`pianor/v1/player/${sam}/profile`)).toBe('xx{');
+    expect(await a.deletePlayer(sam)).toBe(true);
+    expect(await b.updateKeyLights({ enabled: true })).toBe(false);
+    expect(await repository.load(sam)).toEqual({ ok: false, reason: 'missing' });
+  });
+
+  it('core_11.AC7 opening a player reads the save again under the claim, and its knowledge afresh', async () => {
+    const { a, b, repository } = await twoWindows();
+    const sam = a.profile.id;
+    const p1 = a.profiles.find((p) => p.name === 'Player 1')!.id;
+    await a.addDrillItems(['note:60'], sam);
+    await a.switchTo(p1);
+    expect(await b.addDrillItems(['note:62'], sam)).toBe(true); // B has SAM and its knowledge in memory
+    await b.createPlayer('Boss');
+    await a.switchTo(sam);
+    await a.addDrillItems(['note:64'], sam);
+    // A saves a last piece and lets SAM go between B's first look at the save and its claim
+    const load = repository.load.bind(repository);
+    let first = true;
+    repository.load = async (id) => {
+      const seen = await load(id);
+      if (id === sam && first) {
+        first = false;
+        await a.completePiece(result('a'));
+        await a.switchTo(p1);
+      }
+      return seen;
+    };
+    expect(await b.switchTo(sam)).toBe('ok');
+    expect(b.profile.attempts.map((x) => x.pieceId)).toEqual(['a']);
+    expect(await b.addDrillItems(['note:65'], sam)).toBe(true);
+    expect((await repository.loadKnowledge(sam)).record!.drill.map((c) => c.item)).toEqual(['note:60', 'note:62', 'note:64', 'note:65']);
   });
 
   it('the player a window starts on is claimed at once: a window started later cannot open it (review of d159)', async () => {
