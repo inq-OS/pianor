@@ -68,3 +68,9 @@ export function readScore(path: string): ReadResult {
 export function readManifest(path: string): Manifest {
   return manifestSchema.parse(JSON.parse(readFileSync(path, 'utf-8')));
 }
+
+/** A piece of the game by its id, from `content/pieces`, else the gitignored `private/pieces`; null when neither holds one that can be read. */
+export function pieceChart(id: string): Chart | null {
+  const found = ['content/pieces', 'private/pieces'].map((dir) => readScore(join(dir, id))).find((r) => r.ok);
+  return found?.ok ? found.chart : null;
+}
