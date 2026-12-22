@@ -108,11 +108,11 @@ describe("the check-up's play (ft_1_27.AC2)", () => {
   });
 
   it('ft_1_27.AC2 the check-up is kept in the world with her verdict: two short lines on the measured score against the expected level', () => {
-    const { world, verdict } = holdCheckup(empty, '1998-11-25', { piece: 'a', score: 91.5, barsWithMistakes: [] }, 90);
+    const { world, verdict } = holdCheckup(empty, '1998-11-25', { piece: 'a', score: 91.5, barsWithMistakes: [] }, 90, '1998-11-25T17:00:00.000Z');
     expect(verdict.result).toBe('passed');
     expect(verdict.lines.map((l) => l.line)).toEqual(['teacherSays.result', 'teacherSays.passed']);
-    expect(world.teacherVisits).toEqual([{ day: '1998-11-25', piece: 'a', result: 'passed' }]);
-    const notYet = holdCheckup(empty, '1998-11-25', { piece: 'a', score: 70, barsWithMistakes: [3] }, 90);
+    expect(world.teacherVisits).toEqual([{ day: '1998-11-25', piece: 'a', result: 'passed', at: '1998-11-25T17:00:00.000Z' }]);
+    const notYet = holdCheckup(empty, '1998-11-25', { piece: 'a', score: 70, barsWithMistakes: [3] }, 90, '1998-11-25T17:00:00.000Z');
     expect(notYet.verdict.lines.map((l) => l.line)).toEqual(['teacherSays.result', 'teacherSays.notYet.bar']);
     expect(notYet.world.teacherVisits[0]!.result).toBe('notYet');
   });

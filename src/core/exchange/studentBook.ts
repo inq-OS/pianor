@@ -9,6 +9,7 @@ import { wellPlayDays } from '../curriculum/fromLog';
 import type { WorldState } from '../island/worldState';
 import { pairsForPlay, type Pair } from '../phrases';
 import type { PracticeLog } from '../progression/practiceLog';
+import { answerable } from './exchangePlay';
 import { pairBook, type BookPair } from './pairBook';
 
 export interface StudentBook {
@@ -49,7 +50,7 @@ export interface ExchangeReadout {
   /** Pairs in the book, heard and mine. */
   readonly heard: number;
   readonly mine: number;
-  /** Pairs a visitor can ask today: in the book and found again in their piece. */
+  /** Pairs a visitor can ask today: in the book, found again in their piece, the answer more than its question again. */
   readonly askable: number;
   /** Whether a visitor offers the exchange today (at least `minPairs` askable). */
   readonly offered: boolean;
@@ -58,7 +59,7 @@ export interface ExchangeReadout {
 }
 
 export function exchangeReadout(book: StudentBook, minPairs: number): ExchangeReadout {
-  const found = new Set(book.pairs.map((p) => p.pair.id));
+  const found = new Set(book.pairs.filter((p) => answerable(p.chart, p.pair)).map((p) => p.pair.id));
   const askable = book.book.filter((b) => found.has(b.pair)).length;
   return {
     heard: book.book.filter((b) => b.state === 'heard').length,

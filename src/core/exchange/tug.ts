@@ -134,15 +134,16 @@ export type TugTurnInput = Omit<TurnResult, 'turn' | 'passed'>;
 /**
  * Plays the next turn: a character's turn takes no input; a student's turn takes its measured share, won when at least
  * the level's share (ft_1_21.AC5), moving the standing a step toward the character, else a step toward the student. At
- * +steps or -steps the tug is decided; at the end of the part undecided it starts over with the roles swapped (AC4).
+ * +steps or -steps the tug is decided; a student's phrase with nothing to play (`rest`: bars of rest) is passed over, winning
+ * and losing nothing and not counted as an exchange (AX-1); at the end of the part undecided it starts over with the roles swapped (AC4).
  */
-export function advanceTug(state: TugState, rules: TugRules, input?: TugTurnInput): TugState {
+export function advanceTug(state: TugState, rules: TugRules, input?: TugTurnInput | 'rest'): TugState {
   if (state.outcome !== undefined) throw new RangeError(`the tug is over (${state.outcome})`);
   const turn = state.plan.turns[state.turn]!;
   let { standing, best, results } = state;
   if (turn.who === 'character') {
     if (input !== undefined) throw new RangeError("the character's turn is never judged");
-  } else {
+  } else if (input !== 'rest') {
     if (input === undefined) throw new RangeError("the student's turn needs its result");
     const passed = input.share >= tugShare(state, rules);
     standing += passed ? 1 : -1;

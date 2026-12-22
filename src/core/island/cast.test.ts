@@ -4,9 +4,10 @@ import { characterDefSchema, type CharacterDef } from '../character/character';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import { DEFAULT_TUG_RULES } from '../exchange/tug';
+import { learnedTaught } from '../exchange/teach';
 import { curriculumDocument } from '../save/documents';
 import {
-  DEFAULT_NEEDINESS, castCharacter, castTeachPiece, teachablePieces, castSettingOf, layeredCast, mayComeOn, neededShare, setCast, tugRulesFor,
+  DEFAULT_NEEDINESS, castCharacter, castTeachPiece, taughtInTalk, teachablePieces, castSettingOf, layeredCast, mayComeOn, neededShare, setCast, tugRulesFor,
   withCastDefaults, type Cast, type CastSetting,
 } from './cast';
 import { sendWanderer } from './wanderer';
@@ -103,6 +104,23 @@ describe('the teacher sets each character per player (ft_1_37)', () => {
     expect(teachablePieces(puuvaim, picked, offer({}))).toEqual([]);
     expect(castTeachPiece(picked, 'puuvaim', own[0]!)).toBe('mine');
     expect(castTeachPiece(plain, 'puuvaim', own[0]!)).toBe(own[0]);
+  });
+});
+
+describe("the teacher's pick learned (ft_1_37.AC4)", () => {
+  const picked = setCast(plain, 'puuvaim', { piece: 'twinkle' });
+  const own = Object.values(puuvaim.phrases).flat();
+
+  it('ft_1_37.AC4 once the pick is taught the talk reads the own piece as taught, so the tug choice opens', () => {
+    expect(taughtInTalk(['twinkle'], puuvaim, picked)).toEqual(expect.arrayContaining(own));
+    expect(taughtInTalk([], puuvaim, picked)).toEqual([]);
+    expect(taughtInTalk(['twinkle'], puuvaim, plain)).toEqual(['twinkle']);
+    expect(taughtInTalk(['twinkle'], puuvaim, undefined)).toEqual(['twinkle']);
+  });
+
+  it('ft_1_37.AC4 a pick the student has learned bar by bar is kept as taught by its character', () => {
+    const met: WorldState = { flags: [], items: [], teacherVisits: [], met: { puuvaim: { firstDay: '1998-11-01', lastDay: '1998-11-01', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } };
+    expect(learnedTaught(met, [castCharacter(puuvaim, picked)], (p) => p === 'twinkle', '1998-11-02').met['puuvaim']!.taught).toEqual(['twinkle']);
   });
 });
 

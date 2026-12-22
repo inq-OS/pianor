@@ -165,6 +165,27 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
   });
 });
 
+test.describe('the backpack in a place (ft_1_20 rule 2)', () => {
+  test('ft_1_20.AC20 a backpack opened before the place draws itself again stays open with what it holds now', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await seedStudent(page, true, LEARNED, null);
+    await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
+    await waitForScene(page, knoll);
+    await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { world: unknown }).world !== null, knoll)).toBe(true);
+    await letGameRun(page, 3, 50);
+    await clickButton(page, knoll, await sceneButton(page, knoll, 'Backpack'));
+    const opened = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { menu: { backpack?: boolean } | null }).menu?.backpack === true, knoll);
+    expect(await opened()).toBe(true);
+    // the redraw of a save read late
+    await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { redraw(): void }).redraw(), knoll);
+    expect(await opened()).toBe(true);
+    expect(await sceneButton(page, knoll, 'Phrase book')).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Escape');
+    expect(await opened()).toBe(false);
+    expectNoErrors(errors);
+  });
+});
+
 test.describe('the exchange in the knoll (ft_1_21)', () => {
   test('ft_1_21.AC26 the exchange opens from Puuvaim\'s talk, is lost with two wrong keys an answer and won with clean ones; ft_1_21.AC28 both are kept', async ({ page }) => {
     test.setTimeout(120_000);
@@ -198,27 +219,68 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_21.AC27 Kiur shows the exchange once, playing both sides: a wrong key cracks the token, a second gives it away; a key ends the showing', async ({ page }) => {
+  test('ft_1_21.AC27 Kiur shows the exchange, playing both sides: a wrong key cracks the token, a second gives it away; a key ends the showing after its first moment, and only one played out is marked shown', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = await openGame(page, '?device=virtual&actors=1');
+    const shown = () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return ((await profiles.worldOf(profiles.profile.id)).flags as string[]).includes('exchange-shown');
+    });
     await openExchange(page, false);
     expect(await exchange(page)).toMatchObject({ showing: true, who: 'visitor', turn: 0 });
+    // a stray key in its first moment does not end it (the showing's clock set to its start, as the test's machine may be slow)
+    await page.evaluate((k) => { const s = window.__game.scene.getScene(k) as unknown as { exchange: { showBegan: number }; time: { now: number } }; s.exchange.showBegan = s.time.now; }, knoll);
+    await playWithVirtualPiano(page, [61]);
+    expect((await exchange(page))?.showing).toBe(true);
     await endPhrase(page);
     // Kiur plays the answer himself: no key of the student's
     await expect.poll(async () => (await exchange(page))?.token, { timeout: 10_000 }).toBe('cracked');
     await expect.poll(async () => (await exchange(page))?.visitor, { timeout: 10_000 }).toBe(1);
     expect(await answerKeys(page)).toEqual([]);
-    // it is marked shown at once, so it comes once
-    await expect.poll(() => page.evaluate(async () => {
-      const { profiles } = window.__game.registry.get('context');
-      return (await profiles.worldOf(profiles.profile.id)).flags as string[];
-    })).toContain('exchange-shown');
-    // a key ends the showing: the exchange begins from its first question, nothing counted
+    // a key ends the showing: the exchange begins from its first question, nothing counted, and it will be shown again
     await playWithVirtualPiano(page, [61]);
     await expect.poll(async () => (await exchange(page))?.showing).toBe(false);
     expect(await exchange(page)).toMatchObject({ who: 'visitor', turn: 0, visitor: 0, student: 0 });
     await turn(page, 0);
     expect(await exchange(page)).toMatchObject({ student: 1, showing: false });
+    expect(await shown()).toBe(false);
+    // the next exchange shows it again; played to its end it is marked shown
+    await page.keyboard.press('Escape');
+    await expect.poll(() => exchange(page)).toBeNull();
+    await askForExchange(page);
+    expect((await exchange(page))?.showing).toBe(true);
+    await endPhrase(page);
+    await expect.poll(async () => (await exchange(page))?.showing, { timeout: 30_000 }).toBe(false);
+    await expect.poll(shown).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_15.AC9 palms on the keys bring Kiur to the door over the exchange: Back has the question asked again with nothing counted, the door leads to the room', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openExchange(page);
+    const bash = () => page.evaluate(() => {
+      const keys = Array.from({ length: 11 }, (_, i) => 36 + i);
+      for (const m of keys) window.__virtualDevice!.press(m, 100);
+      for (const m of keys) window.__virtualDevice!.release(m);
+    });
+    await endPhrase(page);
+    await expect.poll(async () => (await exchange(page))?.who).toBe('student');
+    await bash();
+    await waitForScene(page, 'kiurDoor');
+    // Esc at the door is the door's: the exchange stays
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await activeScenes(page)).includes('kiurDoor')).toBe(false);
+    await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
+    expect(await exchange(page)).toMatchObject({ turn: 0, visitor: 0, student: 0 });
+    await turn(page, 0);
+    expect(await exchange(page)).toMatchObject({ turn: 1, student: 1 });
+    await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
+    await bash();
+    await waitForScene(page, 'kiurDoor');
+    await clickButton(page, 'kiurDoor', await sceneButton(page, 'kiurDoor', 'Out the door'));
+    await waitForScene(page, 'profile');
+    // what was played is kept
+    expect(await page.evaluate(() => (window.__game.registry.get('context').profiles.profile.exchanges ?? []).at(-1)?.turns.length)).toBe(1);
     expectNoErrors(errors);
   });
 

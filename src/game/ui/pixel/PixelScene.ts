@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -13,6 +13,9 @@ import { panelBitmap } from './frames';
 import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
+import { pressableNow, type PressableScene } from './pressable';
+import { heldAgain, type PressPlace } from './heldPress';
+import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
 import type { RunPay, XpPay } from '../../../core/progression/trainerReward';
 import type { LinePay } from '../../../core/progression/playXp';
@@ -395,8 +398,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Counts the scene's visits: a picture that arrives after the visit it was asked for has ended draws nothing. */
   private visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
-  /** The open menu; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
+  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1823,16 +1826,7 @@ export abstract class PixelScene extends Phaser.Scene {
         onClick: () => {
           // what the screen has open over its picture closes first; that redraws the corners, so the menu hangs from the new bag
           this.beforeBackpack();
-          const items = this.backpackItems() ?? [];
-          // the bag opens and the student looks into it: every thing lies there as its picture (as MI's inventory), its
-          // name in its tooltip; an empty bag shows its empty lining, its tooltip saying so (no words written on it)
-          const choices: MenuItem[] = items.length
-            ? items.map((item) => ({ label: item.label, icon: item.icon ?? createBitmap(1, 1), ...(item.fineIcon ? { fineIcon: true } : {}), tooltip: item.tooltip ?? item.label, onPick: item.onClick }))
-            : [{ label: t('band.backpackEmpty'), icon: createBitmap(1, 1), tooltip: t('band.backpackEmpty'), disabled: true, onPick: () => undefined }];
-          // the bag is square and grows with what it holds: 3 x 3 at least, then 4 x 4 and 5 x 5; its empty places stay empty
-          const side = bagSide(choices.length);
-          const places = [...choices, ...Array.from({ length: Math.max(0, side * side - choices.length) }, () => null)];
-          this.openMenu(this.backpackButton ?? bag, places, { cell: BAG_CELL, columns: side, open: 'below', paper: bagPaper, pad: BAG_PAD, itemLook: 'bagItem' });
+          this.openBackpack(this.backpackButton ?? bag);
         },
       });
       this.backpackButton = bag;
@@ -2090,7 +2084,6 @@ export abstract class PixelScene extends Phaser.Scene {
     this.longPress = null;
   }
 
-  /** Esc closes an open menu or bubble before the screen sees it; the context-menu key and Shift + F10 open the bubble at the focus. */
   /** With a slider open, left and right move its knob a step and keep the value (ft_1_20.AC26); true when taken. */
   private sliderKey(e: KeyboardEvent): boolean {
     const slider = this.menu?.slider;
@@ -2102,32 +2095,42 @@ export abstract class PixelScene extends Phaser.Scene {
     return true;
   }
 
-  private bubbleKey(e: KeyboardEvent): void {
-    if (this.sys.isPaused() || !this.scene.isActive()) return;
+  /** The keys the open menu or bubble takes before the screen sees them: Esc, the arrows, Enter and Space; true when taken. */
+  private openMenuKey(e: KeyboardEvent): boolean {
     if (e.key === 'Escape' && this.menuOpen) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      this.closeMenu();
-      return;
+      // with the keyboard on an option's choices Esc goes back to the option, and closes the bubble from there
+      if (this.menu?.option && this.focusedButton && this.menu.outer?.includes(this.focusedButton)) this.menu.option();
+      else this.closeMenu();
+      return true;
     }
-    if (this.sliderKey(e)) return;
-    // in the bubble the arrows walk its options round the ring: right and down clockwise, left and up back (ft_1_20, d282)
-    const ring = this.menu?.ring?.filter((b) => !b.disabled) ?? [];
+    if (this.sliderKey(e)) return true;
+    // in the bubble the arrows walk its options round the ring, or an open option's choices along the outer ring in their
+    // order: right and down on, left and up back (ft_1_20, d282)
+    const outer = this.menu?.outer?.filter((b) => !b.disabled) ?? [];
+    const ring = outer.length > 0 ? outer : this.menu?.ring?.filter((b) => !b.disabled) ?? [];
     const walk = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     // Enter or Space picks the focused option before the screen under the bubble hears the key
     if (this.bubbleIsOpen && (e.key === 'Enter' || e.key === ' ') && this.focusedButton) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) this.focusedButton.press();
-      return;
+      return true;
     }
     if (walk !== undefined && ring.length > 0) {
       e.preventDefault();
       e.stopImmediatePropagation();
       const at = this.focusedButton ? ring.indexOf(this.focusedButton) : -1;
       this.focusOn(ring[at < 0 ? 0 : (at + walk + ring.length) % ring.length]);
-      return;
+      return true;
     }
+    return false;
+  }
+
+  /** An open menu's keys first; the context-menu key and Shift + F10 open the bubble at the focus. */
+  private bubbleKey(e: KeyboardEvent): void {
+    if (this.sys.isPaused() || !this.scene.isActive() || this.openMenuKey(e)) return;
     if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
       if (!this.screenFrame?.band || this.menuOpen || (!this.hasBubble && this.stripOverflow.length === 0)) return;
       e.preventDefault();
@@ -2177,9 +2180,10 @@ export abstract class PixelScene extends Phaser.Scene {
     // the catcher takes every press outside the bubble and closes it on release, so the press never reaches the screen
     // under it; the lift of the long press that opened it is not such a press
     const catcher = this.add.zone(whole.x, whole.y, whole.w, whole.h).setOrigin(0).setInteractive();
-    // a press inside the ring but between the options picks the option in that direction (a slice of the ring each), so a
-    // quick move toward an option is enough; outside the ring it closes the bubble
+    // what a press off every button does (`bubblePress`): the option or the open choice in that direction, or nothing
     const sectorPick: ((() => void) | null)[] = [];
+    const choicePick: ((() => void) | null)[] = [];
+    const choicePreview: ((on: boolean) => void)[] = [];
     const held: { slider?: OpenSlider | undefined } = {};
     catcher.on('pointerup', (p: Phaser.Input.Pointer) => {
       const slider = held.slider;
@@ -2209,19 +2213,29 @@ export abstract class PixelScene extends Phaser.Scene {
         this.bubbleTouchLifts -= 1;
         return;
       }
-      const a = this.artPoint(p);
-      const dx = a.x - layout.centre.x, dy = a.y - layout.centre.y;
-      const d = Math.hypot(dx, dy);
-      if (d > layout.close.w / 2 + 1 && d <= layout.area.w / 2) {
-        const turn = (Math.atan2(dy, dx) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI);
-        const pick = sectorPick[Math.round(turn / ((2 * Math.PI) / BUBBLE_SLOTS)) % BUBBLE_SLOTS];
-        if (pick) {
-          pick();
-          return;
-        }
+      const press = bubblePress(layout, this.artPoint(p));
+      if (press.kind === 'nothing') return;
+      if (press.kind === 'choice') {
+        choicePick[press.choice]?.();
+        return;
       }
-      this.closeMenu();
+      const pick = press.kind === 'option' ? sectorPick[press.slot] : null;
+      if (pick) pick();
+      else this.closeMenu();
     });
+    // a choice a press beside it would take previews as if pointed at (d286)
+    let near: number | null = null;
+    const pointNear = (at: number | null) => {
+      if (at === near) return;
+      if (near !== null) choicePreview[near]?.(false);
+      near = at;
+      if (at !== null) choicePreview[at]?.(true);
+    };
+    catcher.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const press = held.slider ? null : bubblePress(layout, this.artPoint(p));
+      pointNear(press?.kind === 'choice' && choicePick[press.choice] ? press.choice : null);
+    });
+    catcher.on('pointerout', () => pointNear(null));
     // nothing behind the ring: the staff reads between the plates, and faintly through them (ft_1_20 look)
     container.add(catcher);
     // an option's choices lie in one sausage curved along the outer ring, under their patches and pictures
@@ -2284,20 +2298,37 @@ export abstract class PixelScene extends Phaser.Scene {
       if (!item.disabled) sectorPick[i] = pick;
     });
     held.slider = this.mountSlider(container, catcher, layout, open?.slider);
+    // the open choices in their order along the outer ring, for the arrows, and their previews, shown once the pointer rests
+    const outer: PixelButton[] = [];
+    const choicePreviews: ((on: boolean) => void)[] = [];
+    let inUse: PixelButton | undefined;
     choices.forEach((choice, j) => {
       const r = layout.choices[j];
       if (!choice || !r) return;
-      const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, () => {
+      const later = (ms: number, call: () => void) => { const timer = this.time.delayedCall(ms, call); return () => timer.remove(); };
+      const preview = choice.preview && restingPreview(choice.preview, later);
+      const pointed = preview && overOrNear(preview, later);
+      if (preview && pointed) {
+        choicePreviews.push(preview);
+        choicePreview[j] = pointed.near;
+      }
+      const pick = () => {
         if (choice.stay && options.open !== undefined) {
           const open = options.open;
           // the bubble opens again once the change is done, or failed: it never stays shut on a change that went wrong
-          void settle('a bubble choice', () => choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true } : {}) })));
+          void settle('a bubble choice', () => choice.onPick()).then(() => this.time.delayedCall(0, () => this.openBubble(at, { open, ...(options.keyboard ? { keyboard: true, focus: choice.label } : {}) })));
           return;
         }
         this.closeMenu();
         void settle('a bubble choice', () => choice.onPick());
-      }, choice.preview, 'bubbleChoice');
-      if (choice.active) button.setActive(true);
+      };
+      if (!choice.disabled) choicePick[j] = pick;
+      const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, pick, pointed?.over, 'bubbleChoice');
+      outer.push(button);
+      if (choice.active) {
+        button.setActive(true);
+        inUse ??= button;
+      }
     });
     // a hollow crosshair on the thing the bubble acts on, which shows through it (ft_1_20.AC29): the ring's centre, or where
     // the screen's edge kept the ring off it (the first note of a line), the thing itself inside the ring's hollow; it is no
@@ -2312,9 +2343,12 @@ export abstract class PixelScene extends Phaser.Scene {
     }
     const optionPreviews = paging.slots.flatMap((slot) => (typeof slot === 'number' && listed[slot]?.preview ? [listed[slot].preview] : []));
     const reopen = (focus: string | undefined) => this.openBubble(at, { ...options, ...(focus !== undefined ? { focus } : {}) });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, aim, reopen, ring, previews: [...optionPreviews, ...choices.flatMap((choice) => (choice?.preview ? [choice.preview] : []))], ...(held.slider ? { slider: held.slider } : {}) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, aim, reopen, ring, outer, ...(outer.length > 0 && open ? { option: () => this.openBubble(at, { ...(options.keyboard ? { keyboard: true } : {}), focus: open.label }) } : {}), previews: [...optionPreviews, ...choicePreviews], ...(held.slider ? { slider: held.slider } : {}) };
     this.buttons.push(...buttons);
-    if (options.keyboard || this.keyboardNavigation) this.focusOn(ring.find((b) => !b.disabled && options.focus !== undefined && b.labelText === options.focus) ?? ring.find((b) => !b.disabled) ?? buttons[0]);
+    // the keyboard starts on the open option's choice in use, else on the option asked for
+    if (options.keyboard || this.keyboardNavigation) {
+      this.focusOn(startFocus({ outer, ring, inUse, label: options.focus }) ?? buttons[0]);
+    }
   }
 
   /**
@@ -2491,6 +2525,26 @@ export abstract class PixelScene extends Phaser.Scene {
   /** A fine item picture as a strip cell shows it: its sign alone, as `bandButton` draws it (a new picture after a change). */
   protected stripSign(picture: Bitmap): Bitmap {
     return signOnly(picture, STRIP_SIGN, STRIP_SIGN);
+  }
+
+  /** Opens the backpack under its button `bag`. */
+  private openBackpack(bag: PixelButton): void {
+    const items = this.backpackItems() ?? [];
+    // the bag opens and the student looks into it: every thing lies there as its picture (as MI's inventory), its
+    // name in its tooltip; an empty bag shows its empty lining, its tooltip saying so (no words written on it)
+    const choices: MenuItem[] = items.length
+      ? items.map((item) => ({ label: item.label, icon: item.icon ?? createBitmap(1, 1), ...(item.fineIcon ? { fineIcon: true } : {}), tooltip: item.tooltip ?? item.label, onPick: item.onClick }))
+      : [{ label: t('band.backpackEmpty'), icon: createBitmap(1, 1), tooltip: t('band.backpackEmpty'), disabled: true, onPick: () => undefined }];
+    // the bag is square and grows with what it holds: 3 x 3 at least, then 4 x 4 and 5 x 5; its empty places stay empty
+    const side = bagSide(choices.length);
+    const places = [...choices, ...Array.from({ length: Math.max(0, side * side - choices.length) }, () => null)];
+    this.openMenu(bag, places, { cell: BAG_CELL, columns: side, open: 'below', paper: bagPaper, pad: BAG_PAD, itemLook: 'bagItem' });
+    if (this.menu) this.menu.backpack = true;
+  }
+
+  /** Whether an open backpack stays open when the screen draws itself again (a place whose save was read just after the student opened it). */
+  protected keepsBackpack(): boolean {
+    return false;
   }
 
   /** Called when the backpack is pressed, before it opens: a screen closes what it has open over its picture. */
@@ -2708,12 +2762,29 @@ export abstract class PixelScene extends Phaser.Scene {
     const previous = this.lastFocusRect;
     // a new window size draws the open bubble again where it was, the focus on the same option (ft_1_20.AC19)
     const kept = options.keepBubble && this.menu?.reopen ? { reopen: this.menu.reopen, focus: this.focusedButton?.labelText, before: this.menu.focusBefore } : null;
+    // an open backpack is opened again with what it holds now, the focus on the same thing (ft_1_20 rule 2)
+    const bag = this.menu?.backpack && this.keepsBackpack() ? { focus: this.focusedButton?.labelText, before: this.menu.focusBefore } : null;
+    const press = this.heldPress();
     this.teardown();
     this.afterRebuild(previous);
     if (kept) {
       kept.reopen(kept.focus);
       if (this.menu) this.menu.focusBefore = kept.before;
     }
+    if (bag && this.backpackButton) {
+      this.openBackpack(this.backpackButton);
+      if (this.menu) this.menu.focusBefore = bag.before;
+      if (bag.focus !== undefined) this.focusOn(this.focusables().find((b) => b.labelText === bag.focus));
+    }
+    if (press) heldAgain(press.on, this.buttons.map(pressPlace))?.button.holdOn(press.since);
+    pressableNow(this as unknown as PressableScene);
+  }
+
+  /** The press now down on a button of this screen, so a redraw before its release does not lose it (`heldAgain`). */
+  private heldPress(): { on: PressPlace; since: number } | null {
+    const pointer = this.input.activePointer;
+    const on = pointer.isDown ? this.buttons.find((b) => b.heldSince === pointer.downTime) : undefined;
+    return on ? { on: pressPlace(on), since: pointer.downTime } : null;
   }
 
   private afterRebuild(previous: { x: number; y: number; width: number; height: number } | null): void {
@@ -2764,6 +2835,19 @@ export abstract class PixelScene extends Phaser.Scene {
     this.others = [];
     this.root?.destroy(true);
   }
+}
+
+/** Where the keyboard starts in a bubble: a choice of the open option first (the one asked for, else the one in use), then the ring. */
+function startFocus(of: { outer: readonly PixelButton[]; ring: readonly PixelButton[]; inUse: PixelButton | undefined; label: string | undefined }): PixelButton | undefined {
+  const free = (list: readonly PixelButton[]) => list.filter((b) => !b.disabled);
+  const named = (list: readonly PixelButton[]) => (of.label === undefined ? undefined : free(list).find((b) => b.labelText === of.label));
+  return named(of.outer) ?? (of.inUse?.disabled === false ? of.inUse : undefined) ?? free(of.outer)[0] ?? named(of.ring) ?? free(of.ring)[0];
+}
+
+/** A button's label and box, for a press held over a redraw. */
+function pressPlace(button: PixelButton): PressPlace & { readonly button: PixelButton } {
+  const { x, y, width, height } = button.rect;
+  return { label: button.labelText, box: { x, y, w: width, h: height }, button };
 }
 
 /** The colour a label is written in on parchment: ink for the light colours, red ink for the golds; the rest as they are. */

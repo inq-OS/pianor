@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXCHANGE_RULES } from './answer';
-import { SHOWN_FLAG, showSteps, showWanted } from './show';
+import { SHOWN_FLAG, SHOW_GUARD_MS, showEndable, showSteps, showWanted } from './show';
 
 const RULES_FOR_TEST = { ...EXCHANGE_RULES };
 const onsets = [
@@ -23,6 +23,12 @@ describe('Kiur shows the exchange once (ft_1_21.AC27)', () => {
   it('ft_1_21.AC27 a short answer shows as many wrong keys as it has notes after the first', () => {
     const steps = showSteps(onsets.slice(0, 2), RULES_FOR_TEST);
     expect(steps.map((s) => s.kind)).toEqual(['key', 'wrong', 'key']);
+  });
+
+  it('ft_1_21.AC27 a stray key in its first second does not end the showing', () => {
+    expect(showEndable(0)).toBe(false);
+    expect(showEndable(SHOW_GUARD_MS - 1)).toBe(false);
+    expect(showEndable(SHOW_GUARD_MS)).toBe(true);
   });
 
   it('ft_1_21.AC27 is shown until the world holds its flag', () => {

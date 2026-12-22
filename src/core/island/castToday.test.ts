@@ -5,7 +5,7 @@ import { characterDefSchema } from '../character/character';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { setCast } from './cast';
-import { castToday, wandererPlay, type CastTodayInput } from './castToday';
+import { castToday, inHours, wandererPlay, type CastTodayInput } from './castToday';
 import { DEFAULT_PRESENCE_RULES } from './presenceRules';
 import { DEFAULT_WANDERER_RULES, sendWanderer } from './wanderer';
 import type { WorldState } from './worldState';
@@ -43,6 +43,15 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(castToday(input({ curriculum: always, minute: 16 * 60 }), rules).characters).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
     expect(castToday(input({ curriculum: always, minute: 18 * 60 }), rules).characters).toEqual({ fisherman: 'docks' });
     expect(castToday(input({ curriculum: always }), rules).characters).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
+  });
+
+  it('ft_1_50.AC8 a character picked for the day comes and goes as its hours open and close while the student stays', () => {
+    const always = setCast(setCast(plain, 'puuvaim', { chance: 1, hours: { 3: [[16, 18]] } }), 'fisherman', { chance: 1 });
+    const { picked, characters } = castToday(input({ curriculum: always, minute: 15 * 60 }), rules);
+    expect(characters).toEqual({ fisherman: 'docks' });
+    const at = (minute: number) => inHours(picked, always, '1998-11-18', minute, rules.presence);
+    expect(at(16 * 60)).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
+    expect(at(18 * 60)).toEqual({ fisherman: 'docks' });
   });
 
   it('ft_1_37.AC6 a wanderer sent for today stands in an open scene and asks for a learned piece; with none learned it does not come', () => {

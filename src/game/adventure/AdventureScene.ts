@@ -11,6 +11,7 @@ import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
 import { isLeaving, startScene } from '../scenes';
+import { watchKeyBash } from '../practice/bashDoor';
 import { askedInSceneOn, askedInSceneToday } from '../room/kiurDay';
 import { kiurComesInScene } from '../../core/recall/shoulder';
 import type { ShoulderBack } from '../KiurAsksScene';
@@ -38,8 +39,8 @@ import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talk
 import type { ScriptView } from '../../core/scene/scriptRunner';
 import { ACTORS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor } from '../../core/island/cast';
-import { wandererPlay, type CastToday } from '../../core/island/castToday';
+import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
+import { inHours, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
@@ -98,6 +99,8 @@ const PAN_MS = 900;
 const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
 const WANDERER_WORD_ROWS = 11;
+/** How often a place looks whether a character's hours opened or closed (ft_1_50.AC8). */
+const HOURS_LOOK_MS = 20_000;
 /** A second press this soon after a wanderer's ask showed is a double tap, never an answer (d293). */
 const DOUBLE_TAP_MS = 600;
 
@@ -182,6 +185,8 @@ export class AdventureScene extends PixelScene {
   private curriculum: Curriculum | null = null;
   /** Who stands where today (ft_1_37 slice 3); null until the documents are read. */
   private today: CastToday | null = null;
+  /** The day `today` was read for. */
+  private castDay = '';
   /** Back from a wanderer's ask: the play it hears once the documents are read (ft_1_37.AC7). */
   private wandererBack: NonNullable<AdventureData['wanderer']> | null = null;
   /** The line a wanderer says now over its head, whether it is its ask (a press then opens the piece), and its timer. */
@@ -267,6 +272,8 @@ export class AdventureScene extends PixelScene {
     void this.worldRead.then(() => this.askOnShoulder(visit));
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
+      // under Kiur's door the keys are the door's
+      if (this.sys.isPaused()) return;
       if (!(this.talk?.key(e) ?? this.tug?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e) ?? this.book?.key(e))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -285,6 +292,7 @@ export class AdventureScene extends PixelScene {
       this.hintingWays = false;
       this.showArrows();
     });
+    this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; });
     this.scripted = null;
@@ -307,8 +315,27 @@ export class AdventureScene extends PixelScene {
         e.stopImmediatePropagation();
       });
     }
+    // key bashing while a character's exchange or teaching is open brings Kiur to the door (ft_1_15 rule 6)
+    watchKeyBash(this, contextOf(this).keyboard, () => void this.leaveForRoom(), {
+      when: () => this.exchange !== null || this.teach !== null,
+      held: () => { this.exchange?.hold(); this.teach?.hold(); },
+      back: () => { this.exchange?.goOn(); this.teach?.goOn(); },
+    });
     super.create();
   }
+
+  /** Out by Kiur's door: what is played ends as Back ends it, and once it is kept the room opens. */
+  private async leaveForRoom(): Promise<void> {
+    this.exchange?.leave();
+    this.teach?.leave();
+    // the scene may still stand paused under the door, so the visit tells whether it is the same one
+    const visit = this.talkVisit;
+    await this.keeping;
+    if (visit === this.talkVisit && !isLeaving(this)) startScene(this, 'profile');
+  }
+
+  /** The last exchange being kept, so leaving waits for it. */
+  private keeping: Promise<void> = Promise.resolve();
 
   /**
    * Kiur comes to the shoulder once more in a scene with recall cards still due (ft_1_46 rule 1): at most once a day, never
@@ -894,7 +921,8 @@ export class AdventureScene extends PixelScene {
     if (!this.sys.isActive() || this.talk || this.tug || this.teach || this.exchange || this.book || !this.world || this.panning || this.deep) return false;
     this.prepareMade();
     const before = this.world;
-    const facts = { ...talkFactsOf(meetCharacter(before, def.id, this.todayString()), false), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null };
+    const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
+    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
@@ -997,6 +1025,8 @@ export class AdventureScene extends PixelScene {
     const curriculum = here.curriculum;
     this.curriculum = curriculum;
     this.today = here.cast;
+    this.castDay = this.todayString();
+    this.keepLearnedTaught();
     const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;
     const back = this.wandererBack;
     this.wandererBack = null;
@@ -1017,6 +1047,27 @@ export class AdventureScene extends PixelScene {
     if (!this.sys.isActive()) return;
     this.redraw();
     this.prepareMade();
+  }
+
+  /**
+   * A character's hours open or close while the student is here (ft_1_50.AC8): it comes or goes at the next look, never over
+   * something open in the scene. Who was picked for the day stays as the visit read it.
+   */
+  private followHours(): void {
+    const { today, curriculum } = this;
+    if (!today || !curriculum || this.todayString() !== this.castDay || !this.free || this.menuOpen) return;
+    const characters = inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES);
+    const here = (of: CastToday['characters']) => Object.keys(of).filter((id) => of[id] === this.sceneData.id).sort().join();
+    const changed = here(characters) !== here(today.characters);
+    this.today = { ...today, characters };
+    if (!changed) return;
+    this.redraw();
+    this.prepareMade();
+  }
+
+  /** Whether nothing is open over the scene nor moving it. */
+  private get free(): boolean {
+    return !(this.talk || this.tug || this.teach || this.exchange || this.book || this.opening || this.panning || this.scripted || this.wandererLine || this.helperAsking || isLeaving(this));
   }
 
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
@@ -1224,7 +1275,10 @@ export class AdventureScene extends PixelScene {
       const chart = pieces.find(piece)?.chart;
       return chart !== undefined && pieceLearned(chart, profiles.learnProgressOf(piece), profiles.learnSettings);
     };
-    const next = learnedTaught(this.world, CHARACTERS.values(), learned, this.todayString());
+    // each character's own pieces, then the teacher's pick in their place (ft_1_37.AC4) once the cast is read
+    const own = learnedTaught(this.world, CHARACTERS.values(), learned, this.todayString());
+    const { curriculum } = this;
+    const next = curriculum ? learnedTaught(own, [...CHARACTERS.values()].map((def) => castCharacter(def, curriculum)), learned, this.todayString()) : own;
     if (next === this.world) return;
     this.world = next;
     if (this.worldSaves) void this.watchSave(`world:${profiles.profile.id}`, profiles.saveWorld(profiles.profile.id, next));
@@ -1237,6 +1291,11 @@ export class AdventureScene extends PixelScene {
       ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
       : [];
     return [...book, ...backpackOf(this.world)];
+  }
+
+  /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
+  protected override keepsBackpack(): boolean {
+    return !(this.talk || this.tug || this.teach || this.exchange || this.book || this.wandererLine?.ask || this.helperAsking);
   }
 
   /** The items in the band now, by id: for the tests and the self-playing demo. */
@@ -1581,7 +1640,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        void this.keepExchange(def, state, asked, player);
+        this.keeping = this.keepExchange(def, state, asked, player);
       },
     });
     return true;

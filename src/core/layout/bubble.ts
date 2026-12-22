@@ -118,6 +118,34 @@ export function bubbleLayout(input: { at: { x: number; y: number }; options: num
   return { centre, area, options, choices, close };
 }
 
+/** What a press on the bubble off every option and choice does. */
+export type BubblePress = { kind: 'option'; slot: number } | { kind: 'choice'; choice: number } | { kind: 'nothing' } | { kind: 'close' };
+
+/**
+ * A press on the bubble that landed on none of its buttons (ft_1_20.AC19): between the options it picks the option in that
+ * direction (a slice of the ring each), so a quick move toward one is enough; in the centre and outside it closes. With an
+ * option's choices open on the outer ring a press past the options' middles never falls back on an option or a close: it is
+ * the choice in that direction where the choices stand, else nothing, so a short miss toward the centre does no harm.
+ */
+export function bubblePress(layout: BubbleLayout, point: { x: number; y: number }): BubblePress {
+  const dx = point.x - layout.centre.x, dy = point.y - layout.centre.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= layout.close.w / 2 + 1) return { kind: 'close' };
+  const angle = Math.atan2(dy, dx);
+  if (layout.choices.length > 0 && d > RING) {
+    const inner = OUTER - CHOICE / 2;
+    if (d > HALF && d <= OUTER + CHOICE / 2) {
+      const off = layout.choices.map((r) => Math.abs(turn(Math.atan2(r.y + r.h / 2 - layout.centre.y, r.x + r.w / 2 - layout.centre.x) - angle)));
+      const nearest = off.indexOf(Math.min(...off));
+      if (off[nearest]! <= OUTER_STEP / 2 + 0.02) return { kind: 'choice', choice: nearest };
+    }
+    return { kind: d <= inner ? 'nothing' : 'close' };
+  }
+  if (d > HALF) return { kind: 'close' };
+  const round = (angle + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI);
+  return { kind: 'option', slot: Math.round(round / ((2 * Math.PI) / BUBBLE_SLOTS)) % BUBBLE_SLOTS };
+}
+
 /**
  * The outline of the sausage an option's choices lie in, drawn sharp on an application screen (d338): a band `SAUSAGE_REACH`
  * cells round the choices along the arc through their middles, round at both ends, as points to fill in one go.

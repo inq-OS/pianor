@@ -120,19 +120,9 @@ export async function toScoreScreen(page: Page): Promise<void> {
   await waitForScene(page, 'results');
 }
 
-/**
- * In the room, press the piano and wait for the piece list. A press can be lost while the page is still fitting the game
- * to its size (the canvas moves under the pointer as the keyboard connects), so a press the room did not take is made
- * again; a second press the room took anyway does nothing, since a screen on its way out ignores it (`startScene`).
- */
+/** In the room, press the piano and wait for the piece list: one press, as the room keeps a press over its own redraws. */
 export async function openRoomPiano(page: Page): Promise<void> {
-  for (let tries = 0; tries < 3; tries++) {
-    await clickButton(page, 'profile', 0);
-    const left = await page.waitForFunction(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'menu'), null, { timeout: 5_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (left) break;
-  }
+  await clickButton(page, 'profile', 0);
   await waitForScene(page, 'menu');
 }
 
@@ -364,12 +354,17 @@ export function activeScene(page: Page): Promise<string> {
 /** Press one of the toolbar's global buttons on the screen shown now (d088), with a real click. */
 export async function clickToolbar(page: Page, which: 'back' | 'settings' | 'keys'): Promise<void> {
   const key = await activeScene(page);
-  const index = await page.evaluate(({ k, w }) => {
-    const scene = window.__game.scene.getScene(k) as unknown as { buttons: unknown[]; toolbarButtons: Record<string, unknown> };
-    return scene.buttons.indexOf(scene.toolbarButtons[w]);
+  // found and measured in one step: a screen drawn again in between (the room, as its documents are read) has other indices
+  const at = await page.evaluate(({ k, w }) => {
+    const scene = window.__game.scene.getScene(k) as unknown as { toolbarButtons: Record<string, { screenCenter(): { x: number; y: number } } | null> };
+    const center = scene.toolbarButtons[w]?.screenCenter();
+    const canvas = document.querySelector('canvas')!, rect = canvas.getBoundingClientRect();
+    return center ? { x: rect.left + (center.x / canvas.width) * rect.width, y: rect.top + (center.y / canvas.height) * rect.height } : null;
   }, { k: key, w: which });
-  if (index < 0) throw new Error(`No ${which} on the toolbar of ${key}`);
-  await clickButton(page, key, index);
+  if (!at) throw new Error(`No ${which} on the toolbar of ${key}`);
+  const frame = await page.evaluate(() => window.__game.loop.frame);
+  await page.mouse.click(at.x, at.y);
+  await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
 }
 
 /**
