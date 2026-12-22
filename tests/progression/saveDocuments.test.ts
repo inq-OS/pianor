@@ -27,6 +27,7 @@ import {
   PROFILE_DOCUMENT_V1_HOLDS, SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument,
   splitProfile, studioDocument, worldDocument, type DroppedEntry,
 } from '../../src/core/save/documents';
+import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
 import { DEFAULT_RAMP, rampAfterLap } from '../../src/core/transport';
 import { emptyStudio } from '../../src/core/studio/studio';
 import type { WorldState } from '../../src/core/island/worldState';
@@ -440,6 +441,9 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect(loaded.ok && loaded.profile.practice.bars.map((b) => b.bar)).toEqual([0, 2]);
     const before = await store.get(key(p.id, 'profile'));
     await expect(repository.save({ ...p, trainerXp: Number.NaN })).rejects.toThrow('trainerXp');
+    const lane = { place: 'above' as const, offset: 0, dots: { ghost: 0, beat: 1, top: 1, bottom: 1 }, wave: { height: 0, reach: 0 } };
+    const learn = { ...DEFAULT_LEARN_SETTINGS, beatLanes: Array.from({ length: 4 }, () => lane) };
+    await expect(repository.save({ ...p, settings: { ...p.settings, learn } })).rejects.toThrow('beatLanes'); // a list with a rule over all of it
     expect(await store.get(key(p.id, 'profile'))).toBe(before);
   });
 

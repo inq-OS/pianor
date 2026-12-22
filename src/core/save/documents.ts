@@ -40,14 +40,15 @@ interface EntryRule {
 
 /**
  * Every list and table of a document's schema, at any depth of its plain fields: their entries stand alone, so one that
- * cannot be read costs only itself. Read from the schema, so a list added to a document is never forgotten here. A list
- * or table that may not be empty, and a block with a rule over all of it, stands or falls as one.
+ * cannot be read costs only itself. Read from the schema, so a list added to a document is never forgotten here. A list,
+ * table or block with a rule over all of it (at most three lanes, every key of a set) stands or falls as one.
  */
 function entryRules(schema: unknown, path: readonly string[] = []): EntryRule[] {
   if (schema instanceof z.ZodOptional || schema instanceof z.ZodExactOptional || schema instanceof z.ZodNullable) return entryRules(schema.unwrap(), path);
-  if (schema instanceof z.ZodArray) return !schema.safeParse([]).success ? [] : [{ path, entry: schema.element as z.ZodType, key: null }];
-  if (schema instanceof z.ZodRecord) return !schema.safeParse({}).success ? [] : [{ path, entry: schema.valueType as z.ZodType, key: schema.keyType as z.ZodType }];
-  if (schema instanceof z.ZodObject) return path.length > 0 && schema.def.checks?.length ? [] : Object.entries(schema.shape as Record<string, unknown>).flatMap(([field, of]) => entryRules(of, [...path, field]));
+  if (path.length > 0 && schema instanceof z.ZodType && (schema.def as { checks?: readonly unknown[] }).checks?.length) return [];
+  if (schema instanceof z.ZodArray) return [{ path, entry: schema.element as z.ZodType, key: null }];
+  if (schema instanceof z.ZodRecord) return schema.safeParse({}).success ? [{ path, entry: schema.valueType as z.ZodType, key: schema.keyType as z.ZodType }] : [];
+  if (schema instanceof z.ZodObject) return Object.entries(schema.shape as Record<string, unknown>).flatMap(([field, of]) => entryRules(of, [...path, field]));
   return [];
 }
 
@@ -87,7 +88,7 @@ function mended(value: Record<string, unknown>, rules: readonly EntryRule[], dro
       if (!result.success) dropped.push({ where: `${name}.${key}`, why: formatIssues(result.error).join('; '), entry });
       return result.success;
     };
-    return Object.fromEntries(Object.entries(at).filter(([key, entry]) => goodKey(key, entry) && reads(`${name}.${key}`, entry, schema, dropped, known)));
+    return Object.fromEntries(Object.entries(at).filter(([key, entry]) => entry !== undefined && goodKey(key, entry) && reads(`${name}.${key}`, entry, schema, dropped, known)));
   }), value);
 }
 
