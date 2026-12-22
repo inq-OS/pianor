@@ -43,7 +43,7 @@ export const manifestSchema = z.object({
       files: z.array(z.string().min(1)).min(1),
       /**
        * The printed tempo in quarter notes a minute, for one score file that names none or carries an uploader's practice
-       * tempo: the piece is scored at it (`atPrintedTempo`). It comes from a print, never from how the score looks.
+       * tempo: the piece is scored at it (`atPrintedTempo`). It is what a print says, never chosen by how the piece scores.
        */
       bpm: z.number().positive().optional(),
     }).refine((it) => it.bpm === undefined || it.files.length === 1, 'a printed tempo belongs to one score file'),
