@@ -10,7 +10,7 @@ import { HEART } from './sprites';
  */
 const LEGEND = { k: C.ink, w: C.white, s: C.dim, g: C.gold, y: C.goldLight, p: C.pink, c: C.cream, n: C.brown, r: C.red } as const;
 
-export type IconId = 'autoplay' | 'dice' | 'stop' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'back' | 'map' | 'ear' | 'up' | 'down';
+export type IconId = 'autoplay' | 'dice' | 'stop' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'back' | 'map' | 'ear';
 
 const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
   // a hand pressing a key: the game plays for a power user (ft_1_57; own art)
@@ -31,9 +31,6 @@ const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
   settings: ['..kk..kk..kk..', '.ksskksskkssk.', 'kssssssssssssk', 'kssssssssssssk', '.ksss....sssk.', '.kss......ssk.', 'ksss..ss..sssk', 'ksss..ss..sssk', '.kss......ssk.', '.ksss....sssk.', 'kssssssssssssk', 'kssssssssssssk', '.ksskksskkssk.', '..kk..kk..kk..'],
   // an ear (own art; the 1-bit pack has none) for the ear trainer (ft_1_10)
   ear: ['..kkkk...', '.kccccck.', 'kcckkkcck', 'kck...kck', 'kck..kck.', 'kcck.kck.', '.kcckkck.', '..kcckck.', '...kkcck.', '.....kkk.'],
-  // the inventory's arrows (ft_1_20): a plain triangle each way (own art; the painter draws the band's kit)
-  up: ['....k....', '...kwk...', '..kwwwk..', '.kwwwwwk.', 'kkkkkkkkk'],
-  down: ['kkkkkkkkk', '.kwwwwwk.', '..kwwwk..', '...kwk...', '....k....'],
   // a door with an arrow going out (own art)
   // an arrow pointing left: one step back, to the screen before (ft_1_20 rule 3; own art, AX-3 provisional until a pack's arrow is brought in)
   back: ['....k......', '...kk......', '..kwk......', '.kwwkkkkkkk', 'kwwwwwwwwwk', '.kwwkkkkkkk', '..kwk......', '...kk......', '....k......'],

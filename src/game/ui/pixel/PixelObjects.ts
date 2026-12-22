@@ -512,6 +512,17 @@ export class PixelButton {
     if (!this.disabled) this.options.onClick();
   }
 
+  /** When the press that began on this button did (the pointer's down time), or null (`heldAgain`). */
+  get heldSince(): number | null {
+    return this.pressedAt;
+  }
+
+  /** Go on with a press that began at `since` on this button before its screen was drawn again: its release here fires it. */
+  holdOn(since: number): void {
+    this.pressedAt = since;
+    if (!this.disabled) this.set({ down: true });
+  }
+
   /** Whether the focus ring is drawn. */
   get focused(): boolean {
     return this.ring !== null;

@@ -41,8 +41,10 @@ student back to reading (AX-0).
    a bash before the eleventh may be judged by the trainer, AX-3 provisional). Not while another overlay is up, or once
    the screen is already on its way out with nothing waiting. In learning bar by bar the bash's first key often stops the
    run as a wrong key; a bash in the moment before the same step starts again brings Kiur too, and Back starts that step.
-   - TODO(R2): the tug and a character's teaching in the scenes (`tugView`, `teachView`): their clock runs on, so
-     Back must start the play again there.
+   - A character's exchange and teaching in a scene (`exchangeView`, `teachView`) stop as Kiur comes; Back starts the turn
+     or the phrase again from its beginning, and the door ends it as leaving does, keeps what was answered and goes to the
+     room. AX-3 provisional: the turn starts again, so what was played of it is not counted. The older tug is left out, as
+     it goes (ft_1_21.AC31).
 7. Not now: detecting random notes far from the awaited ones (needs a fair, tested threshold; could hit beginners).
 
 ## Acceptance criteria
@@ -54,4 +56,5 @@ student back to reading (AX-0).
 - **ft_1_15.AC5** The door leads to the room; Esc is back to the piece.
 - **ft_1_15.AC7** In learning bar by bar a bash brings Kiur to the door although its first key stopped the run; Back starts the same step again.
 - **ft_1_15.AC8** A bash brings Kiur whatever the practice screen is doing (the student playing, Kuula, a pass's score, a learning run's line) and in the trainers; Back goes on, the door leads to the room.
+- **ft_1_15.AC9** A bash during a character's exchange or teaching brings Kiur; Back starts the turn again, the door leads to the room.
 - **ft_1_15.AC6** [human] The maintainer checks the look of Kiur's pose and how a bash on the real EZ-220 feels (key timing of palms is unverified).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CIRCLE_STEPS, chooseKey, circleHit, circleLayout, keyAt, moveStep, otherSpelling, spellingsOf, stepOfFifths, stepOfKey, tonicStep, withFlat } from './circleOfFifths';
+import { CIRCLE_STEPS, chooseKey, circleHit, circleLayout, keyAt, moveStep, otherSpelling, spellingsOf, stepOfFifths, stepOfKey, tickKeys, tonicStep, withFlat } from './circleOfFifths';
 
 const AREA = { cx: 100, cy: 100, radius: 90 };
 
@@ -188,5 +188,22 @@ describe('the spellings a key can be set with (ft_1_28.AC7)', () => {
     const all = Array.from({ length: CIRCLE_STEPS }, (_, step) => spellingsOf(step));
     expect(all.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: 15 }, (_, i) => i - 7));
     expect(all.map((s, step) => (s.length > 1 ? step : -1)).filter((s) => s >= 0)).toEqual([5, 6, 7]);
+  });
+});
+
+describe('tickKeys (ft_1_28.AC7)', () => {
+  it('ft_1_28.AC7 one tick for a key of one spelling, two for the steps that have two, sharps first, in the chosen mode', () => {
+    expect(tickKeys({ step: 2, mode: 'minor' })).toEqual([{ fifths: 2, mode: 'minor' }]);
+    expect(tickKeys({ step: 6, mode: 'major' })).toEqual([{ fifths: 6, mode: 'major' }, { fifths: -6, mode: 'major' }]);
+    expect(tickKeys({ step: 5, mode: 'major' }).map((k) => k.fifths)).toEqual([5, -7]);
+  });
+
+  it('ft_1_28.AC7 the ticks round the circle set each of the fifteen signatures once, in both modes', () => {
+    const steps = [...new Set(Array.from({ length: 15 }, (_, i) => stepOfFifths(i - 7)))];
+    for (const mode of ['major', 'minor'] as const) {
+      const set = steps.flatMap((step) => tickKeys({ step, mode }));
+      expect(set.map((k) => k.fifths).sort((a, b) => a - b)).toEqual(Array.from({ length: 15 }, (_, i) => i - 7));
+      expect(set.every((k) => k.mode === mode)).toBe(true);
+    }
   });
 });

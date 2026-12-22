@@ -1,6 +1,6 @@
 /**
  * First sight's XP (ft_1_49 rule 12): a counted passage pays by its level (a passage like a piece by what its own music
- * asks, `readLevel`), the notes right on time and the pulse kept,
+ * asks, `readLevel`), its length (`SHORT_BARS` bars as one, twice as many as two), the notes right on time and the pulse kept,
  * at least 1; past the first passages of a day it pays a share of that (consistency over one long sitting, AX-1; nothing
  * is ever taken away); and a new best median of the latest passages at a level pays a bonus once (improvement from
  * evidence, AX-2.2). The numbers are in content/curriculum/progression.json. Pure.
@@ -45,13 +45,16 @@ function bestMedian(shares: readonly number[], window: number): number | null {
   return best;
 }
 
+/** The shortest passage, which pays its level once; a longer one pays by its bars, as it is that much more reading. */
+const SHORT_BARS = 4;
+
 /**
- * The XP of a counted passage at its frame's `level` with these shares (0 to 1) on `day`, after the counted passages of `history`
+ * The XP of a counted passage of `bars` bars at its frame's `level` with these shares (0 to 1) on `day`, after the counted passages of `history`
  * (oldest first, this one not among them). `worth` is the level it pays as, the frame's where it is left out.
  */
-export function sightXp(passage: { level: number; worth?: number; rightOnTime: number; pulse: number; day: string }, history: readonly SightRecord[], rules: ProgressionConfig['sight']): SightXp {
+export function sightXp(passage: { level: number; worth?: number; bars: number; rightOnTime: number; pulse: number; day: string }, history: readonly SightRecord[], rules: ProgressionConfig['sight']): SightXp {
   const worth = passage.worth ?? passage.level;
-  const full = Math.max(1, Math.round(rules.perLevel * worth * passage.rightOnTime * passage.pulse));
+  const full = Math.max(1, Math.round(rules.perLevel * worth * (passage.bars / SHORT_BARS) * passage.rightOnTime * passage.pulse));
   const later = history.filter((r) => r.day === passage.day).length >= rules.fullPerDay;
   const paid = later ? Math.max(1, Math.round(full * rules.laterShare)) : full;
   const before = history.filter((r) => r.frame.level === passage.level).map(rightShare);

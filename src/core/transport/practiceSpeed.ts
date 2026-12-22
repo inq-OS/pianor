@@ -31,7 +31,8 @@ export function clampMetronomeBpm(bpm: number): number {
 }
 
 /**
- * The click speed of the practice screen: the player raises or lowers the click in steps of 5 BPM.
+ * The click speed of the practice screen: the player raises or lowers the click in steps of 5 beats a minute,
+ * the beat of the meter (`beatQuarters`: 5 in 6/8 is 7.5 quarters, core_09.AC74).
  * The click is the piece's first tempo times the tempo percent (the percent buttons, steps of ten), plus a BPM offset the player set
  * with the click keys; the result stays between CLICK_MIN and CLICK_MAX. The offset belongs to Wait mode: in Tempo mode the click is
  * the pulse of the music (it follows the transport), so it must not run at another speed than the notes.
@@ -46,8 +47,8 @@ export function clickBpm(pieceBpm: number, percent: number, offset: number): num
 }
 
 /** The offset after one step up (`direction` 1) or down (-1); unchanged when the step would leave the range. */
-export function stepClickOffset(offset: number, direction: 1 | -1, pieceBpm: number, percent: number): number {
-  const next = offset + direction * CLICK_STEP;
+export function stepClickOffset(offset: number, direction: 1 | -1, pieceBpm: number, percent: number, beatQuarters = 1): number {
+  const next = offset + direction * CLICK_STEP * beatQuarters;
   const bpm = Math.round((pieceBpm * percent) / 100) + next;
   const towardRange = (direction === 1 && bpm < CLICK_MIN) || (direction === -1 && bpm > CLICK_MAX);
   return (bpm >= CLICK_MIN && bpm <= CLICK_MAX) || towardRange ? next : offset;

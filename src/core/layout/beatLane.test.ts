@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, PACE_COLOURS, paceColour, clickWaveTick, waveTick, WAVE_REACH, type LaneDot } from './beatLane';
+import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, liftedY, PACE_COLOURS, paceColour, clickWaveTick, waveTick, previewWaves, PREVIEW_LATE_KEY, WAVE_REACH, type LaneDot } from './beatLane';
 import { layoutStaff } from './staff';
 
 const chart = chartSchema.parse(littleSteps); // four bars of 4/4, one hand: quarters, halves and a whole note
@@ -261,5 +261,29 @@ describe('laneArrow (ft_1_64 rule 12)', () => {
     expect(Math.max(...late.map((p) => p.y)) - Math.min(...late.map((p) => p.y))).toBeGreaterThan(20);
     expect(laneArrow({ side: 'even', far: false, arrow: true }, 100, 50, 10)).toBeNull();
     expect(laneArrow({ side: 'late', far: false }, 100, 50, 10)).toBeNull();
+  });
+});
+
+describe('liftedY', () => {
+  it('core_13.AC7 lifts a dot by the wave, but never over the top of the sheet: the first line has no paper above it', () => {
+    expect(liftedY(100, 16, 5, 8)).toBe(84);
+    expect(liftedY(20, 16, 5, 8)).toBe(13); // its top edge on the sheet's
+    // a dot with no room at rest stays where it is
+    expect(liftedY(10, 16, 5, 8)).toBe(10);
+  });
+});
+
+describe('the tuning preview runs both waves (core_13 rule 10)', () => {
+  const at = (quarters: number) => previewWaves(quarters, 480, 8 * 480);
+
+  it('core_13.AC9 a lane that follows the click is told from one that follows the student once a key comes late', () => {
+    expect(at(2)).toEqual({ student: 960, click: 960 });
+    const { quarter, lateBy } = PREVIEW_LATE_KEY;
+    // the student's wave has run past the dot and goes back to it as the late key comes; the click's runs on
+    expect(at(quarter + lateBy / 2).student).toBeGreaterThan(quarter * 480);
+    expect(at(quarter + lateBy).student).toBeCloseTo(quarter * 480);
+    expect(at(6).student).toBeCloseTo((6 - lateBy) * 480);
+    expect(at(6).click).toBe(6 * 480);
+    expect(at(8.5)).toEqual(at(0.5));
   });
 });

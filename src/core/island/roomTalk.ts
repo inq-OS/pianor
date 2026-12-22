@@ -55,7 +55,7 @@ export interface RoomTalk {
  */
 export function roomTalk(input: RoomTalkInput): RoomTalk {
   const { day, curriculum, statuses, world } = input;
-  const passed = passedPieces(world);
+  const passed = passedPieces(world, curriculum);
   const advice = kiurAdvice(statuses, input.kiurRules, passed);
   // her boat comes for the deadlines of the pieces she has not passed, and for every test day
   const owed: Curriculum = { ...curriculum, pieces: curriculum.pieces.filter((p) => !passed.has(p.piece)) };
@@ -132,8 +132,8 @@ export function checkupPlay(log: PracticeLog, piece: PieceId, barCount: number, 
   return { piece, score: runScore(run, rules), barsWithMistakes };
 }
 
-/** The check-up held: her verdict on the play against the expected level, kept in the world (A.8 `teacherVisits`). */
-export function holdCheckup(world: WorldState, day: DayString, play: CheckupPlay, expected: number): { world: WorldState; verdict: CheckupVerdict } {
+/** The check-up held at `at` (ISO time): her verdict on the play against the expected level, kept in the world (A.8 `teacherVisits`). */
+export function holdCheckup(world: WorldState, day: DayString, play: CheckupPlay, expected: number, at: string): { world: WorldState; verdict: CheckupVerdict } {
   const verdict = checkupVerdict(play, expected);
-  return { world: recordCheckup(world, { day, piece: play.piece, result: verdict.result }), verdict };
+  return { world: recordCheckup(world, { day, piece: play.piece, result: verdict.result, at }), verdict };
 }

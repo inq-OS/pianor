@@ -26,7 +26,7 @@ export interface RowTune {
 /**
  * `AX-3 provisional:` a tune of 4 to 12 notes, none shorter than half a beat (a bubble that fills too fast to see), using
  * at least two colours; a tune over goes on by itself after 5 s (the maintainer's ask: no key needed). Read at call time (the
- * admin's system settings). TODO(R2) in ft_1_61.
+ * admin's system settings).
  */
 export const ROW_RULES: { minNotes: number; maxNotes: number; shortestBeats: number; goOnMs: number } = { minNotes: 4, maxNotes: 12, shortestBeats: 0.5, goOnMs: 5000 };
 

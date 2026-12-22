@@ -244,7 +244,7 @@ interface WorldState {
   readonly flags: readonly string[];
   readonly items: readonly ItemId[];
   readonly met: Readonly<Record<CharacterId, MetRecord>>;
-  readonly teacherVisits: readonly { readonly day: DayString; readonly piece: PieceId; readonly result: 'passed' | 'notYet' }[];
+  readonly teacherVisits: readonly { readonly day: DayString; readonly piece: PieceId; readonly result: 'passed' | 'notYet'; readonly at?: string }[];  // at: the time, kept since ft_1_27's renewed deadlines
   readonly wandererGifts?: readonly { readonly day: DayString; readonly wanderer: string; readonly item: ItemId }[];  // ft_1_37, d298: one keepsake a wanderer a day
 }
 interface MetRecord {
@@ -381,6 +381,7 @@ interface Curriculum {
 interface CurriculumPiece {
   readonly piece: PieceId;
   readonly deadline: DayString;
+  readonly setAt?: string;          // when the deadline was set (ISO); a check-up passed before it does not count
   readonly priority: number;                      // 1 to 10
   readonly overrides?: {
     readonly base?: number;

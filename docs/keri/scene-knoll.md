@@ -92,10 +92,7 @@ One thing the two sources disagree on: on the orthophoto the grass ends 10 to 20
 What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours).
 
 **Sky and the shared hours**
-- TODO(painter, R2): the night sky is a steady ramp from L* 5 at the top to 27 at the horizon, C 15 to 30, with no glow band; MI2's night top is L* 14 to 26 and lightens to a band of L* 35 to 69 low in the sky (behind the hill in mi2-bg-0-017), C 34 to 56. The cause is `KERI_HOURS` in `keriPalette.ts`, so every scene changes with it: ask the architect whether to move `night.sky` to MI2's night, lift `night.sea[0]` so the night sea starts lighter than the sky at the horizon (it is darker in every scene), lower the day's `cloud[0]` (pure white) to L* 90 to 95 with a touch of blue, and give the day horizon (L* 88, C 15) more blue (MI2 L* 60 to 81, C 25 to 38) (vocabulary/sky.md, water.md; mi2-bg-0-017, mi2-bg-0-109, mi2-bg-0-023, mi2-bg-2-028).
-- TODO(painter, R2): the stars are about 7 times too dense (one per about 45 px) and 84% are a single fine pixel; MI2 has one per 300 to 370 px, half of them 3 x 3 crosses with a near-white centre, in loose clusters of 2 to 4 (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
 - TODO(painter, R2): at night only 0.9% of the knoll below the horizon is lighter than L* 70; in MI2 the moon lights 2% to 12% of the land as broad pale-blue tops (the hill's crest, the stone tops), not rims (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-016, mi2-bg-0-109).
-- IDEA(painter): a pale glow band low in the night sky over the sea, right of the tree, where the stars thin out and stop at about L* 35, as behind MI2's knoll (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-023).
 
 **The tree**
 - TODO(painter, R2): the crown is too smooth to read as paint: each tier is level bands of 6 greens, 9 colours cover 90% of it, 12% lone grain, drips evenly spaced along each underside; MI2's near crowns have 23 to 32 colours for 90%, 32% to 63% lone grain, hooked tufts of 2 to 4 px at uneven gaps (vocabulary/plants.md; mi2-bg-1-061, mi2-bg-1-047, mi2-bg-0-004).
@@ -113,7 +110,7 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 - IDEA(painter): soften the edge of the thicket's lower half, where it frames the picture, into a 2 to 4 px ramp held at one flat dark tone, as MI2 paints its nearest leaves out of focus (vocabulary/plants.md; mi2-bg-1-051, mi2-bg-2-035, mi2-bg-1-061).
 
 **Grass and ground**
-- TODO(painter, R2): at night the plateau's lit grass stays green (h 134 at L* 35 to 50); MI2's night ground runs from violet in the dark (h 292 to 311) to cyan-blue at the lit end (259 to 269). Part of the shared hour grade (vocabulary/plants.md; mi2-bg-0-017, mi2-bg-0-016).
+- TODO(painter, R2): at night the plateau's grass is teal in its middle tones (h about 231) over darks at h about 273; MI2's night ground runs from violet in the dark (h 292 to 311) to cyan-blue at the lit end (259 to 269) (vocabulary/plants.md; mi2-bg-0-017, mi2-bg-0-016).
 - TODO(painter, R2): the trodden earth round the fire ring is grey-brown at C 9 to 25 in 16 colours; MI2's bare earth sits at C 30 to 40 by day and up to 69 with 106 colours by a fire (vocabulary/ground.md; mi2-bg-4-086, mi2-bg-0-005).
 - IDEA(painter): a longer grass run: 17 greens in a 390 x 100 box against MI2's 34 to 86 in an 80 x 30 piece; the hue turn already matches (vocabulary/plants.md; mi2-bg-1-058, mi2-bg-2-038).
 - IDEA(painter): violet shade (h 300 to 326, C 20 to 45) where the logs, the ring stones and the tree cast it by day on earth and turf (vocabulary/ground.md; mi2-bg-1-046, mi2-bg-1-054, mi2-bg-1-047).

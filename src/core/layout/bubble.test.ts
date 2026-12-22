@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, nextChoice, settingsBar, settingsColumn, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, nextChoice, settingsBar, settingsColumn, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -442,11 +442,50 @@ describe('the settings bar (ft_1_20, d282)', () => {
     }
   });
 
+  it('ft_1_20.AC31 a choice\'s own settings stand in a column of their own beside the choices, from the foot up', () => {
+    const anchor = { x: 200, y: 165, w: 18, h: 15 };
+    const screen = { x: 0, y: 17, w: 320, h: 148 };
+    const column = settingsColumn({ anchor, count: 7, screen, apart: 3 });
+    expect(new Set(column.slice(0, 3).map((r) => r.x)).size).toBe(1);
+    expect(new Set(column.slice(3).map((r) => r.x)).size).toBe(1);
+    expect(Math.abs(column[3]!.x - column[0]!.x)).toBeGreaterThan(column[0]!.w + 2 * PLATE_REACH);
+    expect(column[3]!.y).toBe(column[0]!.y);
+    for (const r of column) expect(inside({ x: r.x - PLATE_REACH, y: r.y - PLATE_REACH, w: r.w + 2 * PLATE_REACH, h: r.h + 2 * PLATE_REACH })).toBe(true);
+  });
+
   it('ft_1_20.AC31 pressing the button of a setting again picks its next choice that can be picked, round to the first', () => {
     const choices = [{ active: false }, { active: true }, { disabled: true }, { active: false }];
     expect(nextChoice(choices)).toBe(3);
     expect(nextChoice([{ active: false }, { active: true }])).toBe(0);
     // a group of settings has no value in use: none
     expect(nextChoice([{}, {}])).toBeNull();
+  });
+});
+
+describe('a press on the bubble off its buttons (ft_1_20.AC19)', () => {
+  const at = (b: { centre: { x: number; y: number } }, radius: number, angle: number) => ({ x: b.centre.x + radius * Math.cos(angle), y: b.centre.y + radius * Math.sin(angle) });
+  const plain = bubbleLayout({ at: { x: 160, y: 90 }, options: BUBBLE_SLOTS, screen: SCREEN });
+  const open = bubbleLayout({ at: { x: 160, y: 90 }, options: BUBBLE_SLOTS, screen: SCREEN, open: { option: 2, choices: 3 } });
+  const towards = (r: Rect) => Math.atan2(r.y + r.h / 2 - open.centre.y, r.x + r.w / 2 - open.centre.x);
+
+  it('between the options takes the option in that direction, in the centre and outside closes', () => {
+    expect(bubblePress(plain, at(plain, 34, -Math.PI / 2 + 0.3))).toEqual({ kind: 'option', slot: 0 });
+    expect(bubblePress(plain, at(plain, 5, 0))).toEqual({ kind: 'close' });
+    expect(bubblePress(plain, at(plain, 45, 0))).toEqual({ kind: 'close' });
+  });
+
+  it('a short miss of an open choice toward the centre takes the choice, never an option or a close', () => {
+    open.choices.forEach((r, choice) => {
+      for (const radius of [39, 43, 46.5]) expect(bubblePress(open, at(open, radius, towards(r)))).toEqual({ kind: 'choice', choice });
+      expect(bubblePress(open, at(open, 34, towards(r)))).toEqual({ kind: 'nothing' });
+    });
+  });
+
+  it('with choices open a press inside the outer ring away from them does nothing, and one past it closes', () => {
+    expect(bubblePress(open, at(open, 42, Math.PI))).toEqual({ kind: 'nothing' });
+    expect(bubblePress(open, at(open, 56, Math.PI))).toEqual({ kind: 'close' });
+    expect(bubblePress(open, at(open, 80, 0))).toEqual({ kind: 'close' });
+    // near the centre the options still answer
+    expect(bubblePress(open, at(open, 20, Math.PI + 0.35))).toMatchObject({ kind: 'option' });
   });
 });

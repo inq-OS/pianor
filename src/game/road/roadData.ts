@@ -1,4 +1,4 @@
-import { testsPassed } from '../../core/knowledge/assessment';
+import { testsPassed, topicsMarked } from '../../core/knowledge/assessment';
 import { assignedNodes, DEFAULT_PLAN_ID, piecesDone, type AssignedNode } from '../../core/plans/assignment';
 import type { Road } from '../../core/plans/road';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
@@ -14,7 +14,7 @@ import { SHIPPED_PLANS } from './shippedPlans';
 import { nodeName, type OwnLessonNames } from './nodeName';
 import type { LessonSource } from '../../core/lessons/source';
 import { t } from '../../core/text/strings';
-import { LESSONS, TEST_SPECS } from '../lessonContent';
+import { KNOWLEDGE_RULES, LESSONS, TEST_SPECS } from '../lessonContent';
 import { cardTopics } from '../../core/recall/recall';
 
 /** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
@@ -66,8 +66,11 @@ export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.
   // on the day asked: now when it is today, else that day's noon (a draft's opening day)
   const now = today === input.today ? new Date() : new Date(`${today}T12:00:00`);
   const held = cardTopics(input.knowledge, now.toISOString(), (iso) => dayString(new Date(iso)));
-  const cards = { ...held, topicOf: (lesson: string) => LESSONS.find((l) => l.id === lesson)?.topic };
-  return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests, cards });
+  const topicOf = (lesson: string) => LESSONS.find((l) => l.id === lesson)?.topic;
+  const cards = { ...held, topicOf };
+  // a lesson the teacher grades is passed by the mark that masters its topic (core_14.AC7)
+  const marks = { passed: topicsMarked(input.knowledge, KNOWLEDGE_RULES.ladder.rules.mastered.teacher.mark), topicOf };
+  return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests, cards, marks });
 }
 
 /** Reads the active player's road (ft_1_45), with the teacher's own lessons it may hold. */

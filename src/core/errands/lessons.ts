@@ -86,18 +86,28 @@ export function dropAsk(book: ErrandBook, id: string): Step {
  * The part of a curriculum (`Curriculum`, A.12) an ask changes; written out here, as the Vite config imports this module
  * through the home server and its loader reads only this folder's imports.
  */
-interface PiecesOf { readonly pieces: readonly { readonly piece: string; readonly deadline: string; readonly priority: number }[] }
+interface PiecesOf { readonly pieces: readonly { readonly piece: string; readonly deadline: string; readonly priority: number; readonly setAt?: string }[] }
 
-/** The curriculum with the ask applied: a set ask keeps what the teacher set under More on the laptop. */
-export function applyAsk<C extends PiecesOf>(curriculum: C, ask: LessonAsk): C {
+/**
+ * When a piece was set for its deadline, saved at `now` (ISO time): a piece new on the curriculum or with another deadline is
+ * set now, so an earlier check-up does not count for it (ft_1_27.AC2); one with the same deadline keeps its time.
+ */
+export function deadlineSetAt(stored: { readonly deadline: string; readonly setAt?: string } | undefined, deadline: string, now: string): string | undefined {
+  return stored?.deadline === deadline ? stored.setAt : now;
+}
+
+/** The curriculum with the ask applied at `now` (ISO time): a set ask keeps what the teacher set under More on the laptop. */
+export function applyAsk<C extends PiecesOf>(curriculum: C, ask: LessonAsk, now: string): C {
   // a helper ask is the game's own to send (`sendHelper`), not a change of the pieces
   if (ask.kind === 'helper' || ask.kind === 'again') return curriculum;
   if (ask.kind === 'remove') return { ...curriculum, pieces: curriculum.pieces.filter((p) => p.piece !== ask.piece) };
   const deadline = ask.deadline!, priority = ask.priority!;
   const at = curriculum.pieces.findIndex((p) => p.piece === ask.piece);
+  const setAt = deadlineSetAt(curriculum.pieces[at], deadline, now);
+  const set = { deadline, priority, ...(setAt === undefined ? {} : { setAt }) };
   const pieces = at < 0
-    ? [...curriculum.pieces, { piece: ask.piece, deadline, priority }]
-    : curriculum.pieces.map((p, i) => (i === at ? { ...p, deadline, priority } : p));
+    ? [...curriculum.pieces, { piece: ask.piece, ...set }]
+    : curriculum.pieces.map((p, i) => (i === at ? { ...p, ...set } : p));
   return { ...curriculum, pieces };
 }
 

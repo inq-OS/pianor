@@ -3,7 +3,7 @@ import { musicXmlToChart, mxlScoreText, scoreText, type MusicXmlResult } from '.
 import { readEntry, zipEntries, type ZipEntry } from '../core/import/zip';
 import { difficultyOf, type Difficulty } from '../core/difficulty';
 import { complexityOf } from '../core/properties/complexity';
-import { parseModelFiles, predictLevel, type LearnedModel } from '../core/piece/learnedModel';
+import { parseModelFiles, predictLevel, type LearnedModel } from '../core/difficulty/learnedModel';
 import { createDifficultyPanel } from './difficultyPanel';
 
 /**

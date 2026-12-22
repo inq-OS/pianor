@@ -80,7 +80,7 @@ export function parseConcept(data: unknown): Concept {
 }
 
 /**
- * The concepts every user names the same way. AX-3 provisional (TODO(R2) in core_22): a position is a reach of five white
+ * The concepts every user names the same way. AX-3 provisional: a position is a reach of five white
  * keys on the staff; the list grows by need, one name per rule a user states, never one per guess.
  */
 export const NAMED_CONCEPTS: Readonly<Record<string, Concept>> = {

@@ -15,7 +15,7 @@ import type { RgbaArt } from '../ui/pixel/PixelObjects';
 import { C, PALETTE } from '../ui/pixel/palette';
 
 /** One row of the list sheet: the picture cell, the words, the tick box (the painted box, 28 fine pixels, is 14 cells). */
-export const SHEET = { row: 16, box: 14, picture: 13, pad: 6, w: 220 } as const;
+export const SHEET = { row: 16, box: 14, picture: 13, pad: 6, w: 220, tab: 14 } as const;
 
 function framed(w: number, h: number, edge: number, fill: number = C.clear): { width: number; height: number; pixels: Uint8Array } {
   const b = createBitmap(w, h);
@@ -208,4 +208,44 @@ export function hallwayPoses(frame: FigureFrame, feet: { x: number; y: number },
     return { x: x0, y: top, art: { width: frame.w, height: frame.h, rgba } };
   });
   return { poses, box: { x: x0, y: y0, w: frame.w, h: frame.h } };
+}
+
+/** The mark at the left of a task of steps on the desk (ft_Y_17.AC37), in fine pixels: a triangle to the right closed, down open. */
+export function foldMark(open: boolean): Bitmap {
+  const size = 13, mid = (size - 1) / 2, b = createBitmap(size, size);
+  for (let along = 0; along <= mid; along++) {
+    for (let across = along; across < size - along; across++) {
+      const x = open ? across : along + 3, y = open ? along + 3 : across;
+      b.pixels[y * size + x] = C.ink;
+    }
+  }
+  return b;
+}
+
+/** A dot of `stepDots` and the room after it, in fine pixels. */
+const STEP_DOT = { size: 7, gap: 3 } as const;
+
+/** How many of a task's steps are done, in fine pixels: a dot for each, the first `done` filled, the others a ring. */
+export function stepDots(done: number, total: number): Bitmap {
+  const { size, gap } = STEP_DOT, mid = (size - 1) / 2;
+  const b = createBitmap(Math.max(1, total * (size + gap) - gap), size);
+  for (let k = 0; k < total; k++) {
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const d = Math.hypot(x - mid, y - mid);
+        if (d <= mid + 0.3 && (k < done || d > mid - 1.3)) b.pixels[y * b.width + k * (size + gap) + x] = C.ink;
+      }
+    }
+  }
+  return b;
+}
+
+/** How long a locked row's box shakes when it is pressed (ms), and how far (layout cells). AX-3 provisional: both. */
+export const SHAKE = { ms: 260, reach: 2 } as const;
+
+/** Where a shaken box stands `since` ms after the press, from its place in cells: three swings that die away; 0 once over. */
+export function shakeOffset(since: number): number {
+  if (since <= 0 || since >= SHAKE.ms) return 0;
+  const t = since / SHAKE.ms;
+  return Math.sin(t * 6 * Math.PI) * SHAKE.reach * (1 - t);
 }

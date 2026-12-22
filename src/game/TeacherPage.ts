@@ -1,8 +1,13 @@
-import { centredOffset, fitScale, noteLines } from '../core/text/fitText';
+import { boxRow, centredOffset, fitScale, noteLines } from '../core/text/fitText';
 import { clipToWidth } from '../core/text/clip';
 import { REGISTER } from '../core/layout/register';
-import { PixelScene } from './ui/pixel/PixelScene';
+import { C } from './ui/pixel/palette';
+import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { t } from '../core/text/strings';
 import type { SceneText } from './ui/pixel/SharpText';
+
+/** Where a word beside the bar's Back starts, in cells (the bar's items are made before its Back). */
+const BESIDE_BACK = 32;
 
 /**
  * A screen written in the teacher's register (d145) in the application layer's sharp text (d338). The sharp letters are wider
@@ -15,6 +20,38 @@ export abstract class TeacherPage extends PixelScene {
   /** `value` at `scale`, its capitals' middle kept where the full-size ones' would be. */
   protected scaled(x: number, top: number, value: string, color: number, scale: number): SceneText {
     return this.label(x, top + centredOffset(scale), value, color).setScale(scale);
+  }
+
+  /**
+   * A settings line's choices from `x` to the page's right edge: each word in a box, the chosen one filled, so a choice reads
+   * as a button and the one in force at a glance. A line that does not apply is greyed and shows none chosen.
+   */
+  protected choiceBoxes(page: { x: number; w: number }, x: number, y: number, choices: readonly { label: string; chosen: boolean; onClick: () => void }[], disabled = false): void {
+    const { widths, gap } = boxRow(choices.map((c) => this.textWidth(c.label)), page.x + page.w - x);
+    choices.forEach(({ label, chosen, onClick }, i) => {
+      const w = widths[i]!;
+      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick, disabled }).setActive(chosen && !disabled);
+      x += w + gap;
+    });
+  }
+
+  /**
+   * Save on the bar with how the page stands written on it: Not saved yet, or Saved, beside Save; after a first Back with
+   * something not saved, the warning beside Back, where the next press is.
+   */
+  protected saveItem(state: { unsaved: boolean; leaving: boolean; saved: boolean }, onClick: () => void): ToolbarItem {
+    const beside = ({ rect }: { rect: { x: number; y: number; width: number; height: number } }) => {
+      const y = rect.y + rect.height / 2 - 4;
+      if (state.unsaved && state.leaving) {
+        const text = t('teacher.cast.leave');
+        const scale = fitScale(this.textWidth(text), rect.x - 6 - BESIDE_BACK);
+        this.scaled(BESIDE_BACK, y, text, C.gold, scale);
+      } else if (state.unsaved || state.saved) {
+        const text = state.unsaved ? t('teacher.cast.unsaved') : `✓ ${t('studio.saved')}`;
+        this.label(0, y, text, C.cream).setX(Math.floor(rect.x - 6 - this.textWidth(text)));
+      }
+    };
+    return { label: t('teacher.save'), disabled: !state.unsaved, ref: beside, onClick };
   }
 
   /** A note over `page`'s width, in its smaller lines on the ruled rows from `top`. Returns the rows it takes. */

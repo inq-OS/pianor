@@ -122,7 +122,7 @@ export const BEACON = [
 
 /**
  * Tempo's prize (ft_1_35 rule 13), the metronome mark: a quarter note, its stem up the head's right, and the equals sign
- * beside it, as a score writes ♩ =, the note's head on the hill. A hand grid as the beacon's. TODO(painter, R2) in ft_1_35:
+ * beside it, as a score writes ♩ =, the note's head on the hill. A hand grid as the beacon's. TODO(painter, R2) in ft_1_62:
  * a plain shape until painted.
  */
 export const MARK = [
@@ -148,7 +148,7 @@ export const MARK = [
 
 /**
  * Performance's prize (ft_1_67 rule 8), the piece's final double barline: a thin line and a thick one standing on the hill. A
- * hand grid as the beacon's. TODO(painter, R2) in ft_1_67: a plain shape until painted.
+ * hand grid as the beacon's. TODO(painter, R2) in ft_1_62: a plain shape until painted.
  */
 export const BARLINE = [
   ...Array.from({ length: 17 }, () => '.lod..looooodd.'),

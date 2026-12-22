@@ -139,7 +139,7 @@ export interface NoteGlyph {
   /** Left edge of the accidentals of this note's chord (the cursor box reaches it), or null when the chord prints none. */
   accidentalLeft: number | null;
   ledgerLines: { y: number; x1: number; x2: number }[];
-  /** Note name hint, drawn under the note when enabled. A chord's names are all on its lowest head, low to high; its other heads have ''. */
+  /** Note name hint, drawn under the note when enabled (over it on the top staff of a grand staff where the other hand's notes are in the way). A chord's names are all on its lowest head, low to high; its other heads have ''. */
   label: string;
   /** Finger hint of the chord's highest head, drawn beside it when enabled. */
   finger: number | null;
@@ -151,8 +151,8 @@ export interface NoteGlyph {
   /** Lines of the label: 2 when a chord's name stands under its notes (core_09.AC59), else 1. `labelY` is the first line's centre. */
   labelLines: number;
   fingerY: number;
-  /** A dynamic mark this note starts (core_09.AC15): its letters, and where they sit below the hint labels, or null. */
-  dynamic: { text: Dynamic; x: number; y: number } | null;
+  /** A dynamic mark this note starts (core_09.AC15): its letters, and where they sit below the hint labels (between the staves for the top staff of a grand staff, where `wordRoom` is the clear width for its word), or null. */
+  dynamic: { text: Dynamic; x: number; y: number; wordRoom?: number } | null;
   /** Where the tempo score of this note is written (the view's 'number' mode): a chord's scores stack upward, highest note nearest the chord. */
   scoreY: number;
 }
@@ -197,7 +197,7 @@ export interface GraceGlyph {
   scale: number;
   headRx: number;
   headRy: number;
-  /** Always present: a grace has a stem, placed by the rule for a single head of its pitch. */
+  /** Always present: a grace has a stem, up whatever its pitch (down only before a note of voice 2 in a bar of two voices). */
   stem: { x: number; y1: number; y2: number; up: boolean };
   /** A slashed grace (acciaccatura) has a flag at the end of its stem. */
   flag: boolean;

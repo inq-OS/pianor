@@ -27,7 +27,7 @@ export interface NumberIndex {
  * it. Measured on the Czerny typeset: page-top headings at 82 to 94, the first page's under the title at 121.
  */
 export const TOP_Y = 100;
-/** `AX-3 provisional:` about this many pages to a chunk (TODO(R2) in core_08: measure what the reader handles best). */
+/** `AX-3 provisional:` about this many pages to a chunk. */
 export const CHUNK_PAGES = 5;
 
 /** A chunk of the book: its pages (from 1, inclusive) and the numbers that start on them, in order. */

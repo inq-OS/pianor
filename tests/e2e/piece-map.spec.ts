@@ -86,6 +86,34 @@ test('ft_1_62.AC8 the map\'s swap makes the piece picked the piece in hand and s
   expectNoErrors(errors);
 });
 
+test('ft_1_62.AC8 while another piece is in hand, the teacher\'s week piece shows as a hat by the swap, its title in the swap\'s bubble', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    profiles.holdPiece('little-steps');
+    const due = new Date();
+    due.setDate(due.getDate() + 14);
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: 'both-hands', deadline: due.toISOString().slice(0, 10), priority: 5 }] });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  const hat = () => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('weekHat') !== null);
+  await expect.poll(hat).toBe(true);
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Another piece: Both Hands')).toBeGreaterThanOrEqual(0);
+  if (process.env.SHOT_DIR) await page.waitForTimeout(1500).then(() => page.screenshot({ path: `${process.env.SHOT_DIR}/map-week.png` }));
+  // the week piece itself in hand: nothing to swap to
+  await page.evaluate(() => {
+    window.__game.registry.get('context').profiles.holdPiece('both-hands');
+    window.__game.scene.stop('pieceMap');
+    window.__game.scene.start('pieceMap');
+  });
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Another piece')).toBeGreaterThanOrEqual(0);
+  await page.waitForTimeout(500);
+  expect(await hat()).toBe(false);
+  expectNoErrors(errors);
+});
+
 /** Kiur pressed in the room with a piece in hand, and Learn on his board: his Learn book. */
 async function kiurLearnBook(page: Page): Promise<void> {
   await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
@@ -181,9 +209,9 @@ async function pulseKeys(page: Page): Promise<{ layer: string | null; first: num
 /**
  * Play keys through the virtual EZ-220 at their written times, a quarter `quarterMs` long, timed in the page itself and
  * stamped with their written moment, so the gaps hold also on a slow machine. `stretch` gives a key's gap a factor (uneven playing); `wrongBefore` presses a wrong key
- * (a semitone up) just before the key with that index.
+ * (a semitone up) just before each key with one of those indexes.
  */
-async function playInTime(page: Page, keys: { midi: number; at: number }[], quarterMs: number, options: { stretch?: (i: number) => number; wrongBefore?: number } = {}): Promise<void> {
+async function playInTime(page: Page, keys: { midi: number; at: number }[], quarterMs: number, options: { stretch?: (i: number) => number; wrongBefore?: number[] } = {}): Promise<void> {
   const times: number[] = [];
   let t = 0;
   for (const [i, key] of keys.entries()) {
@@ -198,14 +226,14 @@ async function playInTime(page: Page, keys: { midi: number; at: number }[], quar
       // each key carries the moment it was meant (as a real key's message does): a timer that fires late on a busy machine
       // does not make the playing uneven
       const stamp = start + times[i]!;
-      if (i === wrongBefore) {
+      if (wrongBefore.includes(i)) {
         window.__virtualDevice!.press(key.midi + 1, 80, stamp - 1);
         window.__virtualDevice!.release(key.midi + 1);
       }
       window.__virtualDevice!.press(key.midi, 80, stamp);
       window.__virtualDevice!.release(key.midi);
     }
-  }, { keys, times, wrongBefore: options.wrongBefore ?? -1 });
+  }, { keys, times, wrongBefore: options.wrongBefore ?? [] });
 }
 
 const pulseProgress = (page: Page) =>
@@ -219,7 +247,7 @@ const nextRun = (page: Page) => page.evaluate(() => {
   return scene.afterLearnRun && !scene.leaving;
 });
 
-test('ft_1_64.AC7 from the room\'s strip, the Pulse gate opens a Pulse run; an even run is kept, an uneven or a wrong key\'s run is not', async ({ page }) => {
+test('ft_1_64.AC7 from the room\'s strip, the Pulse gate opens a Pulse run; an even run is kept, an uneven one or one with two wrong keys is not', async ({ page }) => {
   const errors = await toRoom(page);
   await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
   await page.evaluate(() => {
@@ -242,7 +270,7 @@ test('ft_1_64.AC7 from the room\'s strip, the Pulse gate opens a Pulse run; an e
   // the uneven bars stay marked on the next run until its first key
   await expect.poll(() => unevenShown(page)).toBeGreaterThan(0);
   expect((await pulseProgress(page))?.uneven).toBe(1);
-  // a wrong key is waited for (the run plays on to its end) and the run does not count
+  // a wrong key is waited for (the run plays on to its end); two are past the one a short whole piece may slip (rule 8), so the run does not count
   const again = await pulseKeys(page);
   expect(again.first).toBe(first.first);
   await page.evaluate(() => {
@@ -250,9 +278,9 @@ test('ft_1_64.AC7 from the room\'s strip, the Pulse gate opens a Pulse run; an e
   });
   await playInTime(page, again.keys.slice(0, 1), 600);
   await expect.poll(() => unevenShown(page)).toBe(0);
-  await playInTime(page, again.keys.slice(1), 600, { wrongBefore: 0 });
+  await playInTime(page, again.keys.slice(1), 600, { wrongBefore: [0, 1] });
   await expect.poll(() => nextRun(page), { timeout: 10_000 }).toBe(true);
-  // the bar with the wrong key earns nothing, the even bars after it their rests (rule 9), and the run is asked again
+  // the bar with the wrong keys earns nothing, the even bars after it their rests (rule 9), and the run is asked again
   const wrong = await pulseProgress(page);
   expect(wrong?.units[0]).toBeNull();
   expect(wrong?.uneven).toBe(2);

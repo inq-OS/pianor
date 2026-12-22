@@ -83,7 +83,7 @@ describe('the photo import server (ft_Y_04.AC17)', () => {
     const first = ask(handler, request('POST', `${PHOTO_API}?name=a.jpg&title=Mine`, Buffer.from([1])));
     await new Promise((r) => setTimeout(r, 5));
     expect(await ask(handler, request('POST', `${PHOTO_API}?name=b.jpg`, Buffer.from([1])))).toMatchObject({ body: { ok: false, reason: expect.stringContaining('another photo') as unknown } });
-    finish({ ok: false, reason: 'Audiveris could not read it' });
+    finish({ ok: false, code: 'unread', reason: 'Audiveris could not read it' });
     expect(await first).toMatchObject({ body: { ok: false, reason: 'Audiveris could not read it' } });
     const broken = fakeServer({ read: () => Promise.reject(new Error('disk full')) }).server;
     expect(await ask(photoHandler(broken), request('POST', `${PHOTO_API}?name=a.jpg`, Buffer.from([1])))).toMatchObject({ body: { ok: false, reason: 'disk full' } });

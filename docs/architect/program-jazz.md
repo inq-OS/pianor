@@ -2,7 +2,7 @@
 
 The plan for jazz on the smooth side beside the beginner and classical material ([ft_1_58](../features/ft_1_58-smooth-jazz.md), [d365](../decisions/game.md#d365)): jazz manouche first, the romantic swing of the Paris guitar quintets, then the cool trumpet ballad. Both come in as **building blocks** (figures, rhythm cells, cadences, textures and harmony frames of the template repository, [core_21](../features/core_21-templates.md)) that the phrase generator, the templates and the concept characters draw on, and as **whole pieces** where the law lets them. Index: [FEATURES.md](../features/FEATURES.md).
 
-AX-0: every idiom is played from the staff; a style is taught by the notes that make it, never by a story about it. AX-1: a swung or chromatic phrase is harder for the same reward, so it comes in where the student's levels already hold its notes. AX-3: what the maintainer has not chosen is marked `AX-3 provisional` with a `TODO` tag in section 7.
+AX-0: every idiom is played from the staff; a style is taught by the notes that make it, never by a story about it. AX-1: a swung or chromatic phrase is harder for the same reward, so it comes in where the student's levels already hold its notes. AX-3: what the maintainer has not chosen is marked `AX-3 provisional`, and what is left to do is a `TODO` tag in section 7.
 
 ## 1. Sources found (search before building)
 
@@ -106,6 +106,5 @@ Every slice that adds or changes a musical element runs the auto-player sweep be
 ## 7. Open
 
 - The guitarist's own ballads come first (Nuages, Manoir de mes rêves, Anouman), kept private; arranged once the importer's triplet work is in, from tabs or recordings so the melodies are exact.
-- TODO(R2): AX-3 provisional: swing ratio 2 to 1 for every tempo; real players swing less at speed.
-- IDEA: guitar tabs shown in the game for a student who also plays guitar.
+- AX-3 provisional: swing ratio 2 to 1 for every tempo; real players swing less at speed ([core_09](../features/core_09-notation-growth.md) keeps the work).
 - IDEA: the shrinking exchange and the pump and the tune (program-concepts section 9) played in the manouche style.

@@ -32,7 +32,7 @@ The map is in the manner of the 1991 game's island maps, with the places of inte
 - KERI-TODO: the power station, the mast and the helicopter pad stand where the map alone puts them; the world model has them where the orthophoto puts them. If the map's places are the true ones, the world model is to follow.
 - KERI-TODO: the line of the way to the power station; which of the ways by the lighthouse are paved on the ground, and where the lighthouse's door is.
 - **Kept free on purpose:** the sea off the north coast where the tractor lies ([keri.md](../keri.md) section 9): nothing is drawn there until the maintainer says so.
-- TODO(painter, R2): the guide pole, the flagpole and the terrace as small drawn things; the day's sea darker and less saturated (the gauge against the 1991 maps: dark 0.08 against 0.25 to 0.45); the knoll's fire place moves when the scene moves in the world model.
+- TODO(painter, R2): the guide pole as a small drawn thing; the day's sea darker and less saturated (the gauge against the 1991 maps: dark 0.08 against 0.25 to 0.45).
 
 ## Sources
 
@@ -70,7 +70,7 @@ State: `drawn` (it is in the map picture), `not drawn`, or `unsure`.
 - Gold and red meadow in autumn, with the seasons.
 - Ask the maintainer what A, B and D on photo 19 mark.
 
-- TODO(painter, Later): the map's sea in the shared motion's loop of looks (`paint/motion.ts`: rocking strokes, twinkling glints, breathing surf) instead of its own two looks; its clouds already drift with the shared kit and the day's sky (`windMotion.ts`).
+- IDEA(painter, Later): the map's sea in the shared motion's loop of looks (`paint/motion.ts`: rocking strokes, twinkling glints, breathing surf) instead of its own two looks; its clouds already drift with the shared kit and the day's sky (`windMotion.ts`).
 
 ## Checked against the refined rules
 

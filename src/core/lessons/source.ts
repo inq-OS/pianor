@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import type { Lesson } from './lesson';
-import { encompassesSchema, itemsSchema, keySchema, markSchema, PITFALL_REASONS } from './parts';
+import { encompassesSchema, itemsSchema, keySchema, lessonSchema, markSchema, PITFALL_REASONS } from './parts';
 
 /** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
 export const STEP_KINDS = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check', 'recap', 'listen', 'explain'] as const;
@@ -77,9 +77,9 @@ export type LessonSource = z.infer<typeof lessonSourceSchema>;
 
 type Format1 = Omit<Lesson, 'schemaVersion'> & { schemaVersion: 1 };
 
-/** A format 1 lesson as format 2, version 1: its six steps in order, each field a block. */
+/** A format 1 lesson as format 2, version 1: its six steps in order, each field a block. Throws for one that is not a whole format 1 lesson. */
 export function migrateLesson(json: unknown): LessonSource {
-  const v1 = json as Format1;
+  const v1 = lessonSchema.parse(json);
   const say = (line: string | undefined): Block[] => (line === undefined ? [] : [{ type: 'say', text: line }]);
   return lessonSourceSchema.parse({
     schemaVersion: 2,

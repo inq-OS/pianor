@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rectCentre } from './rect';
-import { GRAPH_MIN_HEIGHT, resultsLayout, scoreGraphPlot } from './resultsLayout';
+import { rectCentre, rectRight } from './rect';
+import { GRAPH_MIN_HEIGHT, detailsTabPlace, graphDateXs, leftGraphPlot, resultsLayout, scoreGraphPlot, worksetAddPlace } from './resultsLayout';
 
 describe('resultsLayout', () => {
   const layout = resultsLayout(320, 180);
@@ -40,5 +40,37 @@ describe('scoreGraphPlot (ft_1_12.AC4)', () => {
   it('is left out when fewer rows than GRAPH_MIN_HEIGHT are left', () => {
     expect(scoreGraphPlot(numbers, 172 - 11 - GRAPH_MIN_HEIGHT + 1)).toBeNull();
     expect(scoreGraphPlot(numbers, 172 - 11 - GRAPH_MIN_HEIGHT)).not.toBeNull();
+  });
+});
+
+describe('the left column of the score and details screens', () => {
+  // the main area of the target screen, and where the stars end on it
+  const { left, numbers } = resultsLayout(320, 163, { rightInset: 28 });
+  const starsBottom = 94;
+
+  it('ft_1_12.AC4 a session with a wrapped headline, a new best and the level bar keeps its graph, under the stars', () => {
+    expect(scoreGraphPlot(numbers, 129)).toBeNull();
+    const plot = leftGraphPlot(left, starsBottom)!;
+    expect(plot.h).toBeGreaterThanOrEqual(GRAPH_MIN_HEIGHT);
+    expect(plot.y).toBeGreaterThan(starsBottom);
+    expect(rectRight(plot)).toBeLessThan(worksetAddPlace(left).x);
+  });
+
+  it('leaves the graph out where the left column is too low as well', () => {
+    expect(leftGraphPlot({ ...left, h: 110 }, starsBottom)).toBeNull();
+  });
+
+  it('the dates under a narrow graph never touch: the first moves out under the labels, then is left out', () => {
+    const plot = { x: 34, y: 100, w: 62, h: 40 };
+    expect(graphDateXs(plot, 20, 20)).toEqual({ first: 34, last: 76 });
+    expect(graphDateXs(plot, 34, 34)).toEqual({ first: 24, last: 62 });
+    expect(graphDateXs(plot, 45, 45).first).toBeNull();
+  });
+
+  it('ft_1_12.AC16 the details tabs stand beside the numbers they turn, over the stars and apart from each other', () => {
+    const [info, stats] = [detailsTabPlace(left, 0), detailsTabPlace(left, 1)];
+    expect(numbers.x - rectRight(info)).toBeLessThanOrEqual(10);
+    expect(stats.y).toBeGreaterThan(info.y + info.h);
+    expect(stats.y + stats.h).toBeLessThan(76);
   });
 });

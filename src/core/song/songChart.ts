@@ -1,5 +1,5 @@
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
-import { PPQ } from '../chart/time.ts';
+import { beatQuarters, meterAt, PPQ } from '../chart/time.ts';
 import type { Song, SongNode } from './schema.ts';
 
 /** Where a part was left out of the joined chart (rule 7): a thin fold in the staff carries its name and song bars. */
@@ -43,6 +43,8 @@ export function songIdOfChart(chartId: string): string | null {
 export interface SongStaffMarks {
   names: { bar: number; names: string[] }[];
   folds: Omit<SongFold, 'node'>[];
+  /** Where a part's first bar changes the tempo: the new one in quarters, and one beat of its meter in quarters. */
+  tempos: { bar: number; bpm: number; beatQuarters: number }[];
 }
 
 export function songStaffMarks(joined: SongChart): SongStaffMarks {
@@ -52,7 +54,14 @@ export function songStaffMarks(joined: SongChart): SongStaffMarks {
     if (last?.bar === part.startBar) last.names.push(part.name);
     else names.push({ bar: part.startBar, names: [part.name] });
   }
-  return { names, folds: joined.folds.map(({ name, startBar, endBar, reason, beforeBar }) => ({ name, startBar, endBar, reason, beforeBar })) };
+  // the joined tempo map keeps only changes, so an entry on a part's first bar is that part's own tempo; the song's first tempo is no change
+  const { chart } = joined;
+  const tempos = names.flatMap(({ bar }) => {
+    const tick = chart.bars[bar]!.startTick;
+    const own = tick === 0 ? undefined : chart.tempoMap.find((e) => e.tick === tick);
+    return own ? [{ bar, bpm: own.bpm, beatQuarters: beatQuarters(meterAt(chart.meterMap, tick), chart.ppq) }] : [];
+  });
+  return { names, tempos, folds: joined.folds.map(({ name, startBar, endBar, reason, beforeBar }) => ({ name, startBar, endBar, reason, beforeBar })) };
 }
 
 export interface SongChart {

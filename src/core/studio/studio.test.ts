@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import halfStep from '../../../content/lessons/half-step.json';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
-import { copyShippedLesson, draftLesson, emptyStudio, newLesson, saveLesson, studioLesson } from './studio';
+import { copyShippedLesson, draftLesson, emptyStudio, newLesson, saveDrafts, saveLesson, studioLesson } from './studio';
 
 const shipped = lessonSourceSchema.parse(halfStep);
 const words = (key: string) => `words of ${key}`;
@@ -54,6 +54,20 @@ describe('the studio document (core_17 slice 3)', () => {
     const drafted = draftLesson(studio, { ...lesson, needs: ['A1'] });
     expect(drafted.lessons[0]!.source).toMatchObject({ version: 1, needs: ['A1'] });
     expect(saveLesson(drafted, drafted.lessons[0]!.source).lessons[0]!.source.version).toBe(2);
+  });
+
+  it('a lesson left as a draft (the tab closed on the desk) gets its next version on the next start, once', () => {
+    const two = newLesson(newLesson(emptyStudio(), 'C1'), 'D1');
+    const [first, second] = two.lessons;
+    const left = draftLesson(two, { ...first!.source, needs: ['A1'] });
+    const started = saveDrafts(left);
+    expect(started.lessons.map((l) => l.source.version)).toEqual([2, 1]);
+    expect(started.lessons[0]!.source.needs).toEqual(['A1']);
+    expect(started.lessons[1]).toBe(second);
+    // nothing left to make: the next start changes nothing, as after the teacher left the lesson themselves
+    expect(saveDrafts(started)).toBe(started);
+    const closed = saveLesson(left, left.lessons[0]!.source);
+    expect(saveDrafts(closed)).toBe(closed);
   });
 
   it('a save of a lesson the document does not hold is refused', () => {

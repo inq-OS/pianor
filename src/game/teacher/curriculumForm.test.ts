@@ -4,6 +4,7 @@ import { addDays, fieldValues, newCurriculumPiece, stepField, withPiece, without
 
 const curriculum: Curriculum = { base: 85, pieces: [{ piece: 'a', deadline: '1998-12-01', priority: 5 }], calendar: [] };
 const today = '1998-11-17';
+const NOW = '1998-11-17T18:00:00.000Z';
 
 describe('setting a curriculum piece (ft_1_26.AC3)', () => {
   it('moves a day across months and years', () => {
@@ -45,10 +46,19 @@ describe('setting a curriculum piece (ft_1_26.AC3)', () => {
   });
 
   it('puts a piece in, replaces it in place, and takes it out', () => {
-    const added = withPiece(curriculum, newCurriculumPiece('b', today));
+    const added = withPiece(curriculum, newCurriculumPiece('b', today), NOW);
     expect(added.pieces.map((p) => p.piece)).toEqual(['a', 'b']);
-    const changed = withPiece(added, { piece: 'a', deadline: '1998-12-24', priority: 9 });
-    expect(changed.pieces[0]).toEqual({ piece: 'a', deadline: '1998-12-24', priority: 9 });
+    const changed = withPiece(added, { piece: 'a', deadline: '1998-12-24', priority: 9 }, NOW);
+    expect(changed.pieces[0]).toEqual({ piece: 'a', deadline: '1998-12-24', priority: 9, setAt: NOW });
     expect(withoutPiece(changed, 'a').pieces.map((p) => p.piece)).toEqual(['b']);
+  });
+
+  it('ft_1_27.AC2 a new deadline is set at its saving; another field changed keeps when the deadline was set', () => {
+    // a piece from an older save has no time, and gets none from a change that leaves its deadline
+    expect(withPiece(curriculum, { piece: 'a', deadline: '1998-12-01', priority: 9 }, NOW).pieces[0]).toEqual({ piece: 'a', deadline: '1998-12-01', priority: 9 });
+    const set = withPiece(curriculum, stepField(curriculum.pieces[0]!, 'deadline', 7, today, curriculum), NOW);
+    const later = '1998-11-19T18:00:00.000Z';
+    expect(withPiece(set, stepField(set.pieces[0]!, 'priority', 1, today, set), later).pieces[0]).toMatchObject({ priority: 6, setAt: NOW });
+    expect(withPiece(set, stepField(set.pieces[0]!, 'deadline', 7, today, set), later).pieces[0]).toMatchObject({ setAt: later });
   });
 });

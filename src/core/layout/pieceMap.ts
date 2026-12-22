@@ -249,7 +249,7 @@ export function tuckedPin(mark: Rect): { x: number; y: number } {
 
 /**
  * A long piece's bars as one filled bar under its gate (ft_1_62 rule 4): a track centred in `box` from its top, filled from the
- * left by the share of bars done, so `3/24` never has to be written (TODO(painter, R2) in ft_1_62: a plain track and fill until painted).
+ * left by the share of bars done, so `3/24` never has to be written.
  */
 export function barMeter(done: number, of: number, box: { x: number; y: number; w: number }): { x: number; y: number; w: number; h: number; fillW: number } {
   const w = Math.min(box.w, 32);

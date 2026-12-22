@@ -201,7 +201,7 @@ export class TeacherPieceScene extends TeacherPage {
     if (draft === null || curriculum === null) return [];
     const on = curriculum.pieces.some((p) => p.piece === draft.piece);
     return [
-      { label: t('teacher.save'), onClick: () => void this.save(withPiece(curriculum, draft)) },
+      { label: t('teacher.save'), onClick: () => void this.save(withPiece(curriculum, draft, new Date().toISOString())) },
       { label: t(this.more ? 'teacher.less' : 'teacher.more'), onClick: () => { this.more = !this.more; this.redraw(); } },
       ...(on ? [{ label: t('teacher.remove'), onClick: () => void this.save(withoutPiece(curriculum, draft.piece)) }] : []),
       // the player's learning records of the piece, as the student's own learning stats show them (ft_1_32.AC25)

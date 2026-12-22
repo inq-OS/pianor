@@ -32,7 +32,7 @@ export const EDITOR_KEYS = {
   paste: key('KeyV', 'V'),
   exportFile: key('KeyE', '^E', true),
   importFile: key('KeyO', '^O', true),
-  piece: key('KeyI', 'I'),
+  time: key('KeyI', 'I'),
   notes: key('KeyN', 'N'),
   rests: key('KeyR', 'R'),
   accidentals: key('KeyA', 'A'),
@@ -76,7 +76,7 @@ export function digitOf(code: string): number | null {
  * the short words below, so a tool whose letter vim takes is still one word away. `:w`, `:q` and `:set` are the scene's.
  */
 export const VIM_WORDS: Readonly<Record<string, EditorKeyName>> = {
-  play: 'listen', pl: 'listen', try: 'tryIt', time: 'piece', re: 'rests', acc: 'accidentals', dyn: 'dynamics',
+  play: 'listen', pl: 'listen', try: 'tryIt', re: 'rests', acc: 'accidentals', dyn: 'dynamics',
   rep: 'repeats', tap: 'shortTap', ph: 'photo', pb: 'photoBack', pn: 'photoOn', fix: 'nextFix', help: 'help', h: 'help',
   e: 'exportFile', o: 'importFile', vim: 'vimKeys',
 };

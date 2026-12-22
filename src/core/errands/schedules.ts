@@ -4,7 +4,7 @@
  * or added to the player's open list. The desk's clock shows the player's repeating errands of the day around now. Pure:
  * the laptop's date, weekday and minute come in as `Today`.
  * AX-3 provisional: a day the game was not running is not made up; a full open list takes none that time; the dial shows
- * from an hour ago to eleven hours ahead (TODO(R3) in ft_Y_17).
+ * from an hour ago to eleven hours ahead.
  */
 import { addErrands, done, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, REPEAT_COLOURS, type ErrandBook, type Schedule, type Step } from './errands';
 

@@ -131,7 +131,7 @@ export class AdminPlayerScene extends AdminAskScene {
         files.download(`pianor-${row.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.json`, text, 'application/json');
         this.scene.restart({ id: row.id, status: t('admin.exported') });
       } else if (action === 'delete') {
-        const ok = await profiles.deletePlayer(row.id);
+        const ok = await profiles.deletePlayer(row.id, (id) => profileLocks.hasActivePassword(id));
         // a deleted player's mark must not stay for a later player of the same id
         if (ok) await powerUsers.setMarked(row.id, false).catch(() => undefined);
         // and their password goes with them (d316)

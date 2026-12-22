@@ -60,11 +60,11 @@ export function takeTick(ms: number, startMs: number, bpm: number): number {
   return ((ms - startMs) * bpm * PPQ) / 60_000;
 }
 
-/** How many whole bars have passed with no key held or pressed, counted back from `now` (the auto stop, ft_1_02f.AC6). */
-export function silentBars(keys: readonly TakeKey[], now: number, barTicks: number): number {
-  if (keys.some((k) => k.up === null)) return 0;
+/** How many of the `beats` of silence that end a take are left at `now`, 0 when it ends (ft_1_02f.AC6): all of them while a key is held or since less than a beat. */
+export function silenceLeft(keys: readonly TakeKey[], now: number, beatTicks: number, beats: number): number {
+  if (keys.some((k) => k.up === null)) return beats;
   const lastSound = keys.reduce((m, k) => Math.max(m, k.up ?? k.down), 0);
-  return Math.max(0, Math.floor((now - lastSound) / barTicks));
+  return Math.max(0, Math.min(beats, beats - Math.floor((now - lastSound) / beatTicks)));
 }
 
 const SIZES: readonly EditorLength[] = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'];

@@ -193,7 +193,7 @@ export class HomeServer {
     }
     if (method !== 'PUT') return answer(405);
     const change = parseBookWrite(body.toString('utf8'));
-    // the rules' own check (lengths, states, the coin history's shape); the PowerShell server checks less (TODO in ft_Y_17)
+    // the rules' own check (lengths, states, the coin history's shape); the PowerShell server checks less
     if (!change || !errandBookSchema.safeParse(change.errands).success) return answer(400);
     // read after the body has come, with no await until the write: two writes can never both pass the rev
     const file = this.read();

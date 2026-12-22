@@ -10,7 +10,7 @@ import type { Change, KnownPhrase, PlayedKind, VariationDerivation, VariationOpt
 import { variation } from './variation.ts';
 
 /**
- * AX-3 provisional (TODO(R2) in core_19): the arguments a warm-up tries: an octave either way, the widenings a beginner meets
+ * AX-3 provisional: the arguments a warm-up tries: an octave either way, the widenings a beginner meets
  * first, the signatures up to two sharps or flats, the position on the fifth or the fourth, quarters and halves dotted, the
  * home note alone or with the fifth.
  */

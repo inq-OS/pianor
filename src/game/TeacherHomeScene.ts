@@ -5,6 +5,7 @@ import { PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, nextStep, ringNotes, type Rin
 import { BOARD_RING_COUNTS, DEFAULT_BOARD_RINGS } from '../core/errands/whiteboard';
 import { REGISTER } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
+import { SMALLEST_SCALE } from '../core/text/fitText';
 import { EXCHANGE_RULES } from './adventure/scenesData';
 import { exchangeReadout, studentBook, type ExchangeReadout } from '../core/exchange/studentBook';
 import { pairsNeeded } from '../core/exchange/picker';
@@ -47,6 +48,13 @@ const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
  */
 /** Where the exchange readout's columns start, as shares of the page's width: the player, heard+mine, to ask, today. */
 const EXCHANGE_COLUMNS = [0, 0.3, 0.54, 0.71] as const;
+/** The trial's: the name, the last exchanges, the echoes, the early keys, the days; and a player with none yet. */
+const TRIAL_COLUMNS = [0, 0.26, 0.492, 0.657, 0.857] as const;
+const TRIAL_COLUMNS_NONE = [0, 0.26] as const;
+/** The trial's legend, a line each. */
+const TRIAL_KEY = ['last', 'won', 'lost', 'left', 'echo', 'early', 'days'] as const;
+/** A press on the left page; `open` makes it a tab, filled while its page is the open one. */
+interface Press { label: string; onClick: () => void; open?: boolean }
 
 export class TeacherHomeScene extends TeacherPage {
   protected override keepsToolbar = true;
@@ -265,27 +273,27 @@ export class TeacherHomeScene extends TeacherPage {
       y += (small ? this.note(left, y, text, color) : this.ruledText(left, y, text, color)) * REGISTER.row;
     };
     /** Ink buttons side by side on one ruled line, the next line taken when the left page has no room (never onto the right page). */
-    const presses = (...buttons: { label: string; onClick: () => void }[]) => {
+    const presses = (...buttons: Press[]) => {
       let x = left.x;
-      for (const { label, onClick } of buttons) {
+      for (const { label, onClick, open } of buttons) {
         const width = this.textWidth(label) + BUTTON.margin;
         if (x > left.x && x + width > left.x + left.w) {
           x = left.x;
           y += REGISTER.row;
         }
-        this.button({ x: x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, label, onClick, labelWidth: width });
+        this.button({ x: x + width / 2, y: y + 3, width, height: BUTTON.h, look: 'ink', inkBox: true, inkFilled: open !== undefined, label, onClick, labelWidth: width }).setActive(open === true);
         x += width + 16;
       }
       y += REGISTER.row;
       return y;
     };
     /** One ruled line of a small table: each cell at its share of the page's width, cut to the next cell. */
-    const columns = (cells: readonly string[], color: number) => {
+    const columns = (cells: readonly string[], color: number, starts: readonly number[] = EXCHANGE_COLUMNS, scale = 1) => {
       cells.forEach((text, i) => {
-        const at = EXCHANGE_COLUMNS[i]!;
-        const next = EXCHANGE_COLUMNS[i + 1] ?? 1;
-        const room = (next - at) * left.w - 4;
-        this.label(left.x + at * left.w, y, clipToWidth(text, room, (v) => this.textWidth(v)), color);
+        const at = starts[i]!;
+        const next = starts[i + 1] ?? 1;
+        const room = ((next - at) * left.w - (next === 1 ? 0 : 4)) / scale;
+        this.scaled(left.x + at * left.w, y, clipToWidth(text, room, (v) => this.textWidth(v)), color, scale);
       });
       y += REGISTER.row;
     };
@@ -394,38 +402,41 @@ export class TeacherHomeScene extends TeacherPage {
   /**
    * The readout (ft_1_21.AC32, a grown-ups' screen, plain, d338): per player the pairs in their book, heard and mine, how many a
    * visitor can ask, and ✓ when a visitor offers the exchange today, else how many askable pairs are missing; a note on how a
-   * pair enters the book. Its Trial press turns to the home trial read from the game (ft_1_21.AC36), Pairs turns back.
-   * AX-3 provisional look, TODO(painter, R2) in ft_1_21.
+   * pair enters the book. Two tabs at the head, the open one filled: Pairs, and Trial for the home trial read from the game (ft_1_21.AC36).
+   * AX-3 provisional look.
    */
   private drawExchange(
     rows: NonNullable<typeof this.exchangeRows>,
     page: { left: { x: number; w: number }; right: { x: number; w: number }; bottom: number },
-    columns: (cells: readonly string[], color: number) => void,
-    presses: (...buttons: { label: string; onClick: () => void }[]) => number,
+    columns: (cells: readonly string[], color: number, starts?: readonly number[], scale?: number) => void,
+    presses: (...buttons: Press[]) => number,
   ): void {
-    const { left, right, bottom } = page;
+    const { right, bottom } = page;
     const done = { label: t('teacherHome.ring.done'), onClick: () => { this.exchangeRows = null; this.exchangeTrial = false; this.redraw(); } };
-    const turn = (trial: boolean) => ({
-      label: t(trial ? 'teacherHome.exchange.trial' : 'teacherHome.exchange.pairs'),
+    // two tabs, the open one filled
+    const tab = (trial: boolean): Press => ({
+      label: t(trial ? 'teacherHome.exchange.trial' : 'teacherHome.exchange.pairs'), open: this.exchangeTrial === trial,
       onClick: () => { this.exchangeTrial = trial; this.redraw(); },
     });
     // the title and what the numbers mean on the right page, so eight players' rows and the presses fit on the left
     const title = this.exchangeTrial ? 'teacherHome.exchange.trialTitle' : 'teacherHome.exchange.title';
-    const titleRows = this.ruledText(right, this.firstRow, t(title), C.ink);
-    const noteText = this.exchangeTrial ? t('teacherHome.exchange.trialNote') : t('teacherHome.exchange.note', { n: pairsNeeded(EXCHANGE_RULES) });
-    this.note(right, this.firstRow + titleRows * REGISTER.row, noteText, C.umberDark);
+    let noteRow = this.firstRow + this.ruledText(right, this.firstRow, t(title), C.ink) * REGISTER.row;
+    // the trial's legend: a symbol or a heading a line
+    const notes = this.exchangeTrial ? TRIAL_KEY.map((key) => t(`teacherHome.exchange.key.${key}`)) : [t('teacherHome.exchange.note', { n: pairsNeeded(EXCHANGE_RULES) })];
+    for (const text of notes) noteRow += this.note(right, noteRow, text, C.umberDark) * REGISTER.row;
     // the presses first and in the same place on both pages, so a long list never pushes them off and a second click lands
-    let y = presses(done, turn(!this.exchangeTrial));
+    let y = presses(tab(false), tab(true), done);
     if (this.exchangeTrial) {
-      // a line per player under the presses, as many as the page holds
+      // a line per player under the headings, as many as the page holds
+      columns(['', t('teacherHome.exchange.last'), t('teacherHome.exchange.echo'), t('teacherHome.exchange.early'), t('teacherHome.exchange.days')], C.umberDark, TRIAL_COLUMNS, SMALLEST_SCALE);
+      y += REGISTER.row;
       if (rows === 'reading') return;
       for (const { name, trial } of rows) {
         if (trial === undefined) continue;
-        const line = trial === null
-          ? t('teacherHome.exchange.trialNone', { name })
-          : t('teacherHome.exchange.trialLine', { name, last: trial.last.map((o) => t(`teacherHome.exchange.${o}`)).join(' '), echo: trial.echoes, early: trial.early, days: trial.days });
-        if (y + 2 * REGISTER.row > bottom) break; // a line may wrap to two rows
-        y += this.note(left, y, line, trial === null ? C.umberDark : C.ink) * REGISTER.row;
+        if (y + REGISTER.row > bottom) break;
+        if (trial === null) columns([name, t('teacherHome.exchange.trialNone')], C.umberDark, TRIAL_COLUMNS_NONE);
+        else columns([name, trial.last.map((o) => t(`teacherHome.exchange.${o}`)).join(''), String(trial.echoes), String(trial.early), String(trial.days)], C.ink, TRIAL_COLUMNS);
+        y += REGISTER.row;
       }
       return;
     }
@@ -521,19 +532,19 @@ export class TeacherHomeScene extends TeacherPage {
 
   /**
    * The pages this one opens that are not about errands (the characters, the exchange readout, the timing lab), as pictures with
-   * their names as tooltips: on the left page they ran into the right page's phones. `AX-3 provisional:` the pictures are the admin
-   * page's and the book's (TODO(painter, R2) in ft_Y_20). Then the lock, which shuts the power user's tools before their
+   * their names as tooltips: on the left page they ran into the right page's phones. `AX-3 provisional:` the pictures are the
+   * game's own used again (ft_Y_20). Then the lock, which shuts the power user's tools before their
    * 30 minutes are up and returns to the main menu.
    */
   protected override toolbarItems(): ToolbarItem[] {
     const { powerLock } = contextOf(this);
     const page = (press: { label: string; onClick: () => void }, icon: NonNullable<ToolbarItem['icon']>): ToolbarItem => ({ ...press, icon, iconOnly: true, tooltip: press.label });
     return [
-      page(this.charactersPress(), TOOL_ICONS.steps),
+      page(this.charactersPress(), TOOL_ICONS.head),
       // AX-3 provisional: the die of the auto-player stands for made phrases until painted (TODO(painter, R2) in ft_1_69)
       page(this.benchPress(), ICONS.dice),
       page(this.exchangePress(), TOOL_ICONS.bookOpen),
-      page(this.timingPress(), ICONS.ear),
+      page(this.timingPress(), TOOL_ICONS.click),
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { powerLock.lock(); startScene(this, 'profiles'); } },
     ];
   }

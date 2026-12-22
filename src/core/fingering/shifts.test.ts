@@ -2,13 +2,27 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
-import { handShiftMap, handShifts } from './shifts';
+import { sliceChart } from '../chart/section';
+import { handShiftMap, handShifts, sectionShiftMap } from './shifts';
 
 /** One track of quarter notes; `fingers` are written where given. */
 function chartOf(midis: number[], hand: 'RH' | 'LH' = 'RH', fingers: (number | undefined)[] = []): Chart {
   const chart = chartWith(midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi, track: hand === 'RH' ? 'rh' : 'lh' })));
   return { ...chart, notes: chart.notes.map((n, i) => (fingers[i] ? { ...n, finger: fingers[i] } : n)) };
 }
+
+describe('the arrows of a practised section (ft_1_30.AC10)', () => {
+  it('are the whole piece\'s, at the section\'s own notes, whichever bars are practised', () => {
+    const whole = chartOf([60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 77, 76, 74, 72, 71, 69, 67, 65, 64, 62, 60, 60]);
+    const moves = [...handShiftMap(whole)];
+    expect(moves.length).toBeGreaterThan(1);
+    for (let bar = 0; bar < whole.bars.length; bar++) {
+      const section = sliceChart(whole, bar, bar);
+      const own = moves.filter(([n]) => whole.notes[n]!.bar === bar).map(([n, direction]) => [n - 4 * bar, direction]);
+      expect([...sectionShiftMap(whole, section, bar)]).toEqual(own);
+    }
+  });
+});
 
 describe('hand shifts (ft_1_30.AC9)', () => {
   it('a piece in one hand position has none', () => {

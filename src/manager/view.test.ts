@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixAnswerOf, fixAskOf, nextFixBar } from './fix';
 import { MANAGER_HOURS, managerOpen, markManagerOpen } from './gate';
-import { keyName, sortRows, type ManagerRow } from './view';
+import { keyName, sortRows, whyKey, type ManagerRow } from './view';
 
 function memory() {
   const map = new Map<string, string>();
@@ -25,6 +25,12 @@ describe('the manager\'s page (ft_Y_19)', () => {
     // a mark that reaches far beyond what the game sets is not the game's
     storage.setItem('pianor.manager.open', String(Number.MAX_SAFE_INTEGER));
     expect(managerOpen(storage, 2000)).toBe(false);
+  });
+
+  it('ft_Y_19.AC2 a row not read says why in the page\'s language, one from before the kind was kept too', () => {
+    expect(whyKey({ code: 'several' })).toBe('manager.why.several');
+    expect(whyKey({ code: 'untaken' })).toBe('manager.why.untaken');
+    expect(whyKey({})).toBe('manager.why.unread');
   });
 
   it('ft_Y_19.AC3 the rows sort by readiness, the rows not read yet last', () => {

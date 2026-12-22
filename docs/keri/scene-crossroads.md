@@ -130,15 +130,13 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 
 **Ground**
 - TODO(painter, R2): the slab path is neutral grey inside its slabs (C 2 to 5) with 9% lone grain; the cottage path it follows is lilac-grey (C 9, h 256 to 277) with 32% lone grain. It fits the open note in paths.md that our slabs are greyer (vocabulary/ground.md; mi2-bg-2-038).
-- TODO(painter, R2): at night the field's lit tones stay green (h 120 to 145); MI2's night ground runs violet in the dark to cyan-blue at the lit end. Part of the shared hour grade (the knoll carries the question) (vocabulary/plants.md; mi2-bg-0-017, mi2-bg-0-016).
 - IDEA(painter): the joints between slabs in a mid or pale tone rather than the run's darkest grey: MI2's cottage path has no dark joints, and where it shows joints they are paler than the stones; Keri's joints and cracks stay, only their tone changes (vocabulary/ground.md; mi2-bg-2-038, mi2-bg-2-041).
 - IDEA(painter): let the sauna, the well house and the rose heaps cast violet shade (h 300 to 326, C 20 to 45) across the slabs and the trail by day; the slabs carry no cast shade now (vocabulary/ground.md; mi2-bg-1-046, mi2-bg-1-054, mi2-bg-2-027).
 - IDEA(painter): keep the field level or lighter toward the bottom edge (it falls from L* 57 to 27 now) and let only the corner leaves make the near dark (vocabulary/ground.md; mi2-bg-1-047, mi2-bg-2-038).
 
 **Sky**
 - TODO(painter, R2): the lighthouse lantern's halo over the sky (two flat steps of `ember`) reads as a deep orange ring (L* about 57, C about 82) on navy; MI2's halo over sky is pale cream (L* 68 to 71, C 37 to 51). The island's great light could take the near-lantern disc of mi2-bg-0-014, about 3 lamp widths, cream (vocabulary/sky.md; mi2-bg-0-014, mi2-bg-0-007).
-- TODO(painter, R2): the land's darks at night lean teal-grey (h about 257), while the knoll and the docks sit at h 285 to 286; night land takes the sky's own blue, darks at h 290 to 300, C 18 to 34 (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
-- TODO(painter, R2): the stars are about 8 times too dense and mostly single fine pixels; MI2 has one per 300 to 370 px, half of them 3 x 3 crosses (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
+- TODO(painter, R2): the land's darks at night sit at h about 273, C 24; MI2's night land runs from violet darks (h 290 to 300, C 18 to 34) to cyan-blue at the lit end (h 259 to 269), where ours is h about 252 (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
 - TODO(painter, R2): at night only 0.8% of the land is lighter than L* 70; the slab path, the drum and the sauna's roof could be the moonlit planes, 2% to 12% in MI2 (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-016).
 
 **Rocks**

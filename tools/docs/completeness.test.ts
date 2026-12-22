@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_WEIGHT, featureGroup, lintCompleteness, parentOf, rate, summarize, weightOf, weightedMean } from './completeness';
+import { DEFAULT_WEIGHT, areaLevels, featureGroup, lintCompleteness, parentOf, rate, summarize, weightOf, weightedMean } from './completeness';
 import { expandAll, readItems } from './generate';
 import { lintDocs, lintItems } from './lint';
 import { renderCompleteness, renderFeatures } from './render';
@@ -184,5 +184,22 @@ describe('the generated docs', () => {
     );
     const issues = (await lintDocs(repo)).map((i) => i.message);
     expect(issues.some((m) => m.includes('ft_0_01.AC1 has no test'))).toBe(true);
+  });
+});
+
+describe('the level of each area of the barrel', () => {
+  const rated = rate([meta('ft_0_05', 'large', 100), meta('ft_0_06', 'large', 50), meta('core_01', 'large', 20), meta('ft_1_09', 'simple', 90)]);
+  const table = '| Area | Features | What holds it back |\n|---|---|---|\n| Playing | ft_0_05 to ft_0_06, [guide](x.md) | speed |\n| Clock | core_01 | the real keyboard |\n';
+
+  it('is the weighted mean of its features, a run of ids counted whole, the lowest first, with the features in no area', () => {
+    expect(areaLevels(table, rated)).toEqual({ levels: [{ area: 'Clock', value: 20 }, { area: 'Playing', value: 75 }], unknown: [], nowhere: ['ft_1_09'] });
+  });
+
+  it('names an id no feature has, and the block refuses it', () => {
+    expect(areaLevels('| Playing | ft_0_05, ft_9_99 | x |', rated).unknown).toEqual(['ft_9_99']);
+    const block = '<!-- docs:areas a.md -->\n<!-- /docs:areas -->\n';
+    const at = (id: string) => expandAll(makeRepo({ 'a.md': `| Clock | ${id} | x |\n\n${block}`, 'docs/features/core_01-a.md': feature('core_01', { completeness: 20 }) }));
+    expect(at('core_02').errors[0]).toMatch(/unknown features: core_02/);
+    expect(at('core_01').changed.get('a.md')).toContain('| Clock | 20 |');
   });
 });

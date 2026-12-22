@@ -190,9 +190,22 @@ describe('bars', () => {
     expect(errors('G2 | C D E F | G2 |]')).toEqual([]);
   });
 
+  it('core_09.AC25 after a pick-up a message names the bar by its printed number', () => {
+    expect(errors('G | C D E F | C D E F | C D E |]')).toEqual([]);
+    expect(errors('G | C D E F | C D E | C D E |]')[0]!.message).toContain('bar 2 has 3 beats');
+    expect(errors('G | C D E F | C D E F G | C D E |]')[0]!.message).toContain('past the end of bar 2');
+    expect(errors('G D E F | C D E | C D E F |]')[0]!.message).toContain('bar 2 has 3 beats');
+  });
+
+  it('core_09.AC56 a key or meter change written inline is pointed to a line of its own', () => {
+    expect(errors('C D E F | [K:G] G A B c |]').map((e) => e.message)).toEqual([expect.stringMatching(/key change on a line of its own.*"K:G"/)]);
+    expect(errors('C D E F | [M:3/4] G A B c |]')[0]!.message).toMatch(/meter change on a line of its own.*"M:3\/4"/);
+    expect(errors('C D E F | [CEG]4 |]')).toEqual([]);
+  });
+
   it('core_09.AC21 any other short bar is refused, with its position; without a pick-up the last bar is whole too', () => {
-    expect(only('G | C D | E3 |]')).toMatchObject({ column: 9, message: expect.stringContaining('bar 2 has 2 beats') });
-    expect(only('G | C D E F | G2 | A3 |]')).toMatchObject({ message: expect.stringContaining('bar 3 has 2 beats') });
+    expect(only('G | C D | E3 |]')).toMatchObject({ column: 9, message: expect.stringContaining('bar 1 has 2 beats') });
+    expect(only('G | C D E F | G2 | A3 |]')).toMatchObject({ message: expect.stringContaining('bar 2 has 2 beats') });
     expect(only('C D E F | G3 |]')).toMatchObject({ message: expect.stringContaining('bar 2 has 3 beats') });
   });
 

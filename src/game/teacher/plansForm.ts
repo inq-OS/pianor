@@ -20,6 +20,14 @@ export interface PlanDraft {
 
 export type PlanField = 'opens' | 'due' | 'priority';
 
+/** One page of a list that holds `fits` rows a page: the page asked, kept within the pages there are (a row taken back may end the last one). */
+export function listPage<T>(rows: readonly T[], page: number, fits: number): { rows: readonly T[]; page: number; pages: number } {
+  const size = Math.max(1, Math.floor(fits));
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const at = Math.min(Math.max(0, page), pages - 1);
+  return { rows: rows.slice(at * size, (at + 1) * size), page: at, pages };
+}
+
 /** The steps of a day field and of the priority. */
 export const DAY_STEPS: readonly number[] = [-7, -1, 1, 7];
 export const PRIORITY_STEPS: readonly number[] = [-1, 1];

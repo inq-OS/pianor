@@ -25,8 +25,9 @@ TAG(painter[, <release>]): the same, for how a screen looks
 | `IDEA` | Not planned; worth keeping | Only once it is turned into a `TODO` |
 
 - `<release>` is `R1` to `R5` or `Later`, the same as the issue milestones ([roadmap.md](architect/roadmap.md)); left out, the item takes the release of the doc it sits in. A part of a feature is named by its feature id and slice.
-- Two more tags: `KERI-TODO` (a fact about Keri only the maintainer can tell; never invent it) and `AX-3 provisional:` (a choice made under AX-3, to be reviewed; [axioms.md](axioms.md)).
+- Two more tags: `KERI-TODO` (a fact about Keri only the maintainer can tell; never invent it) and `AX-3 provisional:` (marks a choice made under AX-3 in the text, for the maintainer's review; [axioms.md](axioms.md)). It gets a `TODO` only when there is work to do beyond looking at it again; `docs:check` refuses a `TODO` that only says to confirm or review.
 - **Where:** a feature's work in its file in `docs/features/` under `## TODO`; a bug or chore in its area's doc (`docs/architecture.md`, `docs/testing.md`, `docs/art-direction.md`, ...); anything else in the closest doc or [roadmap.md](architect/roadmap.md); plans across features in `projects/architect/plans/`, the painter's own notes in `projects/painter/`. A code comment only points at the doc (`TODO(painter, R2) in ft_1_32`).
+- **Waiting:** a tag that cannot be done yet says what frees it, after the words "waits on", and `docs:check` fails in the pull request that frees it, so the work is picked up there or the tag says what it still waits on. Three forms: a criterion (`waits on ft_1_07.AC11`, free once a test names it), the words of another open tag (`waits on ft_1_32 "a song taught in levels"`, free once that tag is gone), or a person's part (`waits on the maintainer's word`, the home trial, the real keyboard).
 - **Done:** the pull request that does the work deletes the tag line and updates the feature's `status`, `completeness` and criteria; never a struck-through line or a "done" note. `docs:check` fails on a code comment that points at a feature whose file holds no `TODO` or `IDEA` any more.
 
 ```

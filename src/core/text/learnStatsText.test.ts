@@ -19,8 +19,14 @@ describe('focusLine', () => {
       [{ kind: 'uneven', spread: 22 }, 'The notes wobble by 22% around the beat. Play slower and count evenly.'],
       [{ kind: 'tempoVaries', from: 52, to: 70 }, 'The tempo differs from test to test (52 to 70). Choose one speed and keep it.'],
       [{ kind: 'steady', bpm: 60 }, 'Even and repeatable: the latest tests at tempo 60. Nothing to fix here: go on to the next step.'],
+      [{ kind: 'again' }, 'None of the latest tests counted yet. Play it again: every key right, in time.'],
     ];
     for (const [focus, line] of lines) expect(focusLine(focus, printed)).toBe(line);
+  });
+
+  it('core_09.AC74 counts its tempos in the beat of the meter: 90 quarters a minute is 60 in 6/8', () => {
+    expect(focusLine({ kind: 'steady', bpm: 90 }, printed, 1.5)).toContain('at tempo 60.');
+    expect(focusLine({ kind: 'tempoVaries', from: 60, to: 90 }, printed, 1.5)).toContain('(40 to 60)');
   });
 });
 

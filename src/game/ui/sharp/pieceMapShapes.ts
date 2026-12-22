@@ -5,7 +5,7 @@ import { ellipse, line, loop, pt, type SharpIcon, type SharpPart } from './shape
  * The piece map's ink (ft_1_62, the application layer, d338): the colours its sharp words take on the map's paper, whose
  * trail and stages are painted on it (`paint/mapPaper.ts`, the adventure layer). The map carries no sharp marks of its own
  * (the maintainer's call: nothing unnatural on it); where the player stands is painted (`paint/totem.ts`, `paint/brassNote.ts`).
- * The side quests' marks are inked plain until painted (TODO(painter, R2) in ft_1_68).
+ * The side quests' marks are inked plain until painted (TODO(painter, R2) in ft_1_62).
  */
 
 /** The ink written on the map's paper; `fill` is the paper's own colour, for a thing that must look cut out of it. */
@@ -14,7 +14,7 @@ export const PAPER = { fill: C.cream, edge: C.umberDark, ink: C.umberDark, path:
 /**
  * The First sight quest's mark (ft_1_68 rules 1 and 2): a round seal of `size` cells pressed on the paper, its edge inked dark
  * so it reads as a thing to press and not as a stage, an eye on it. Open: a paper seal, the iris a ring. Won: a gold seal and a
- * blue iris, as the prize on the book card. TODO(painter, R2) in ft_1_68.
+ * blue iris, as the prize on the book card. TODO(painter, R2) in ft_1_62.
  */
 export function questEye(size: number, won: boolean): SharpIcon {
   const c = size / 2, eye = size * 0.66, x0 = c - eye / 2, open = eye * 0.32, steps = 12;
@@ -34,7 +34,7 @@ function seal(size: number, won: boolean): SharpPart[] {
 /**
  * The Touch quest's mark (ft_1_68 rules 1 and 3): on its seal the portato sign, three notes with a dot under each and a slur
  * under all, as the play-mode cell draws it (three: two heads over dots and a slur read as a face). Open on a paper seal, won
- * on a gold one. TODO(painter, R2) in ft_1_68.
+ * on a gold one. TODO(painter, R2) in ft_1_62.
  */
 export function questTouch(size: number, won: boolean): SharpIcon {
   const c = size / 2, gap = size * 0.23, head = size * 0.075, y = c + size * 0.03, reach = gap * 1.25, steps = 10;

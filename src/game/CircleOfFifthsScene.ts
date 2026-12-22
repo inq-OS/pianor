@@ -1,4 +1,4 @@
-import { CIRCLE_SCALE_BARS, chooseKey, circleHit, onHub, circleLayout, circlePanelLayout, keyAt, moveStep, otherSpelling, spellingsOf, stepOfKey, tonicStep, withFlat, type CircleKey, type CircleLayout, type CircleRing, type CircleStep, type CircleTarget } from '../core/layout/circleOfFifths';
+import { CIRCLE_SCALE_BARS, chooseKey, circleHit, onHub, circleLayout, circlePanelLayout, keyAt, moveStep, otherSpelling, stepOfKey, tickKeys, tonicStep, withFlat, type CircleKey, type CircleLayout, type CircleRing, type CircleStep, type CircleTarget } from '../core/layout/circleOfFifths';
 import { frameCorners } from '../core/layout/frame';
 import { pitchClass } from '../core/chart/pitch';
 import { rectCentre } from '../core/layout/rect';
@@ -172,6 +172,9 @@ export class CircleOfFifthsScene extends PixelScene {
       ArrowDown: () => this.go({ step, ring: 'minor' }),
       Enter: () => this.playScale(),
       ' ': () => this.playScale(),
+      // the hub's press from the keyboard (ft_1_48 rule 1): the circle and the chord wheel turn like two pages
+      PageDown: () => this.toggleChords(),
+      PageUp: () => this.toggleChords(),
     };
     const action = act[e.key];
     if (!action) return;
@@ -337,8 +340,8 @@ export class CircleOfFifthsScene extends PixelScene {
     const heading = this.sceneText(0, 0, title, { color: C.ink, keepCase: true });
     // opened to choose (rule 8): a tick with the signature for each spelling of the step chosen, sharps first; two where the
     // step has two (F sharp or G flat), so every one of the fifteen signatures can be set
-    const ticks = (this.choosing ? spellingsOf(this.selected.step).sort((x, y) => y - x) : []).map((fifths) => {
-      const key: CircleKey = { fifths, mode: this.selectedKey.mode };
+    const ticks = (this.choosing ? tickKeys({ step: this.selected.step, mode: this.selectedKey.mode }) : []).map((key) => {
+      const { fifths } = key;
       const name = keyName(fifths, key.mode, naming);
       // C major and a minor have no signs to show: a tick says the same
       const picture = fifths === 0 ? TOOL_ICONS.tick : signatureIcon(fifths);

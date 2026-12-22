@@ -2,6 +2,7 @@ import { heardMs, nearerGapMs, tickToMs } from '../chart';
 import type { Chart } from '../chart';
 import { midiToSpelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
+import { DEFAULT_FOLLOW_RULES } from '../judge/timing';
 import { median } from '../median';
 import { payPoints } from './payRuler';
 import { MIN_BEAT_TIMES } from '../trainer/evenness';
@@ -97,6 +98,17 @@ function timeKept(gaps: readonly Gap[]): { pace: number | null } & Steadiness {
 export function playedTempoRatio(chart: Chart, onsets: readonly PlayedOnset[]): number | null {
   const { pace } = timeKept(gapsOf(chart, onsets));
   return pace === null ? null : Math.min(1, pace);
+}
+
+/**
+ * The pace of a pass with the following clock, as a percent of the written tempo (core_01.AC14): the pace its keys were played
+ * at (a wait does not move a median), kept inside the clock's own band round the speed set, since the clock ran no further
+ * off it. Null with too few moments to say.
+ */
+export function followedPercent(chart: Chart, onsets: readonly PlayedOnset[], setPercent: number, band = DEFAULT_FOLLOW_RULES.band): number | null {
+  const { pace } = timeKept(gapsOf(chart, onsets));
+  if (pace === null) return null;
+  return Math.round(Math.min(setPercent * (1 + band), Math.max(setPercent * (1 - band), pace * 100)));
 }
 
 /** The chart as if written at `ratio` of its tempo (every tempo of its map). */

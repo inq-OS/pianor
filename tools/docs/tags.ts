@@ -1,6 +1,6 @@
 import type { Issue } from './lint.ts';
 import type { Repo } from './repo.ts';
-import { deadPointers, itemsIn } from './todo.ts';
+import { deadPointers, itemsIn, oddTags } from './todo.ts';
 
 /**
  * Work tags (d116, `docs/how-we-work.md`): in a doc a tag names the painter when the work is the
@@ -32,6 +32,9 @@ export function lintTags(repo: Repo): Issue[] {
         if (!POINTER.test(after)) issues.push({ severity: 'error', file, line: i + 1, message: `${m[0]}: a tag in code only points at its doc ("${m[0]} in ft_X_YY"); write the tag there (d116)` });
       }
     });
+  }
+  for (const [file, text] of repo.docs) {
+    for (const line of oddTags(text)) issues.push({ severity: 'error', file, line, message: 'a tag here is never counted: write it with a colon after it and outside a code span, `TODO(R2)` as TODO(R2): (d116)' });
   }
   const items = [...repo.docs].flatMap(([file, text]) => itemsIn(file, text));
   const code = new Map([...repo.sources].filter(([file]) => CODE.test(file)));

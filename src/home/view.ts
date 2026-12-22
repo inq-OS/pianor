@@ -34,3 +34,17 @@ const PLACEHOLDERS: Record<string, string> = {
 export function placeholderPicture(id: string): string {
   return PLACEHOLDERS[id] ?? '•';
 }
+
+/** The bars chosen as a range: `2-3`, one bar as `2`, and while the last bar is still to be tapped `2-?`. */
+export function barRange(pick: { readonly from: number; readonly to: number }, marking: boolean): string {
+  if (marking) return `${pick.from}-?`;
+  return pick.from === pick.to ? String(pick.from) : `${pick.from}-${pick.to}`;
+}
+
+/**
+ * Whether the page may read the book again and draw itself anew: not while something is being written or asked (`busy`), nor
+ * while the cursor stands in a field (`focused`, its tag), which a new drawing would take the typing from.
+ */
+export function mayRefresh(busy: readonly unknown[], focused?: string): boolean {
+  return !busy.some(Boolean) && !/^(?:input|textarea|select)$/iu.test(focused ?? '');
+}

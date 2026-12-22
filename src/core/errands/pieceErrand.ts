@@ -3,7 +3,7 @@
  * offers, its bars, a goal tempo and a number of clean runs, and it goes on the list as a snippet mission (ft_Y_21), which only
  * its laps tick. Pure.
  * AX-3 provisional: the whole piece at its own tempo, started 20 BPM below it, up 5 BPM a clean run, 3 clean runs in a row at
- * the goal (TODO(R3) in ft_Y_17).
+ * the goal.
  */
 import { SNIPPET_PICTURE, type ErrandDraft } from './errands.ts';
 import type { PieceChoice } from './lessons.ts';

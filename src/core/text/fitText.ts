@@ -26,12 +26,22 @@ export function centredOffset(scale: number, cap = 7): number {
   return (cap * (1 - scale)) / 2;
 }
 
+/** The widest and the least room round a word in its box, the narrowest box, and the widest and the least gap between two. */
+const BOX = { pad: 14, leastPad: 4, narrowest: 28, gap: 6, leastGap: 2 } as const;
+
 /**
- * The room between `widths` words set side by side from `room` wide: `gap` when they fit with it, else what is left, at least
- * `least`. For a row of choices that must keep clear of the page's edge.
+ * A row of choices, each word in a box of its own, in `room`: each box's width and the gap between two. Wide boxes well
+ * apart where they fit; else the boxes and the gaps narrow together, and words too long even then share the room by their length.
  */
-export function gapBetween(widths: readonly number[], room: number, gap: number, least: number): number {
-  if (widths.length < 2) return gap;
-  const free = (room - widths.reduce((sum, w) => sum + w, 0)) / (widths.length - 1);
-  return Math.max(least, Math.min(gap, free));
+export function boxRow(words: readonly number[], room: number): { widths: number[]; gap: number } {
+  const gaps = Math.max(0, words.length - 1);
+  for (let step = 0; step <= 10; step++) {
+    const pad = Math.round(BOX.pad - ((BOX.pad - BOX.leastPad) * step) / 10);
+    const gap = Math.round(BOX.gap - ((BOX.gap - BOX.leastGap) * step) / 10);
+    const widths = words.map((w) => Math.max(step === 10 ? 0 : BOX.narrowest, Math.ceil(w) + pad));
+    if (widths.reduce((a, b) => a + b, 0) + gap * gaps <= room) return { widths, gap };
+  }
+  const least = words.map((w) => Math.ceil(w) + BOX.leastPad);
+  const share = (room - BOX.leastGap * gaps) / least.reduce((a, b) => a + b, 0);
+  return { widths: least.map((w) => Math.floor(w * share)), gap: BOX.leastGap };
 }

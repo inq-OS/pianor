@@ -62,12 +62,10 @@ The model is `src/game/ui/pixel/kiur/kiurModel.ts` (the painter) and `kiurFrames
 
 The later refinements of Kiur as work tags (d116, `docs/how-we-work.md`). No release is named: `Later` until the architect says otherwise. The pull request that does a line deletes it.
 
-- TODO(painter, Later): flight wings that bend and overlap like feathers instead of three stiff striped boards (`openWing` in `kiurModel.ts`, frames `KIUR_FLIGHT`). Waits on the photographs below.
-- TODO(painter, Later): a "thinks" pose that reads at a glance (a tilted head, a foot at the bill), not only a look aside (`KIUR_MOODS.hmm`).
-- TODO(painter, Later): break up the back's streaks; they stand in rows too regular for feathers (`bodyMarks`, `wingMarks`).
-- TODO(painter, Later): Kiur's size on the screens. He fills less of his 48 x 40 box than the teal bird did (about 85 by 115 screen pixels beside the staff) Decide with the interface band (ft_1_20), which may change his box.
-- TODO(painter, Later): Kiur asleep on the bed at dusk and at night nearly melts into the blanket. A lighter rim or a paler blanket under him, with no line round him (inside a painted picture).
-- TODO(painter, Later): on the settings screen his feet touch the end of the label "Space between staves". The place is the screen's: move him with the settings screen's repaint.
+- TODO(painter, Later): waits on the photographs below: flight wings that bend and overlap like feathers instead of three stiff striped boards (`openWing` in `kiurModel.ts`, frames `KIUR_FLIGHT`).
+- IDEA(painter, Later): a "thinks" pose that reads at a glance (a tilted head, a foot at the bill), not only a look aside (`KIUR_MOODS.hmm`).
+- IDEA(painter, Later): break up the back's streaks; they stand in rows too regular for feathers (`bodyMarks`, `wingMarks`).
+- IDEA(painter, Later): Kiur asleep on the bed at dusk and at night nearly melts into the blanket. A lighter rim or a paler blanket under him, with no line round him (inside a painted picture).
 - NEEDS-HUMAN: photographs of a metskiur singing (bill open, on a branch top) and flying (wings open from the side and from below), studied locally, never committed (d223).
 
 ## Fetching references
