@@ -50,7 +50,7 @@ describe('First sight XP', () => {
 
   it('ft_1_49.AC7 pays the bonus of easy music by its worth, and of hard music by the level the median is of', () => {
     const before = Array.from({ length: rules.gainWindow - 1 }, () => record('2000-01-01', 2, 1));
-    const gain = (worth: number) => sightXp({ level: 2, worth, rightOnTime: 0, pulse: 1, day: '2000-02-01' }, before, rules).gain;
+    const gain = (worth: number) => sightXp({ level: 2, worth, bars: 4, rightOnTime: 0, pulse: 1, day: '2000-02-01' }, before, rules).gain;
     expect(gain(1)).toBe(rules.gainPerLevel);
     expect(gain(7)).toBe(rules.gainPerLevel * 2);
   });

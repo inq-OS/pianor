@@ -94,9 +94,8 @@ function timeKept(gaps: readonly Gap[]): { pace: number | null; spread: number |
  * too few moments.
  */
 export function playedTempoRatio(chart: Chart, onsets: readonly PlayedOnset[]): number | null {
-<<<<<<< HEAD
-  const ratio = paceRatio(chart, onsets);
-  return ratio === null ? null : Math.min(1, ratio);
+  const { pace } = timeKept(gapsOf(chart, onsets));
+  return pace === null ? null : Math.min(1, pace);
 }
 
 /**
@@ -105,28 +104,9 @@ export function playedTempoRatio(chart: Chart, onsets: readonly PlayedOnset[]): 
  * off it. Null with too few moments to say.
  */
 export function followedPercent(chart: Chart, onsets: readonly PlayedOnset[], setPercent: number, band = DEFAULT_FOLLOW_RULES.band): number | null {
-  const ratio = paceRatio(chart, onsets);
-  if (ratio === null) return null;
-  return Math.round(Math.min(setPercent * (1 + band), Math.max(setPercent * (1 - band), ratio * 100)));
-}
-
-/** As `playedTempoRatio`, also above 1. */
-function paceRatio(chart: Chart, onsets: readonly PlayedOnset[]): number | null {
-  const ms = moments(onsets);
-  const ratios: number[] = [];
-  for (let i = 1; i < ms.length; i++) {
-    const took = ms[i]!.ms - ms[i - 1]!.ms;
-    // a swing piece's eighths count at either place (core_09.AC80)
-    const even = tickToMs(chart.tempoMap, ms[i]!.tick, chart.ppq) - tickToMs(chart.tempoMap, ms[i - 1]!.tick, chart.ppq);
-    const written = nearerGapMs(heardMs(chart, ms[i]!.tick) - heardMs(chart, ms[i - 1]!.tick), even, took);
-    if (written > 0 && took > 0) ratios.push(written / took);
-  }
-  if (ratios.length < MIN_BEAT_TIMES) return null;
-  return median(ratios);
-=======
   const { pace } = timeKept(gapsOf(chart, onsets));
-  return pace === null ? null : Math.min(1, pace);
->>>>>>> origin/main
+  if (pace === null) return null;
+  return Math.round(Math.min(setPercent * (1 + band), Math.max(setPercent * (1 - band), pace * 100)));
 }
 
 /** The chart as if written at `ratio` of its tempo (every tempo of its map). */

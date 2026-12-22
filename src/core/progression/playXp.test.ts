@@ -8,11 +8,7 @@ import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import { deriveProgress, emptyProfile, recordAttempt } from './profile';
 import { computePassXp } from './xp';
-<<<<<<< HEAD
-import { PLAY_REWARD, READING_BPM, followedPercent, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
-=======
-import { PLAY_REWARD, READING_BPM, backFromAway, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
->>>>>>> origin/main
+import { PLAY_REWARD, READING_BPM, backFromAway, followedPercent, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
 
 const quarters = chartWith(Array.from({ length: 16 }, (_, i) => ({ tick: i * PPQ, dur: PPQ, midi: 60 })), { tempoMap: [{ tick: 0, bpm: 90 }] });
 const STEPS = [60, 62, 64, 62, 60, 64, 67, 65, 64, 62, 60, 62, 64, 65, 67, 60, 62, 64];
