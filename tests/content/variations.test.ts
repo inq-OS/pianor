@@ -1,11 +1,13 @@
 // core_19 over the shipped pieces: whatever a change makes of a book's pair is a sound chart of the same bars, and each change
 // serves enough of the book for a warm-up to find a pair.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { chartSchema, type Chart } from '../../src/core/chart';
 import { pairsForPlay } from '../../src/core/phrases';
+import { compilePiece } from '../../src/core/piece/compile';
 import { variation, WARM_UP_ARGS, type Change, type ChangeKind } from '../../src/core/variation';
-import { checkPieceFolder, listPieceFolders } from '../../tools/piece/folder';
-import { loadLevelsFile } from '../../tools/piece/levels';
+import { listPieceFolders } from '../../tools/piece/folder';
 
 const ARGS: Readonly<Record<ChangeKind, readonly number[]>> = { ...WARM_UP_ARGS, slip: [1, -1, 2, -2] };
 /** The least pairs of the shipped pieces each change serves; about half of what it served when it was built (155 pairs). */
@@ -14,9 +16,10 @@ let pairs: { chart: Chart; from: number; to: number }[] = [];
 
 describe('the changes over the shipped pieces (core_19 rule 3)', () => {
   beforeAll(() => {
-    const { levels } = loadLevelsFile('content/curriculum/levels.json');
+    // compiled only: the piece's own lint, most of the time of a full check, runs in pieces.test.ts
     pairs = listPieceFolders('content/pieces').flatMap((id) => {
-      const chart = checkPieceFolder('content/pieces', id, levels).compiled?.chart;
+      const read = (file: string) => readFileSync(join('content/pieces', id, file), 'utf-8');
+      const { chart } = compilePiece({ abc: read('piece.abc'), meta: read('piece.meta.json') });
       return chart ? pairsForPlay(chart, id).map((p) => ({ chart, from: p.question.bars.from, to: p.answer.bars.to })) : [];
     });
   });
