@@ -92,6 +92,7 @@ All AX-3 provisional (d129) until it has been playtested.
 
 ## TODO
 
+- TODO(R2): the auto-player's phrase on the beat (`tests/e2e/tug.spec.ts`, ft_1_57.AC5) scores ♩3/5 or ♩4/5 now and then on a runner that draws 4 pictures a second; find whether its keys carry the moment meant or the moment drawn.
 - TODO(R2): a pair whose answer repeats its question (Beyer Op. 101 No. 5 bars 1-8, Burgmüller La candeur bars 9-12) lets a player who echoes the question play the answer right; decide from the axioms whether such pairs are askable in the exchange (the echo test `tests/content/exchange.test.ts` allows them for now).
 
 - TODO(R2): a student phrase with no notes for the student (two bars of rest in the piece) ends at once and wins its step free (`onTimeShare` counts it whole); AX-1 asks that the tug skip or join such a phrase instead.
