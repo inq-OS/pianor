@@ -121,7 +121,8 @@ export function melodyIn(chart: Chart): ChartNote[] {
 
 const playTracks = (chart: Chart) => chart.tracks.filter((t) => t.role === 'play' && chart.notes.some((n) => n.track === t.id));
 
-function melodyOnly(chart: Chart): Chart {
+/** The chart with its melody's hand alone. */
+export function melodyOnly(chart: Chart): Chart {
   const melody = melodyOf(chart);
   const keep = <T extends { readonly track: string }>(list: readonly T[]) => list.filter((x) => x.track === melody);
   return {

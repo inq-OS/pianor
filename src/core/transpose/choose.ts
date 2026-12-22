@@ -31,22 +31,37 @@ export type ChosenRound = TransposeRound & { readonly piece: string };
 /** What a round asked, so the next one asks something else: the tune and its bars. */
 export const roundKey = (round: Pick<ChosenRound, 'piece' | 'bars'>): string => `${round.piece}:${round.bars.from}`;
 
-/** The next round of `step` for a student at `level`, on another tune or other bars than `last` where there is one; null when no tune serves the step. */
-export function nextTransposeRound(tunes: readonly TransposeTune[], who: { readonly level: number; readonly inHand: string | null; readonly last?: string | undefined }, step: TransposeStep, seed: string, options: VariationOptions = {}): ChosenRound | null {
+/** Who a round is drawn for: their level, the piece in hand, and what the round before asked. */
+export interface RoundFor {
+  readonly level: number;
+  readonly inHand: string | null;
+  readonly last?: string | undefined;
+}
+
+/**
+ * A round from the student's own tunes, on another tune or other bars than `last` where there is one; null when no tune serves.
+ * `make` draws a round from the bars of a tune that are open, or gives null.
+ */
+export function roundFromTunes<R extends { readonly bars: BarSpan }>(tunes: readonly TransposeTune[], who: RoundFor, seed: string, spansOf: (chart: Chart) => readonly BarSpan[], make: (chart: Chart, spans: readonly BarSpan[]) => R | null): (R & { readonly piece: string }) | null {
   const random = new Random(`transpose-tune#${seed}`);
   const open = tunes.filter((t) => t.chart.id !== who.inHand);
   const circles = [open.filter((t) => t.learned), open.filter((t) => !t.learned && t.level <= who.level), open.filter((t) => !t.learned && t.level > who.level)];
-  const found: ChosenRound[] = [];
+  const found: (R & { readonly piece: string })[] = [];
   for (const circle of circles) {
     for (const { chart } of random.shuffle(circle)) {
-      const round = transposeRound(spansOf(chart).filter((bars) => roundKey({ piece: chart.id, bars }) !== who.last).map((bars) => ({ chart, bars })), step, `${seed}#${chart.id}`, options);
-      if (round) found.push(round);
+      const round = make(chart, spansOf(chart).filter((bars) => roundKey({ piece: chart.id, bars }) !== who.last));
+      if (round) found.push({ ...round, piece: chart.id });
       if (found.length >= TRANSPOSE_RULES.tunes) return random.pick(found);
     }
   }
   if (found.length > 0) return random.pick(found);
-  // the only bars that serve the step were the last ones: the same again
-  return who.last === undefined ? null : nextTransposeRound(tunes, { level: who.level, inHand: who.inHand }, step, seed, options);
+  // the only bars that serve were the last ones: the same again
+  return who.last === undefined ? null : roundFromTunes(tunes, { level: who.level, inHand: who.inHand }, seed, spansOf, make);
+}
+
+/** The next round of `step`; null when no tune serves it. */
+export function nextTransposeRound(tunes: readonly TransposeTune[], who: RoundFor, step: TransposeStep, seed: string, options: VariationOptions = {}): ChosenRound | null {
+  return roundFromTunes(tunes, who, seed, spansOf, (chart, spans) => transposeRound(spans.map((bars) => ({ chart, bars })), step, `${seed}#${chart.id}`, options));
 }
 
 /** The bars of a chart a round can take, found once per chart: a chart never changes. */
