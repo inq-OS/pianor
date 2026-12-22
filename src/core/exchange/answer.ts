@@ -122,18 +122,20 @@ export const MADE_PAY = { base: 2, perLevel: 1 } as const;
 /** The XP of a made question of `level` with `share` (0 to 1) of its answer's notes right first try; a fraction, rounded once an exchange. */
 export const madeXp = (level: number, share: number): number => (MADE_PAY.base + MADE_PAY.perLevel * level) * Math.min(1, Math.max(0, share));
 
-/** Answers a day with a note right, by question (`answersToday`). */
+/** The exchanges of a day in which a question was answered with a note right, by question (`answersToday`). */
 export type AnsweredToday = ReadonlyMap<string, number>;
 
 /**
- * How often each question was answered on `day`, with at least one note right, over the exchanges kept (ft_1_21.AC28): an
- * exchange started again the same day asks the same questions, so the pay needs it. `dayOf` is the player's day of a time.
+ * In how many of the exchanges kept on `day` each question was answered with at least one note right (ft_1_21.AC28): an
+ * exchange started again the same day asks the same questions, so the pay needs it. A question asked twice in one exchange (a
+ * book with few pairs) counts once, so a lost exchange is tried again for full pay whatever the book. `dayOf` is the player's
+ * day of a time.
  */
 export function answersToday(exchanges: readonly { readonly at: string; readonly turns: readonly Pick<ExchangeTurn, 'pair' | 'firstTry'>[] }[] | undefined, day: string, dayOf: (iso: string) => string): AnsweredToday {
   const answered = new Map<string, number>();
   for (const { at, turns } of exchanges ?? []) {
     if (dayOf(at) !== day) continue;
-    for (const { pair, firstTry } of turns) if (firstTry > 0) answered.set(pair, (answered.get(pair) ?? 0) + 1);
+    for (const pair of new Set(turns.filter((t) => t.firstTry > 0).map((t) => t.pair))) answered.set(pair, (answered.get(pair) ?? 0) + 1);
   }
   return answered;
 }
@@ -143,17 +145,13 @@ export type PaidTurn = Pick<ExchangeTurn, 'pair' | 'firstTry' | 'notes'> & { rea
 
 /**
  * What the turns pay, win, lose or left: a pair of the book 1 XP a note right first try, a made one by its level (`madeXp`);
- * a question answered twice `today` pays half from then on, each time half the time before (`againToday`); a note right pays
- * at least 1.
+ * a question answered in two exchanges `today` pays half from then on, each time half the time before (`againToday`); a note
+ * right pays at least 1.
  */
 export function exchangeXp({ turns }: { readonly turns: readonly PaidTurn[] }, today: AnsweredToday = new Map()): number {
-  const answered = new Map(today);
   let xp = 0;
   for (const { pair, made, firstTry, notes } of turns) {
-    if (firstTry === 0) continue;
-    const times = answered.get(pair) ?? 0;
-    xp += (made ? madeXp(made.level, firstTry / notes) : firstTry) * againToday(times);
-    answered.set(pair, times + 1);
+    if (firstTry > 0) xp += (made ? madeXp(made.level, firstTry / notes) : firstTry) * againToday(today.get(pair) ?? 0);
   }
   return xp > 0 ? Math.max(1, Math.round(xp)) : 0;
 }

@@ -63,7 +63,7 @@ Every way XP could be gathered with little reading or playing, and what guards i
 | Ear trainer | choose row 1 (three keys) and run the streak | a wrong key halves the XP (AC8); each question pays less the more it is answered that day (AC11) | bounded: as the note-name trainer |
 | Lessons, Kiur's questions, the test | play a lesson with many notes; repeat it | an item pays once by its line's difficulty, not its notes, and less each time the same day (AC10) | guarded |
 | Tugs | tug a tiny piece of two bars of C | Kiur's practice tug pays no XP; a character's tug is on its own piece, after it is learned and practised, and pays less when played again the same day (AC11) | guarded |
-| An exchange with a character | lose or win the same exchange again the same day: it asks the same questions | a question answered twice that day pays half from then on, each time half the time before (ft_1_21.AC28) | guarded |
+| An exchange with a character | lose or win the same exchange again the same day: it asks the same questions | a question answered in two exchanges that day pays half from then on, each time half the time before (ft_1_21.AC28) | guarded |
 | Own pieces | write many tiny pieces in the piece maker; each first pass pays its piece about 70 XP | the player is paid by difficulty, so a tiny piece pays about 1 (AC9); the piece's own XP still pays 70 | guarded for the player |
 | A written-hard own piece crawled in Wait mode | write chromatic sixteenths at a fast tempo, then play them slowly | the difficulty is taken at the tempo played (AC9) | guarded |
 | One piece played over and over | loop a known piece all afternoon | the first two passes of a day pay in full, each more half the one before (AC9) | guarded |
