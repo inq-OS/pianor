@@ -50,7 +50,7 @@ const MARK_CAP = 0.8;
 const SECTION_MARK_SIZE = 1.25;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
-/** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional, TODO(painter, R2) in ft_1_61). */
+/** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
 const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
 
 /** The cursor box's breath while it waits for the first key: down to this alpha and back, each way this long (ms). */
@@ -112,7 +112,7 @@ export interface PartMarks {
 
 /**
  * The touch marks' colours (ft_1_60): the band asked a pale green, the hold green when right, orange when let go too early and
- * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional: TODO(painter, R2) in ft_1_60.
+ * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional.
  */
 export const TOUCH_COLOURS = { band: 0xcdebd8, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
 
@@ -278,7 +278,7 @@ export class StaffView {
   private gracesDrawn: { index: number; x: number; y: number; slash: boolean }[] = [];
   /**
    * A staccato dot, an accent (a wedge opening to the left) or a fermata (an arc over a dot) at its place (core_09.AC79), in
-   * the ink colour, grey once passed. TODO(painter, R2) in core_09.
+   * the ink colour, grey once passed.
    */
   private drawArticulation(mark: ArticulationGlyph): void {
     const S = this.layout.staffSpace;
@@ -994,7 +994,7 @@ export class StaffView {
       g.lineStyle(colour === null ? line : 2 * line, colour ?? STAFF_INK, 1);
       g.strokeRect(m.x, m.y, m.width, m.height);
       // a sign by the bar's end that does not rest on colour (d312): a triangle pointing back for a key let go too early,
-      // forward for one held too long. AX-3 provisional: TODO(painter, R2) in ft_1_60.
+      // forward for one held too long. AX-3 provisional.
       if (colour !== null && (m.verdict === 'short' || m.verdict === 'long')) {
         const half = m.height / 3;
         const cy = m.y + m.height / 2;
@@ -1048,7 +1048,7 @@ export class StaffView {
       g.fillRect(u.x, u.y - u.rise, u.height, u.rise + u.height);
       g.fillRect(u.x + u.width - u.height, u.y - u.rise, u.height, u.rise + u.height);
     }
-    // a wrong key in the bar (d312): a cross under the bracket's middle. AX-3 provisional: TODO(painter, R2) in ft_1_64.
+    // a wrong key in the bar (d312): a cross under the bracket's middle. AX-3 provisional.
     g.lineStyle(Math.max(1.5, 0.3 * this.layout.staffSpace), SCORE_COLOURS.missed, 1);
     for (const u of this.wrongKey) {
       if (!this.onPage(u.system)) continue;

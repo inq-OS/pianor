@@ -46,17 +46,14 @@ The frame of the picture: the top corners are calm under the door, the backpack 
 
 ## TODO
 
-- TODO(painter, R2): the objects' second looks on the screenshot baseline of the room: the rest picture changed (lid down, board beside the piano, strap hinges, the horn turned), so its baseline is made again.
-- TODO(painter, R2): the repaint changes every screenshot baseline that shows the room: they are made again in its pull request.
-- TODO(painter, R2): a second look changes scattered single pixels along its object's edges (the pools' ragged borders move by a pixel when the set is built again awake). Harmless to the eye; cut them from the overlays to save packed size.
-- TODO(painter, R2): the lighthouse in the window is the room's own small copy of the crossroads' tower (`roomView.ts`): lift both into the kit when a third scene paints it (d124).
-- TODO(painter, Later): more heaps (row 7 below): a shelf of jugs by the stove.
+- IDEA(painter, Later): a second look changes scattered single pixels along its object's edges (the pools' ragged borders move by a pixel when the set is built again awake). Harmless to the eye; cut them from the overlays to save packed size.
+- IDEA(painter, Later): the lighthouse in the window is the room's own small copy of the crossroads' tower (`roomView.ts`): lift both into the kit when a third scene paints it (d124).
 
 ## Improvement tips (not built; the maintainer picks)
 
 None new today. The room's open questions stay in [ft_1_18](../features/ft_1_18-keri-island.md).
 
-- TODO(painter, Later): the sea, the sky and the clouds outside the room's windows in the shared motion (`paint/motion.ts`, `windMotion.ts`), as on the knoll: drifting clouds, twinkling glints, in step with the one wind.
+- IDEA(painter, Later): the sea, the sky and the clouds outside the room's windows in the shared motion (`paint/motion.ts`, `windMotion.ts`), as on the knoll: drifting clouds, twinkling glints, in step with the one wind.
 
 ## Checked against the refined rules
 
@@ -119,7 +116,7 @@ A change to one thing changes only its own corner of the picture (and the shadow
 
 Art review 2 of the repaint (on pass 3, advisory): needs a pass; the calm and the leg confirmed (it measured the same shares). Answered in that pass: the firewood's cut ends are warm tan and keep their colour in the dark foreground (`END_GLOW`; they read as grey drums), a pool's border on a wall is moved far less than on a floor (`POOL.ragWall`; the lobes read as stains), less even dither (`GRIT`; checker patches on the piano), the door's lantern weaker and the door darker (at night the door was the biggest warm plane), the rug lower (the palest large shape at night). Left:
 
-- TODO(painter, R2): review 2's open points: the piano is still the plainest thing in the room (its turned legs hardly show under the key shelf); the left third is crowded (bed, basket, chest, tea table, chair, desk overlap; the gramophone went in pass 8); at dusk the right third (bricks, door, lit floor) is the loudest part; a few broad lobes of light are left on the back wall.
+- TODO(painter, R2): review 2's open points: the piano is still the plainest thing in the room (its turned legs hardly show under the key shelf); the left third is crowded (bed, tea table, chair and desk overlap); at dusk the right third (bricks, door, lit floor) is the loudest part.
 
 The measure is a scratch script of the pass, not yet in the gauge:
 
@@ -219,7 +216,7 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 
 **Furniture and light**
 - IDEA(painter): the portrait over the piano painted into the room's light: a gold frame of 2 to 4 px with an orange-brown inner line, the face as a few soft shapes, the frame tilting a little with its wall (vocabulary/furniture.md; mi2-bg-1-055, mi2-bg-2-042, mi2-bg-0-013).
-- IDEA(painter): when the shelf of jugs by the stove is painted, each board a lit 3 px slab over 2 to 4 rows of near-black, sticking out 2 to 4 px past its brackets, 4 to 6 jugs of unlike sizes, the brackets ending in a scroll (vocabulary/furniture.md; mi2-bg-1-057, mi2-bg-2-029, mi2-bg-1-056).
+- IDEA(painter): a shelf of jugs by the stove (one more heap, row 7 above): each board a lit 3 px slab over 2 to 4 rows of near-black, sticking out 2 to 4 px past its brackets, 4 to 6 jugs of unlike sizes, the brackets ending in a scroll (vocabulary/furniture.md; mi2-bg-1-057, mi2-bg-2-029, mi2-bg-1-056).
 - A heavy iron chandelier hangs from the near beam (the maintainer's answer, shape A): one iron ring on four chains, its eight candle arms curled like treble clefs, an iron drop under each. It hangs right of the portrait, over the right window's valance, and never covers the portrait. By night its candles are one warm light over the room's middle, kept low so the night stays a night (vocabulary/furniture.md; mi2-bg-0-009, mi2-bg-0-012, mi2-bg-1-056).
 
 **Props**
@@ -228,6 +225,5 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 - IDEA(painter): the mug and the book on the tea table already sit on a dark foot line; a hard tail 2 to 4 px long on the side away from the window would seat them as MI2's close-ups do, in the room's blue-violet shade (vocabulary/props.md; mi2-bg-2-031, mi2-bg-2-032).
 
 **Window**
-- TODO(painter, R2): at night the sea in the windows starts at L* 6 to 8, under panes of sky at L* 23; a night sea starts lighter than the sky at the horizon. The shared hours carry it (the knoll's question to the architect) (vocabulary/water.md; mi2-bg-0-023, mi2-bg-0-004).
 
 By day the window sea already matches MI2's dark far band (mi2-bg-2-028, mi2-bg-1-046). Rocks, trees, bushes and outdoor ground do not appear; grass.md's table row for this window (level green stripes) is out of date.

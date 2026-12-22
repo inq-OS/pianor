@@ -40,7 +40,7 @@ export function medalChip(medal: Medal): Bitmap {
 
 /**
  * A setting's picture with a medal chip under it (ft_1_67 rule 5, the lowest medal that counts): as `valueIcon` writes a
- * number under a picture, a press of the plate moves it to the next medal. AX-3 provisional: TODO(painter, R2) in ft_1_67.
+ * number under a picture, a press of the plate moves it to the next medal. AX-3 provisional.
  */
 export function medalValueIcon(icon: Bitmap, medal: Medal): Bitmap {
   const chip = medalChip(medal);
@@ -90,7 +90,7 @@ const PLAIN = { f: C.umberDark, d: C.ink };
 /**
  * The metronome mark prize of a piece (ft_1_35 rule 13): ♩ = N in the staff's 3 by 5 pixel digits, the quarter's stem rising
  * over the number, each cell in its medal's fill with the dark outline round it once won (`won`; plain ink for a mark won with
- * no medal), only the outline before (`medal` null, `won` false). 9 rows high. TODO(painter, R2) in ft_1_35.
+ * no medal), only the outline before (`medal` null, `won` false). 9 rows high. TODO(painter, R2) in ft_1_32.
  */
 export function metronomePrize(bpm: number, medal: Medal | null, won: boolean): Bitmap {
   const text = String(bpm);
@@ -114,7 +114,7 @@ const BARLINE = ['.........', ...Array.from({ length: 8 }, () => '..#.###..'), '
 
 /**
  * The final double barline prize of a piece (ft_1_67 rule 8): its two lines in the stage's medal with the dark outline round
- * them once won, only the outline before (`medal` null). TODO(painter, R2) in ft_1_67.
+ * them once won, only the outline before (`medal` null). TODO(painter, R2) in ft_1_32.
  */
 export function barlinePrize(medal: Medal | null): Bitmap {
   const filled = (x: number, y: number) => BARLINE[y]?.[x] === '#';
@@ -133,7 +133,7 @@ const TOUCH = [
 
 /**
  * The Touch quest's prize on a piece's card (ft_1_68 rule 3): the portato sign, its notes in the best counted run's medal with
- * the dark outline round them once the quest is won, only its outline before. TODO(painter, R2) in ft_1_68.
+ * the dark outline round them once the quest is won, only its outline before. TODO(painter, R2) in ft_1_32.
  */
 export function touchPrize(won: boolean, medal: Medal | null): Bitmap {
   return fromAscii(TOUCH, { '.': C.clear, ...(won ? COLOURS[medal ?? 'bronze'] : COLOURS.todo) });
@@ -146,7 +146,7 @@ const EYE = [
 
 /**
  * The First sight quest's prize on a piece's card (ft_1_68 rule 2): an eye, in the book's dark ink with a blue iris once the
- * quest is won (it has no medal), only its outline before. TODO(painter, R2) in ft_1_68.
+ * quest is won (it has no medal), only its outline before. TODO(painter, R2) in ft_1_32.
  */
 export function eyePrize(won: boolean): Bitmap {
   return fromAscii(EYE, { '.': C.clear, ...(won ? { d: C.ink, f: C.blue } : COLOURS.todo) });

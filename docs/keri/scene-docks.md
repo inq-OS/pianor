@@ -32,7 +32,7 @@ Reference pictures ([keri.md](../keri.md) section 4) items 24 (the aerial photog
 | A boat coming in, far out | 24 | drawn (small, near the horizon) |
 | "Liitsiht", a red dashed line north from the jetty with two red arrows on the shore | 24 | not drawn. `KERI-TODO`: are the two arrows the leading marks (two marks on shore that a boat lines up to find the jetty), and what do they look like? |
 | The lattice mast and the warden's house | 24 | not drawn: both are behind the viewer in this view (take C showed them) |
-| A boat slip from the back of the warden's house down to the north shore | the orange line drawn on the orthophoto (blog picture K160), recorded in `docs/keri.md` section 10 | not drawn yet: its foot on the shore, about (-107, 95), lies about 15 degrees left of north and 17 m from the viewer, just inside the picture's left edge behind the dark corner rocks. TODO(painter, R2): show its ramp running into the water at the left edge once the world model has it. The lattice mast moved to about (-137, 62), still behind the viewer |
+| A boat slip from the back of the warden's house down to the north shore | the orange line drawn on the orthophoto (blog picture K160), recorded in `docs/keri.md` section 10 | not drawn yet: its foot on the shore, about (-107, 95), lies about 15 degrees left of north and 17 m from the viewer, just inside the picture's left edge behind the dark corner rocks. TODO(painter, R2): show its ramp running into the water at the left edge (`boat-slip-north` in the world model). The lattice mast moved to about (-137, 62), still behind the viewer |
 | The jetty's real length and height | 24, 25 | drawn longer and higher than measured, so it reads as the place's one big thing (rule 4) |
 
 ## How the picture is made
@@ -65,16 +65,14 @@ Props, not known on Keri (the maintainer may take any out): the lantern on the t
 
 The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He stands in the hut on the boulder (the place `in-the-hut`, the scene's last, where a character stands; the maintainer asked for it), holds his fishing rod (`rod` in `figureModel.ts`: tip high before him, a line and a red float), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
 
-TODO(R3): what the software layer still owes the fisherman at the docks (nothing in it depends on the port scene):
-- his state in the hut by hour: idle with the rod, talk when asked, and a way up to the hut when he walks (ft_1_24); his place is the hut (idle with the rod; talk when asked), as the scene runtime places a character (ft_1_24, ft_1_25);
+TODO(R3): what the software layer still owes the fisherman at the docks (he stands in the hut with his rod, and talks and tugs when asked):
 - the knoll visit: a rare day (and part of the day) when presence puts him at the knoll instead of the docks, standing at `before-the-fire-left` or `-right`; the chance, the days and the hours are the teacher's presence rules (ft_1_25), the default is the builder's AX-3 provisional pick; both scenes never hold him at once;
 - Kiur's heads-up for the knoll visit (`kiur.headsUp.fisherman.knoll`, en and et) and his talk there (the conversation is per character, not per scene; a line that says he is grilling fish);
 - the grilling itself as a state or held thing at the fire: until the painter draws it he stands with the rod at the fire (TODO(painter, R3): a fish on a stick held over the firepan, and his rod leaned against the rock while he grills);
-- the prize hooks need nothing new: a won tug gives the next rung of `prizes` as for every character (ft_1_21.AC15); the tug's own look for him is the painter's (TODO in ft_1_21);
-- the first-meeting flags (`met-fisherman`, `known-fisherman`) and `tests/e2e/fisherman.spec.ts` open the port; move that test to the docks scene.
+- a way up to the hut when he walks: waits on the walkers (ft_1_24);
 - the rowing boat is part of the picture (`rowBoat.ts`), so it does not rock and cannot be hidden: TODO(R3) hide it while presence has him away only if the maintainer wants it to leave with him.
 
-TODO(painter, R2): the north docks' open list: navy boards at night, a softer lantern halo, the landing's stub behind the rock, a fish board, and the lamp's warmth matched to the Woodtick model.
+TODO(painter, R2): the north docks' open list: navy boards at night, and the landing's stub right of the boulder, which reads loose.
 
 ## From the MI subject studies
 
@@ -92,13 +90,12 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 - TODO(painter, R2): the far band of the sea is 6 flat colours with no grain; MI2's far band is about 8 main tones of short dashes with some grain, about 7% lone (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081).
 - TODO(painter, R2): the bay's body reads as one-pixel noise, not level dashes: checkerboards 10%, lone grain 28% to 46%; MI2's sea is 1 px dashes that grow toward the viewer, checkerboards 0.5% to 2.9%, lone 7% to 29% (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081, mi2-bg-3-069).
 - TODO(painter, R2): the reflections under the legs are thin dashes of black and teal-black about 10 rows long; MI2's are blobs 2 to 3 rows tall stepping 20 to 25 rows down, in the wood's own dark browns at L* 5 to 20 (vocabulary/water.md; mi2-bg-2-028).
-- TODO(painter, R2): at night the sea's first rows (L* 5 to 8) are darker than the sky above them (L* 26 to 27); a night sea starts lighter than the sky at the horizon. The cause is the shared `KERI_HOURS.night.sea[0]` in `keriPalette.ts`; the knoll carries the question to the architect (vocabulary/water.md; mi2-bg-0-023, mi2-bg-0-004).
+- TODO(painter, R2): at night the far band of the sea is near-black (L* about 12) for a dozen rows and more under a sky of L* 62; the shared night keeps one dark line at the horizon and then lies lighter, so narrow the scene's own band to that line (vocabulary/water.md; mi2-bg-0-023, mi2-bg-0-004).
 - TODO(painter, R2): the moon on the water is a cloud of single cream dots right of the hut; MI2 lays a glitter band of pale level dashes along the horizon (vocabulary/water.md; mi2-bg-0-004, mi1-screen-4-061).
 - IDEA(painter): drop the white bar at each leg's waterline: foam stands only where surf breaks or a hull moves; still legs get swirls and dark reflections (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081, mi2-bg-0-024).
 
 **Sky**
-- TODO(painter, R2): this gives numbers to the softer lantern halo in the open list: over the sky the halo is a deep orange ring (L* about 57, C about 82) on navy; MI2's halo over sky is pale cream (L* 68 to 71, C 37 to 51), and far off the sky round a lamp lightens to a cyan ring 2 to 4 px (vocabulary/sky.md; mi2-bg-0-007, mi2-bg-0-014).
-- TODO(painter, R2): the stars are about 7 times too dense and mostly single fine pixels; MI2 has one star per 300 to 370 px, half of them 3 x 3 crosses, in loose clusters (vocabulary/sky.md; mi2-bg-0-017, mi2-bg-0-109).
+- TODO(painter, R2): over the sky the halo is a deep orange ring (L* about 57, C about 82) on navy; MI2's halo over sky is pale cream (L* 68 to 71, C 37 to 51), and far off the sky round a lamp lightens to a cyan ring 2 to 4 px (vocabulary/sky.md; mi2-bg-0-007, mi2-bg-0-014).
 - IDEA(painter): the moon's halo is a solid ring 3 to 4 fine pixels wide; MI1 draws its small moon bare with a 1 px greyer rim, MI2 draws none and shows the moon by its light. Try a bare disc (vocabulary/sky.md; mi1-screen-1-002, mi2-bg-0-016).
 - IDEA(painter): a 1-row pale line on the far sea on the moon's side at night (L* about 85) in place of the near-black far band (vocabulary/sky.md; mi2-bg-0-016).
 

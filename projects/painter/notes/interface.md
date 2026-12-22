@@ -54,11 +54,3 @@ Nearly every button in the game is drawn by three things, so most of the look ch
 | The focus ring | every screen (keyboard) | a ring that shows on the band's dark ground |
 | The paper round the staff | practice, piece maker, trainers | 124 plain rows now; a painted frame is allowed (painter-project.md rule 4), nothing over the notes |
 | Kiur | practice, menu, results, settings, credits | a head-and-shoulders picture if he speaks from the band |
-
-## TODO
-
-Work tags (d116, `docs/how-we-work.md`). The band's kit itself is the `TODO(painter, R2)` line in `docs/features/ft_1_20-action-and-inventory-strip.md`; the lines here are what is left open beside it. The release is the band's (R2); the architect may move a line. The pull request that does a line deletes it.
-
-- TODO(painter, R2): pictures for the cells the desk screens' buttons move into at the switch-over: the results' Again and Pieces (their wax seals, `paintSeal`, could lend the cell its picture), the name's Delete and Done, settings' Report a bug and Pieces. Until then they get the plain `TOOL_ICONS`.
-- TODO(painter, R2): `results` on the all-screens sheet. It cannot be opened without data, so the band has not been looked at on it.
-- NEEDS-HUMAN: the screenshot baselines must show the warm look (d118) and the parchment staff (d119). Delete this line when they do.
