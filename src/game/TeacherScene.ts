@@ -280,7 +280,7 @@ export class TeacherScene extends TeacherPage {
       // the notes the player reads worst, from the trainer and played pieces, and their note drill (ft_1_51)
       { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player: this.player }) },
       // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
-      { label: t('teacher.snippet'), icon: TOOL_ICONS.section, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
+      { label: t('teacher.snippet'), icon: TOOL_ICONS.sectionShort, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
       // a helper for a few bars of a piece, with the game's three proposals (ft_1_55)
       { label: t('teacher.helper'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherHelper', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
