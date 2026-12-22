@@ -716,6 +716,8 @@ test.describe('presses in the room', () => {
     // the first click opens the room; the second of the double click lands on the room as it opens
     await page.mouse.click(house.x, house.y);
     await waitForScene(page, 'profile');
+    // a busy machine can take longer to send the second press than a double click lasts (`DOUBLE_CLICK_MS`): count from now
+    await page.evaluate(() => { window.__game.scene.getScene('profile').screenOpenedAt = performance.now(); });
     await page.mouse.down({ clickCount: 2 });
     await page.mouse.up({ clickCount: 2 });
     await letGameRun(page, 10, 500);
