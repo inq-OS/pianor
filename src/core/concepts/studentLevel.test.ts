@@ -79,6 +79,16 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(passesLevel(ear, record([...clean, ...clean.map(([k, , a, m]) => [k, '1998-09-30', a, m] as [string, string, number, number]), ['ear:67', '1998-10-01', 2, 2]]), 1)).toBe(true);
   });
 
+  it('core_22.AC14 a level waits until each of its new keys has answers of its own, however many the others have', () => {
+    const sharps = 8; // adds C#4, D#4, F#4 and G#4
+    const known: [number, string, number, number][] = [[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0]];
+    const three: [number, string, number, number][] = [61, 63, 66].map((k) => [k, '1998-10-01', 10, 0]);
+    expect(passesLevel(reading, steady([...known, ...three]), sharps)).toBe(false);
+    expect(passesLevel(reading, steady([...known, ...three, [68, '1998-10-01', 1, 0]]), sharps)).toBe(false);
+    // three answers are enough, whenever they were given
+    expect(passesLevel(reading, steady([...known, ...three, [68, '1998-10-01', 1, 0], [68, '1998-09-01', 1, 0]]), sharps)).toBe(true);
+  });
+
   it('core_22.AC14 an item missed in its first days and read since holds nothing back, however rarely it is asked', () => {
     const clean: [string, string, number, number][] = [['ear:60', '1998-10-01', 25, 0], ['ear:64', '1998-10-01', 25, 0]];
     const rows = (last: number): [string, string, number, number][] => [['ear:67', '1998-09-01', 1, 1], ['ear:67', '1998-09-02', 1, 1], ['ear:67', '1998-09-20', 1, last], ['ear:67', '1998-09-21', 1, last], ['ear:67', '1998-09-22', 1, last]];
@@ -92,6 +102,7 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     const B3 = 59;
     const others = [...levelItems(reading, 4)].map((i) => Number(i.slice(5))).filter((k) => k !== C4);
     const rows = others.flatMap((k) => ['1998-10-01', '1998-09-30'].map((d) => [k, d, 8, 0] as [number, string, number, number]));
+    rows.push([C4, '1998-10-01', 8, 0]); // C4 counts as new here too, on the bass staff
     // the new key only on one of the two days: the bar is held, the key is not met on a second day
     expect(passesLevel(reading, record([...rows, [B3, '1998-10-01', 20, 0]]), 5)).toBe(false);
     const twoDays = record([...rows, [B3, '1998-10-01', 19, 0], [B3, '1998-09-30', 1, 0]]);

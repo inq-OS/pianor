@@ -36,7 +36,7 @@ Every paper, dataset and tool our searches found, **used or not**: what does not
 - **How hard a rhythm is: a thesis and a rater study.** Titles not kept. https://escholarship.mcgill.ca/downloads/rn301491t, https://dergipark.org.tr/tr/pub/konservatoryum/article/1562373 (links not checked). Read: abstract. Found: of dozens of formulas for rhythm none tracks how hard it is to play; experts' own ratings foretold it best. For: core_08: a warning against trusting one rhythm formula. Outcome: not tried.
 - **Quantifying the Ease of Playing Song Chords on the Guitar.** Vélez Vásquez, Baelemans, Driedger, Zuidema, Burgoyne, 2023. https://archives.ismir.net/ismir2023/paper/000086.pdf. Read: listed. For: a second instrument, if one ever comes. Outcome: not tried.
 
-What we measured ourselves is in [core_08](../features/core_08-difficulty-estimator.md). **Still open:** long even runs and broken chords score too easy; look for work on endurance and repeated movement at the piano.
+What we measured ourselves is in [core_08](../features/core_08-difficulty-estimator.md). **Still open:** a few pieces of long even runs score too easy even at their printed tempo, and five features of our own did not help (core_08, the tag on the 305 pieces); look for work on endurance and repeated movement at the piano.
 
 ## 2. Graders, comparisons and ratings
 
@@ -345,6 +345,12 @@ What the repository holds is listed with its files; package and asset licences a
 - **pianosyllabus.com.** https://pianosyllabus.com/x-help.php (link not checked). Read: abstract. Found: several boards' levels for one piece; no terms of use found. For: core_08. Outcome: not tried.
 - **Old teaching books nobody here has looked up as files.** Köhler Op. 151, 190, 218; Gurlitt Op. 101, 117; Berens Op. 70; Le Couppey Op. 17; Streabbog Op. 63; Kunz Op. 14; Loeschhorn Op. 84; Reinecke Op. 206; Diabelli Op. 125; Czerny Op. 139, 823; Mathews' graded course. Read: listed. For: core_08, ft_1_59: more books in an order their author chose. Outcome: not tried.
 
+### Printed tempos, for score files that carry none or a practice one
+
+- **The School of Velocity, Op. 299, Book 1** (Edition Wood). Czerny. https://imslp.org/wiki/The_School_of_Velocity,_Op.299_(Czerny,_Carl). Read: part. Found: its headings keep the original metronome marks (half note 104 to 108 for most), and its own note calls them 20 to 25% faster than clever pupils reach. For: core_08: files of these studies run at 37 to 61% of it or name none. Outcome: used, for the printed tempos of seven studies.
+- **Chopin National Edition, commentaries on the Études.** https://www.chopin-nationaledition.com/wp-content/uploads/2013/05/etudes_commentaries.pdf. Read: listed. For: core_08: which of Chopin's marks are his own. Outcome: not tried; the host is closed to cloud sessions.
+- **Schumann's metronome markings in his Kinderszenen: opportunity, not nuisance.** Struck, 2021. https://blog.henle.de/en/2021/12/06/schumanns-metronome-markings-in-his-kinderszenen-opportunity-not-nuisance/. Read: listed. For: core_08: it points to one table of all of Schumann's marks, which would give the printed tempos our Op. 68 files lack. Outcome: not tried; the host is closed to cloud sessions.
+
 ## 13. Tools and other people's trainers
 
 Tools the game uses are in [dependencies.md](../dependencies.md); developer tools, packages, MCP servers and hardware we looked at are in [tools-tried.md](tools-tried.md).
@@ -363,6 +369,8 @@ Tools the game uses are in [dependencies.md](../dependencies.md); developer tool
 - **srs-simulator, expected-workload.** https://github.com/open-spaced-repetition/srs-simulator, https://github.com/open-spaced-repetition/expected-workload (no licence shown). Read: listed. For: core_15, ft_1_71: comparing review plans under several memory models, as an outside check on ours. Outcome: not tried.
 - **osu, Etterna.** https://github.com/ppy/osu, https://github.com/etternagame/etterna. Read: full (their difficulty code). Found: rhythm games rate a chart by its hardest moments, each further one counting less, and pay far more for accuracy than for length. For: core_08, progression. Etterna rates a chart as the lowest skill that still reaches a score goal, which our auto-player's grades could copy (ft_1_57). Outcome: background ([program-difficulty.md](../architect/program-difficulty.md) section 3.6).
 - **SASR, Piano Marvel's sight-reading test.** https://pianomarvel.com/feature/sasr. Read: part. Found: 18 levels of 5 steps, each excerpt picked by how the last one went. For: ft_1_49, core_22. Outcome: background, same section.
+- **ALEKS, placing a student in mathematics.** Papers on its placement check: https://doi.org/10.1007/s40593-019-00176-0, https://doi.org/10.1007/s40593-021-00240-8 (links not checked, titles not kept). Read: listed. For: ft_1_74: placing by what each skill needs first, picking the next question by the answers so far. Outcome: not tried; our own belief per ladder does the same on ladders this short.
+- **Duolingo's placement test.** https://blog.duolingo.com/partial-credit-improvements-to-duolingos-placement-test/ (link not checked). Read: listed. For: ft_1_74: a short adaptive start for a newcomer, with part credit. Outcome: not tried.
 - **IDyOM, the program.** https://code.soundsoftware.ac.uk/projects/idyom-project (link not checked). Read: listed. For: ft_1_70, core_21: the reference to check our small version against. Outcome: not tried.
 - **OATutor.** https://github.com/CAHLR/OATutor (MIT). Read: listed. For: ft_1_71. Outcome: not tried.
 - **student_simulator_policy.** https://github.com/kolchinski/student_simulator_policy (no licence shown). Read: listed. For: ft_1_71. Outcome: not tried.
@@ -395,4 +403,5 @@ Search again now and then; a find closes the line.
 - How well two people agree on how hard one piece is.
 - A measure of portato, and a test of stop-and-go practice against a steady pulse.
 - Notes of manouche solos under an open licence.
+- A round for a newcomer that finds which clefs, lengths and leaps they read at the keyboard, with its method published (ft_1_74); SASR gives one number for all.
 - An open trainer that teaches transposing at the keyboard (ZaneH/piano-trainer, MIT, has scales, chords and fifths only), and a measured singing range of young beginners, to size the reach of ft_1_72.

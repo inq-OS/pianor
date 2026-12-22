@@ -41,7 +41,12 @@ export const manifestSchema = z.object({
       label: z.number(),
       /** Score files relative to the manifest; several for a work in movements. */
       files: z.array(z.string().min(1)).min(1),
-    }),
+      /**
+       * The printed tempo in quarter notes a minute, for one score file that names none or carries an uploader's practice
+       * tempo: the piece is scored at it (`atPrintedTempo`). It is what a print says, never chosen by how the piece scores.
+       */
+      bpm: z.number().positive().optional(),
+    }).refine((it) => it.bpm === undefined || it.files.length === 1, 'a printed tempo belongs to one score file'),
   ),
 });
 export type Manifest = z.infer<typeof manifestSchema>;
@@ -67,6 +72,21 @@ export function readScore(path: string): ReadResult {
   if (!existsSync(abcPath) || !existsSync(metaPath)) return { ok: false, reason: `not a score this reader knows: ${basename(path)}` };
   const compiled = compilePiece({ abc: readFileSync(abcPath, 'utf-8'), meta: readFileSync(metaPath, 'utf-8') });
   return compiled.chart ? { ok: true, chart: compiled.chart } : { ok: false, reason: compiled.diagnostics.map((d) => d.message).join('; ') };
+}
+
+/** The tempo at least half of the piece runs at or under: a file may open, or end, at a tempo that is not the piece's. */
+function middleTempo(chart: Chart): number {
+  const end = chart.bars.at(-1)?.endTick ?? 0;
+  const stretches = chart.tempoMap.map((t, i) => ({ bpm: t.bpm, ticks: (chart.tempoMap[i + 1]?.tick ?? end) - t.tick })).sort((a, b) => a.bpm - b.bpm);
+  let ticks = 0;
+  return stretches.find((s) => (ticks += s.ticks) * 2 >= end)!.bpm;
+}
+
+/** The chart with its middle tempo brought to the printed one, if a set gives it: slower and faster places keep their share of it. */
+export function atPrintedTempo(chart: Chart, bpm: number | undefined): Chart {
+  if (bpm === undefined) return chart;
+  const factor = bpm / middleTempo(chart);
+  return { ...chart, tempoMap: chart.tempoMap.map((t) => ({ ...t, bpm: t.bpm * factor })) };
 }
 
 /** Read and validate a manifest file; its items' files are relative to its folder. */
