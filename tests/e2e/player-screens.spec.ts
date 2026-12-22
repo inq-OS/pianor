@@ -1059,6 +1059,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       piece.composer = 'J. S. Bach';
       menu.scene.restart();
     }, long);
+    // the restart comes a frame later: until then the old book, without the title, still counts as the running screen
+    await page.waitForFunction((title) => (window.__game.scene.getScene('menu') as unknown as { pieceButtons: { labelText: string }[] }).pieceButtons.some((b) => b.labelText === title), long);
     await waitForScene(page, 'menu');
     const card = await page.evaluate((title) => {
       const menu = window.__game.scene.getScene('menu') as unknown as {
