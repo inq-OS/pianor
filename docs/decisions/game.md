@@ -377,7 +377,7 @@ Check: untestable: a direction for the vision; each slice of ft_1_38 brings its 
 
 **The theory lesson book lists everything there is to learn, built or not: a topic with no lesson yet stands in it as a ghosted placeholder with its name only.** Features: ft_1_39.
 
-The list is `docs/theory/learning-catalog.md`, one row per topic with a fixed id and a status (trained, drawn, needs drawing, needs a feature, idea); a topic is added as a row and never deleted for not being built. Seeing the whole map shows what the game covers and keeps wanted topics from being forgotten.
+The list is `docs/knowledge/theory/learning-catalog.md`, one row per topic with a fixed id and a status (trained, drawn, needs drawing, needs a feature, idea); a topic is added as a row and never deleted for not being built. Seeing the whole map shows what the game covers and keeps wanted topics from being forgotten.
 
 Check: untestable: the book that shows the list is not built yet; ft_1_39.AC1 tests it with slice 1.
 

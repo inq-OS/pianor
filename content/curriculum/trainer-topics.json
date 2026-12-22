@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "The catalog topics a finished trainer round counts for, by the trainer's setting (core_14 rule 2). AX-3 provisional: a first mapping from docs/theory/learning-catalog.md; every note-name step and chord step must have a row, and every id must be in the catalog (a test keeps both).",
+  "note": "The catalog topics a finished trainer round counts for, by the trainer's setting (core_14 rule 2). AX-3 provisional: a first mapping from docs/knowledge/theory/learning-catalog.md; every note-name step and chord step must have a row, and every id must be in the catalog (a test keeps both).",
   "noteNames": {
     "t1": ["A2", "B1", "B2"],
     "t2": ["A2", "B1", "B2"],

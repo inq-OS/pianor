@@ -1,7 +1,7 @@
 /**
  * The learning catalog as data (ft_1_39, d303): every topic a piano student can learn, by area, each with a fixed id and
  * what the game can do for it today. The lesson book lists every topic; one with no lesson is a ghosted placeholder. The
- * same list is `docs/theory/learning-catalog.md`, and a test keeps the two equal. Pure: no DOM, no engine. Never saved.
+ * same list is `docs/knowledge/theory/learning-catalog.md`, and a test keeps the two equal. Pure: no DOM, no engine. Never saved.
  */
 import { z } from 'zod';
 
