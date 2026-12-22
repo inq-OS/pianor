@@ -99,7 +99,6 @@ AX-0: a level is true by construction, so a reward for reading above one's level
 - TODO(R2): the student's hands level: a played piece answers the hands things at the notes that hold them (`thingsByPlace(chart, 'hands')`, ladder tally of rule 16) and the player's card gets a hands row (d361); until then the made pairs read the hands company of core_21 rule 9.
 - TODO(R2): the shared concept names of rule 17 grow by a rule a user states (a template's requirement, an improvised answer's rule), never by guess.
 - TODO(R2): while the reading level is low the gap bonus (ft_0_10.AC12) is at its top for most pieces (45 of the 53 own pieces need reading level 15 or more), so it tells nothing apart; it follows the two items above.
-- TODO(R3): `stretch` (rule 12) has no reader: the gap rule subtracts by itself on the highest of three ladders. Read `stretch` there, or drop it.
 - TODO(R3): the check of program-difficulty 4.3 item 4, that no level's rule contradicts the starter level table of ft_0_04.
 - TODO(R2): two eighths from a swung pair for a beginner whose every onset wobbles by an eighth of a beat (28 right plays in 100 accepted over three places, 64 refused; the triplet 69 and 25): fit the player model to real hands first (the line below), then see whether that student exists.
 - NEEDS-HUMAN: five minutes in the timing lab (ft_Y_27) playing dotted and even pairs, then the same by the student, so the player model above is fitted to real hands before a rhythm concept judges Wait-mode play.

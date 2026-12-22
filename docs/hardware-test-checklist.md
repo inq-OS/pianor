@@ -83,7 +83,8 @@ Needs human: the keyboard plays drums sent on MIDI channel 10 and a voice on cha
 
 1. Do sent notes still sound with Local Control off (section 5), and do they get mixed up with key lighting (section 4)?
 2. Tap a drum note (36 on channel 10) from the computer in time with the metronome: does the delay feel like the tap test (section 6)?
-3. Write down the answers under "Sounds from the computer" in `docs/hardware-notes.md`.
+3. On another keyboard than the EZ-220 (the YDP-166): send a note on MIDI channel 1, 2 and 10. Which voice or drum does each sound with?
+4. Write down the answers under "Sounds from the computer" in `docs/hardware-notes.md`.
 
 ## Go or no-go (proposal: the maintainer decides)
 
