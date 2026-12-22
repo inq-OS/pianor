@@ -1,5 +1,5 @@
 import { handShiftMap } from '../core/fingering/shifts';
-import { removeRepeatAt, repeatAround, repeatAt, toggleRepeatEnd, toggleRepeatStart } from '../core/editor/repeats';
+import { removeRepeatAt, repeatAround, repeatAt } from '../core/editor/repeats';
 import { mouseAction, type MouseAction } from '../core/editor/mouse';
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
@@ -41,7 +41,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, BPM_MAX, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
+  BARS_DEFAULT, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
 } from '../core/editor/model';
@@ -59,7 +59,7 @@ import { compileOwn } from './editor/OwnPieces';
 import { digitOf, EDITOR_KEYS, editorKeyOf, VIM_HELP, vimHelpColumns, vimKeyOf, vimLabelOf, vimWordOf, type EditorKeyName } from './editor/shortcuts';
 import { ChartPlayer } from './preview/ChartPlayer';
 import { panelBitmap } from './ui/pixel/frames';
-import { ACCIDENTAL_ICONS, NOTE_ICONS, REST_ICONS } from './ui/pixel/lengthArt';
+import { NOTE_ICONS } from './ui/pixel/lengthArt';
 import { C, PALETTE, css, hexCss } from './ui/pixel/palette';
 import { clipToWidth } from '../core/text/clip';
 import { GESTURE_SIZE, HELP_ARROW, SKETCH_SIZE, gesturePicture, keyCap, staffSketch } from './ui/pixel/mouseArt';
@@ -90,16 +90,6 @@ import type { SongValues } from '../core/song/schema';
 import { circleItem } from './CircleOfFifthsScene';
 import { STAFF_FONT } from './ui/staff/staffFont';
 
-/**
- * Heights in art pixels of the options rows and the bottom bar. No top bar: the staff needs every row it can get, as a
- * grand staff takes about 30 staff spaces and the smallest view (320x180) leaves only 157 rows under the toolbar.
- * Two option rows: meter, bars, the title, Listen and Try it; then the tempo, the sharp, flat and natural tools, the key,
- * Notes or Rests and the pages. Each fits the smallest 320-wide view, in Estonian too.
- */
-// AX-3 provisional: which rows give way at 320x180; chose dropping the top bar and merging rows, keeping every button
-const OPTIONS = 48;
-/** One row (lengths, delete, undo, redo) and the checker's message under it, across the screen: it may take two lines. */
-const BOTTOM = 37;
 /** Gaps between buttons: inside a group of choices, between groups and around the - and + of a number. */
 const CHOICE_GAP = 2;
 /** A cell of the paste menu (x1, x2, x4). */
@@ -107,26 +97,15 @@ const PASTE_ITEM_WIDTH = 16;
 const GROUP_GAP = 4;
 /** The rows of buttons: centre lines under the vine (options) and under the bottom bar's top. */
 const OPTIONS_ROW_Y = 9;
-const KEY_ROW_Y = 23;
-/** The second row of tools, under the keys: copy a bar and paste it at the end. */
-const COPY_ROW_Y = 40;
-const EDIT_ROW_Y = 9;
-/** The checker's message starts this far under the bottom bar's top, just under its buttons. */
-const STATUS_DROP = 16;
 /** A line of text centred on a button row starts this far above the row's centre. */
 const TEXT_RISE = 4;
 const STEP_WIDTH = 16;
-/** The |: and :| buttons: narrower than the steps, so the key row still fits at 320 pixels. */
-const REPEAT_WIDTH = 12;
 /** A meter button of the A time's question. */
 const KEY_WIDTH = 26;
 /** A button with a note or a rest on it. */
 const ICON_BUTTON_WIDTH = 20;
 /** A menu cell that holds an item's picture (`itemArt.ts`, 28 x 20 cells) inside its frame. */
 const ITEM_MENU_CELL = { w: 32, h: 24 } as const;
-/** The finger buttons 1 to 5 and AUTO on the copy row (ft_1_02d.AC13). */
-const FINGER_WIDTH = 16;
-const AUTO_WIDTH = 34;
 /** The curriculum's levels, for AUTO fingers: the hand positions of each level (content/curriculum/levels.json). */
 const LEVEL_TABLE: readonly LevelDefinition[] = levelsFileSchema.parse(levelsJson).levels;
 const FLASH_MS = 500;
@@ -351,13 +330,11 @@ export class EditorScene extends PixelScene {
   private target: Phaser.GameObjects.Graphics | null = null;
   /** Writing notes or rests. */
   private entry: EntryMode = 'note';
-  private entryButton: PixelButton | null = null;
   /** The page of lines on screen, and the bar whose page to show after the next edit. */
   private page = 0;
   private follow: number | null = null;
   private pageText: SceneText | null = null;
   private ghostLabel: Phaser.GameObjects.Text | null = null;
-  private status: SceneText | null = null;
   private titleInput: HTMLInputElement | null = null;
   /** Save asked for a title (a new piece without a name of its own): Enter in the title field saves once it has one. */
   private titleAsked = false;
@@ -373,7 +350,6 @@ export class EditorScene extends PixelScene {
   private tryButton: PixelButton | null = null;
   private undoButton: PixelButton | null = null;
   private redoButton: PixelButton | null = null;
-  private lengthButtons = new Map<EditorLength, PixelButton>();
   private bpmText: SceneText | null = null;
   /** The key's label in the time panel (ft_1_02f.AC8). */
   private keyLabelText: SceneText | null = null;
@@ -416,14 +392,12 @@ export class EditorScene extends PixelScene {
   private vimLast: NoteRef | null = null;
   /** The vim mode line at the top left of the staff, drawn again with each key. */
   private vimText: SceneText | null = null;
-  private staffButton: PixelButton | null = null;
   /** The dynamic mark of the selected note, cycled pp to ff then none (core_09.AC16). */
   private dynamicButton: PixelButton | null = null;
   /** With the band (ft_1_20): the notes' item, the Save button (its tooltip says which levels the piece fits) and the Kiur-less message bubble under the top strip. */
   private lengthItem: PixelButton | null = null;
   /** With the band: the rests' item beside the notes' one (two items, each scrolled like the other). */
   private saveButton: PixelButton | null = null;
-  private barsText: SceneText | null = null;
   private pickupText: SceneText | null = null;
   private meterText: SceneText | null = null;
   /** The time panel's three groups across the screen (art pixels), for the wheel over them. */
@@ -443,10 +417,8 @@ export class EditorScene extends PixelScene {
   private panel: 'time' | null = null;
   /** The time panel's keys: the group they act on and a tempo typed so far (ft_1_02d.AC21). */
   private timeKeys: TimePanelState = TIME_PANEL_START;
-  /** With the band: whether the page buttons over the staff were drawn (only while the piece has more than one page). */
+  /** Whether the page buttons over the staff were drawn (only while the piece has more than one page). */
   private pageButtonsDrawn = false;
-  /** Where the bar buttons after the last bar were drawn, to draw them again when it moves. */
-  private shortTapButton: PixelButton | null = null;
   /** What a played key does, and the grid of a take (ft_1_02f.AC1, AC3), kept on this device. */
   private writeMode: WriteMode = 'step';
   private takeGrid: TakeGrid = 'eighth';
@@ -733,13 +705,10 @@ export class EditorScene extends PixelScene {
     this.takeMark = null;
     this.takeMarkShare = null;
     this.saveButton = null;
-    this.barsText = null;
     this.pickupText = null;
     this.meterText = null;
     this.timeGroups = [];
     this.messageBox = null;
-    this.staffButton = null;
-    this.shortTapButton = null;
     this.dynamicButton = null;
     this.accidentalButton = null;
     this.repeatButton = null;
@@ -758,14 +727,11 @@ export class EditorScene extends PixelScene {
     this.target = null;
     this.cursorMark?.destroy();
     this.cursorMark = null;
-    this.entryButton = null;
     this.pageText = null;
-    this.status = null;
     this.listenButton = null;
     this.tryButton = null;
     this.undoButton = null;
     this.redoButton = null;
-    this.lengthButtons.clear();
     this.bpmText = null;
     this.removeTitleInput();
   }
@@ -1138,7 +1104,6 @@ export class EditorScene extends PixelScene {
     const next = nextLength(this.piece, placed);
     if (next === this.length) return;
     this.length = next;
-    for (const [l, button] of this.lengthButtons) button.setActive(l === next);
     this.showLength();
   }
 
@@ -1623,7 +1588,7 @@ export class EditorScene extends PixelScene {
       photoBack: () => this.photoKey(-1),
       photoOn: () => this.photoKey(1),
       nextFix: () => this.nextFix(),
-      piece: () => this.openPanel('time'),
+      time: () => this.openPanel('time'),
       notes: () => this.lengthKey('note'),
       rests: () => this.lengthKey('rest'),
       accidentals: () => this.cycleAccidental(),
@@ -1812,8 +1777,7 @@ export class EditorScene extends PixelScene {
     const fromScreen = (x1: number, y1: number, x2: number, y2: number): Rect => ({ x: Math.floor(x1 / scale), y: Math.floor(y1 / scale), w: Math.ceil((x2 - x1) / scale), h: Math.ceil((y2 - y1) / scale) });
     if (spot === 'band') {
       const bandTop = this.bandTop;
-      if (this.bandShown && bandTop !== null) return { x: 0, y: this.mainTopRows + bandTop, w: this.px.width, h: this.stripHeight };
-      return { x: 0, y: this.mainTopRows, w: this.px.width, h: OPTIONS };
+      return bandTop === null ? null : { x: 0, y: this.mainTopRows + bandTop, w: this.px.width, h: this.stripHeight };
     }
     const c = this.keyCursor;
     const bar = c && this.layout ? this.layout.bars[c.bar] : undefined;
@@ -1855,7 +1819,6 @@ export class EditorScene extends PixelScene {
   private staffItems(): MenuItem[] {
     return STAFF_ORDER.map((mode) => ({ label: t(STAFF_LABEL[mode]), active: mode === this.staffMode, onPick: () => {
       this.staffMode = mode;
-      this.showEntryOptions();
     } }));
   }
 
@@ -2068,7 +2031,6 @@ export class EditorScene extends PixelScene {
       return;
     }
     this.length = length;
-    for (const [l, button] of this.lengthButtons) button.setActive(l === length);
     this.showLength();
     if (this.selected) this.apply(setLength(this.piece, this.selected, length), this.selected);
   }
@@ -2093,16 +2055,9 @@ export class EditorScene extends PixelScene {
   /** The Note / Rest switch: a click on a shadow writes a note or a rest of the selected length. */
   private toggleEntry(): void {
     this.entry = this.entry === 'note' ? 'rest' : 'note';
-    if (this.bandShown) {
-      // with the band the writer cell, always armed (purple), turns to what a click writes now
-      this.lengthItem?.setLabel(t(`editor.entry.${this.entry}`));
-      this.lengthItem?.setTooltip(t(`editor.entry.${this.entry}.tip`));
-    } else {
-      this.entryButton?.setLabel(t(`editor.entry.${this.entry}`));
-      this.entryButton?.setIcon(this.entry === 'rest' ? REST_ICONS.quarter : NOTE_ICONS.quarter);
-    }
-    // the length buttons show what a click writes: notes, or rests of those lengths
-    for (const [l, button] of this.lengthButtons) button.setIcon((this.entry === 'rest' ? REST_ICONS : NOTE_ICONS)[l]);
+    // the writer cell, always armed (purple), turns to what a click writes now
+    this.lengthItem?.setLabel(t(`editor.entry.${this.entry}`));
+    this.lengthItem?.setTooltip(t(`editor.entry.${this.entry}.tip`));
     this.showLength();
   }
 
@@ -2116,21 +2071,16 @@ export class EditorScene extends PixelScene {
     if (this.entry !== kind) this.toggleEntry();
   }
 
-  /** The dynamic item or button shows the selected note's mark: with the band its scrap (blank for none), else its letters. */
+  /** The dynamic item shows the selected note's mark on its scrap (blank for none). */
   private showDynamic(mark: Dynamic | undefined): void {
-    if (this.bandShown) this.dynamicButton?.setIcon(dynamicPicture(mark));
+    this.dynamicButton?.setIcon(dynamicPicture(mark));
     this.dynamicButton?.setLabel(mark ?? '-');
   }
 
-  /** The Length item (with the band) shows the length a click writes, as a note or a rest. */
+  /** The Length item shows the length a click writes, as a note or a rest. */
   private showLength(): void {
-    if (this.bandShown) {
-      // the strip cell shows the sign alone, as it was built (`stripSign`): the whole scrap would cover the cell
-      this.lengthItem?.setIcon(this.stripSign(this.lengthPicture(this.length)));
-      return;
-    }
-    this.lengthItem?.setIcon(this.lengthPicture(this.length));
-    this.lengthItem?.setLabel(t(`editor.length.${this.length}` as StringKey));
+    // the strip cell shows the sign alone, as it was built (`stripSign`): the whole scrap would cover the cell
+    this.lengthItem?.setIcon(this.stripSign(this.lengthPicture(this.length)));
   }
 
   /**
@@ -2168,9 +2118,8 @@ export class EditorScene extends PixelScene {
     this.redraw();
   }
 
-  /** Whether the pointer is on a button or the open time panel over the staff (with the band only). */
+  /** Whether the pointer is on a button or the open time panel over the staff. */
   private overStaffControls(p: Phaser.Input.Pointer): boolean {
-    if (!this.bandShown) return false;
     if (this.pointerOnButton(p)) return true;
     const foot = this.mainTop + this.mainRows * this.px.scale;
     return this.panel !== null && p.y >= foot - this.panelHeight() * this.px.scale && p.y < foot;
@@ -2459,13 +2408,6 @@ export class EditorScene extends PixelScene {
     this.apply({ ok: true, piece: repeatAround(this.piece, pick.startBar, bar) }, this.selected);
   }
 
-  /** "Repeat starts here" or "repeat ends here" on the selected note's bar (core_09.AC20). */
-  private toggleRepeat(side: 'start' | 'end'): void {
-    if (!this.selected) return this.say(t('editor.repeat.none'), MESSAGE_MS);
-    const bar = this.selected.bar;
-    this.apply({ ok: true, piece: side === 'start' ? toggleRepeatStart(this.piece, bar) : toggleRepeatEnd(this.piece, bar) }, this.selected);
-  }
-
   private deleteSelected(): void {
     if (this.selected) return this.apply(removeNote(this.piece, this.selected), null);
     // a placed rest under the keyboard cursor goes too (a rest is never selected, so the cursor names it)
@@ -2640,7 +2582,6 @@ export class EditorScene extends PixelScene {
     this.stopTake();
     this.writeMode = mode;
     this.savePrefs();
-    this.showEntryOptions();
   }
 
   /** The grid of a take (ft_1_02f.AC1). Kept on this device. */
@@ -2746,24 +2687,9 @@ export class EditorScene extends PixelScene {
     this.afterEntry();
   }
 
-  private cycleStaff(): void {
-    this.staffMode = this.staffMode === 'auto' ? 'RH' : this.staffMode === 'RH' ? 'LH' : 'auto';
-    this.showEntryOptions();
-  }
-
-  /** Cycles the selected note's dynamic mark (core_09.AC16): pp, p, mp, mf, f, ff, then none. */
-  private cycleDynamic(): void {
-    if (!this.selected) return this.say(t('editor.dyn.none'), MESSAGE_MS);
-    const next = nextDynamic(findNote(this.piece, this.selected)?.dynamic);
-    this.apply(setDynamic(this.piece, this.selected, next), this.selected);
-    this.showDynamic(next);
-    this.say(next === undefined ? t('editor.dyn.clear') : t('editor.dyn.set', { mark: next }), MESSAGE_MS);
-  }
-
   private toggleShortTap(): void {
     this.shortTapEighth = !this.shortTapEighth;
     this.savePrefs();
-    this.showEntryOptions();
   }
 
   /** The cursor following the pointer on or off (ft_1_02d.AC34), kept on this device. */
@@ -3123,13 +3049,6 @@ export class EditorScene extends PixelScene {
     }
     const { mode, keys } = vimShowCmd(this.vim);
     text.setText(t(`editor.vim.${mode}`, { keys }).trimEnd()).setVisible(true);
-  }
-
-  /** Shows the staff mode and the short-tap state on their buttons. */
-  private showEntryOptions(): void {
-    this.staffButton?.setLabel(t(STAFF_LABEL[this.staffMode]));
-    this.shortTapButton?.setLabel(t(this.shortTapEighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off));
-    this.shortTapButton?.setActive(this.shortTapEighth);
   }
 
   private undo(): void {
@@ -3619,15 +3538,10 @@ export class EditorScene extends PixelScene {
   }
 
   private updateStatus(): void {
-    // with the band: a message in the strip at the foot, the levels the piece fits in the Save cell's tooltip (no status line, ft_1_20.AC3)
-    if (this.bandShown) {
-      this.showMessage(this.message);
-      const fit = this.fitText();
-      this.saveButton?.setTooltip(fit ? `${t('editor.save')}: ${fit}` : t('editor.save'));
-      return;
-    }
-    if (!this.status) return;
-    this.status.setText(this.message || this.fitText());
+    // a message in the strip at the foot, the levels the piece fits in the Save cell's tooltip (no status line, ft_1_20.AC3)
+    this.showMessage(this.message);
+    const fit = this.fitText();
+    this.saveButton?.setTooltip(fit ? `${t('editor.save')}: ${fit}` : t('editor.save'));
   }
 
   private fitText(): string {
@@ -3723,11 +3637,10 @@ export class EditorScene extends PixelScene {
     // the option buttons are drawn once: show the tempo of the piece now (also after undo and redo)
     this.bpmText?.setText(t('editor.bpm', { bpm: bpmOf(this.piece) }));
     this.pageText?.setText(this.pageLabel(this.layout.pageCount));
-    this.barsText?.setText(t('editor.bars', { bars: shown.bars }));
     this.pickupText?.setText(pickupLabel(shown));
     this.meterText?.setText(this.meterLabel());
-    // with the band, the page buttons over the staff are there only while the piece has more than one page
-    if (this.bandShown && (this.layout.pageCount > 1) !== this.pageButtonsDrawn) {
+    // the page buttons over the staff are there only while the piece has more than one page
+    if ((this.layout.pageCount > 1) !== this.pageButtonsDrawn) {
       this.pageTurnPending = pageTurn;
       this.redraw();
       return;
@@ -3738,9 +3651,9 @@ export class EditorScene extends PixelScene {
     if (this.titleInput && this.titleInput.value !== this.shownTitle()) this.titleInput.value = this.shownTitle();
   }
 
-  /** Which page is shown: "page 2 of 3" in the strip over the band (ft_1_02a.AC11), "2/3" in the rows of buttons. */
+  /** Which page is shown: "page 2 of 3" in the strip over the band (ft_1_02a.AC11). */
   private pageLabel(pages: number): string {
-    return t(this.bandShown ? 'editor.pageOf' : 'editor.page', { page: this.page + 1, pages });
+    return t('editor.pageOf', { page: this.page + 1, pages });
   }
 
   /** A faint note head at the tonic on every place a note can go, on the page shown. */
@@ -4076,8 +3989,11 @@ export class EditorScene extends PixelScene {
    * while the piece has more than one page, Import and Export; the staff starts under that strip (the message is in the
    * strip at the foot, `afterFrame`). The time panel (time, pick-up, tempo) opens over the staff's foot; + and - after the last bar add or take bars.
    */
-  private drawOverBand(): void {
+  protected draw(): void {
     const { scale } = this.px;
+    this.sky();
+    // no top bar: the title field is in the strip between the door and the gear; the door leaves (d088)
+    this.backWith(() => this.leave());
     const rows = this.mainRows;
     const piece = this.piece;
     const strip = this.cornerStrip;
@@ -4142,7 +4058,7 @@ export class EditorScene extends PixelScene {
 
   /** What the piece maker says stands in the strip at the foot, never over the staff (ft_1_02d.AC54): made once the strip is drawn. */
   protected override afterFrame(free: StripFree | null): void {
-    if (!this.bandShown || !free) return;
+    if (!free) return;
     const layer = this.overStaff();
     const image = new PixelImage(this, 0, 0, panelBitmap(5, 5, 'bubble')).setVisible(false);
     const text = this.sceneText(0, 0, '', { color: C.ink }).setVisible(false);
@@ -4542,150 +4458,6 @@ export class EditorScene extends PixelScene {
     this.apply(piece, null);
     this.meterText?.setText(this.meterLabel());
     this.redraw();
-  }
-
-  protected draw(): void {
-    const { width, scale } = this.px;
-    const rows = this.mainRows;
-    this.sky();
-    const piece = this.piece;
-
-    // no top bar: the title field is on the first options row; Back, export, import and save are on the toolbar (d088)
-    this.backWith(() => this.leave());
-    if (this.bandShown) return this.drawOverBand();
-    // a button in a row: `at` is its left edge, from `row(...).take(width)`
-    const button = (at: number, y: number, width: number, label: string, onClick: () => void) =>
-      this.button({ x: at + width / 2, y, width, height: BAR_BUTTON_HEIGHT, label, onClick });
-    const iconButton = (at: number, y: number, label: string, icon: Bitmap, onClick: () => void) =>
-      this.button({ x: at + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label, icon, iconOnly: true, tooltip: label, onClick });
-
-    // first row: time, bars (no hand choice: the editor always writes on both staves), the title, Listen and Try it
-    const optionY = OPTIONS_ROW_Y;
-    // the meter and the key are not here: a press on the staff's time signature or clef sets them
-    const barsRow = row(BAR_EDGE, GROUP_GAP);
-    // the bar count only shows: the bars follow the writing (ft_1_02a.AC18)
-    const bars = this.sceneText(barsRow.next, optionY - TEXT_RISE, t('editor.bars', { bars: piece.bars }), { color: C.white, shadow: C.groove });
-    this.root.add(bars);
-    barsRow.take(bars.width);
-    const tryAt = width - BAR_EDGE - ICON_BUTTON_WIDTH;
-    const listenAt = tryAt - CHOICE_GAP - ICON_BUTTON_WIDTH;
-    // Listen (the ear; a square to stop while it plays) and Try it (play): pictures, the words are the tooltips
-    const playing = this.player?.isPlaying === true;
-    this.listenButton = iconButton(listenAt, optionY, playing ? t('editor.stop') : t('editor.listen'), playing ? TOOL_ICONS.stop : TOOL_ICONS.sound, () => this.listen());
-    // the keys of the tools, shown on them by F1 (ft_1_02d.AC19)
-    this.markKey(iconButton(tryAt, optionY, t('editor.try'), TOOL_ICONS.play, () => this.tryIt()), EDITOR_KEYS.tryIt.label);
-    this.markKey(this.listenButton, EDITOR_KEYS.listen.label);
-    const titleAt = barsRow.end + GROUP_GAP;
-    this.placeTitleInput(titleAt, listenAt - GROUP_GAP - titleAt);
-
-    // second row: the tempo of the piece, written into its ABC (Q:) and chart, so the preview, Try it and the game play at it
-    const keyY = KEY_ROW_Y;
-    const bpmRow = row(BAR_EDGE, GROUP_GAP);
-    button(bpmRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '-', () => this.stepBpm(-1));
-    this.bpmText = this.sceneText(bpmRow.next, keyY - TEXT_RISE, t('editor.bpm', { bpm: BPM_MAX }), { color: C.white, shadow: C.groove });
-    this.root.add(this.bpmText);
-    bpmRow.take(this.bpmText.width);
-    button(bpmRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '+', () => this.stepBpm(1));
-    // the sharp, flat and natural tools, after the tempo: they change the selected note
-    const tools = row(bpmRow.end + GROUP_GAP, CHOICE_GAP);
-    for (const [name, alter] of [['sharp', 1], ['flat', -1], ['natural', 0]] as const) {
-      const at = tools.take(STEP_WIDTH);
-      this.markKey(this.button({ x: at + STEP_WIDTH / 2, y: keyY, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: t(`editor.acc.${name}`), icon: ACCIDENTAL_ICONS[name], iconOnly: true, onClick: () => this.accidental(alter) }), EDITOR_KEYS.accidentals.label);
-    }
-    // writing notes or rests (key 0), and the pages of lines (Page Up and Page Down); a note or a rest on the button
-    const entryRow = row(tools.end + GROUP_GAP, CHOICE_GAP);
-    const entryAt = entryRow.take(ICON_BUTTON_WIDTH);
-    this.entryButton = this.button({ x: entryAt + ICON_BUTTON_WIDTH / 2, y: keyY, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t(`editor.entry.${this.entry}`), icon: this.entry === 'rest' ? REST_ICONS.quarter : NOTE_ICONS.quarter, iconOnly: true, onClick: () => this.toggleEntry() });
-    this.markKey(this.entryButton, EDITOR_KEYS.rests.label);
-    // repeat signs on the selected note's bar (core_09.AC20): its first bar line gets |:, its last :|
-    const repeat = row(entryRow.end + CHOICE_GAP, CHOICE_GAP);
-    for (const side of ['start', 'end'] as const) {
-      const label = t(`editor.repeat.${side}`);
-      const w = REPEAT_WIDTH;
-      const at = repeat.take(w);
-      this.markKey(this.button({ x: at + w / 2, y: keyY, width: w, height: BAR_BUTTON_HEIGHT, label, keepCase: true, tooltip: t(`editor.repeat.${side}.tip`), onClick: () => this.toggleRepeat(side) }), EDITOR_KEYS.repeats.label);
-    }
-    const pageRow = row(repeat.end + CHOICE_GAP, CHOICE_GAP);
-    // the third row: copy the selected bar; paste it at the end x1, x2 or x4 times; the tie and slur tools (core_09.AC13, AC30).
-    // Pictures with their names as tooltips; paste and the ties open a menu of their choices, so the row keeps room
-    // (for the finger buttons)
-    const copyRow = row(BAR_EDGE, CHOICE_GAP);
-    this.markKey(iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.copy'), TOOL_ICONS.copy, () => this.copyBar()), EDITOR_KEYS.copy.label);
-    const paste: PixelButton = iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.paste'), TOOL_ICONS.paste, () => this.openMenu(paste, this.pasteItems(), { cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 }));
-    const ties: PixelButton = iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.arc.menu'), TOOL_ICONS.tie, () => { const items = this.arcItems(); this.openMenu(ties, items, { cell: { w: ICON_BUTTON_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: Math.max(1, items.length) }); });
-    this.markKey(paste, EDITOR_KEYS.paste.label);
-    this.markKey(ties, EDITOR_KEYS.ties.label);
-    // the pre-note (core_09.AC35, d121): arms the pick on the selected note, or takes its pre-note away
-    iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.grace'), TOOL_ICONS.grace, () => this.pressGrace());
-    // the finger buttons: 1 to 5 set the selected note's finger; AUTO fills the notes that have none (ft_1_02d.AC13)
-    const fingerRow = row(copyRow.end + GROUP_GAP, CHOICE_GAP);
-    for (const finger of [1, 2, 3, 4, 5] as const) {
-      const at = fingerRow.take(FINGER_WIDTH);
-      const b = this.button({ x: at + FINGER_WIDTH / 2, y: COPY_ROW_Y, width: FINGER_WIDTH, height: BAR_BUTTON_HEIGHT, label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), onClick: () => this.setFingerTo(finger) });
-      if (finger === 1) this.markKey(b, EDITOR_KEYS.fingers.label);
-    }
-    const autoAt = fingerRow.take(AUTO_WIDTH);
-    this.button({ x: autoAt + AUTO_WIDTH / 2, y: COPY_ROW_Y, width: AUTO_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.finger.auto'), keepCase: true, tooltip: t('editor.finger.auto.tip'), onClick: () => this.autoFillFingers() });
-    // the selected note's dynamic mark, next to its finger: on the bottom bar it ran off the 320-wide screen in Estonian (d110)
-    const dynWidth = Math.max(...DYNAMICS.map((d) => this.textWidth(d))) + LABEL_PAD;
-    const dynAt = row(fingerRow.end + GROUP_GAP, CHOICE_GAP).take(dynWidth);
-    this.dynamicButton = this.button({ x: dynAt + dynWidth / 2, y: COPY_ROW_Y, width: dynWidth, height: BAR_BUTTON_HEIGHT, label: '-', tooltip: t('editor.dyn.tip'), onClick: () => this.cycleDynamic() });
-    this.markKey(this.dynamicButton, EDITOR_KEYS.dynamics.label);
-    button(pageRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '<', () => this.turnPage(-1));
-    this.pageText = this.sceneText(pageRow.next, keyY - TEXT_RISE, t('editor.page', { page: 1, pages: 1 }), { color: C.white, shadow: C.groove });
-    this.root.add(this.pageText);
-    pageRow.take(this.pageText.width + 2);
-    button(pageRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '>', () => this.turnPage(1));
-
-    // the staff, at screen resolution, with the note names shown so the author sees what each note is
-    this.staffTop = this.mainTop + OPTIONS * scale;
-    this.staffHeight = Math.max(1, (rows - OPTIONS - BOTTOM) * scale);
-    this.staffLeft = SHEET.staffInset * this.px.fine;
-    // what is drawn over the staff counts from the staff's own left side, as its layout does
-    this.ghost = this.add.graphics().setDepth(10).setX(this.staffLeft);
-    this.shadows = this.add.graphics().setDepth(9).setX(this.staffLeft);
-    this.target = this.add.graphics().setDepth(8).setX(this.staffLeft);
-    this.ghostLabel = this.add.text(0, 0, '', { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(5 * scale)}px`, color: hexCss(DEFAULT_THEME.cursor) }).setOrigin(0.5).setDepth(10).setVisible(false);
-
-    // bottom bar: lengths, delete, undo, redo, and under them what the checker says
-    const barY = rows - BOTTOM;
-    this.root.add(new PixelImage(this, 0, barY, panelBitmap(Math.max(5, width), BOTTOM, 'panel')));
-    const allowed = lengthsFor(piece);
-    // the lengths start a pixel further in than the other rows, as they always have (kept, so the screen stays as it was)
-    const edit = row(BAR_EDGE + 1, CHOICE_GAP);
-    const editY = barY + EDIT_ROW_Y;
-    // each length is the note or the rest itself; its name (1/4) is the tooltip
-    const icons = this.entry === 'rest' ? REST_ICONS : NOTE_ICONS;
-    LENGTH_ORDER.forEach((l) => {
-      const at = edit.take(ICON_BUTTON_WIDTH);
-      const length = this.button({ x: at + ICON_BUTTON_WIDTH / 2, y: editY, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t(`editor.length.${l}` as StringKey), icon: icons[l], iconOnly: true, onClick: () => this.chooseLength(l), disabled: !allowed.includes(l) });
-      length.setActive(this.length === l);
-      this.lengthButtons.set(l, length);
-      // each length shows its number key; N opens the lengths from the first of them
-      this.markKey(length, Object.entries(KEY_LENGTHS).find(([code, v]) => v === l && code.startsWith('Digit'))![0].slice('Digit'.length));
-      if (l === 'whole') this.shortcutButtons.set(EDITOR_KEYS.notes.label, length);
-    });
-    edit.skip(1); // delete, undo and redo a little apart from the lengths
-    // delete, undo and redo are pictures, their words the tooltips
-    for (const [label, icon, action, key] of [[t('editor.delete'), TOOL_ICONS.trash, () => this.deleteSelected(), EDITOR_KEYS.delete], [t('editor.undo'), TOOL_ICONS.undo, () => this.undo(), EDITOR_KEYS.undo], [t('editor.redo'), TOOL_ICONS.redo, () => this.redo(), EDITOR_KEYS.redo]] as const) {
-      this.markKey(iconButton(edit.take(ICON_BUTTON_WIDTH), editY, label, icon, action), key.label);
-    }
-    // after Redo: the staff the played notes go on (Auto, treble or bass) and the short-tap setting, both for the notes the keys write
-    const entry = row(edit.end + GROUP_GAP, CHOICE_GAP);
-    const staffWidth = Math.max(...Object.values(STAFF_LABEL).map((key) => this.textWidth(t(key)))) + LABEL_PAD;
-    const tapWidth = Math.max(...Object.values(SHORT_TAP_LABEL).map((key) => this.textWidth(t(key)))) + LABEL_PAD;
-    const staffAt = entry.take(staffWidth);
-    this.staffButton = this.button({ x: staffAt + staffWidth / 2, y: editY, width: staffWidth, height: BAR_BUTTON_HEIGHT, label: '', tooltip: t('editor.staff.tip'), onClick: () => this.cycleStaff() });
-    const tapAt = entry.take(tapWidth);
-    this.shortTapButton = this.button({ x: tapAt + tapWidth / 2, y: editY, width: tapWidth, height: BAR_BUTTON_HEIGHT, label: '', tooltip: t('editor.shortTap.tip'), onClick: () => this.toggleShortTap() });
-    this.markKey(this.staffButton, EDITOR_KEYS.staff.label);
-    this.markKey(this.shortTapButton, EDITOR_KEYS.shortTap.label);
-    this.showEntryOptions();
-    this.status = this.sceneText(BAR_EDGE, barY + STATUS_DROP, '', { color: C.white, shadow: C.groove, maxWidth: width - 2 * BAR_EDGE });
-    this.root.add(this.status);
-    this.drawKeyHelp(OPTIONS);
-
-    this.refreshStaff();
   }
 }
 

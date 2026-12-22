@@ -41,7 +41,7 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 - TODO(R2): punch-in: a take over the selected bars, replacing them, so one bar is played again without undoing the whole take.
 - TODO(R2): split a run by the beats of the meter (an off-beat start written as taught, eighth tied to quarter), not longest first.
 - TODO(R2): a take at a slower tempo than the piece's (a percent, as in practice), the piece's tempo kept.
-- TODO(R2): the click's loudness while a take runs.
+- TODO(R2): the click's loudness while a take runs. It is a new control (steps under the write mode's click choice would fit); it waits on the maintainer's word on a picture (d282).
 - IDEA(Later): the sustain pedal holds the notes it holds.
 - IDEA(Later): the key velocity of a take as dynamic marks (core_23).
 - IDEA(Later): two voices in one hand from overlapping keys, once the piece maker writes voices.

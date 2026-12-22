@@ -92,13 +92,10 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 - NEEDS-HUMAN: how the lasso and the drag-repeat handle feel with a real mouse.
 - IDEA(Later): a bar map for each bar operation (old bar index to new, or removed), a small pure helper beside `bars.ts`, so phrases and tricky spots follow bars through an edit instead of being reset.
 - IDEA(Later): a per-hand bar selection (treble or bass only), and copy and paste buttons for tablets.
-- TODO(R2): a mouse way to insert empty bars (only the Insert key now).
+- TODO(R2): a mouse way to insert empty bars (only the Insert key now, `insertBlank` in `EditorScene`). It is a new control, fit for the bubble of a bar or of a bar selection; it waits on the maintainer's word on a picture (d282).
 - NEEDS-HUMAN: the piece maker by touch on an Android tablet: a tap writes on an empty place and selects a note (AC50), a long press opens the bubble, whose Length changes the note.
 - IDEA(Later): the rest of the key table: [ and ] move the note or chord under the cursor an eighth (joining a chord of the same length where it lands), Shift + [ and ] swap it with its neighbour, and a note-level selection (Shift + left or right goes to the length).
 - TODO(R2): a per-player setting for what the mouse wheel changes on a note, pitch (the default) or length; Ctrl + wheel always does the other one, the wheel over an empty place still cycles the length; a pure `wheelAction(setting, ctrl, overNote)` in `core/editor`; the profile field joins the next shared save bump.
 - TODO(R2): a per-player strength for helper marks on the staff (finger numbers, bar numbers, the grey of played notes), in a few fixed steps such as 100, 60, 30 % and off, so they fade as the student learns to read; layout stays pure and the strength is a view style; possibly on the admin page; joins the next shared save bump.
 - IDEA: a faint shadow per beat for where the next note would go; deferred until the pick-up setting has been tried.
-- TODO(R2): the key ticks of the piece maker's circle have only end-to-end tests; add a unit test.
-- TODO(R2): rename the shortcut code name `piece` to `time` in `src/game/editor/shortcuts.ts`, so it matches the time panel.
-- TODO(R2): the EditorScene drawing path for when there is no band looks dead: check that nothing reaches it, then delete it.
 - IDEA(Later): a tempo mark drawn on the staff.
