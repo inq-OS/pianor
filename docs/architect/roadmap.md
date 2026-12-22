@@ -40,6 +40,8 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | The EZ-220 | 82 |
 | Sound and mood | 83 |
 | Progress and rewards | 95 |
+
+In no area: core_24.
 <!-- /docs:areas -->
 
 The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [how-we-work.md](../how-we-work.md#merging).

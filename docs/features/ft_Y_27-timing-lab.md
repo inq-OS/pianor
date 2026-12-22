@@ -60,8 +60,8 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    another key. The count of notes pressed but not counted right is shown per pass. It finds why a pass that sounded right was
    judged otherwise. Above them, the repeated spots: every note (bar and key) marked in two passes of a piece or more, with how
    many passes and in how many its key was pressed after all (`repeatedSpots`), so a spot that keeps going wrong shows with no
-   one having to say where. `AX-3 provisional:` the look-around times (`LATE_LOOK_MS`, `EARLY_LOOK_MS`, `DOUBLE_MS`); TODO(R2): settle on
-   the maintainer's logs.
+   one having to say where. `AX-3 provisional:` the look-around times (`LATE_LOOK_MS`, `EARLY_LOOK_MS`, `DOUBLE_MS`): they only
+   choose which cause a note is given in the list.
 
 ## Acceptance criteria
 

@@ -110,7 +110,7 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 - The first by-ear board (seed `board-1`) passed: the maintainer marked 18 of 20 pairs sound fine and refused 2 (rule 13).
 - The first board's two refused pairs (reading 1 and reading 29) both held one long note bar after bar; rule 15 now refuses that.
 - The fourth board (seed `board-4`, the first with minor keys and ties) was marked by a reviewer agent reading the notes, as the maintainer asked: 20 of 20 fine, so it passes. No human ear has heard minor keys, ties or triplets yet.
-- TODO(R2): `MIN_FOUND` (20 found phrases for a band, rule 25) is AX-3 provisional; set it once the exchange serves made pairs to students and a band's width can be checked against their first-try share.
+- `MIN_FOUND` (20 found phrases for a band, rule 25) is held against play by the first tries on made pairs, `exchange.made` ([core_24](core_24-real-play.md)).
 
 - TODO(R2): the load inside a level is held by the pairs' own band (rule 27) until the books' band covers the levels (after d374); a second hand is held apart because the scorer weighs a held left hand heavily (the anchors find the `hands` weight puts Beginner pieces above their bands): a refit of that weight settles it, and the found phrases (`content/bank/found-loads.json`) are measured again with their hands demand so the books' band holds the hands level too.
 - TODO(R2): the motif of rule 29 is chosen, not drawn: made pairs still repeat fewer figures and rhythms than the books, and no figure is repeated a step lower or higher on purpose (a sequence, program-difficulty 4.6 item 2). A form that names its motif bars (the opening's figure at the answer's start, the second bar a step lower) would draw them.

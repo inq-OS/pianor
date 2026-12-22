@@ -3,7 +3,7 @@
  * played in pieces. A chord is one item whatever its inversion, octave or spelling: its root's pitch class and its quality
  * (`chord:Bb-minor`), the root named as the chord trainer's content writes it (flats, and sharps for C#, F# and G# minor).
  * In a piece, the notes one hand presses together are a chord when they hold three pitch classes or more that make one of the
- * content's qualities exactly. `AX-3 provisional:` a chord split between the hands is not one (TODO(R2) in ft_1_51). Pure: no
+ * content's qualities exactly. `AX-3 provisional:` a chord split between the hands is not one. Pure: no
  * DOM, no engine.
  */
 import type { Chart } from '../chart';
