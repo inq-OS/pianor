@@ -1,10 +1,10 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
-import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { freePorts } from '../../tests/helpers/freePorts';
 import { emptyBook, sendList, setPlayers } from '../../src/core/errands/errands';
 import { parseHomeFile } from '../../src/core/errands/homeFile';
 import { encKey, open, seal } from '../../src/io/home/seal';
@@ -57,14 +57,6 @@ function call(port: number, method: string, path: string, headers: Record<string
   });
 }
 
-async function freePort(): Promise<number> {
-  const server = createNetServer();
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
-  const port = (server.address() as { port: number }).port;
-  await new Promise<void>((r) => server.close(() => r()));
-  return port;
-}
-
 /** `gameHost`: the name the game's port answers to (the release's HttpListener listens on `localhost` only). */
 interface Running { gamePort: number; gameHost: string; homePort: number; dataFile: string; stop: () => Promise<void>; said?: () => string; left?: () => Promise<boolean> }
 
@@ -85,7 +77,7 @@ function gameFolder(): { root: string; data: string } {
 
 async function startNode(quit?: () => void): Promise<Running> {
   const { root, data } = gameFolder();
-  const [gamePort, homePort] = [await freePort(), await freePort()];
+  const [gamePort, homePort] = (await freePorts(2)) as [number, number];
   const dataFile = join(data, 'home.json');
   const home = new HomeServer({ dataFile, pageDir: join(root, 'home'), localPort: gamePort, homePort, listenHost: '127.0.0.1', ...(quit ? { quit } : {}) });
   const game: Server = createServer((req, res) => void home.local(req, res, () => {
@@ -107,7 +99,7 @@ async function startNode(quit?: () => void): Promise<Running> {
 async function startPowerShell(): Promise<Running> {
   let gone = false;
   const { root, data } = gameFolder();
-  const [gamePort, homePort] = [await freePort(), await freePort()];
+  const [gamePort, homePort] = (await freePorts(2)) as [number, number];
   const child: ChildProcess = spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', PS1, '-Root', root, '-DataDir', data, '-Port', String(gamePort), '-HomePort', String(homePort), '-NoBrowser'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let said = '';
   child.on('exit', () => (gone = true));
