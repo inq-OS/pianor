@@ -87,6 +87,7 @@ import { ownIdFor } from '../core/editor/pieceFile';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { addNode, freeNodeId, valuesAt, writeBlank, type Place } from '../core/song/edit';
 import type { SongValues } from '../core/song/schema';
+import { pieceTitle } from '../core/text/pieceTitle';
 import { circleItem } from './CircleOfFifthsScene';
 import { STAFF_FONT } from './ui/staff/staffFont';
 
@@ -3161,7 +3162,7 @@ export class EditorScene extends PixelScene {
       const row = rows.find((r) => r.id === place.nodeId);
       if (!row || row.kind !== 'blank') return null;
       values = { bpm: row.bpm.value, key: row.key.value, meter: row.meter.value };
-      title = `${song.title}: ${row.name}`;
+      title = `${pieceTitle(song)}: ${row.name}`;
       bars = row.bars;
       // a blank part is as long as its song made it: its bars stay, the free bar comes after them
       this.partBars = bars;
@@ -3215,7 +3216,7 @@ export class EditorScene extends PixelScene {
       { label: t('editor.saveAlone'), onPick: () => this.saveWhere(null) },
       ...songs.slice(at * perPage, (at + 1) * perPage).map((song): MenuItem => {
         // a long song title is cut to the cell, with the whole of it in the tooltip, so it never runs over the next choice
-        const label = t('editor.saveInto', { title: song.title });
+        const label = t('editor.saveInto', { title: pieceTitle(song) });
         const shown = clipToWidth(label, WHERE_CELL_WIDTH - LABEL_PAD, (text) => this.textWidth(text));
         return { label: shown, keepCase: true, ...(shown !== label ? { tooltip: label } : {}), onPick: () => this.saveWhere(song.id) };
       }),
@@ -3363,7 +3364,7 @@ export class EditorScene extends PixelScene {
     this.saved = piece;
     this.placeInSong(result.id);
     const song = this.song ? context.ownSongs.get(this.song.songId) : undefined;
-    this.say(!result.saved ? t('editor.savedHere') : song ? t('editor.savedSong', { title: song.title }) : t('editor.saved'), MESSAGE_MS);
+    this.say(!result.saved ? t('editor.savedHere') : song ? t('editor.savedSong', { title: pieceTitle(song) }) : t('editor.saved'), MESSAGE_MS);
     // a `:wq` that stopped to ask for the title leaves however the save then came (Enter in the title, or Save)
     this.leaveIfSaved();
   }

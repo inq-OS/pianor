@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addNode, canAdd, freeNodeId, freeNodeName, linkTargets, moveNode, newSong, removeNode, renameNode, setValue, valuesAt, writeBlank } from './edit.ts';
+import { addNode, canAdd, freeNodeId, freeNodeName, linkTargets, moveNode, newSong, removeNode, renameNode, retitle, setValue, valuesAt, writeBlank } from './edit.ts';
 import { resolveSong } from './resolve.ts';
 import { songSchema, walkSong, type Song, type SongNode } from './schema.ts';
 
@@ -74,6 +74,12 @@ describe('making and editing a song (ft_1_36 rule 12)', () => {
     const song: Song = { ...sample(), nodes: [{ kind: 'piece', id: 'p', piece: 'own-x' }, { kind: 'link', id: 'l', to: 'p' }] };
     expect(moveNode(song, 'l', 'up')).toBeNull();
     expect(moveNode(song, 'p', 'down')).toBeNull();
+  });
+
+  it('ft_1_36.AC14 a new title is the song\'s name in every language, its old Estonian title gone', () => {
+    const renamed = retitle({ ...newSong('x', 'Old', 'Part'), titles: { et: 'Vana' } }, 'New');
+    expect(renamed.title).toBe('New');
+    expect(renamed.titles).toBeUndefined();
   });
 
   it('ft_1_36.AC14 a row is renamed; removed, it takes its links with it; the last row is never removed', () => {

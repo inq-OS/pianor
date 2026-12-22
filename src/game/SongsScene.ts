@@ -3,6 +3,7 @@ import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
 import { keyName } from '../core/song/outline';
 import type { Song } from '../core/song/schema';
+import { pieceTitle } from '../core/text/pieceTitle';
 import { clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
 import { t } from '../core/text/strings';
 import { beatQuarters } from '../core/chart/time';
@@ -179,11 +180,12 @@ export class SongsScene extends PixelScene {
     const facts = `${t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(song.bpm, quarters) })} ${keyName(song.key)}`;
     const factsWidth = sharpMeasure(facts);
     const room = width - factsWidth - 16;
-    const title = clipToWidth(song.title, room, sharpMeasure);
+    const whole = pieceTitle(song);
+    const title = clipToWidth(whole, room, sharpMeasure);
     const button = this.button({
       x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: 'left', labelWidth: room,
       // a cut title's whole words in its tooltip
-      ...wholeIfCut(title, song.title),
+      ...wholeIfCut(title, whole),
       onClick: () => startScene(this, 'song', { songId: song.id, ...(this.book ? { book: this.book } : {}) }),
     });
     const { x: left, y: top } = button.rect;
@@ -216,7 +218,7 @@ export class SongsScene extends PixelScene {
   private wholeSongButtons(song: Song, right: number, top: number): void {
     const { songs } = contextOf(this);
     this.button({
-      x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: song.title }), look: 'ink', inkBox: true, icon: TOOL_ICONS.play, iconOnly: true,
+      x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: pieceTitle(song) }), look: 'ink', inkBox: true, icon: TOOL_ICONS.play, iconOnly: true,
       disabled: songs.joinedChart(song) === null,
       onClick: () => startScene(this, 'practice', { chartId: songChartId(song.id), fromSong: 'songs' }),
     });
