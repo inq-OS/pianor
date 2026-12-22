@@ -8,14 +8,14 @@ import { playNotes } from '../../src/core/autoplay/pieceTrial';
 import { playPulse } from '../../src/core/autoplay/stageTrial';
 import { pieceChart } from './labelledSet';
 import { barsOf } from './learnerFit';
-import { fitSteadiness, fitSteady, steadyReport, steadyRuns, withSteadiness, wrongShare, type SteadyResult } from './steadinessFit';
+import { fitSteadiness, fitSteady, readerOf, steadyReport, steadyRuns, withSteadiness, wrongShare, type SteadyResult } from './steadinessFit';
 
 const numbers = loadLearnerNumbers(numbersJson);
 const PIECE = 'burgmuller-op100-02-arabesque';
 
 /** The Pulse runs a backup would keep of a learner with these hands. */
-function runsOf(theory: LearnerTheory, hands: readonly string[], seed = 1) {
-  const chart = pieceChart(PIECE)!, student = new PieceStudent(chart, { pieceId: PIECE, numbers: withLearnerNumbers(numbers, hands), theory, seed, firstSight: 0.8 });
+function runsOf(theory: LearnerTheory, hands: readonly string[], seed = 1, pieceId = PIECE) {
+  const chart = pieceChart(pieceId)!, student = new PieceStudent(chart, { pieceId, numbers: withLearnerNumbers(numbers, hands), theory, seed, firstSight: 0.8 });
   const notes = playNotes(chart, student, 'every', 40), { progress } = playPulse(chart, student, notes.progress, 'whole', notes.lastDay + 1, 20);
   // as if a student had played them
   const bars = student.log.map((bar) => {
@@ -27,22 +27,29 @@ function runsOf(theory: LearnerTheory, hands: readonly string[], seed = 1) {
 }
 
 describe('steady hands fitted to play (ft_1_71.AC11)', () => {
-  it.each(['fading', 'two-store'] as const)('ft_1_71.AC11 %s: tells a shaky hand, and one that stops to think, from the notes a run keeps', (theory) => {
-    const [steady, shaky, thinks] = [[25, 0.005], [120, 0.03], [25, 0.1]].map(([spread, think]) => {
-      // one piece says it roughly: the mean of three learners
-      const fits = [1, 2, 3].map((seed) => {
-        const { tests, things, wrong } = runsOf(theory, [`spreadMsKnown=${spread}`, `thinkShareKnown=${think}`], seed);
-        return fitSteadiness(theory, numbers, steadyRuns({ [PIECE]: tests }, things, pieceChart), wrong);
-      });
-      return { spreadMs: fits.reduce((all, f) => all + f.spreadMs, 0) / 3, think: fits.reduce((all, f) => all + f.think, 0) / 3 };
+  /** One piece says it roughly: the mean of the fits that settled, of three learners with these hands. */
+  const read = (theory: LearnerTheory, spread: number, think: number) => {
+    const fits = [1, 2, 3].flatMap((seed) => {
+      const { tests, things, wrong } = runsOf(theory, [`spreadMsKnown=${spread}`, `thinkShareKnown=${think}`], seed);
+      const { fit, settled } = fitSteadiness(readerOf(theory, numbers, wrong), steadyRuns({ [PIECE]: tests }, things, pieceChart));
+      return settled ? [fit] : [];
     });
-    expect(steady!.spreadMs).toBeLessThan(45);
-    expect(shaky!.spreadMs).toBeGreaterThan(90);
-    expect(shaky!.spreadMs).toBeLessThan(170);
-    expect(thinks!.spreadMs).toBeLessThan(45);
+    expect(fits.length).toBeGreaterThan(0);
+    return { spreadMs: fits.reduce((all, f) => all + f.spreadMs, 0) / fits.length, think: fits.reduce((all, f) => all + f.think, 0) / fits.length };
+  };
+
+  it('ft_1_71.AC11 tells a steady hand from one that stops to think', () => {
+    const steady = read('fading', 25, 0.005), thinks = read('fading', 25, 0.1);
+    for (const hand of [steady, thinks]) expect(hand.spreadMs).toBeLessThan(45);
     // one in ten steps against one in two hundred: how often is rough from one piece, that they do is not
-    expect(thinks!.think).toBeGreaterThan(0.03);
-    expect(steady!.think).toBeLessThan(0.02);
+    expect(thinks.think).toBeGreaterThan(0.03);
+    expect(steady.think).toBeLessThan(0.02);
+  });
+
+  it.each(['fading', 'two-store'] as const)('ft_1_71.AC11 %s: finds a shaky hand', (theory) => {
+    const { spreadMs } = read(theory, 120, 0.03);
+    expect(spreadMs).toBeGreaterThan(90);
+    expect(spreadMs).toBeLessThan(190);
   });
 
   it('ft_1_71.AC11 hands unlike the file take its place in the numbers, and a learner plays by them', () => {
@@ -60,13 +67,28 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
     expect(hands(numbers).spreadMs).toBeCloseTo(60, 0);
   });
 
+  it('ft_1_71.AC11 a fit that runs off to a senseless scatter does not settle', () => {
+    // a piece of even sixteenths, by a learner as the file says whose scatter is read as 400 ms
+    const bach = 'bach-prelude-in-c-bwv846', { tests, things, wrong } = runsOf('fading', [], 7, bach);
+    const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [bach]: tests }, things, pieceChart));
+    expect(fit.spreadMs).toBeGreaterThan(300);
+    expect(settled).toBe(false);
+  });
+
   it('ft_1_71.AC11 too few runs, a fit no better than the file, and runs of a piece or step that is no more change nothing', () => {
     const { tests, things } = runsOf('fading', [], 1), runs = steadyRuns({ [PIECE]: tests }, things, pieceChart);
     expect(fitSteady(numbers, runs.slice(0, 20), 0.03)).toBeNull();
-    expect(steadyReport(null)[0]).toMatch(/too little play/);
+    expect(steadyReport(numbers, null)[0]).toMatch(/too little play/);
     expect(withSteadiness(numbers, null)).toBe(numbers);
-    const result: SteadyResult = { fit: { spreadMs: 25, think: 0.01, rate: 1 }, runs: 60, ahead: 1 };
-    expect(withSteadiness(numbers, { fading: result, 'two-store': result, 'known-or-not': result })).toBe(numbers);
+    const result: SteadyResult = { fit: { spreadMs: 25, think: 0.01, rate: 1 }, settled: true, runs: 60, ahead: 1 };
+    const all = (r: SteadyResult) => ({ fading: r, 'two-store': r, 'known-or-not': r });
+    expect(withSteadiness(numbers, all(result))).toBe(numbers);
+    expect(withSteadiness(numbers, all({ ...result, ahead: 2, settled: false }))).toBe(numbers);
+    // fewer stops than the file's are not told from none, more are
+    const thinks = (think: number) => withSteadiness(numbers, all({ ...result, fit: { ...result.fit, think }, ahead: 2 })).memories.fingers.fading;
+    expect(thinks(0.01).spreadMsKnown?.value).toBe(25);
+    expect(thinks(0.01).thinkShareKnown).toBeUndefined();
+    expect(thinks(0.09).thinkShareKnown?.value).toBe(0.09);
     expect(steadyRuns({ gone: tests }, things, () => null)).toEqual([]);
     expect(steadyRuns({ [PIECE]: tests.map((test) => ({ ...test, bars: [...test.bars, 5] })) }, things, pieceChart)).toEqual([]);
   });

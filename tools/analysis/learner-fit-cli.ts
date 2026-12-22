@@ -30,7 +30,7 @@ if (!file || file.startsWith('--') || (flag !== undefined && (flag !== '--write'
   // steadiness grows by the memory that will be written beside it
   const pulse = Object.fromEntries(Object.entries(play.profile.learning ?? {}).map(([piece, { pulse: at }]) => [piece, at?.tests ?? []]));
   const steady = fitSteady(remembers, steadyRuns(pulse, barsOf(play), pieceChart), wrongShare(play.log.bars)), fitted = withSteadiness(remembers, steady);
-  for (const line of [...fitReport('What is read (notes, lengths, intervals)', facts), '', ...fitReport('What the fingers learn (bars of pieces)', fingers), '', ...steadyReport(steady)]) console.log(line);
+  for (const line of [...fitReport('What is read (notes, lengths, intervals)', facts), '', ...fitReport('What the fingers learn (bars of pieces)', fingers), '', ...steadyReport(numbers, steady)]) console.log(line);
   if (target) {
     if (fitted !== numbers) writeFileSync(target, `${JSON.stringify(fitted, null, 2)}\n`);
     console.log(fitted !== numbers ? `\nwritten: ${target} (a theory whose fit is not worth using keeps the file's numbers); try it with --numbers ${target}` : '\nnothing written: no fit is worth using yet');

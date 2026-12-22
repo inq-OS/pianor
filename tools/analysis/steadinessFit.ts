@@ -4,7 +4,8 @@
  * the largest deviation of each of its bars (ft_1_64 rule 13), which tells a shaky hand (every bar a little off) from a stop to
  * think (a few bars far off); how well each bar was practised by then is read from the practice log. The fit is made on a plain
  * reading of those bars, then set right by the game's own: runs played by the auto-player with the numbers found are read the
- * same way, and what that reading gets wrong is taken off. Pure and seeded. `AX-3 provisional:` `STEADY_RULES`, the priors.
+ * same way, and what that reading gets wrong is taken off. Nearly all runs kept are played with the help click, which the fit
+ * takes for none, as the simulated learner does. Pure and seeded. `AX-3 provisional:` `STEADY_RULES`, the priors.
  */
 import { abilityGrade } from '../../src/core/autoplay/grades';
 import { handsAt, LEARNER_THEORIES, numbersOf, steadyMemoryOf, type LearnerNumbers, type LearnerTheory } from '../../src/core/autoplay/learner';
@@ -33,6 +34,8 @@ export const STEADY_RULES = {
   /** How often the fit is set right by runs of the auto-player, and how far it moves each time. */
   rounds: 5,
   step: 0.8,
+  /** The scatter read from the auto-player's runs with the fit is this near the player's (as a logarithm: about a quarter off). */
+  settled: 0.25,
 } as const;
 
 /** One bar of a Pulse run: how far its worst note was off, in how many gaps, and the practice it had had by then. */
@@ -92,25 +95,35 @@ export function steadyRuns(tests: Readonly<Record<string, readonly PulseTest[]>>
 /** The share of first tries that go wrong in the bars played, kept within what a run in Pulse can be. */
 export const wrongShare = (bars: readonly { notes: number; firstTry: number }[]): number => Math.min(0.3, Math.max(0.005, 1 - sum(bars.map((b) => b.firstTry)) / Math.max(1, sum(bars.map((b) => b.notes)))));
 
-/** How steady the hands are at a bar on a day, by a theory; the same bar on the same day is worked out once for each rate. */
-type Steady = (rate: number, practice: readonly DayOfThing[], day: number) => number;
-function steadyBy(theory: LearnerTheory, numbers: LearnerNumbers): Steady {
-  let last = { rate: NaN, known: new Map<readonly DayOfThing[], number>() };
-  return (rate, practice, day) => {
-    if (last.rate !== rate) last = { rate, known: new Map() };
-    const known = last.known.get(practice);
-    if (known !== undefined) return known;
+/** Whose runs are read: by which theory and numbers, the share of wrong first tries, and how steady the hands are at a bar on a day at a rate, each worked out once. */
+interface Reader {
+  readonly theory: LearnerTheory;
+  readonly numbers: LearnerNumbers;
+  readonly wrong: number;
+  readonly steady: (rate: number, practice: readonly DayOfThing[], day: number) => number;
+}
+
+export function readerOf(theory: LearnerTheory, numbers: LearnerNumbers, wrong: number): Reader {
+  // every search begins at the same rate and moves by the same steps, so the same rates come again
+  const rates = new Map<number, Map<readonly DayOfThing[], number>>();
+  const steady: Reader['steady'] = (rate, practice, day) => {
+    const known = rates.get(rate) ?? new Map<readonly DayOfThing[], number>();
+    rates.set(rate, known);
+    const before = known.get(practice);
+    if (before !== undefined) return before;
     const memory = steadyMemoryOf(theory, numbers.memories.fingers, rate, () => 0);
     // of the day's own practice half had been done: the log does not say which
     for (const d of practice) for (let i = 0; i < (d.day === day ? d.practised / 2 : d.practised); i++) memory.practise('', d.day);
-    const steady = memory.strength('', day);
-    last.known.set(practice, steady);
-    return steady;
+    const strength = memory.strength('', day);
+    known.set(practice, strength);
+    return strength;
   };
+  return { theory, numbers, wrong, steady };
 }
 
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 const share = (v: number) => Math.min(1, Math.max(0, v));
+const logit = (p: number) => Math.log(p / (1 - p));
 
 type Point = readonly [spread: number, think: number, rate: number];
 const fitOf = ([spread, think, rate]: Point): SteadyFit => ({ spreadMs: Math.exp(spread), think: 1 / (1 + Math.exp(-think)), rate: Math.exp(rate) });
@@ -119,21 +132,23 @@ export function fileSteadiness(theory: LearnerTheory, numbers: LearnerNumbers): 
   const { spreadMsKnown, thinkShareKnown, steadyRate } = numbersOf(numbers, 'fingers', theory);
   return { spreadMs: spreadMsKnown.value, think: thinkShareKnown.value, rate: steadyRate.value };
 }
-const pointOf = ({ spreadMs, think, rate }: SteadyFit): Point => [Math.log(spreadMs), Math.log(think / (1 - think)), Math.log(rate)];
+const pointOf = ({ spreadMs, think, rate }: SteadyFit): Point => [Math.log(spreadMs), logit(think), Math.log(rate)];
 /** How far from the file each is still likely, and the least and most it can be. */
 const LIKELY: Point = [0.7, 1.2, 0.8];
-const LEAST: Point = [Math.log(5), -7, -3], MOST: Point = [Math.log(400), 0, 1.6];
+const LEAST: Point = [Math.log(10), logit(0.005), -3], MOST: Point = [Math.log(400), 0, 1.6];
+/** The search begins at each of these scatters (ms) beside the file's, as one step alone does not lead from a wide scatter to a narrow one with more stops. */
+const BEGIN_MS = [20, 150];
 /** A wait after a wrong key is anything up to this long (ms). */
 const WRONG_WAIT_MS = 3000;
 
-const withKnown = (theory: LearnerTheory, numbers: LearnerNumbers, { spreadMs, think }: SteadyFit) => {
+const withKnown = ({ theory, numbers }: Reader, { spreadMs, think }: SteadyFit) => {
   const file = numbersOf(numbers, 'fingers', theory);
   return { ...file, spreadMsKnown: { ...file.spreadMsKnown, value: spreadMs }, thinkShareKnown: { ...file.thinkShareKnown, value: think } };
 };
 
 /** How likely the runs' bars are, as a logarithm: each gap strays evenly within the scatter, or has a stop to think or a wrong key before it, and a bar shows its worst. */
-function likelihood(theory: LearnerTheory, numbers: LearnerNumbers, fit: SteadyFit, bars: readonly SteadyBar[], wrong: number, steady = steadyBy(theory, numbers)): number {
-  const known = withKnown(theory, numbers, fit);
+function likelihood(who: Reader, fit: SteadyFit, bars: readonly SteadyBar[]): number {
+  const { wrong, steady } = who, known = withKnown(who, fit);
   return sum(bars.map((bar) => {
     const { spreadMs, hesitateShare, hesitateMs: [least, most] } = handsAt(known, steady(fit.rate, bar.practice, bar.day));
     const within = (ms: number) => ((1 - wrong) * ((1 - hesitateShare) * share(ms / spreadMs) + hesitateShare * share((ms - least) / (most - least))) + wrong * share(ms / WRONG_WAIT_MS)) ** bar.gaps;
@@ -144,26 +159,29 @@ function likelihood(theory: LearnerTheory, numbers: LearnerNumbers, fit: SteadyF
 const barsOfRuns = (runs: readonly SteadyRun[]): SteadyBar[] => runs.flatMap(({ off, gaps, beatMs, day, practice }) => off.flatMap((percent, bar) => (percent === 0 || gaps[bar] === 0 ? [] : [{ offMs: (percent / 100) * beatMs, halfMs: beatMs / 200, gaps: gaps[bar]!, day, practice: practice[bar]! }])));
 
 /** The likeliest point by the plain reading, held near the file's where the runs say little. */
-function readPlainly(theory: LearnerTheory, numbers: LearnerNumbers, runs: readonly SteadyRun[], wrong: number): Point {
-  const file = pointOf(fileSteadiness(theory, numbers)), bars = barsOfRuns(runs), steady = steadyBy(theory, numbers);
-  const costOf = (x: Point) => -likelihood(theory, numbers, fitOf(x), bars, wrong, steady) + sum(x.map((v, i) => ((v - file[i]!) / LIKELY[i]!) ** 2 / 2));
-  let best = file, cost = costOf(best);
-  for (let step = 1; step > 0.02;) {
-    let moved = false;
-    for (let i = 0; i < 3; i++) {
-      for (const way of [1, -1]) {
-        const tried = best.map((v, j) => (j === i ? v + way * step : v)) as unknown as Point, costs = costOf(tried);
-        if (costs < cost - 1e-6) [best, cost, moved] = [tried, costs, true];
+function readPlainly(who: Reader, runs: readonly SteadyRun[]): Point {
+  const file = pointOf(fileSteadiness(who.theory, who.numbers)), bars = barsOfRuns(runs);
+  const costOf = (x: Point) => -likelihood(who, fitOf(x), bars) + sum(x.map((v, i) => ((v - file[i]!) / LIKELY[i]!) ** 2 / 2));
+  const searched = (from: Point) => {
+    let best = from, cost = costOf(best);
+    for (let step = 1; step > 0.02;) {
+      let moved = false;
+      for (let i = 0; i < 3; i++) {
+        for (const way of [1, -1]) {
+          const tried = best.map((v, j) => (j === i ? v + way * step : v)) as unknown as Point, costs = costOf(tried);
+          if (costs < cost - 1e-6) [best, cost, moved] = [tried, costs, true];
+        }
       }
+      if (!moved) step /= 2;
     }
-    if (!moved) step /= 2;
-  }
-  return best;
+    return { best, cost };
+  };
+  return [file, ...BEGIN_MS.map((ms): Point => [Math.log(ms), file[1], file[2]])].map(searched).reduce((a, b) => (b.cost < a.cost ? b : a)).best;
 }
 
 /** The same runs as the auto-player would have played them with hands like `fit`, read by the game's own Pulse. */
-function playedAgain(theory: LearnerTheory, numbers: LearnerNumbers, fit: SteadyFit, runs: readonly SteadyRun[], wrong: number, seed: number): SteadyRun[] {
-  const known = withKnown(theory, numbers, fit), steady = steadyBy(theory, numbers);
+function playedAgain(who: Reader, fit: SteadyFit, runs: readonly SteadyRun[], seed: number): SteadyRun[] {
+  const { wrong, steady } = who, known = withKnown(who, fit);
   return runs.map((run, i) => {
     const { chart, barOfStep, bpm, day } = run;
     const hands = run.practice.map((practice) => ({ ...abilityGrade(4), slipShare: 0, earlyReleaseShare: 0, comfortStepsPerSecond: 30, rightShare: 1 - wrong, ...handsAt(known, steady(fit.rate, practice, day)) }));
@@ -175,29 +193,31 @@ function playedAgain(theory: LearnerTheory, numbers: LearnerNumbers, fit: Steady
 }
 
 const middle = (a: Point, b: Point) => a.map((v, i) => (v + b[i]!) / 2) as unknown as Point;
-const again = (theory: LearnerTheory, numbers: LearnerNumbers, fit: SteadyFit, runs: readonly SteadyRun[], wrong: number, round: number) =>
-  middle(...([1, 2].map((n) => readPlainly(theory, numbers, playedAgain(theory, numbers, fit, runs, wrong, 2 * round + n), wrong)) as [Point, Point]));
+const again = (who: Reader, fit: SteadyFit, runs: readonly SteadyRun[], round: number) =>
+  middle(...([1, 2].map((n) => readPlainly(who, playedAgain(who, fit, runs, 2 * round + n))) as [Point, Point]));
 
-/** Fits one theory's steadiness to `runs`; `wrong` is the share of wrong first tries. */
-export function fitSteadiness(theory: LearnerTheory, numbers: LearnerNumbers, runs: readonly SteadyRun[], wrong: number): SteadyFit {
-  const seen = readPlainly(theory, numbers, runs, wrong);
+/** Fits one theory's steadiness to `runs`. It is settled when the auto-player's runs with it are read as the player's were, and its scatter is none of the ends it may not pass. */
+export function fitSteadiness(who: Reader, runs: readonly SteadyRun[]): { fit: SteadyFit; settled: boolean } {
+  const seen = readPlainly(who, runs);
   let at = seen;
   for (let round = 0; round < STEADY_RULES.rounds; round++) {
-    const read = again(theory, numbers, fitOf(at), runs, wrong, round);
+    const read = again(who, fitOf(at), runs, round);
     at = at.map((v, i) => Math.min(MOST[i]!, Math.max(LEAST[i]!, v + STEADY_RULES.step * (seen[i]! - read[i]!)))) as unknown as Point;
   }
-  return fitOf(at);
+  const read = again(who, fitOf(at), runs, STEADY_RULES.rounds);
+  return { fit: fitOf(at), settled: Math.abs(read[0] - seen[0]) < STEADY_RULES.settled && at[0] > LEAST[0] && at[0] < MOST[0] };
 }
 
 export interface SteadyResult {
   readonly fit: SteadyFit;
+  readonly settled: boolean;
   readonly runs: number;
   /** In how many of the two halves of the newest runs a fit to the runs before them made the bars likelier than the file does. */
   readonly ahead: number;
 }
 
-/** Whether a fit takes the file's place: it foretold both halves of the newest runs better. */
-export const steadyWorth = ({ ahead }: SteadyResult): boolean => ahead === 2;
+/** Whether a fit takes the file's place: it settled, and the older runs foretold both halves of the newest better than the file. */
+export const steadyWorth = ({ settled, ahead }: SteadyResult): boolean => settled && ahead === 2;
 
 /**
  * Each theory's steadiness fitted to all the runs, and whether a fit to the earlier ones foretells the newest better than the
@@ -209,35 +229,40 @@ export function fitSteady(numbers: LearnerNumbers, runs: readonly SteadyRun[], w
   const cut = Math.round(runs.length * (1 - STEADY_RULES.foretold)), half = Math.round((cut + runs.length) / 2);
   const earlier = runs.slice(0, cut), newest = [runs.slice(cut, half), runs.slice(half)];
   const fitted = (theory: LearnerTheory): SteadyResult => {
-    const own = fitOf(readPlainly(theory, numbers, earlier, wrong)), file = fitOf(again(theory, numbers, fileSteadiness(theory, numbers), earlier, wrong, 0));
-    const likely = (fit: SteadyFit, some: readonly SteadyRun[]) => likelihood(theory, numbers, fit, barsOfRuns(some), wrong);
-    return { fit: fitSteadiness(theory, numbers, runs, wrong), runs: runs.length, ahead: newest.filter((some) => likely(own, some) > likely(file, some)).length };
+    const who = readerOf(theory, numbers, wrong);
+    const own = fitOf(readPlainly(who, earlier)), file = fitOf(again(who, fileSteadiness(theory, numbers), earlier, 0));
+    const likely = (fit: SteadyFit, some: readonly SteadyRun[]) => likelihood(who, fit, barsOfRuns(some));
+    return { ...fitSteadiness(who, runs), runs: runs.length, ahead: newest.filter((some) => likely(own, some) > likely(file, some)).length };
   };
   const fading = fitted('fading');
   return { fading, 'two-store': fitted('two-store'), 'known-or-not': fading };
 }
 
-/** The learner's numbers with the steadiness of each theory whose fit is worth using. */
+/**
+ * The learner's numbers with the steadiness of each theory whose fit is worth using. The stops are written only where they are
+ * more than the file's: a few stops in a hundred steps are read as next to none, so fewer than the file's says nothing.
+ */
 export function withSteadiness(numbers: LearnerNumbers, fits: ReturnType<typeof fitSteady>): LearnerNumbers {
   if (!fits || !LEARNER_THEORIES.some((t) => steadyWorth(fits[t]))) return numbers;
   const { fingers } = numbers.memories, { spreadMsKnown, thinkShareKnown, steadyRate } = numbers.numbers;
   const of = <T extends LearnerTheory>(t: T) => {
     if (!steadyWorth(fits[t])) return fingers[t];
     const { spreadMs, think, rate } = fits[t].fit, from = 'fitted' as const;
-    return { ...fingers[t], spreadMsKnown: { ...spreadMsKnown, value: spreadMs, from }, thinkShareKnown: { ...thinkShareKnown, value: think, from }, steadyRate: { ...steadyRate, value: rate, from } };
+    return { ...fingers[t], spreadMsKnown: { ...spreadMsKnown, value: spreadMs, from }, ...(think > thinkShareKnown.value ? { thinkShareKnown: { ...thinkShareKnown, value: think, from } } : {}), steadyRate: { ...steadyRate, value: rate, from } };
   };
   return { ...numbers, memories: { ...numbers.memories, fingers: { fading: of('fading'), 'two-store': of('two-store'), 'known-or-not': of('known-or-not') } } };
 }
 
 /** What the fit says, in lines. */
-export function steadyReport(fits: ReturnType<typeof fitSteady>): string[] {
+export function steadyReport(numbers: LearnerNumbers, fits: ReturnType<typeof fitSteady>): string[] {
   const name = 'How steady the hands are (Pulse runs)';
   if (!fits) return [`${name}: too little play yet (${STEADY_RULES.leastRuns} runs)`];
   return [
     `${name}: worth using under ${LEARNER_THEORIES.filter((t) => steadyWorth(fits[t])).length} of the ${LEARNER_THEORIES.length} theories of memory`,
     ...LEARNER_THEORIES.map((t) => {
-      const { fit, runs, ahead } = fits[t];
-      return `  ${t}: on what is known well a press strays up to ${Math.round(fit.spreadMs)} ms, stops to think before ${(100 * fit.think).toFixed(1)}% of the steps, hands grow steady at ${fit.rate.toFixed(2)}; ahead of the file in ${ahead} of 2 halves of the newest runs (${runs} runs)`;
+      const { fit, settled, runs, ahead } = fits[t];
+      const file = fileSteadiness(t, numbers).think, stops = fit.think > file ? `stops to think before ${(100 * fit.think).toFixed(1)}% of the steps` : `stops to think no more than the file says (${(100 * file).toFixed(1)}% of the steps, kept)`;
+      return `  ${t}: on what is known well a press strays up to ${Math.round(fit.spreadMs)} ms, ${stops}, hands grow steady at ${fit.rate.toFixed(2)}; ahead of the file in ${ahead} of 2 halves of the newest runs (${runs} runs)${settled ? '' : '; not settled: the runs do not tell'}`;
     }),
   ];
 }
