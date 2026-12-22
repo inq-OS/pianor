@@ -5,7 +5,7 @@ import type { BarPlay } from '../progression/practiceLog';
 import { learnPlan } from './plan';
 import { defaultLaneLook } from '../layout/beatLane';
 import {
-  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, pulseHelpLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, playsOn, sitDown, START_PROGRESS, withTest,
+  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, pulseHelpLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, sitDown, slipsAllowed, START_PROGRESS, withTest,
   type LearnProgress, type RunOutcome,
 } from './progress';
 
@@ -52,21 +52,37 @@ describe('learning progress', () => {
     expect(play(atWhole, all(3), '1998-11-22', three).medals.at(-1)).toBe('gold');
   });
 
-  it('ft_1_32.AC2 the third play must be perfect: a wrong key starts it again from the first bar, still the third play', () => {
+  it('ft_1_32.AC2 the third play counts within its accuracy line; a run past it starts again from the first bar, still the third play', () => {
     const atWhole = play(START_PROGRESS, all(10), '1998-11-22', three);
-    const third = play(atWhole, [true, true, false, false], '1998-11-22', three);
-    expect(third).toMatchObject({ wholeStreak: 2, misses: 2 });
+    const third = play(atWhole, [true, true, false], '1998-11-22', three);
+    expect(third).toMatchObject({ wholeStreak: 2, misses: 1 });
     expect(currentRun(three, third)).toMatchObject({ firstBar: 0, lastBar: 7, step: { kind: 'whole' } });
-    expect(playsOn(three[third.step]!, third)).toBe(false);
-    expect(playsOn(three[atWhole.step]!, atWhole)).toBe(true);
-    const learned = play(third, [true], '1998-11-22', three);
+    expect(isLearned(three, play(third, ['flawed'], '1998-11-22', three))).toBe(false);
+    const learned = play(third, ['slipped'], '1998-11-22', three);
     expect(isLearned(three, learned)).toBe(true);
     expect(learned.medals.at(-1)).toBe('silver');
+    // a run with a slip is never gold, and its pace is kept
+    expect(play(atWhole, [true, true, 'slipped'], '1998-11-22', three)).toMatchObject({ medals: expect.arrayContaining(['silver']) as unknown, bpm: [60, 60, 60, 60, 60] });
   });
 
-  it('ft_1_32.AC2 a play with mistakes never counts for a step asked once: the step comes again, as after a stopped run', () => {
+  it('ft_1_32.AC2 a chunk\'s own steps and the recall check are perfect or asked again: a run with a slip never counts there', () => {
     expect(play(START_PROGRESS, ['flawed'])).toMatchObject({ step: 0, misses: 1 });
-    expect(playsOn(plan[0]!, START_PROGRESS)).toBe(false);
+    expect(play(START_PROGRESS, ['slipped'])).toMatchObject({ step: 0, misses: 1 });
+    expect(play(play(START_PROGRESS, all(4)), ['slipped'])).toMatchObject({ step: 4, misses: 1 });
+    const recall = sitDown(plan, play(START_PROGRESS, all(3), '1998-11-21'), '1998-11-22');
+    expect(play(recall, ['slipped'])).toMatchObject({ recall: true, misses: 0 });
+  });
+
+  it('ft_1_32.AC2 a join and the last play of the whole piece may slip as the silver line of their length allows, the plays before it as often as they do, the rest never', () => {
+    const long = learnPlan(bars(16));
+    const at = (kind: string, wholeStreak = 0): LearnProgress => ({ ...START_PROGRESS, step: long.findIndex((s) => s.kind === kind), wholeStreak });
+    const allowed = (progress: LearnProgress, steps: number, on = long) => slipsAllowed(currentRun(on, progress)!, progress, steps);
+    expect(['grow', 'confirm', 'join'].map((kind) => allowed(at(kind), 60))).toEqual([0, 0, 1]);
+    expect([0, 1, 2].map((streak) => allowed(at('whole', streak), 130))).toEqual([Infinity, Infinity, 2]);
+    expect(allowed({ ...at('whole', 2), recall: true }, 130)).toBe(0);
+    // a piece of one chunk: its confirmation play is the whole piece
+    const short = learnPlan(bars(4));
+    expect(allowed({ ...START_PROGRESS, step: short.length - 1, wholeStreak: 2 }, 16, short)).toBe(1);
   });
 
   it('keeps the tempo of the measured runs that counted: the confirmation plays and the whole run (ft_1_32.AC7)', () => {
@@ -169,11 +185,13 @@ describe('measuredOutcome', () => {
   it('counts an even run with its tempo, and a run that is not measured without one', () => {
     expect(measuredOutcome(START_PROGRESS, { ...uneven, halts: 0, steadiness: 1, steady: true })).toEqual({ outcome: 'perfect', bpm: 60 });
     expect(measuredOutcome(START_PROGRESS, null)).toEqual({ outcome: 'perfect' });
+    expect(measuredOutcome(START_PROGRESS, { ...uneven, halts: 0, steadiness: 1, steady: true }, true)).toEqual({ outcome: 'slipped', bpm: 60 });
   });
 
   it('ft_1_32.AC7 asks an uneven run again once at most: the student is never held at a step for the pace', () => {
     const atConfirm = play(START_PROGRESS, all(4));
     expect(measuredOutcome(atConfirm, uneven)).toEqual({ outcome: 'unsteady' });
+    expect(measuredOutcome(atConfirm, uneven, true)).toEqual({ outcome: 'unsteady' });
     const once = play(atConfirm, ['unsteady']);
     expect(measuredOutcome(once, uneven)).toEqual({ outcome: 'perfect' }); // counts, with no tempo kept
   });

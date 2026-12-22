@@ -351,11 +351,11 @@ Check: `src/core/island/cast.test.ts` "ft_1_37.AC8 neediness moves the share a p
 
 ## d300
 
-**The whole piece is learned in three plays: the first two go on past a wrong key and count, the third must be perfect.** Features: ft_1_32.
+**A long run in Learn may slip: a join of chunks and the last play of the whole piece count with as many slips as the silver accuracy line of their length allows, in Notes and in Pulse; a run of one chunk must be perfect, and the first two of Notes' three whole plays count with any mistakes.** Features: ft_1_32, ft_1_64.
 
-Every step before it still needs one perfect run. In the first two plays Wait mode waits for the right key and the play counts; in the third a wrong key starts the play again from its first bar, still the third play; a mistake never sends the count back and only lowers the clef's medal, as a run that did not count. Learning is meant to be reachable with some mistakes; the tug shows what still needs practice.
+A perfect run of many notes falls on luck, so a long run asks the same accuracy a note as a short one (`src/core/learn/accuracy.ts`, d373). A long run is played to its end; with too many slips it is asked again, and a mistake never sends the count back. A run that counts with slips is never gold. In Pulse the wrong keys and the notes off the beat are counted apart, and a run with a full stop never counts. Learning is meant to be reachable with some mistakes; the tug shows what still needs practice.
 
-Check: `src/core/learn/progress.test.ts` "ft_1_32.AC2 the third play must be perfect: a wrong key starts it again from the first bar, still the third play"; `tests/e2e/learn.spec.ts` "ft_1_32.AC2 the whole piece three times: the first plays go on past a wrong key and count, the third starts again on a mistake and stays the third"
+Check: `src/core/learn/progress.test.ts` "ft_1_32.AC2 a join and the last play of the whole piece may slip as the silver line of their length allows, the plays before it as often as they do, the rest never"; `src/core/learn/pulse.test.ts` "ft_1_64.AC3 a join and the whole piece count with a wrong key and a key off the beat, each within the silver line, at silver at most, a run of one chunk and the recall check do not"; `tests/e2e/learn.spec.ts` "ft_1_32.AC2 the whole piece three times: the first plays count with any mistakes, the third with one slip, and with more it is asked again and stays the third"
 
 ## d301
 

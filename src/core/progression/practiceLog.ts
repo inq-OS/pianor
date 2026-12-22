@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MIDI_MAX } from '../chart/midi';
+import { storedPercentSchema } from '../contracts';
 
 /**
  * The practice log (core_10, d092; profile v16 on): one entry for every bar of every play, whole piece or section, so the
@@ -67,7 +68,7 @@ export const barPlaySchema = z.object({
   timing: z.int().min(0).max(100).nullable(),
   mode: z.union([z.literal('wait'), z.literal('tempo')]),
   /** The speed as a percent of the written tempo. */
-  tempoPercent: z.int().positive(),
+  tempoPercent: storedPercentSchema,
   /** null for a play of the whole piece; for a section play its first and last bar (0-based, inclusive). */
   section: z.object({ first: count, last: count }).nullable(),
   misses: z.array(barMissSchema),
@@ -93,7 +94,7 @@ export const playSummarySchema = z.object({
   at: z.string().min(1),
   pieceId: z.string().min(1),
   mode: z.union([z.literal('wait'), z.literal('tempo')]),
-  tempoPercent: z.int().positive(),
+  tempoPercent: storedPercentSchema,
   lastBar: count,
   notes: count,
   firstTry: count,
@@ -127,7 +128,7 @@ export const coldBarSchema = z.object({
   hand: z.enum(['LH', 'RH']).exactOptional(),
   /** How it was played, as in `barPlaySchema`: right at half speed is not right at full speed. Absent in older saves (d069.3). */
   mode: z.union([z.literal('wait'), z.literal('tempo')]).exactOptional(),
-  tempoPercent: z.int().positive().exactOptional(),
+  tempoPercent: storedPercentSchema.exactOptional(),
   /** Tempo mode: the bar's timing score, 0 to 100; absent in Wait mode and in older saves. */
   timing: z.int().min(0).max(100).exactOptional(),
   /** How often the bar was played that day, this play included: in the save those the cap dropped, from `coldBarsOf` all of them. Absent in older saves. */

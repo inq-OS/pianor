@@ -49,7 +49,6 @@ AX-0: every run reads the whole piece from the staff, and its slips send the stu
 - TODO(painter, R2): the counts-from step on the settings bar (the `↶` icon with a medal chip under it, its place 1, 2 or 3 on the chip so one ink tells them apart, the teacher's hat with theirs when greyed) and the `↶` mark are plain until painted.
 - IDEA: a Keri character as the audience, so a counted performance is also a showcase; the teacher's switch for a click through the run.
 - NEEDS-HUMAN: the student's first Performance runs on the EZ-220, and whether the accuracy lines feel right.
-- TODO(R2): Notes' and Pulse's gates read the same accuracy lines (outside review, point 7): TODO(R2) in ft_1_32 and ft_1_64.
 
 ## Acceptance criteria
 
