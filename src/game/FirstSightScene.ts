@@ -291,7 +291,7 @@ export class FirstSightScene extends PixelScene {
     const { profiles } = contextOf(this);
     const set = this.baseline;
     const counted = this.again ? null : countPassage(profiles.sightLog, {
-      at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level,
+      at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level, chart: session.chart,
       cover: this.playCover, measures, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
     }, RULES, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
