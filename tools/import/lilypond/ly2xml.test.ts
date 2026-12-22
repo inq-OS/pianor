@@ -27,6 +27,38 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml).toContain('<sign>F</sign>');
   });
 
+  it('a short last ending and the pick-up after it are one bar, so the bars after them are not barred a beat off', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const waltz = `\\version "2.18.0"
+MD = \\relative c'' { \\repeat volta 2 { c4 d e | } \\alternative { { f4 e d | } { f4 r } } g4 | a4 b c | d2. | }
+MS = \\relative c { \\clef bass \\repeat volta 2 { c2. | } \\alternative { { d2. | } { d4 r } } r4 | e2. | f2. | }
+\\score { \\new PianoStaff << \\new Staff { \\time 3/4 \\MD } \\new Staff { \\MS } >> \\layout {} }
+`;
+    writeFileSync(join(dir, 'in.ly'), waltz);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const bars = readFileSync(join(dir, 'out.xml'), 'utf-8').split('<measure ').slice(1);
+    const steps = bars.map((bar) => [...bar.matchAll(/<step>(\w)</g)].map((m) => m[1]).join(''));
+    expect(steps).toEqual(['CDEC', 'FEDD', 'FGD', 'ABCE', 'DF']);
+    expect(bars[2]).toContain('<ending number="2" type="start"/>');
+    expect(bars[2]).toContain('<ending number="2" type="discontinue"/>');
+  });
+
+  it('reads the Italian note names of italiano.ly: do re mi, d for a sharp, b for a flat', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const italian = `\\version "2.18.0"
+\\include "italiano.ly"
+MD = \\relative do'' { do4 red mib fadd | solbb4 la sib si | r2 s2 | }
+MS = \\relative do { \\clef bass <do mi sol>1 | do1 | do1 | }
+\\score { \\new PianoStaff << \\new Staff { \\time 4/4 \\key mib \\major \\MD } \\new Staff { \\MS } >> \\layout {} }
+`;
+    writeFileSync(join(dir, 'in.ly'), italian);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const xml = readFileSync(join(dir, 'out.xml'), 'utf-8');
+    const pitches = [...xml.matchAll(/<step>(\w)<\/step>(?:<alter>(-?\d)<\/alter>)?<octave>(\d)</g)].map((m) => `${m[1]}${m[2] ?? ''}/${m[3]}`);
+    expect(pitches).toEqual(['C/5', 'D1/5', 'E-1/5', 'F2/5', 'C/3', 'E/3', 'G/3', 'G-2/5', 'A/5', 'B-1/5', 'B/5', 'C/3', 'C/3']);
+    expect(xml).toContain('<fifths>-3<');
+  });
+
   it('reads an ottava with a plain number as a mark, not as a note of the last pitch', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace("g1~ | g2", "\\ottava 1 g1~ | \\ottava 0 g2"));
@@ -104,5 +136,32 @@ describe('tools/import/lilypond/ly2xml.py on real Mutopia files', () => {
     expect(xml.match(/<trill-mark\/>/g)).toHaveLength(10);
     expect(xml.match(/<staccatissimo\/>/g)).toHaveLength(4);
     expect(xml.match(/<accent\/>/g)).toHaveLength(167);
+  });
+});
+
+describe('tools/import/lilypond/check.py', () => {
+  /** The bars of a small MusicXML file as `check.py` lays them out in a playing order: each note's start in quarters and its MIDI number. */
+  const laidOut = (order: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    writeFileSync(join(dir, 'in.ly'), SYNTHETIC);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const script = `import sys, json; sys.path.insert(0, sys.argv[1]); import check; m, g = check.xml_notes(sys.argv[2]); print(json.dumps([[float(s), n[0][1]] for s, l, n in check.in_order(m, sys.argv[3])]))`;
+    return JSON.parse(execFileSync('python3', ['-I', '-c', script, __dirname, join(dir, 'out.xml'), order], { encoding: 'utf-8' })) as [number, number][];
+  };
+
+  it('lays the bars out in the order they are played, so a MIDI file with its repeats written out can be compared', () => {
+    expect(laidOut('1-4').map(([t]) => t)).toEqual([0, 4, 8, 12]);
+    const repeated = laidOut('1-2,1-2,4');
+    expect(repeated.map(([t]) => t)).toEqual([0, 4, 8, 12, 16]);
+    expect(repeated[2]![1]).toBe(repeated[0]![1]);
+  });
+
+  it('takes a part of a bar in quarters, for a repeat that starts inside it', () => {
+    const [first, half, rest] = laidOut('1,3[0-2],4');
+    expect([first![0], half![0], rest![0]]).toEqual([0, 4, 6]);
+  });
+
+  it('refuses an order that names a bar the score does not have', () => {
+    expect(() => laidOut('1-5')).toThrow(/bar 5/);
   });
 });
