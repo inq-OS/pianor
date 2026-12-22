@@ -172,6 +172,9 @@ export class CircleOfFifthsScene extends PixelScene {
       ArrowDown: () => this.go({ step, ring: 'minor' }),
       Enter: () => this.playScale(),
       ' ': () => this.playScale(),
+      // the hub's press from the keyboard (ft_1_48 rule 1): the circle and the chord wheel turn like two pages
+      PageDown: () => this.toggleChords(),
+      PageUp: () => this.toggleChords(),
     };
     const action = act[e.key];
     if (!action) return;
