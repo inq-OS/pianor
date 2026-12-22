@@ -85,6 +85,7 @@ describe('levels.json', () => {
     expect(problems((t) => { t.levels[0].range = { low: 67, high: 60 }; })).toContain('level 1: range low is above high');
     expect(problems((t) => { t.levels[0].range = { low: 20, high: 67 }; })[0]).toContain('outside the keys a piece may use');
     expect(problems((t) => { t.levels[0].bars = { min: 9, max: 4 }; })).toContain('level 1: bars min is above max');
+    expect(problems((t) => { t.levels[0].phraseBars = { min: 9, max: 4 }; })).toContain('level 1: phraseBars min is above max');
     expect(problems((t) => { t.levels[0].fingerings.LH = { C3: 5 }; })).toContain("level 1: fingerings for LH, which is not one of the level's hands");
     expect(problems((t) => { t.levels[0].fingerings.RH.H9 = 1; })).toContain('level 1: "H9" in the RH fingerings is not a note name like C4');
   });
@@ -107,6 +108,13 @@ describe('every hard rule has a failing and a passing piece', () => {
     { rule: 'phrase-length', fail: [GOOD, { level: 1, meta: { phrases: [{ name: 'Short', bars: [1, 1] }] } }], pass: [GOOD, { level: 1 }] },
     { rule: 'fingering', fail: ['!2!C D E F | G2 F2 | F E D C | C4 |]', { level: 1 }], pass: ['!1!C D E F | G2 F2 | F E D C | C4 |]', { level: 1 }] },
   ];
+
+  it('ft_0_04.AC1 a part follows its level: 2 to 8 bars for a phrase to trade, any length where classics are played as written', () => {
+    const long = `${'C D E F | G2 F2 | F E D C | C4 |'.repeat(4)}]`.replace(/\|\]$/, '|]');
+    const parts = { phrases: [{ name: 'A', bars: [1, 16] as [number, number] }, { name: 'Link', bars: [16, 16] as [number, number] }] };
+    expect(rules(errors(lint(long, { level: 5, meta: parts }).diagnostics))).toContain('phrase-length');
+    expect(rules(errors(lint(long, { level: 7, meta: parts }).diagnostics))).not.toContain('phrase-length');
+  });
 
   it('core_09.AC38 a dotted quarter and its eighth pass where the level has both, and fail with note-value before it', () => {
     const piece = 'C3/2 D/2 E2 | E3/2 F/2 G2 | G3/2 F/2 E D | C4 |]';

@@ -1,8 +1,11 @@
-// Covers ft_0_16.AC7 (bar numbers setting).
+// Covers ft_0_16.AC7 (bar numbers setting), ft_1_20.AC19 (the bubble on a bar's number).
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
-import { BAR_NUMBER, BAR_NUMBER_MODES, DEFAULT_BAR_NUMBER_SETTINGS, barNumberPlaces, barNumberSettingsSchema, barNumbersToShow } from './barNumbers';
+import { BAR_NUMBER, BAR_NUMBER_MODES, DEFAULT_BAR_NUMBER_SETTINGS, barNumberBox, barNumberPlaces, barNumberSettingsSchema, barNumbersToShow, barOfNumberAt } from './barNumbers';
 import { layoutStaff } from './staff';
+import { toChart } from '../editor/chart';
+import { emptyPiece } from '../editor/model';
+import { editorStaff } from '../editor/staff';
 
 const numbers = (mode: Parameters<typeof barNumbersToShow>[0], barCount: number, firstBar = 0, firstPrinted: 0 | 1 = 1) => barNumbersToShow(mode, barCount, firstBar, firstPrinted).map((b) => b.number);
 
@@ -78,5 +81,23 @@ describe('barNumberPlaces', () => {
     const S = layout.staffSpace;
     const bar = layout.bars[1]!;
     expect(barNumberPlaces(layout, [{ index: 1, number: 100 }])).toEqual([{ index: 1, number: 100, system: bar.system, x: bar.x + 0.25 * S, y: layout.systems[bar.system]!.topLineY - 1.95 * S, width: expect.closeTo(1.76 * S) }]);
+  });
+});
+
+describe('the bar whose number is under the pointer (ft_1_20.AC19)', () => {
+  const piece = emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 12 });
+  const chart = toChart(piece, { id: 'draft' });
+  const layout = editorStaff(piece, chart, { width: 1536, height: 620 });
+  const all = barNumbersToShow('every', 12);
+
+  it('ft_1_20.AC19 finds every number on its page and nothing on the staff under it', () => {
+    for (const n of all) {
+      const box = barNumberBox(layout, n)!;
+      const system = layout.systems[layout.bars[n.index]!.system]!;
+      expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, system.page)).toBe(n.index);
+      expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, 99)).toBeNull();
+      expect(barOfNumberAt(layout, all, { x: box.x, y: system.topLineY }, system.page)).toBeNull();
+    }
+    expect(barNumberBox(layout, { index: 99, number: 100 })).toBeNull();
   });
 });

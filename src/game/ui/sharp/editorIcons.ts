@@ -1,6 +1,6 @@
 import type { MouseGesture, StaffSketch } from '../../../core/editor/help';
 import { C } from '../pixel/palette';
-import { GESTURE_SIZE, MOUSE_COLOURS, SKETCH_SIZE } from '../pixel/mouseArt';
+import { CELL_SKETCH, GESTURE_SIZE, MOUSE_COLOURS, SKETCH_SIZE } from '../pixel/mouseArt';
 import { smoothPath, type Pt } from '../staff/glyphs';
 import { mirrored, quarterNote } from './practiceIcons';
 import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
@@ -127,8 +127,27 @@ export const HELP_ARROW_SHAPE: SharpIcon = icon(6, 5, [line([pt(0, 2.5), pt(3.4,
 const LINE_Y = (place: number) => 18 - 2 * place + 0.5;
 const BAR_X = [9.5, 24.5] as const;
 
+/** The mouse's pointer with its tip at (x, y). */
+function mousePointer(x: number, y: number): Parts {
+  const arrow = [pt(x + 0.3, y + 0.3), pt(x + 0.3, y + 5.2), pt(x + 1.5, y + 4.1), pt(x + 2.6, y + 5.9), pt(x + 3.4, y + 5.5), pt(x + 2.3, y + 3.8), pt(x + 3.9, y + 3.8)];
+  return [polygon(arrow, W), loop(arrow, 0.7, K)];
+}
+
+/** A strip cell with a note on it (`mouseArt`'s `cellSketch`). */
+function cellShape(length: NonNullable<StaffSketch['cell']>): SharpIcon {
+  const { x, y, size, noteX, noteY } = CELL_SKETCH;
+  const cx = noteX + 0.5, cy = noteY + 0.5;
+  return icon(SKETCH_SIZE.w, SKETCH_SIZE.h, [
+    rect(x, y, size, size, C.purple, 2), rect(x + 1, y + 1, size - 2, size - 2, C.cream, 1.2),
+    head(cx, cy, 2.6, 1.8, K), line([pt(cx + 2.3, cy - 0.4), pt(cx + 2.3, cy - 9.5)], 0.9, K, 'butt'),
+    ...(length === 'dottedQuarter' ? [ellipse(cx + 5, cy, 0.9, 0.9, { fill: K })] : []),
+    ...mousePointer(x + size - 1, y + size - 5.5),
+  ]);
+}
+
 /** A sketched staff (`mouseArt`'s `staffSketch`): two bars on parchment, its notes (a lit one blue), the pointer, the lasso's box. */
 export function sketchShape(sketch: StaffSketch): SharpIcon {
+  if (sketch.cell) return cellShape(sketch.cell);
   const { w, h } = SKETCH_SIZE;
   const parts: Parts = [rect(0, 0, w, h, C.cream)];
   for (let place = 0; place <= 8; place += 2) parts.push(line([pt(1, LINE_Y(place)), pt(w - 1, LINE_Y(place))], 0.7, C.brownLight, 'butt'));
@@ -140,10 +159,6 @@ export function sketchShape(sketch: StaffSketch): SharpIcon {
     parts.push(note.length === 'half' ? ellipse(cx, y, 1.75, 1.15, { stroke: ink, width: 0.8 }) : head(cx, y, 2.3, 1.5, ink));
     parts.push(line([pt(cx + 2.1, y - 0.3), pt(cx + 2.1, Math.max(0.2, y - 8.5))], 0.8, ink, 'butt'));
   }
-  if (sketch.pointer) {
-    const x = BAR_X[sketch.pointer.bar] + 1.5, y = LINE_Y(sketch.pointer.place) + 1.5;
-    const arrow = [pt(x + 0.3, y + 0.3), pt(x + 0.3, y + 5.2), pt(x + 1.5, y + 4.1), pt(x + 2.6, y + 5.9), pt(x + 3.4, y + 5.5), pt(x + 2.3, y + 3.8), pt(x + 3.9, y + 3.8)];
-    parts.push(polygon(arrow, W), loop(arrow, 0.7, K));
-  }
+  if (sketch.pointer) parts.push(...mousePointer(BAR_X[sketch.pointer.bar] + 1.5, LINE_Y(sketch.pointer.place) + 1.5));
   return icon(w, h, parts);
 }

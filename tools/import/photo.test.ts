@@ -221,7 +221,7 @@ describe('a sheet of several numbers (ft_Y_04.AC37)', () => {
     const movements = later.ok && 'several' in later ? later.several.movements : [];
     expect(movements).toHaveLength(2);
     expect(movements[0]!.warnings).toContain('number 2 left out: no music');
-    expect(await readSheet(sheet('a.mvt1.mxl'), join('in', 'a.jpg'), 'A', 'out')).toEqual({ ok: false, reason: 'Not taken: no music' });
+    expect(await readSheet(sheet('a.mvt1.mxl'), join('in', 'a.jpg'), 'A', 'out')).toEqual({ ok: false, code: 'untaken', reason: 'Not taken: no music' });
   });
 });
 

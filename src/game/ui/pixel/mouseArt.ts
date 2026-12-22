@@ -73,8 +73,29 @@ const LINE_Y = (place: number) => 18 - 2 * place;
 const BAR_X = [9, 24] as const;
 const POINTER = fromAscii(['k...', 'kk..', 'kwk.', 'kwwk', 'kkk.', '..kk'], { k: C.ink, w: C.white });
 
-/** The staff before or after a press: its lines and barlines on parchment, its notes (a lit one blue), the pointer, the lasso's box. */
+/** The strip cell a sketch may show in place of a staff: its box, its note's place. */
+export const CELL_SKETCH = { x: 6, y: 1, size: 19, noteX: 14, noteY: 14 } as const;
+
+/** A strip cell with a note on it, its edge purple as the writer's is, the pointer over its corner. */
+function cellSketch(length: NonNullable<StaffSketch['cell']>): Bitmap {
+  const b = createBitmap(SKETCH_SIZE.w, SKETCH_SIZE.h);
+  const { x, y, size, noteX, noteY } = CELL_SKETCH;
+  const fill = (x0: number, y0: number, w: number, h: number, index: number) => {
+    for (let py = y0; py < y0 + h; py++) for (let px = x0; px < x0 + w; px++) b.pixels[py * b.width + px] = index;
+  };
+  fill(x, y, size, size, C.purple);
+  fill(x + 1, y + 1, size - 2, size - 2, C.cream);
+  fill(noteX - 1, noteY - 1, 3, 3, C.ink);
+  fill(noteX - 2, noteY, 5, 1, C.ink);
+  fill(noteX + 2, noteY - 9, 1, 9, C.ink);
+  if (length === 'dottedQuarter') fill(noteX + 4, noteY, 2, 2, C.ink);
+  blit(b, POINTER, x + size - 1, y + size - POINTER.height + 1);
+  return b;
+}
+
+/** The staff before or after a press (or the strip cell, `cell`): its lines and barlines on parchment, its notes (a lit one blue), the pointer, the lasso's box. */
 export function staffSketch(sketch: StaffSketch): Bitmap {
+  if (sketch.cell) return cellSketch(sketch.cell);
   const { w, h } = SKETCH_SIZE;
   const b = createBitmap(w, h);
   const put = (x: number, y: number, index: number) => {

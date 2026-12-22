@@ -36,7 +36,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Screens and controls | 72 |
 | Learning a new piece | 75 |
 | Reading and playing | 77 |
-| The piece maker | 79 |
+| The piece maker | 80 |
 | The EZ-220 | 82 |
 | Sound and mood | 83 |
 | Progress and rewards | 95 |

@@ -201,6 +201,10 @@ export interface MenuItem {
   tooltip?: string;
   /** The value in use now: drawn lit, so the menu shows where you are. */
   active?: boolean;
+  /** An on/off switch among choices of one: drawn with a small switch, on or off, never lit as the one picked. */
+  switched?: boolean;
+  /** The first of the settings that belong to the choice in use: they stand apart from the choices (`settingsColumn`). */
+  apart?: boolean;
   /** The choice the student's level earned (the ear trainer's step): a small gold pip in the cell's top right corner. */
   marked?: boolean;
   /** Shown but cannot be picked (a length the bar cannot hold). */
@@ -2329,6 +2333,7 @@ export abstract class PixelScene extends Phaser.Scene {
         button.setActive(true);
         inUse ??= button;
       }
+      if (choice.switched !== undefined) this.drawSwitch(container, r, choice.switched);
     });
     // a hollow crosshair on the thing the bubble acts on, which shows through it (ft_1_20.AC29): the ring's centre, or where
     // the screen's edge kept the ring off it (the first note of a line), the thing itself inside the ring's hollow; it is no
@@ -2431,7 +2436,10 @@ export abstract class PixelScene extends Phaser.Scene {
     // a setting with no choices is one switch: a press flips it
     if (!cell.item.menu) { this.closeMenu(); cell.item.onClick(); return; }
     if (this.settingOpen === index) {
-      const choices = cell.item.menu.items();
+      const all = cell.item.menu.items();
+      // the next of the choices themselves, never of the settings that stand apart from them
+      const apart = all.findIndex((c) => c?.apart);
+      const choices = apart < 0 ? all : all.slice(0, apart);
       const next = nextChoice(choices);
       const choice = next === null ? null : choices[next];
       this.closeMenu();
@@ -2452,7 +2460,8 @@ export abstract class PixelScene extends Phaser.Scene {
     const top = this.screenFrame.toolbar ? 0 : this.cornerStrip.rows;
     const whole = { x: 0, y: 0, w: this.px.width, h: this.mainRows + (this.screenFrame.band?.rows ?? 0) };
     const screen = { x: 0, y: top, w: this.px.width, h: this.mainRows - top };
-    const boxes = settingsColumn({ anchor: cell.rect, count: items.length, screen });
+    const apart = items.findIndex((c) => c.apart);
+    const boxes = settingsColumn({ anchor: cell.rect, count: items.length, screen, ...(apart < 0 ? {} : { apart }) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher takes every press off the options and closes them on release, so the press never reaches the screen under
     // it; a release on a button of the settings bar acts as a press on it (the same button steps on, another opens its own)
@@ -2486,6 +2495,7 @@ export abstract class PixelScene extends Phaser.Scene {
         },
       });
       if (choice.active) button.setActive(true);
+      if (choice.switched !== undefined) this.drawSwitch(container, r, choice.switched);
       buttons.push(button);
     });
     this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((c) => (c.preview ? [c.preview] : [])) };
@@ -2495,6 +2505,19 @@ export abstract class PixelScene extends Phaser.Scene {
       this.focusIndex = Math.max(0, items.findIndex((c) => c.active === true));
       this.paintFocus();
     }
+  }
+
+  /** The small switch at the foot of an on/off option: gold with its knob at the right when on, hollow with it at the left when off. */
+  private drawSwitch(container: Phaser.GameObjects.Container, option: Rect, on: boolean): void {
+    const w = 11, h = 6;
+    const x = option.x + (option.w - w) / 2, y = option.y + option.h - h + 1;
+    const ink = PALETTE[C.ink] ?? 0;
+    const g = this.add.graphics();
+    g.fillStyle(ink, 1).fillRoundedRect(x - 1, y - 1, w + 2, h + 2, h / 2 + 1);
+    g.fillStyle(PALETTE[on ? C.gold : C.dim] ?? 0xffffff, 1).fillRoundedRect(x, y, w, h, h / 2);
+    if (!on) g.fillStyle(ink, 1).fillRoundedRect(x + 1, y + 1, w - 2, h - 2, h / 2 - 1);
+    g.fillStyle(PALETTE[on ? C.white : C.dim] ?? 0xffffff, 1).fillCircle(on ? x + w - h / 2 : x + h / 2, y + h / 2, h / 2 - 1);
+    container.add(g);
   }
 
   /** Whether a setting's choices stand open above its button (ft_1_20.AC31): read by tests. */

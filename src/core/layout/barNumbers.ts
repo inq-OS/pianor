@@ -82,3 +82,21 @@ export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | '
     return [{ index, number, system: bar.system, x: Math.max(0, bar.x + BAR_NUMBER.end * S - width), y: Math.max(half, top - BAR_NUMBER.gap * S - half), width }];
   });
 }
+
+/** The box of a bar's number as it is drawn (`barNumberPlaces`), or null for a bar that is not there. */
+export function barNumberBox(layout: StaffLayout, number: BarNumber): { x: number; y: number; w: number; h: number } | null {
+  const [at] = barNumberPlaces(layout, [number]);
+  const h = BAR_NUMBER.height * layout.staffSpace;
+  return at ? { x: at.x, y: at.y - h / 2, w: at.width, h } : null;
+}
+
+/** The bar whose number is at `point` on `page`, with half a space round the small digits so a pointer finds them, or null. */
+export function barOfNumberAt(layout: StaffLayout, numbers: readonly BarNumber[], point: { x: number; y: number }, page: number): number | null {
+  const reach = layout.staffSpace / 2;
+  for (const n of numbers) {
+    const box = barNumberBox(layout, n);
+    if (!box || layout.systems[layout.bars[n.index]!.system]!.page !== page) continue;
+    if (point.x >= box.x - reach && point.x <= box.x + box.w + reach && point.y >= box.y - reach && point.y <= box.y + box.h + reach) return n.index;
+  }
+  return null;
+}

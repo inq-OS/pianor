@@ -409,19 +409,23 @@ const COLUMN_STEP = OPTION + 2 * PLATE_REACH + 1;
 /**
  * A setting's choices (or a group's settings) above its button (ft_1_20.AC31): round options of the bubble's size in a
  * column, the first next to the button, then upward; a column taller than `screen` goes on in a second one beside it, on the
- * side with more room. Each box is kept with its plate inside `screen`.
+ * side with more room. From choice `apart` on (the settings of the choice in use) they stand in a column of their own there,
+ * so they do not read as more choices. Each box is kept with its plate inside `screen`.
  */
-export function settingsColumn(input: { anchor: Rect; count: number; screen: Rect }): Rect[] {
+export function settingsColumn(input: { anchor: Rect; count: number; screen: Rect; apart?: number }): Rect[] {
   const { anchor, screen } = input;
   const bottom = anchor.y - 1 - PLATE_REACH;
   const perColumn = Math.max(1, Math.floor((bottom - screen.y - PLATE_REACH + 1) / COLUMN_STEP));
-  const columns = Math.ceil(input.count / perColumn);
+  const first = input.apart !== undefined && input.apart < input.count ? input.apart : input.count;
+  const firstColumns = Math.ceil(first / perColumn);
+  const columns = firstColumns + Math.ceil((input.count - first) / perColumn);
   const centre = anchor.x + anchor.w / 2;
   const leftward = centre > screen.x + screen.w / 2 ? -1 : 1;
   const out: Rect[] = [];
   for (let i = 0; i < input.count; i++) {
-    const column = Math.floor(i / perColumn);
-    const row = i % perColumn;
+    const inGroup = i < first ? i : i - first;
+    const column = (i < first ? 0 : firstColumns) + Math.floor(inGroup / perColumn);
+    const row = inGroup % perColumn;
     let x = Math.round(centre - OPTION / 2) + leftward * column * COLUMN_STEP;
     // the whole column set stays on the screen, plates and all
     const span = (columns - 1) * COLUMN_STEP;

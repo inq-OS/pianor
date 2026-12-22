@@ -38,6 +38,7 @@ export function parseLevels(text: string, file = 'levels.json'): LoadedLevels {
       error(`${at}: range ${level.range.low} to ${level.range.high} is outside the keys a piece may use (${KEYBOARD_LOW} to ${KEYBOARD_HIGH})`);
     }
     if (level.bars.min > level.bars.max) error(`${at}: bars min is above max`);
+    if (level.phraseBars.min > level.phraseBars.max) error(`${at}: phraseBars min is above max`);
     for (const [hand, notes] of Object.entries(level.fingerings)) {
       if (!level.hands.includes(hand as 'RH' | 'LH')) error(`${at}: fingerings for ${hand}, which is not one of the level's hands`);
       for (const name of Object.keys(notes)) {

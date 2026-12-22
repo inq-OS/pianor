@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyPiece, MAX_BARS, placeNote, setPickup, type EditorPiece } from './model';
-import { runLengths, silentBars, takeStartBar, takeTick, writeTake, type TakeKey, type TakeOptions } from './recordTake';
+import { runLengths, silenceLeft, takeStartBar, takeTick, writeTake, type TakeKey, type TakeOptions } from './recordTake';
 
 const Q = 480;
 const piece = (beats: 2 | 3 | 4 = 4, bars = 4): EditorPiece => emptyPiece({ title: 'T', hands: 'both', beats, bars });
@@ -107,10 +107,17 @@ describe('writeTake (ft_1_02f.AC3)', () => {
   });
 });
 
-describe('silentBars (ft_1_02f.AC6)', () => {
-  it('counts whole bars since the last key went up, and none while a key is held', () => {
-    expect(silentBars([key(60, 0, Q)], Q * 9, Q * 4)).toBe(2);
-    expect(silentBars([key(60, 0, null)], Q * 9, Q * 4)).toBe(0);
-    expect(silentBars([], Q * 4, Q * 4)).toBe(1);
+describe('silenceLeft (ft_1_02f.AC6)', () => {
+  it('counts the beats of silence left before the take ends by itself, all of them while a key is held', () => {
+    const left = (keys: TakeKey[], now: number) => silenceLeft(keys, now, Q, 8);
+    expect(left([key(60, 0, Q)], Q)).toBe(8);
+    // a rest shorter than a beat takes nothing off, so the mark stands still while the student plays
+    expect(left([key(60, 0, Q)], Q * 1.9)).toBe(8);
+    expect(left([key(60, 0, Q)], Q * 2)).toBe(7);
+    expect(left([key(60, 0, Q)], Q * 8.9)).toBe(1);
+    expect(left([key(60, 0, Q)], Q * 9)).toBe(0);
+    expect(left([key(60, 0, Q)], Q * 20)).toBe(0);
+    expect(left([key(60, 0, null)], Q * 9)).toBe(8);
+    expect(left([], Q * 4)).toBe(4);
   });
 });
