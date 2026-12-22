@@ -100,8 +100,6 @@ export class AdminScene extends AdminAskScene {
       { label: t('admin.players'), icon: TOOL_ICONS.head, onClick: () => startScene(this, 'adminPlayers') },
       // the character dashboard (ft_1_50): every character's defaults for all the players of this device
       { label: t('admin.cast'), icon: TOOL_ICONS.steps, onClick: () => startScene(this, 'adminCast') },
-      // the generator workbench (ft_1_69): ask the phrase generator, listen and mark
-      { label: t('bench.title'), icon: ICONS.dice, onClick: () => startScene(this, 'generatorBench') },
       // how late the keyboard and the computer are, and the MIDI timing log's switch (ft_Y_27): grown-ups only; beside Characters,
       // as on the power user's errand manager, so the device list keeps its rows and the dev pages stay on the screen
       { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },
@@ -194,6 +192,8 @@ export class AdminScene extends AdminAskScene {
       // every number the rules are tuned by, and the ones that may change without a new build (ft_1_63): a gear on the strip, as the
       // page's rows are full; in a tab of its own, so the game keeps running beside it and takes a tried value at once (rule 9)
       { label: t('adminPages.system'), icon: ICONS.settings, iconOnly: true, tooltip: t('adminPages.system'), onClick: () => this.open('system.html', '_blank') },
+      // the generator workbench (ft_1_69): ask the phrase generator, listen and mark; a die on the strip, as the page's rows are full
+      { label: t('bench.title'), icon: ICONS.dice, iconOnly: true, tooltip: t('bench.title'), onClick: () => startScene(this, 'generatorBench') },
     ];
   }
 }

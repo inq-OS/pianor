@@ -431,8 +431,8 @@ export class StaffView {
     readonly origin: { x: number; y: number } = { x: 0, y: 0 },
     /** The small numbers above bar lines (`core/layout/barNumbers`); none by default. */
     private readonly barNumbers: readonly BarNumber[] = [],
-    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119); the layout's own area by default. */
-    ground?: { x: number; width: number },
+    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default. */
+    ground?: { x: number; width: number; above?: number },
   ) {
     this.states = layout.notes.map(() => 'pending');
     this.scoreColours = layout.notes.map(() => null);

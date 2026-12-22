@@ -105,7 +105,7 @@ describe('the ledger lines of a moved phrase (core_19 rule 6)', () => {
     const high = phraseOf('c d e f | g2 c2 |]');
     expect(variation({ kind: 'shift', arg: 4 }, high, 's')).toMatchObject({ ok: false, reason: 'ledger' });
     // a tune that fills the staff leaves it above a fourth up, and below a fifth down
-    expect(variation({ kind: 'key', arg: -1 }, phraseOf('F f F f | F f F2 |]'), 's')).toMatchObject({ ok: false, reason: 'ledger' });
+    expect(variation({ kind: 'key', arg: -1 }, phraseOf('F f F f | F2 f2 |]'), 's')).toMatchObject({ ok: false, reason: 'ledger' });
   });
 });
 

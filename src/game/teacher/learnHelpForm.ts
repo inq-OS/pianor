@@ -1,5 +1,6 @@
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_ORDERS, AUTOTRAIN_RULES, type AutotrainAid, type AutotrainNumber, type AutotrainSettings } from '../../core/autotrain/rules';
 import { learnPulseHelp, tidyCardOn, type LearnSettings, type Medal } from '../../core/learn/progress';
+import { conceptFormOn } from '../../core/exchange/concept';
 import { COUNTS_FROM } from '../../core/learn/performance';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { TIDY_RULES } from '../../core/progression/worksets';
@@ -12,8 +13,8 @@ import { t } from '../../core/text/strings';
  * (absent reads as on, or as the System config value, d069.3).
  */
 
-/** The aids, a Yes and No line each: Pulse's and the book's, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
-export const LEARN_HELP_LINES = ['pulseClick', 'tidyCard', ...AUTOTRAIN_AIDS] as const;
+/** The aids, a Yes and No line each: Pulse's, the book's and the oak spirit's new questions, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
+export const LEARN_HELP_LINES = ['pulseClick', 'tidyCard', 'conceptExchange', ...AUTOTRAIN_AIDS] as const;
 export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
 
 /** The Tempo layer's numbers, a stepped line each, in the order of `AUTOTRAIN_RULES`. */
@@ -39,10 +40,12 @@ export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
       return learnPulseHelp(settings);
     case 'tidyCard':
       return tidyCardOn(settings);
+    case 'conceptExchange':
+      return conceptFormOn(settings.conceptExchange);
   }
 }
 
-/** The aid of `line` on or off; on leaves it out of the save. */
+/** The aid of `line` on or off; its default (on, or the System config's value for `conceptExchange`) leaves it out of the save. */
 export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: boolean): LearnSettings {
   if (isTempoAid(line)) {
     const aids = { ...settings.autotrain?.aids };
@@ -59,6 +62,11 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
       const next: LearnSettings = { ...settings };
       delete next.tidyCard;
       return on ? next : { ...next, tidyCard: false };
+    }
+    case 'conceptExchange': {
+      const next: LearnSettings = { ...settings };
+      delete next.conceptExchange;
+      return on === conceptFormOn(undefined) ? next : { ...next, conceptExchange: on };
     }
   }
 }
@@ -148,8 +156,8 @@ export function tempoNumberShown(key: AutotrainNumber, value: number): string {
   return unit === undefined ? tempoNumberText(key, value) : t(`teacher.learnHelp.unit.${unit}`, { n: value });
 }
 
-/** Whether the aid of `line` has been changed from its default (on). */
-export const helpChanged = (settings: LearnSettings, line: LearnHelpLine): boolean => !helpOn(settings, line);
+/** Whether the aid of `line` has been changed from its default (on, or the System config's value for `conceptExchange`). */
+export const helpChanged = (settings: LearnSettings, line: LearnHelpLine): boolean => helpOn(settings, line) !== (line === 'conceptExchange' ? conceptFormOn(undefined) : true);
 
 /** Whether the draft differs from the saved settings in anything the page sets. */
 export function learnHelpChanged(saved: LearnSettings, draft: LearnSettings): boolean {
@@ -166,13 +174,15 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
       return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
     case 'tidyCard':
       return t('teacher.learnHelp.note.tidyCard', { n: TIDY_RULES.overPieces });
+    case 'conceptExchange':
+      return t('teacher.learnHelp.note.conceptExchange');
   }
 }
 
 /** A line of the page: an aid's Yes and No, a Tempo number's steps, or Performance's lowest counting medal (ft_1_67 rule 5). */
 export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly counts: true };
 
-/** The page's parts, each starting a page of its own: Pulse's and the book's aids with Performance's lowest counting medal, the Tempo layer's aids, its numbers. */
+/** The page's parts, each starting a page of its own: Pulse's, the book's and the oak spirit's aids with Performance's lowest counting medal, the Tempo layer's aids, its numbers. */
 export const LEARN_HELP_PARTS = ['learn', 'tempo', 'numbers'] as const;
 export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 
@@ -183,7 +193,7 @@ export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: LearnHelpEntry[] }[] {
   const per = Math.max(1, Math.floor(rows));
   const parts: Record<LearnHelpPart, LearnHelpEntry[]> = {
-    learn: [...(['pulseClick', 'tidyCard'] as const).map((aid) => ({ aid })), { counts: true }],
+    learn: [...(['pulseClick', 'tidyCard', 'conceptExchange'] as const).map((aid) => ({ aid })), { counts: true }],
     tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
     numbers: TEMPO_NUMBERS.map((number) => ({ number })),
   };

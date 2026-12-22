@@ -130,11 +130,15 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const last = this.ruleToFoot({ ...book, bottom: book.bottom - REGISTER.pager }, first);
     const rowsEnd = first + entries.length * REGISTER.row;
     if (part === 'learn') {
-      // what each aid does, under the lines on the right page, where it fits
+      // what each aid does, in the lines' order, under them down the left page and on down the right one
+      let page = left;
       let y = rowsEnd;
       for (const note of entries.map((e) => ('aid' in e ? learnHelpNote(e.aid) : 'counts' in e ? t('teacher.learnHelp.note.counts') : null))) {
-        if (note === null || y + (this.textLines(note, right.w).length - 1) * REGISTER.row >= last) continue;
-        y += this.ruledText(right, y, note, C.umberDark) * REGISTER.row;
+        if (note === null) continue;
+        const foot = (side: typeof left, from: number) => from + (this.textLines(note, side.w).length - 1) * REGISTER.row;
+        if (page === left && foot(left, y) >= last) [page, y] = [right, rowsEnd];
+        if (foot(page, y) >= last) continue;
+        y += this.ruledText(page, y, note, C.umberDark) * REGISTER.row;
       }
     } else {
       // the part's note at the foot of the left page, a free line apart from the last row, above the status line

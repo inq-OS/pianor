@@ -226,6 +226,11 @@ export const learnSettingsSchema = z.object({
    */
   tidyCard: z.boolean().optional(),
   /**
+   * The concept form of a character's exchange (ft_1_52 rule 7), the teacher's switch per player; absent reads as the System
+   * config's value. An optional field, no version bump (d069.3); kept with the Learn aids as `tidyCard` is.
+   */
+  conceptExchange: z.boolean().optional(),
+  /**
    * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
    * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
    * Optional fields, no version bump (d069.3); the slip counts saved before them are left out when read (zod drops unknown keys).
