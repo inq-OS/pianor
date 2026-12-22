@@ -104,9 +104,9 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const event: NoteEvent = { kind, midi, velocity, timeMs: now, source: AUTOPLAY_SOURCE };
     keys.push(event);
     const judged = mode.handle(event);
-    const right = judged.find((e) => e.type === 'NoteJudged' && e.verdict === 'correct');
-    if (right?.type === 'NoteJudged') open = openOrnament(open, ornaments[right.stepIndex] ?? new Set(), right.midi, right.stepIndex, now);
-    else if (kind === 'on') open = ornamentGoesOn(open, midi, now) ?? open;
+    const right = judged.filter((e) => e.type === 'NoteJudged').filter((e) => e.verdict === 'correct');
+    for (const e of right) open = openOrnament(open, ornaments[e.stepIndex] ?? new Set(), e.midi, e.stepIndex, now);
+    if (kind === 'on' && right.length === 0) open = ornamentGoesOn(open, midi, now) ?? open;
     events.push(...judged);
     if (options.endsAt?.(judged)) ended = true;
   };

@@ -389,6 +389,17 @@ describe('TempoMode: grace notes are never required and never wrong (core_09.AC3
     expect(piece(events)!.result).toMatchObject({ notes: 3, mistakes: 0 });
   });
 
+  it.each([480, 960, 1200])('core_09.AC65 a long trill over a left hand of %i ticks a note is no mistake', (dur) => {
+    const left = [48, 50, 52, 53].map((midi, i) => ({ tick: i * dur, dur, midi, track: 'lh' }));
+    const under = chartWith([{ tick: 0, dur: 4 * dur, midi: 72 }, ...left], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 74).pitch }] });
+    const s = started(under);
+    const trill = Array.from({ length: Math.floor((s.at(4) - s.at(0)) / 100) }, (_, i) => ({ midi: i % 2 === 0 ? 72 : 74, timeMs: s.at(0) + i * 100 }));
+    const keys = [...trill, ...left.map((n, i) => ({ midi: n.midi, timeMs: s.at(i + 1) + 10 }))].sort((a, b) => a.timeMs - b.timeMs);
+    const events = [...keys.flatMap((k) => [...s.mode.handle(on(k.midi, k.timeMs)), ...s.mode.handle(off(k.midi, k.timeMs + 5))]), ...s.mode.advance(s.at(4) + 5000)];
+    expect(judged(events).filter((e) => e.verdict === 'wrong')).toEqual([]);
+    expect(piece(events)!.result).toMatchObject({ notes: 5, mistakes: 0 });
+  });
+
   it('core_09.AC33 up to 250 ms before the onset is ignored; earlier in the window, or after the onset, the key is wrong (AX-3 provisional: 250 ms)', () => {
     const at250 = toTheE(graced);
     expect(at250.mode.handle(on(65, at250.at(2) - 250))).toEqual([]);

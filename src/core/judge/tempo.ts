@@ -346,6 +346,7 @@ export class TempoMode implements PlayMode {
     // not for any step: ignored. The following clock keeps the open step's window open, so no key is too late for it,
     // and once the step before is done none is too early either (the count-in before the first step is still no note)
     const rightKey = step.noteIndices.some((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === event.midi);
+    this.keepOrnament(event, rightKey);
     const early = event.timeMs < from && !(this.follow && step.index > 0 && rightKey); // a wrong key before the window stays no note
     if (early && !rightKey) {
       const stray = this.strayAfter(event);
@@ -490,12 +491,13 @@ export class TempoMode implements PlayMode {
     });
   }
 
+  /** Whatever lets the key be, a key of the open ornament that is not the awaited note keeps the ornament running. */
+  private keepOrnament(event: NoteEvent, rightKey: boolean): void {
+    if (!rightKey) this.ornamentOpen = ornamentGoesOn(this.ornamentOpen, event.midi, event.timeMs) ?? this.ornamentOpen;
+  }
+
   private isOrnamentPress(midi: number, timeMs: number): boolean {
-    const open = ornamentGoesOn(this.ornamentOpen, midi, timeMs);
-    if (open) {
-      this.ornamentOpen = open;
-      return true;
-    }
+    if (ornamentGoesOn(this.ornamentOpen, midi, timeMs)) return true;
     for (let i = Math.max(0, this.stepIndex - 1); i <= this.stepIndex && i < this.steps.length; i++) {
       if (!this.ornaments[i]!.has(midi)) continue;
       const end = i + 1 < this.steps.length ? this.timeOf(i + 1) : Infinity;

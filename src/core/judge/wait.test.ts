@@ -485,10 +485,10 @@ describe('WaitMode: the keys of a trill close again (core_09.AC65, d306)', () =>
     expect(judged(events).map((e) => [e.midi, e.verdict])).toEqual([[60, 'correct'], [62, 'correct'], [62, 'correct'], [64, 'correct']]);
   });
 
-  it('core_09.AC65 the other hand may move on under a long trill', () => {
+  it.each([200, 750, 1000])('core_09.AC65 the other hand may move on under a long trill, a note each %i ms', (beatMs) => {
     const under = chartWith([{ tick: 0, dur: 1920, midi: 72 }, ...[48, 50, 52, 53].map((midi, i) => ({ tick: i * 480, dur: 480, midi, track: 'lh' }))], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 74).pitch }] });
-    const trill = [72, 74, 72, 74, 72, 74, 72, 74, 72].flatMap((midi, i) => press(midi, i * 100));
-    const left = [48, 50, 52, 53].flatMap((midi, i) => press(midi, i * 200 + 10));
+    const trill = Array.from({ length: Math.ceil((beatMs * 3.5) / 100) }, (_, i) => press(i % 2 === 0 ? 72 : 74, i * 100)).flat();
+    const left = [48, 50, 52, 53].flatMap((midi, i) => press(midi, i * beatMs + 10));
     const events = drive(new WaitMode(under), [...trill, ...left].sort((a, b) => a.timeMs - b.timeMs));
     expect(judged(events).filter((e) => e.verdict === 'wrong')).toEqual([]);
   });

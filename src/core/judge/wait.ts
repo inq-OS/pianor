@@ -205,6 +205,9 @@ export class WaitMode implements PlayMode {
     const base = { v: JUDGE_EVENT_VERSION, timeMs: event.timeMs, stepIndex: step.index, bar: step.bar, hints: { ...this.hints } } as const;
 
     if (match === undefined) {
+      // whatever lets the key be below, a key of the open ornament keeps it running
+      const ornament = ornamentGoesOn(this.ornamentOpen, event.midi, event.timeMs);
+      if (ornament) this.ornamentOpen = ornament;
       // A key the chord already has is a harmless repeat, not a mistake. Pressed again a moment later while the other hand's
       // key is still awaited, it is the next step's note when that step has the key: kept and judged there (ft_0_08).
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
@@ -220,11 +223,7 @@ export class WaitMode implements PlayMode {
       // An ornament is played or not, as the student likes (d306): its notes before the main note, and after it until the next step starts.
       if (this.ornaments[step.index]!.has(event.midi)) return [];
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
-      const ornament = ornamentGoesOn(this.ornamentOpen, event.midi, event.timeMs);
-      if (ornament) {
-        this.ornamentOpen = ornament;
-        return [];
-      }
+      if (ornament) return [];
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
