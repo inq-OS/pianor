@@ -53,6 +53,8 @@ const OFF_FADE = 0.45;
 const STARS = GRADE_STARS * (STAR_FULL.width + 1) - 1;
 /** How long "One part must stay on." stays. */
 const NOTICE_MS = 3000;
+/** How often a notice that is over looks again whether the choices opened over it are closed. */
+const NOTICE_WAIT_MS = 250;
 /** A choice of the bubble's Add and Move, in layout cells. */
 const CHOICE_CELL = { w: 64, h: 12 };
 /** A choice with words (a value's, a place's, a piece's title): wide enough for Follow the song on one line. */
@@ -359,9 +361,15 @@ export class SongScene extends PixelScene {
     this.noticeTimer?.remove();
     this.noticeTimer = this.time.delayedCall(NOTICE_MS, () => {
       this.notice = null;
-      this.redraw();
+      this.clearNotice();
     });
     this.redraw();
+  }
+
+  /** The page drawn again without its notice, once no choices are open: drawing it again would shut them under the player's hand. */
+  private clearNotice(): void {
+    if (this.menuOpen) this.noticeTimer = this.time.delayedCall(NOTICE_WAIT_MS, () => this.clearNotice());
+    else this.redraw();
   }
 
   /** Plays the row (rule 6), or the whole song or piece with no row selected. */
