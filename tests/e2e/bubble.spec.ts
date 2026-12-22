@@ -541,7 +541,7 @@ test.describe('an option\'s choices from the keyboard (ft_1_20.AC22)', () => {
     await expect.poll(focused).toBe('Where the row runs');
     await page.keyboard.press('Enter');
     const inUse = await page.evaluate(() => (window.__game.scene.getScene('beat-lanes') as unknown as { lanes: { place: string }[] }).lanes[0]!.place);
-    await expect.poll(focused).toBe(inUse === 'above' ? 'Above the staff' : 'Between the staves');
+    await expect.poll(focused).toBe(inUse === 'above' ? 'The row of dots above the staff' : 'The row of dots between the staves');
     const names: (string | null)[] = [];
     for (let i = 0; i < 3; i++) {
       names.push(await focused());
