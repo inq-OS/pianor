@@ -412,7 +412,7 @@ test('ft_1_64.AC9 after three uneven runs of a step the next run clicks from its
   expectNoErrors(errors);
 });
 
-test('ft_1_64.AC9 the teacher turns the help click off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
+test('ft_1_64.AC9 ft_1_32.AC29 the teacher turns the help click and the loop of a missed note off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
   const errors = await openGame(page);
   await goToMainMenu(page);
   await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
@@ -422,13 +422,22 @@ test('ft_1_64.AC9 the teacher turns the help click off for a player on the Learn
   await waitForScene(page, 'teacher');
   await press(page, 'teacher', 'Learn help');
   await waitForScene(page, 'teacherLearnHelp');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Book: tidy card']));
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Notes: loop a missed note', 'Pulse: help click']));
   if (process.env.WORKSET_SHOTS) await page.screenshot({ path: 'test-logs/worksets/12-teacher-aids.png' });
-  await press(page, 'teacherLearnHelp', 'No');
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { pulseHelp?: boolean } | null }).learnHelp?.pulseHelp)).toBe(false);
+  // the first two lines' No: the loop, then the click
+  const no = (nth: number) => page.evaluate((n) => (window.__game.scene.getScene('teacherLearnHelp').buttons as { options: { label: string } }[]).flatMap((b, i) => (b.options.label === 'No' ? [i] : []))[n]!, nth);
+  const draft = () => page.evaluate(() => {
+    const help = (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { noteLoop?: boolean; pulseHelp?: boolean } | null }).learnHelp;
+    return [help?.noteLoop, help?.pulseHelp];
+  });
+  await clickButton(page, 'teacherLearnHelp', await no(0));
+  await expect.poll(draft).toEqual([false, undefined]);
+  await clickButton(page, 'teacherLearnHelp', await no(1));
+  await expect.poll(draft).toEqual([false, false]);
+  if (process.env.LOOP_SHOTS) await page.screenshot({ path: `${process.env.LOOP_SHOTS}/4-teacher.png` });
   await press(page, 'teacherLearnHelp', 'Save');
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { player: string }).player);
-  await expect.poll(() => page.evaluate((id) => window.__game.registry.get('context').profiles.learnSettingsOf(id).then((s: { pulseHelp?: boolean } | null) => s?.pulseHelp), player)).toBe(false);
+  await expect.poll(() => page.evaluate((id) => window.__game.registry.get('context').profiles.learnSettingsOf(id).then((s: { noteLoop?: boolean; pulseHelp?: boolean } | null) => [s?.noteLoop, s?.pulseHelp]), player)).toEqual([false, false]);
   expectNoErrors(errors);
 });
 

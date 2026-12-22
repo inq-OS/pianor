@@ -7,7 +7,8 @@ import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '..
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type Medal } from '../core/learn/progress';
+import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
+import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
@@ -272,7 +273,7 @@ export interface PracticeData {
   /** The key-light sanctuary's wrong presses so far in this visit (ft_Y_06 rule 6), carried from one run to the next. */
   sanctuary?: SanctuaryCount;
   /** The wrong key that stopped the last learning run (ft_1_32.AC6): it stays on the staff until the first key of this run. */
-  learnWrong?: { key: WrongKey; firstBar: number; lastBar: number };
+  learnWrong?: { key: WrongKey; firstBar: number; lastBar: number; loop?: number };
   /** The uneven bars of the Pulse run that ended (ft_1_64 rule 12): marked until the first key of this run. */
   pulseUneven?: number[];
   /** Learning bar by bar: the student's pace so far in this sitting (BPM a quarter), so the beat lane's wave runs from the next run's first key (core_13 rule 9). */
@@ -997,7 +998,8 @@ export class PracticeScene extends PixelScene {
       now: () => contextOf(this).audio.clock.nowMs(),
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => {
-        void contextOf(this).profiles.keepAnswers(answers, false);
+        // a note looped is asked again and again at once: no reading of it (ft_1_32 rule 24)
+        if (!this.looping) void contextOf(this).profiles.keepAnswers(answers, false);
         this.keepLightWait();
       },
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
@@ -1677,12 +1679,18 @@ export class PracticeScene extends PixelScene {
     contextOf(this).soundEffects?.playNotes(EFFECTS[SHIMMER], 0, true);
   }
 
+  /** A lap of a missed note's loop is played (ft_1_32 rule 24): it earns nothing, and no record is kept of it. */
+  private get looping(): boolean {
+    return this.learn?.run.kind === 'loop';
+  }
+
   /** Log the bars the judge has just finished (core_10); a failed save is reported, never shown to the student. */
   private recordBars(events: readonly JudgeEvent[]): void {
     // a lap's landing note is not a play of its bar (ft_1_35 rule 6): the log keeps the lap's own bars
     const learn = this.learn;
     const past = learn instanceof LapSession ? learn.tempoRun.lastBar : Number.POSITIVE_INFINITY;
-    const plays = this.markAuto((this.barRecorder?.push(events) ?? []).filter((p) => p.bar <= past));
+    // a missed note's loop is no play of its bars at all (ft_1_32 rule 24)
+    const plays = this.looping ? [] : this.markAuto((this.barRecorder?.push(events) ?? []).filter((p) => p.bar <= past));
     if (plays.length === 0) return;
     this.playBars.push(...plays);
     this.nowPlaying?.bars(plays);
@@ -1710,7 +1718,7 @@ export class PracticeScene extends PixelScene {
    */
   private keepPlayEvidence(result: PieceResult): void {
     // one hand alone read half of each bar: no evidence (ft_0_15 rule 6)
-    if (this.preview || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined) return;
+    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined) return;
     const bars = this.playBars;
     this.playBars = [];
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
@@ -1764,7 +1772,7 @@ export class PracticeScene extends PixelScene {
     this.leaving = true;
     this.stopMetronome();
     this.playSession.stop();
-    const stopped = this.barRecorder?.stop(wrong);
+    const stopped = this.looping ? null : this.barRecorder?.stop(wrong);
     const play = stopped ? this.markAuto([stopped])[0] : undefined;
     if (play) this.barsSaved = contextOf(this).profiles.recordBarPlays([play]).catch((error: unknown) => console.error('recordBarPlays failed', error));
     const run = learn.run; // the run that ended, before its end moves the progress on
@@ -1776,11 +1784,11 @@ export class PracticeScene extends PixelScene {
    * A stopped learning run: after a moment the same step starts again, with nothing said; a wrong key that ended `stopped`
    * (on the staff by then) is carried, to stay until the next run's first key.
    */
-  private againAfter(stopped?: { firstBar: number; lastBar: number }): void {
+  private againAfter(stopped?: LearnRun): void {
     this.learnAgain = () => {
       this.learnAgain = null;
       const key = this.playSession.wrongKey;
-      const learnWrong = stopped && key ? { learnWrong: { key, firstBar: stopped.firstBar, lastBar: stopped.lastBar } } : {};
+      const learnWrong = stopped && key ? { learnWrong: { key, firstBar: stopped.firstBar, lastBar: stopped.lastBar, ...(stopped.loop ? { loop: stopped.loop.tick } : {}) } } : {};
       this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...learnWrong });
     };
     this.loopTimer = this.time.delayedCall(LEARN_STOP_MS, () => {
@@ -2751,7 +2759,7 @@ export class PracticeScene extends PixelScene {
     const resting = this.learn?.restingTracks ?? (mission ? snippetResting(this.fullChart, mission.snippet) : helper ? snippetResting(this.fullChart, helper.ask) : this.handResting);
     // only on the same bars: the indices of the awaited notes are of the run that ended
     const wrong = this.carriedWrong;
-    const same = wrong && this.learn && this.learn.run.firstBar === wrong.firstBar && this.learn.run.lastBar === wrong.lastBar;
+    const same = wrong && this.learn && this.learn.run.firstBar === wrong.firstBar && this.learn.run.lastBar === wrong.lastBar && this.learn.run.loop?.tick === wrong.loop;
     // the whole piece with the bars outside the run very faint, and room at the right for the prizes (ft_1_32.AC19, AC20)
     const learnView = this.learn ? { shown: this.learn.shown, roomRight: this.learn.prizeRoom, ...(this.learn instanceof TouchSession ? { askedTouches: this.learn.asked } : {}) } : {};
     const uneven = onPulseClock(this.learn) && this.carriedUneven.length > 0 ? { unevenBars: this.carriedUneven } : {};
@@ -3454,6 +3462,9 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof AutotrainSession) return this.tempoRunMarks(this.learn);
     // the grind's loop framed (ft_1_67 rule 11); while its ends are marked, the marks of a section
     if (this.learn instanceof GrindSession && this.picking === null) return { tint: [], letters: [], run: { first: this.learn.tempoRun.firstBar, last: this.learn.tempoRun.lastBar, text: '' } };
+    // a missed note's loop framed, with the clean laps made and still to make (ft_1_32 rule 24, d312)
+    const run = this.looping ? this.learn!.run : null;
+    if (run?.loop) return { tint: [], letters: [], run: { first: run.firstBar, last: run.lastBar, text: `${MARK.lap} ${helperTicks(run.loop.clean, NOTE_LOOP_RULES.clean)}` } };
     if (this.picking === 'last') {
       return { tint: [this.firstPicked], letters: [{ bar: this.firstPicked, text: t('practice.markStart') }] };
     } else if (this.picking === null && this.startData.section?.from) {

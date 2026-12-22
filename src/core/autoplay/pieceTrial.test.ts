@@ -52,6 +52,16 @@ describe('a simulated learner through Learn\'s Notes stage (ft_1_71)', () => {
     expect(cold.filter((c) => dayOf(c.at) === last).map((c) => c.bar)).toEqual(piece.bars.map((_, bar) => bar));
   });
 
+  it('ft_1_32.AC28 loops a note missed twice as the game does: more is played, no lap is written down, and the piece is still learned', () => {
+    const hard = options({ gate: 'long', harder: piece.bars.map((_, i) => (i === 2 ? 0.4 : 0)) });
+    const without = learnPiece(piece, { ...hard, noteLoop: false }), looped = learnPiece(piece, hard);
+    expect(looped).not.toEqual(without);
+    expect(looped.learnedOn).not.toBeNull();
+    // a lap asks a few notes of a bar; every play written down is of a whole bar
+    const notes = new Map(without.log.map((p) => [p.bar, p.notes]));
+    expect(looped.log.every((p) => p.notes === notes.get(p.bar))).toBe(true);
+  });
+
   it('ft_1_71.AC8 names the first step with a bar that never comes right as the one that holds the crowd', () => {
     const never = { ...shipped, memories: { ...shipped.memories, fingers: { fading: { ...shipped.memories.fingers.fading, gain: { ...shipped.memories.fingers.fading.gain, value: 0 } }, 'two-store': { ...shipped.memories.fingers['two-store'], fastGain: { ...shipped.memories.fingers['two-store'].fastGain, value: 0 }, slowGain: { ...shipped.memories.fingers['two-store'].slowGain, value: 0 } }, 'known-or-not': { ...shipped.memories.fingers['known-or-not'], learnChance: { ...shipped.memories.fingers['known-or-not'].learnChance, value: 0 } } } }, numbers: flawless.numbers } as LearnerNumbers;
     const { rows, held } = trialGate(piece, 'perfect', { pieceId: 'p', numbers: never, firstSight: 1, learners: 2, seed: 1, days: 2, harder: piece.bars.map((_, bar) => (bar === 2 ? 1 : 0)) });

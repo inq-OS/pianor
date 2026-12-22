@@ -21,6 +21,7 @@ import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLight
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
+import { loopSpans } from '../../core/layout/loopSpan';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
 import { CLEF_FLIGHT, grownBox, growWithin } from '../../core/layout/clefFlight';
 import type { LearnRewards } from '../../core/learn/progress';
@@ -114,9 +115,10 @@ export interface PlaySessionOptions {
   /**
    * What the staff draws instead of `chart` (learning, ft_1_32.AC20): the whole piece, the bars of `faint` (inclusive ranges)
    * very faint; its first notes are `chart`'s, in the same order, so the judge's note indexes are its own; `offset` is the
-   * tick of `chart`'s start in it (0 when absent).
+   * tick of `chart`'s start in it (0 when absent); `only`: a missed note's loop, its first and last tick there, the rest of
+   * its bars faint too (ft_1_32 rule 24).
    */
-  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim' };
+  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number } };
   /** The Touch quest (ft_1_68 rule 3): the touch asked of each note of `chart` ('written', `setTouch`), in place of what the piece marks; its hold bars stand over a learning run too. */
   askedTouches?: readonly (Touch | null)[];
   /** A song's part names and folds over the staff (ft_1_36 rule 7), by the bars of `chart`. */
@@ -636,6 +638,12 @@ export class PlaySession {
     this.options.keyLights?.output.setLitKeys([]);
   }
 
+  /** The bars outside a run faint, and round a missed note's loop the rest of its bars too (ft_1_32 rules 20 and 24). */
+  private veilRest(view: StaffView, layout: StaffLayout, drawn: Chart): void {
+    const shown = this.options.shown;
+    view.veil(shown?.faint ?? [], shown?.look, shown?.only ? loopSpans(layout, drawn, shown.only) : null);
+  }
+
   /**
    * Draw the staff into `area` (screen pixels), laid out for the player's settings and brought up to date with the
    * judge. A section is drawn at the size of the whole piece, with the whole piece's bar numbers.
@@ -667,7 +675,7 @@ export class PlaySession {
     this.view.setLanes(this.laneLooks.map((look) => ({ dots: laneDots(layout, drawn, look.place, look.offset), look })), drawn.ppq);
     // where the hand moves, shown with the finger numbers (ft_1_30.AC10)
     this.view.setHandShifts(this.handShiftsOf(drawn));
-    this.view.veil(this.options.shown?.faint ?? [], this.options.shown?.look);
+    this.veilRest(this.view, layout, drawn);
     this.view.setFollow(followOf(settings));
     // the sheet drawn again stands where it stood (ft_0_16 rule 10); the play's line then decides from there
     if (this.scrollKept !== null) this.view.scrollTo(this.scrollKept);

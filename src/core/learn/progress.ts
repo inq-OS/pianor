@@ -9,6 +9,7 @@ import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane'
 import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
+import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
 import { touchProgressSchema, type TouchProgress } from './touchQuest';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
@@ -87,6 +88,12 @@ export interface LearnProgress {
    * stages' runs, read by the gates' pins and the grind screen. Absent: none; no version bump (d069.3).
    */
   spots?: Spot[];
+  /**
+   * The notes with a wrong key in the runs of the current step, and the loop of one of them while it goes on (rule 24, `noteLoop.ts`).
+   * Absent: none; no version bump (d069.3).
+   */
+  missed?: MissedNote[];
+  loop?: NoteLoop;
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -161,6 +168,8 @@ export const learnProgressSchema = z.object({
   quests: z.object({ firstSight: z.string().min(1).exactOptional(), touch: z.string().min(1).exactOptional() }).exactOptional(),
   touch: touchProgressSchema.exactOptional(),
   spots: spotsSchema.exactOptional(),
+  missed: missedNotesSchema.exactOptional(),
+  loop: noteLoopSchema.exactOptional(),
 });
 
 /**
@@ -213,6 +222,11 @@ export const learnSettingsSchema = z.object({
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
   pulseHelp: z.boolean().optional(),
+  /**
+   * The loop of a note missed in two runs of a step (ft_1_32 rule 24): the teacher's switch per player. Absent or true: on. An
+   * optional field, no version bump (d069.3).
+   */
+  noteLoop: z.boolean().optional(),
   /**
    * The teacher's Autotrainer settings for the player (ft_1_35 rule 18): aids switched off and numbers set over the System config
    * values (`autotrainRulesFor`). Absent: every aid on, every number as configured. An optional field, no version bump (d069.3).
@@ -276,6 +290,11 @@ export function learnPulseHelp(settings: LearnSettings): boolean {
   return settings.pulseHelp !== false;
 }
 
+/** Whether a note missed in two runs of a step is looped (ft_1_32 rule 24): unless the teacher switched it off for the player. */
+export function learnNoteLoop(settings: LearnSettings): boolean {
+  return settings.noteLoop !== false;
+}
+
 /** Whether the book offers the tidy card for a long workset (ft_1_65 rule 8): unless the teacher switched it off. */
 export function tidyCardOn(settings: LearnSettings): boolean {
   return settings.tidyCard !== false;
@@ -330,7 +349,7 @@ export const playsOn = (step: LearnStep, progress: LearnProgress): boolean => st
  * piece, any number in the plays before that one: these are played to their end whatever is played.
  */
 export function slipsAllowed(run: Pick<LearnRun, 'kind' | 'step'>, progress: LearnProgress, steps: number): number {
-  if (run.kind === 'recall' || !isLongStep(run.step)) return 0;
+  if (run.kind !== 'step' || !isLongStep(run.step)) return 0;
   return playsOn(run.step, progress) ? Infinity : slipLines(steps).silver;
 }
 
@@ -338,8 +357,11 @@ export function slipsAllowed(run: Pick<LearnRun, 'kind' | 'step'>, progress: Lea
 // a hand step is never measured: the pace of one hand is not the piece's (rule 13, `AX-3 provisional`)
 export const isMeasured = (run: LearnRun): boolean => run.kind === 'step' && run.step.kind !== 'grow' && run.step.hand === undefined;
 
-/** What the player plays next: a step, the recall check of the step before, or nothing once the piece is learned. */
-export type LearnRun = { kind: 'step' | 'recall'; firstBar: number; lastBar: number; step: LearnStep; noteNames: 'allowed' | 'hidden' };
+/**
+ * What the player plays next: a step, the recall check of the step before, a lap of the loop of a note missed in either (`loop`,
+ * rule 24; `loopedRun`), or nothing once the piece is learned.
+ */
+export type LearnRun = { kind: 'step' | 'recall' | 'loop'; firstBar: number; lastBar: number; step: LearnStep; noteNames: 'allowed' | 'hidden'; loop?: NoteLoop };
 
 /**
  * How a run played to its end counts (ft_1_32.AC7), with every note right or, `slipped`, within its accuracy line. `tempo` is
@@ -401,7 +423,10 @@ export function currentRun(plan: readonly LearnStep[], progress: LearnProgress):
  */
 export function sitDown(plan: readonly LearnStep[], progress: LearnProgress, today: DayString): LearnProgress {
   const later = progress.lastDay !== null && today > progress.lastDay;
-  return later && progress.step > 0 && !isLearned(plan, progress) ? { ...progress, recall: true } : progress;
+  if (!later) return progress;
+  // a new day begins with the recall check: the loop of the day before, and the notes counted for one, are forgotten (rule 24)
+  const fresh = withoutLoop(progress);
+  return progress.step > 0 && !isLearned(plan, progress) ? { ...fresh, recall: true } : fresh;
 }
 
 /**
