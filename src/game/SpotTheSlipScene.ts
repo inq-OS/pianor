@@ -56,10 +56,10 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
     this.firstBar = this.open ? null : this.time.delayedCall(tickToMs(heard.tempoMap, heard.bars[places[0]!.to]!.endTick, heard.ppq), () => this.openBars());
   }
 
-  protected override stopListening(): void {
+  protected override stopListening(keep?: number): void {
     this.firstBar?.remove();
     this.firstBar = null;
-    super.stopListening();
+    super.stopListening(keep);
   }
 
   /** The bars take a press from here on: each gets its frame and its mark. */

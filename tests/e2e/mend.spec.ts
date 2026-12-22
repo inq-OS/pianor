@@ -76,7 +76,8 @@ test.describe('Notes fell off (ft_1_68)', () => {
     await shot(page, 'far-wrong');
     // a fallen note that does not belong there gets its cross
     await playWithVirtualPiano(page, [wrong]);
-    await expect.poll(() => snap(page).then((s) => s.marks)).toContain(`fallen:${round.choices.indexOf(wrong)}:cross`);
+    // at once, not only when the bars sound again
+    await expect.poll(() => snap(page).then((s) => !s.playing && s.marks.includes(`fallen:${round.choices.indexOf(wrong)}:cross`))).toBe(true);
     await shot(page, 'far-cross');
     // the bars with the gap sound again by themselves
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe(true);
@@ -100,6 +101,19 @@ test.describe('Notes fell off (ft_1_68)', () => {
     await playWithVirtualPiano(page, [60]);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('find');
     expect((await snap(page)).gap).not.toBe(round.gap);
+    // left while the bar is played again: the next visit starts clean
+    await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
+    const second = await snap(page);
+    await playWithVirtualPiano(page, second.missing);
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
+    await playWithVirtualPiano(page, [second.bars[0]! + 1, ...second.bars]);
+    await expect.poll(() => snap(page).then((s) => s.marks)).toEqual(['mendMark:again']);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'pieceMap');
+    await clickButton(page, 'pieceMap', await reachButton(page, 'pieceMap', 'Mend'));
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('find');
+    expect((await snap(page)).marks).toEqual(['gap:0']);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'pieceMap');
     expectNoErrors(errors);

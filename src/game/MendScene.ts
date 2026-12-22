@@ -21,8 +21,6 @@ import { StaffView } from './ui/staff/StaffView';
 const SCRAPS = { rows: 74, gap: 16, ratio: 1.15 } as const;
 /** With no key for so long the bars of the gap sound again by themselves, so the hands stay on the piano; this often, then it is quiet (ms, times). */
 const REMIND = { afterMs: 5000, times: 3 } as const;
-/** The last note put back is seen on the staff before the bar is asked (ms). */
-const MENDED_MS = 900;
 
 /**
  * The Mend quest, "notes fell off" (ft_1_68 rule 6): four bars of the piece sound whole while notes are missing on the staff, each
@@ -71,6 +69,7 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     this.lit = mendLit(this.steps, this.round.step);
     this.open = false;
     this.reminded = 0;
+    this.sounding = new Set();
     this.showGaps();
   }
 
@@ -97,13 +96,13 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     this.heardGap = this.open ? null : this.time.delayedCall(tickToMs(written.tempoMap, first.tick, written.ppq) + LISTEN_AFTER_MS, () => this.openGaps());
   }
 
-  protected override stopListening(): void {
+  protected override stopListening(keep?: number): void {
     this.heardGap?.remove();
     this.heardGap = null;
     this.hearAgain?.remove();
     this.hearAgain = null;
     this.sounding = new Set();
-    super.stopListening();
+    super.stopListening(keep);
   }
 
   private openGaps(): void {
@@ -113,15 +112,13 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     this.redraw();
   }
 
-  /** A key for the gap asked now: the right one writes its note back; a wrong one stands in it, and its bars sound again. */
+  /** A key for the gap asked now, heard alone and not the round over it: the right one writes its note back; a wrong one stands in it, and its bars sound again. */
   private answered(event: NoteJudged, state: PlayState): void {
     this.reminded = 0;
     this.session?.feedback(event, state);
-    // the student's own key is heard, not the round over it
-    this.stopListening();
     if (event.verdict === 'correct') {
       this.put += 1;
-      this.redraw();
+      this.stopListening(event.midi);
       this.remind();
       return;
     }
@@ -130,6 +127,7 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     if (before && !mendCounts(missing.length, this.missed.size)) this.keep(afterMiss(this.progress));
     if (fallen.some((s) => spellingToMidi(s) === event.midi)) this.wrongKeys.add(event.midi);
     this.lit = true;
+    this.stopListening(event.midi);
     this.hearAgain = this.listenSoon(LISTEN_AFTER_MS * 2, () => this.hearGap());
   }
 
@@ -148,9 +146,9 @@ export class MendScene extends FourBarsScene<MendStep, MendRound> {
     this.hearAgain = this.listenSoon(REMIND.afterMs, () => { this.reminded += 1; this.hearGap(); });
   }
 
-  /** Every note is back: they are seen, then their bars are played. */
+  /** Every note is back: their bars are played, at once so a quick student's next key is judged; not inside the judge's own call. */
   private mended(): void {
-    this.time.delayedCall(MENDED_MS, () => { if (this.phase === 'find' && this.put === this.round.missing.length) this.startBars(); });
+    this.time.delayedCall(0, () => { if (this.phase === 'find' && this.put === this.round.missing.length) this.startBars(); });
   }
 
   override update(): void {

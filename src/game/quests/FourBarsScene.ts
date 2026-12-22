@@ -183,6 +183,8 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
     this.rounds += 1;
     this.round = this.makeRound(stepNow(this.steps, progress), `${Date.now().toString(36)}-${this.rounds}`, progress.last);
     this.phase = 'find';
+    // the scene is one object for every visit: a round left half way leaves nothing behind
+    this.again = false;
     this.ended = null;
     this.startFind();
     this.listenSoon(LISTEN_AFTER_MS);
@@ -212,8 +214,9 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
     this.redraw();
   }
 
-  protected stopListening(): void {
-    this.listenAlong?.stop();
+  /** Silence what sounds, but for the key `keep` the student has just struck. */
+  protected stopListening(keep?: number): void {
+    this.listenAlong?.stop(keep);
     if (this.phase === 'find') this.redraw();
   }
 
