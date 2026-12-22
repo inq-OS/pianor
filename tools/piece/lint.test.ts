@@ -323,6 +323,12 @@ describe('every hard rule has a failing and a passing piece', () => {
     expect(lastBar.map((d) => d.message)).toEqual(expect.arrayContaining([expect.stringContaining('with a pick-up of 1 beat the last bar needs 3, so the two make one 4/4 bar')]));
   });
 
+  it('core_09.AC25 after a pick-up a finding names the printed bar, in its text and its number', () => {
+    const { diagnostics } = lint('G | C E C C | G3 |]', { level: 1, meta: { phrases: [{ name: 'All', bars: [0, 2] }] } });
+    const leaps = diagnostics.filter((d) => d.rule === 'leap');
+    expect(leaps[0]).toMatchObject({ bar: 1, message: expect.stringMatching(/^bar 1, beat 1: /) });
+  });
+
   it('hands-together: the two-hand piece fails where hands play one at a time and passes where they may play together', () => {
     const compiled = compilePiece({
       abc: readFileSync(join(root, 'tests/fixtures/pieces/hands-together/piece.abc'), 'utf-8'),

@@ -1,4 +1,4 @@
-import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
+import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, printedBar, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
@@ -342,11 +342,15 @@ export function lintPiece(input: LintInput): Diagnostic[] {
 
   const place = (where: Where): { text: string; bar?: number; loc?: SourceLocation } => {
     if (where === null) return { text: '' };
-    if ('bar' in where) return { text: `bar ${where.bar + 1}: `, bar: where.bar + 1 };
+    if ('bar' in where) {
+      const bar = printedBar(chart, where.bar);
+      return { text: `bar ${bar}: `, bar };
+    }
     const item = 'note' in where ? chart.notes[where.note]! : chart.rests[where.rest]!;
     const loc = 'note' in where ? sources?.notes[where.note] : sources?.rests[where.rest];
     const beat = (item.tick - chart.bars[item.bar]!.startTick) / PPQ + 1;
-    return { text: `bar ${item.bar + 1}, beat ${fmt(beat)}: `, bar: item.bar + 1, ...(loc ? { loc } : {}) };
+    const bar = printedBar(chart, item.bar);
+    return { text: `bar ${bar}, beat ${fmt(beat)}: `, bar, ...(loc ? { loc } : {}) };
   };
   const report = (severity: Diagnostic['severity']): Report => (rule, message, where = null, file = abcFile) => {
     const key = `${severity}:${rule}`;

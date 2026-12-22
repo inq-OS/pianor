@@ -7,7 +7,7 @@ export interface Diagnostic {
   message: string;
   /** Which lint rule found it, e.g. "leap". Compiler diagnostics have none. */
   rule?: string;
-  /** The bar it is in, counted from 1, when the lint rule points at a bar or a note (the message also starts with it). */
+  /** The printed number of the bar it is in (0 for a pick-up, core_09.AC25), when the lint rule points at a bar or a note (the message also starts with it). */
   bar?: number;
 }
 
