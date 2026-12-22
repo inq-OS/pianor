@@ -161,7 +161,7 @@ export class Build {
     this.tris.push({ a: q[0]!, b: q[1]!, c: q[2]!, made, part }, { a: q[0]!, b: q[2]!, c: q[3]!, made, part });
   }
 
-  /** A round pole along `path`, `r(t)` thick; `u` runs along it and `v` round it, both in metres. */
+  /** A round pole along `path`, `r(t)` thick; `u` runs along it in metres, `v` round it. */
   pole(path: readonly V3[], r: (t: number) => number, made: number, part = this.part(), sides = 10, cap = true): number {
     let along = 0;
     const rings: Corner[][] = path.map((p, i) => {
@@ -171,7 +171,7 @@ export class Build {
       const rr = r(i / Math.max(1, path.length - 1));
       return Array.from({ length: sides + 1 }, (_, k) => {
         const a = (k / sides) * Math.PI * 2, n = add(mul(s, Math.cos(a)), mul(q, Math.sin(a)));
-        return { p: add(p, mul(n, rr)), u: along, v: (k / sides) * Math.PI * 2 * r(0), n };
+        return { p: add(p, mul(n, rr)), u: along, v: k / sides, n };
       });
     });
     for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) this.quad(rings[i - 1]![k]!, rings[i - 1]![k + 1]!, rings[i]![k + 1]!, rings[i]![k]!, made, part);

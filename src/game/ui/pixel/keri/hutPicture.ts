@@ -1,6 +1,7 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { clamp01 } from '../paint/ease.ts';
-import { hash2, noise2 } from '../paint/noise.ts';
+import { grain } from '../paint/grain.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mix, mul, norm, seen, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 import { scenePalette } from './keriPalette.ts';
 import { KIT_WOOD } from './kit/wood.ts';
@@ -21,24 +22,23 @@ const DEG = Math.PI / 180;
 /** The floor's height, the eaves' height and how far the hut leans out over the water (sideways metres per metre up). */
 const FLOOR = 3.35, EAVES = 5.55, LEAN = 0.075;
 /** The viewer: on the water off the walk's bend, a standing eye. */
-const EYE: V3 = [-8.8, 2.6, 10.4], AT: V3 = [-0.3, 3, 0.1];
-export const hutView = (): View => viewFrom(EYE, AT, 476, 378, 187);
+const EYE: V3 = [-8.8, 2.2, 10.4], AT: V3 = [-0.3, 3, 0.1];
+export const hutView = (): View => viewFrom(EYE, AT, 494, 378, 197);
 /** Where the light comes from: the sun high at the right, a little behind the hut, so the stair is lit and the hollow is dark. */
 const SUN = norm([-0.62, 0.74, 0.10]);
 
 /** The rock: violet in its shade, a warm pale grey in the sun (the hue turns as MI2's cliff does). */
-const CRAG = [0x120c18, 0x2a2236, 0x463d54, 0x6a6274, 0x918b94, 0xb9b4b0, 0xe0dccd] as const;
+const CRAG = [0x120c18, 0x2a2238, 0x483c54, 0x6e6072, 0x968889, 0xbdb2a5, 0xe2dcc6] as const;
 /** What weeps out of the rock's seams. */
 const RUST = [0x34161e, 0x683430, 0x9c5c46, 0xc89474] as const;
-const THATCH = [0x180c12, 0x3a2220, 0x623e2a, 0x8c6640, 0xb48e58, 0xd6b680, 0xeedfb4] as const;
-/** The touches of another hue that keep a surface alive, as in the 1991 rooms: red and pink in the wood, cold light on the stone. */
-const FLUSH = [0x4a141c, 0x8c2c28, 0xc86c50, 0xf0bc9c] as const;
-const COLD = [0x343c58, 0x6c7488, 0xa8b2be, 0xe2eaee] as const;
-const SHARED = scenePalette({ wood: KIT_WOOD, thatch: THATCH, crag: CRAG, rust: RUST, flush: FLUSH, cold: COLD }, ['far', 'bush', 'shingle'], { sky: 3 });
+const THATCH = [0x180c12, 0x3a2220, 0x623e28, 0x8c663a, 0xb5904e, 0xd8b974, 0xeedfaa] as const;
+const SHARED = scenePalette({ wood: KIT_WOOD, thatch: THATCH, crag: CRAG, rust: RUST }, ['far', 'earth', 'bush', 'shingle'], { sky: 3 });
 const R = SHARED.run, F = SHARED.fine;
+/** The picture's runs, for the art tools and the rules' test. */
+export const hutRuns = (): Readonly<Record<string, readonly number[]>> => SHARED.fine;
 export const hutPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
 
-const MADE = { none: 0, rock: 1, wood: 2, thatch: 3, under: 4, plank: 5, rope: 6, metal: 7, glass: 8, pole: 9, board: 10, post: 11, skirt: 12 } as const;
+const MADE = { none: 0, rock: 1, wood: 2, thatch: 3, under: 4, plank: 5, rope: 6, metal: 7, glass: 8, pole: 9, beam: 10 } as const;
 
 const lut = (t: readonly (readonly [number, number])[], x: number): number => {
   if (x <= t[0]![0]) return t[0]![1];
@@ -64,26 +64,26 @@ const ROCK_FLOOR = rockY(FLOOR);
 const FOOT: readonly [number, number] = [-2.42, 3.42], UPWAY: readonly [number, number] = [-0.1, -0.995], ACROSS: readonly [number, number] = [-0.995, 0.1];
 /** The steps, whose fronts were cut to face the water: how far up the cleft each begins, its height, how askew its front runs, how deep feet have worn it. No two alike. */
 const STEPS: readonly { from: number; high: number; askew: number; dip: number }[] = [
-  { from: 0.05, high: 1.2, askew: 0.86, dip: 0.05 },
-  { from: 0.6, high: 1.53, askew: 0.72, dip: 0.07 },
-  { from: 1.12, high: 1.86, askew: 0.9, dip: 0.04 },
-  { from: 1.66, high: 2.24, askew: 0.76, dip: 0.08 },
-  { from: 2.14, high: 2.58, askew: 0.88, dip: 0.05 },
-  { from: 2.66, high: 2.93, askew: 0.8, dip: 0.02 },
+  { from: 0.05, high: 1.2, askew: 0.92, dip: 0.04 },
+  { from: 0.6, high: 1.5, askew: 0.72, dip: 0.07 },
+  { from: 1.12, high: 1.88, askew: 0.94, dip: 0.03 },
+  { from: 1.66, high: 2.2, askew: 0.74, dip: 0.07 },
+  { from: 2.14, high: 2.58, askew: 0.94, dip: 0.04 },
+  { from: 2.66, high: 2.93, askew: 0.76, dip: 0.02 },
 ];
 const cleft = (x: number, z: number): { up: number; out: number } => ({ up: (x - FOOT[0]) * UPWAY[0] + (z - FOOT[1]) * UPWAY[1], out: (x - FOOT[0]) * ACROSS[0] + (z - FOOT[1]) * ACROSS[1] });
 /** The step at a place in the cleft (-1 before the first). */
 function stepAt(up: number, out: number): number {
   let k = -1;
-  for (let i = 0; i < STEPS.length; i++) if (up > STEPS[i]!.from + STEPS[i]!.askew * out + 0.08 * (noise2(out * 3.2 + 9, i * 7, 21) - 0.5)) k = i;
+  for (let i = 0; i < STEPS.length; i++) if (up > STEPS[i]!.from + STEPS[i]!.askew * out + 0.13 * (noise2(out * 3.2 + 9, i * 7, 21) - 0.5)) k = i;
   return k;
 }
-const wallIn = (up: number, y: number): number => -0.78 - 0.3 * (noise2(up * 1.7, y * 2.1, 14) - 0.4) - 0.1 * (y - 1.6);
-const wallOut = (up: number, y: number): number => 0.72 + 0.42 * (noise2(up * 1.5 + 20, y * 1.8, 15) - 0.4) + 0.22 * (y - 1.6);
+const wallIn = (up: number, y: number): number => -0.66 - 0.32 * (noise2(up * 1.7, y * 2.1, 14) - 0.4) - 0.1 * (y - 1.6);
+const wallOut = (up: number, y: number): number => 0.68 + 0.42 * (noise2(up * 1.5 + 20, y * 1.8, 15) - 0.4) + 0.22 * (y - 1.6);
 
 /** A slab of the rock at a place on its face: which one, and how near its seam (0 on the seam). Slabs are wider than tall and lie askew. */
 function slab(deg: number, y: number): { id: number; seam: number; over: number } {
-  const u = (deg * DEG * 3.6 + 0.5 * noise2(y * 1.7, deg / 30, 18)) / 1.45 + 40, w = (y + 0.3 * Math.sin(deg * DEG * 2.3 + 1) + 0.12 * u) / 0.74 + 20;
+  const u = (deg * DEG * 3.6 + 0.5 * noise2(y * 1.7, deg / 30, 18)) / 1.05 + 40, w = (y + 0.3 * Math.sin(deg * DEG * 2.3 + 1) + 0.12 * u) / 0.5 + 20;
   let best = 9, next = 9, id = 0, over = 0;
   for (let j = Math.floor(w) - 1; j <= Math.floor(w) + 1; j++) for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
     const cx = i + 0.5 + (hash2(i, j, 5) - 0.5) * 0.9, cy = j + 0.5 + (hash2(i, j, 6) - 0.5) * 0.9;
@@ -123,9 +123,9 @@ function inRock(x: number, height: number, z: number): boolean {
   }
   if (up > -1.4 && up < 3.75 && out > wallIn(up, y) && out < wallOut(up, y)) {
     const k = stepAt(up, out), step = STEPS[Math.max(0, k)]!, high = k < 0 ? 0.9 : step.high;
-    if (y > high - 0.15 * clamp01(1 - (up - step.from - step.askew * out) / 0.4) - step.dip * Math.max(0, 1 - (out / 0.42) ** 2) + 0.04 * (noise2(x * 5, z * 5, 16) - 0.5) + 0.06 * Math.max(0, Math.abs(out) - 0.4)) return false;
+    if (y > high - 0.15 * clamp01(1 - (up - step.from - step.askew * out) / 0.4) - step.dip * Math.max(0, 1 - ((out - 0.5 * (hash2(k, 3, 22) - 0.5)) / 0.36) ** 2) + 0.04 * (noise2(x * 5, z * 5, 16) - 0.5) + 0.06 * Math.max(0, Math.abs(out) - 0.4)) return false;
   }
-  return y < ROCK_FLOOR || (r > 2.62 && out > 0.3 && up > 1.6);
+  return y < ROCK_FLOOR || (y < ROCK_FLOOR + 1.1 * (r - 2.62) + 0.2 * (noise2(deg / 5, y * 4, 17) - 0.5) && r > 2.62 && out > 0.3 && up > 1.6);
 }
 
 // ---- the hut
@@ -137,8 +137,7 @@ function hut(b: Build): void {
   for (const [i, q] of posts.entries()) {
     const foot = polar(q.deg, q.out, FLOOR - 0.08), top = polar(q.deg + q.off * 0.5, q.out + 0.05 + 0.12 * (hash2(i, 2, 31) - 0.5), EAVES + 0.3);
     const knee = add(mix(foot, top, 0.5), [0.07 * (hash2(i, 3, 31) - 0.5), 0, 0.09 * (hash2(i, 4, 31) - 0.5)]);
-    b.pole([top, mix(knee, top, 0.5), knee, mix(foot, knee, 0.5), foot], (t) => 0.12 + 0.045 * t, MADE.post);
-    for (const g of [-1, 1]) b.pole([polar(q.deg, 2.12, EAVES - 0.62), polar(q.deg + g * 16, 2.14, EAVES + 0.02)], () => 0.06, MADE.pole);
+    b.pole([foot, mix(foot, knee, 0.5), knee, mix(knee, top, 0.5), top], (t) => 0.165 - 0.045 * t, MADE.pole);
   }
   const arc = (from: number, to: number, r: number, y: number, thick: number, seed: number): void => {
     const n = Math.max(2, Math.ceil((to - from) / 7));
@@ -171,7 +170,7 @@ function hut(b: Build): void {
 function roof(b: Build): void {
   const n = 96, m = 16, wide = 2.98, high = 1.9;
   const at = (deg: number, q: number, inward = 0): V3 => {
-    const a = deg * DEG, h = high * (1 - Math.pow(q, 1.28)) + 0.035 * (noise2(deg / 9, q * 3, 46) - 0.5);
+    const a = deg * DEG, h = high * Math.pow(Math.max(0, 1 - Math.pow(q, 1.7)), 0.86);
     const sag = q * q * (0.13 * Math.sin(a * 2 + 0.6) + 0.1 * Math.sin(a * 3 + 2) - 0.05), nod = (1 - q) * 0.34;
     const r = wide * q * (1 + 0.035 * Math.sin(a * 3 + 1)) - inward;
     // the whole hat sits askew, lower on the side over the water
@@ -202,11 +201,11 @@ function roof(b: Build): void {
 }
 
 /** Straw hangs in ragged locks from the lip, longer here and there. */
-const torn = (made: number, u: number, v: number): boolean => made === MADE.skirt ? (v > 0.42 && v < 0.9 && noise2(u * 1.7, 2, 45) > 0.66) : made === MADE.thatch && v > 1 && v - 1 > 0.22 + 0.42 * noise2(u / 7, 3, 41) * noise2(u / 1.6, 5, 42) * 2 + 0.2 * hash2(Math.floor(u * 1.7), 7, 43);
+const torn = (made: number, u: number, v: number): boolean => made === MADE.thatch && v > 1 && v - 1 > 0.22 + 0.42 * noise2(u / 7, 3, 41) * noise2(u / 1.6, 5, 42) * 2 + 0.2 * hash2(Math.floor(u * 1.7), 7, 43);
 
 // ---- the walk
 
-const WAY: readonly V3[] = [[1, 0, -26.7], [0, 0, -18.9], [-1.6, 0, -12.6], [-3.7, 0, -7.6], ...([[212, 5.35], [190, 5.05], [165, 5.05], [143, 5.15], [126, 5.1], [112, 4.8], [98, 4.4], [84, 3.95]] as const).map(([a, r]) => polar(a, r, 0))];
+const WAY: readonly V3[] = [[1, 0, -26.7], [0, 0, -18.9], [-1.6, 0, -12.6], [-3.7, 0, -7.6], ...([[212, 5.35], [190, 5.05], [165, 5.05], [143, 5.15], [127, 5], [113, 4.45], [99, 3.7], [85, 3], [68, 2.5]] as const).map(([a, r]) => polar(a, r, 0))];
 function way(t: number): V3 {
   const i = Math.max(0, Math.min(WAY.length - 2, Math.floor(t))), f = t - i, q = (k: number): V3 => WAY[Math.max(0, Math.min(WAY.length - 1, k))]!;
   const [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
@@ -215,98 +214,70 @@ function way(t: number): V3 {
 
 /**
  * Where the walk ends: a landing of long boards laid side by side under the overhang, up against the rock's stalk, so that
- * whoever stands there is out of the sun and the rain. It reaches a little past the ledge, into the light.
+ * whoever stands there is out of the sun and the rain. It hardly reaches past the ledge, so the fisherman above has open water under his line.
  */
-const LANDING = 38, LANDING_R = 3.75;
+const LANDING = 38, LANDING_R = 2.95;
 function landing(b: Build): void {
   const along = polar(LANDING, 1, 0), across = polar(LANDING + 90, 1, 0);
-  for (let s = -3.3, k = 0; s < 3.35; k++) {
-    const h = (n: number): number => hash2(k, n, 57) - 0.5, half = 0.33 + 0.08 * h(1);
+  for (let s = -2.7, k = 0; s < 2.75; k++) {
+    const h = (n: number): number => hash2(k, n, 57) - 0.5, half = 0.34 + 0.07 * h(1);
     const end = Math.sqrt(Math.max(0.6, LANDING_R ** 2 - s * s)) + 0.3 * h(2), start = Math.abs(s) < 1.4 ? 0.5 : -0.9 + 0.5 * h(3);
     const mid = add(mul(along, (start + end) / 2), add(mul(across, s + half), [0, 0.9 + 0.035 * h(4), 0]));
-    b.box(mid, mul(norm(add(across, mul(along, 0.05 * h(5)))), half - 0.015), [0, 0.05, 0], add(mul(along, (end - start) / 2), [0, 0.05 * h(6), 0]), MADE.board);
+    b.box(mid, mul(norm(add(across, mul(along, 0.05 * h(5)))), half - 0.015), [0, 0.05, 0], add(mul(along, (end - start) / 2), [0, 0.05 * h(6), 0]), MADE.plank);
     s += half * 2 + 0.03;
   }
   // the beam under the boards' ends and the posts that carry it
-  const rim = (deg: number, y: number): V3 => polar(deg, 3.35, y);
+  const rim = (deg: number, y: number): V3 => polar(deg, 2.55, y);
   b.pole([78, 66, 50, 34, 18, 2, -14, -30].map((d) => rim(d, 0.74)), () => 0.09, MADE.pole);
-  for (const [i, [deg, tall]] of ([[74, 0.8], [47, 0.24], [16, 0.95], [-16, 0.3]] as const).entries()) {
-    const f = polar(deg, 3.6, 0), lx = 0.22 * (hash2(i, 1, 58) - 0.5), lz = 0.22 * (hash2(i, 2, 58) - 0.5);
-    b.pole([add(f, [lx, 0.95 + tall, lz]), add(f, [0, 0.2, 0]), add(f, [-lx, -1.2, -lz])], (q) => 0.14 + 0.03 * q, MADE.post);
-  }
-}
-
-/** What stands under the deck's edge: piles and braces lost in the dark, `u` along the edge in metres, `v` from the deck (0) to the water (1). */
-function skirt(b: Build, edge: readonly V3[]): void {
-  const part = b.part();
-  let u = 0;
-  for (let i = 1; i < edge.length; i++) {
-    const p = edge[i - 1]!, q = edge[i]!, on = u + Math.hypot(...sub(q, p)), n = norm(cross(sub(q, p), [0, 1, 0]));
-    b.quad({ p: add(p, [0, 0.88, 0]), u, v: 0, n }, { p: add(q, [0, 0.88, 0]), u: on, v: 0, n }, { p: add(q, [0, 0.02, 0]), u: on, v: 1, n }, { p: add(p, [0, 0.02, 0]), u, v: 1, n }, MADE.skirt, part);
-    u = on;
+  for (const [i, deg] of [74, 47, 16, -16].entries()) {
+    const f = polar(deg, 2.7, 0), lx = 0.22 * (hash2(i, 1, 58) - 0.5), lz = 0.22 * (hash2(i, 2, 58) - 0.5);
+    b.pole([add(f, [-lx, -1.2, -lz]), add(f, [0, 0.2, 0]), add(f, [lx, 0.86, lz])], (q) => 0.16 - 0.03 * q, MADE.pole);
   }
 }
 
 function walk(b: Build): void {
-  // the deck is tipped a little toward the viewer, as the 1991 pier is, so that its boards show
-  const ahead = norm([AT[0] - EYE[0], 0, AT[2] - EYE[2]]);
-  b.bend = (p) => [p[0], p[1] + (p[1] > 0.1 ? 0.06 * Math.min(6, dot(sub(p, EYE), ahead) - 11) : 0), p[2]];
+  b.bend = (p) => p;
   landing(b);
-  skirt(b, Array.from({ length: 28 }, (_, i) => polar(100 - i * 5, 3.45, 0)));
-  skirt(b, Array.from({ length: 90 }, (_, i) => { const t = (i / 89) * (WAY.length - 1), d = norm(sub(way(t + 0.01), way(t - 0.01))); return add(way(t), mul(cross([0, 1, 0], d), -0.8)); }));
-  const tops: V3[] = [];
+  const edge: V3[] = [];
   let since = 0.3, leg = 0.1, k = 0;
   let before = way(0);
   for (let t = 0; t < WAY.length - 1; t += 0.004) {
     const p = way(t), gone = Math.hypot(...sub(p, before));
     before = p; since += gone; leg += gone;
     const dir = norm(sub(way(t + 0.01), way(t - 0.01))), side = cross([0, 1, 0], dir);
-    if (since > 0.62) {
+    const broad = Math.hypot(p[0] - EYE[0], p[2] - EYE[2]) > 14 ? 1.7 : 1.2;
+    if (since > 0.5 * broad) {
       since = 0; k++;
       const h = (n: number): number => hash2(k, n, 51) - 0.5;
-      if (k % 23 !== 9) b.box(add(p, add(mul(side, 0.16 * h(1)), [0, 0.93 + 0.05 * h(2) + 0.03 * Math.sin(k * 0.7), 0])), mul(norm(add(dir, mul(side, 0.16 * h(3)))), 0.275 + 0.05 * h(4)), [0.03 * h(5), 0.05, 0], add(mul(side, 0.86 + 0.2 * h(6)), [0, 0.06 * h(7), 0]), MADE.plank);
+      if (k % 23 !== 9) b.box(add(p, add(mul(side, 0.16 * h(1)), [0, 0.93 + 0.05 * h(2) + 0.03 * Math.sin(k * 0.7), 0])), mul(norm(add(dir, mul(side, 0.16 * h(3)))), broad * (0.225 + 0.03 * h(4))), [0.03 * h(5), 0.05, 0], add(mul(side, 0.86 + 0.2 * h(6)), [0, 0.06 * h(7), 0]), MADE.plank);
     }
+    if (k > 0 && gone > 0) edge.push(add(p, mul(side, -0.74)));
     if (leg > 2.75) {
       leg = 0;
       for (const s of [-1, 1]) {
-        const g = hash2(k, s + 5, 52), tall = s < 0 ? 0.85 + 0.45 * g : 0.12 + 0.3 * g, f = add(p, mul(side, 0.86 * s));
+        const f = add(p, mul(side, 0.86 * s));
         const lx = 0.28 * (hash2(k, s + 5, 53) - 0.5), lz = 0.28 * (hash2(k, s + 5, 54) - 0.5);
-        const foot = add(f, [-lx, -1.2, -lz]), top = add(f, [lx, 0.98 + tall, lz]);
-        b.pole([top, add(mix(foot, top, 0.72), [lz * 0.2, 0, -lx * 0.2]), mix(foot, top, 0.4), foot], (q) => 0.15 + 0.035 * q, MADE.post);
-        if (s < 0) tops.push(mix(foot, top, 0.93));
+        const foot = add(f, [-lx, -1.2, -lz]), top = add(f, [lx, 0.88, lz]);
+        b.pole([foot, mix(foot, top, 0.4), add(mix(foot, top, 0.72), [lz * 0.2, 0, -lx * 0.2]), top], (q) => 0.165 - 0.03 * q, MADE.pole);
       }
       b.pole([add(p, add(mul(side, -1.02), [0, 0.74, 0])), add(p, add(mul(side, 1.0), [0, 0.78, 0]))], () => 0.085, MADE.pole);
     }
   }
-  for (let i = 0; i + 1 < tops.length; i++) {
-    if (i === 6) continue; // the rope is gone here: the way down to the boat
-    const slack = 0.28 + 0.2 * hash2(i, 1, 55);
-    b.pole(Array.from({ length: 13 }, (_, j) => add(mix(tops[i]!, tops[i + 1]!, j / 12), [0, -4 * slack * (j / 12) * (1 - j / 12), 0])), () => 0.034, MADE.rope, undefined, 6);
-  }
+  // the beam the boards lie on: it closes the gap under the front edge with dark
+  b.pole(edge.filter((_, i) => i % 12 === 0).map((p) => add(p, [0, 0.8, 0])), () => 0.075, MADE.beam, undefined, 6);
 }
 
 // ---- the paint
 
 /** One tone of a run at `t` (0 dark, 1 light). */
 const of = (run: readonly number[], t: number): number => run[Math.max(0, Math.min(run.length - 1, Math.round(t * (run.length - 1))))]!;
+/** Cuts a light into flat bands whose borders wander with `rag`. */
+const banded = (t: number, bands: number, rag: number): number => Math.round((t + rag) * bands) / bands;
 
-/**
- * How it is painted: as a drawing, not as a lit model (the 1991 game's fisherman's pier, mi2-bg-2-028, is the model for the
- * wood). Every thing has one flat colour of its own, an ink line round it and a few hatched strokes; its shade is one dark
- * mass with a sharp edge. Nothing shades off round a form.
- *
- * `hatch` gives the stroke at a place: `row` across the thing, `along` down it in pixels, `len` how long strokes are.
- */
-function hatch(row: number, along: number, len: number, seed: number): number {
-  const own = len * (0.6 + 0.9 * hash2(row, seed, 97));
-  return hash2(row * 131 + seed, Math.floor(along / own + 9 * hash2(row, seed, 98)), 96);
-}
-/** Pixels to a metre at a place. */
-const scaleAt = (p: V3): number => 476 / Math.hypot(p[0] - EYE[0], p[1] - EYE[1], p[2] - EYE[2]);
-
-const ROCK = F.crag, STRAW = F.thatch, WOODS = [R.ink, ...F.wood];
+const ROCK = F.crag;
+const RUST_RUN = F.rust;
 const MOSS = [...F.bush.slice(1, 5), ...F.far];
-const INK = R.ink;
+const WOODS = [R.ink, ...F.wood], STRAW = F.thatch;
 
 export function paintHut(): Uint8Array {
   const w = HUT_W, h = HUT_H, view = hutView(), stage = new Stage(w, h, view), out = new Uint8Array(w * h);
@@ -314,198 +285,178 @@ export function paintHut(): Uint8Array {
   hut(b);
   walk(b);
   stage.lay(b.tris, torn);
-  stage.carve(inRock, { x: 190, y: 110, w: 400, h: 240 }, 7.5, 18.5, MADE.rock, 60000);
-  // only the boulder throws a shade, as one mass: under the overhang and in its own hollow
-  const inShade = (p: V3, n: V3): boolean => {
-    if (Math.hypot(p[0], p[2]) > 6 || p[1] > FLOOR + 0.4) return false;
-    if (stage.made.length && dot(n, SUN) < -0.15) return true;
-    const q = add(p, mul(n, 0.05));
-    for (let t = 0.12; t < 4; t += 0.09) if (inRock(q[0] + SUN[0] * t, q[1] + SUN[1] * t, q[2] + SUN[2] * t)) return true;
+  stage.carve(inRock, { x: 190, y: 120, w: 400, h: 230 }, 7.5, 18.5, MADE.rock, 60000);
+  // what the sun does not reach: the same shapes seen from the sun
+  const sunAt = mul(SUN, 40), shade = new Stage(720, 720, viewFrom(sunAt, [-0.6, 2, 0.6], 2300, 360, 360));
+  shade.lay(b.tris, torn);
+  const shaded = (p: V3, n: V3): boolean => {
+    if (dot(n, SUN) < 0) return true;
+    const q = add(p, mul(n, 0.05)), s = seen(shade.view, q), x = Math.floor(s[0]), y = Math.floor(s[1]);
+    if (x >= 0 && y >= 0 && x < 720 && y < 720 && shade.far[y * 720 + x]! < s[2] - 0.12) return true;
+    if (Math.hypot(p[0], p[2]) < 6 && p[1] < 4) for (let t = 0.12; t < 4; t += 0.09) if (inRock(q[0] + SUN[0] * t, q[1] + SUN[1] * t, q[2] + SUN[2] * t)) return true;
     return false;
   };
-  ground(out, view);
+
+  const horizon = Math.round(seen(view, [500 * 0.63 + EYE[0], EYE[1], -500 * 0.77 + EYE[2]])[1]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (y < horizon) {
+      // level streaks, soft and wide, as if drawn with the side of a brush
+      const row = y >> 1, len = 26 * (0.6 + 0.9 * hash2(row, 5, 97)), q = hash2(row * 131 + 5, Math.floor(x / len + 9 * hash2(row, 5, 98)), 96) - 0.5;
+      out[i] = of(F.sky, clamp01(Math.pow(y / horizon, 1.2) * 0.94 + 0.16 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5) + 0.045 * q));
+      continue;
+    }
+    const d = (y - horizon) / (h - horizon), wave = noise2(x / (14 + 60 * d), (y - horizon) / (1.4 + 4 * d), 71);
+    out[i] = of(F.sea, y - horizon < 2 ? 0 : 0.14 + 0.42 * d + (wave > 0.7 ? 0.16 : wave < 0.28 ? -0.1 : 0));
+  }
+
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, made = stage.made[i]!;
     if (!made) continue;
     const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!];
     if (p[1] < 0) continue;
-    const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, part = stage.part[i]!;
-    if (made === MADE.rock) out[i] = rock(p, n, inShade(p, n), x, y);
-    else if (made === MADE.thatch || made === MADE.under) out[i] = thatch(made, u, v, n);
-    else if (made === MADE.plank || made === MADE.board) out[i] = deck(u, v, n, scaleAt(p), inShade(p, n), part, made === MADE.board);
-    else if (made === MADE.skirt) out[i] = below(u, v);
-    else out[i] = wood(made, u, v, n, p, part, dot(n, view.right));
+    const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, part = stage.part[i]!, under = made === MADE.plank && Math.hypot(p[0], p[2]) < 2.75 + 0.2 * (noise2(p[0] * 2, p[2] * 2, 23) - 0.5), dark = under || shaded(p, n);
+    out[i] = made === MADE.rock ? rock(p, n, dark) : made === MADE.thatch || made === MADE.under ? thatch(made, u, v, n, dark) : (fitting(made, u, v, n, dark) ?? wood(made, u, v, n, p, dark, part));
   }
-  rims(stage, out);
   outline(stage, out);
-  meetsWater(stage, out);
-  hairs(stage, out);
+  // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
+  grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
+  grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
+  grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
   gull(out, view);
   return out;
 }
 
-/** The sky and the sea, plain for now: level strokes in few tones, the sea darkest far off. */
-function ground(out: Uint8Array, view: View): void {
-  const w = HUT_W, h = HUT_H, horizon = Math.round(seen(view, [500 * 0.63 + EYE[0], EYE[1], -500 * 0.77 + EYE[2]])[1]);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x, row = y >> 1;
-    if (y < horizon) {
-      const streak = noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5, q = hatch(row, x, 26, 5) - 0.5;
-      out[i] = of(F.sky, clamp01(Math.pow(y / horizon, 1.2) * 0.94 + 0.16 * streak + 0.045 * q));
-      continue;
-    }
-    const d = (y - horizon) / (h - horizon), wave = noise2(x / (16 + 70 * d), (y - horizon) / (2 + 5 * d), 71), q = hatch(row, x, 7 + 12 * d, 6);
-    const c = y - horizon < 2 ? 0 : d < 0.22 ? 0.06 : d < 0.4 ? 0.22 : 0.42;
-    out[i] = of(F.sea, c + (wave > 0.68 ? 0.2 : wave < 0.3 ? -0.08 : 0) + (q > 0.86 ? 0.13 : q < 0.14 ? -0.09 : 0));
+/** A place on the rock's face, read once for the painter's questions about it. */
+interface Spot { p: V3; n: V3; dark: boolean; deg: number; r: number; up: number; out: number; flat: boolean; cut: boolean; s: ReturnType<typeof slab>; h: (k: number) => number; stroke: number; fold: number }
+
+/** The cleft: trodden steps, pale and worn along their front edge, a thin dark line under each, hewn fronts in the shade; its walls carry the marks of the pick. */
+function cleftTone({ p, n, dark, up, out, flat, stroke, fold }: Spot): number {
+  const k = Math.max(0, stepAt(up, out)), step = STEPS[k]!, under = step.high - 0.12 - p[1], along = up - step.from - step.askew * out;
+  if (flat) return (dark ? 0.6 : along < 0.12 ? 0.97 : 0.85) + 0.16 * stroke;
+  if (p[1] < step.high + 0.06 && out > wallIn(up, p[1]) + 0.08) return under < 0.05 ? 0.12 : (dark ? 0.2 : 0.27) + 0.2 * stroke + 0.1 * fold;
+  // the near wall lies in its own shade, so the way up is a dark gash with pale steps in it
+  const c = (out < 0 ? 0.17 : dark ? 0.26 : 0.42 + 0.2 * clamp01(dot(n, SUN))) + 0.2 * fold;
+  // the pick went slantwise
+  return noise2(up * 6 + p[1] * 10, p[1] * 2.2 - up * 1.4, 63) > 0.76 ? c - 0.12 : c;
+}
+
+/** The uncut face: each slab faces its own way, so its light is one tone; light over dark, it is pale along its top and sinks under itself. */
+function faceTone({ n, dark, r, up, out, flat, s, h, fold }: Spot): number {
+  const own = flat ? n : norm(add(n, [0.9 * (h(1) - 0.5), 0.6 * (h(2) - 0.5), 0.9 * (h(3) - 0.5)]));
+  let c = dark ? 0.1 + 0.13 * clamp01(0.5 + 0.7 * n[1] + 0.5 * n[2]) + 0.14 * (h(4) - 0.4) + 0.1 * fold : 0.2 + 0.56 * clamp01(dot(own, SUN)) + 0.34 * (h(4) - 0.5) + 0.34 * fold;
+  if (!flat) c += (dark ? 0.12 : 0.44) * Math.max(-0.7, Math.min(0.5, s.over));
+  else if (!dark) c = Math.max(c, 0.8);
+  // the rim beside the steps lies a tone lower, so the trodden steps stand out as the way up
+  return r > 2.3 && up > 0 && up < 3.2 && out > 0.4 ? c - 0.24 * clamp01(1.5 - out) : c;
+}
+
+/** The beds of the stone: thin dark level strokes inside each slab, broken, with a pale lip under each. */
+function bedTone({ p, dark, deg, cut, h }: Spot): number {
+  const bed = p[1] * 7.5 + 0.9 * noise2(deg / 7, h(5) * 9, 71) + 5 * h(6) + deg * 0.03 * (h(7) - 0.5), at = bed - Math.floor(bed);
+  if (noise2(deg / 3.2 + Math.floor(bed) * 3, h(8) * 20, 72) <= (cut ? 0.62 : 0.42)) return 0;
+  return at < 0.2 ? (dark ? -0.1 : -0.27) : at < 0.4 ? 0.08 : 0;
+}
+
+/** A seam between two slabs opens here and closes there, with a pale edge on the slab under it. */
+function seamTone(c: number, { p, dark, deg, s }: Spot): number {
+  const open = noise2(deg / 7 + 3, p[1] * 2.4, 68);
+  if (s.seam < 0.035 + 0.12 * Math.max(0, open - 0.35)) return Math.min(c, dark ? 0.02 : open < 0.4 ? 0.3 : 0.06);
+  return !dark && s.seam < 0.16 && s.over > 0 ? c + 0.14 : c;
+}
+
+/** What has settled on the rock: rust along the seams' undersides, lichen in small dabs where rain sits. */
+function stain(c: number, { p, n, dark, deg, r, up, out, flat, cut, s }: Spot): number | undefined {
+  const rag = 0.2 * (hash2(Math.floor(deg * 1.6), Math.floor(p[1] * 26), 73) - 0.5), under = s.seam < 0.12 && s.over < -0.1 ? 0.22 : 0;
+  if (!dark && !flat && !cut && under > 0 && !(up > -0.5 && out < 0.2) && p[1] < 2.9 && fbm(deg / 14 + 3, p[1] * 2.6, 2, 65) + under > 0.72 + 0.3 * rag) return of(RUST_RUN, clamp01(c * 1.05));
+  if (p[1] > 0.7 && !(cut && flat) && fbm(deg / 2.6 + 9, p[1] * 4.5 + r, 3, 66) + 0.1 * n[1] + (s.seam < 0.16 ? 0.07 : -0.08) > (cut ? 0.8 : 0.765)) return of(dark ? F.bush : MOSS, dark ? 0.35 : 0.2 + c * 0.75);
+  return undefined;
+}
+
+function rock(at: V3, n: V3, dark: boolean): number {
+  const p: V3 = [at[0], rockY(at[1]), at[2]];
+  const deg = Math.atan2(p[2], p[0]) / DEG, s = slab(deg, p[1]), r = Math.hypot(p[0], p[2]), { up, out } = cleft(p[0], p[2]), flat = n[1] > 0.66;
+  const cut = up > -0.4 && up < 3.75 && out > wallIn(up, p[1]) - 0.09 && out < wallOut(up, p[1]) + 0.05 && r > 2.78;
+  const stroke = fbm(deg / 2.4 + p[1] * 1.4, p[1] * 8, 3, 62) - 0.5, fold = fbm(deg / 9 + p[1] * 0.8, p[1] * 2.6, 2, 67) - 0.5;
+  const spot: Spot = { p, n, dark, deg, r, up, out, flat, cut, s, h: (k) => hash2(s.id, k, 61), stroke, fold };
+  let c = cut ? cleftTone(spot) : faceTone(spot);
+  if (!flat) c += bedTone(spot);
+  if (!flat && !cut) c = seamTone(c, spot);
+  c = banded(c, 9, 0.12 * stroke);
+  if (p[1] < 0.3 + 0.14 * noise2(deg / 4, 1, 64)) return of(ROCK, Math.min(c * 0.5, 0.26)); // wet
+  return stain(c, spot) ?? of(ROCK, 0.02 + 0.96 * clamp01(c));
+}
+
+function thatch(made: number, u: number, v: number, n: V3, dark: boolean): number {
+  if (made === MADE.under) return of(STRAW, 0.02 + 0.16 * Math.max(0, noise2(u / 1.4, v * 3, 81) - 0.35));
+  // straw runs down the slope: long strokes that waver, each a tone of its own; here and there a tuft lies over the next
+  const wide = v > 0.62 ? 1.25 : v > 0.32 ? 2.5 : 5, drift = u + 5 * noise2(u / 26, v * 2.2, 82);
+  const straw = noise2(drift / wide, v * 2.6 + 9 * hash2(Math.floor(drift / wide), 1, 87), 83) - 0.5, lock = noise2(drift / (wide * 3.4), v * 2, 84) - 0.5;
+  const row = (v * 3.1 + 0.55 * noise2(u / 8, 2, 85) + 0.3 * noise2(drift / 1.7, 4, 86)) % 1;
+  // four flat tones that meet in ragged strands, never a light that runs round the roof (art-direction rule 12)
+  const lit = (dark && v < 1 ? 0.12 : 0.24 + 0.52 * clamp01(dot(n, SUN) * 1.15 - 0.1)) + 0.3 * straw + 0.22 * lock;
+  let c = lit < 0.24 ? 0.26 : lit < 0.42 ? 0.46 : lit < 0.6 ? 0.66 : 0.86;
+  c += 0.16 * straw - (row > 0.9 ? 0.1 : 0); // each course ends in a dark uneven line
+  if (v > 0.9) c -= 0.14 * clamp01((v - 0.9) / 0.1); // the lip turns under
+  if (v > 1) c -= 0.3 * clamp01((v - 1) / 0.4);
+  return of(STRAW, clamp01(c));
+}
+
+/** The small things: the lamp, its arm, the beam under the walk; nothing when it is timber. */
+function fitting(made: number, u: number, v: number, n: V3, dark: boolean): number | undefined {
+  if (made === MADE.glass) return of(F.shingle, 0.4 + 0.5 * clamp01(dot(n, SUN) + 0.4));
+  if (made === MADE.metal) return of(ROCK, dark ? 0.12 : 0.2 + 0.4 * clamp01(dot(n, SUN)));
+  if (made === MADE.beam) return of(WOODS, 0.07);
+  if (made === MADE.rope) return of(STRAW, (dark ? 0.35 : 0.62) + 0.2 * n[1] - (Math.floor(u * 14 + v * 3) % 2 ? 0.16 : 0));
+  return undefined;
+}
+
+function wood(made: number, u: number, v: number, n: V3, p: V3, dark: boolean, part: number): number {
+  const h = (k: number): number => hash2(part, k, 91);
+  const along = made === MADE.plank ? noise2(u * 2.2, v * 7 + part * 3, 92) - 0.5 : noise2(u * 1.7, v * 9 + part * 5, 92) - 0.5;
+  if (made === MADE.plank) {
+    if (n[1] < 0.5) return of(WOODS, n[1] < -0.5 ? 0.04 : dark ? 0.12 : 0.24 + 0.1 * dot(n, SUN));
+    // broad boards, each its own tone, worn pale along one edge
+    // far off, where a board is a few pixels deep, it is one tone: strokes and edges there only flicker
+    if (Math.hypot(p[0] - EYE[0], p[2] - EYE[2]) > 9.2) return of(WOODS, clamp01((dark ? 0.26 : 0.54) + (dark ? 0.1 : 0.2) * (h(1) - 0.5) + 0.06 * (noise2(u * 0.8 + part, 3, 93) - 0.5)));
+    let c = 0.56 + 0.26 * (h(1) - 0.5) + 0.2 * along + (h(2) > 0.78 ? 0.12 : 0);
+    if (v < 0.1 || v > 0.93) c += v < 0.1 ? 0.24 : -0.26;
+    if (noise2(u * 1.1 + part, v * 2, 93) > 0.8) c -= 0.16;
+    return of(WOODS, clamp01(banded(dark ? c * 0.48 : c, 12, 0)));
   }
+  if (u < 0) return of(WOODS, dark ? 0.5 : n[1] > 0.4 ? 0.98 : 0.5); // a cut end
+  // a round timber in three tones: a lit side toward the sun, its body, and a side gone near black
+  const side = 0.5 + 0.5 * dot(n, norm([-0.84, 0.25, -0.2]));
+  let c = dark ? 0.1 + 0.26 * side : side < 0.36 ? 0.12 : side < 0.66 ? 0.34 : side < 0.9 ? 0.56 : 0.74;
+  c += 0.16 * along + 0.1 * (h(1) - 0.5);
+  if (p[1] < 0.35) c *= 0.6;
+  // the far half of the hut is one dark tone, so the near rail and posts stand clear of it
+  if (p[1] > FLOOR && Math.hypot(p[0] - EYE[0], p[2] - EYE[2]) > 13.7) return of(WOODS, 0.2);
+  return of(WOODS, clamp01(banded(c, 10, 0)));
 }
 
-/** The boulder: pale blocks drawn round with ink, each one flat tone with a few strokes along its beds; its shade one dark violet mass. */
-function rock(at: V3, n: V3, dark: boolean, x: number, y: number): number {
-  const p: V3 = [at[0], rockY(at[1]), at[2]], deg = Math.atan2(p[2], p[0]) / DEG, r = Math.hypot(p[0], p[2]), { up, out } = cleft(p[0], p[2]);
-  if (p[1] < 0.26 + 0.12 * noise2(deg / 4, 1, 64)) return of(ROCK, 0.05);
-  const px = scaleAt(at);
-  if (stepAt(up + 0.1, out) >= 0 && up < 3.7 && out > wallIn(up, p[1]) - 0.1 && out < wallOut(up, p[1]) + 0.06 && r > 2.3) return stair(p, n, up, out, x, y);
-  const s = slab(deg, p[1]), own = hash2(s.id, 4, 61), bow = 0.05 * noise2(x / 22, own * 90, 74);
-  const q = hatch(Math.floor(((p[1] + 9 + bow) * px) / 2), x, 13, s.id % 997);
-  if (s.seam < 0.055 + 0.05 * noise2(deg / 7, p[1] * 2.4, 68)) return of(ROCK, dark ? 0 : 0.04);
-  if (dark) return q > 0.86 ? of(ROCK, 0.3) : q > 0.72 ? of(ROCK, 0.2) : of(ROCK, own > 0.5 ? 0.12 : 0.08);
-  // rust hangs under a seam, lichen lies on top of a block
-  if (s.over < -0.12 && s.seam < 0.3 && noise2(deg / 13 + 3, p[1] * 1.7, 65) > 0.56) return of(F.rust, q > 0.7 ? 0.7 : q < 0.3 ? 0.2 : 0.45);
-  if (s.over > 0.05 && noise2(deg / 7 + 9, p[1] * 2.6 + r, 66) > 0.78) return of(MOSS, q > 0.6 ? 0.92 : 0.7);
-  if (s.over > 0.2 && s.seam < 0.34 && q > 0.25) return of(ROCK, 0.78); // the block's upper edge
-  if (s.over < -0.1 && s.seam < 0.26 && q < 0.75) return of(ROCK, 0.3); // hatched dark under its belly
-  const base = 0.48 + 0.14 * (own - 0.5);
-  return q > 0.9 ? of(F.cold, 0.66) : of(ROCK, base + (q > 0.76 ? 0.12 : q < 0.16 ? -0.14 : 0));
-}
-
-/** The stair: pale trodden steps over black risers, set in a cleft of one quiet grey, so it is told from the blocky rock at a glance. */
-function stair(p: V3, n: V3, up: number, out: number, x: number, y: number): number {
-  const k = Math.max(0, stepAt(up, out)), high = STEPS[k]!.high, q = hatch(y >> 1, x, 14, 11 + k), wall = out < wallIn(up, p[1]) + 0.08 || p[1] > high + 0.06;
-  const pick = hatch((x + (y >> 1)) >> 1, y, 7, 12), step = STEPS[k]!, along = up - step.from - step.askew * out;
-  if (!wall && n[1] > 0.45 && p[1] > high - 0.36) {
-    // the front edge is worn pale and chipped, the back of the step is greyer with grit
-    if (along < 0.1) return noise2(x / 5, k * 5, 80) > 0.7 ? of(ROCK, 0.42) : of(ROCK, 1);
-    return q < 0.2 ? of(ROCK, 0.68) : q > 0.86 ? of(ROCK, 0.96) : of(ROCK, 0.84);
-  }
-  // the riser: ink right under the edge, then rough hewn stone, darker than any rock in the sun
-  if (!wall) return of(ROCK, high - 0.15 - p[1] < 0.07 ? 0.02 : pick > 0.8 ? 0.38 : pick < 0.3 ? 0.12 : 0.22);
-  // the cleft's walls: long marks of the pick, few of them
-  return of(ROCK, pick > 0.9 ? 0.52 : pick < 0.12 ? 0.26 : 0.4);
-}
-
-/** Straw: three flat tones that meet in strands, not in a shade; dark strands between, a hatched lip. */
-function thatch(made: number, u: number, v: number, n: V3): number {
-  if (made === MADE.under) return hatch(Math.floor(u / 1.6), v * 90, 16, 2) > 0.8 ? of(STRAW, 0.16) : of(STRAW, 0.02);
-  const wide = v > 0.62 ? 1 : v > 0.36 ? 1.6 : v > 0.18 ? 3 : 6, drift = u + 5 * noise2(u / 26, v * 2.2, 82) + 1.6 * noise2(u / 5, v * 6, 83), row = Math.floor(drift / wide);
-  const q = hatch(row, v * 130, 24, Math.round(wide * 8)), lit = dot(n, SUN) + 0.4 * (hash2(row, Math.floor(v * 5 + 3 * hash2(row, 2, 88)), 89) - 0.5);
-  let tone = lit < 0.3 ? 0 : lit < 0.62 ? 1 : lit < 0.86 ? 2 : 3;
-  if (v > 0.99 - 0.24 * hash2(row, 7, 88)) tone--;
-  if (v > 1.12) tone--;
-  if (q < 0.1) return of(STRAW, tone > 1 ? 0.3 : 0.04);
-  if (tone >= 3 && q > 0.7) return of(F.cold, 0.98);
-  return of(STRAW, [0.03, 0.14, 0.42, 0.68, 0.9][Math.max(0, tone + 1)]! + (q > 0.8 ? 0.09 : q < 0.3 ? -0.08 : 0));
-}
-
-/** Round timber and the small things. `a` is where across the thing the pixel lies, from its left edge (-1) to its right (1). */
-function wood(made: number, u: number, v: number, n: V3, p: V3, part: number, a: number): number {
-  if (made === MADE.glass) return of(F.shingle, a > 0.3 ? 0.95 : 0.7);
-  if (made === MADE.metal) return of(ROCK, a > 0.4 ? 0.5 : 0.06);
-  if (made === MADE.rope) return of(STRAW, Math.floor(u * 12 + v * 14) % 2 ? 0.42 : 0.72);
-  const px = scaleAt(p);
-  if (made !== MADE.post) {
-    // rails, braces and beams: a dark stick with one lit stroke along its upper side
-    const q = hatch(0, u * px, 20, part);
-    return n[1] > 0.35 && q > 0.25 ? of(q > 0.75 ? F.flush : F.wood, q > 0.75 ? 0.75 : 0.62) : of(WOODS, q > 0.6 ? 0.22 : 0.1);
-  }
-  // a post: black in the middle, a thin warm line down its left edge, a pale one down its right, a bleached cap that drips
-  const wide = 2 * 0.15 * px, col = Math.floor(((a * 0.5 + 0.5) * wide) / 2), last = Math.floor(wide / 2) - 1, q = hatch(col, u * px, 22, part);
-  const drip = (0.09 + 0.2 * hash2(col, part, 99)) * (p[1] < FLOOR ? 1 : 0);
-  if (u < drip) return u < 0 || col >= last - 1 || q > 0.4 ? of(F.shingle, 0.96) : of(F.cold, 0.62);
-  if (p[1] < 0.3) return of(WOODS, col >= last ? 0.2 : 0.05);
-  if (col >= last - (q > 0.7 ? 1 : 0)) return q < 0.16 ? of(WOODS, 0.3) : q > 0.55 ? of(F.flush, 0.86) : of(WOODS, 0.72);
-  if (col === 1 && q > 0.35) return of(WOODS, 0.5);
-  return q > 0.84 ? of(F.flush, 0.24) : q > 0.66 ? of(WOODS, 0.24) : of(WOODS, 0.07);
-}
-
-/** A board of the deck: one warm colour of its own, hatched down its length with red, brown, orange and ochre. Its sides are black. */
-function deck(u: number, v: number, n: V3, px: number, dark: boolean, part: number, long: boolean): number {
-  if (n[1] < 0.5) return INK;
-  const h = (k: number): number => hash2(part, k, 91), rows = long ? 3 : Math.max(3, Math.round((0.55 * px) / 2.2)), row = Math.floor(v * rows), q = hatch(row, u * px, long ? 22 : 44, part);
-  if (row === rows - 1 && rows > 3) return INK;
-  const base = 0.56 + 0.22 * (h(1) - 0.5) + (h(2) > 0.74 ? 0.12 : 0);
-  if (dark) return q > 0.84 ? of(WOODS, 0.42) : q < 0.3 ? of(WOODS, 0.1) : of(WOODS, base * 0.52);
-  if (row === 0 && q > 0.34) return of(F.flush, q > 0.7 ? 0.98 : 0.8); // the worn edge
-  if (q < 0.24) return of(F.flush, 0.22);
-  if (q < 0.4) return of(WOODS, base - 0.14);
-  return q > 0.9 ? of(WOODS, 0.86) : q > 0.72 ? of(WOODS, base + 0.12) : of(WOODS, base);
-}
-
-/** Under the deck: black, with the warm ends of piles and braces as short slanted ticks. */
-function below(u: number, v: number): number {
-  const wide = 0.25, k = Math.floor(u / wide), h = (i: number): number => hash2(k, i, 94), f = u / wide - k + (h(3) - 0.5) * 1.3 * (v - 0.4);
-  const from = 0.18 + 0.3 * h(1), to = from + 0.12 + 0.42 * h(2);
-  if (h(4) < 0.72 && v > from && v < to && f > 0.34 && f < 0.62) return f > 0.48 ? of(F.flush, 0.55 + 0.4 * h(6)) : of(WOODS, 0.3 + 0.35 * h(7));
-  return hatch(Math.floor(u * 22), v * 40, 9, 8) > 0.84 ? of(WOODS, 0.2) : INK;
-}
-
-const isBoard = (made: number): boolean => made === MADE.plank || made === MADE.board;
-
-/** The pale worn line along the deck's front edge, broken here and there. */
-function rims(stage: Stage, out: Uint8Array): void {
-  const { w, h } = stage;
-  const top = (i: number): boolean => isBoard(stage.made[i]!) && stage.n[i * 3 + 1]! > 0.5;
-  for (let y = 0; y < h - 2; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x;
-    if (!top(i) || stage.part[i + 2 * w] !== stage.part[i] || top(i + 2 * w)) continue;
-    const q = hatch(0, x, 11, stage.part[i]!);
-    if (q > 0.22) out[i] = of(F.flush, q > 0.6 ? 1 : 0.78);
-  }
-}
-
-/** The ink: a line two pixels wide where one thing stands before another, one on each side of the edge; thin sticks get only the outer one. */
+/** A dark line where one thing stands before another, in the nearer thing's own darkest tones; broken on the sunny side. */
 function outline(stage: Stage, out: Uint8Array): void {
-  const { w, h } = stage, ink = out.slice();
+  const { w, h } = stage;
+  const line = (made: number): number => (made === MADE.rock ? ROCK[0]! : made === MADE.thatch ? STRAW[0]! : WOODS[1]!);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, made = stage.made[i]!;
-    if (!made || made === MADE.under || made === MADE.rope || made === MADE.skirt || stage.at[i * 3 + 1]! < 0) continue;
-    const thin = made === MADE.pole || made === MADE.metal || made === MADE.glass;
+    if (!made || made === MADE.under || made === MADE.rope) continue;
+    if (stage.at[i * 3 + 1]! < 0) continue;
+    const board = made === MADE.plank;
+    const gap = made === MADE.rock ? 0.5 : 0.16;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const j = i + dy * w + dx, same = stage.part[j] === stage.part[i];
-      if (stage.far[j]! < stage.far[i]! + (same ? (made === MADE.rock ? 0.5 : 9) : 0.05) || stage.made[j] === MADE.rope) continue;
-      if (isBoard(made) && isBoard(stage.made[j]!)) { if (dy < 0 && stage.far[i]! < 15) ink[i] = INK; continue; }
-      if (!thin) ink[i] = INK;
-      if (!thin || dy > 0 || dx < 0) ink[j] = INK;
+      const j = i + dy * w + dx;
+      if (stage.part[j] === stage.part[i] && !(made === MADE.rock && stage.far[j]! > stage.far[i]! + gap)) continue;
+      if (stage.far[j]! < stage.far[i]! + (stage.part[j] === stage.part[i] ? gap : 0.05)) continue;
+      // between two boards the line lies only along the nearer one's far edge, so it is one pixel and whole
+      if (board && stage.made[j] === MADE.plank && dy >= 0) continue;
+      // toward the sun the line gives way to the light
+      if ((dy < 0 || dx > 0) && made !== MADE.rock && !board && hash2(x >> 2, y >> 2, 95) < 0.55) continue;
+      if (made === MADE.pole && dx !== 0 && dx > 0) continue;
+      out[i] = line(made);
+      break;
     }
-  }
-  out.set(ink);
-}
-
-/** Where a thing stands in the water: dark broken blots of its reflection, and pale bands that curl away from it. */
-function meetsWater(stage: Stage, out: Uint8Array): void {
-  const { w, h } = stage;
-  for (let x = 0; x < w; x++) {
-    let y = h - 1;
-    while (y > 0 && !(stage.made[y * w + x] && stage.at[(y * w + x) * 3 + 1]! >= 0)) y--;
-    if (y < 200 || stage.at[(y * w + x) * 3 + 1]! > 0.25) continue;
-    for (let k = 1; k < 34 && y + k < h; k++) {
-      const row = (y + k) >> 1, bend = k + 7 * (noise2(x / 26, 1, 77) - 0.5) + 5 * (noise2(x / 9, row / 3, 78) - 0.5), blot = noise2(x / 11, row / 2.2, 79);
-      const i = (y + k) * w + x;
-      if (k < 4) out[i] = blot > 0.45 ? of(F.sea, 0.98) : INK;
-      else if (k < 20 && blot > 0.6 + k * 0.009) out[i] = blot > 0.72 ? INK : of(WOODS, 0.16);
-      else if ((bend > 7 && bend < 9.5) || (bend > 15 && bend < 17) || (bend > 24 && bend < 25.5)) out[i] = of(F.sea, bend < 10 ? 0.92 : bend < 18 ? 0.78 : 0.64);
-    }
-  }
-}
-
-/** Loose straws that stick out of the thatch's outline, so it is no clean curve. */
-function hairs(stage: Stage, out: Uint8Array): void {
-  const { w } = stage;
-  for (let y = 4; y < HUT_H - 4; y++) for (let x = 4; x < w - 4; x++) {
-    const i = y * w + x;
-    if (stage.made[i] !== MADE.thatch || stage.made[i - w] || hash2(x, y, 90) > 0.34) continue;
-    const way = x > 352 ? 1 : -1, long = 2 + Math.floor(3 * hash2(x, y, 92));
-    for (let k = 0; k <= long; k++) { const j = i + way * k - w * (k < 2 ? 1 : 0); if (!stage.made[j]) out[j] = hash2(x, y, 93) > 0.6 ? of(STRAW, 0.5) : STRAW[0]!; }
   }
 }
 

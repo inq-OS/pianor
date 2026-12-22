@@ -63,8 +63,10 @@ The hut gets two scenes of its own, an outside and an inside. They are at the pe
 - **The wooden walk hugs the boulder in one round sweep** and ends under the overhang, with room to stand there: characters use it as cover from sun and rain; there is no straight landing beside it, and a boat lies in the open water at its edge.
 - **The hut is round:** its base and its railing are circles, not a square.
 - **The floor is one flat stone with mysterious engravings,** circles of runes, part of a later puzzle: three layers of runes in the middle of the floor (out to about 1.5 m, the floor being about 2.3 m), bare stone around them. What the signs mean is not decided.
-- **Drawn, not modelled:** flat colours with an ink line round every thing, hatched strokes, and shade as one dark mass with a sharp edge; no shading round a form, no random speckle and no empty flat areas. The wood follows the fisherman's pier of the 1991 game (mi2-bg-2-028): black posts with a lit line down each side and a bleached cap, warm hatched boards, black under the deck with orange ticks.
-- **The stair must stand out from the boulder at a glance:** few big rough steps, pale and worn on top, with dark risers facing the viewer.
+- **The look is the island's own** (`docs/art-direction.md` section 2, held by the art checks), close to the approved docks picture: calm wood with little grain, thatch in flat ragged tones, no heavy ink drawing.
+- **No rope and no posts standing over the deck:** they clutter the view; only the legs under the walk show.
+- **The sky has soft level streaks** in this picture.
+- **The stair must stand out from the boulder at a glance:** few big rough steps, pale and worn on top, with dark fronts that face the viewer.
 - **The underside of the overhang is the other side of the runes** on the floor above it, for the same later puzzle or adventure. At first a thin crust of dirt and moss covers it, which the player scrapes away; no pile of stones, the hollow under the overhang stays open.
 - **The stair is carved into the boulder itself,** on the seaward side, and is not visible from the shore. It must look robustly hacked out of the rock: uneven worn steps in a rough cleft, never a neat stair built round the boulder.
 - **The boulder is carved away on one side** (the left, seen from the sea), so the hut stands at the edge over empty space.
