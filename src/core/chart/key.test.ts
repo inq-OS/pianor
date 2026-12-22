@@ -82,6 +82,17 @@ describe('core_09.AC3 printed accidentals', () => {
     expect(printedAccidentals([tied, n('F', 1, 1920, 4, 2)], 0)).toEqual([1, null]);
   });
 
+  it('core_09.AC11 a tied accidental is the tied note\'s alone: the next note there prints its own, sharp or natural', () => {
+    const tied = { ...n('F', 1, 0, 4, 1), tieNext: true };
+    expect(printedAccidentals([tied, n('F', 1, 1920, 4, 2), n('F', 1, 2400, 4, 2), n('F', 1, 2880, 4, 2)], 0)).toEqual([1, null, 1, null]);
+    expect(printedAccidentals([tied, n('F', 1, 1920, 4, 2), n('F', 0, 2400, 4, 2)], 0)).toEqual([1, null, 0]);
+    // tied on inside the bar, and over a second bar line
+    expect(printedAccidentals([tied, { ...n('F', 1, 1920, 4, 2), tieNext: true }, n('F', 1, 2400, 4, 2), n('F', 1, 2880, 4, 2)], 0)).toEqual([1, null, null, 1]);
+    expect(printedAccidentals([tied, { ...n('F', 1, 1920, 4, 2), tieNext: true }, n('F', 1, 3840, 4, 3), n('F', 1, 4320, 4, 3)], 0)).toEqual([1, null, null, 1]);
+    // a sharp of the signature needs none
+    expect(printedAccidentals([tied, n('F', 1, 1920, 4, 2), n('F', 1, 2400, 4, 2)], 1)).toEqual([null, null, null]);
+  });
+
   it('core_09.AC11 a tie does not hold a different pitch or an untied note across the bar line', () => {
     expect(printedAccidentals([{ ...n('F', 1, 0, 4, 1), tieNext: true }, n('G', 1, 1920, 4, 2)], 0)).toEqual([1, 1]);
     expect(printedAccidentals([n('F', 1, 0, 4, 1), n('F', 1, 1920, 4, 2)], 0)).toEqual([1, 1]);
