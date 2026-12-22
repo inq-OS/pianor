@@ -1,6 +1,6 @@
 import type { Chart } from '../chart';
 import { heardMs } from '../chart';
-import { buildSteps, NO_ORNAMENT, openOrnament, stepGraces, stepOrnaments, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
+import { buildSteps, NO_ORNAMENT, openOrnament, ornamentGoesOn, stepGraces, stepOrnaments, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { mulberry32 } from '../random';
 import { Transport } from '../transport';
@@ -66,7 +66,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let planned: number | null = null;
   let strays = 0;
   let strayAt: number | null = null;
-  // the keys of the last ornament sign played stay open for a step or two (`openOrnament`, d306), as in the judge
+  // the keys of the last ornament sign played stay open (`openOrnament`, d306), as in the judge
   let open = NO_ORNAMENT;
   let stuckAt: number | null = null;
   const down = new Set<number>();
@@ -97,14 +97,16 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   const isStray = (midi: number) => {
     const state = mode.getState();
     const at = state.stepIndex;
-    const letBe = graces[at]?.has(midi) === true || ornaments[at]?.has(midi) === true || (at > 0 && ornaments[at - 1]!.has(midi)) || open.keys.has(midi);
+    const letBe = graces[at]?.has(midi) === true || ornaments[at]?.has(midi) === true || (at > 0 && ornaments[at - 1]!.has(midi)) || ornamentGoesOn(open, midi, now) !== null;
     return !state.done && !letBe && !state.awaiting.some((i) => chart.notes[i]!.midi === midi);
   };
   const send = (kind: 'on' | 'off', midi: number, velocity: number) => {
     const event: NoteEvent = { kind, midi, velocity, timeMs: now, source: AUTOPLAY_SOURCE };
     keys.push(event);
     const judged = mode.handle(event);
-    for (const e of judged) if (e.type === 'NoteJudged' && e.verdict === 'correct') open = openOrnament(open, ornaments[e.stepIndex] ?? new Set(), e.midi, e.stepIndex);
+    const right = judged.find((e) => e.type === 'NoteJudged' && e.verdict === 'correct');
+    if (right?.type === 'NoteJudged') open = openOrnament(open, ornaments[right.stepIndex] ?? new Set(), right.midi, right.stepIndex, now);
+    else if (kind === 'on') open = ornamentGoesOn(open, midi, now) ?? open;
     events.push(...judged);
     if (options.endsAt?.(judged)) ended = true;
   };

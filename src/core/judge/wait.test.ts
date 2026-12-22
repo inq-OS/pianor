@@ -478,6 +478,21 @@ describe('WaitMode: the keys of a trill close again (core_09.AC65, d306)', () =>
     expect(judged(events).map((e) => [e.midi, e.verdict])).toEqual([[60, 'correct'], [62, 'correct']]);
   });
 
+  it('core_09.AC65 a long trill is no mistake when the next notes are two of its own neighbour', () => {
+    const over = chartWith([60, 62, 62, 64].map((midi, i) => ({ tick: i * 480, dur: 480, midi })), { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 62).pitch }] });
+    const keys = [60, 62, 60, 62, 60, 62, 60];
+    const events = drive(new WaitMode(over), [...keys.flatMap((midi, i) => press(midi, i * 90)), ...press(64, 1200)]);
+    expect(judged(events).map((e) => [e.midi, e.verdict])).toEqual([[60, 'correct'], [62, 'correct'], [62, 'correct'], [64, 'correct']]);
+  });
+
+  it('core_09.AC65 the other hand may move on under a long trill', () => {
+    const under = chartWith([{ tick: 0, dur: 1920, midi: 72 }, ...[48, 50, 52, 53].map((midi, i) => ({ tick: i * 480, dur: 480, midi, track: 'lh' }))], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 74).pitch }] });
+    const trill = [72, 74, 72, 74, 72, 74, 72, 74, 72].flatMap((midi, i) => press(midi, i * 100));
+    const left = [48, 50, 52, 53].flatMap((midi, i) => press(midi, i * 200 + 10));
+    const events = drive(new WaitMode(under), [...trill, ...left].sort((a, b) => a.timeMs - b.timeMs));
+    expect(judged(events).filter((e) => e.verdict === 'wrong')).toEqual([]);
+  });
+
   it('core_09.AC65 a slip onto the trilled key bars later is wrong, though every right key since was one of the trill', () => {
     const mode = new WaitMode(trilled);
     drive(mode, [...press(60, 0), ...press(62, 500), ...press(62, 1000), ...press(62, 1500)]);
