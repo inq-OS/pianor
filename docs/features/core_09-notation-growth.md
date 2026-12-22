@@ -121,6 +121,7 @@ More of real music, as a beginner's lessons need it. The renderer and the compil
 
 ## TODO
 
+- TODO(R3): two voices of one hand that strike the same line at once over a tie: the accidental can be missing or stand at the tied head (`printedAccidentals` in `src/core/chart/key.ts` reads one voice's order).
 - TODO(R2): meter changes inside a piece (core_09.AC78) in the piece maker (`src/core/editor/fromChart.ts` refuses one, as it refuses a key change), the photo importer's book parts, a song's meter row, which names a part's first meter, the sight-reading measures (`src/core/sight/measures.ts` counts beats in the first meter; its passages have one meter today) and the Wait-mode lane wave, which runs on the free click's first-meter pulse.
 - `AX-3 provisional:` a thirty-second's stem is as long as a sixteenth's, its three flags closer to the head (core_09.AC76).
 
