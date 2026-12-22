@@ -566,7 +566,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.worldOf(profiles.profile.id)) as { teacherVisits: unknown[] }).teacherVisits;
     });
-    expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed' }]);
+    expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed', at: expect.any(String) }]);
     // she passed it: on the next visit nobody speaks of it
     await page.evaluate(() => window.__game.scene.start('profile'));
     await waitForScene(page, 'profile');
