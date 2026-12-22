@@ -1,7 +1,7 @@
 ---
 name: researcher
 description: Searches for open code, data and research that already does a job before pianor spends a large budget on it, and returns a ranked reuse table (adopt / try / skip). Never edits files. Started by the search-before-building skill for a new area or a costly job (d364).
-model: sonnet
+model: claude-opus-5-6
 effort: medium
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---

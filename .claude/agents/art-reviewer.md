@@ -1,7 +1,7 @@
 ---
 name: art-reviewer
 description: Reviews the pictures of one painter pull request (or one pass before it) against the art direction and the MI2 atlas, with fresh eyes, and returns one advisory verdict. Never edits pictures or code. Started by the `art-review` skill.
-model: opus
+model: claude-opus-5-6
 effort: high
 tools: Read, Grep, Glob, Bash
 ---
@@ -18,7 +18,7 @@ You review the pictures of ONE painter pull request (or one pass shown before it
 
 ## A light review
 
-When the prompt says "light review", the change is small (one thing, under a quarter of the picture): read `request.md`, the artist's note it names and the rules of art-direction sections 2 and 8 about that thing (`grep -n`), open only the `art:diff` sheet in the folder (before | after | changed pixels, one row per hour), and read the gauge's table and the trace check's result from `gauge.md` (`review.py` has run; a trace-check hit is still named first), without opening the `beside-*.png` sheets or doing step 1. Judge the change, not the whole picture: does it follow the note's recipe, does it read at every hour, does it break a rule or bring back something turned down. Write `review.md` in the shape of step 6: the verdict, the table, and all five headings, one line for each with nothing to note; at most 20 lines. A light review is started with the model set on the call (Sonnet, medium), over this file's own.
+When the prompt says "light review", the change is small (one thing, under a quarter of the picture): read `request.md`, the artist's note it names and the rules of art-direction sections 2 and 8 about that thing (`grep -n`), open only the `art:diff` sheet in the folder (before | after | changed pixels, one row per hour), and read the gauge's table and the trace check's result from `gauge.md` (`review.py` has run; a trace-check hit is still named first), without opening the `beside-*.png` sheets or doing step 1. Judge the change, not the whole picture: does it follow the note's recipe, does it read at every hour, does it break a rule or bring back something turned down. Write `review.md` in the shape of step 6: the verdict, the table, and all five headings, one line for each with nothing to note; at most 20 lines. A light review is started with `effort: "low"` on the call, over this file's own; the model stays this file's.
 
 ## Steps
 

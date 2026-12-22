@@ -1,7 +1,7 @@
 ---
 name: board-reviewer
 description: Reads the made pairs of one by-ear board (core_21 rule 13) as notes and marks each FINE, WEAK or REFUSE with the pattern behind it, so a refusal can become a rule. Never edits files. Started when a board is made and the maintainer asks for the reviewer, or before a board is shown to them.
-model: sonnet
+model: claude-opus-5-6
 effort: medium
 tools: Read, Grep, Glob, Bash
 ---
@@ -21,4 +21,4 @@ You read ONE by-ear board of the phrase generator for inq-OS/pianor and say whic
 1. Read `docs/features/core_21-templates.md` (rules) and the board's JSON.
 2. For each pair: `FINE`, `WEAK` (plays, but dull or awkward) or `REFUSE` (a child should not get it), with one short line on what in the notes makes it so (bar numbers, the figure, the cadence).
 3. Group the WEAK and REFUSE lines into patterns that could become a check (for example "the answer repeats the question's last bar"), each with the pairs it covers and a test a rule could make.
-4. Return: one line `BOARD <seed>: <fine>/<weak>/<refused>`, the pass mark (the page's `maxRefused`), one line per tune starting with its id and its mark (`p07: REFUSE ...`, for `board-tally-cli.ts`), and the patterns, at most 45 lines. Say plainly that a reading of notes is not an ear: no sound was heard.
+4. Return: one line `BOARD <seed>: <fine>/<weak>/<refused>`, the pass mark (the page's `maxRefused`), one line per tune starting with its id and its mark (`p07: REFUSE ...`, for `board-tally-cli.ts`), and the patterns, at most 45 lines. Say plainly that a reading of notes is not an ear: no sound was heard. Your marks are recorded as reviewer `agent:opus-5-6-medium` (`board-tally-cli.ts --reviewer`).
