@@ -49,7 +49,7 @@ describe('the reading ladder as branches (core_22.AC19)', () => {
     expect(riseLevel(branch('reading-c4'), outOfOrder, 0, branches)).toBe(0);
     // A4 with the first position's keys: enough answers with them, too few on its own
     const g4 = branch('reading-g4');
-    const mixed = record({ 'note:60': 5, 'note:62': 5, 'note:64': 5, 'note:69': 6 });
+    const mixed = record({ 'note:60': 5, 'note:62': 5, 'note:64': 5, 'note:69': 10 });
     expect(riseLevel(g4, mixed, 0, branches)).toBe(1);
     expect(riseLevel(g4, mixed, 0)).toBe(0);
   });

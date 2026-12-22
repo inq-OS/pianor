@@ -42,6 +42,12 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(passesLevel(reading, withE, 2)).toBe(true);
   });
 
+  it('core_22.AC14 a lucky handful on the new key raises nothing: its bar is held over twenty answers', () => {
+    const known: [number, string, number, number][] = [[C4, '1998-10-01', 20, 0], [D4, '1998-10-01', 20, 0]];
+    expect(passesLevel(reading, steady([...known, [E4, '1998-10-01', 9, 0]]), 2)).toBe(false);
+    expect(passesLevel(reading, steady([...known, [E4, '1998-10-01', 10, 0]]), 2)).toBe(true);
+  });
+
   it('core_22.AC14 misses on the new key are not hidden by known keys played right: nine in ten of its own answers are right too', () => {
     const known: [number, string, number, number][] = [[C4, '1998-10-01', 60, 0], [D4, '1998-10-01', 60, 0]];
     // three in ten missed on E4 is 2 in 100 over all the answers
@@ -87,8 +93,8 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     const others = [...levelItems(reading, 4)].map((i) => Number(i.slice(5))).filter((k) => k !== C4);
     const rows = others.flatMap((k) => ['1998-10-01', '1998-09-30'].map((d) => [k, d, 8, 0] as [number, string, number, number]));
     // the new key only on one of the two days: the bar is held, the key is not met on a second day
-    expect(passesLevel(reading, record([...rows, [B3, '1998-10-01', 10, 0]]), 5)).toBe(false);
-    const twoDays = record([...rows, [B3, '1998-10-01', 10, 0], [B3, '1998-09-30', 1, 0]]);
+    expect(passesLevel(reading, record([...rows, [B3, '1998-10-01', 20, 0]]), 5)).toBe(false);
+    const twoDays = record([...rows, [B3, '1998-10-01', 19, 0], [B3, '1998-09-30', 1, 0]]);
     expect(passesLevel(reading, twoDays, 5)).toBe(true);
   });
 
