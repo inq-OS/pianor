@@ -2,14 +2,16 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { add, Build, cross, dot, mix, mul, norm, seen, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
-import { scenePalette } from './keriPalette.ts';
-import { KIT_WOOD } from './kit/wood.ts';
+import { add, Build, cross, dot, mix, mul, norm, seen, rayOf, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
+import { BOAT, of, LIGHT, paintBoat, paintClouds, paintHalo, paintLantern, paintLighthouse, paintSea, paintShore, paintSky, seaOf, SHARED, warmed, type Lens } from './hutScene.ts';
+import { brushOn } from './kit/kit.ts';
+import { lampLit } from './kit/lights.ts';
+import type { SeaStand } from './kit/water.ts';
 
 /**
  * The docks hut from the sea (`docs/keri/scene-docks.md`, "The hut's own scenes"): the round thatched hut on its boulder,
- * the stair hacked into the rock, the rock hollowed out under the hut on the left, the walk that hugs it. In work: the
- * hut, the rock and the walk are painted, by day; the sea, the sky and what is far off are plain grounds.
+ * the stair hacked into the rock, the rock hollowed out under the hut on the left, the walk that hugs it. What
+ * lies round it (sky, shore, lighthouse, sea, boat, lantern) is painted by `hutScene.ts`.
  *
  * Metres: the hut's middle is the origin, `y` up from the sea, `z` away from the shore. After the 1991 game: the rock's
  * slabs and seams from its grey cliff (mi2-bg-1-058), the thatch from its treehouse (mi2-bg-1-061), the wood from its dock
@@ -27,12 +29,6 @@ export const hutView = (): View => viewFrom(EYE, AT, 494, 378, 197);
 /** Where the light comes from: the sun high at the right, a little behind the hut, so the stair is lit and the hollow is dark. */
 const SUN = norm([-0.62, 0.74, 0.10]);
 
-/** The rock: violet in its shade, a warm pale grey in the sun (the hue turns as MI2's cliff does). */
-const CRAG = [0x120c18, 0x2a2238, 0x483c54, 0x6e6072, 0x968889, 0xbdb2a5, 0xe2dcc6] as const;
-/** What weeps out of the rock's seams. */
-const RUST = [0x34161e, 0x683430, 0x9c5c46, 0xc89474] as const;
-const THATCH = [0x180c12, 0x3a2220, 0x623e28, 0x8c663a, 0xb5904e, 0xd8b974, 0xeedfaa] as const;
-const SHARED = scenePalette({ wood: KIT_WOOD, thatch: THATCH, crag: CRAG, rust: RUST }, ['far', 'earth', 'bush', 'shingle'], { sky: 3 });
 const R = SHARED.run, F = SHARED.fine;
 /** The picture's runs, for the art tools and the rules' test. */
 export const hutRuns = (): Readonly<Record<string, readonly number[]>> => SHARED.fine;
@@ -125,7 +121,7 @@ function inRock(x: number, height: number, z: number): boolean {
     const k = stepAt(up, out), step = STEPS[Math.max(0, k)]!, high = k < 0 ? 0.9 : step.high;
     if (y > high - 0.15 * clamp01(1 - (up - step.from - step.askew * out) / 0.4) - step.dip * Math.max(0, 1 - ((out - 0.5 * (hash2(k, 3, 22) - 0.5)) / 0.36) ** 2) + 0.04 * (noise2(x * 5, z * 5, 16) - 0.5) + 0.06 * Math.max(0, Math.abs(out) - 0.4)) return false;
   }
-  return y < ROCK_FLOOR || (y < ROCK_FLOOR + 1.1 * (r - 2.62) + 0.2 * (noise2(deg / 5, y * 4, 17) - 0.5) && r > 2.62 && out > 0.3 && up > 1.6);
+  return y < ROCK_FLOOR || (y < ROCK_FLOOR + Math.min(0.42, 0.8 * (r - 2.62)) + 0.34 * (noise2(deg / 4, 2, 17) - 0.5) && r > 2.62 && out > 0.3 && up > 1.6);
 }
 
 // ---- the hut
@@ -156,14 +152,6 @@ function hut(b: Build): void {
     }
   }
   roof(b);
-  // the lantern on its arm at the entrance post
-  const p = polar(202, 2.12, EAVES - 0.42), o = norm(polar(200, 1, 0));
-  b.pole([p, add(p, add(mul(o, 0.3), [0, 0.1, 0])), add(p, add(mul(o, 0.62), [0, 0.06, 0]))], () => 0.04, MADE.metal);
-  const l = add(p, add(mul(o, 0.58), [0, -0.42, 0]));
-  b.pole([add(l, [0, 0.46, 0]), add(l, [0, 0.3, 0])], () => 0.014, MADE.metal, undefined, 5);
-  b.pole([add(l, [0, 0.32, 0]), add(l, [0, 0.18, 0])], (t) => 0.05 + 0.14 * t, MADE.metal);
-  b.pole([add(l, [0, 0.18, 0]), l, add(l, [0, -0.12, 0])], (t) => 0.12 + 0.05 * Math.sin(t * Math.PI), MADE.glass);
-  b.pole([add(l, [0, -0.12, 0]), add(l, [0, -0.19, 0])], () => 0.15, MADE.metal);
 }
 
 /** The roof is a hat a size too big: a round bell of straw whose peak nods to one side and whose lip sags. */
@@ -217,7 +205,7 @@ function way(t: number): V3 {
  * whoever stands there is out of the sun and the rain. It hardly reaches past the ledge, so the fisherman above has open water under his line.
  */
 const LANDING = 38, LANDING_R = 2.95;
-function landing(b: Build): void {
+function landing(b: Build, feet: V3[]): void {
   const along = polar(LANDING, 1, 0), across = polar(LANDING + 90, 1, 0);
   for (let s = -2.7, k = 0; s < 2.75; k++) {
     const h = (n: number): number => hash2(k, n, 57) - 0.5, half = 0.34 + 0.07 * h(1);
@@ -231,13 +219,16 @@ function landing(b: Build): void {
   b.pole([78, 66, 50, 34, 18, 2, -14, -30].map((d) => rim(d, 0.74)), () => 0.09, MADE.pole);
   for (const [i, deg] of [74, 47, 16, -16].entries()) {
     const f = polar(deg, 2.7, 0), lx = 0.22 * (hash2(i, 1, 58) - 0.5), lz = 0.22 * (hash2(i, 2, 58) - 0.5);
+    feet.push(f);
     b.pole([add(f, [-lx, -1.2, -lz]), add(f, [0, 0.2, 0]), add(f, [lx, 0.86, lz])], (q) => 0.16 - 0.03 * q, MADE.pole);
   }
 }
 
-function walk(b: Build): void {
+/** Builds the walk; tells where its legs stand in the water. */
+function walk(b: Build): V3[] {
   b.bend = (p) => p;
-  landing(b);
+  const feet: V3[] = [];
+  landing(b, feet);
   const edge: V3[] = [];
   let since = 0.3, leg = 0.1, k = 0;
   let before = way(0);
@@ -257,6 +248,7 @@ function walk(b: Build): void {
       for (const s of [-1, 1]) {
         const f = add(p, mul(side, 0.86 * s));
         const lx = 0.28 * (hash2(k, s + 5, 53) - 0.5), lz = 0.28 * (hash2(k, s + 5, 54) - 0.5);
+        feet.push(f);
         const foot = add(f, [-lx, -1.2, -lz]), top = add(f, [lx, 0.88, lz]);
         b.pole([foot, mix(foot, top, 0.4), add(mix(foot, top, 0.72), [lz * 0.2, 0, -lx * 0.2]), top], (q) => 0.165 - 0.03 * q, MADE.pole);
       }
@@ -265,12 +257,11 @@ function walk(b: Build): void {
   }
   // the beam the boards lie on: it closes the gap under the front edge with dark
   b.pole(edge.filter((_, i) => i % 12 === 0).map((p) => add(p, [0, 0.8, 0])), () => 0.075, MADE.beam, undefined, 6);
+  return feet;
 }
 
 // ---- the paint
 
-/** One tone of a run at `t` (0 dark, 1 light). */
-const of = (run: readonly number[], t: number): number => run[Math.max(0, Math.min(run.length - 1, Math.round(t * (run.length - 1))))]!;
 /** Cuts a light into flat bands whose borders wander with `rag`. */
 const banded = (t: number, bands: number, rag: number): number => Math.round((t + rag) * bands) / bands;
 
@@ -279,11 +270,12 @@ const RUST_RUN = F.rust;
 const MOSS = [...F.bush.slice(1, 5), ...F.far];
 const WOODS = [R.ink, ...F.wood], STRAW = F.thatch;
 
-export function paintHut(): Uint8Array {
+/** Paints the hut and what lies round it at an hour. The hour changes the colours; only the moon, the stars and the lights are drawn for it. */
+export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
   const w = HUT_W, h = HUT_H, view = hutView(), stage = new Stage(w, h, view), out = new Uint8Array(w * h);
   const b = new Build();
   hut(b);
-  walk(b);
+  const feet = walk(b);
   stage.lay(b.tris, torn);
   stage.carve(inRock, { x: 190, y: 120, w: 400, h: 230 }, 7.5, 18.5, MADE.rock, 60000);
   // what the sun does not reach: the same shapes seen from the sun
@@ -297,18 +289,10 @@ export function paintHut(): Uint8Array {
     return false;
   };
 
-  const horizon = Math.round(seen(view, [500 * 0.63 + EYE[0], EYE[1], -500 * 0.77 + EYE[2]])[1]);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x;
-    if (y < horizon) {
-      // level streaks, soft and wide, as if drawn with the side of a brush
-      const row = y >> 1, len = 26 * (0.6 + 0.9 * hash2(row, 5, 97)), q = hash2(row * 131 + 5, Math.floor(x / len + 9 * hash2(row, 5, 98)), 96) - 0.5;
-      out[i] = of(F.sky, clamp01(Math.pow(y / horizon, 1.2) * 0.94 + 0.16 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5) + 0.045 * q));
-      continue;
-    }
-    const d = (y - horizon) / (h - horizon), wave = noise2(x / (14 + 60 * d), (y - horizon) / (1.4 + 4 * d), 71);
-    out[i] = of(F.sea, y - horizon < 2 ? 0 : 0.14 + 0.42 * d + (wave > 0.7 ? 0.16 : wave < 0.28 ? -0.1 : 0));
-  }
+  const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) out[py * w + px] = c; };
+  const brush = brushOn({ width: w, height: h, pixels: out }, SHARED, phase, 0.6);
+  scenery(put, brush, view, feet, phase);
+  shadeWater(out, view, stage, shaded, brush.hour.night);
 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, made = stage.made[i]!;
@@ -319,12 +303,68 @@ export function paintHut(): Uint8Array {
     out[i] = made === MADE.rock ? rock(p, n, dark) : made === MADE.thatch || made === MADE.under ? thatch(made, u, v, n, dark) : (fitting(made, u, v, n, dark) ?? wood(made, u, v, n, p, dark, part));
   }
   outline(stage, out);
+  washed(stage, out);
   // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
-  grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
+  grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: brush.hour.night ? 0.14 : 0.3 });
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
   grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
+  if (lampLit(brush)) warm(out, stage, view);
   gull(out, view);
+  paintLantern(put, lampLit(brush));
+  paintHalo(brush);
   return out;
+}
+
+/** The lantern's light on the hut and the rock: whole planes that face the flame, in three flat steps, stopping at their corners; the seams keep the night. */
+function warm(out: Uint8Array, stage: Stage, view: View): void {
+  const own = new Map<number, number>();
+  for (const run of [F.crag, F.wood, F.thatch, F.bush, F.far, F.rust]) run.forEach((c, k) => own.set(c, k / (run.length - 1)));
+  // the flame hangs over the rock its pole stands on
+  const flame = add(view.eye, mul(rayOf(view, LIGHT.x, LIGHT.y), stage.far[190 * HUT_W + 496]!)), reachOut = 3.4;
+  for (let i = 0; i < out.length; i++) {
+    const t = stage.made[i] ? own.get(out[i]!) : undefined;
+    if (t === undefined || t < 0.2) continue;
+    const to = sub(flame, [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!]), d = Math.hypot(...to);
+    if (d > reachOut) continue;
+    const a = (dot([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], to) / d) * (1 - d / reachOut), level = a > 0.42 ? 3 : a > 0.25 ? 2 : a > 0.12 ? 1 : 0;
+    if (level) out[i] = warmed(level, t);
+  }
+}
+
+/** Everything behind the hut, back to front: the sky and its clouds, the shore and the lighthouse, the sea, the boat. */
+function scenery(put: (x: number, y: number, c: number) => void, brush: ReturnType<typeof brushOn>, view: View, feet: readonly V3[], phase: SkyPhase): void {
+  const horizon = Math.round(seen(view, [500 * 0.63 + EYE[0], EYE[1], -500 * 0.77 + EYE[2]])[1]);
+  const lens: Lens = { horizon, eye: EYE[1], k: view.k, middle: view.cx };
+  const stands: SeaStand[] = feet.map((f) => { const [x, y, far] = seen(view, f); return { x, y, r: Math.max(1, (0.15 * view.k) / far), leg: true }; });
+  // the rock's own foot at its two ends, and the boat
+  stands.push({ x: 330, y: 344, r: 9, leg: false }, { x: 545, y: 326, r: 8, leg: false }, { x: BOAT.x + 16, y: BOAT.y, r: 8, leg: false }, { x: BOAT.x + BOAT.long - 26, y: BOAT.y, r: 8, leg: false });
+  paintSky(put, HUT_W, horizon, phase);
+  paintClouds(put);
+  paintLighthouse(put, 200, horizon - 3, 122, lampLit(brush));
+  paintSea(brush, seaOf(lens, HUT_W, HUT_H, stands));
+  paintShore(put, HUT_W, lens);
+  paintBoat(put);
+}
+
+/** The shade of the hut, the rock and the walk on the water: a few steps down the sea's run, its edge broken along the swell. */
+function shadeWater(out: Uint8Array, view: View, stage: Stage, shaded: (p: V3, n: V3) => boolean, night: boolean): void {
+  const step = new Map(F.sea.map((c, k) => [c, F.sea[Math.max(0, k - (night ? 1 : 3))]!]));
+  for (let y = Math.floor(HUT_H * 0.68); y < HUT_H; y++) for (let x = 190; x < HUT_W; x++) {
+    const i = y * HUT_W + x, made = stage.made[i]!;
+    if ((made && stage.at[i * 3 + 1]! >= 0) || !step.has(out[i]!)) continue;
+    const q = rayOf(view, x + 5 * (noise2(x / 9, y / 1.6, 131) - 0.5), y), t = -EYE[1] / q[1];
+    if (t > 0 && t < 30 && shaded(add(EYE, mul(q, t)), [0, 1, 0])) out[i] = step.get(out[i]!)!;
+  }
+}
+
+/** The pale line where the water laps at the rock and the legs, broken. */
+function washed(stage: Stage, out: Uint8Array): void {
+  const { w, h } = stage, on = (i: number): boolean => stage.made[i]! > 0 && stage.at[i * 3 + 1]! >= 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    if (on(i) || !on(i - w) || stage.at[(i - w) * 3 + 1]! > 0.16) continue;
+    if (noise2(x / 6, y / 3, 132) > 0.36) out[i] = of(F.sea, hash2(x >> 2, y, 133) > 0.4 ? 0.9 : 0.7);
+  }
 }
 
 /** A place on the rock's face, read once for the painter's questions about it. */

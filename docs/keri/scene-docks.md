@@ -65,6 +65,7 @@ The hut gets two scenes of its own, an outside and an inside. They are at the pe
 - **The floor is one flat stone with mysterious engravings,** circles of runes, part of a later puzzle: three layers of runes in the middle of the floor (out to about 1.5 m, the floor being about 2.3 m), bare stone around them. What the signs mean is not decided.
 - **The look is the island's own** (`docs/art-direction.md` section 2, held by the art checks), close to the approved docks picture: calm wood with little grain, thatch in flat ragged tones, no heavy ink drawing.
 - **No rope and no posts standing over the deck:** they clutter the view; only the legs under the walk show.
+- **A big lantern hangs from a crooked pole** that is wedged into the rock's right shoulder, beside the top of the stair; none hangs under the eave. It is lit at dusk and at night.
 - **The sky has soft level streaks** in this picture.
 - **The stair must stand out from the boulder at a glance:** few big rough steps, pale and worn on top, with dark fronts that face the viewer.
 - **The underside of the overhang is the other side of the runes** on the floor above it, for the same later puzzle or adventure. At first a thin crust of dirt and moss covers it, which the player scrapes away; no pile of stones, the hollow under the overhang stays open.
