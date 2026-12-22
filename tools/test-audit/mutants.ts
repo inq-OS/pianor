@@ -5,8 +5,8 @@
  */
 import { greedyCover } from './overlap.ts';
 
-/** The most memory one StrykerJS test process may use: the related tests of a large area under per-test coverage. */
-export const PROCESS_MEMORY_MB = 4096;
+/** The most heap one StrykerJS test process may use; one that a mutant sends into endless growth holds about 2 GB more than its heap. */
+export const PROCESS_MEMORY_MB = 3072;
 
 /** Test processes StrykerJS runs at once: one core stays free for StrykerJS, and all of them at full size fit the memory. */
 export const mutantProcesses = (cores: number, memoryBytes: number): number =>
