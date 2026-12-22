@@ -57,7 +57,8 @@ export interface ItemAnswer {
   readonly lateMs?: number;
 }
 
-const itemKey = z.string().regex(/^[a-z]+:[A-Za-z0-9#_-]{1,24}$/u);
+/** `note:65`; an interval from its first note has a second part, `eari:60:up4` (`earPairItem`). */
+const itemKey = z.string().regex(/^[a-z]+:[A-Za-z0-9#_-]{1,24}(?::[A-Za-z0-9#_-]{1,24})?$/u);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 const dayTime = z.tuple([day, z.int().min(0)]);
 export const practiceRecordSchema = z.object({

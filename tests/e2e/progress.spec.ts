@@ -9,6 +9,9 @@ const progress = (page: Page) =>
     return { xp: p.progress.totalXp as number, level: p.progress.level.level as number, name: p.profile.name as string, attempts: p.profile.attempts.length as number, pieceXp: (p.recordFor('little-steps')?.xp ?? 0) as number };
   });
 
+/** The most a clean play of Little Steps pays the player (ft_0_10.AC9): its points; how even the keys fell decides how much of it. */
+const LITTLE_STEPS_PAY = 2;
+
 async function finish(page: Page, title: string, midis: number[]): Promise<void> {
   await openPiece(page, title);
   await playWithKeys(page, midis);
@@ -30,14 +33,16 @@ async function levelOnCard(page: Page, title: string): Promise<void> {
 }
 
 test.describe('earning XP and levels', () => {
-  test('ft_1_13.AC1, ft_1_13.AC2: finishing a piece shows the piece XP it earned and the piece level; the player XP stays', async ({ page }) => {
+  test('ft_1_13.AC1, ft_1_13.AC2: finishing a piece shows the piece XP it earned and the piece level; the player gets the pay of the play, not the piece XP', async ({ page }) => {
     const errors = await openGame(page);
     expect(await progress(page)).toMatchObject({ xp: 0, level: 1, name: 'TUVI' });
     await finish(page, 'Little Steps', LITTLE_STEPS);
     const texts = await sceneTexts(page, 'results');
     expect(texts).toEqual(expect.arrayContaining(['+70 XP', 'Rank 2   20 / 100 XP']));
     expect(texts).not.toContain('First time bonus'); // no breakdown of the XP
-    expect(await progress(page)).toMatchObject({ xp: 0, level: 1, attempts: 1, pieceXp: 70 });
+    const after = await progress(page);
+    expect(after).toMatchObject({ level: 1, attempts: 1, pieceXp: 70 });
+    expect(after.xp).toBeLessThanOrEqual(LITTLE_STEPS_PAY);
     expectNoErrors(errors);
   });
 
@@ -90,11 +95,12 @@ test.describe('saves', () => {
   test('progress survives a reload of the page', async ({ page }) => {
     const errors = await openGame(page);
     await finish(page, 'Little Steps', LITTLE_STEPS);
-    expect((await progress(page)).pieceXp).toBe(70);
+    const before = await progress(page);
+    expect(before).toMatchObject({ attempts: 1, name: 'TUVI', pieceXp: 70 });
     await page.reload();
     await page.waitForFunction(() => window.__game?.scene.getScenes(true).some((s) => s.scene.key === 'profiles'));
     await toPieceList(page);
-    expect(await progress(page)).toMatchObject({ xp: 0, attempts: 1, name: 'TUVI', pieceXp: 70 });
+    expect(await progress(page)).toEqual(before);
     await showMenuPageWith(page, 'Little Steps');
     await levelOnCard(page, 'Little Steps'); // the piece's level on its card
     expectNoErrors(errors);

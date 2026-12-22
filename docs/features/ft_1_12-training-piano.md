@@ -11,7 +11,7 @@ depends_on: ["ft_0_09", "core_04", "ft_1_07", "ft_1_08"]
 
 Index: [FEATURES.md](FEATURES.md). The redesign of the piano; piece XP and levels are ft_1_13.
 
-The room's piano is training only: it plays pieces and improves each piece; player XP and levels come from the tugs with characters (ft_1_21, ft_1_13). One piece list, one score screen. AX-0: fewer screens between the student and the staff; AX-2: just enough game.
+The room's piano is training only: it plays pieces and improves each piece; player XP comes from what is played (ft_0_10) and from the tugs with characters (ft_1_21). One piece list, one score screen. AX-0: fewer screens between the student and the staff; AX-2: just enough game.
 
 ## Rules
 
