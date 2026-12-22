@@ -353,6 +353,8 @@ function trouble(): HTMLElement | null {
 function tabs(book: ErrandBook): HTMLElement | null {
   // errands go to everyone by default: the whiteboard's tab comes first (ft_Y_17.AC40); lessons are always one player's
   const board = state.view === 'errands';
+  // what was being written is sent or put away while the question stood: nothing is left to ask about
+  if (!writing()) leavingTo = null;
   if (book.players.length < (board ? 1 : 2)) return null;
   const leave = () => { state.draft = null; state.offer = null; state.repeat = null; state.pending = null; state.lessons = { draft: null, picking: null }; blockDraft = null; quick = null; editing = null; leavingTo = null; };
   // the row stays under the thumb while the page scrolls, so a stray press must not throw away what is being written
