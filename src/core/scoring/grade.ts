@@ -1,4 +1,4 @@
-import { DEFAULT_EVALUATION_RULES, exactScore, type EvaluationRules } from '../curriculum/evaluate';
+import { DEFAULT_EVALUATION_RULES, foldScore, type EvaluationRules } from '../curriculum/evaluate';
 import type { PlayStats } from '../judge/types';
 
 /**
@@ -9,7 +9,7 @@ import type { PlayStats } from '../judge/types';
 export function passGrade(result: PlayStats, tempoPercent: number, weights: EvaluationRules['weights'] = DEFAULT_EVALUATION_RULES.weights): number {
   if (result.timing === undefined) return result.accuracy;
   const totals = { notes: result.notes, firstTry: result.firstTryCorrect, onTime: result.timing.onTime };
-  const score = exactScore('tempo', tempoPercent, totals, { ...DEFAULT_EVALUATION_RULES, weights });
-  // to a ten-thousandth of a percent: adding weighted shares may leave a perfect pass a hair under 100
-  return Math.round(score * 1e4) / 1e6;
+  const grade = foldScore('tempo', tempoPercent, totals, { ...DEFAULT_EVALUATION_RULES, weights }) / 100;
+  // the whole percent may round up to 100 over a missed note; the full grade, five stars, means every note right the first time
+  return totals.firstTry < totals.notes ? Math.min(0.99, grade) : grade;
 }

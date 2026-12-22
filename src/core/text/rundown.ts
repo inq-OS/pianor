@@ -1,5 +1,6 @@
 import type { PieceResult } from '../judge/types';
 import type { FreePlaySummary } from '../scoring/freePlay';
+import { sharePercent } from './sharePercent';
 import type { StringKey } from './strings';
 
 export interface RundownLine {
@@ -8,9 +9,6 @@ export interface RundownLine {
   /** How the screen shows it: the headline big, a detail dimmer and indented. */
   style: 'headline' | 'line' | 'detail';
 }
-
-/** A share as the whole percent shown: 100 only when it is all of it, so a missed note never reads as 100. */
-const percent = (accuracy: number) => (accuracy < 1 ? Math.min(99, Math.round(accuracy * 100)) : 100);
 
 /**
  * The session lines of the score screen (ft_1_12), in order: how often the
@@ -26,10 +24,10 @@ export function scoreLines(summary: FreePlaySummary): RundownLine[] {
   else lines.push({ key: 'rundown.roundsMany', params: { n: rounds }, style: 'headline' });
 
   if (rounds === 1 && summary.lastAccuracy !== null) {
-    lines.push({ key: 'rundown.round', params: { percent: percent(summary.lastAccuracy) }, style: 'line' });
+    lines.push({ key: 'rundown.round', params: { percent: sharePercent(summary.lastAccuracy) }, style: 'line' });
   } else if (rounds > 1 && summary.bestAccuracy !== null && summary.lastAccuracy !== null) {
-    lines.push({ key: 'rundown.best', params: { percent: percent(summary.bestAccuracy) }, style: 'line' });
-    lines.push({ key: 'rundown.last', params: { percent: percent(summary.lastAccuracy) }, style: 'detail' });
+    lines.push({ key: 'rundown.best', params: { percent: sharePercent(summary.bestAccuracy) }, style: 'line' });
+    lines.push({ key: 'rundown.last', params: { percent: sharePercent(summary.lastAccuracy) }, style: 'detail' });
   }
 
   const { wrong } = summary;
@@ -59,5 +57,5 @@ export interface PassNumbers {
  * the first time, its wrong keys, and in Tempo mode its timing score. Only true things (AX-2.1).
  */
 export function passNumbers(result: PieceResult): PassNumbers {
-  return { percent: percent(result.accuracy), wrong: result.mistakes, ...(result.timing ? { timing: Math.round(result.timing.score) } : {}) };
+  return { percent: sharePercent(result.accuracy), wrong: result.mistakes, ...(result.timing ? { timing: Math.round(result.timing.score) } : {}) };
 }

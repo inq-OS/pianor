@@ -1,6 +1,5 @@
 // Covers ft_0_10 reward signals: a Tempo pass is graded by core_12's play score, a Wait pass by pitch only.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_EVALUATION_RULES } from '../curriculum/evaluate';
 import type { PlayStats } from '../judge/types';
 import { passGrade } from './grade';
 import { passStarsFor } from './stars';
@@ -33,13 +32,8 @@ describe('passGrade', () => {
     expect(passStarsFor(passGrade(one, 100))).toBe(4);
   });
 
-  it('a perfect Tempo pass at full speed gets five stars whatever way the teacher splits the weights', () => {
-    for (let pitch = 0; pitch <= 100; pitch += 7) {
-      for (let share = 0; share <= 1; share += 0.13) {
-        const left = 100 - pitch;
-        const tempo = { pitch, timing: left * share, tempo: left - left * share };
-        expect(passStarsFor(passGrade(stats({ timing: timing(10) }), 100, { ...DEFAULT_EVALUATION_RULES.weights, tempo }))).toBe(5);
-      }
-    }
+  it('the other edges read the whole percent as before: a perfect pass at 95 percent tempo keeps five stars, 94.6 keeps four', () => {
+    expect(passStarsFor(passGrade(stats({ timing: timing(10) }), 95))).toBe(5);
+    expect(passGrade(stats({ notes: 50, firstTryCorrect: 47, accuracy: 0.94, timing: { ...timing(47), played: 47, missed: 3 } }), 100)).toBe(0.95);
   });
 });

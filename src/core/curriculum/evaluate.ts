@@ -106,13 +106,8 @@ export function playScore(
   return foldScore(mode, tempoPercent, totals, rules);
 }
 
-/** The play score from totals over both hands (see `playScore`), as the whole percent shown and kept. */
-export function foldScore(mode: PlayResult['mode'], tempoPercent: number, totals: Parameters<typeof exactScore>[2], rules: EvaluationRules): number {
-  return Math.round(exactScore(mode, tempoPercent, totals, rules));
-}
-
-/** The play score before it is rounded, 0 to 100: what a grade with an edge at 100 reads, so that 99.6 is not every note. */
-export function exactScore(
+/** The play score from totals over both hands (see `playScore`). */
+export function foldScore(
   mode: PlayResult['mode'],
   tempoPercent: number,
   totals: { readonly notes: number; readonly firstTry: number; readonly onTime: number },
@@ -123,7 +118,7 @@ export function exactScore(
   const timing = totals.onTime / totals.notes;
   const tempo = clamp(tempoPercent / 100, 0, 1);
   const w = rules.weights[mode];
-  return clamp(w.pitch * pitch + w.timing * timing + w.tempo * tempo, 0, 100);
+  return Math.round(clamp(w.pitch * pitch + w.timing * timing + w.tempo * tempo, 0, 100));
 }
 
 export interface ScoreStats {
