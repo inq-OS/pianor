@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crossValidate, fitRidge, solve, spearman, type Sample } from './fitting';
-import { linearPredict } from '../../src/core/piece/learnedModel';
+import { linearPredict } from '../../src/core/difficulty/learnedModel';
 
 /** synthetic: y = 2 + 3 * x0 - x1, five composers, x2 never varies. */
 const line = (n: number): Sample[] =>

@@ -5,7 +5,7 @@
  */
 import { join } from 'node:path';
 import { difficultyOf } from '../../src/core/difficulty';
-import { FEATURE_NAMES, featureVector, learnedModelSchema, type LearnedModel } from '../../src/core/piece/learnedModel';
+import { FEATURE_NAMES, featureVector, learnedModelSchema, type LearnedModel } from '../../src/core/difficulty/learnedModel';
 import { crossValidate, fitRidge, type Sample } from './fitting';
 import { readScore, type Manifest, type ReadResult } from './labelledSet';
 
