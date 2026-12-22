@@ -153,6 +153,15 @@ What we measured ourselves is in [core_08](../features/core_08-difficulty-estima
 - **The Music Tree and landmark reading** (Frances Clark). https://en.wikipedia.org/wiki/Frances_Clark_(pianist) (link not checked). Read: abstract. Found: a few landmark notes first, then intervals from them. For: core_22: branches in the reading ladder. Outcome: not tried.
 - **Mikrokosmos, what its order teaches.** Titles in order: https://en.wikipedia.org/wiki/Mikrokosmos_(Bart%C3%B3k); a thesis summary: https://apps.lfze.hu/netfolder/PublicNet/Doktori%20dolgozatok/nemeth_andras/tezis_en.pdf (links not checked). Read: part. Found: the titles name each piece's idea; the first ones stay in five notes with both hands in parallel, by step only. For: core_22: a composer's order to check ours against. Outcome: background.
 
+### Moving a tune to another key
+
+- **Conceptual and motor learning in music performance.** Palmer, Meyer, 2000. https://doi.org/10.1111/1467-9280.00216. Read: abstract. Found: the least experienced child pianists carried a tune over to a new one only when both the melody and the hand movements stayed the same; more experienced children carried over either; skilled adults the melody, whatever the hands did. For: ft_1_72: the order of the first steps. Outcome: used, the same hand shape comes first and the new black key later.
+- **Shifting perceptions: developmental changes in judgments of melodic similarity.** Stalinski, Schellenberg, 2010. https://doi.org/10.1037/a0020658. Read: abstract. Found: from 5 to 12 years and in adults, the youngest hear above all that a tune was shifted, older listeners that it is the same tune. For: ft_1_72: show and play both lines one after the other. Outcome: used.
+- **Children's identification of familiar songs from pitch and timing cues.** Volkova, Trehub, Schellenberg, Papsin, Gordon, 2014. https://doi.org/10.3389/fpsyg.2014.00863. Read: abstract. Found: children of 4 to 7 know a familiar song from the steps between its notes alone. For: ft_1_72: use only tunes the student knows. Outcome: used.
+- **Recognition of transposed melodies: a key-distance effect in developmental perspective.** Bartlett, Dowling, 1980 (link not kept). Read: listed. For: ft_1_72: whether a near or a far key is easier to hear as the same tune. Outcome: not tried.
+- **Transposition practice and sight-reading at the keyboard** (exact title not kept). Sampaio, Santiago, 2020. https://periodicos.ufmg.br/index.php/permusi/article/view/19816 (link not checked). Read: listed; the search summary says that 27 undergraduates gained no more in sight-reading from it than from other practice. For: ft_1_72: promise no gain in sight-reading. Outcome: background.
+- **Teachers' first transposing: five-finger patterns.** Schaum, Fingerpower Transposer; Piano Adventures; https://colorinmypiano.com (link not checked). Read: listed. For: ft_1_72: C, F and G positions without signatures first, then the black key found by ear. Outcome: background, it agrees with the order of the steps.
+
 ## 6. Making and varying music
 
 - **Finite-length Markov processes with constraints.** Pachet, Roy, Barbieri, 2011. https://doi.org/10.5591/978-1-57735-516-8/ijcai11-113. Read: part. Found: rules can be built into a note-to-note chain, so every draft obeys them. For: core_21. Outcome: used (`src/core/templates/chain.ts`); drafts that pass went from 2.3% to 12.9%.
@@ -376,3 +385,4 @@ Search again now and then; a find closes the line.
 - How well two people agree on how hard one piece is.
 - A measure of portato, and a test of stop-and-go practice against a steady pulse.
 - Notes of manouche solos under an open licence.
+- An open trainer that teaches transposing at the keyboard (ZaneH/piano-trainer, MIT, has scales, chords and fifths only), and a measured singing range of young beginners, to size the voice of ft_1_72.
