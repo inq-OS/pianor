@@ -192,7 +192,8 @@ export class TeacherYoungScene extends TeacherPage {
     const player = this.player;
     const context = contextOf(this);
     const lightOn = becomesYoung(this.saved, next) && keyLightsOnDevice(context);
-    const ok = await context.profiles.saveCurriculum(player, next) && (!lightOn || await context.profiles.setKeyLightsOf(player, true));
+    // the light first: it is refused while the player is open in another window, and then nothing is changed
+    const ok = (!lightOn || await context.profiles.setKeyLightsOf(player, true)) && await context.profiles.saveCurriculum(player, next);
     this.saving = false;
     if (!this.scene.isActive() || this.player !== player) return;
     if (ok) { this.saved = next; this.leaving = false; }
