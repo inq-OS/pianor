@@ -16,15 +16,15 @@ describe('the page of learners taken through pieces (ft_1_71)', () => {
   it('ft_1_71.AC8 holds the gates beside each other, a crowd that gave up as more days than were tried', () => {
     const text = renderPieces(setup, [trial]);
     expect(text).toContain('march (32 bars, 120 steps)');
-    expect(text).toContain('| march | as built | over 60 / over 60 (75% not learned) |');
-    expect(text).toContain('| march | joins and whole by the line | 6 / 20 | 6 / 20 | 6 / 20 | yes |');
+    expect(text).toContain('| march | every run perfect | over 60 / over 60 (75% not learned) |');
+    expect(text).toContain('| march | the game: joins and whole by the line | 6 / 20 | 6 / 20 | 6 / 20 | yes |');
     expect(text).toContain('| march | every run by the line | 5 / 20 | 5 / 20 | 5 / 20 | too few won it |');
-    expect(text).toContain('| march | as built | 94% / 93% | 94% / 93% | 94% / 93% |');
+    expect(text).toContain('| march | every run perfect | 94% / 93% | 94% / 93% | 94% / 93% |');
   });
 
   it('ft_1_71.AC8 names the steps that hold learners by all three theories, the longest first', () => {
     const rows = renderPieces(setup, [trial]).split('\n').filter((line) => line.includes('join, bars'));
-    expect(rows).toEqual(['| march | as built | join, bars 1 to 16 | 210 (50%) | 210 (50%) | 210 (50%) |', '| march | as built | join, bars 1 to 8 | 40 (50%) | 40 (50%) | 40 (50%) |']);
+    expect(rows).toEqual(['| march | every run perfect | join, bars 1 to 16 | 210 (50%) | 210 (50%) | 210 (50%) |', '| march | every run perfect | join, bars 1 to 8 | 40 (50%) | 40 (50%) | 40 (50%) |']);
     expect(renderPieces(setup, [{ ...trial, gates: { ...trial.gates, perfect: gate(row()) } }])).toContain('No step holds learners by all three theories.');
   });
 
