@@ -1,8 +1,9 @@
 // Simulated learners who learn and forget, living weeks with the game's own rules (ft_1_71). Usage:
-//   npx tsx tools/analysis/learner-trial-cli.ts [--ladder id[,id]] [--learners 8] [--days 40] [--away 21] [--back 14] [--seed 1] [--jobs N] [--json file] [--pool N] [--against origin/main]
+//   npx tsx tools/analysis/learner-trial-cli.ts [--ladder id[,id]] [--learners 8] [--days 40] [--away 21] [--back 14] [--seed 1] [--jobs N] [--json file] [--pool N] [--numbers file] [--against origin/main]
 // Every reading, values and intervals ladder is served to a crowd under each of three theories of memory, then the note drill
 // is held against other ways of asking. --against <ref> runs the same learners on that ref too and says what moved; --pool N
 // draws other phrases for the same learners, which shows how much of a number is the luck of the draw.
+// --numbers takes the learner's numbers from another file, such as those learner-fit-cli fits to a player.
 // An answer is given only where the three agree; `split` needs real play.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -24,7 +25,8 @@ const count = (name: string, fallback: number) => {
   if (!Number.isInteger(value) || value < 0) throw new Error(`--${name} takes a whole number, not ${arg(name, '')}`);
   return value;
 };
-const NUMBERS = 'content/dev/learners.json';
+const NUMBERS_HOME = 'content/dev/learners.json';
+const NUMBERS = arg('numbers', NUMBERS_HOME);
 const numbers = loadLearnerNumbers(JSON.parse(readFileSync(NUMBERS, 'utf-8')));
 const ladders = loadLadders('content/ladders');
 const setup = { learners: count('learners', 8), seed: count('seed', 1), days: count('days', 40), away: count('away', 21), back: count('back', 14) };
@@ -69,12 +71,12 @@ function trialAt(commit: string): TrialReport {
   try {
     git('worktree', 'add', '--detach', tree, commit);
     symlinkSync(pathOf('node_modules'), join(tree, 'node_modules'));
-    copyFileSync(NUMBERS, join(tree, NUMBERS));
+    copyFileSync(NUMBERS, join(tree, NUMBERS_HOME));
     const asked = arg('ladder', '');
     const known = asked ? laddersIn(tree, asked.split(',')) : [];
     if (asked && known.length === 0) return { setup, levels: [] };
     const out = join(home, 'trial.json');
-    const own = ['--against', '--json', '--ladder'];
+    const own = ['--against', '--json', '--ladder', '--numbers'];
     const kept = args.filter((a, i) => !own.includes(a) && !own.includes(args[i - 1] ?? ''));
     execFileSync(process.execPath, [...process.execArgv, 'tools/analysis/learner-trial-cli.ts', ...kept, ...(asked ? ['--ladder', known.join(',')] : []), '--json', out], { cwd: tree, stdio: ['ignore', 'ignore', 'inherit'] });
     return JSON.parse(readFileSync(out, 'utf-8')) as TrialReport;

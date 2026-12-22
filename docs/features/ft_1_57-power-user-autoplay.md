@@ -11,7 +11,7 @@ depends_on: ["ft_Y_20", "ft_Y_09"]
 
 Index: [FEATURES.md](FEATURES.md). Asked by the maintainer: a power user ([ft_Y_20](ft_Y_20-power-users.md)) tests gameplay without playing; the game plays for them with the accuracy, steadiness and skill of a chosen grade of player.
 
-AX-0: it is a tool for the adult who tunes the game; a student never sees or reaches it. AX-3 provisional: the five grades' numbers are a first guess (`src/core/autoplay/grades.ts`). TODO(R2): fit them to the problem notes of real play (ft_1_51) once there is a month of it.
+AX-0: it is a tool for the adult who tunes the game; a student never sees or reaches it. AX-3 provisional: the five grades are fixed players from a first week to a clean one (`src/core/autoplay/grades.ts`), a first guess that needs no fit: a real student's numbers go into the simulated learner ([ft_1_71](ft_1_71-simulated-learner.md) rule 10).
 
 ## Rules
 

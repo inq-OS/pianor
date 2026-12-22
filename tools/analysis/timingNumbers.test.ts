@@ -6,7 +6,7 @@ import { logCsv } from '../../src/core/timing/logFile';
 import { ROW_KIND, type LogRow, type LogSession } from '../../src/core/timing/midiLog';
 import { measureNumber } from './realPlay';
 import { timingSessions } from './timingCsv';
-import { TIMING_NUMBERS, type TimedSession } from './timingNumbers';
+import { keyedOnly, TIMING_NUMBERS, type TimedSession } from './timingNumbers';
 
 const NONE = { count: 0, intervals: 0, meanMs: null, sdMs: null, minMs: null, maxMs: null };
 const row = (kind: LogRow['kind'], key: number, awaited: number, songMs: number, expectedMs = NaN): LogRow =>
@@ -71,6 +71,11 @@ describe('the timing numbers against planted sessions (core_24.AC1)', () => {
 
   it('core_24.AC1 many laps of one day are one day, and too little', () => {
     expect(measured('press.double', sessions(30, () => ({ wrongs: 3 })).map((s) => ({ day: '1999-01-01', session: s })))).toMatchObject({ groups: 1, verdict: 'few' });
+  });
+
+  it('core_24.AC1 a press the judge passed over does not lend itself to a key played later without a keyboard', () => {
+    const s: LogSession = { ...session(0, { keyboard: false }), rows: [press(60, 500), row(ROW_KIND.correct, 60, 60, 1000, 1000), press(60, 2000), row(ROW_KIND.correct, 60, 60, 2000, 2000)] };
+    expect(keyedOnly(s).rows.filter((r) => r.kind === ROW_KIND.correct).map((r) => r.songMs)).toEqual([2000]);
   });
 
   it.each(['press.double', 'press.slip', 'tempo.offset'])('core_24.AC1 %s: keys with no MIDI message behind them (the auto-player, the screen) are not counted', (id) => {

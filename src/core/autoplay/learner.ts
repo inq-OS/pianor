@@ -53,7 +53,7 @@ export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly st
 }
 
 /** How well each thing is remembered: 0 as when first met, 1 as good as it gets. */
-interface Memory {
+export interface Memory {
   strength(item: string, day: number): number;
   practise(item: string, day: number): void;
 }
@@ -120,7 +120,8 @@ function knownOrNotMemory(n: Numbers<'known-or-not'>, speed: number, random: () 
   };
 }
 
-function memoryOf(theory: LearnerTheory, n: LearnerNumbers['memories']['facts'], speed: number, random: () => number): Memory {
+/** The memory of one theory; the fitting tool (`tools/analysis/learnerFit.ts`) reads real play through the same ones. */
+export function memoryOf(theory: LearnerTheory, n: LearnerNumbers['memories']['facts'], speed: number, random: () => number): Memory {
   if (theory === 'fading') return fadingMemory(n.fading, speed);
   if (theory === 'two-store') return twoStoreMemory(n['two-store'], speed);
   return knownOrNotMemory(n['known-or-not'], speed, random);

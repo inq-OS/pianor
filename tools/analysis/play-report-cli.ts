@@ -25,7 +25,10 @@ if (given.length === 0 || given.some((file) => file.startsWith('--'))) {
   // a file from before sessions carried their start: the day its folder is named for, else the file itself is one day
   const dayFor = (file: string, startedAt: number) => (startedAt > 0 ? dayString(new Date(startedAt)) : /\d{4}-\d\d-\d\d/.exec(file)?.[0] ?? file);
   const sessions = csv.flatMap((file) => timingSessions(readFileSync(file, 'utf8')).map((session) => ({ day: dayFor(file, session.startedAt), session })));
-  if (files.length === 0) console.log('no backup (.json) and no timing log (.csv) there');
+  if (files.length === 0) {
+    console.error('no backup (.json) and no timing log (.csv) there');
+    process.exitCode = 2;
+  }
   plays.forEach(({ dropped, autoBars }, i) => {
     if (dropped.length > 0) console.log(`${backups[i]}: entries the game cannot read, left out: ${dropped.join(', ')}\n`);
     if (autoBars > 0) console.log(`${backups[i]}: the auto-player played ${autoBars} bars on this profile. They are left out, but its passes, trainer visits, exchanges and answers carry no mark and are counted: read this report with care.\n`);
@@ -35,5 +38,5 @@ if (given.length === 0 || given.some((file) => file.startsWith('--'))) {
     ...(csv.length === 0 ? [] : TIMING_NUMBERS.map((number) => ({ number, measured: measureNumber(number, [sessions]) }))),
   ];
   for (const line of playReport(rows)) console.log(line);
-  if (backups.length > 0) console.log("More on one matter, each with the same backup: levels and Learn's steps one by one, tools/analysis/cold-report-cli.ts; the difficulty score against play, tools/analysis/play-difficulty-cli.ts; its weights, tools/analysis/calibrate-cli.ts.");
+  if (backups.length > 0) console.log("More on one matter, each with the same backup: levels and Learn's steps one by one, tools/analysis/cold-report-cli.ts; the difficulty score against play, tools/analysis/play-difficulty-cli.ts; its weights, tools/analysis/calibrate-cli.ts; the simulated learners fitted to it, tools/analysis/learner-fit-cli.ts.");
 }
