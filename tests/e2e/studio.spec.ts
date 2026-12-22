@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -131,15 +131,16 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await game.waitForLoadState();
     await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
     await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
-    await waitForScene(game, 'lesson');
+    // Show lasts two notes only: its step and the teacher's words by the hat (d326) are looked for inside the page, between its frames
+    await game.waitForFunction(() => {
+      const lesson = window.__game.scene.getScenes(true).find((s) => s.scene.key === 'lesson') as unknown as { run?: { step(): string }; root?: { list: { text?: string }[] } } | undefined;
+      return lesson?.run?.step() === 'show' && lesson.root?.list.some((o) => o.text === 'Count the keys.') === true;
+    }, undefined, { polling: 50 });
     const run = () => game.evaluate(() => {
       const r = (window.__game.scene.getScene('lesson') as unknown as { run: { step(): string; current(): { answer: number[]; played: number } | null } }).run;
       return { step: r.step(), current: r.current() };
     });
     const press = (midi: number) => game.evaluate((m) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }, midi);
-    expect(await run()).toMatchObject({ step: 'show' });
-    // the teacher's words on the lesson screen, by the hat (d326), drawn a frame or more after the scene starts
-    await expect.poll(() => sceneTexts(game, 'lesson')).toContain('Count the keys.');
     // Kiur plays the two notes, then Copy asks them back
     await expect.poll(async () => (await run()).step, { timeout: 10_000 }).toBe('copy');
     expect((await run()).current!.answer).toEqual([60, 67]);

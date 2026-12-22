@@ -660,7 +660,8 @@ export class PixelButton {
     if (this.options.inkBox) {
       // a box drawn by hand: corners left open, a side bowed out a pixel here and there
       const ink = this.inkColour();
-      if (this.filled()) face.pixels.fill(ink);
+      // filled between its top and bottom lines: chosen boxes on neighbouring rows, which share that line, stay apart
+      if (this.filled()) { face.pixels.fill(ink, width, (height - 1) * width); return face; }
       for (let x = 1; x < width - 1; x++) {
         face.pixels[x] = ink;
         face.pixels[(height - 1) * width + x] = ink;

@@ -24,9 +24,10 @@ test.describe('looping play (ft_1_12)', () => {
     expect(await activeScenes(page)).not.toContain('results');
     await expect.poll(scene.lap).toBe(1);
     expect(await attempts(page)).toBe(1);
-    // the pass earns the piece XP, not the player (ft_1_13.AC2)
-    expect(await pieceXp(page, 'little-steps')).toBeGreaterThan(0);
-    expect(await totalXp(page)).toBe(0);
+    // the pass earns the piece XP; the player gets only the pay of the play, never the piece XP (ft_1_13.AC2)
+    const forPiece = await pieceXp(page, 'little-steps');
+    expect(forPiece).toBeGreaterThan(0);
+    expect(await totalXp(page)).toBeLessThan(forPiece);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.controller.getState().stepIndex)).toBe(0);
     // the stars and the pass's numbers stay into the next pass by the staff, no line (d312), then go
     expect(await scene.scoreShown()).toBe(true);

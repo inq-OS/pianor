@@ -37,7 +37,7 @@ const sheetsTabs = new Set<Window>();
 let listening = false;
 
 /** An ink button on a ruled line: as wide as its label and a margin, as high as the line. */
-const BUTTON = { margin: 12, h: REGISTER.row - 2 } as const;
+const BUTTON = { margin: 12, h: REGISTER.row + 1 } as const;
 
 /**
  * The errand manager (ft_Y_17 step 3, AC1): the helper's switch, a pairing code drawn as a QR code for the parent's phone,
