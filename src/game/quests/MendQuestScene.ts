@@ -1,0 +1,153 @@
+import type { Chart } from '../../core/chart';
+import { sliceChart } from '../../core/chart/section';
+import { afterMendRound, isMix, mendCounts, type MendStep } from '../../core/learn/mendProgress';
+import { mendSteps } from '../../core/learn/mendQuest';
+import { afterMiss, type RowProgress } from '../../core/learn/rowQuest';
+import { SIDE_QUEST_RULES } from '../../core/learn/sideQuests';
+import { startScene } from '../scenes';
+import { SharpImage } from '../ui/sharp/SharpImage';
+import { slipMark } from '../ui/sharp/slipShapes';
+import { FourBarsScene, LISTEN_AFTER_MS, MARK, type FourBarsRound, type QuestKind } from './FourBarsScene';
+
+/** With no key for so long what is asked sounds again by itself, so the hands stay on the piano; this often, then it is quiet (ms, times). */
+const REMIND = { afterMs: 5000, times: 3 } as const;
+
+const sceneOf = (step: MendStep) => (isMix(step) ? 'mixedBars' : 'mend');
+
+/**
+ * What the two scenes of the Mend quest share (ft_1_68 rule 6): the bars sound whole, the keys count once what is asked was heard,
+ * what is asked sounds again after a wrong key or after none, and both keep one progress. Each step opens in the scene of its kind.
+ */
+export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound<S> & { readonly gap: string }> extends FourBarsScene<MendStep, R, S> {
+  protected readonly quest: QuestKind = { id: 'mend', pay: 'mend', listen: 'mend.listen', need: () => SIDE_QUEST_RULES.mendRow };
+  /** The keys count: from the first thing asked heard, so nothing is guessed before there was something to hear. */
+  protected open = false;
+  private heardFirst: Phaser.Time.TimerEvent | null = null;
+  /** The bars asked now sound again after a wrong key, or after no key, unless the next key comes first; how often since the last key. */
+  private hearAgain: Phaser.Time.TimerEvent | null = null;
+  private reminded = 0;
+  /** Where what sounds now starts in the round, in ticks. */
+  private soundsFrom = 0;
+
+  /** When what is asked first has sounded, in ms from the round's start. */
+  protected abstract firstHeardMs(): number;
+  /** The staff as it stands now, with the keys that count (`open`) or none. */
+  protected abstract showStaff(): void;
+  /** The bars of `written` that hold what is asked now; null once nothing is. */
+  protected abstract askedBars(): { readonly from: number; readonly to: number } | null;
+  /** The tick of `written` where what is asked now ends: what sounds again stops there. */
+  protected abstract askedUntil(): number;
+  /** What is asked sounded again to its end. */
+  protected askedHeard(): void {}
+  /** How many choices the round asks. */
+  protected abstract get choices(): number;
+  /** Those answered wrong first. */
+  protected missed = new Set<number>();
+
+  protected stepsOf(piece: Chart): MendStep[] {
+    return mendSteps(piece);
+  }
+
+  protected override playsStep(step: MendStep): step is S {
+    return sceneOf(step) === this.scene.key;
+  }
+
+  protected override openStep(step: MendStep): void {
+    startScene(this, sceneOf(step), this.startData);
+  }
+
+  protected startFind(): void {
+    this.missed = new Set();
+    this.open = false;
+    this.reminded = 0;
+    this.showStaff();
+  }
+
+  protected listen(): void {
+    this.soundsFrom = 0;
+    // a hidden tab stops the timer below, not the sound
+    this.playOut(this.round.written, () => { this.openKeys(); this.remind(); });
+    this.heardFirst?.remove();
+    this.heardFirst = this.open ? null : this.time.delayedCall(this.firstHeardMs() + LISTEN_AFTER_MS, () => this.openKeys());
+  }
+
+  protected override stopListening(keep?: number): void {
+    this.heardFirst?.remove();
+    this.heardFirst = null;
+    this.hearAgain?.remove();
+    this.hearAgain = null;
+    super.stopListening(keep);
+  }
+
+  private openKeys(): void {
+    if (this.open || this.phase !== 'find') return;
+    this.open = true;
+    this.showStaff();
+    this.redraw();
+  }
+
+  /** The student played a right key, `midi`: heard alone, not the round over it; what comes next sounds if no key does. */
+  protected goOn(midi: number): void {
+    this.reminded = 0;
+    this.stopListening(midi);
+    this.remind();
+  }
+
+  /** What is asked now, `n`, was answered wrong with the key `midi`: when too many were the row starts again, kept at once. */
+  protected miss(n: number, midi: number): void {
+    const before = mendCounts(this.choices, this.missed.size);
+    this.missed.add(n);
+    if (before && !mendCounts(this.choices, this.missed.size)) this.keep(afterMiss(this.progress));
+    this.soundAgain(midi);
+  }
+
+  /** The key `midi` was not the one: what is asked sounds again after a moment. */
+  protected soundAgain(midi: number): void {
+    this.reminded = 0;
+    this.stopListening(midi);
+    this.hearAgain = this.listenSoon(LISTEN_AFTER_MS * 2, () => this.hearAsked());
+  }
+
+  /** The bars asked now, with the one before them for the ear to start from. */
+  private hearAsked(): void {
+    const asked = this.askedBars();
+    if (!asked) return;
+    const { written } = this.round, from = Math.max(0, asked.from - 1);
+    this.soundsFrom = written.bars[from]!.startTick;
+    const bars = sliceChart(written, from, asked.to), until = this.askedUntil() - this.soundsFrom;
+    this.playOut({ ...bars, notes: bars.notes.filter((n) => n.tick < until) }, () => { this.askedHeard(); this.remind(); });
+  }
+
+  /** What is asked now sounds again if no key comes, a few times. */
+  private remind(): void {
+    if (this.reminded >= REMIND.times || !this.askedBars()) return;
+    this.hearAgain?.remove();
+    this.hearAgain = this.listenSoon(REMIND.afterMs, () => { this.reminded += 1; this.hearAsked(); });
+  }
+
+  /** The notes of `written` sounding now when that changed: what sounds may be some of the bars only. */
+  protected soundingNow(): number[] | undefined {
+    const { written } = this.round;
+    const lit = this.phase === 'find' ? this.listenAlong?.changed() : undefined;
+    return lit?.map((i) => i + written.notes.findIndex((n) => n.tick >= this.soundsFrom));
+  }
+
+  /** Everything is put right: the bars are played, at once so a quick student's next key is judged; not inside the judge's own call. */
+  protected putRight(): void {
+    this.time.delayedCall(0, () => { if (this.phase === 'find' && !this.askedBars()) this.startBars(); });
+  }
+
+  protected outcome(): { counted: boolean; asked: string } {
+    return { counted: mendCounts(this.choices, this.missed.size), asked: this.round.gap };
+  }
+
+  protected afterRound(progress: RowProgress<MendStep>, counted: boolean, asked: string): RowProgress<MendStep> {
+    return afterMendRound(progress, this.round.step, counted, asked);
+  }
+
+  /** The loop over the bars that are played again. */
+  protected drawAgain(layer: Phaser.GameObjects.Container): void {
+    const box = this.again ? this.placeBox(this.playBars) : null;
+    if (box) layer.add(new SharpImage(this, box.x + (box.w - MARK) / 2, box.markY, slipMark('again', MARK), new Map(), this.root.scaleX).setName('mendMark:again'));
+  }
+}

@@ -4,7 +4,7 @@ import { chartFromAbc } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
 import { diatonicIndex } from '../chart/pitch';
 import { gapCharts } from './gaps';
-import { afterMendRound, MEND_STEPS, mendCounts, START_MEND, type MendStep } from './mendProgress';
+import { afterMendRound, isMix, MEND_STEPS, mendCounts, START_MEND, type GapStep, type MendStep } from './mendProgress';
 import { fallenChart, mendLit, mendQuestFits, mendQuestStatus, mendRound, mendSteps, type MendRound } from './mendQuest';
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, START_PROGRESS, startOver } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
@@ -16,13 +16,14 @@ const rules = { ...SIDE_QUEST_RULES };
 afterEach(() => void Object.assign(SIDE_QUEST_RULES, rules));
 
 const seeds = Array.from({ length: 60 }, (_, i) => `s${i}`);
-const rounds = (chart: Chart, step: MendStep): MendRound[] => seeds.flatMap((seed) => mendRound(chart, step, seed) ?? []);
+const gapSteps = (chart: Chart) => mendSteps(chart).filter((s): s is GapStep => !isMix(s));
+const rounds = (chart: Chart, step: GapStep): MendRound[] => seeds.flatMap((seed) => mendRound(chart, step, seed) ?? []);
 /** Every note a step may ask, by its key and bar in the piece. */
-const asked = (chart: Chart, step: MendStep) => new Set(rounds(chart, step).flatMap((r) => r.missing.map((i) => `${r.written.notes[i]!.bar + r.bars.from}:${r.written.notes[i]!.midi}`)));
+const asked = (chart: Chart, step: GapStep) => new Set(rounds(chart, step).flatMap((r) => r.missing.map((i) => `${r.written.notes[i]!.bar + r.bars.from}:${r.written.notes[i]!.midi}`)));
 
 describe('a round of the Mend quest (ft_1_68 rule 6)', () => {
   it('ft_1_68.AC7 shows four bars of the melody\'s hand alone, with a note standing before the first missing one', () => {
-    for (const step of mendSteps(two)) {
+    for (const step of gapSteps(two)) {
       for (const { written, missing } of rounds(two, step)) {
         expect(written.bars).toHaveLength(4);
         expect([...new Set(written.notes.map((n) => n.track))]).toEqual(['rh']);
@@ -163,11 +164,11 @@ describe('the steps of a piece (ft_1_68 rule 6)', () => {
     const same = chartFromAbc('C2 G2 | C2 G2 | C2 G2 | C2 G2 | C2 G2 | C2 G2 |]');
     expect([mendSteps(same), mendQuestFits(same)]).toEqual([['two'], false]);
     SIDE_QUEST_RULES.mendChoices = 1000;
-    expect(mendSteps(one)).toEqual([]);
+    expect(gapSteps(one)).toEqual([]);
   });
 
   it('lights the notes as they sound in the first mendLitSteps steps only', () => {
-    const steps = mendSteps(one);
+    const steps = gapSteps(one);
     expect(steps.map((s) => mendLit(steps, s))).toEqual(steps.map(() => true));
     SIDE_QUEST_RULES.mendLitSteps = 2;
     expect(steps.map((s) => mendLit(steps, s))).toEqual([true, true, false, false, false]);
@@ -175,7 +176,7 @@ describe('the steps of a piece (ft_1_68 rule 6)', () => {
 
   it('ft_1_68.AC9 is won with every step cleared, stays won, and is kept when Notes starts over', () => {
     const status = (cleared: MendStep[]) => mendQuestStatus(one, { ...START_PROGRESS, mend: { ...START_MEND, cleared } });
-    expect(status(['far'])).toEqual({ won: false, numbers: [{ kind: 'count', done: 1, of: 5 }] });
+    expect(status(['far'])).toEqual({ won: false, numbers: [{ kind: 'count', done: 1, of: 8 }] });
     expect(status([...MEND_STEPS]).won).toBe(true);
     const kept = { ...START_PROGRESS, quests: { mend: '2000-01-02' }, mend: { ...START_MEND, cleared: [...MEND_STEPS] } };
     SIDE_QUEST_RULES.mendChoices = 1000;

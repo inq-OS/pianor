@@ -85,9 +85,10 @@ export interface PlaceBox {
 /**
  * A side quest that plays four bars of a piece (ft_1_68 rules 4 and 6). A round: the bars sound; the student finds what is wrong
  * or missing (`find`, each quest's own); then plays the bars it was in as written until every key is right (`play`); then the
- * count, the pay and the next round (`over`). The rules are in `core/learn/`; this draws and forwards.
+ * count, the pay and the next round (`over`). The rules are in `core/learn/`; this draws and forwards. `S` the quest's steps, `T`
+ * those of this scene.
  */
-export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>> extends PixelScene {
+export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>, T extends S = S> extends PixelScene {
   /** A screen of the application layer (d338). */
   protected override sharpText = true;
   protected override autoPlayHere = true;
@@ -114,7 +115,14 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
   /** The steps the piece serves. */
   protected abstract stepsOf(piece: Chart): S[];
   /** A new round of `step`, the same for the same seed, on something else than `last`. */
-  protected abstract makeRound(step: S, seed: string, last: string | undefined): R;
+  protected abstract makeRound(step: T, seed: string, last: string | undefined): R;
+  /** Whether this scene plays `step`; else it opens the one that does (`openStep`). */
+  protected playsStep(step: S): step is T {
+    return this.steps.includes(step);
+  }
+  protected openStep(step: S): void {
+    throw new Error(`no scene plays the step ${step}`);
+  }
   /** The round is on: the staff to look at, and what there is to find. */
   protected abstract startFind(): void;
   /** Whether the round counts, and what it asked (`RowProgress.last`). */
@@ -152,7 +160,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
       this.session?.destroy();
       this.session = null;
     });
-    this.newRound();
+    if (!this.newRound()) return;
     super.create();
   }
 
@@ -178,16 +186,22 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
     return won;
   }
 
-  private newRound(): void {
-    const { progress } = this;
+  /** False when another scene plays the round. */
+  private newRound(): boolean {
+    const { progress } = this, step = stepNow(this.steps, progress);
+    if (!this.playsStep(step)) {
+      this.openStep(step);
+      return false;
+    }
     this.rounds += 1;
-    this.round = this.makeRound(stepNow(this.steps, progress), `${Date.now().toString(36)}-${this.rounds}`, progress.last);
+    this.round = this.makeRound(step, `${Date.now().toString(36)}-${this.rounds}`, progress.last);
     this.phase = 'find';
     // the scene is one object for every visit: a round left half way leaves nothing behind
     this.again = false;
     this.ended = null;
     this.startFind();
     this.listenSoon(LISTEN_AFTER_MS);
+    return true;
   }
 
   /** The round sounds by itself after a moment, unless it sounds already or the finding is over. */
@@ -270,9 +284,14 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
     if (heard && note.tick < until) session!.showWrongKey(heard);
   }
 
-  /** The bars' last key: with a wrong one on the way the same bars again, else the round is over. */
+  /** Whether the bars played to their end with `wrong` wrong keys end the round. */
+  protected barsEnd(wrong: number): boolean {
+    return barEnds(wrong);
+  }
+
+  /** The bars' last key: with too many a wrong one on the way the same bars again, else the round is over. */
   private barsDone(): void {
-    if (barEnds(this.line.wrong)) {
+    if (this.barsEnd(this.line.wrong)) {
       this.finish();
       return;
     }
@@ -308,8 +327,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
       this.leave();
       return;
     }
-    this.newRound();
-    this.redraw();
+    if (this.newRound()) this.redraw();
   }
 
   /** Room kept free under the staff, in art pixels. */
@@ -351,8 +369,8 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
     if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
   }
 
-  /** Bars of `written` on the screen, from over the staff to under it, and the top of their mark, over the notes there. */
-  protected placeBox({ from, to }: Bars): PlaceBox | null {
+  /** Bars of `written` on the screen, or the part `across` of them (layout x), from over the staff to under it, and the top of their mark, over the notes there. */
+  protected placeBox({ from, to }: Bars, across?: { readonly left: number; readonly right: number }): PlaceBox | null {
     const layout = this.session?.layout;
     if (!layout) return null;
     const bars = layout.bars.filter((b) => b.index >= from && b.index <= to);
@@ -361,7 +379,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<S>
     const own = bars.filter((b) => b.system === system);
     const { topLineY, bottomLineY } = layout.systems[system]!;
     const { scale } = this.px, reach = REACH * layout.staffSpace;
-    const left = Math.min(...own.map((b) => b.x)), right = Math.max(...own.map((b) => b.x + b.width));
+    const { left, right } = across ?? { left: Math.min(...own.map((b) => b.x)), right: Math.max(...own.map((b) => b.x + b.width)) };
     const middle = (left + right) / 2, near = (MARK * scale) / 2 + layout.staffSpace;
     const under = layout.notes.filter((n) => n.system === system && Math.abs(n.x - middle) < near).flatMap((n) => [n.y - layout.staffSpace / 2, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]);
     const markY = Math.max(STAFF_TOP + SHEET_EDGE, STAFF_TOP + (Math.min(topLineY, ...under) - MARK_GAP * layout.staffSpace) / scale - MARK);

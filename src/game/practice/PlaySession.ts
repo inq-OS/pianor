@@ -121,6 +121,10 @@ export interface PlaySessionOptions {
   shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number } };
   /** The awaited notes are missing on the staff (ft_1_68 rule 6): a wrong key stands in their empty place, not beside it. */
   gaps?: boolean;
+  /** Nothing on the staff shows which note is awaited (ft_1_68 rule 6): to find it is what the student is asked. */
+  noCursor?: boolean;
+  /** Notes of the staff that stand as played already though `chart` no longer asks them (ft_1_68 rule 6). */
+  done?: readonly number[];
   /** The Touch quest (ft_1_68 rule 3): the touch asked of each note of `chart` ('written', `setTouch`), in place of what the piece marks; its hold bars stand over a learning run too. */
   askedTouches?: readonly (Touch | null)[];
   /** A song's part names and folds over the staff (ft_1_36 rule 7), by the bars of `chart`. */
@@ -836,7 +840,9 @@ export class PlaySession {
 
   private applyState(state: PlayState): void {
     const shown = this.toWritten(state);
-    this.view?.applyProgress(shown.noteProgress, shown.awaiting, shown.retried);
+    const { done } = this.options;
+    const progress = done ? this.drawn.notes.map((_, i) => (done.includes(i) ? 'correct' : shown.noteProgress[i] ?? 'pending')) : shown.noteProgress;
+    this.view?.applyProgress(progress, this.options.noCursor ? null : shown.awaiting, shown.retried);
     if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView);
   }
 
