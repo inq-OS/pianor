@@ -1,39 +1,79 @@
 {
- "date": "2026-12-20",
- "commit": "83ce07e",
- "tests": 9235,
+ "date": "2026-12-22",
+ "commit": "1009d3c",
+ "tests": 9962,
  "areas": [
   {
    "area": "editor-text",
    "score": 0.809,
-   "killed": 6174,
+   "killed": 6180,
    "timeout": 98,
-   "survived": 1325,
-   "noCoverage": 155
+   "survived": 1328,
+   "noCoverage": 156
   },
   {
    "area": "import-trainer",
-   "score": 0.762,
-   "killed": 8314,
-   "timeout": 102,
-   "survived": 2400,
-   "noCoverage": 230
+   "score": 0.765,
+   "killed": 8641,
+   "timeout": 106,
+   "survived": 2454,
+   "noCoverage": 231
+  },
+  {
+   "area": "io",
+   "score": 0.646,
+   "killed": 2640,
+   "timeout": 68,
+   "survived": 944,
+   "noCoverage": 540
+  },
+  {
+   "area": "layout",
+   "score": 0.722,
+   "killed": 8593,
+   "timeout": 79,
+   "survived": 3104,
+   "noCoverage": 231
+  },
+  {
+   "area": "piece-abc",
+   "score": 0.881,
+   "killed": 1696,
+   "timeout": 198,
+   "survived": 216,
+   "noCoverage": 40
+  },
+  {
+   "area": "piece-errands",
+   "score": 0.849,
+   "killed": 3812,
+   "timeout": 93,
+   "survived": 581,
+   "noCoverage": 112
+  },
+  {
+   "area": "progression-chart",
+   "score": 0.847,
+   "killed": 3545,
+   "timeout": 62,
+   "survived": 553,
+   "noCoverage": 101
   },
   {
    "area": "tools-rest",
-   "score": 0.592,
-   "killed": 5554,
-   "timeout": 104,
-   "survived": 2084,
-   "noCoverage": 1819
+   "score": 0.552,
+   "killed": 5256,
+   "timeout": 128,
+   "survived": 2298,
+   "noCoverage": 2074
   },
   {
    "area": "world",
-   "score": 0.802,
-   "killed": 8079,
-   "timeout": 211,
-   "survived": 1724,
-   "noCoverage": 320
+   "score": 0.782,
+   "killed": 7605,
+   "timeout": 188,
+   "survived": 1671,
+   "noCoverage": 497
   }
  ]
 }
