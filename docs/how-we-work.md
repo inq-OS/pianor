@@ -27,7 +27,7 @@ TAG(painter[, <release>]): the same, for how a screen looks
 - `<release>` is `R1` to `R5` or `Later`, the same as the issue milestones ([roadmap.md](architect/roadmap.md)); left out, the item takes the release of the doc it sits in. A part of a feature is named by its feature id and slice.
 - Two more tags: `KERI-TODO` (a fact about Keri only the maintainer can tell; never invent it) and `AX-3 provisional:` (a choice made under AX-3, to be reviewed; [axioms.md](axioms.md)).
 - **Where:** a feature's work in its file in `docs/features/` under `## TODO`; a bug or chore in its area's doc (`docs/architecture.md`, `docs/testing.md`, `docs/art-direction.md`, ...); anything else in the closest doc or [roadmap.md](architect/roadmap.md); plans across features in `projects/architect/plans/`, the painter's own notes in `projects/painter/`. A code comment only points at the doc (`TODO(painter, R2) in ft_1_32`).
-- **Done:** the pull request that does the work deletes the tag line and updates the feature's `status`, `completeness` and criteria; never a struck-through line or a "done" note.
+- **Done:** the pull request that does the work deletes the tag line and updates the feature's `status`, `completeness` and criteria; never a struck-through line or a "done" note. `docs:check` fails on a code comment that points at a feature whose file holds no `TODO` or `IDEA` any more.
 
 ```
 - TODO(R2): the following clock's waits kept per bar in the practice log.
@@ -39,10 +39,12 @@ TAG(painter[, <release>]): the same, for how a screen looks
 At the start of a session: the area the maintainer is raising now (the barrel), its `ASAP` tags, the maintainer's open issues, then the `TODO` tags in release order.
 
 ```
-git grep -n -E "\b(ASAP|TODO|IDEA)\b[(:]|\bNEEDS-HUMAN:" -- docs projects   # every tag
-git grep -n -E "\bASAP\b[(:]" -- docs projects                       # what is burning
-git grep -n -E "\b(ASAP|TODO)\([^)]*\bR2\)" -- docs projects   # one release
-git grep -n -E "\b(ASAP|TODO)\(painter" -- docs projects              # the painter's work
+npm run todo                                  # how many of each, and what came and went in a week
+npm run todo -- --list --kind ASAP            # what is burning
+npm run todo -- --list --release R2 --in ft_1_32   # one release, one doc (each option narrows)
+npm run todo -- --list --painter              # the painter's work
+npm run todo -- --waiting                     # tags that name a feature they wait on, with how far it is built
+npm run todo -- --oldest 10 --kind TODO       # the ones that have stood longest
 ```
 
 The `NEEDS-HUMAN` items on one page: `npm run human:board` groups them by what they need and writes `test-logs/board/human.html`, published to the same private Artifact whenever a tag is added or removed. The board is only a view; the tag stays the one place the item lives.
@@ -60,4 +62,3 @@ A pull request merges once its checks pass; none waits for the maintainer's appr
 ## TODO
 
 - TODO(R2): after the `researcher` agent's first real job (d364), check its table against what the job then found, and tighten its steps if it missed a source.
-- TODO(R2): a `todo` script in `package.json` that lists the tags by release.
