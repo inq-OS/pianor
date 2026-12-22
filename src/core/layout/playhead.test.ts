@@ -1,5 +1,5 @@
 // Covers core_01.AC3.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema } from '../chart';
@@ -71,8 +71,8 @@ describe('playheadAt', () => {
     expect(playheadAt(paged, chart, 0).page).toBe(0);
   });
 
-  it('only ever moves right inside a line, and never backwards between lines', () => {
-    fc.assert(
+  it('only ever moves right inside a line, and never backwards between lines', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -2000, max: 9000 }), fc.integer({ min: 0, max: 400 }), (tick, step) => {
         const a = playheadAt(paged, chart, tick);
         const b = playheadAt(paged, chart, tick + step);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { JUDGE_EVENT_VERSION, type NoteJudged, type PieceResult, type WrongReason } from '../judge/types';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay } from './freePlay';
 
@@ -75,13 +75,13 @@ describe('free play session', () => {
     expect(JSON.parse(JSON.stringify(after))).toEqual(after);
   });
 
-  it('property: counts are never negative, best is at least last, and every note is counted once', () => {
+  it('property: counts are never negative, best is at least last, and every note is counted once', async () => {
     const note = fc.oneof(fc.constant<'right'>('right'), fc.constantFrom<WrongReason>('wrong-octave', 'neighbour-key', 'wrong-letter'));
     const step = fc.oneof(
       fc.record({ kind: fc.constant<'note'>('note'), note, at: fc.nat(100_000) }),
       fc.record({ kind: fc.constant<'round'>('round'), notes: fc.integer({ min: 1, max: 40 }), right: fc.nat(40) }),
     );
-    fc.assert(fc.property(fc.array(step, { maxLength: 60 }), fc.nat(200_000), (steps, now) => {
+    await fc.assert(fc.property(fc.array(step, { maxLength: 60 }), fc.nat(200_000), (steps, now) => {
       let s = emptyFreePlay();
       let notes = 0;
       let rounds = 0;

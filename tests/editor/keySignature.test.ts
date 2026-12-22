@@ -1,7 +1,7 @@
 // Covers core_09.AC8: the key and the accidentals of an editor piece are written into its ABC and read back by the compiler.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { midiOf, emptyPiece, placeNote, type EditorPiece, type EditorNote } from '../../src/core/editor/model';
 import { toAbc, toMeta } from '../../src/core/editor/abc';
@@ -63,7 +63,7 @@ describe('the key and accidentals in ABC (core_09.AC8)', () => {
     expect(chart.notes.map((n) => [n.midi, n.spelling.step, n.spelling.alter])).toEqual([[70, 'B', -1], [71, 'B', 0], [64, 'E', 0]]);
   });
 
-  it('the chart the compiler makes is the chart the editor draws, for any key and any accidentals (property)', () => {
+  it('the chart the compiler makes is the chart the editor draws, for any key and any accidentals (property)', async () => {
     const piece = fc.record({
       fifths: fc.integer({ min: -7, max: 7 }),
       mode: fc.constantFrom('major' as const, 'minor' as const),
@@ -81,7 +81,7 @@ describe('the key and accidentals in ABC (core_09.AC8)', () => {
       }
       return p;
     });
-    fc.assert(fc.property(piece.filter((p) => p.notes.length > 0), (p) => {
+    await fc.assert(fc.property(piece.filter((p) => p.notes.length > 0), (p) => {
       const compiled = compile(p);
       const drawn = toChart(p, { id: 'own-k' });
       expect(compiled.keyMap).toEqual(drawn.keyMap);

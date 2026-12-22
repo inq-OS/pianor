@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { Random, hashSeed, mulberry32 } from './random';
 
@@ -50,8 +50,8 @@ describe('Random', () => {
     expect(take(5)).not.toEqual(take(6));
   });
 
-  it('int stays inside its inclusive bounds and reaches both ends (property)', () => {
-    fc.assert(
+  it('int stays inside its inclusive bounds and reaches both ends (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -20, max: 20 }), fc.integer({ min: 0, max: 15 }), fc.integer(), (min, span, seed) => {
         const r = new Random(seed);
         const seen = new Set<number>();

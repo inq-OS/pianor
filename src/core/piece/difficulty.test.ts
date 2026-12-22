@@ -1,5 +1,5 @@
 // Covers core_08.AC18, core_08.AC1, core_08.AC2, core_08.AC3, core_08.AC6, core_08.AC7, core_08.AC9.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
@@ -187,8 +187,8 @@ describe('difficultyOf, per piece', () => {
     expect(difficultyOf(chart).bars.map((b) => b.printed)).toEqual([1, 2, 3, 4]);
   });
 
-  it('a faster tempo never makes a piece easier (property)', () => {
-    fc.assert(
+  it('a faster tempo never makes a piece easier (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 30, max: 300 }), fc.integer({ min: 0, max: 200 }), (bpm, more) => {
         const at = (b: number) => difficultyOf(chartWith(easy, { tempoMap: [{ tick: 0, bpm: b }] })).score;
         expect(at(bpm + more)).toBeGreaterThanOrEqual(at(bpm));
@@ -198,13 +198,13 @@ describe('difficultyOf, per piece', () => {
 });
 
 describe('scaleOf', () => {
-  it('core_08.AC2 maps a score onto half stars 1 to 50, the Beginner grade on the ten steps of d138, never lower for a higher score (property)', () => {
+  it('core_08.AC2 maps a score onto half stars 1 to 50, the Beginner grade on the ten steps of d138, never lower for a higher score (property)', async () => {
     expect(scaleOf(0)).toBe(1);
     expect(scaleOf(1000)).toBe(50);
     expect(DIFFICULTY_WEIGHTS.scaleStarts.map(scaleOf)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(scaleOf(DIFFICULTY_WEIGHTS.beginnerEnd - 0.01)).toBe(10);
     expect(scaleOf(DIFFICULTY_WEIGHTS.beginnerEnd)).toBe(11);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 300, noNaN: true }), fc.double({ min: 0, max: 300, noNaN: true }), (a, b) => {
         const [low, high] = a <= b ? [a, b] : [b, a];
         expect(scaleOf(low)).toBeLessThanOrEqual(scaleOf(high));
@@ -231,12 +231,12 @@ describe('pointsOf (d157)', () => {
     expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd + 42)).toBe(71);
   });
 
-  it('core_08.AC2 gives 1 to 100, two points per step of d138 in the Beginner grade, never fewer for a higher score (property)', () => {
+  it('core_08.AC2 gives 1 to 100, two points per step of d138 in the Beginner grade, never fewer for a higher score (property)', async () => {
     expect(pointsOf(0)).toBe(1);
     expect(pointsOf(10_000)).toBe(100);
     expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd - 0.01)).toBe(20);
     expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd)).toBe(21);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 400, noNaN: true }), fc.double({ min: 0, max: 400, noNaN: true }), (a, b) => {
         const [low, high] = a <= b ? [a, b] : [b, a];
         expect(pointsOf(low)).toBeLessThanOrEqual(pointsOf(high));

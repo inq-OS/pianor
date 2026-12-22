@@ -41,8 +41,8 @@ const RUNS = { numRuns: 25, seed: SEED };
 const bounded: PoolContext = { ...context, maxAttempts: 40, selfBand: false };
 
 describe('made pairs, properties (core_21.AC9)', () => {
-  it('core_21.AC9 every pair shows the asked level, nothing beyond the company, and has the pair shape', () => {
-    fc.assert(
+  it('core_21.AC9 every pair shows the asked level, nothing beyond the company, and has the pair shape', async () => {
+    await fc.assert(
       fc.property(request, (req) => {
         const { levels: company, ...rest } = req;
         const { pairs } = poolFor({ ...rest, levels: company }, bounded);
@@ -59,8 +59,8 @@ describe('made pairs, properties (core_21.AC9)', () => {
     );
   }, 120_000);
 
-  it('core_21.AC9 the same request gives the same pairs', () => {
-    fc.assert(
+  it('core_21.AC9 the same request gives the same pairs', async () => {
+    await fc.assert(
       fc.property(request, (req) => {
         const { levels: company, ...rest } = req;
         const run = () => poolFor({ ...rest, levels: company }, bounded).pairs.map((p) => [p.id, p.abc]);
@@ -70,8 +70,8 @@ describe('made pairs, properties (core_21.AC9)', () => {
     );
   }, 120_000);
 
-  it('core_21.AC12 a band keeps only pairs whose load is inside it', () => {
-    fc.assert(
+  it('core_21.AC12 a band keeps only pairs whose load is inside it', async () => {
+    await fc.assert(
       fc.property(request, fc.integer({ min: 0, max: 8 }), fc.integer({ min: 0, max: 8 }), (req, a, b) => {
         const band = { low: Math.min(a, b), high: Math.max(a, b) + 4 };
         const { levels: company, ...rest } = req;

@@ -1,5 +1,5 @@
 // Covers ft_0_10.AC1, ft_0_10.AC3, ft_0_15.AC5, ft_Y_06.AC5.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import modifiersJson from '../../../content/curriculum/modifiers.json';
 import progressionJson from '../../../content/curriculum/progression.json';
@@ -96,8 +96,8 @@ describe('computeXp', () => {
     expect(computeXp(result({ accuracy: 0 }), { completions: 2, bestStars: 3 }, stingy).total).toBe(1);
   });
 
-  it('there is no way to lose XP, and more accuracy or fewer hints never pay less (property)', () => {
-    fc.assert(
+  it('there is no way to lose XP, and more accuracy or fewer hints never pay less (property)', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 40 }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
         fc.integer({ min: 0, max: 40 }), fc.integer({ min: 0, max: 40 }), fc.integer({ min: 0, max: 3 }), fc.integer({ min: 0, max: 3 }),
@@ -148,8 +148,8 @@ describe('levelForXp', () => {
     expect(levelForXp(-50, table).level).toBe(1);
   });
 
-  it('never goes down as XP goes up (property)', () => {
-    fc.assert(
+  it('never goes down as XP goes up (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 5000 }), fc.integer({ min: 0, max: 500 }), (xp, more) => {
         expect(levelForXp(xp + more, table).level).toBeGreaterThanOrEqual(levelForXp(xp, table).level);
         const info = levelForXp(xp, table);
@@ -207,9 +207,9 @@ describe('applyHelpFactors (core_07)', () => {
     expect(applyHelpFactors(100, ['litKey'], modifiers, true)).toBe(80); // no share named: half
   });
 
-  it('never returns a negative number and never more than the base (property)', () => {
+  it('never returns a negative number and never more than the base (property)', async () => {
     const helpIds = ['noteNames', 'fingerNumbers', 'litKey', 'onScreenKeyboard', 'metronome'] as const;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 5000 }),
         fc.subarray([...helpIds]),
@@ -250,8 +250,8 @@ describe('computePassXp (ft_0_10 reward signals)', () => {
     expect(computePassXp(offBeat, { completions: 1, bestStars: 1 }, config, 100).kind).toBe('replay'); // 0.7 is still one star
   });
 
-  it('never pays less than nothing and never more than the old rule in Wait mode (property)', () => {
-    fc.assert(
+  it('never pays less than nothing and never more than the old rule in Wait mode (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 200 }), fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 3 }), (notes, right, best) => {
         const firstTry = Math.min(notes, right);
         const r = result({ notes, firstTryCorrect: firstTry, accuracy: firstTry / notes });

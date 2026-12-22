@@ -1,5 +1,5 @@
 // Covers core_10.AC5 (bar heat, cooling) and core_10.AC6 (the 3 weakest sections).
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { BarPlay } from '../progression/practiceLog';
 import { HEAT, barBadness, barHeat, pieceHeat, hottestBar, weakestSections } from './barHeat';
@@ -96,7 +96,7 @@ describe('pieceHeat (core_10.AC5)', () => {
     expect(heat[3]).toBeNull();
   });
 
-  it('core_10.AC5 heat is always within 0 to 1 (property)', () => {
+  it('core_10.AC5 heat is always within 0 to 1 (property)', async () => {
     const playArb = fc
       .record({
         bar: fc.integer({ min: 0, max: 3 }),
@@ -107,7 +107,7 @@ describe('pieceHeat (core_10.AC5)', () => {
       })
       .map(({ ratio, notes, ...rest }) => play({ ...rest, notes, firstTry: Math.floor(ratio * notes) }));
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(playArb, { maxLength: 30 }), (plays) => {
         for (let bar = 0; bar < 4; bar += 1) {
           const heat = barHeat(plays, bar);

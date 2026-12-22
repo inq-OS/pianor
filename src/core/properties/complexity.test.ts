@@ -1,5 +1,5 @@
 // Covers core_05.AC1, core_08.AC5, ft_1_12.AC17.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { COMPLEXITY_STARS, GRADES, GRADE_INSIGNIA, complexityOf } from './complexity';
 
@@ -23,8 +23,8 @@ describe('complexityOf (d157)', () => {
     expect(complexityOf(-3)).toEqual({ grade: 'beginner', stars: 0 });
   });
 
-  it('core_08.AC5 never puts a harder piece lower: a higher grade, or more stars in the same one (property)', () => {
-    fc.assert(
+  it('core_08.AC5 never puts a harder piece lower: a higher grade, or more stars in the same one (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100 }), fc.integer({ min: 0, max: 100 }), (a, b) => {
         const [low, high] = [complexityOf(Math.min(a, b)), complexityOf(Math.max(a, b))];
         const rank = (c: typeof low) => GRADES.indexOf(c.grade) * 100 + c.stars;

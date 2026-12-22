@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, type Chart } from '../chart';
@@ -143,8 +143,8 @@ describe('an eighth rest', () => {
 describe('pieces with eighths', () => {
   const eighthBar = fc.constantFrom([60, 62, 64, 65], [67, 65, 64, 62], [72, 71, 69, 67], [64, 65, 67, 69]);
 
-  it('fit on every supported screen, drawn without overlap, in two or more bars (property)', () => {
-    fc.assert(
+  it('fit on every supported screen, drawn without overlap, in two or more bars (property)', async () => {
+    await fc.assert(
       fc.property(fc.array(eighthBar, { minLength: 2, maxLength: 8 }), fc.constantFrom(...VIEWPORTS), (bars, vp) => {
         const notes = bars.flatMap((pitches, i) => bar(pitches, i * 1920));
         const chart = chartSchema.parse(chartWith(notes));

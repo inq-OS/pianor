@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { midiToSpelling, type Spelling } from '../chart/pitch';
 import { chordNotesLabel, defaultNoteNaming, noteLabel } from './noteName';
@@ -66,8 +66,8 @@ describe('noteLabel: hint label from the spelling, without octave (core_09.AC6)'
     expect(noteLabel(sp('F', 1), 'H')).toBe('F#');
   });
 
-  it('never gives a natural B the letter B in H mode, over the EZ-220 range (MIDI 36 to 96, spelled by default)', () => {
-    fc.assert(
+  it('never gives a natural B the letter B in H mode, over the EZ-220 range (MIDI 36 to 96, spelled by default)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 36, max: 96 }), (midi) => {
         const s = midiToSpelling(midi);
         const name = noteLabel(s, 'H');

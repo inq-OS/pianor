@@ -1,5 +1,5 @@
 // Covers ft_1_13.AC1, ft_1_13.AC2, ft_1_13.AC3.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import fixture from '../../../tests/fixtures/saves/profile.v17.json';
@@ -69,8 +69,8 @@ describe('piece XP and piece level (ft_1_13)', () => {
     expect(out.events.map((e) => e.type)).toEqual(['TugFinished', 'LevelUp']);
   });
 
-  it('ft_1_13.AC1: piece XP and level never go down, and the player XP never moves, however passes come (property)', () => {
-    fc.assert(
+  it('ft_1_13.AC1: piece XP and level never go down, and the player XP never moves, however passes come (property)', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(fc.constantFrom('a', 'b'), fc.double({ min: 0, max: 1, noNaN: true })), { maxLength: 20 }), (plays) => {
         let profile = fresh();
         for (const [piece, accuracy] of plays) {

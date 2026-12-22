@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import boatArrives from '../../../tests/fixtures/contracts/boat-arrives.script.json';
 import type { StandingPlace } from './scene';
 import { scriptSchema, type Script, type ScriptCommand } from './script';
@@ -163,12 +163,12 @@ describe('the script interpreter (ft_1_24.AC6)', () => {
     expect(() => start([{ enter: 'boat', place: 'moon' }])).toThrow(/moon/);
   });
 
-  it('ft_1_24.AC6 a step of any length in any number of pieces ends in the same stage (pure, no frame dependence)', () => {
+  it('ft_1_24.AC6 a step of any length in any number of pieces ends in the same stage (pure, no frame dependence)', async () => {
     const commands: ScriptCommand[] = [
       { enter: 'boat', place: 'sea-far' }, { walkTo: 'boat', place: 'pier' }, { say: 'boat', line: 'a.b' },
       { playPhrase: 'boat', piece: 'p' }, { fade: 'out', ms: 250 }, { walkTo: 'boat', place: 'jetty' }, { give: 'x' },
     ];
-    fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 900 }), { minLength: 1, maxLength: 40 }), (pieces) => {
+    await fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 900 }), { minLength: 1, maxLength: 40 }), (pieces) => {
       let { run, events } = start(commands);
       const all = [...events];
       for (const ms of pieces) {
