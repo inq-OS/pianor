@@ -1,4 +1,5 @@
 import type { Chart } from '../chart';
+import { wholePercent } from '../contracts';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent, WrongNoteJudged } from '../judge/types';
 import type { BarMiss, BarPlay } from '../progression/practiceLog';
@@ -91,6 +92,6 @@ export function stoppedBarPlay(chart: Chart, events: readonly JudgeEvent[], wron
   const [hand, other] = handsIn(chart, wrong.bar, wrong.bar);
   return {
     at: info.at, pieceId: info.pieceId, bar: wrong.bar + (info.section?.first ?? 0), notes, firstTry, timing: null, mode: info.mode,
-    tempoPercent: info.tempoPercent, section: info.section, misses, ...(hand && !other ? { hands: { [hand]: { notes, firstTry } } } : {}), ...(reasons ? { reasons } : {}),
+    tempoPercent: wholePercent(info.tempoPercent), section: info.section, misses, ...(hand && !other ? { hands: { [hand]: { notes, firstTry } } } : {}), ...(reasons ? { reasons } : {}),
   };
 }
