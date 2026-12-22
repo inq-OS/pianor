@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "note": "The simulated learner's numbers (ft_1_71 rule 4). from: invented (a guess), published (a study, named in about), fitted (from real play). A fitted number replaces the one here with no code change.",
+  "numbers": {
+    "slipShare": { "value": 0.015, "from": "invented", "about": "the share of first presses that go wrong however well a thing is known" },
+    "startRight": { "value": 0.6, "from": "published", "about": "first tries right on a thing just met: 55 to 75 in 100 across school subjects (Koedinger 2023), 65 to 75 for adult beginners on a 17-note tune (Wiseheart 2017)" },
+    "startSpread": { "value": 0.07, "from": "published", "about": "how far learners differ in it (standard deviation), from the same two ranges" },
+    "speedSpread": { "value": 0.45, "from": "invented", "about": "how far learners differ in speed of learning (log-normal); studies disagree on its size (Koedinger 2023, Lee 2026)" },
+    "steadyRate": { "value": 0.5, "from": "invented", "about": "how fast steadiness and quickness grow beside being right; children gain accuracy fastest (Savion-Lemieux 2009)" },
+    "spreadMsNew": { "value": 220, "from": "published", "about": "timing scatter on a thing just met: 170 to 277 ms at 850 ms a note (Wiseheart 2017)" },
+    "spreadMsKnown": { "value": 60, "from": "invented", "about": "timing scatter on a thing known well; the study's beginners reached 71 to 100 ms in one session" },
+    "thinkShareNew": { "value": 0.5, "from": "invented", "about": "share of steps before which the learner stops to think, on a thing just met" },
+    "thinkShareKnown": { "value": 0.03, "from": "invented", "about": "the same on a thing known well" }
+  },
+  "memories": {
+    "facts": {
+      "fading": {
+        "gain": { "value": 0.065, "from": "published", "about": "about 2.5 points a try at the start (Koedinger 2023)" },
+        "decay": { "value": 0.35, "from": "invented", "about": "the power by which one practice's trace fades with its age in days" }
+      },
+      "two-store": {
+        "fastGain": { "value": 0.045, "from": "published", "about": "with slowGain about 2.5 points a try at the start (Koedinger 2023)" },
+        "slowGain": { "value": 0.02, "from": "published", "about": "see fastGain" },
+        "fastHalfLifeDays": { "value": 0.7, "from": "invented", "about": "the quick store empties in a day or two" },
+        "slowHalfLifeDays": { "value": 195, "from": "published", "about": "half of a gain in accuracy lost after about 6.5 months (Tatel and Ackerman 2025)" },
+        "crowding": { "value": 0.85, "from": "invented", "about": "how much a full quick store slows the slow one: practice spread over days stays better" }
+      },
+      "known-or-not": {
+        "learnChance": { "value": 0.065, "from": "published", "about": "about 2.5 points a try at the start (Koedinger 2023)" },
+        "firstLifeDays": { "value": 10, "from": "invented", "about": "mean days a thing known on one day stays known" },
+        "lifeGrowth": { "value": 1.6, "from": "invented", "about": "each further day it is practised makes it last this many times longer" }
+      }
+    },
+    "fingers": {
+      "fading": {
+        "gain": { "value": 0.022, "from": "published", "about": "adult beginners' gain on a 17-note tune in one session (Wiseheart 2017)" },
+        "decay": { "value": 0.33, "from": "published", "about": "about half of a week's gain is gone after six to nine months (Tatel and Ackerman 2025)" }
+      },
+      "two-store": {
+        "fastGain": { "value": 0.012, "from": "published", "about": "with slowGain the gain of one session (Wiseheart 2017)" },
+        "slowGain": { "value": 0.011, "from": "published", "about": "see fastGain" },
+        "fastHalfLifeDays": { "value": 0.7, "from": "invented", "about": "the quick store empties in a day or two" },
+        "slowHalfLifeDays": { "value": 195, "from": "published", "about": "half of a gain in accuracy lost after about 6.5 months (Tatel and Ackerman 2025)" },
+        "crowding": { "value": 0.85, "from": "invented", "about": "how much a full quick store slows the slow one" }
+      },
+      "known-or-not": {
+        "learnChance": { "value": 0.022, "from": "published", "about": "the gain of one session (Wiseheart 2017)" },
+        "firstLifeDays": { "value": 20, "from": "invented", "about": "mean days a thing known on one day stays known" },
+        "lifeGrowth": { "value": 1.6, "from": "invented", "about": "each further day it is practised makes it last this many times longer" }
+      }
+    }
+  }
+}
