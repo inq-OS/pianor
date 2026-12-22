@@ -4,11 +4,10 @@
  * Nothing is written: a person accepts it. A piece is looked up in `content/pieces`, then the gitignored `private/pieces`.
  */
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Chart } from '../../src/core/chart';
 import type { BarPlay } from '../../src/core/progression/practiceLog';
 import { barSamples, calibrationReport, fitBarWeights, practiceLogOfExport } from './calibrate';
-import { readScore } from './labelledSet';
+import { pieceChart } from './labelledSet';
 
 const USAGE = 'usage: npx tsx tools/analysis/calibrate-cli.ts <export.json>... (player exports from the game)';
 const files = process.argv.slice(2);
@@ -27,10 +26,7 @@ for (const file of files) {
 }
 const charts = new Map<string, Chart | null>();
 const chartOf = (id: string): Chart | null => {
-  if (!charts.has(id)) {
-    const found = ['content/pieces', 'private/pieces'].map((dir) => readScore(join(dir, id))).find((r) => r.ok);
-    charts.set(id, found?.ok ? found.chart : null);
-  }
+  if (!charts.has(id)) charts.set(id, pieceChart(id));
   return charts.get(id)!;
 };
 const { samples, skipped } = barSamples(log, chartOf);
