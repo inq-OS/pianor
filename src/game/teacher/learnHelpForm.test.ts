@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { setLanguage } from '../../core/text/language';
+import { CONCEPT_RULES } from '../../core/exchange/concept';
 import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
 import {
@@ -43,6 +44,20 @@ describe('the teacher\'s Learn help page', () => {
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
     expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
     expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
+  });
+
+  it('ft_1_52.AC6 the oak spirit\'s new questions are switched per player: only a choice unlike the System config\'s value is kept', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'conceptExchange', false);
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'conceptExchange'), helpOn(off, 'conceptExchange'), helpChanged(off, 'conceptExchange')]).toEqual([true, false, true]);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, conceptExchange: false });
+    expect(setLearnHelp(off, 'conceptExchange', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+    CONCEPT_RULES.on = 0;
+    try {
+      expect(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'conceptExchange', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, conceptExchange: true });
+      expect([helpOn(DEFAULT_LEARN_SETTINGS, 'conceptExchange'), helpChanged(DEFAULT_LEARN_SETTINGS, 'conceptExchange')]).toEqual([false, false]);
+    } finally {
+      CONCEPT_RULES.on = 1;
+    }
   });
 
   it('ft_1_67.AC4 sets the player\'s lowest counting medal over the student\'s, or leaves it to the student, and says it changed', () => {

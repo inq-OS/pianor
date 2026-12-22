@@ -1,11 +1,11 @@
 /**
- * Asks the workbench's worker for a draw, the remakes that fit a pair, or one remake (ft_1_69 rule 4, slice 3); the worker
- * answers its asks in turn. Where the browser has no module workers, or the worker fails to load, the job runs here,
+ * Asks the generator's worker for a draw, the remakes that fit a pair, or one remake (the workbench, ft_1_69 rule 4, slice 3),
+ * or for a concept character's made questions (ft_1_52); the worker answers its asks in turn. Where the browser has no module workers, or the worker fails to load, the job runs here,
  * holding the page for the second or two it takes.
  */
 import {
-  BENCH_RULES, benchDraw, remake, remakeChoices, switchedContext,
-  type BenchDraw, type BenchSwitches, type MadePair, type Pins, type PoolContext, type PoolRequest, type RemakeChange, type RemakeChoices, type RemakeKind, type RemakeResult,
+  BENCH_RULES, benchDraw, madeSource, remake, remakeChoices, switchedContext,
+  type BenchDraw, type BenchSwitches, type MadePair, type MadeQuestion, type MadeRequest, type Pins, type PoolContext, type PoolRequest, type RemakeChange, type RemakeChoices, type RemakeKind, type RemakeResult,
 } from '../../core/templates';
 import { generatorContext } from '../generatorContent';
 
@@ -13,11 +13,14 @@ import { generatorContext } from '../generatorContent';
 export type BenchJob =
   | { readonly type: 'draw'; readonly request: PoolRequest; readonly pins: Pins; readonly switches: BenchSwitches }
   | { readonly type: 'choices'; readonly pair: MadePair; readonly kind: RemakeKind; readonly bar: number; readonly switches: BenchSwitches }
-  | { readonly type: 'remake'; readonly pair: MadePair; readonly change: RemakeChange; readonly switches: BenchSwitches };
+  | { readonly type: 'remake'; readonly pair: MadePair; readonly change: RemakeChange; readonly switches: BenchSwitches }
+  /** A concept character's made questions (ft_1_52 rule 2). */
+  | { readonly type: 'questions'; readonly request: MadeRequest };
 interface BenchResults {
   draw: BenchDraw;
   choices: RemakeChoices;
   remake: RemakeResult;
+  questions: readonly MadeQuestion[];
 }
 
 export interface BenchAsk {
@@ -38,6 +41,8 @@ export function runBenchJob(job: BenchJob, context: PoolContext): BenchResults[B
       return remakeChoices(job.pair, job.kind, job.bar, switchedContext(context, job.switches));
     case 'remake':
       return remake(job.pair, job.change, switchedContext(context, job.switches));
+    case 'questions':
+      return madeSource(context)(job.request);
   }
 }
 
@@ -49,7 +54,8 @@ export class BenchClient {
   /** The worker failed once: every later job runs here. */
   private broken = false;
 
-  constructor(private readonly avoid: () => ReadonlySet<string>) {}
+  /** `here`: whether a job may run on the page when there is no worker; false refuses it (nothing may hold the page). */
+  constructor(private readonly avoid: () => ReadonlySet<string>, private readonly here = true) {}
 
   draw(request: PoolRequest, pins: Pins, switches: BenchSwitches): Promise<BenchDraw> {
     return this.ask<'draw'>({ type: 'draw', request, pins, switches });
@@ -64,6 +70,10 @@ export class BenchClient {
     return this.ask<'remake'>({ type: 'remake', pair, change, switches });
   }
 
+  questions(request: MadeRequest): Promise<readonly MadeQuestion[]> {
+    return this.ask<'questions'>({ type: 'questions', request });
+  }
+
   /** Stops the worker; jobs still waiting are never answered. */
   close(): void {
     this.worker?.terminate();
@@ -75,6 +85,7 @@ export class BenchClient {
     const id = this.next++;
     const worker = this.start();
     if (!worker) {
+      if (!this.here) return Promise.reject(new Error('no worker'));
       this.inline ??= generatorContext(this.avoid());
       return Promise.resolve().then(() => runBenchJob(job, this.inline!) as BenchResults[T]);
     }

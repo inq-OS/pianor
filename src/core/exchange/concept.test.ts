@@ -3,9 +3,10 @@ import type { Chart } from '../chart';
 import type { Pair } from '../phrases/index.ts';
 import { EXCHANGE_RULES } from './answer';
 import {
-  askedLevel, conceptAvailable, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, parseConcept,
-  type ConceptDef, type MadeQuestion, type MadeRequest, type MadeSource,
+  askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, madeRequests, parseConcept,
+  type ConceptDef,
 } from './concept';
+import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 
 const rules = { ...EXCHANGE_RULES };
 const concept: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2 };
@@ -100,10 +101,15 @@ describe('the concept character (ft_1_52)', () => {
     expect(conceptPrize({ outcome: 'won', turns: [] }, 7, 0)).toBeNull();
   });
 
-  it('ft_1_52.AC5 is available when it stands in an open scene and the book carries an exchange', () => {
-    expect(conceptAvailable({ standing: true, askable, rules })).toBe(true);
-    expect(conceptAvailable({ standing: false, askable, rules })).toBe(false);
-    expect(conceptAvailable({ standing: true, askable: [...askable.slice(0, 2), askable[0]!], rules })).toBe(false);
+  it('ft_1_52 rule 2 the requests are known before the exchange opens: exactly what it then asks its source for', () => {
+    for (const level of [0, 4, 15]) {
+      const { made, asked } = source();
+      const input = { concept, level, top: 15, rules, seed: 's', levels: { values: 3 } };
+      conceptQuestions({ ...input, askable, made });
+      expect(madeRequests(input)).toEqual(asked);
+      expect(asked.length).toBeGreaterThan(0);
+    }
+    expect(madeRequests({ concept: { ...concept, madeQuestions: 0 }, level: 4, top: 15, rules, seed: 's' })).toEqual([]);
   });
 
   it('ft_1_52.AC6 the concept form is on from its build; the teacher\'s word for the player wins', () => {
@@ -111,5 +117,12 @@ describe('the concept character (ft_1_52)', () => {
     expect(conceptFormOn(false)).toBe(false);
     expect(conceptFormOn(true, false)).toBe(true);
     expect(conceptFormOn(undefined, false)).toBe(false);
+    // the default is the System config's value, read at each call
+    CONCEPT_RULES.on = 0;
+    try {
+      expect([conceptFormOn(undefined), conceptFormOn(true)]).toEqual([false, true]);
+    } finally {
+      CONCEPT_RULES.on = 1;
+    }
   });
 });

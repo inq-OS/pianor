@@ -655,6 +655,8 @@ export const strings = {
   'teacher.learnHelp.line.pulseClick': 'Pulse: help click',
   'teacher.learnHelp.line.tidyCard': 'Book: tidy card',
   'teacher.learnHelp.note.tidyCard': 'Over {n} pieces in a workset: the book offers, once a day, to tidy it.',
+  'teacher.learnHelp.line.conceptExchange': 'Oak spirit: new tunes',
+  'teacher.learnHelp.note.conceptExchange': 'Two of its questions are new tunes on steps and leaps at the player\'s level. Off: only pairs from the phrase book.',
   'teacher.learnHelp.line.counts': 'Performance: counts from',
   'teacher.learnHelp.counts.student': 'Student',
   'teacher.learnHelp.note.counts': 'The lowest medal a Performance run must reach to count; a longer piece allows more slips per medal. Student: the student chooses; a medal holds over it.',

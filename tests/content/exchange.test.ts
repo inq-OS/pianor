@@ -7,7 +7,10 @@ import { sliceChart, type Chart } from '../../src/core/chart';
 import { answer, countAnswer, EXCHANGE_RULES, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
-import { conceptQuestions, type ConceptDef, type MadeQuestion, type MadeSource } from '../../src/core/exchange/concept';
+import { conceptQuestions, type ConceptDef } from '../../src/core/exchange/concept';
+import { referenceWindows } from '../../src/core/generate/similarity';
+import { madeSource, type MadeQuestion, type MadeSource } from '../../src/core/templates';
+import { generatorContext } from '../../src/game/generatorContent';
 import { abilityGrade, playPiece, wrongKey } from '../../src/core/autoplay';
 import { buildSteps, WaitMode, type JudgeEvent, type NoteEvent } from '../../src/core/judge';
 import { pairsForPlay, type Pair } from '../../src/core/phrases';
@@ -74,23 +77,22 @@ function run(player: Player, week: string, asked?: readonly string[]): { state: 
   return { state, finished, rightFirst };
 }
 
-/**
- * A stand-in for the phrase generator (ft_1_52's `MadeSource`): shipped pairs handed out as made ones, under made ids, so
- * the concept exchange runs with the same players before core_21's pool drops in. Every other one is not held to its level.
- */
+/** The phrase generator as the game asks it (core_21 rule 27), each request made once for every run below. */
 const madeById = new Map<string, MadeQuestion>();
-const standIn: MadeSource = ({ level, count, seed }) => {
-  const random = new Random(`stand-in#${seed}`);
-  return Array.from({ length: count + 1 }, (_, i) => {
-    const pair = pairs[random.int(0, pairs.length - 1)]!;
-    const made: MadeQuestion = { id: `made-${level}-${i}-${pair.id}`, pair, chart: charts.get(pair.piece)!, level, held: i !== 1 };
-    madeById.set(made.id, made);
-    return made;
-  });
+const generator = madeSource(generatorContext(referenceWindows([...charts.values()])));
+const kept = new Map<string, readonly MadeQuestion[]>();
+const made: MadeSource = (request) => {
+  const key = `${request.level}|${request.count}|${request.seed.split('|').at(-1)}`;
+  const questions = kept.get(key) ?? generator({ ...request, seed: `sim|${key}` });
+  kept.set(key, questions);
+  for (const q of questions) madeById.set(q.id, q);
+  return questions;
 };
 const stepsAndLeaps: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2 };
 const conceptRun = (player: Player, week: string) => {
-  const questions = conceptQuestions({ concept: stepsAndLeaps, level: 4, top: 15, askable: pairs, weekPiece: week, rules, seed: `sim|puuvaim|${week}`, made: standIn })!;
+  // a level from the ladder's first steps to its octave, two days' music at each
+  const at = weekPieces.indexOf(week);
+  const questions = conceptQuestions({ concept: stepsAndLeaps, level: 2 + (at % 6), top: 15, askable: pairs, weekPiece: week, rules, seed: `sim|puuvaim|${week}|${Math.floor(at / 6) % 2}`, made })!;
   expect(questions.filter((q) => q.kind === 'made')).toHaveLength(2);
   return run(player, week, questions.map((q) => (q.kind === 'book' ? q.id : q.made.id)));
 };

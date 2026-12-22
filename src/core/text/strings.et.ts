@@ -640,6 +640,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.learnHelp.line.pulseClick': 'Pulss: abiklõps',
   'teacher.learnHelp.line.tidyCard': 'Raamat: korrastamise kaart',
   'teacher.learnHelp.note.tidyCard': 'Üle {n} loo valikus: raamat pakub kord päevas seda korrastada.',
+  'teacher.learnHelp.line.conceptExchange': 'Tammehaldjas: uued viisid',
+  'teacher.learnHelp.note.conceptExchange': 'Kaks küsimust on uued viisid astmete ja hüpetega mängija tasemel. Väljas: ainult fraasiraamatu paarid.',
   'teacher.learnHelp.line.counts': 'Esitus: loeb alates',
   'teacher.learnHelp.counts.student': 'Õpilane',
   'teacher.learnHelp.note.counts': 'Madalaim medal, milleni esitus peab jõudma, et see loeks; pikemas loos lubab iga medal rohkem libastusi. Õpilane: õpilane valib ise; medal kehtib tema valiku üle.',
