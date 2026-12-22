@@ -130,7 +130,7 @@ export class LessonScene extends PixelScene {
     this.lesson = lesson;
     // a right note is paid by the lesson's place in the list and how new the note is, and saved at once (ft_0_10 reward
     // signals); a lesson played from the studio pays nothing. `AX-3 provisional:` a teacher's own lesson pays as the
-    // shipped lesson on its topic, else as the middle of the list (TODO(R3) in ft_1_43)
+    // shipped lesson on its topic, else as the middle of the list
     const like = lesson ?? (this.ownLesson ? LESSONS.find((l) => l.topic === master.topic) ?? LESSONS[Math.floor(LESSONS.length / 2)] : undefined);
     const pay = like && !this.preview ? this.linePay() : flatPay;
     this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => performance.now());

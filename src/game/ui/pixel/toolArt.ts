@@ -111,7 +111,7 @@ const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww
 export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool', {
   /** The bubble's staff and learning choices (d323): a ring round a note (the mistake marker), both hands, two staves close and far apart, bar numbers, the timing view's colours and points. */
   markers: art(['..wwww....', '.w....w...', 'w..ww..w..', 'w.wwww.w..', 'w..ww..w..', '.w....w...', '..wwww....']),
-  /** A medal's ribbon, drawn over a medal chip so the chip reads as the medal itself (ft_1_67 rule 5). TODO(painter, R2) in ft_1_67. */
+  /** A medal's ribbon, drawn over a medal chip so the chip reads as the medal itself (ft_1_67 rule 5). */
   ribbon: art(['ww...ww', 'ww...ww', '.ww.ww.', '..www..']),
   handsBoth: art(['.w.ww..ww.w.', '.wwww..wwww.', '.wwww..wwww.', '..ww....ww..']),
   gapShort: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
@@ -247,7 +247,7 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   drill: art(['...wwwwww', '...w....w', 'wwwwww..w', 'w....w..w', 'w....w..w', 'w.ww.w..w', 'w.ww.wwww', 'w....w...', 'wwwwww...']),
   fingers: fingers(),
   // a floppy disk: the shutter at the top, the label below
-  // an exclamation mark: something went wrong (the top area's red sign). a plain bar and dot (TODO(painter, R2) in ft_1_63)
+  // an exclamation mark: something went wrong (the top area's red sign). a plain bar and dot
   alert: art(['.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.....', '.www.', '.www.']),
   save: art(['wwwwwwwww.', 'w.w...w.ww', 'w.w...w..w', 'w.wwwww..w', 'w........w', 'w.wwwwww.w', 'w.w....w.w', 'w.w....w.w', 'w.w....w.w', 'wwwwwwwwww']),
   // an arrow coming down into a tray: a file comes in

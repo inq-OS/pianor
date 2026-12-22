@@ -9,5 +9,7 @@ import type { PlayStats } from '../judge/types';
 export function passGrade(result: PlayStats, tempoPercent: number, weights: EvaluationRules['weights'] = DEFAULT_EVALUATION_RULES.weights): number {
   if (result.timing === undefined) return result.accuracy;
   const totals = { notes: result.notes, firstTry: result.firstTryCorrect, onTime: result.timing.onTime };
-  return foldScore('tempo', tempoPercent, totals, { ...DEFAULT_EVALUATION_RULES, weights }) / 100;
+  const grade = foldScore('tempo', tempoPercent, totals, { ...DEFAULT_EVALUATION_RULES, weights }) / 100;
+  // the whole percent may round up to 100 over a missed note; the full grade, five stars, means every note right the first time
+  return totals.firstTry < totals.notes ? Math.min(0.99, grade) : grade;
 }

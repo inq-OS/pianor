@@ -57,6 +57,6 @@ AX-0: a variant can change words, pictures and help, never take away the playing
 
 ## TODO
 
-- TODO(R3): slice 4, guided steps and the flow (rule 11), after the lessons desk (ft_1_43 slice 1).
+- TODO(R3): slice 4, guided steps and the flow (rule 11), on the lessons desk (ft_1_43).
 
 - TODO(R3): the word limits of d326 are checked on the student's resolved result, not the master.

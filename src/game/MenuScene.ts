@@ -167,7 +167,7 @@ const ORDER_ICON: Readonly<Record<BookOrder, Bitmap>> = {
   book: TOOL_ICONS.orderBook, achieved: TOOL_ICONS.orderAchieved, deadline: TOOL_ICONS.orderDeadline, difficulty: TOOL_ICONS.steps, title: TOOL_ICONS.orderTitle, recent: TOOL_ICONS.orderRecent,
 };
 const ORDER_CELL = { w: 26, h: 20 } as const;
-/** A choice of the composer filter (ft_1_12.AC15): a line wide enough for a composer's surname. AX-3 provisional: TODO(R2) in ft_1_12. */
+/** A choice of the composer filter (ft_1_12.AC15): a line wide enough for a composer's surname. AX-3 provisional. */
 const COMPOSER_CELL = { w: 70, h: 13 } as const;
 /** The chip of the composer the book is filtered to, at the top of the left page (ft_1_12.AC15): its height. */
 const CHIP = { h: 11 } as const;
@@ -212,7 +212,7 @@ const HIDE_GAP = 8;
 const LEVEL_GAP = 10;
 /**
  * The composer's name on a card's second line (ft_1_12.AC14): its letters this size, their top `at` below the card's top
- * (centred on the small buttons), in faded ink. AX-3 provisional: TODO(R2) in ft_1_12.
+ * (centred on the small buttons), in faded ink. AX-3 provisional.
  */
 const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
 /** A closed ribbon of an empty workset is drawn this faint (ft_1_65 rule 1). */

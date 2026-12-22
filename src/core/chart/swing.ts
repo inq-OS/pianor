@@ -5,7 +5,7 @@ import { PPQ, pickupTicks, tickToMs } from './time.ts';
  * Swing feel (ft_1_58 rule 5, core_09.AC80): a piece marked swing (`R:swing`, `chart.swing`) is written in even eighths and
  * played long-short. Each beat's second eighth sounds at `SWING_RATIO` to 1 of the beat instead of its half (a triplet
  * quarter and eighth at 2 to 1). The core keeps written ticks everywhere; only the clock (`Transport`) and playback move a
- * tick to where it is heard. AX-3 provisional: TODO(R2) in ft_1_58: a lighter swing at fast tempos, a ratio per piece.
+ * tick to where it is heard. AX-3 provisional: TODO(R2) in core_09: a lighter swing at fast tempos, a ratio per piece.
  */
 export const SWING_RATIO = 2;
 

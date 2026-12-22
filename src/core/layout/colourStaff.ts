@@ -10,7 +10,7 @@ import type { StaffLayout } from './staffTypes';
 
 /**
  * `AX-3 provisional:` a bubble's radius in staff spaces (a little wider than a space, as in the sketch), a line's band a
- * little narrower than a space's, the tints from the space under the bottom line to the space over the top line. TODO(R2) in ft_1_61.
+ * little narrower than a space's, the tints from the space under the bottom line to the space over the top line.
  */
 export const COLOUR_STAFF = { bubble: 0.62, lineBand: 0.4, lowest: -1, highest: 9 } as const;
 

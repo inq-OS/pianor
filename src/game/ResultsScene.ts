@@ -21,6 +21,7 @@ import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { WORKSETS, type Workset } from '../core/progression/worksets';
+import { sharePercent } from '../core/text/sharePercent';
 import { worksetAddIcon } from './menu/worksetIcons';
 import { ICONS } from './ui/pixel/iconArt';
 import { startScene } from './scenes';
@@ -349,7 +350,7 @@ export class ResultsScene extends OutcomeScene {
     if (stats.plays === 0) return this.line(numbers, y, t('stats.notYet'), C.white) + 4;
     y = this.line(numbers, y, stats.plays === 1 ? t('stats.playsOne') : t('stats.plays', { count: stats.plays }), C.white);
     y = this.line(numbers, y, t('results.proficiency', { percent: stats.proficiency }), C.white);
-    if (stats.accuracy !== null) y = this.line(numbers, y, t('stats.accuracy', { percent: Math.round(100 * stats.accuracy) }), C.white);
+    if (stats.accuracy !== null) y = this.line(numbers, y, t('stats.accuracy', { percent: sharePercent(stats.accuracy) }), C.white);
     if (stats.speed !== null) y = this.line(numbers, y, t('results.speed', { percent: stats.speed }), C.white);
     return y + 4;
   }
@@ -427,7 +428,7 @@ export class ResultsScene extends OutcomeScene {
 /** A lamp of the row (ft_1_61 rule 6): its size and the room after it. */
 const LAMP = { size: 9, gap: 4 } as const;
 
-/** A round lamp: gold with a pale spark when lit, a dim glass when not (AX-3 provisional, TODO(painter, R2) in ft_1_61). */
+/** A round lamp: gold with a pale spark when lit, a dim glass when not (AX-3 provisional). */
 function lampBitmap(lit: boolean): Bitmap {
   const out = createBitmap(LAMP.size, LAMP.size);
   const r = (LAMP.size - 1) / 2;

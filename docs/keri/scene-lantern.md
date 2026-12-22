@@ -45,10 +45,10 @@ In the picture's upper left lies the parchment scroll every menu shares (`paintP
 - `KERI-TODO`: the north shed. The world model has it as a boarded shed with a dark gabled roof; the photo map calls the building there a grey flat-roofed brick one, and the grey flat building is the power station. The picture paints it as a low grey block with a flat roof, small and quiet, until the maintainer says how it looks.
 - TODO(painter, R2): the north jetty is a plain plank walk on three legs at this distance; give it the docks' walk round its boulder once the picture is refined.
 - TODO(painter, R2): the art reviews measure too little scanned-paint grain and too much ordered dither (the kit's sea near the viewer, the sky's band steps), and by day too few dark pixels (9 percent against the atlas's 27 to 44): a dark wing near the viewer, as the 1991 game frames its days, is not painted.
-- TODO(painter, R2): from the art review of pass 4, not done: the column's rivets stand on an exact grid; a straight dashed foam line crosses the shingle at the right edge; the name's board is a plain rectangle.
+- TODO(painter, R2): from the art review of pass 4, not done: the column's rivets stand on an exact grid and a straight dashed foam line crosses the shingle at the right edge.
 - TODO(painter, R2): this picture's departures (the beehive lens, the beam, the larger houses and mast) are in docs/keri.md section 9; the photo map's departures.json has no `lantern` scene yet.
 
 - IDEA: gulls round the dome and a boat far out, as the docks have them.
 - IDEA: the helipad and the memorial stone, once the maintainer has said how each looks from above.
-- TODO(painter, R2): the bare piano is a small keyboard drawn in ink on the sheet; a painted upright in the picture's manner may suit better once the bare piano is built.
+- TODO(painter, R2): waits on the bare piano (ft_1_07.AC11): its button is a small keyboard drawn in ink on the sheet; a painted upright in the picture's manner may suit better.
 - The gear's choices are two words written on a scrap of the same parchment (`openMenu` with `paper`); what Settings shows before a player is picked is still to be decided (AX-3 provisional, d126).

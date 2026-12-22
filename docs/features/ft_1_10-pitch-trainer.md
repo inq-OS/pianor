@@ -85,7 +85,6 @@ Chords (X + Y + ... sounded together), LOOM-style tunes to repeat, singing into 
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(R3): the levels of `content/trainer/ear-levels.json` become the first levels of the ear ladder, one new thing a level (d355, [pillars.md](../architect/pillars.md) section 5).
 - TODO(painter, R2): the session box: ticked keys and chosen intervals are lit by outline and gold only (the toggles carry a tick); a number-only interval look for young players, bigger chips and steppers, and an icon for the box button apart from the ear-with-arrow one (ergonomics review).
-- TODO(R2): confirm the AX-3 provisional choices of the step (same points on an easier step, kept for the visit only) and the level card's two seconds.
+- `AX-3 provisional:` the choices of the step (same points on an easier step, kept for the visit only) and the level card's two seconds.
 - NEEDS-HUMAN: the visual check of the room and the trainer screen on the laptop (the screenshot baselines need making again after the room change), and a native speaker's check of the Estonian strings.

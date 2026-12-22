@@ -4,7 +4,7 @@
  * or added to the player's open list. The desk's clock shows the player's repeating errands of the day around now. Pure:
  * the laptop's date, weekday and minute come in as `Today`.
  * AX-3 provisional: a day the game was not running is not made up; a full open list takes none that time; the dial shows
- * from an hour ago to eleven hours ahead (TODO(R3) in ft_Y_17).
+ * from an hour ago to eleven hours ahead.
  */
 import { addErrands, done, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, REPEAT_COLOURS, type ErrandBook, type Schedule, type Step } from './errands';
 
@@ -54,9 +54,12 @@ export function removeSchedule(book: ErrandBook, id: string): Step {
   return done({ ...book, schedules: book.schedules.filter((s) => s.id !== id) });
 }
 
-/** The schedules due now: today is one of their days, their time has come, and they were not sent today. */
+/**
+ * The schedules due now: today is one of their days, their time has come, and they were not sent today. While a player's
+ * finished list waits for its prize it takes no errand and lets no other list in, so their schedules are due once it is prized.
+ */
 export function dueSchedules(book: ErrandBook, today: Today): Schedule[] {
-  return book.schedules.filter((s) => s.days.includes(today.weekday) && today.minute >= s.at && s.last !== today.day);
+  return book.schedules.filter((s) => s.days.includes(today.weekday) && today.minute >= s.at && s.last !== today.day && openListOf(book, s.player)?.state !== 'complete');
 }
 
 /**

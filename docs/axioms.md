@@ -59,7 +59,7 @@ Corollaries:
 
 How:
 1. Write the choice down where the work is reviewed: the pull request body (or the issue) gets a line `AX-3 provisional: <question>; chose <option> because <axioms>`. Where the choice sits in code, a one-line comment starting `AX-3 provisional:` makes it findable with `grep`.
-2. Write the question as a `TODO` tag in the feature file.
+2. The feature file says `AX-3 provisional:` beside the choice. It gets a `TODO` tag only when there is work to do, never one that only asks to look at the choice again.
 3. Not for a step that cannot be undone (a saved-format bump, a deletion, anything outside the repository): those still wait for the maintainer.
 
 ## AX-4 "The Master": Kiur is secretly the absolute master of music

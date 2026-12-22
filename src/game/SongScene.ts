@@ -178,7 +178,7 @@ export class SongScene extends PixelScene {
   /**
    * Opened from Kiur's book: what a row does there (ft_1_32 rule 14), a piece's row learning it or taking it in hand, and
    * any other row nothing (a song, its groups and phrases are not pieces to learn or hold). Null in the piano's book.
-   * `AX-3 provisional:` only a piece's row is picked, with the book's open-book picture on its button. TODO(R2) in ft_1_32.
+   * `AX-3 provisional:` only a piece's row is picked, with the book's open-book picture on its button.
    */
   private kiurPick(outline: ResolvedSong, row: SongRow | undefined): { piece: string } | null | undefined {
     if (!this.opened.book) return undefined;

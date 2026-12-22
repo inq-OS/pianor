@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayStats } from '../judge/types';
 import { passGrade } from './grade';
+import { passStarsFor } from './stars';
 
 function stats(overrides: Partial<PlayStats> = {}): PlayStats {
   return {
@@ -23,5 +24,16 @@ describe('passGrade', () => {
   it('a Tempo pass all right and on time at full speed is graded 1, at half speed 0.95', () => {
     expect(passGrade(stats({ timing: timing(10) }), 100)).toBe(1);
     expect(passGrade(stats({ timing: timing(10) }), 50)).toBe(0.95);
+  });
+
+  it('a Tempo pass with 1 of 200 notes missed is not graded 1 and gets no five stars: five means every note', () => {
+    const one = stats({ notes: 200, firstTryCorrect: 199, accuracy: 0.995, timing: { ...timing(199), played: 199, missed: 1 } });
+    expect(passGrade(one, 100)).toBeLessThan(1);
+    expect(passStarsFor(passGrade(one, 100))).toBe(4);
+  });
+
+  it('the other edges read the whole percent as before: a perfect pass at 95 percent tempo keeps five stars, 94.6 keeps four', () => {
+    expect(passStarsFor(passGrade(stats({ timing: timing(10) }), 95))).toBe(5);
+    expect(passGrade(stats({ notes: 50, firstTryCorrect: 47, accuracy: 0.94, timing: { ...timing(47), played: 47, missed: 3 } }), 100)).toBe(0.95);
   });
 });

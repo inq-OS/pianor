@@ -39,7 +39,7 @@ The maintainer asked for a screen in the admin's pages that shows every characte
 ## Parts
 
 - IDEA: the table marks a character whose settings a teacher changed for some player (who and which field), so the admin sees why a default does not reach that player.
-- TODO(R3): AX-3 provisional: where the admin picked a piece, the teacher cannot give one player the character's own pieces back (she can Pick one of them); an explicit own mark in the cast setting would.
+- IDEA(Later): where the admin picked a piece, the teacher gives one player the character's own pieces back by an own mark in the cast setting (AX-3 provisional: today she can Pick one of them).
 - TODO(R2): who stands in a scene is decided when the scene is entered, so a window that opens or closes while the player stays in the scene shows only at the next entry.
 - IDEA: previous and next character on a character's settings, once the cast is longer than a screen's table.
 - Tests: `src/core/admin/castDefaults.test.ts`, `src/io/admin/castDefaults.test.ts`, `src/core/island/cast.test.ts`, `src/core/island/castHours.test.ts`, `src/core/island/castToday.test.ts`, `src/game/teacher/castForm.test.ts`, `src/game/teacher/castTable.test.ts`, `tests/e2e/player-screens.spec.ts` (AC1, AC2, AC4, AC8, AC9), `tests/e2e/button-fit.spec.ts`, `tests/e2e/errands-room.spec.ts` and `tests/e2e/errands-home.spec.ts` (AC10).

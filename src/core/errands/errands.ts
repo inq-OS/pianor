@@ -4,7 +4,7 @@
  * page both change the book only through these rules; the local servers only store it (`homeFile.ts`). Errands never give XP
  * and touch nothing in play (AX-0, d098). Pure.
  * AX-3 provisional: at most 8 errands a list and 6 steps an errand, one open list per player, an errand coin worth 50 cents
- * by default, a tick waiting for the parent unless the parent lets it count at once (TODO(R3) in ft_Y_17).
+ * by default, a tick waiting for the parent unless the parent lets it count at once.
  */
 import { z } from 'zod';
 import { MAX_WEEKS, weekSchema } from './week.ts';
@@ -14,7 +14,7 @@ import { idSchema } from '../contracts.ts';
 import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet.ts';
 
 export const MAX_ERRANDS = 8;
-/** At most this many steps an errand is split into (ft_Y_17.AC23). AX-3 provisional (TODO in ft_Y_17). */
+/** At most this many steps an errand is split into (ft_Y_17.AC23). AX-3 provisional. */
 export const MAX_STEPS = 6;
 /** At most this many lines a list (an errand and each of its steps a line), so the student's sheet fits the screen. AX-3 provisional. */
 export const MAX_LINES = 12;
@@ -29,7 +29,7 @@ export const DEFAULT_COIN_CENTS = 50;
 export const COIN_PRESETS = [50, 100, 150, 200] as const;
 /**
  * Ready lines the parent picks at the moment of a reminder or a send-back, beside the line written with the list (string
- * keys `errands.ready.<id>`, said by the carrier in the game's language). AX-3 provisional (TODO in ft_Y_17).
+ * keys `errands.ready.<id>`, said by the carrier in the game's language). AX-3 provisional.
  */
 export const READY_LINES = ['not-yet', 'today', 'help'] as const;
 export type ReadyLine = (typeof READY_LINES)[number];
@@ -217,7 +217,7 @@ export type Ledger = z.infer<typeof ledgerSchema>;
 export const playerSchema = z.strictObject({ id: z.string().min(1).max(64), name: z.string().min(1).max(40), power: z.exactOptional(z.literal(true)) });
 export type Player = z.infer<typeof playerSchema>;
 
-/** At most this many errands kept for later lists. AX-3 provisional (TODO in ft_Y_17). */
+/** At most this many errands kept for later lists. AX-3 provisional. */
 export const MAX_SAVED = 16;
 
 /** An errand the parent saved to pick again for a later list: shown on the page as one more tile. */
@@ -255,7 +255,7 @@ export const offerSchema = z.strictObject({
 });
 export type Offer = z.infer<typeof offerSchema>;
 
-/** At most this many open tasks on the whiteboard. AX-3 provisional (TODO(R3) in ft_Y_17). */
+/** At most this many open tasks on the whiteboard. AX-3 provisional. */
 export const MAX_BOARD = 16;
 
 /**

@@ -222,7 +222,7 @@ export const learnSettingsSchema = z.object({
   }).optional(),
   /**
    * The book's tidy card for a long workset (ft_1_65 rule 8), off when false (the teacher's switch per player; absent reads
-   * as on). AX-3 provisional (TODO(R2) in ft_1_65): kept with the Learn aids, on the teacher's one page of a player's aids.
+   * as on). AX-3 provisional: kept with the Learn aids, on the teacher's one page of a player's aids.
    */
   tidyCard: z.boolean().optional(),
   /**

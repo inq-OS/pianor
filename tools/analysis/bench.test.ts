@@ -149,7 +149,7 @@ describe('outliers (core_08.AC17)', () => {
   });
 
   it('core_08.AC17 still finds the odd one when more than half the pieces lie exactly on the line', () => {
-    const even = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => item(`e${k}`, 'A', k, chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * Q, dur: Q, midi })), { tempoMap: [{ tick: 0, bpm: 60 + 12 * k }] })));
+    const even = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => item(`e${k}`, 'A', k, chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * Q, dur: Q, midi })), { tempoMap: [{ tick: 0, bpm: 90 }] })));
     const off = item('off', 'A', 4.5, paced(4.5, true));
     expect(outliers([...even, off], { acrossBooks: false, cutoff: 2.5 }).map((o) => o.id)).toEqual(['off']);
   });

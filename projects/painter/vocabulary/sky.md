@@ -81,8 +81,8 @@ Sources: every MI2 background with open sky (day: mi2-bg-2-028, 1-081, 0-024, 2-
 ## Our hours against the pictures (keriPalette.ts KERI_HOURS; mi2-bg-2-028, mi2-bg-0-024, mi2-bg-0-017, mi2-bg-0-109, mi2-bg-3-083)
 - Day sky runs L* 50 to 89, hue 278 to 251, chroma 48 to 15: the top is in MI2's range, but the horizon is paler and greyer than any deep-kind MI2 sky (MI2 L* 60 to 81, chroma 25 to 38).
 - Day cloud's lit tone is pure white (L* 100, chroma 0); MI2's brightest cloud tone is L* 86 to 97 with chroma 5 to 13.
-- Night sky runs L* 3 to 27, chroma 11 to 30; MI2's night top is L* 14 to 26 and its glow band L* 35 to 69, chroma 34 to 56: ours sits wholly under MI2's.
+- Night sky runs L* 18 at the top to a glow band of L* 62 low down, inside MI2's (top L* 14 to 26, glow band L* 35 to 69).
 - Dawn and dusk skies end in pink, orange and yellow at the horizon (hue 21 to 75); no picture on the MI2, MI1 or Fate of Atlantis shelves has a warm sky. The warm dusk is ours, from the island, not from the manner.
 - Day sea's first tone (L* 25, the dark line under the horizon) matches MI2's far sea (L* 16 to 31).
-- TODO(painter, R2): ask the architect whether `KERI_HOURS.night.sky` should move to MI2's night (top L* 14 to 26, chroma 34 to 56, a glow band to L* 35 to 69) and `day.cloud[0]` drop to L* 90 to 95 with a touch of blue; both change every scene.
+- TODO(painter, R2): `day.cloud[0]` in `KERI_HOURS` down from pure white to L* 90 to 95 with a touch of blue, and the day sky's horizon deeper than L* 89; both change every scene, so show the maintainer the scenes before and after.
 

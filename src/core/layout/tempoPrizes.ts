@@ -7,7 +7,7 @@ import { PRIZE } from './learnPrizes';
  * Notes' and Pulse's prizes (`PRIZE.room`); in its top cell the piece's metronome mark (♩ = N), as a score writes it: a
  * quarter note, an equals sign and the number in the staff's pixel digits; under it one small tick per written bar, four to a
  * row (eight for a long piece), each filled up to the share of the target it holds. Pure: the view only draws it. Sizes in
- * staff spaces. `AX-3 provisional:` the sizes; TODO(painter, R2) in ft_1_35: plain shapes until painted.
+ * staff spaces. `AX-3 provisional:` the sizes.
  */
 export const TEMPO_PRIZE = {
   /** A digit's height, the note head's radii and its stem, the equals sign's width and the gap between the mark's parts. */

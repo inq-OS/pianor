@@ -7,7 +7,7 @@ import { STAFF_FONT } from '../staff/staffFont';
 /**
  * The drawing the young player's colour row and colour staff share (ft_1_61): shapes traced from points, the marks under a
  * played note (d312: a tick, a ring, a cross, the awaited arrow) and a colour laid over the ground. Of the application
- * layer (d338): plain shapes. TODO(painter, R2) in ft_1_61.
+ * layer (d338): plain shapes.
  */
 export const YOUNG_INK = { ink: 0x1e1b2e, await: 0x2f6fde } as const;
 

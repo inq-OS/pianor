@@ -17,7 +17,7 @@ export const AFTER_LEAP = 4;
 /** A run: at least this many notes, each a step from the one before, each an eighth or shorter. */
 export const RUN_NOTES = 4;
 const RUN_NOTE_TICKS = PPQ / 2;
-/** AX-3 provisional (TODO(R2) in core_19): an octave is refused when at least this share of the moved notes newly needs a ledger line. */
+/** AX-3 provisional: an octave is refused when at least this share of the moved notes newly needs a ledger line. */
 export const OCTAVE_LEDGER_SHARE = 1 / 2;
 
 const pitchClass = (semitones: number) => ((semitones % 12) + 12) % 12;

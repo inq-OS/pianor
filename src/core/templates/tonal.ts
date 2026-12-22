@@ -19,7 +19,7 @@ export const MOVE_LIMIT = 12;
 /** The rows of the counts: one per move, then the tune's start. */
 const MOVES = 2 * MOVE_LIMIT + 1;
 const START = MOVES;
-/** `AX-3 provisional:` the corpus tails a pair must stay inside (TODO(R2) in core_21). */
+/** `AX-3 provisional:` the corpus tails a pair must stay inside. */
 export const TAIL_LOW = 0.05;
 export const TAIL_HIGH = 0.95;
 

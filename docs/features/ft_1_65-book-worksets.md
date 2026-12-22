@@ -45,7 +45,7 @@ The book holds every piece that is on, many pages of them. A workset is the play
 - Slice 2 (built): rule 6.
 - Slice 3 (built): rule 7.
 - Slice 4 (built): rule 8.
-- TODO(R2): AX-3 provisional: the first fill's 14 days, the cream silk for all three ribbons, the choices' slip staying open after a press; the tidy card's numbers (20 pieces, 7, 14 and 14 days, 6 rows) and its switch kept with the Learn aids. Confirm with the maintainer after a look on the laptop.
+- `AX-3 provisional:` the first fill's 14 days, the cream silk for all three ribbons, the choices' slip staying open after a press; the tidy card's numbers (20 pieces, 7, 14 and 14 days, 6 rows) and its switch kept with the Learn aids.
 - TODO(R2): ergonomics review: after the ribbon with a minus takes a piece out, keep its card faint for a moment with an undo; tie the choices 1 2 3 to their ribbons (a ring on the ribbon when a piece goes in or out).
 - TODO(R2): ergonomics review of rule 6: a song's part as a card in a workset shows nothing of its song but its title; the open choices' slip covers the row's name, so which part they belong to is read only from the row.
 - TODO(R2): ergonomics review of rule 7: the score screen's button could move its ribbon when pressed, so the press reads as put in.

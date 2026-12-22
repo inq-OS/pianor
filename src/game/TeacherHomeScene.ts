@@ -395,7 +395,7 @@ export class TeacherHomeScene extends TeacherPage {
    * The readout (ft_1_21.AC32, a grown-ups' screen, plain, d338): per player the pairs in their book, heard and mine, how many a
    * visitor can ask, and ✓ when a visitor offers the exchange today, else how many askable pairs are missing; a note on how a
    * pair enters the book. Its Trial press turns to the home trial read from the game (ft_1_21.AC36), Pairs turns back.
-   * AX-3 provisional look, TODO(painter, R2) in ft_1_21.
+   * AX-3 provisional look.
    */
   private drawExchange(
     rows: NonNullable<typeof this.exchangeRows>,
