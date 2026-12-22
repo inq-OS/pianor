@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deadPointers, itemsIn, netChange, tally, waitsOn } from './todo';
+import { deadPointers, itemsIn, netChange, oddTags, tally, waitsOn } from './todo';
 
 const texts = (md: string) => itemsIn('docs/a.md', md).map((i) => `${i.kind}|${i.who}|${i.release}|${i.text}`);
 
@@ -21,6 +21,10 @@ describe('the list of work tags (d116)', () => {
 
   it('leaves out examples in code spans and fences, and a mention with no text of its own', () => {
     expect(texts('`TODO(R2): x`\n```\n- TODO(R2): y\n```\nsee the TODO(R2) in core_01, a `TODO` tag')).toEqual([]);
+  });
+
+  it('says which lines hold a tag it cannot read, never a pointer to a tag kept elsewhere', () => {
+    expect(oddTags('docs/a.md', 'x (TODO(R2), a slice)\n- `TODO(painter, R2)`: a look\n- TODO(R2): fine\nsee `TODO(R3)` in core_01\nthe TODO(R2) below')).toEqual(['docs/a.md:1', 'docs/a.md:2']);
   });
 
   it('names the features a tag waits on, never its own', () => {
