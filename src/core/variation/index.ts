@@ -6,7 +6,7 @@ export * from './contract.ts';
 export { moved, variation } from './variation.ts';
 export { KEYBOARD, MAX_LEAP, MAX_LEDGER, SMALL_HAND, playable } from './gate.ts';
 export { WIDEN_MAX } from './changes.ts';
-export { SLIP_SHORTEST, slipChoices, slipped, type SlipChoice } from './slip.ts';
+export { atHome, SLIP_SHORTEST, slipChoices, slipped, type SlipChoice } from './slip.ts';
 export { DOTTED_ARGS } from './dotted.ts';
 export { homesOf, KEY_MAX, SHIFT_MAX, type Home } from './move.ts';
 export { parseRecipe, rebuild } from './recipe.ts';

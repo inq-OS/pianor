@@ -267,6 +267,7 @@ describe('slip (core_19 rules 3 and 7)', () => {
     ['the other third over the bass', 'sign', '1:E>Eb', 'D E A2 | C4 |] // C4 | z4 |]', 'D E A2 | C4 |] // z4 | z4 |]'],
     ['a semitone under the note before', 'sign', '1:G>Gb', 'G2 G2 | c2 G2 |]', 'A2 G2 | c2 G2 |]'],
     ['a key between its neighbours', 'sign', '2:A>A#', 'A2 A2 | A2 c2 |]', 'A2 A2 | A2 F2 |]'],
+    ['a seventh chord that leads into the next bar', 'sign', '2:C>C#', 'c2 G2 | E C G E | D4 |]', 'c2 G2 | E C G E | E4 |]'],
     ['a major seventh, unless a semitone grinds too', 'scale', '2:G>B', 'G4 | G4 |] // E4 | [C,G,]4 |]', 'G4 | G4 |] // E4 | [C,^A,]4 |]'],
     ['another ending with no home note under it', 'scale', '2:C>D', 'F4 | A C c2 |]', 'F4 | A C c2 |] // z4 | C4 |]'],
     ['another ending on a short last note', 'scale', '2:C>B', 'D4 | A2 z c |]', 'D4 | A2 c2 |]'],

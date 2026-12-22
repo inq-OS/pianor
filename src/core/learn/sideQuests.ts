@@ -11,11 +11,13 @@ import type { LearnProgress } from './progress';
  */
 
 /**
- * `AX-3 provisional` (ft_1_68 rule 4), tunables of the System config page's Learn group: the First sight quest is won with
+ * `AX-3 provisional` (ft_1_68 rule 5), tunables of the System config page's Learn group: the First sight quest is won with
  * `sightPassages` counted passages of the piece's focus; a Touch run counts with `touchCount` of the asked notes in band, is
  * silver from `touchSilver` and wins with `touchWins` counted runs; after `touchHelpAfter` that did not count the chunks come on their own.
+ * The Ear quest clears a step with `slipRow` rounds in a row, has a step only with `slipChoices` different slips, and lights the notes in
+ * its first `slipLitSteps` steps.
  */
-export const SIDE_QUEST_RULES = { sightPassages: 10, touchCount: 0.9, touchSilver: 0.95, touchWins: 2, touchHelpAfter: 3 };
+export const SIDE_QUEST_RULES = { sightPassages: 10, touchCount: 0.9, touchSilver: 0.95, touchWins: 2, touchHelpAfter: 3, slipRow: 3, slipChoices: 3, slipLitSteps: 1 };
 
 /** Where the First sight quest's reference came from: the player's own passages at the level, a baseline, or the staircase's step up. */
 export type SightReferenceFrom = 'own' | 'baseline' | 'staircase';
