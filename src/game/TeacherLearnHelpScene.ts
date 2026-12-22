@@ -169,14 +169,14 @@ export class TeacherLearnHelpScene extends TeacherPage {
     this.label(0, y + h / 2 - 4, t('menu.page', { page: index + 1, pages: count }), C.dim).centerAt(book.mid);
   }
 
-  /** An aid's line: its name on the left page, Yes and No on the right, the chosen one ringed in red ink (d145). */
+  /** An aid's line: its name on the left page, Yes and No on the right, the chosen one filled. */
   private aidLine(book: RegisterLayout, y: number, draft: LearnSettings, line: LearnHelpLine): void {
     const { left, right } = book;
     this.label(left.x, y, clipToWidth(t(`teacher.learnHelp.line.${line}`), left.w, (v) => this.textWidth(v)), C.umberDark);
     let x = right.x + 4;
     const on = helpOn(draft, line);
     const choice = (label: string, chosenNow: boolean, onClick: () => void) => {
-      this.button({ x: x + CHOICE_W / 2, y: y + 3, width: CHOICE_W, height: REGISTER.row - 2, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: CHOICE_W - 4, onClick }).setActive(chosenNow);
+      this.button({ x: x + CHOICE_W / 2, y: y + 3, width: CHOICE_W, height: REGISTER.row + 1, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: CHOICE_W - 4, onClick }).setActive(chosenNow);
       x += CHOICE_W + CHOICE_GAP;
     };
     choice(t('teacher.keys.yes'), on, () => this.change(setLearnHelp(draft, line, true)));
@@ -193,18 +193,11 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const { left, right } = book;
     this.label(left.x, y, clipToWidth(t('teacher.learnHelp.line.counts'), left.w, (v) => this.textWidth(v)), C.umberDark);
     const now = teacherCountsOf(draft);
-    const labels = TEACHER_COUNTS.map((medal) => (medal === null ? t('teacher.learnHelp.counts.student') : t(`medal.${medal}`)));
-    const gap = CHOICE_GAP / 2;
-    // each box's room around its word, as much as the right page holds (four words in a row)
-    const words = labels.reduce((sum, label) => sum + this.textWidth(label), 0);
-    const pad = Math.max(4, Math.min(12, Math.floor((right.w - 4 - words - gap * (labels.length - 1)) / labels.length)));
-    let x = right.x + 4;
-    for (const [i, medal] of TEACHER_COUNTS.entries()) {
-      const label = labels[i]!;
-      const w = this.textWidth(label) + pad;
-      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row - 2, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick: () => this.change(setTeacherCounts(draft, medal)) }).setActive(medal === now);
-      x += w + gap;
-    }
+    this.choiceBoxes(right, right.x + 4, y, TEACHER_COUNTS.map((medal) => ({
+      label: medal === null ? t('teacher.learnHelp.counts.student') : t(`medal.${medal}`),
+      chosen: medal === now,
+      onClick: () => this.change(setTeacherCounts(draft, medal)),
+    })));
   }
 
   /**
