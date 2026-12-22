@@ -6,11 +6,12 @@
 // --numbers takes them all from another file, such as those learner-fit-cli fits to a player.
 // --first-sight is the percent of a piece the middle learner reads right when it is new. --exports writes what each learner of
 // the game's gate played as a player's export, which play-difficulty-cli --simulated and the other reports of real play read.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { byTheory, GAME_GATE, LEARN_GATES, learnPiece, LEARNER_THEORIES, loadLearnerNumbers, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, trialPulse, trialTempo, withLearnerNumbers, type GateTrial, type LearnerTheory, type LearnGate, type PieceTrial, type TempoTrialRow } from '../../src/core/autoplay';
+import { byTheory, GAME_GATE, LEARN_GATES, learnPiece, LEARNER_THEORIES, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, trialPulse, trialTempo, withLearnerNumbers, type GateTrial, type LearnerTheory, type LearnGate, type PieceTrial, type TempoTrialRow } from '../../src/core/autoplay';
 import { pieceChart } from './labelledSet';
+import { numbersFile, readNumbers } from './learnerFiles';
 import { runParts } from './parts';
 import { renderPieces, renderTempo } from './pieceTrialPage';
 
@@ -34,7 +35,7 @@ if (!['notes', 'pulse', 'tempo'].includes(stage)) throw new Error(`--stage takes
 if (args.includes('--exports') && stage !== 'notes') throw new Error('--exports goes with the Notes stage');
 const set = args.filter((_, i) => args[i - 1] === '--set');
 const setup = { set, learners: count('learners', 8), seed: count('seed', 1), days: count('days', 60), firstSight: count('first-sight', 100 * PIECE_TRIAL_RULES.firstSight) / 100 };
-const numbers = withLearnerNumbers(loadLearnerNumbers(JSON.parse(readFileSync(arg('numbers', 'content/dev/learners.json'), 'utf-8'))), set);
+const numbers = withLearnerNumbers(readNumbers(numbersFile(args)), set);
 const chartOf = (id: string) => {
   const chart = pieceChart(id);
   if (!chart) throw new Error(`no piece ${id} in content/pieces or private/pieces`);

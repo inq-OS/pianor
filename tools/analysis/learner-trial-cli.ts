@@ -9,8 +9,9 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve as pathOf } from 'node:path';
-import { loadLearnerNumbers, trialDrill, trialLevels, type DrillTrial, type LevelTrial } from '../../src/core/autoplay';
+import { trialDrill, trialLevels, type DrillTrial, type LevelTrial } from '../../src/core/autoplay';
 import { loadLadders } from '../piece/ladders';
+import { NUMBERS_HOME, numbersFile, readNumbers } from './learnerFiles';
 import { renderComparison, renderTrial, type TrialReport } from './learnerTrial';
 import { runParts } from './parts';
 import { pooledSource } from './pooledSource';
@@ -25,9 +26,8 @@ const count = (name: string, fallback: number) => {
   if (!Number.isInteger(value) || value < 0) throw new Error(`--${name} takes a whole number, not ${arg(name, '')}`);
   return value;
 };
-const NUMBERS_HOME = 'content/dev/learners.json';
-const NUMBERS = arg('numbers', NUMBERS_HOME);
-const numbers = loadLearnerNumbers(JSON.parse(readFileSync(NUMBERS, 'utf-8')));
+const NUMBERS = numbersFile(args);
+const numbers = readNumbers(NUMBERS);
 const ladders = loadLadders('content/ladders');
 const setup = { learners: count('learners', 8), seed: count('seed', 1), days: count('days', 40), away: count('away', 21), back: count('back', 14) };
 /** Learners a theory in the drill's trial: it plays no phrase, so more cost little. */
