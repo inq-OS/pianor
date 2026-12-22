@@ -15,6 +15,9 @@ The world model's buildings (`content/world/keri.json`), which agree with the pu
 
 ## What was decided
 
+- **The view is designed anew in pencil, and this replaces the gallery view below** (pencil view B8, project files `village-square/sketch4/`): the viewer looks west-south-west over the corner of the cinema's roof. The whole plaza with its flower bed is in the middle; the right edge cuts through the lighthouse's centre, so the lighthouse towers over the houses; the red shed and the boat shed stand behind the plaza. What the points below say of the viewer's spot, and of where things stand in the picture, no longer holds.
+- The way in from the warden's house comes between the red shed and the lighthouse and is never hidden by a roof. The path to the pier goes from the plaza close round the boat shed's east side and leaves the picture on the left.
+
 - The viewer's spot is a raised one: the gallery on the lighthouse's stone foot (`SQUARE_VIEW`), painted lower than it truly is. The view looks down on the square, turned far enough right that the old boat shed stands whole in it. The 1990s towns are seen this way, never from a walker's eye (`projects/painter/vocabulary/viewpoint.md`).
 - The side building lies below the viewer at the lower left and shows mostly its blue tin roof from above. The cinema house stands further back on the left, its red roof like a hat on it.
 - The two houses must not blend: the cinema house has its own colours (a red roof, ochre walls, a blue and white awning). They are the painter's choice, not the real house's.
