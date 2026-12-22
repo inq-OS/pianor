@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { DayString } from '../contracts';
+import { MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
 
 /**
  * How new or due an item is (ft_0_10 reward signals): drilling an easy item answered right many times today pays little
@@ -58,10 +59,11 @@ export const flatXpPay: XpPay = (xp) => xp;
  * was (`evennessFactor`) and by how new or due the shape is (`familiarity`, a run counts as one answer of the shape).
  * AX-3 provisional: `perScore` is chosen so a clean, even C major scale pays about 10 XP (a tenth of player level 2) and the
  * hardest scale about 25; `evenFine`, `evenWorst`, `evenFloor` are the spread of the beat-to-beat time (its standard
- * deviation over its mean) that still pays in full, that pays the least, and the share paid then (never 0: no punishment).
+ * deviation over its mean) that still pays in full, that pays the least, and the share paid then (never 0: no punishment);
+ * `stopShare` is what is left of the pay after a stop (`steadinessOf`).
  * TODO(R2) in ft_1_29.
  */
-export const SHAPE_REWARD = { perScore: 3, evenFine: 0.1, evenWorst: 0.5, evenFloor: 0.25 } as const;
+export const SHAPE_REWARD = { perScore: 3, evenFine: 0.1, evenWorst: 0.5, evenFloor: 0.25, stopShare: 0.9 } as const;
 
 /** The share of a round's XP that its tempo earns: 1 for an even tempo, down to `evenFloor`; 1 when no tempo was measured (null). */
 export function evennessFactor(spread: number | null): number {
@@ -72,9 +74,36 @@ export function evennessFactor(spread: number | null): number {
   return 1 - ((1 - evenFloor) * (spread - evenFine)) / (evenWorst - evenFine);
 }
 
-/** The XP of a shape round before its item's familiarity: the chart's `score`, the share of its notes played right, the tempo's spread. */
-export function shapeRunBase(score: number, share: number, spread: number | null): number {
-  return SHAPE_REWARD.perScore * Math.max(0, score) * Math.min(1, Math.max(0, share)) * evennessFactor(spread);
+/** How a play kept time: the spread of its beat with the stops left out, and the stops. */
+export interface Steadiness {
+  spread: number | null;
+  stops: number;
+}
+
+/** The share of its XP that a play's steadiness earns: `evennessFactor` of the playing, times `stopShare` for each stop, never under `evenFloor`. */
+export function steadinessShare({ spread, stops }: Steadiness): number {
+  const even = evennessFactor(spread);
+  return Math.max(SHAPE_REWARD.evenFloor, even * SHAPE_REWARD.stopShare ** stops);
+}
+
+/**
+ * How steady some beat times are (ft_0_10.AC9, the maintainer's rule: one stop costs a small share, unevenness all through
+ * most). A long time is either part of an uneven beat or a stop, whichever costs the student less: a spread alone is decided
+ * by its one longest time, so a single stop in a clean piece would pay as little as a beat never found.
+ */
+export function steadinessOf(times: readonly number[]): Steadiness {
+  const sorted = [...times].sort((a, b) => a - b);
+  let best: Steadiness = { spread: spreadOf(sorted), stops: 0 };
+  for (let stops = 1; sorted.length - stops >= MIN_BEAT_TIMES && steadinessShare({ spread: 0, stops }) > steadinessShare(best); stops++) {
+    const without = { spread: spreadOf(sorted.slice(0, -stops)), stops };
+    if (steadinessShare(without) > steadinessShare(best)) best = without;
+  }
+  return best;
+}
+
+/** The XP of a shape round before its item's familiarity: the chart's `score`, the share of its notes played right, how steady it was. */
+export function shapeRunBase(score: number, share: number, steadiness: Steadiness): number {
+  return SHAPE_REWARD.perScore * Math.max(0, score) * Math.min(1, Math.max(0, share)) * steadinessShare(steadiness);
 }
 
 /** How a shape round pays: its item's key and its XP before familiarity in, the whole XP saved out (`ProfileService.runPay`). */
