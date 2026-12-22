@@ -29,5 +29,16 @@ export function webPlayerLock(locks: LockRequester | undefined = globalThis.navi
       held = { id, release };
       return true;
     },
+    async during<T>(id: string, work: () => Promise<T>): Promise<T | null> {
+      if (!locks || held?.id === id) return work();
+      let ran: Promise<T> | null = null;
+      let refused = false;
+      await locks.request(`pianor-player-${id}`, { ifAvailable: true }, async (lock) => {
+        refused = lock === null;
+        if (!refused) await (ran = work()).catch(() => undefined); // its own failure is the caller's, below
+      }).catch(() => undefined);
+      if (refused) return null;
+      return ran ?? work(); // refused the API (an opaque origin): run, as with no API
+    },
   };
 }

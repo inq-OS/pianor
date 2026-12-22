@@ -5,6 +5,7 @@ import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
+import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 import { chartWith } from '../helpers/charts';
@@ -680,6 +681,7 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
         owners.set(id, window);
         return Promise.resolve(true);
       },
+      during: <T>(id: string, work: () => Promise<T>): Promise<T | null> => (owners.has(id) && owners.get(id) !== window ? Promise.resolve(null) : work()),
     });
   }
 
@@ -715,6 +717,47 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     expect(outcome.saved).toBe(false);
     const loaded = await repository.load(sam);
     expect(loaded.ok && loaded.profile.attempts.map((x) => x.pieceId)).toEqual(['a']);
+  });
+
+  it('core_11.AC7 a window that gets its player late shows what the other window saved, and writes nothing older over it', async () => {
+    const { a, b, repository } = await twoWindows();
+    const sam = a.profile.id;
+    const p1 = a.profiles.find((p) => p.name === 'Player 1')!.id;
+    await a.completePiece(result('a'));
+    await a.addDrillItems(['note:60'], sam);
+    expect((await b.addDrillItems(['note:62'], sam))).toBe(false);
+    await a.switchTo(p1); // A lets SAM go, as a closed window does
+    expect(await b.updateKeyLights({ enabled: true })).toBe(false); // the change made on the old copy is not kept
+    expect(b.profile.attempts.map((x) => x.pieceId)).toEqual(['a']);
+    expect(await b.updateKeyLights({ enabled: true })).toBe(true);
+    expect(await b.addDrillItems(['note:64'], sam)).toBe(true);
+    const loaded = await repository.load(sam);
+    expect(loaded.ok && [loaded.profile.attempts.map((x) => x.pieceId), loaded.profile.settings.keyLights.enabled]).toEqual([['a'], true]);
+    expect((await repository.loadKnowledge(sam)).record!.drill.map((c) => c.item)).toEqual(['note:60', 'note:64']);
+  });
+
+  it('core_11.AC7 a window that gets its player late keeps its change when nothing was saved meanwhile', async () => {
+    const { a, b } = await twoWindows();
+    await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
+    expect(await b.updateKeyLights({ enabled: true })).toBe(true);
+  });
+
+  it('core_11.AC7 renaming or setting a player open in another window is refused and changes nothing there; with that window gone it is done on the newest save', async () => {
+    const { a, b, repository } = await twoWindows();
+    const sam = a.profile.id;
+    const p1 = a.profiles.find((p) => p.name === 'Player 1')!.id;
+    await a.completePiece(result('a'));
+    const before = await repository.load(sam);
+    expect(await b.renamePlayer(sam, 'Mari')).toBe('busy'); // SAM is the one B shows from its start
+    expect(await repository.load(sam)).toEqual(before);
+    expect(await b.createPlayer('Boss')).toBe('ok');
+    expect(await b.renamePlayer(sam, 'Mari')).toBe('busy');
+    expect([await b.setKeyLightsOf(sam, true), await b.setLearnSettingsOf(sam, DEFAULT_LEARN_SETTINGS), await b.addDrillItems(['note:60'], sam)]).toEqual([false, false, false]);
+    expect(await repository.load(sam)).toEqual(before);
+    await a.switchTo(p1);
+    expect([await b.renamePlayer(sam, 'Mari'), await b.setKeyLightsOf(sam, true), await b.addDrillItems(['note:60'], sam)]).toEqual(['ok', true, true]);
+    const after = await repository.load(sam);
+    expect(after.ok && [after.profile.name, after.profile.settings.keyLights.enabled, after.profile.attempts.length]).toEqual(['Mari', true, 1]);
   });
 
   it('the player a window starts on is claimed at once: a window started later cannot open it (review of d159)', async () => {

@@ -81,7 +81,7 @@ export interface CompletionOutcome {
 export type NewPlayerResult = 'ok' | PlayerNameProblem | 'full';
 
 /** What renaming a player did: 'ok', or why nothing changed. */
-export type RenameResult = 'ok' | PlayerNameProblem | 'missing';
+export type RenameResult = 'ok' | PlayerNameProblem | 'missing' | 'busy';
 
 export interface ProfileServiceOptions {
   repository: ProfileRepository;
@@ -125,6 +125,10 @@ export class ProfileService {
   /** The players whose save could not be read when the game started (copied aside; shown on the main menu, never played). */
   private readonly damagedSummaries: readonly { id: string; name: string }[];
   private derived: ProgressSummary;
+  /** The player this window has held since it read the save in memory; null while another window may have written a newer one. */
+  private held: string | null = null;
+  /** The save as this window last opened a player: what a newer save is told by when the player is claimed late. */
+  private opened: ProfileData;
   private readonly keyboardListeners: (() => void)[] = [];
   private readonly activeListeners: ((id: string) => void)[] = [];
   /** True while the active player is the unsaved stand-in of a new install (ft_1_07.AC1): nothing of it is ever written. */
@@ -135,6 +139,7 @@ export class ProfileService {
 
   private constructor(private readonly options: ProfileServiceOptions, active: ProfileData, summaries: ProfileSummary[], damaged: readonly { id: string; name: string }[]) {
     this.active = active;
+    this.opened = active;
     this.summaries = summaries;
     this.damagedSummaries = damaged;
     this.derived = deriveProgress(active, options.config);
@@ -147,7 +152,7 @@ export class ProfileService {
     const service = new ProfileService(options, active, await options.repository.listProfiles(), await options.repository.damagedProfiles());
     service.standIn = fresh;
     // the player this window starts on is claimed at once, so a second window started later cannot take it (d159); when another
-    // window has it, this one shows it but writes nothing until a player is picked on the main menu
+    // window has it, this one shows it but writes nothing until that one lets it go
     await service.claim(active.id);
     return service;
   }
@@ -433,10 +438,7 @@ export class ProfileService {
    */
   async setKeyLightsOf(id: string, enabled: boolean): Promise<boolean> {
     if (id === this.active.id) return this.updateKeyLights({ enabled });
-    const base = await this.loadOk(id);
-    if (!base) return false;
-    const keyLights = keyLightSettingsSchema.parse({ ...base.settings.keyLights, enabled });
-    return this.options.repository.save({ ...base, settings: { ...base.settings, keyLights } }).then(() => true).catch(() => false);
+    return this.changeOther(id, (base) => ({ ...base, settings: { ...base.settings, keyLights: keyLightSettingsSchema.parse({ ...base.settings.keyLights, enabled }) } }));
   }
 
   /** The active young player's key-light wait as it grew (ft_1_61 rule 4), or the teacher's start. */
@@ -483,9 +485,7 @@ export class ProfileService {
       this.active = { ...this.active, settings: { ...this.active.settings, learn: parsed } };
       return this.persist();
     }
-    const base = await this.loadOk(id).catch(() => null);
-    if (!base) return false;
-    return this.options.repository.save({ ...base, settings: { ...base.settings, learn: parsed } }).then(() => true).catch(() => false);
+    return this.changeOther(id, (base) => ({ ...base, settings: { ...base.settings, learn: parsed } }));
   }
 
   /** The active player's learning records by piece id (ft_1_32), read only: First sight finds the piece being learned (d335). */
@@ -693,10 +693,14 @@ export class ProfileService {
     return this.options.catalogue().map((p) => p.id);
   }
 
-  /** Write the active player; false when the storage refused (full or blocked), or another window has the player: the change still holds for this session. */
+  /**
+   * Write the active player; false when the storage refused (full or blocked), or another window has the player: the change
+   * still holds for this session. False too when that window has just let it go with a newer save: this window shows that
+   * save from then on, and this one change is not kept (d159).
+   */
   private async persist(): Promise<boolean> {
     if (this.standIn) return false;
-    if (!(await this.claim(this.active.id))) return false;
+    if ((await this.claimToWrite()) !== 'mine') return false;
     try {
       await this.options.repository.save(this.active);
       return true;
@@ -814,10 +818,10 @@ export class ProfileService {
    */
   async setTempoTargetOf(id: string, piece: Chart, percent: number): Promise<boolean> {
     if (id === this.active.id) return this.saveLearnProgress(piece.id, withTempoTarget(this.learnProgressOf(piece.id), piece, percent));
-    const base = await this.loadOk(id).catch(() => null);
-    if (!base) return false;
-    const progress = learnProgressSchema.parse(withTempoTarget(base.learning?.[piece.id] ?? START_PROGRESS, piece, percent));
-    return this.options.repository.save({ ...base, learning: { ...base.learning, [piece.id]: progress } }).then(() => true).catch(() => false);
+    return this.changeOther(id, (base) => {
+      const progress = learnProgressSchema.parse(withTempoTarget(base.learning?.[piece.id] ?? START_PROGRESS, piece, percent));
+      return { ...base, learning: { ...base.learning, [piece.id]: progress } };
+    });
   }
 
   /**
@@ -1082,12 +1086,14 @@ export class ProfileService {
     if (id !== this.active.id) return this.updateOthersKnowledge(id, change);
     const standIn = this.standIn;
     const next = this.knowledgeWrites.then(async () => {
+      // claimed before it is read: another window may have written it since
+      const mayWrite = !standIn && (await this.claimToWrite()) !== 'busy';
       // a document the store cannot read is never written over: what this change adds is not kept
       const before = await this.knowledgeFor(id).catch(() => null);
       if (before === null) return { saved: false, knowledge: change(emptyKnowledge()) };
       const knowledge = change(before);
       this.knowledgeCache = { id, value: Promise.resolve(knowledge) };
-      if (standIn || !(await this.claim(id))) return { saved: false, knowledge };
+      if (!mayWrite) return { saved: false, knowledge };
       const saved = await this.options.repository.saveDocument(id, 'knowledge', knowledge).then(() => true).catch(() => false);
       return { saved, knowledge };
     });
@@ -1097,13 +1103,15 @@ export class ProfileService {
 
   /** Another player's knowledge changed and saved (the teacher's pages), as their curriculum is: read from its save, never a cache. */
   private updateOthersKnowledge(id: string, change: (k: Knowledge) => Knowledge): Promise<{ saved: boolean; knowledge: Knowledge }> {
-    const next = this.knowledgeWrites.then(async () => {
+    const write = async () => {
       const before = await this.options.repository.loadKnowledge(id).catch(() => null);
       if (before === null) return { saved: false, knowledge: change(emptyKnowledge()) };
       const knowledge = change(before);
       const saved = await this.options.repository.saveDocument(id, 'knowledge', knowledge).then(() => true).catch(() => false);
       return { saved, knowledge };
-    });
+    };
+    // not while another window has the player: its next write would undo the change
+    const next = this.knowledgeWrites.then(async () => (await this.whileFree(id, write)) ?? { saved: false, knowledge: change(emptyKnowledge()) });
     this.knowledgeWrites = next.catch(() => undefined);
     return next;
   }
@@ -1165,8 +1173,42 @@ export class ProfileService {
   }
 
   /** Claim player `id` for this window (`ProfileServiceOptions.lock`); granted when there is no lock. */
-  private claim(id: string): Promise<boolean> {
-    return this.options.lock?.claim(id) ?? Promise.resolve(true);
+  private async claim(id: string): Promise<boolean> {
+    const granted = (await this.options.lock?.claim(id)) ?? true;
+    this.held = granted ? id : null;
+    return granted;
+  }
+
+  /**
+   * Before the active player is written: `mine` when what is in memory may be written, `busy` while another window has the
+   * player, `newer` when that window has let it go with a newer save, which is then the one in memory. A window that claims
+   * late must never write the copy it read at its start over what was played since.
+   */
+  private async claimToWrite(): Promise<'mine' | 'busy' | 'newer'> {
+    const { id } = this.active;
+    if (this.held === id) return 'mine';
+    if (this.options.lock && !(await this.options.lock.claim(id))) return 'busy';
+    const saved = await this.loadOk(id).catch(() => null);
+    const newer = saved !== null && JSON.stringify(saved) !== JSON.stringify(this.opened);
+    this.held = id;
+    this.knowledgeCache = null;
+    if (!newer) return 'mine';
+    await this.adopt(saved);
+    return 'newer';
+  }
+
+  /** Changes a player other than the active one in its save, read anew; false, with nothing written, while another window has the player (its next save would undo the change), or when the save failed. */
+  private async changeOther(id: string, change: (profile: ProfileData) => ProfileData): Promise<boolean> {
+    const done = await this.whileFree(id, async () => {
+      const base = await this.loadOk(id).catch(() => null);
+      return base !== null && this.options.repository.save(change(base)).then(() => true).catch(() => false);
+    });
+    return done ?? false;
+  }
+
+  /** Runs `work` while no other window can open the player; null, with nothing run, while one has it. */
+  private whileFree<T>(id: string, work: () => Promise<T>): Promise<T | null> {
+    return this.options.lock ? this.options.lock.during(id, work) : work();
   }
 
   /** The next player after the active one, wrapping round. The game uses the profiles screen (ft_1_07); this stays for tests and the on-screen keyboard spec. */
@@ -1182,14 +1224,22 @@ export class ProfileService {
   async renamePlayer(id: string, name: string): Promise<RenameResult> {
     const problem = playerNameProblem(name, this.summaries.filter((p) => p.id !== id).map((p) => p.name));
     if (problem) return problem;
-    // the active player is renamed from memory, so progress not yet saved is kept
-    const base = this.active.id === id ? this.active : await this.loadOk(id);
-    if (!base) return 'missing';
-    const renamed: ProfileData = { ...base, name: name.trim() };
-    await this.options.repository.save(renamed);
-    if (this.active.id === id) await this.adopt(renamed);
-    else this.summaries = await this.options.repository.listProfiles();
-    return 'ok';
+    if (this.active.id === id) {
+      // renamed from memory, so progress not yet saved is kept
+      if ((await this.claimToWrite()) === 'busy') return 'busy';
+      const renamed: ProfileData = { ...this.active, name: name.trim() };
+      await this.options.repository.save(renamed);
+      await this.adopt(renamed);
+      return 'ok';
+    }
+    const done = await this.whileFree(id, async (): Promise<RenameResult> => {
+      const base = await this.loadOk(id);
+      if (!base) return 'missing';
+      await this.options.repository.save({ ...base, name: name.trim() });
+      return 'ok';
+    });
+    this.summaries = await this.options.repository.listProfiles();
+    return done ?? 'busy';
   }
 
   private async loadOk(id: string): Promise<ProfileData | null> {
@@ -1245,6 +1295,7 @@ export class ProfileService {
 
   private async adopt(profile: ProfileData): Promise<void> {
     this.active = profile;
+    this.opened = profile;
     this.standIn = false;
     this.derived = deriveProgress(profile, this.options.config);
     this.summaries = await this.options.repository.listProfiles();
