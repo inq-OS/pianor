@@ -63,7 +63,7 @@ The hut gets two scenes of its own, an outside and an inside. They are at the pe
 - **The wooden walk hugs the boulder in one round sweep** and ends under the overhang; there is no straight landing beside it, and a boat lies in the open water at its edge.
 - **The hut is round:** its base and its railing are circles, not a square.
 - **The floor is one flat stone with mysterious engravings,** circles of runes, part of a later puzzle: three layers of runes in the middle of the floor (out to about 1.5 m, the floor being about 2.3 m), bare stone around them. What the signs mean is not decided.
-- **The underside of the overhang is the other side of the runes** on the floor above it, for the same later puzzle or adventure. At first dirt and rocks cover it, filling the hollow; the player uncovers it.
+- **The underside of the overhang is the other side of the runes** on the floor above it, for the same later puzzle or adventure. At first a thin crust of dirt and moss covers it, which the player scrapes away; no pile of stones, the hollow under the overhang stays open.
 - **The stair is carved into the boulder itself,** on the seaward side, and is not visible from the shore.
 - **The boulder is carved away on one side** (the left, seen from the sea), so the hut stands at the edge over empty space.
 - **An opening in the railing** on the side toward the lighthouse, where the fisherman sits on the ledge of the overhang and fishes. The ledge stands over open water: no balcony, and no stones in the water below.
