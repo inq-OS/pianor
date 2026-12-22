@@ -48,14 +48,14 @@ export interface TrialChange {
 /**
  * The measures a change is read by, each with the least move that counts. The three theories meet the same phrases, so what
  * they share can be the luck of the draw: the limits stand about half again above the widest move all three made when only
- * the phrases were drawn anew (`--pool` 1 to 5, 8 learners, 40 days: 0.5 of a level read, 0.4 of a level held
- * above it, 0.6 XP a minute, 15 points of easy XP, 2 points on the first day back). AX-3 provisional: every number.
+ * the phrases were drawn anew (`--pool` 1 to 5, 8 learners, 40 days: 0.5 of a level read, 0.5 of a level held
+ * above it, 0.8 XP a minute, 10 points of easy XP, 2 points on the first day back). AX-3 provisional: every number.
  */
 const MEASURES: readonly { readonly what: string; readonly of: (row: LevelTrialRow) => number; readonly least: number; readonly shown: (v: number) => string }[] = [
   { what: 'level read', of: (r) => r.truth, least: 0.75, shown: one },
   { what: 'levels held above it', of: (r) => r.held - r.truth, least: 0.75, shown: one },
-  { what: 'XP a minute served', of: (r) => r.servedXp, least: 1, shown: one },
-  { what: 'easy XP against served', of: (r) => r.easyXp / Math.max(1e-9, r.servedXp), least: 0.25, shown: percent },
+  { what: 'XP a minute served', of: (r) => r.servedXp, least: 1.2, shown: one },
+  { what: 'easy XP against served', of: (r) => r.easyXp / Math.max(1e-9, r.servedXp), least: 0.15, shown: percent },
   { what: 'right on the first day back', of: (r) => r.rightBack, least: 0.05, shown: percent },
 ];
 /** The least move of the drill's share right that counts. */
