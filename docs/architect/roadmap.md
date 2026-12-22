@@ -26,7 +26,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Area | Level |
 |---|---|
 | Getting it to a player | 0 |
-| Tools and tests | 37 |
+| Tools and tests | 38 |
 | The world of Keri | 41 |
 | Home and family | 59 |
 | Characters and challenges | 59 |
