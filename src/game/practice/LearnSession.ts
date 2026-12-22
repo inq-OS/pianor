@@ -1,11 +1,11 @@
 import { MS_PER_MINUTE, type Chart } from '../../core/chart';
 import { sliceChart } from '../../core/chart/section';
-import type { JudgeEvent } from '../../core/judge';
+import { buildSteps, type JudgeEvent } from '../../core/judge';
 import { markersByNote, mistakeMarkers } from '../../core/learn/markers';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import { handChart, learnPlan, type LearnStep } from '../../core/learn/plan';
 import {
-  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnHands, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
+  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnHands, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
@@ -144,8 +144,8 @@ export class LearnSession {
   push(events: readonly JudgeEvent[], played: Chart): LearnRunVerdict {
     this.events.push(...events);
     this.played = played;
-    // the plays of a step asked several times go on past a wrong key (d300)
-    this.judge ??= new LearnRunJudge(this.rushStops ? { chart: played, baselineBpm: this.baseline } : undefined, { playOn: this.run.kind === 'step' && playsOn(this.run.step, this.progress) });
+    // a join and the whole piece are played to their end past a wrong key (d300)
+    this.judge ??= new LearnRunJudge(this.rushStops ? { chart: played, baselineBpm: this.baseline } : undefined, { playOn: slipsAllowed(this.run, this.progress, buildSteps(played).length) > 0 });
     return this.judge.push(events);
   }
 
@@ -196,17 +196,19 @@ export class LearnSession {
 
   /**
    * How a run played to its end counts (`played` is the chart the judge played, `noteNames` whether names were shown): not
-   * at all with note names; a measured run (a confirmation play, a whole run) only when its pace was kept evenly, and then
+   * at all with note names; an early play of the whole piece with its wrong keys, unmeasured (d300); a measured run (a confirmation play, a whole run) only when its pace was kept evenly, and then
    * with the tempo the student chose (ft_1_32.AC7). A run too short to measure counts, and so does an uneven one once it
    * has been asked again `TEMPO_RULES.asks` times.
    */
   outcomeOf(played: Chart, noteNames: boolean): { outcome: RunOutcome; bpm?: number } {
     this.measured = null;
     if (noteNames || this.namesWereShown) return { outcome: 'hinted' };
-    // a play with wrong keys counts as a play, with no tempo kept (d300)
-    if (this.verdict.state === 'flawed') return { outcome: 'flawed' };
+    const slips = this.verdict.state === 'flawed' ? this.verdict.slips : 0;
+    if (slips > 0 && playsOn(this.run.step, this.progress)) return { outcome: 'flawed' };
+    // more slips than its accuracy line: asked again, as a run a wrong key stopped (d300)
+    if (slips > slipsAllowed(this.run, this.progress, buildSteps(played).length)) return { outcome: 'stopped' };
     this.measured = isMeasured(this.run) ? runTempo(played, this.events) : null;
-    return measuredOutcome(this.progress, this.measured);
+    return measuredOutcome(this.progress, this.measured, slips > 0);
   }
 
   /** The note names were shown during this run (ft_1_32.AC3): it counts nothing, even when they were turned off before its end. */
