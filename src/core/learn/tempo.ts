@@ -125,7 +125,10 @@ export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
 }
 
 /** When each wrong key was played. */
-const wrongTimes = (events: readonly JudgeEvent[]): number[] => events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'wrong' ? [e.timeMs] : []));
+export const wrongTimes = (events: readonly JudgeEvent[]): number[] => events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'wrong' ? [e.timeMs] : []));
+
+/** Whether a wrong key was played between two onsets: their gap is then the time a slip took to put right, no pace. */
+export const slippedBetween = (a: Pick<Onset, 'timeMs'>, b: Pick<Onset, 'timeMs'>, wrongAt: readonly number[]): boolean => wrongAt.some((at) => at >= a.timeMs && at <= b.timeMs);
 
 /**
  * Each gap between neighbouring onsets as played against its written length (2 is half the written tempo), with the bar it
@@ -134,8 +137,8 @@ const wrongTimes = (events: readonly JudgeEvent[]): number[] => events.flatMap((
 function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number }[] {
   const gaps: { pace: number; bar: number }[] = [];
   for (let i = 1; i < points.length; i++) {
-    const from = points[i - 1]!.timeMs, to = points[i]!.timeMs, playedMs = to - from;
-    if (wrongAt.some((at) => at >= from && at <= to)) continue;
+    if (slippedBetween(points[i - 1]!, points[i]!, wrongAt)) continue;
+    const playedMs = points[i]!.timeMs - points[i - 1]!.timeMs;
     const written = nearerGapMs(points[i]!.writtenMs - points[i - 1]!.writtenMs, points[i]!.evenMs - points[i - 1]!.evenMs, playedMs);
     // two steps with the same key time (a replay, a burst of keys) are no gap to measure
     if (written > 0 && playedMs > 0) gaps.push({ pace: playedMs / written, bar: points[i - 1]!.bar });

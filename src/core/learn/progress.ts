@@ -20,13 +20,13 @@ import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autot
 export interface LearnProgress {
   /** Index of the current step of the plan; the plan's length once the piece is learned. */
   step: number;
-  /** Perfect runs in a row of the current step (only a step needing more than one run counts them). */
+  /** Runs of the current step that counted (only a step needing more than one run counts them). */
   wholeStreak: number;
   /** The recall check is due: the step before is played once, perfectly, before the current one. */
   recall: boolean;
   /** The last run had note names shown: the next one is played with them hidden. */
   confirm: boolean;
-  /** Runs of the current step that did not count (stopped, or with note names): they set its medal. */
+  /** Runs of the current step that did not count, or counted with wrong keys (d300): they set its medal. */
   misses: number;
   /** The medal of every finished step, by step index. */
   medals: Medal[];
@@ -42,10 +42,10 @@ export interface LearnProgress {
    * (`runTempo`). Their median is the piece's baseline tempo (`baselineBpm`). Absent before the first.
    */
   bpm?: number[];
-  /** Measured runs of the current step that had every note right but an uneven pace, asked again (`TEMPO_RULES.asks`). Absent: none. */
+  /** Measured runs of the current step whose notes were right enough but the pace uneven, asked again (`TEMPO_RULES.asks`). Absent: none. */
   unsteady?: number;
   /**
-   * What every measured run with all notes right showed (ft_1_32.AC8), oldest first, the latest `MAX_LEARN_TESTS`: also the
+   * What every measured run with its notes right enough showed (ft_1_32.AC8), oldest first, the latest `MAX_LEARN_TESTS`: also the
    * uneven ones that were asked again, so the stats show the way to an even pace. Absent before the first.
    */
   tests?: LearnTest[];

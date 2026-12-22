@@ -7,16 +7,16 @@ import { chartSchema } from '../chart/schema.ts';
  * A piece is learned in units, its printed bars (a pick-up goes with the first full bar). Units are cut into chunks of
  * `LEARN_RULES.chunkUnits`; inside a chunk the run grows by the step size (bars 1, 1-2, 1-3, 1-4). The finished chunk is
  * then played once more, the confirmation play. After every second chunk the two are joined (bars 1-8), and joins double
- * while they are shorter than the piece. Last comes the whole piece, `LEARN_RULES.wholeRuns` times perfectly in a row; a
+ * while they are shorter than the piece. Last comes the whole piece, `LEARN_RULES.wholeRuns` times; a
  * piece of one chunk ends on its confirmation play, which is the whole piece and so is asked as often. Each other step
- * needs one perfect run.
+ * needs one run that counts: a chunk's perfect, a long one within its accuracy line (`slipsAllowed`, d300).
  *
  * Every step is so confirmed by a final test that puts it together, a bar, a chunk, a pair of chunks at a time; the confirmation plays, joins and whole run are measured for the tempo the player keeps (`tempo.ts`).
  * What is learned is short: a character teaches a piece of a song (4 to 16 bars), not the song.
  */
 
 /**
- * The chunk length in units (`AX-3 provisional`, ft_1_32 rule 7) and the perfect runs of the whole piece in a row that
+ * The chunk length in units (`AX-3 provisional`, ft_1_32 rule 7) and the plays of the whole piece that
  * finish the learning (ft_1_32 rule 2: three, AX-1).
  */
 export const LEARN_RULES = { chunkUnits: 4, wholeRuns: 3 } as const;
