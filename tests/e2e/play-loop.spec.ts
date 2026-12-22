@@ -43,9 +43,8 @@ test.describe('looping play (ft_1_12)', () => {
     await waitForScene(page, 'results');
     const texts = await sceneTexts(page, 'results');
     expect(texts).toEqual(expect.arrayContaining(['You played it to the end 2 times!', 'Best round: 100% right the first time', 'Wrong keys: 1']));
-    // the graph, when the 124 rows under the band leave it room (TODO in ft_1_12), shows both passes
-    const graph = await page.evaluate(() => (window.__game.scene.getScene('results').graph as { shown: number } | null)?.shown ?? null);
-    if (graph !== null) expect(graph).toBe(2);
+    // the graph shows both passes, in the left column when the session's lines leave it no room on the right
+    expect(await page.evaluate(() => (window.__game.scene.getScene('results').graph as { shown: number } | null)?.shown ?? null)).toBe(2);
     expect(texts.some((line) => /^\+\d+ XP$/.test(line))).toBe(true);
     expect(await page.evaluate(() => window.__game.scene.getScene('results').summary.rounds as number)).toBe(2);
 
