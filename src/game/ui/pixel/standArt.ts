@@ -351,31 +351,23 @@ export function touchSlur(): Bitmap {
 }
 
 /**
- * The singer (ft_1_72 rule 7): a round face with a wool scarf up to its chin, its mouth turned down, and a note beside it higher
- * than it can sing. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_72).
+ * Transposing (ft_1_72 rule 7): five staff lines on a card, a pale note low, an arrow going up and the same note in ink higher.
+ * AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_72).
  */
-export function soreThroat(): Bitmap {
+export function movedNote(): Bitmap {
   const { bitmap, pen } = canvas();
-  for (let y = 3; y < 46; y++) for (let x = 6; x < 46; x++) if (within(x, y, 25, 22, 17.5, 18)) pen(x, y, within(x, y, 20, 16, 9, 8) ? C.white : C.cream);
-  // the eyes, sorry, and the brows turned up in the middle
-  for (const side of [-1, 1]) {
-    const cx = 25 + side * 7;
-    for (let y = 16; y <= 21; y++) for (let x = cx - 2; x <= cx + 2; x++) if (within(x, y, cx, 18.5, 1.8, 2.6)) pen(x, y, C.ink);
-    for (let i = 0; i < 6; i++) for (const d of [0, 1]) pen(cx + side * (i - 2), 11 + Math.floor(i / 2) + d, C.umberDark);
-  }
-  for (let x = 19; x <= 31; x++) for (const d of [0, 1]) pen(x, Math.round(27 + ((x - 25) / 6) ** 2 * 3) + d, C.umberDark);
-  // the scarf, with its fold and its hanging end
-  for (let x = 8; x < 43; x++) for (let y = 33; y < 43; y++) {
-    const bow = Math.round(3 * (1 - ((x - 25) / 18) ** 2));
-    pen(x, y + bow, y < 35 ? C.redLight : y > 39 ? C.redDark : C.red);
-  }
-  for (let y = 38; y < 47; y++) for (let x = 33; x < 41; x++) pen(x, y, y > 44 && x % 2 === 0 ? C.redDark : C.red);
-  // the note out of reach
-  for (let y = 14; y <= 20; y++) for (let x = 48; x <= 57; x++) if (within(x, y, 52.5, 17, 4.6, 3.2)) pen(x, y, C.ink);
-  for (let y = 3; y <= 17; y++) for (const x of [56, 57]) pen(x, y, C.ink);
-  for (let i = 0; i < 5; i++) for (const d of [0, 1, 2]) pen(57 + i, 3 + i + d, C.ink);
-  const dark: Record<number, number> = { [C.red]: C.redDark, [C.redLight]: C.redDark, [C.cream]: C.brownLight, [C.white]: C.brownLight };
-  rimmed(bitmap, (c) => dark[c] ?? c);
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [13, 19, 25, 31, 37]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  const note = (cx: number, cy: number, ink: number) => {
+    for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, cy, 4.6, 3.1)) pen(x, y, ink);
+    for (let y = cy - 14; y <= cy; y++) pen(cx + 4, y, ink);
+  };
+  note(15, 37, C.brownLight);
+  note(48, 25, C.ink);
+  // the arrow between them
+  for (let y = 21; y <= 35; y++) for (let x = 30; x <= 32; x++) pen(x, y, C.blue);
+  for (let i = 0; i < 7; i++) for (let x = 31 - i; x <= 31 + i; x++) pen(x, 14 + i, C.blue);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
   return bitmap;
 }
 

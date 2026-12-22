@@ -1,4 +1,4 @@
-import { START_SINGER, type SingerProgress } from '../../core/singer/progress';
+import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
@@ -274,14 +274,14 @@ export class ProfileService {
     return { saved: await this.persist(), levelUp: outcome.levelUp };
   }
 
-  /** Where the active player stands with the singer (ft_1_72 rule 6); the start for a new player. */
-  get singerProgress(): SingerProgress {
-    return this.active.singer ?? START_SINGER;
+  /** Where the active player stands in transposing (ft_1_72 rule 6); the start for a new player. */
+  get transposeProgress(): TransposeProgress {
+    return this.active.transpose ?? START_TRANSPOSE;
   }
 
-  /** Keep where the active player stands with the singer, and save; false when the save failed (it still holds for this session). */
-  async saveSinger(progress: SingerProgress): Promise<boolean> {
-    this.active = { ...this.active, singer: progress };
+  /** Keep where the active player stands in transposing, and save; false when the save failed (it still holds for this session). */
+  async saveTranspose(progress: TransposeProgress): Promise<boolean> {
+    this.active = { ...this.active, transpose: progress };
     return this.persist();
   }
 

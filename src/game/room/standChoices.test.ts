@@ -17,9 +17,9 @@ describe('what a skill axis opens (ft_1_47 rule 4)', () => {
 });
 
 describe("the stand's pictures for a player", () => {
-  it('ft_1_72.AC10 the singer is among them, and gone where the teacher switched it off; nothing else changes', () => {
+  it('ft_1_72.AC10 the transposing trainer is among them, and gone where the teacher switched it off; nothing else changes', () => {
     const ids = (settings: Parameters<typeof standChoicesFor>[0]) => standChoicesFor(settings).map((c) => c.id);
-    expect(ids({})).toContain('singer');
-    expect(ids({ singer: false })).toEqual(ids({}).filter((id) => id !== 'singer'));
+    expect(ids({})).toContain('transpose');
+    expect(ids({ transpose: false })).toEqual(ids({}).filter((id) => id !== 'transpose'));
   });
 });

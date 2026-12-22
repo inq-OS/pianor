@@ -253,8 +253,8 @@ export const learnSettingsSchema = z.object({
    * config's value. An optional field, no version bump (d069.3); kept with the Learn aids as `tidyCard` is.
    */
   conceptExchange: z.boolean().optional(),
-  /** The singer on the stand (ft_1_72 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
-  singer: z.boolean().optional(),
+  /** The transposing trainer on the stand (ft_1_72 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  transpose: z.boolean().optional(),
   /**
    * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
    * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
@@ -310,9 +310,9 @@ export function tidyCardOn(settings: LearnSettings): boolean {
   return settings.tidyCard !== false;
 }
 
-/** Whether the singer stands among the stand's pictures (ft_1_72 rule 7): on unless the teacher switched it off. */
-export function singerOn(settings: { readonly singer?: boolean | undefined }): boolean {
-  return settings.singer !== false;
+/** Whether the transposing trainer stands among the stand's pictures (ft_1_72 rule 7): on unless the teacher switched it off. */
+export function transposeOn(settings: { readonly transpose?: boolean | undefined }): boolean {
+  return settings.transpose !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;

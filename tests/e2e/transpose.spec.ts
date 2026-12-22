@@ -1,10 +1,10 @@
 // Covers ft_1_72.AC7, ft_1_72.AC8, ft_1_72.AC10.
-// The singer from the stand: a tune over the same tune where a tired voice can sing it, the missing notes played there.
+// Transposing from the stand: a tune over the same tune within reach, the missing notes played there.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 
-const SCENE = 'singer';
+const SCENE = 'transpose';
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
 const shot = async (page: Page, name: string) => {
@@ -25,41 +25,41 @@ const snap = (page: Page) => page.evaluate((key) => {
   return {
     phase: v.phase, put: v.put, missed: [...v.missed], step: v.step.id, piece: v.round.piece, playing: v.listenAlong?.isPlaying === true ? v.sounds : null, ended: v.ended,
     asked: v.round.asked.map((i) => v.round.moved.notes[i]!.midi), old: v.round.asked.map((i) => v.round.written.notes[i]!.midi),
-    marks: v.children.getByName('singerMarks')?.list.map((o) => o.name).filter((n) => /^(gap|singerMark|singerFace)/.test(n)) ?? [],
+    marks: v.children.getByName('transposeMarks')?.list.map((o) => o.name).filter((n) => /^(gap|transposeMark|movedBy)/.test(n)) ?? [],
   };
 }, SCENE);
-const kept = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.singerProgress);
+const kept = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.transposeProgress);
 
-/** The room of a new player, and the singer from the stand's panel; `progress` kept before it opens. */
-const openSinger = async (page: Page, progress?: unknown) => {
+/** The room of a new player, and the transposing trainer from the stand's panel; `progress` kept before it opens. */
+const openTranspose = async (page: Page, progress?: unknown) => {
   const errors = await openGame(page, '?device=virtual', 'en');
   await waitForScene(page, 'menu');
-  if (progress) await page.evaluate((p) => window.__game.registry.get('context').profiles.saveSinger(p), progress);
+  if (progress) await page.evaluate((p) => window.__game.registry.get('context').profiles.saveTranspose(p), progress);
   await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('profile'); });
   await waitForScene(page, 'profile');
-  await openFromStand(page, 'Sore throat: move the tune');
+  await openFromStand(page, 'Transpose: move the tune');
   await waitForScene(page, SCENE);
   return errors;
 };
 
-test.describe('The singer (ft_1_72)', () => {
-  test('ft_1_72.AC7 ft_1_72.AC8 ft_1_72.AC10 one note missing: a wrong key shows what it missed and writes nothing, the right one writes its note, the singer sings and the round is counted', async ({ page }) => {
-    const errors = await openSinger(page);
+test.describe('Transposing (ft_1_72)', () => {
+  test('ft_1_72.AC7 ft_1_72.AC8 ft_1_72.AC10 one note missing: a wrong key shows what it missed and writes nothing, the right one writes its note, the moved line sounds and the round is counted', async ({ page }) => {
+    const errors = await openTranspose(page);
     // the tune as it is written sounds first
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe('written');
     const round = await snap(page);
-    expect(round).toMatchObject({ step: 'note', phase: 'play', put: 0, marks: ['singerFace:hoarse', 'singerFace:waiting', 'gap:0:next', 'singerMark:ask'] });
+    expect(round).toMatchObject({ step: 'note', phase: 'play', put: 0, marks: ['movedBy', 'gap:0:next', 'transposeMark:ask'] });
     expect(round.asked).toHaveLength(1);
     await shot(page, '1-start');
     // the old place: the note was read and not moved
     await playWithVirtualPiano(page, [round.old[0]!]);
     await expect.poll(() => snap(page).then((s) => [s.missed.length, s.put, s.playing])).toEqual([1, 0, null]);
-    expect((await snap(page)).marks).toEqual(['singerFace:hoarse', 'singerFace:waiting', 'gap:0:next', 'singerMark:old-place']);
+    expect((await snap(page)).marks).toEqual(['movedBy', 'gap:0:next', 'transposeMark:old-place']);
     await shot(page, '2-old-place');
     await playWithVirtualPiano(page, [round.asked[0]!]);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');
-    expect((await snap(page)).marks).toEqual(['singerFace:hoarse', 'singerFace:singing']);
-    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('singer');
+    expect((await snap(page)).marks).toEqual(['movedBy']);
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('moved');
     await shot(page, '3-sung');
     // found at the second key: played and paid, not counted
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 1 });
@@ -75,17 +75,17 @@ test.describe('The singer (ft_1_72)', () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
     // ft_1_72.AC10: the teacher switched it off for the player, and the stand no longer has it
-    await page.evaluate(() => window.__game.registry.get('context').profiles.updateLearnSettings({ singer: false }));
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateLearnSettings({ transpose: false }));
     await expect(async () => {
       if ((await sceneButton(page, 'profile', 'First sight')) < 0) await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
       expect(await sceneButton(page, 'profile', 'First sight')).toBeGreaterThanOrEqual(0);
     }).toPass();
-    expect(await sceneButton(page, 'profile', 'Sore throat: move the tune')).toBe(-1);
+    expect(await sceneButton(page, 'profile', 'Transpose: move the tune')).toBe(-1);
     expectNoErrors(errors);
   });
 
   test('ft_1_72.AC7 ft_1_72.AC8 the whole line but its first note, in a key with a sharp or flat found by ear: the third counted round in a row clears the step', async ({ page }) => {
-    const errors = await openSinger(page, { cleared: ['note', 'bar', 'line', 'sign'], row: 2, rowOf: 'ear', rounds: 12 });
+    const errors = await openTranspose(page, { cleared: ['note', 'bar', 'line', 'sign'], row: 2, rowOf: 'ear', rounds: 12 });
     const round = await snap(page);
     expect(round.step).toBe('ear');
     expect(round.asked.length).toBeGreaterThan(3);

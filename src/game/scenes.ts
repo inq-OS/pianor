@@ -72,7 +72,7 @@ export interface SceneData {
   'firstSight': FirstSightData | undefined;
   'spotTheSlip': QuestSceneData;
   'mend': QuestSceneData;
-  'singer': undefined;
+  'transpose': undefined;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;

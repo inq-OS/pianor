@@ -1,5 +1,5 @@
 import { sightLogSchema } from '../sight/log';
-import { singerProgressSchema } from '../singer/progress';
+import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
 import { DEFAULT_EAR_TRAINER_SETTINGS, earTrainerSettingsSchema } from '../trainer/earSettings';
@@ -271,8 +271,8 @@ export const profileSchema = z
      * version bump (d069): absent reads as an empty log.
      */
     sight: sightLogSchema.optional(),
-    /** The singer (ft_1_72 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
-    singer: singerProgressSchema.optional(),
+    /** Transposing (ft_1_72 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    transpose: transposeProgressSchema.optional(),
     /**
      * What the player has answered right in the trainers and lessons, by item (ft_0_10 reward signals): the XP of a right
      * answer falls for an item answered right many times today. Optional, no version bump (d069): absent reads as none.

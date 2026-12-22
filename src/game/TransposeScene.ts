@@ -1,17 +1,17 @@
 import type { NoteJudged, PlayState } from '../core/judge';
 import { DEFAULT_DURATION_HELP } from '../core/layout/durationHelp';
 import { gapSlots } from '../core/layout/gapSlots';
-import { voiceBands } from '../core/layout/voiceBand';
+import { reachBands } from '../core/layout/reachBand';
 import { gapCharts } from '../core/learn/gaps';
 import { stepNow } from '../core/learn/rowQuest';
-import { afterSingerMiss, afterSingerRound, moveMiss, nextSingerRound, outOfVoice, roundKey, rowToward, singerCounts, singerPage, singerTunes, SINGER_OPEN, SINGER_RULES, type ChosenRound, type SingerStep, type SingerTune } from '../core/singer';
+import { afterTransposeMiss, afterTransposeRound, movedBy, moveMiss, nextTransposeRound, outOfReach, roundKey, rowToward, transposeCounts, transposePage, transposeTunes, TRANSPOSE_OPEN, TRANSPOSE_RULES, type ChosenRound, type TransposeStep, type TransposeTune } from '../core/transpose';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { ListenAlong } from './practice/ListenAlong';
 import { PlaySession } from './practice/PlaySession';
-import { LISTEN_AFTER_MS, MARK, SHEET_EDGE, STAFF_TOP } from './quests/FourBarsScene';
+import { LISTEN_AFTER_MS, MARK, STAFF_TOP } from './quests/FourBarsScene';
 import { startScene } from './scenes';
 import { ICONS } from './ui/pixel/iconArt';
 import { C, PALETTE } from './ui/pixel/palette';
@@ -19,23 +19,23 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { gapSlot } from './ui/sharp/gapShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { missMark, singerFace, type MissMark, type SingerFace } from './ui/sharp/singerShapes';
+import { missMark, movedMark, type MissMark } from './ui/sharp/transposeShapes';
 import { slipMark, slipRow } from './ui/sharp/slipShapes';
 
 /** The count's line, and a tick of its row, in art pixels. */
 const COUNT_Y = 4;
 const TICK = 7;
-/** The singer's face by a line, and its gap over the staff, in art pixels. */
-const FACE = 15;
-const FACE_GAP = 2;
-/** How far the clef reaches over its staff, in staff spaces: the face stands over it, clear of the notes. */
+/** How far the tune was moved, over the clef of its line, and the mark's gap over the clef, in art pixels. */
+const MOVED = 13;
+const MOVED_GAP = 2;
+/** How far the clef reaches over its staff, in staff spaces: the mark stands over it, clear of the notes. */
 const CLEF_TOP = 1.7;
 const PURPLE = PALETTE[C.purple]!;
 const BAND = { fill: 0.22, edge: 0.8 } as const;
-/** A written note the voice does not reach. */
-const OUT_OF_VOICE = 0x9a9aa6;
-/** The line that can be sung sounds once the last note was heard; after a round any key brings the next one, once the singer was heard to begin, so no stray key cuts it off (ms). */
-const SING_AFTER_MS = 900;
+/** A written note out of reach. */
+const OUT_OF_REACH = 0x9a9aa6;
+/** The moved line sounds once the last note was heard; after a round any key brings the next one, once the moved line was heard to begin, so no stray key cuts it off (ms). */
+const MOVED_AFTER_MS = 900;
 const NEXT_AFTER_MS = 4000;
 /** With no key for so long the written line sounds again by itself, so the hands stay on the piano; this often, then it is quiet (ms, times). */
 const REMIND = { afterMs: 8000, times: 2 } as const;
@@ -44,21 +44,20 @@ const A_STEP = 2;
 const STEP_CELL = { w: 16, h: 16 };
 
 /**
- * The singer (ft_1_72), the sore throat of the ailments: four bars of a tune the student knows stand over the same bars where the
- * voice can sing them today, with notes missing there. A violet band over both lines shows the keys the voice reaches. The student
- * plays the missing notes; each right key writes its note; at the end the singer's line sounds whole. The rules are in
- * `core/singer/`; this scene draws and forwards.
+ * Transposing (ft_1_72): four bars of a tune the student knows stand over the same bars moved to another key, with notes missing
+ * there. A violet band over both lines shows the keys the tune may use now. The student plays the missing notes; each right key writes its note; at the end the moved line sounds whole. The rules are in
+ * `core/transpose/`; this scene draws and forwards.
  */
-export class SingerScene extends PixelScene {
+export class TransposeScene extends PixelScene {
   /** A screen of the application layer (d338). */
   protected override sharpText = true;
   protected override autoPlayHere = true;
 
   private round!: ChosenRound;
-  private step!: SingerStep;
+  private step!: TransposeStep;
   /** The step the student picked on the strip, until its row clears it; null: the first not cleared. */
-  private picked: SingerStep | null = null;
-  private page!: ReturnType<typeof singerPage>;
+  private picked: TransposeStep | null = null;
+  private page!: ReturnType<typeof transposePage>;
   /** Where each note of the page stands in the staff's own order, the missing ones first (`gapCharts`). */
   private place: readonly number[] = [];
   private session: PlaySession | null = null;
@@ -70,24 +69,24 @@ export class SingerScene extends PixelScene {
   private miss: MissMark | null = null;
   /** The right keys of the round, for its pay. */
   private line: { notes: number[]; ms: number[]; misses: number } = { notes: [], ms: [], misses: 0 };
-  /** What sounds now: the written line, or the singer's. */
-  private sounds: 'written' | 'singer' = 'written';
+  /** What sounds now: the written line, or the moved one. */
+  private sounds: 'written' | 'moved' = 'written';
   private ended: { row: number; xp: number } | null = null;
   private overAtMs = 0;
   private rounds = 0;
   /** The written line sounds again unless a key comes first, and how often it has since the last one. */
   private hearAgain: Phaser.Time.TimerEvent | null = null;
   private reminded = 0;
-  private tunes: SingerTune[] = [];
+  private tunes: TransposeTune[] = [];
 
   constructor() {
-    super('singer');
+    super('transpose');
   }
 
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
-    this.tunes = singerTunes(pieces.list(), profiles.learningRecords, profiles.learnSettings);
+    this.tunes = transposeTunes(pieces.list(), profiles.learningRecords, profiles.learnSettings);
     if (!this.newRound()) {
       this.leave();
       return;
@@ -118,12 +117,12 @@ export class SingerScene extends PixelScene {
 
   /** The next round of the step now; false when no tune serves any step (a build with no pieces). */
   private newRound(): boolean {
-    const { profiles } = contextOf(this), progress = profiles.singerProgress;
+    const { profiles } = contextOf(this), progress = profiles.transposeProgress;
     this.rounds += 1;
-    const now = this.picked ?? SINGER_OPEN.find((s) => s.id === stepNow(SINGER_OPEN.map((o) => o.id), progress))!;
+    const now = this.picked ?? TRANSPOSE_OPEN.find((s) => s.id === stepNow(TRANSPOSE_OPEN.map((o) => o.id), progress))!;
     const who = { level: profiles.progress.level.level, inHand: profiles.chosenInHand ?? null, last: progress.last };
-    for (const step of [now, ...SINGER_OPEN.filter((s) => s !== now)]) {
-      const round = nextSingerRound(this.tunes, who, step, `${Date.now().toString(36)}-${this.rounds}`);
+    for (const step of [now, ...TRANSPOSE_OPEN.filter((s) => s !== now)]) {
+      const round = nextTransposeRound(this.tunes, who, step, `${Date.now().toString(36)}-${this.rounds}`);
       if (!round) continue;
       this.step = step;
       this.start(round);
@@ -135,7 +134,7 @@ export class SingerScene extends PixelScene {
   private start(round: ChosenRound): void {
     this.listenAlong?.stop();
     this.round = round;
-    this.page = singerPage(round);
+    this.page = transposePage(round);
     this.phase = 'play';
     this.put = 0;
     this.missed = new Set();
@@ -180,12 +179,12 @@ export class SingerScene extends PixelScene {
       line.notes.push(event.midi);
       line.ms.push(event.timeMs);
     } else {
-      const { profiles } = contextOf(this), before = singerCounts(round.asked, this.missed);
+      const { profiles } = contextOf(this), before = transposeCounts(round.asked, this.missed);
       this.missed.add(asked);
       line.misses += 1;
       this.miss = this.missOf(asked, event.midi);
       // the round will not count: leaving it now does not save the row
-      if (before && !singerCounts(round.asked, this.missed)) void profiles.saveSinger(afterSingerMiss(profiles.singerProgress));
+      if (before && !transposeCounts(round.asked, this.missed)) void profiles.saveTranspose(afterTransposeMiss(profiles.transposeProgress));
     }
     this.stopSound(event.midi);
     this.reminded = 0;
@@ -200,20 +199,20 @@ export class SingerScene extends PixelScene {
     return { miss, up: miss === 'old-place' ? home.semitones > 0 : note.midi > played, far: Math.abs(note.midi - played) > A_STEP };
   }
 
-  /** Every note is there: the round is counted, kept and paid, and the singer sings. */
+  /** Every note is there: the round is counted, kept and paid, and the moved line sounds. */
   private finish(): void {
     const { profiles } = contextOf(this), { round, step, line } = this;
-    const progress = profiles.singerProgress, counted = singerCounts(round.asked, this.missed);
-    const next = afterSingerRound(progress, step.id, counted, roundKey(round));
+    const progress = profiles.transposeProgress, counted = transposeCounts(round.asked, this.missed);
+    const next = afterTransposeRound(progress, step.id, counted, roundKey(round));
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
-    void profiles.saveSinger(next);
-    this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp: profiles.linePay()(`singer:${roundKey(round)}`, line) };
+    void profiles.saveTranspose(next);
+    this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp: profiles.linePay()(`transpose:${roundKey(round)}`, line) };
     this.phase = 'over';
     this.overAtMs = performance.now();
     this.session?.stop();
     this.redraw();
-    this.time.delayedCall(SING_AFTER_MS, () => { if (this.phase === 'over' && this.round === round) this.playLine('singer'); });
+    this.time.delayedCall(MOVED_AFTER_MS, () => { if (this.phase === 'over' && this.round === round) this.playLine('moved'); });
   }
 
   private next(): void {
@@ -221,8 +220,8 @@ export class SingerScene extends PixelScene {
     else this.leave();
   }
 
-  /** The written line, or the singer's own, from its first bar. */
-  private playLine(which: 'written' | 'singer'): void {
+  /** The written line, or the moved one, from its first bar. */
+  private playLine(which: 'written' | 'moved'): void {
     const { piano, clock } = contextOf(this).audio;
     const chart = which === 'written' ? this.round.written : this.round.moved;
     this.sounds = which;
@@ -267,57 +266,56 @@ export class SingerScene extends PixelScene {
     const view = session.staffView;
     view?.setHidden(this.missing);
     view?.setCursor(null);
-    view?.setInks(new Map(outOfVoice(this.round.written.notes, this.round.voice).map((i) => [this.place[i]!, OUT_OF_VOICE])));
+    view?.setInks(new Map(outOfReach(this.round.written.notes, this.round.reach).map((i) => [this.place[i]!, OUT_OF_REACH])));
     this.listenAlong?.relight();
-    this.drawMarks(this.overStaff().setName('singerMarks'));
+    this.drawMarks(this.overStaff().setName('transposeMarks'));
   }
 
   /** The step, the row toward clearing it, and after a round its XP. */
   private drawCount(): void {
     const { width } = this.px;
-    const step = this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: SINGER_OPEN.indexOf(this.step) + 1, of: SINGER_OPEN.length }))], C.white);
-    const row = slipRow(this.ended?.row ?? rowToward(contextOf(this).profiles.singerProgress, this.step.id), SINGER_RULES.row, TICK);
+    const step = this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: TRANSPOSE_OPEN.indexOf(this.step) + 1, of: TRANSPOSE_OPEN.length }))], C.white);
+    const row = slipRow(this.ended?.row ?? rowToward(contextOf(this).profiles.transposeProgress, this.step.id), TRANSPOSE_RULES.row, TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
   }
 
-  /** The voice's band and the singer's face on both lines, the empty places, and over the one asked now its `?` or what the last key missed. */
+  /** The band of the keys within reach on both lines, how far the tune was moved, the empty places, and over the one asked now its `?` or what the last key missed. */
   private drawMarks(layer: Phaser.GameObjects.Container): void {
     const { layout } = this.session!, { scale } = this.px;
     if (!layout) return;
     const image = (x: number, y: number, icon: ConstructorParameters<typeof SharpImage>[3], name: string) => layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name));
     const bands = this.add.graphics();
     layer.add(bands);
-    for (const band of voiceBands(layout, this.page.chart, this.round.voice)) {
+    for (const band of reachBands(layout, this.page.chart, this.round.reach)) {
       const x = band.x / scale, y = STAFF_TOP + band.y / scale, w = band.w / scale, h = band.h / scale;
       bands.fillStyle(PURPLE, BAND.fill).fillRect(x, y, w, h);
       bands.lineStyle(0.5, PURPLE, BAND.edge).lineBetween(x, y, x + w, y).lineBetween(x, y + h, x + w, y + h);
-      const face: SingerFace = band.system === 0 ? 'hoarse' : this.phase === 'play' ? 'waiting' : 'singing';
-      const { topLineY } = layout.systems[band.system]!;
-      image(Math.min(...layout.staffLines.map((l) => l.x1)) / scale, Math.max(STAFF_TOP + SHEET_EDGE, STAFF_TOP + (topLineY - CLEF_TOP * layout.staffSpace) / scale - FACE - FACE_GAP), singerFace(face, FACE), `singerFace:${face}`);
     }
+    const line = layout.systems[1];
+    if (line) image(Math.min(...layout.staffLines.map((l) => l.x1)) / scale, STAFF_TOP + (line.topLineY - CLEF_TOP * layout.staffSpace) / scale - MOVED - MOVED_GAP, movedMark(movedBy(this.round), MOVED), 'movedBy');
     for (const slot of gapSlots(layout, this.missing)) {
       const next = slot.note === this.put;
       const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;
       image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${slot.note}${next ? ':next' : ''}`);
-      if (next) image(x + (w - MARK) / 2, y - MARK - 1, this.miss ? missMark(this.miss, MARK) : slipMark('ask', MARK), `singerMark:${this.miss?.miss ?? 'ask'}`);
+      if (next) image(x + (w - MARK) / 2, y - MARK - 1, this.miss ? missMark(this.miss, MARK) : slipMark('ask', MARK), `transposeMark:${this.miss?.miss ?? 'ask'}`);
     }
   }
 
   protected override stripActions(): ToolbarItem[] {
     const listening = this.listenAlong?.isPlaying === true, over = this.phase === 'over';
-    const now = SINGER_OPEN.indexOf(this.step) + 1;
-    const pick = (step: SingerStep) => {
+    const now = TRANSPOSE_OPEN.indexOf(this.step) + 1;
+    const pick = (step: TransposeStep) => {
       this.picked = step;
       this.next();
     };
     const steps: ToolbarItem = {
-      label: displayText(t('singer.stepTip')), value: String(now), icon: TOOL_ICONS.steps, tooltip: t('singer.stepTip'), onClick: () => undefined, wheel: false,
-      menu: { items: () => SINGER_OPEN.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('singer.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: SINGER_OPEN.length },
+      label: displayText(t('transpose.stepTip')), value: String(now), icon: TOOL_ICONS.steps, tooltip: t('transpose.stepTip'), onClick: () => undefined, wheel: false,
+      menu: { items: () => TRANSPOSE_OPEN.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('transpose.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: TRANSPOSE_OPEN.length },
     };
-    const label = t(listening ? 'slip.stop' : over ? 'singer.sing' : 'singer.listen');
-    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'singer' : 'written')) };
+    const label = t(listening ? 'slip.stop' : over ? 'transpose.moved' : 'transpose.listen');
+    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'moved' : 'written')) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
     return [steps, listen, next];
   }

@@ -1,6 +1,6 @@
 /**
- * A round for the singer (ft_1_72 rule 2): four bars of a tune the student knows, too high or too low for the voice, and the same
- * bars moved to where it can sing them. The moved line is what is played; which of its notes the student supplies is the step's.
+ * A round of transposing (ft_1_72 rule 2): four bars of a tune the student knows, too high or too low for the keys it may use, and the same
+ * bars moved within them. The moved line is what is played; which of its notes the student supplies is the step's.
  * The move is core_19's (`moved`): every interval kept. Pure; the same tune, step and seed give the same round.
  */
 import { sliceChart, tieLinks, type Chart, type ChartNote } from '../chart';
@@ -10,35 +10,35 @@ import { melodyOf, phrasesOf, type BarSpan } from '../phrases/index.ts';
 import { Random } from '../random';
 import { songChart } from '../song/songChart';
 import { homesOf, moved, type Home, type VariationOptions } from '../variation/index.ts';
-import type { SingerStep } from './steps.ts';
+import type { TransposeStep } from './steps.ts';
 
 /** AX-3 provisional: a round's bars, the fewest and most melody notes in them, and the fewest different keys of a tune worth moving. */
 export const ROUND_BARS = 4;
 const NOTES = { least: 6, most: 32, keys: 3 } as const;
-/** AX-3 provisional: how much wider than the tune the voice is where the student finds the start, in semitones: a few starts fit. */
-const VOICE_SLACK = 2;
+/** AX-3 provisional: how much wider than the tune the reach is where the student finds the start, in semitones: a few starts fit. */
+const REACH_SLACK = 2;
 /** The letters under five fingers. */
 const FIVE_FINGERS = 4;
 
-/** The keys the voice still reaches today. */
-export interface Voice {
+/** The keys the tune may use now: outside them it cannot be sung, or played. */
+export interface Reach {
   readonly low: number;
   readonly high: number;
 }
 
-export interface SingerRound {
+export interface TransposeRound {
   readonly bars: BarSpan;
   /** The four bars as the piece writes them, and moved; the same notes at the same places in both. */
   readonly written: Chart;
   readonly moved: Chart;
   readonly home: Home;
-  readonly voice: Voice;
+  readonly reach: Reach;
   /** The notes of `moved` the student supplies; the others stand on the line from the start. */
   readonly asked: readonly number[];
 }
 
 /** The stretches of `chart` a round can take: a phrase of four bars, or two of two that follow each other, with a melody of single notes. */
-export function singerBars(chart: Chart): BarSpan[] {
+export function transposeBars(chart: Chart): BarSpan[] {
   const phrases = phrasesOf(chart, chart.id).map((p) => p.bars);
   const long = (b: BarSpan) => b.to - b.from + 1;
   const spans = phrases.flatMap((p, i) => {
@@ -55,7 +55,7 @@ export function singerBars(chart: Chart): BarSpan[] {
 }
 
 /** Every round `step` can make of `bars`, each at another home; none where the tune cannot be moved as the step asks. */
-export function singerRounds(chart: Chart, bars: BarSpan, step: SingerStep, seed: string, options: VariationOptions = {}): SingerRound[] {
+export function transposeRounds(chart: Chart, bars: BarSpan, step: TransposeStep, seed: string, options: VariationOptions = {}): TransposeRound[] {
   const four = sliceChart(chart, bars.from, bars.to);
   const written = step.hands === 'melody' ? melodyOnly(four) : four;
   if (step.hands === 'both' && playTracks(written).length < 2) return [];
@@ -66,13 +66,13 @@ export function singerRounds(chart: Chart, bars: BarSpan, step: SingerStep, seed
     if (!made.ok) return [];
     const chart = made.phrase.chart;
     if (!servesSigns(written, chart, home, step)) return [];
-    const voice = voiceFor(melodyIn(written), melodyIn(chart), step);
-    return [{ bars, written, moved: withSignature(chart, written, step), home, voice, asked: askedOf(chart, step, seed) }];
+    const reach = reachFor(melodyIn(written), melodyIn(chart), step);
+    return [{ bars, written, moved: withSignature(chart, written, step), home, reach, asked: askedOf(chart, step, seed) }];
   });
 }
 
 /** Whether the new key is one the step names. */
-function servesSigns(written: Chart, chart: Chart, home: Home, step: SingerStep): boolean {
+function servesSigns(written: Chart, chart: Chart, home: Home, step: TransposeStep): boolean {
   const [least, most] = step.signs;
   // a first step keeps the hand's shape: white keys before, white keys after, whatever signature no note meets
   if (most === 0) return blackKeys(written) === 0 && blackKeys(chart) === 0;
@@ -82,29 +82,35 @@ function servesSigns(written: Chart, chart: Chart, home: Home, step: SingerStep)
 }
 
 /** One round of `step` from the tunes, drawn by `seed`; null when none of them can serve it. */
-export function singerRound(tunes: readonly { readonly chart: Chart; readonly bars: BarSpan }[], step: SingerStep, seed: string, options: VariationOptions = {}): (SingerRound & { readonly piece: string }) | null {
-  const random = new Random(`singer#${seed}`);
+export function transposeRound(tunes: readonly { readonly chart: Chart; readonly bars: BarSpan }[], step: TransposeStep, seed: string, options: VariationOptions = {}): (TransposeRound & { readonly piece: string }) | null {
+  const random = new Random(`transpose#${seed}`);
   for (const { chart, bars } of random.shuffle(tunes)) {
-    const rounds = singerRounds(chart, bars, step, seed, options);
+    const rounds = transposeRounds(chart, bars, step, seed, options);
     if (rounds.length > 0) return { ...random.pick(rounds), piece: chart.id };
   }
   return null;
 }
 
 /** Both lines as one chart, the written bars and then the moved ones, for a staff of two lines; `asked` in its notes. */
-export function singerPage(round: Pick<SingerRound, 'written' | 'moved' | 'asked'>): { readonly chart: Chart; readonly asked: readonly number[]; readonly movedFrom: number } {
+export function transposePage(round: Pick<TransposeRound, 'written' | 'moved' | 'asked'>): { readonly chart: Chart; readonly asked: readonly number[]; readonly movedFrom: number } {
   const { written } = round;
   const parts: Readonly<Record<string, Chart>> = { written, moved: round.moved };
   const { fifths, mode } = written.keyMap[0]!;
   const { num, den } = written.meterMap[0]!;
   const song = {
-    schemaVersion: 1 as const, id: 'singer', title: written.title, contentVersion: 1, status: 'draft' as const, source: 'singer', license: 'NaN',
+    schemaVersion: 1 as const, id: 'transpose', title: written.title, contentVersion: 1, status: 'draft' as const, source: 'transpose', license: 'NaN',
     bpm: written.tempoMap[0]!.bpm, key: { fifths, mode }, meter: { num, den: den as 4 },
     nodes: Object.keys(parts).map((id) => ({ id, kind: 'piece' as const, piece: id })),
   };
   const joined = songChart(song, (id) => parts[id])!.chart;
   const movedFrom = written.notes.length;
   return { chart: joined, asked: round.asked.map((i) => i + movedFrom), movedFrom };
+}
+
+/** How far and which way the tune was moved, as musicians name it: up a fifth is `{ up: true, interval: 5 }`. */
+export function movedBy(round: Pick<TransposeRound, 'written' | 'moved'>): { readonly up: boolean; readonly interval: number } {
+  const [from, to] = [round.written, round.moved].map((chart) => diatonicIndex(chart.notes[0]!.spelling)) as [number, number];
+  return { up: round.moved.notes[0]!.midi > round.written.notes[0]!.midi, interval: Math.abs(to - from) + 1 };
 }
 
 /** The melody's notes, in time order. */
@@ -141,26 +147,26 @@ function signsMet(chart: Chart): number {
 }
 
 /** The moved line's signature: none where the ear is to find its signs, or where the piece has none and no note would meet the new one. */
-function withSignature(chart: Chart, written: Chart, step: SingerStep): Chart {
+function withSignature(chart: Chart, written: Chart, step: TransposeStep): Chart {
   const plain = step.signature === 'heard' || (signsMet(chart) === 0 && written.keyMap[0]!.fifths === 0);
   return plain ? { ...chart, keyMap: [{ ...chart.keyMap[0]!, fifths: 0 }] } : chart;
 }
 
-/** The voice that can sing the moved tune and not the written one, which always goes past it on the side it came from. */
-function voiceFor(before: readonly ChartNote[], after: readonly ChartNote[], step: SingerStep): Voice {
-  const slack = step.start === 'found' ? VOICE_SLACK : 0;
+/** The reach that holds the moved tune and not the written one, which always goes past it on the side it came from. */
+function reachFor(before: readonly ChartNote[], after: readonly ChartNote[], step: TransposeStep): Reach {
+  const slack = step.start === 'found' ? REACH_SLACK : 0;
   const midis = after.map((n) => n.midi);
   const up = after[0]!.midi > before[0]!.midi;
   // the room is on the side away from the written tune, so that never fits
   return { low: Math.min(...midis) - (up ? 0 : slack), high: Math.max(...midis) + (up ? slack : 0) };
 }
 
-/** The notes of a line the voice does not reach, by index. */
-export function outOfVoice(line: readonly { readonly midi: number }[], voice: Voice): number[] {
-  return line.flatMap((n, i) => (n.midi < voice.low || n.midi > voice.high ? [i] : []));
+/** The notes of a line outside the reach, by index. */
+export function outOfReach(line: readonly { readonly midi: number }[], reach: Reach): number[] {
+  return line.flatMap((n, i) => (n.midi < reach.low || n.midi > reach.high ? [i] : []));
 }
 
-function askedOf(chart: Chart, step: SingerStep, seed: string): number[] {
+function askedOf(chart: Chart, step: TransposeStep, seed: string): number[] {
   // a note held on by a tie is struck once, at its start
   const { continuations } = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)));
   const all = chart.notes.map((_, i) => i).filter((i) => !continuations.has(i));
@@ -168,7 +174,7 @@ function askedOf(chart: Chart, step: SingerStep, seed: string): number[] {
   const first = Math.min(...chart.notes.map((n) => n.tick));
   const later = all.filter((i) => chart.notes[i]!.tick > first);
   if (step.given === 'first') return later;
-  const random = new Random(`singer-gap#${seed}`);
+  const random = new Random(`transpose-gap#${seed}`);
   if (step.given === 'all-but-a-note') {
     // a note that moves on from the one before: a key struck again asks nothing
     const line = melodyIn(chart).filter((n) => all.includes(chart.notes.indexOf(n)));

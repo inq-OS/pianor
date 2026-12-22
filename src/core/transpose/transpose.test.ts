@@ -1,13 +1,13 @@
-// Covers ft_1_72.AC1 to AC6: the steps, a round's two lines, the voice, the notes asked, and what a wrong key missed.
+// Covers ft_1_72.AC1 to AC6: the steps, a round's two lines, the reach, the notes asked, and what a wrong key missed.
 import { describe, expect, it } from 'vitest';
 import { chartSchema, type Chart } from '../chart';
 import { learnPlan } from '../learn/plan';
 import { DEFAULT_LEARN_SETTINGS, learnHands, learnStepBars, START_PROGRESS, type LearnProgress } from '../learn/progress';
 import { compilePiece } from '../piece/compile';
-import { melodyIn, moveMiss, nextSingerRound, outOfVoice, roundKey, singerBars, singerCounts, singerPage, singerRound, singerRounds, singerTunes, SINGER_OPEN, SINGER_RULES, SINGER_STEP_IDS, SINGER_STEPS, type SingerRound, type SingerStep } from './index';
+import { melodyIn, movedBy, moveMiss, nextTransposeRound, outOfReach, roundKey, transposeBars, transposeCounts, transposePage, transposeRound, transposeRounds, transposeTunes, TRANSPOSE_OPEN, TRANSPOSE_RULES, TRANSPOSE_STEP_IDS, TRANSPOSE_STEPS, type TransposeRound, type TransposeStep } from './index';
 
 const WHOLE = { from: 0, to: 3 };
-const [missingNote, missingBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands] = SINGER_STEPS as [SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep];
+const [missingNote, missingBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands] = TRANSPOSE_STEPS as [TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep];
 
 function tune(abc: string, key = 'C'): Chart {
   const hands = abc.includes('V:LH') ? ['RH', 'LH'] : ['RH'];
@@ -17,7 +17,7 @@ function tune(abc: string, key = 'C'): Chart {
   return r.chart;
 }
 const names = (chart: Chart) => melodyIn(chart).map((n) => `${n.spelling.step}${['b', '', '#'][n.spelling.alter + 1]}${n.spelling.octave}`).join(' ');
-const at = (rounds: readonly SingerRound[], semitones: number) => {
+const at = (rounds: readonly TransposeRound[], semitones: number) => {
   const round = rounds.find((r) => r.home.semitones === semitones);
   if (!round) throw new Error(`no round ${semitones} away: ${rounds.map((r) => r.home.semitones).join(' ')}`);
   return round;
@@ -25,39 +25,44 @@ const at = (rounds: readonly SingerRound[], semitones: number) => {
 
 const fiveKeys = tune('C D E F | G2 E2 | F E D E | C4 |]');
 
-describe('a round for the singer (ft_1_72 rule 2)', () => {
+describe('a round of transposing (ft_1_72 rule 2)', () => {
   it('ft_1_72.AC1 moves the tune with every interval kept, up and down', () => {
-    expect(names(at(singerRounds(fiveKeys, WHOLE, firstOnly, 's'), 7).moved)).toBe('G4 A4 B4 C5 D5 B4 C5 B4 A4 B4 G4');
+    expect(names(at(transposeRounds(fiveKeys, WHOLE, firstOnly, 's'), 7).moved)).toBe('G4 A4 B4 C5 D5 B4 C5 B4 A4 B4 G4');
     const high = tune('c d e f | g2 e2 | f e d e | c4 |]');
-    expect(names(at(singerRounds(high, WHOLE, firstOnly, 's'), -5).moved)).toBe('G4 A4 B4 C5 D5 B4 C5 B4 A4 B4 G4');
-    for (const round of singerRounds(fiveKeys, WHOLE, farKeys, 's')) {
+    expect(names(at(transposeRounds(high, WHOLE, firstOnly, 's'), -5).moved)).toBe('G4 A4 B4 C5 D5 B4 C5 B4 A4 B4 G4');
+    for (const round of transposeRounds(fiveKeys, WHOLE, farKeys, 's')) {
       round.moved.notes.forEach((n, i) => expect(n.midi - round.written.notes[i]!.midi).toBe(round.home.semitones));
     }
+  });
+
+  it('ft_1_72.AC1 names the move as musicians do: up a fifth, down a fourth', () => {
+    expect(movedBy(at(transposeRounds(fiveKeys, WHOLE, firstOnly, 's'), 7))).toEqual({ up: true, interval: 5 });
+    expect(movedBy(at(transposeRounds(tune('c d e f | g2 e2 | f e d e | c4 |]'), WHOLE, firstOnly, 's'), -5))).toEqual({ up: false, interval: 4 });
   });
 
   it('ft_1_72.AC1 the first steps move white keys to white keys with the hand in the same shape', () => {
     // F holds a B flat for this tune and D an F sharp: only G is all white
     // (and the G under middle C puts most of it on ledger lines)
-    expect(singerRounds(fiveKeys, WHOLE, missingNote, 's').map((r) => r.home.semitones)).toEqual([7]);
+    expect(transposeRounds(fiveKeys, WHOLE, missingNote, 's').map((r) => r.home.semitones)).toEqual([7]);
     // a tune that already has a black key waits for a later step
-    expect(singerRounds(tune('D E F G | A2 F2 | G F E F | D4 |]', 'D'), WHOLE, missingNote, 's')).toEqual([]);
+    expect(transposeRounds(tune('D E F G | A2 F2 | G F E F | D4 |]', 'D'), WHOLE, missingNote, 's')).toEqual([]);
     // six keys wide waits too
     const six = tune('C D E F | G2 A2 | F E D E | C4 |]');
-    expect(singerRounds(six, WHOLE, firstOnly, 's')).toEqual([]);
-    expect(singerRounds(six, WHOLE, wide, 's').length).toBeGreaterThan(0);
+    expect(transposeRounds(six, WHOLE, firstOnly, 's')).toEqual([]);
+    expect(transposeRounds(six, WHOLE, wide, 's').length).toBeGreaterThan(0);
   });
 
   it('ft_1_72.AC1 the first steps refuse a tune with a black key of its own, before or after the move', () => {
     for (const step of [missingNote, missingBar, firstOnly]) {
-      expect(singerRounds(tune('A B c B | ^G2 A2 | c B A ^G | A4 |]', 'Am'), WHOLE, step, 's')).toEqual([]);
-      expect(singerRounds(tune('C D E ^F | G2 E2 | ^F E D E | C4 |]'), WHOLE, step, 's')).toEqual([]);
+      expect(transposeRounds(tune('A B c B | ^G2 A2 | c B A ^G | A4 |]', 'Am'), WHOLE, step, 's')).toEqual([]);
+      expect(transposeRounds(tune('C D E ^F | G2 E2 | ^F E D E | C4 |]'), WHOLE, step, 's')).toEqual([]);
     }
   });
 
   it('ft_1_72.AC2 the new key has as many sharps or flats as the step names, and the tune meets one of them', () => {
-    const met = (r: SingerRound) => r.moved.notes.some((n) => n.spelling.alter !== 0);
+    const met = (r: TransposeRound) => r.moved.notes.some((n) => n.spelling.alter !== 0);
     for (const [step, least, most] of [[oneSign, 1, 1], [byEar, 1, 1], [farKeys, 2, 3]] as const) {
-      const rounds = singerRounds(fiveKeys, WHOLE, step, 's');
+      const rounds = transposeRounds(fiveKeys, WHOLE, step, 's');
       expect(rounds.length).toBeGreaterThan(0);
       for (const r of rounds) {
         expect(Math.abs(r.home.fifths)).toBeGreaterThanOrEqual(least);
@@ -65,43 +70,43 @@ describe('a round for the singer (ft_1_72 rule 2)', () => {
         expect(met(r)).toBe(true);
       }
     }
-    for (const step of [findStart, wide]) for (const r of singerRounds(fiveKeys, WHOLE, step, 's')) expect(Math.abs(r.home.fifths)).toBeLessThanOrEqual(1);
+    for (const step of [findStart, wide]) for (const r of transposeRounds(fiveKeys, WHOLE, step, 's')) expect(Math.abs(r.home.fifths)).toBeLessThanOrEqual(1);
   });
 
   it('ft_1_72.AC2 the ear has exactly one black key to find', () => {
     // C with an F sharp of its own stands all white in F, and in G it has a C sharp and no F
     const own = tune('C D E ^F | G2 E2 | ^F E D E | C4 |]');
-    const black = (r: SingerRound) => new Set(r.moved.notes.filter((n) => [1, 3, 6, 8, 10].includes(n.midi % 12)).map((n) => n.midi % 12)).size;
-    for (const chart of [own, fiveKeys]) for (const r of singerRounds(chart, WHOLE, byEar, 's')) expect(black(r)).toBe(1);
-    expect(singerRounds(own, WHOLE, byEar, 's').map((r) => r.home.fifths)).not.toContain(-1);
+    const black = (r: TransposeRound) => new Set(r.moved.notes.filter((n) => [1, 3, 6, 8, 10].includes(n.midi % 12)).map((n) => n.midi % 12)).size;
+    for (const chart of [own, fiveKeys]) for (const r of transposeRounds(chart, WHOLE, byEar, 's')) expect(black(r)).toBe(1);
+    expect(transposeRounds(own, WHOLE, byEar, 's').map((r) => r.home.fifths)).not.toContain(-1);
   });
 
   it('ft_1_72.AC2 draws the new signature, or leaves it out for the ear to find', () => {
-    const drawn = at(singerRounds(fiveKeys, WHOLE, oneSign, 's'), 5);
+    const drawn = at(transposeRounds(fiveKeys, WHOLE, oneSign, 's'), 5);
     expect(names(drawn.moved)).toContain('Bb4');
     expect(drawn.moved.keyMap[0]!.fifths).toBe(-1);
-    const heard = at(singerRounds(fiveKeys, WHOLE, byEar, 's'), 5);
+    const heard = at(transposeRounds(fiveKeys, WHOLE, byEar, 's'), 5);
     expect(names(heard.moved)).toBe(names(drawn.moved));
     expect(heard.moved.keyMap[0]!.fifths).toBe(0);
     // no note of the tune meets G's F sharp: nothing new is shown
-    expect(at(singerRounds(fiveKeys, WHOLE, missingNote, 's'), 7).moved.keyMap[0]!.fifths).toBe(0);
+    expect(at(transposeRounds(fiveKeys, WHOLE, missingNote, 's'), 7).moved.keyMap[0]!.fifths).toBe(0);
   });
 
-  it('ft_1_72.AC3 the voice sings all of the moved tune and never all of the written one', () => {
+  it('ft_1_72.AC3 the reach holds all of the moved tune and never all of the written one', () => {
     for (const step of [missingNote, oneSign, findStart, farKeys]) {
-      for (const { written, moved, voice } of singerRounds(fiveKeys, WHOLE, step, 's')) {
-        expect(outOfVoice(melodyIn(moved), voice)).toEqual([]);
-        expect(outOfVoice(melodyIn(written), voice).length).toBeGreaterThan(0);
+      for (const { written, moved, reach } of transposeRounds(fiveKeys, WHOLE, step, 's')) {
+        expect(outOfReach(melodyIn(moved), reach)).toEqual([]);
+        expect(outOfReach(melodyIn(written), reach).length).toBeGreaterThan(0);
       }
     }
     // where the student finds the start, more than one fits
-    const found = at(singerRounds(fiveKeys, WHOLE, findStart, 's'), 7);
-    const starts = Array.from({ length: 23 }, (_, i) => i - 11).filter((by) => outOfVoice(melodyIn(found.written).map((n) => ({ midi: n.midi + by })), found.voice).length === 0);
+    const found = at(transposeRounds(fiveKeys, WHOLE, findStart, 's'), 7);
+    const starts = Array.from({ length: 23 }, (_, i) => i - 11).filter((by) => outOfReach(melodyIn(found.written).map((n) => ({ midi: n.midi + by })), found.reach).length === 0);
     expect(starts).toEqual([7, 8, 9]);
   });
 
   it('ft_1_72.AC4 asks one note, one bar, all but the first, or every note', () => {
-    const asked = (step: SingerStep, seed = 's') => at(singerRounds(fiveKeys, WHOLE, step, seed), 7);
+    const asked = (step: TransposeStep, seed = 's') => at(transposeRounds(fiveKeys, WHOLE, step, seed), 7);
     const seeds = Array.from({ length: 20 }, (_, i) => `s${i}`);
     for (const seed of seeds) {
       const { asked: [gap, ...more], moved } = asked(missingNote, seed);
@@ -122,27 +127,27 @@ describe('a round for the singer (ft_1_72 rule 2)', () => {
   it('ft_1_72.AC4 never asks for a note that is only held on by a tie', () => {
     const tied = tune('C D E F | G2 E2 | F E D C- | C4 |]');
     for (let i = 0; i < 20; i++) {
-      const round = at(singerRounds(tied, WHOLE, missingBar, `t${i}`), 7);
+      const round = at(transposeRounds(tied, WHOLE, missingBar, `t${i}`), 7);
       expect(round.asked.length).toBeGreaterThan(0);
       expect(round.moved.notes[round.asked[0]!]!.bar).not.toBe(3);
     }
-    expect(at(singerRounds(tied, WHOLE, firstOnly, 's'), 7).asked).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(at(transposeRounds(tied, WHOLE, firstOnly, 's'), 7).asked).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it('ft_1_72.AC4 both hands move together, and only the melody is sung', () => {
     const two = tune('V:RH clef=treble\nV:LH clef=bass\nV:RH\nC D E F | G2 E2 | F E D E | C4 |]\nV:LH\nC,4 | E,4 | G,4 | C,4 |]');
-    expect(singerRounds(two, WHOLE, firstOnly, 's')[0]!.moved.tracks).toHaveLength(1);
-    const { moved, voice, asked } = at(singerRounds(two, WHOLE, bothHands, 's'), 5);
+    expect(transposeRounds(two, WHOLE, firstOnly, 's')[0]!.moved.tracks).toHaveLength(1);
+    const { moved, reach, asked } = at(transposeRounds(two, WHOLE, bothHands, 's'), 5);
     expect(moved.notes.filter((n) => n.track === 'lh').map((n) => n.midi)).toEqual([53, 57, 60, 53]);
-    expect(voice.low).toBeGreaterThan(60);
+    expect(reach.low).toBeGreaterThan(60);
     expect(asked).toHaveLength(moved.notes.length);
     // a tune for one hand has no left hand to bring
-    expect(singerRounds(fiveKeys, WHOLE, bothHands, 's')).toEqual([]);
+    expect(transposeRounds(fiveKeys, WHOLE, bothHands, 's')).toEqual([]);
   });
 
   it('ft_1_72.AC5 puts both lines on one staff of eight bars, the moved one under the written one', () => {
-    const round = at(singerRounds(fiveKeys, WHOLE, oneSign, 's'), 5);
-    const { chart, asked, movedFrom } = singerPage(round);
+    const round = at(transposeRounds(fiveKeys, WHOLE, oneSign, 's'), 5);
+    const { chart, asked, movedFrom } = transposePage(round);
     expect(chartSchema.safeParse(chart).success).toBe(true);
     expect(chart.bars).toHaveLength(8);
     expect(chart.notes.slice(movedFrom).map((n) => n.midi)).toEqual(round.moved.notes.map((n) => n.midi));
@@ -152,22 +157,22 @@ describe('a round for the singer (ft_1_72 rule 2)', () => {
 
   it('ft_1_72.AC5 draws the same round for the same seed, and none where no tune serves the step', () => {
     const tunes = [{ chart: fiveKeys, bars: WHOLE }];
-    expect(singerRound(tunes, findStart, 'a')).toEqual(singerRound(tunes, findStart, 'a'));
-    expect(singerRound(tunes, bothHands, 'a')).toBeNull();
-    expect(singerRound([], missingNote, 'a')).toBeNull();
+    expect(transposeRound(tunes, findStart, 'a')).toEqual(transposeRound(tunes, findStart, 'a'));
+    expect(transposeRound(tunes, bothHands, 'a')).toBeNull();
+    expect(transposeRound([], missingNote, 'a')).toBeNull();
   });
 
   it('ft_1_72.AC5 takes four bars of a tune of single notes, never a held pattern or chords', () => {
-    expect(singerBars(tune('C D E F | G2 E2 | F E D E | C4 | E F G F | E2 D2 | E D C D | C4 |]'))).toEqual(expect.arrayContaining([{ from: 0, to: 3 }, { from: 4, to: 7 }]));
-    expect(singerBars(tune('[CE] D E F | G2 E2 | F E D E | C4 |]'))).toEqual([]);
+    expect(transposeBars(tune('C D E F | G2 E2 | F E D E | C4 | E F G F | E2 D2 | E D C D | C4 |]'))).toEqual(expect.arrayContaining([{ from: 0, to: 3 }, { from: 4, to: 7 }]));
+    expect(transposeBars(tune('[CE] D E F | G2 E2 | F E D E | C4 |]'))).toEqual([]);
     // a note held under the moving tune
-    expect(singerBars(tune('C D E F | G2 E2 | F E D E | C4 & z E G z |]'))).toEqual([]);
-    expect(singerBars(tune('C D C D | C2 D2 | C D C D | C4 |]'))).toEqual([]);
+    expect(transposeBars(tune('C D E F | G2 E2 | F E D E | C4 & z E G z |]'))).toEqual([]);
+    expect(transposeBars(tune('C D C D | C2 D2 | C D C D | C4 |]'))).toEqual([]);
   });
 });
 
 describe('what a wrong key missed (ft_1_72 rule 5)', () => {
-  const { written, moved } = at(singerRounds(fiveKeys, WHOLE, oneSign, 's'), 5); // F G A Bb C ...
+  const { written, moved } = at(transposeRounds(fiveKeys, WHOLE, oneSign, 's'), 5); // F G A Bb C ...
   it('ft_1_72.AC6 names the missing flat, the old place, the wrong way, and too far or too near', () => {
     expect(moveMiss(written, moved, 3, 70)).toBeNull();
     expect(moveMiss(written, moved, 3, 71)).toBe('sign');
@@ -183,27 +188,27 @@ describe('what a wrong key missed (ft_1_72 rule 5)', () => {
 
   it('ft_1_72.AC6 a round counts with nine asked notes in ten right at the first key', () => {
     const ten = Array.from({ length: 10 }, (_, i) => i);
-    expect(singerCounts([4], new Set())).toBe(true);
-    expect(singerCounts([4], new Set([4]))).toBe(false);
-    expect(singerCounts([4], new Set([5]))).toBe(true); // a note that stood on the line
-    expect(singerCounts(ten, new Set([1]))).toBe(true);
-    expect(singerCounts(ten, new Set([1, 2]))).toBe(false);
+    expect(transposeCounts([4], new Set())).toBe(true);
+    expect(transposeCounts([4], new Set([4]))).toBe(false);
+    expect(transposeCounts([4], new Set([5]))).toBe(true); // a note that stood on the line
+    expect(transposeCounts(ten, new Set([1]))).toBe(true);
+    expect(transposeCounts(ten, new Set([1, 2]))).toBe(false);
   });
 });
 
-describe('which tune the singer brings (ft_1_72 rule 4)', () => {
+describe('which tune comes next (ft_1_72 rule 4)', () => {
   const named = (id: string, abc: string): Chart => ({ ...tune(abc), id });
   const ups = ['C D E F | G2 E2 | F E D E | C4 |]', 'C E G E | F2 D2 | E D C D | C4 |]', 'G F E D | C2 E2 | D E F D | C4 |]', 'E D C D | E2 G2 | F E D E | C4 |]'];
   const tunes = (learned: number, level = () => 3) => ups.map((abc, i) => ({ chart: named(`t${i}`, abc), learned: i < learned, level: level() }));
-  const drawn = (from: ReturnType<typeof tunes>, who: Parameters<typeof nextSingerRound>[1], step = firstOnly) => new Set(Array.from({ length: 40 }, (_, i) => nextSingerRound(from, who, step, `s${i}`)!.piece));
+  const drawn = (from: ReturnType<typeof tunes>, who: Parameters<typeof nextTransposeRound>[1], step = firstOnly) => new Set(Array.from({ length: 40 }, (_, i) => nextTransposeRound(from, who, step, `s${i}`)!.piece));
 
   it('ft_1_72.AC5 the same tunes, step and seed bring the same round', () => {
-    const one = () => nextSingerRound(tunes(4), { level: 3, inHand: null }, firstOnly, 's');
+    const one = () => nextTransposeRound(tunes(4), { level: 3, inHand: null }, firstOnly, 's');
     expect(one()).toEqual(one());
   });
 
   it('ft_1_72.AC5 brings learned tunes while enough of them serve the step, never the piece in hand', () => {
-    expect(SINGER_RULES.tunes).toBe(3);
+    expect(TRANSPOSE_RULES.tunes).toBe(3);
     expect(drawn(tunes(3), { level: 3, inHand: null })).toEqual(new Set(['t0', 't1', 't2']));
     expect(drawn(tunes(4), { level: 3, inHand: 't1' })).toEqual(new Set(['t0', 't2', 't3']));
   });
@@ -220,14 +225,14 @@ describe('which tune the singer brings (ft_1_72 rule 4)', () => {
     const last = roundKey({ piece: 't0', bars: WHOLE });
     expect(drawn(tunes(4), { level: 3, inHand: null, last })).not.toContain('t0');
     expect(drawn(tunes(1).slice(0, 1), { level: 3, inHand: null, last })).toEqual(new Set(['t0']));
-    expect(nextSingerRound([], { level: 3, inHand: null, last }, firstOnly, 's')).toBeNull();
+    expect(nextTransposeRound([], { level: 3, inHand: null, last }, firstOnly, 's')).toBeNull();
   });
 });
 
 describe('which tunes are learned (ft_1_72 rule 4)', () => {
   it('ft_1_72.AC5 a piece whose steps are all done is learned, also with no day kept; one begun or never opened is not', () => {
     const plan = learnPlan(fiveKeys, learnStepBars(START_PROGRESS, DEFAULT_LEARN_SETTINGS), learnHands(START_PROGRESS, DEFAULT_LEARN_SETTINGS));
-    const learned = (record?: LearnProgress) => singerTunes([{ chart: fiveKeys, level: 2 }], record ? { t: record } : {}, DEFAULT_LEARN_SETTINGS)[0]!.learned;
+    const learned = (record?: LearnProgress) => transposeTunes([{ chart: fiveKeys, level: 2 }], record ? { t: record } : {}, DEFAULT_LEARN_SETTINGS)[0]!.learned;
     expect(learned({ ...START_PROGRESS, step: plan.length })).toBe(true);
     expect(learned({ ...START_PROGRESS, step: 1 })).toBe(false);
     expect(learned()).toBe(false);
@@ -236,7 +241,7 @@ describe('which tunes are learned (ft_1_72 rule 4)', () => {
 
 describe('the steps by name', () => {
   it('ft_1_72.AC6 each step has the name it is saved by, and the screen opens the first five', () => {
-    expect(SINGER_STEPS.map((s) => s.id)).toEqual([...SINGER_STEP_IDS]);
-    expect(SINGER_OPEN.map((s) => s.id)).toEqual(['note', 'bar', 'line', 'sign', 'ear']);
+    expect(TRANSPOSE_STEPS.map((s) => s.id)).toEqual([...TRANSPOSE_STEP_IDS]);
+    expect(TRANSPOSE_OPEN.map((s) => s.id)).toEqual(['note', 'bar', 'line', 'sign', 'ear']);
   });
 });

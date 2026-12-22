@@ -1,5 +1,5 @@
 /**
- * What a wrong key on the singer's line missed (ft_1_72 rule 5), and whether a round counts (rule 6). The keys themselves are
+ * What a wrong key on the moved line missed (ft_1_72 rule 5), and whether a round counts (rule 6). The keys themselves are
  * judged by the Wait judge on the moved line; this names the slip of moving a tune, which the plain reasons (a neighbour key, an
  * octave off) do not. Pure.
  */
@@ -41,10 +41,10 @@ function isSignMiss(moved: Chart, awaited: ChartNote, played: number): boolean {
  * round to count, the counted rounds in a row that clear a step, and from how many tunes that serve the step one is drawn before
  * easier ones the student has not learned come in.
  */
-export const SINGER_RULES = { firstTry: 0.9, row: 3, tunes: 3 };
+export const TRANSPOSE_RULES = { firstTry: 0.9, row: 3, tunes: 3 };
 
 /** Whether a round counts: of the notes asked, enough were right at the first key. The notes that stood on the line do not count, right or wrong. */
-export function singerCounts(asked: readonly number[], missed: ReadonlySet<number>, rules: { readonly firstTry: number } = SINGER_RULES): boolean {
+export function transposeCounts(asked: readonly number[], missed: ReadonlySet<number>, rules: { readonly firstTry: number } = TRANSPOSE_RULES): boolean {
   const slips = asked.filter((i) => missed.has(i)).length;
   return slips <= Math.floor(asked.length * (1 - rules.firstTry) + 1e-9);
 }

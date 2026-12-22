@@ -1,8 +1,8 @@
-import { singerOn, type LearnSettings } from '../../core/learn/progress';
+import { transposeOn, type LearnSettings } from '../../core/learn/progress';
 import type { StringKey } from '../../core/text/strings';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { eyeOverStaff } from '../ui/pixel/sightArt';
-import { chordBoard, colourDots, lessonKeys, listeningEar, noteInSight, scaleSteps, soreThroat, touchSlur } from '../ui/pixel/standArt';
+import { chordBoard, colourDots, lessonKeys, listeningEar, noteInSight, scaleSteps, movedNote, touchSlur } from '../ui/pixel/standArt';
 
 /**
  * What the stand in the room opens (ft_1_08.AC11; all non-piano trainers and minigames are reached
@@ -13,7 +13,7 @@ import { chordBoard, colourDots, lessonKeys, listeningEar, noteInSight, scaleSte
 export interface StandChoice {
   readonly id: string;
   /** The scene the picture opens. */
-  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourRow' | 'chordTrainer' | 'firstSight' | 'singer' | 'lessonBook';
+  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourRow' | 'chordTrainer' | 'firstSight' | 'transpose' | 'lessonBook';
   /** The trainer's name, shown in the delayed bubble of its picture and never written under it. */
   readonly name: StringKey;
   /** Its picture on the fine grid, `STAND_ART` in size. */
@@ -35,14 +35,14 @@ const STAND_CHOICES: readonly StandChoice[] = [
   { id: 'colours', scene: 'colourRow', name: 'room.colourRow', picture: colourDots },
   // First sight (ft_1_49 rule 13): an eye over a staff
   { id: 'sight', scene: 'firstSight', name: 'room.sight', picture: eyeOverStaff },
-  // the singer (ft_1_72 rule 7): a face with a scarf round a sore throat, and a note it cannot reach
-  { id: 'singer', scene: 'singer', name: 'room.singer', picture: soreThroat },
+  // transposing (ft_1_72 rule 7): a grey note on a staff, an arrow up, and the same note in ink higher
+  { id: 'transpose', scene: 'transpose', name: 'room.transpose', picture: movedNote },
   // the lesson book (ft_1_39): a page with two keys side by side and a bracket over them, a half step
   { id: 'lessons', scene: 'lessonBook', name: 'room.lessons', picture: lessonKeys },
 ];
 
-/** The stand's pictures for a player: all of them, but for the singer where the teacher switched it off (ft_1_72 rule 7). */
-export const standChoicesFor = (settings: Pick<LearnSettings, 'singer'>): readonly StandChoice[] => STAND_CHOICES.filter((c) => c.id !== 'singer' || singerOn(settings));
+/** The stand's pictures for a player: all of them, but for the transposing trainer where the teacher switched it off (ft_1_72 rule 7). */
+export const standChoicesFor = (settings: Pick<LearnSettings, 'transpose'>): readonly StandChoice[] => STAND_CHOICES.filter((c) => c.id !== 'transpose' || transposeOn(settings));
 
 /**
  * The screen a skill axis opens (ft_1_47 rule 4, the `opens` of `content/curriculum/skills.json`): a stand choice by its
