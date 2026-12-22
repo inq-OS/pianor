@@ -27,6 +27,22 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml).toContain('<sign>F</sign>');
   });
 
+  it('a short last ending and the pick-up after it are one bar, so the bars after them are not barred a beat off', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const waltz = `\\version "2.18.0"
+MD = \\relative c'' { \\repeat volta 2 { c4 d e | } \\alternative { { f4 e d | } { f4 r } } g4 | a4 b c | d2. | }
+MS = \\relative c { \\clef bass \\repeat volta 2 { c2. | } \\alternative { { d2. | } { d4 r } } r4 | e2. | f2. | }
+\\score { \\new PianoStaff << \\new Staff { \\time 3/4 \\MD } \\new Staff { \\MS } >> \\layout {} }
+`;
+    writeFileSync(join(dir, 'in.ly'), waltz);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const bars = readFileSync(join(dir, 'out.xml'), 'utf-8').split('<measure ').slice(1);
+    const steps = bars.map((bar) => [...bar.matchAll(/<step>(\w)</g)].map((m) => m[1]).join(''));
+    expect(steps).toEqual(['CDEC', 'FEDD', 'FGD', 'ABCE', 'DF']);
+    expect(bars[2]).toContain('<ending number="2" type="start"/>');
+    expect(bars[2]).toContain('<ending number="2" type="discontinue"/>');
+  });
+
   it('reads the Italian note names of italiano.ly: do re mi, d for a sharp, b for a flat', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     const italian = `\\version "2.18.0"
