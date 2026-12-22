@@ -101,4 +101,12 @@ describe('the ink a sheet keeps clear of (d119)', () => {
     expect(sheetForStaff(tight, 3).desk.left).toBe(0);
     expect(sheetForStaff(tight, 3, { before, width: 1920 }).desk.left).toBe(SHEET.side);
   });
+
+  it('ft_1_21.AC26 a strip over the staff is on the sheet: the sheet is that much taller and its torn top stays over the strip\'s ink', () => {
+    const plain = sheetForStaff(layout, 3);
+    const strip = sheetForStaff(layout, 3, { before: 0, width: layout.width, above: 66 });
+    expect(strip.height).toBe(plain.height + 22);
+    expect(edgeReach(strip.desk.top) * 3).toBeLessThan(66 / 4 + 3);
+    expect(strip.desk.bottom).toBe(plain.desk.bottom);
+  });
 });

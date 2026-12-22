@@ -87,15 +87,16 @@ export function pairBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, at
 /**
  * A finished exchange kept in the world: every pair asked is heard, one answered clean on a later day is mine (ft_1_22.AC12);
  * a won one counts with the character as a won tug did and gives the rung of its ladder (`item`, AC18). A lost or left one
- * takes nothing away (AX-1.1). `heardOn` gives the book's heard day of a pair already in it (a taught piece).
+ * takes nothing away (AX-1.1). `heardOn` gives the book's heard day of a pair already in it (a taught piece). A `made` pair
+ * was read at sight and is not kept in the book (ft_1_52 rule 2).
  */
 export function exchangeAfter(
   world: WorldState,
-  input: { character: CharacterId; state: ExchangeState; piece: PieceId; item: ItemId | undefined; at: string; day: DayString; heardOn?: (pair: string) => DayString | undefined },
+  input: { character: CharacterId; state: ExchangeState; piece: PieceId; item: ItemId | undefined; at: string; day: DayString; heardOn?: (pair: string) => DayString | undefined; made?: ReadonlySet<string> },
 ): WorldState {
   const { state } = input;
   // the pairs answered; a question left before its answer ended is not kept (the harder reading, AX-1)
-  const answered = state.turns.map((turn) => {
+  const answered = state.turns.filter((turn) => !input.made?.has(turn.pair)).map((turn) => {
     const heardOn = input.heardOn?.(turn.pair);
     return { pair: turn.pair, wrong: turn.wrong, ...(heardOn ? { heardOn } : {}) };
   });

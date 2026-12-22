@@ -5,6 +5,7 @@ import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import { showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
 import { isEcho } from '../../core/exchange/trial';
 import type { JudgeEvent, NoteJudged, NoteProgress, PlayState } from '../../core/judge';
+import { conceptPlate, madeMark, tallyRings } from '../../core/layout/exchangeStrip';
 import { playedMark } from '../../core/layout/playedMark';
 import { awaitedStep } from '../../core/autoplay';
 import type { Rect } from '../../core/layout/rect';
@@ -16,8 +17,10 @@ import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { exchangeToken } from '../ui/pixel/errandArt';
+import { hexCss } from '../ui/pixel/palette';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
+import { STAFF_FONT } from '../ui/staff/staffFont';
 import { DEFAULT_THEME, type StaffView } from '../ui/staff/StaffView';
 import { overlayCatcher } from './overlayExit';
 import type { TalkPlace } from './talkView';
@@ -40,8 +43,11 @@ export const VISITOR_INK = 0x7b3fc4;
 const VISITOR_BOX = 0xe8def5;
 /** The student's answer: the cursor's blue. */
 export const STUDENT_INK = DEFAULT_THEME.cursor;
+/** The concept's plate (ft_1_52 rule 8): a level not reached yet, and the oak leaf's brown with its rib. */
+const LEVEL_AHEAD = 0xa8966f;
+const OAK_LEAF = { blade: 0x96702a, rib: 0x5e4216 };
 
-/** A staff the scene made for a chart: the view, its layout and the screen rectangle it lies in. */
+/** A staff the scene made for a chart: the view, its layout and the screen rectangle of its parchment (the exchange's strip over the staff included). */
 export interface ExchangeStaff {
   readonly view: StaffView;
   readonly layout: StaffLayout;
@@ -62,6 +68,16 @@ export interface ExchangeHandlers {
 export interface ExchangeQuestion {
   readonly pair: string;
   readonly turn: TurnCharts;
+  /** Made for the student (ft_1_52 rule 2): at their level on the character's ladder, or at the next one. */
+  readonly made?: 'level' | 'next';
+}
+
+/** The concept a character stands for as the exchange shows it (ft_1_52 rule 8). */
+export interface ExchangeConcept {
+  readonly ladder: string;
+  /** The student's level on the ladder now: read at every drawing, so a level risen in the exchange shows at once. */
+  level(): number;
+  readonly top: number;
 }
 
 /**
@@ -70,9 +86,9 @@ export interface ExchangeQuestion {
  * its ink on the note it plays; then the answer shows in blue and the student reads and plays it in Wait mode (Learn's judge:
  * the cursor waits on the right key, a wrong key shows faint red with its name). A token stands over the cursor: whole,
  * cracked at the first wrong key, gone to the visitor at the second; the answer is always played to its end. The tally in
- * the parchment's corner: three rings of the visitor's over three of the student's, a won token as a coin in its ring. After
+ * the strip over the staff, where it covers no note: three rings of the visitor's, then three of the student's, a won token a coin in its ring. After
  * each answer the count of notes right first try (`3/5`), never a sentence (d312). Esc or the corner Back leaves, with what
- * was played kept.
+ * was played kept. A concept character's exchange also shows its level and marks the made questions (ft_1_52 rule 8).
  */
 export class ExchangeView {
   private state: ExchangeState;
@@ -107,7 +123,8 @@ export class ExchangeView {
   private constructor(
     private readonly scene: Phaser.Scene,
     private layer: Phaser.GameObjects.Container,
-    private readonly questions: ReadonlyMap<string, TurnCharts>,
+    private readonly questions: ReadonlyMap<string, ExchangeQuestion>,
+    private readonly concept: ExchangeConcept | undefined,
     private readonly rules: ExchangeRules,
     private readonly place: TalkPlace,
     private readonly devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming },
@@ -133,22 +150,25 @@ export class ExchangeView {
       devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming }; staff: (chart: Chart) => ExchangeStaff; door?: Rect;
       /** Kiur shows the exchange first (ft_1_21.AC27). */
       show?: boolean;
+      /** The concept the visitor stands for, its level shown over the staff (ft_1_52 rule 8). */
+      concept?: ExchangeConcept;
     },
     handlers: ExchangeHandlers,
   ): ExchangeView {
-    const charts = new Map(input.questions.map((q) => [q.pair, q.turn]));
-    const view = new ExchangeView(scene, layer, charts, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false);
+    const charts = new Map(input.questions.map((q) => [q.pair, q]));
+    const view = new ExchangeView(scene, layer, charts, input.concept, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false);
     if (view.showing) view.beginShow();
     view.ask();
     return view;
   }
 
   /** What the exchange shows now, for the tests and the self-playing demo. */
-  get view(): { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done: ExchangeState['done']; staffPair: string | null } {
+  get view(): { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done: ExchangeState['done']; staffPair: string | null; made: 'level' | 'next' | null; level: number | null } {
     const pair = this.state.done ? null : this.state.questions[this.state.turns.length] ?? null;
     return {
       showing: this.showing, who: this.playingNow, turn: this.state.turns.length, pair, student: this.state.student, visitor: this.visitorTokens(),
       token: this.playingNow === 'student' ? tokenNow(this.wrong, this.rules) : null, fact: this.fact, done: this.state.done, staffPair: this.shownPair() ?? null,
+      made: this.questions.get(this.shownPair() ?? '')?.made ?? null, level: this.concept?.level() ?? null,
     };
   }
 
@@ -223,12 +243,12 @@ export class ExchangeView {
 
   private shownTurn(): TurnCharts | undefined {
     const pair = this.shownPair();
-    return pair === undefined ? undefined : this.questions.get(pair);
+    return pair === undefined ? undefined : this.questions.get(pair)?.turn;
   }
 
   private turn(): TurnCharts | undefined {
     const pair = this.state.questions[this.state.turns.length];
-    return pair === undefined ? undefined : this.questions.get(pair);
+    return pair === undefined ? undefined : this.questions.get(pair)?.turn;
   }
 
   private halt(): void {
@@ -375,7 +395,7 @@ export class ExchangeView {
     this.stopTurnKeys?.();
     this.stopTurnKeys = null;
     this.playingNow = 'student';
-    const notesRead = notesReadInto(this.scene);
+    const notesRead = notesReadInto(this.scene, turn.answer);
     const heard: JudgeEvent[] = [];
     this.heard = { events: heard, turn };
     const mark = phraseMark('exchange');
@@ -406,7 +426,7 @@ export class ExchangeView {
         heard.push(...events);
         const log = contextOf(this.scene)?.timingLog;
         if (log) for (const event of events) log.judged(event);
-        // the notes read go to the player's note record (ft_1_51 rule 1, ft_1_21.AC29)
+        // the notes read go to the player's note record, the values and steps to their ladders (ft_1_51 rule 1, ft_1_21.AC29)
         notesRead(events);
       },
     });
@@ -496,24 +516,55 @@ export class ExchangeView {
     this.tokenImage = this.add(new PixelImage(this.scene, at.x - Math.floor(bitmap.width / 2), at.y - bitmap.height, bitmap).setName('exchangeToken'));
   }
 
-  /** The tally in the parchment's bottom right corner: the visitor's rings over the student's, a won token a coin in its ring. */
+  /** Graphics in the screen's pixels from (x, y), inside the layer. */
+  private sharp(x: number, y: number, name: string): Phaser.GameObjects.Graphics {
+    const scale = this.layer.scaleX || 1;
+    return this.add(this.scene.add.graphics().setName(name)).setPosition((x - this.layer.x) / scale, (y - this.layer.y) / scale).setScale(1 / scale);
+  }
+
+  /** The tally at the right end of the strip over the staff: the visitor's rings, then the student's, a won token a coin in its ring. */
   private drawTally(): void {
     if (!this.staff) return;
     const { area } = this.staff;
-    const scale = this.layer.scaleX || 1;
-    const ring = 6;
-    const gap = 2;
-    const corner = this.cell(area.x + area.w, area.y + area.h);
-    const left = corner.x - 10 - this.rules.tokensToWin * (ring * 2 + gap);
-    const rows: [number, number, number][] = [[corner.y - 8 - ring * 4 - gap, VISITOR_INK, this.visitorTokens()], [corner.y - 6 - ring * 2, STUDENT_INK, this.state.student]];
-    const g = this.add(this.scene.add.graphics().setName('exchangeTally'));
-    for (const [y, ink, won] of rows) {
-      for (let i = 0; i < this.rules.tokensToWin; i++) {
-        const cx = left + i * (ring * 2 + gap) + ring;
-        g.lineStyle(Math.max(0.5, 3 / scale), ink, 1).strokeCircle(cx, y + ring, ring);
-        if (i < won) g.fillStyle(0xf2b630, 1).fillCircle(cx, y + ring, ring - 1).lineStyle(Math.max(0.5, 2 / scale), 0x9a5b13, 1).strokeCircle(cx, y + ring, ring - 1);
-      }
+    const g = this.sharp(area.x, area.y, 'exchangeTally');
+    const rings = tallyRings({ width: area.w, height: area.h }, this.rules.tokensToWin);
+    for (const [row, ink, won] of [[rings.visitor, VISITOR_INK, this.visitorTokens()], [rings.student, STUDENT_INK, this.state.student]] as const) {
+      row.forEach((ring, i) => {
+        g.lineStyle(3, ink, 1).strokeCircle(ring.x, ring.y, ring.r);
+        if (i < won) g.fillStyle(0xf2b630, 1).fillCircle(ring.x, ring.y, ring.r - 3).lineStyle(2, 0x9a5b13, 1).strokeCircle(ring.x, ring.y, ring.r - 3);
+      });
     }
+  }
+
+  /**
+   * The concept's level at the left end of the strip, and the leaf on a made question (ft_1_52 rule 8), where
+   * `conceptPlate` and `madeMark` put them. TODO(painter, R2) in ft_1_52: the leaf is a plain outline.
+   */
+  private drawConcept(): void {
+    if (!this.staff || !this.concept) return;
+    const { area, layout, view } = this.staff;
+    const level = this.concept.level();
+    const plate = conceptPlate({ width: area.w, height: area.h }, this.concept.ladder, level, this.concept.top);
+    const g = this.sharp(area.x, area.y, 'conceptPlate');
+    g.lineStyle(2, DEFAULT_THEME.ink, 1);
+    for (const l of plate.lines) g.lineBetween(l.x1, l.y, l.x2, l.y);
+    g.fillStyle(VISITOR_INK, 1);
+    for (const h of plate.heads) g.fillEllipse(h.x, h.y, h.rx * 2, h.ry * 2);
+    for (const d of plate.dots) {
+      if (d.state === 'next') g.lineStyle(Math.max(3, d.r * 0.4), VISITOR_INK, 1).strokeCircle(d.x, d.y, d.r * 0.9);
+      else g.fillStyle(d.state === 'reached' ? VISITOR_INK : LEVEL_AHEAD, 1).fillCircle(d.x, d.y, d.r * (d.state === 'reached' ? 1 : 0.85));
+    }
+    const { number } = plate;
+    this.add(this.scene.add.text(g.x + number.x * g.scaleX, g.y + number.y * g.scaleY, String(level), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${number.size}px`, color: hexCss(VISITOR_INK) }).setName('conceptLevel')).setOrigin(0, 0.5).setScale(g.scaleX);
+    const made = this.questions.get(this.shownPair() ?? '')?.made;
+    if (!made) return;
+    const mark = madeMark(layout, { height: area.h }, made === 'next');
+    const m = this.sharp(view.origin.x, view.origin.y, 'madeMark');
+    m.fillStyle(OAK_LEAF.blade, 1).beginPath();
+    mark.leaf.forEach((p, i) => (i === 0 ? m.moveTo(p.x, p.y) : m.lineTo(p.x, p.y)));
+    m.closePath().fillPath();
+    m.lineStyle(2, OAK_LEAF.rib, 1).lineBetween(mark.rib.x1, mark.rib.y1, mark.rib.x2, mark.rib.y2);
+    if (mark.up) m.fillStyle(VISITOR_INK, 1).fillTriangle(mark.up.x, mark.up.top, mark.up.x - mark.up.half, mark.up.bottom, mark.up.x + mark.up.half, mark.up.bottom);
   }
 
   private draw(): void {
@@ -542,6 +593,7 @@ export class ExchangeView {
       this.showAnswer();
     }
     this.drawTally();
+    this.drawConcept();
     if (this.fact !== null) {
       // the count, on a chip just over the staff, at the answer's side (d312)
       const chip = markChipBitmap(this.fact);

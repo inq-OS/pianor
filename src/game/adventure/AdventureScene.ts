@@ -36,7 +36,7 @@ import { lineSpot, TALK } from '../../core/layout/talk';
 import { readingMs } from '../../core/scene/scriptRunner';
 import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { ScriptView } from '../../core/scene/scriptRunner';
-import { ACTORS, CHARACTERS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
+import { ACTORS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { wandererPlay, type CastToday } from '../../core/island/castToday';
@@ -57,7 +57,10 @@ import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { backpackOf, keptEntries } from './backpack';
 import { TeachView } from './teachView';
-import { ExchangeView, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
+import { exchangeStrip } from '../../core/layout/exchangeStrip';
+import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
+import { madeQuestionsHere } from './madeQuestions';
+import { GENERATOR_LADDERS } from '../generatorContent';
 import { tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
@@ -65,6 +68,7 @@ import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } f
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
 import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
+import { askedLevel, conceptFormOn, conceptPrize, conceptQuestions, madeRequests, type MadeAsk } from '../../core/exchange/concept';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
@@ -884,6 +888,7 @@ export class AdventureScene extends PixelScene {
     this.opening = false;
     // the scene may have closed, another talk opened or the view begun to pan while the world was read
     if (!this.sys.isActive() || this.talk || this.tug || this.teach || this.exchange || this.book || !this.world || this.panning || this.deep) return false;
+    this.prepareMade();
     const before = this.world;
     const facts = { ...talkFactsOf(meetCharacter(before, def.id, this.todayString()), false), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
@@ -1005,7 +1010,9 @@ export class AdventureScene extends PixelScene {
       } else if (verdict.kept) text = t('wanderer.again', { right: play.right, notes: play.notes });
       this.sayWanderer(back.id, text, false);
     }
-    if (this.sys.isActive()) this.redraw();
+    if (!this.sys.isActive()) return;
+    this.redraw();
+    this.prepareMade();
   }
 
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
@@ -1364,9 +1371,10 @@ export class AdventureScene extends PixelScene {
 
   /**
    * The questions an exchange with `visitor` asks today (ft_1_21.AC24): the sure pairs in the student's book (their learned
-   * pieces' pairs, ft_1_22.AC11, and their taught ones'), drawn by the seeded picker; null while there are too few.
+   * pieces' pairs, ft_1_22.AC11, and their taught ones'), drawn by the seeded picker; null while there are too few. A concept
+   * character mixes in the pairs made so far at the student's level on its ladder (ft_1_52 rule 2).
    */
-  private exchangeQuestions(visitor: string): { questions: ExchangeQuestion[]; piece: string; heardOn: Map<string, string> } | null {
+  private exchangeQuestions(visitor: string): AskedExchange | null {
     const context = contextOf(this);
     const { profiles } = context;
     const learning = profiles.profile.learning ?? {};
@@ -1382,14 +1390,48 @@ export class AdventureScene extends PixelScene {
     // the last learned or practised
     const lastPlayed = Object.entries(learning).filter(([, k]) => k.lastDay).sort(([, a], [, b]) => (a.lastDay ?? '').localeCompare(b.lastDay ?? '')).at(-1)?.[0];
     const week = weekPiece({ inHand: profiles.profile.inHand, due: this.pieceDue, today: this.todayString(), ...(lastPlayed ? { lastPlayed } : {}) });
-    const order = pickQuestions({ askable: askable.map((p) => p.pair), ...(week ? { weekPiece: week } : {}), rules: EXCHANGE_RULES, seed: `${profiles.profile.id}|${visitor}|${this.todayString()}` });
-    if (!order) return null;
+    const from = { askable: askable.map((p) => p.pair), ...(week ? { weekPiece: week } : {}) };
+    const concept = this.conceptAsk(visitor);
+    const asked = concept
+      ? conceptQuestions({ ...concept, ...from, made: this.madeQuestions.source })
+      : pickQuestions({ ...from, rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor) })?.map((id) => ({ kind: 'book' as const, id }));
+    if (!asked) return null;
     const byId = new Map(askable.map((p) => [p.pair.id, p]));
-    const questions = order.map((id) => {
-      const { chart, pair } = byId.get(id)!;
-      return { pair: id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
+    const questions = asked.map((q): ExchangeQuestion => {
+      if (q.kind === 'made') return { pair: q.made.id, turn: turnCharts(q.made.chart, q.made.pair), made: concept && q.made.level > askedLevel(concept.level, concept.top) ? 'next' : 'level' };
+      const { chart, pair } = byId.get(q.id)!;
+      return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
-    return { questions, piece: byId.get(order[0]!)!.pair.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])) };
+    const first = questions.find((q) => !q.made) ?? questions[0]!;
+    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept } : {}) };
+  }
+
+  /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
+  private exchangeSeed(visitor: string): string {
+    return `${contextOf(this).profiles.profile.id}|${visitor}|${this.todayString()}`;
+  }
+
+  /** What `visitor` asks made questions for, when it carries a concept and its form is on for the player (ft_1_52 rules 1, 7). */
+  private conceptAsk(visitor: string): MadeAsk | null {
+    const { profiles } = contextOf(this);
+    const concept = CONCEPTS.get(visitor);
+    const ladder = GENERATOR_LADDERS.find((l) => l.id === concept?.ladder);
+    if (!concept || !ladder || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
+    return { concept, level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: profiles.ladderLevels };
+  }
+
+  /** The page's made questions; a piece written by hand is never copied. */
+  private get madeQuestions() {
+    const { pieces } = contextOf(this);
+    return madeQuestionsHere(() => pieces.handWrittenCharts());
+  }
+
+  /** Starts making the questions of the concept characters standing here, off the main loop, so none waits for them later (ft_1_52 rule 2). */
+  private prepareMade(): void {
+    for (const visitor of this.characterSpots.keys()) {
+      const ask = this.conceptAsk(visitor);
+      if (ask && this.exchangeQuestions(visitor)) this.madeQuestions.prepare(madeRequests(ask));
+    }
   }
 
   /**
@@ -1490,8 +1532,10 @@ export class AdventureScene extends PixelScene {
       rules: EXCHANGE_RULES,
       place: { area: { w: this.px.width, h: this.mainRows }, head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming },
-      staff: (c) => this.exchangeStaff(c),
+      // the staff under the strip that holds the level and the tally
+      staff: (c) => this.exchangeStaff(c, exchangeStrip),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
+      ...(asked.concept ? { concept: this.conceptShown(asked.concept) } : {}),
       // Kiur shows the exchange the first time (ft_1_21.AC27)
       show: this.world ? showWanted(this.world) : false,
     }, {
@@ -1516,19 +1560,26 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
-  /** The exchange's staff: the teaching's, with its layout and the screen rectangle it lies in. */
-  private exchangeStaff(chart: Chart): ExchangeStaff {
+  /** The concept as its exchange shows it (ft_1_52 rule 8). */
+  private conceptShown({ concept, top }: MadeAsk): ExchangeConcept {
+    const { profiles } = contextOf(this);
+    return { ladder: concept.ladder, level: () => profiles.ladderLevel(concept.ladder), top };
+  }
+
+  /** The exchange's staff: the teaching's, with its layout and its parchment's rectangle; `stripOf` its height is kept free over the staff. */
+  private exchangeStaff(chart: Chart, stripOf: (height: number) => number = () => 0): ExchangeStaff {
     const { profiles } = contextOf(this);
     const rows = Math.floor(this.mainRows / 2);
     const height = Math.max(1, Math.round((this.mainRows - rows) * this.px.scale));
-    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const strip = stripOf(height);
+    const options = { viewport: { width: this.scale.width, height: height - strip }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
-    const origin = { x: 0, y: this.mainTop + rows * this.px.scale };
-    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, origin), layout, area: { x: origin.x, y: origin.y, w: this.scale.width, h: height } };
+    const y = this.mainTop + rows * this.px.scale;
+    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: y + strip }, [], { x: 0, width: this.scale.width, above: strip }), layout, area: { x: 0, y, w: this.scale.width, h: height } };
   }
 
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
-  private async keepExchange(def: CharacterDef, state: ExchangeState, asked: { piece: string; heardOn: Map<string, string> }, player: string): Promise<void> {
+  private async keepExchange(def: CharacterDef, state: ExchangeState, asked: AskedExchange, player: string): Promise<void> {
     const { profiles } = contextOf(this);
     if (profiles.profile.id !== player) return;
     const at = new Date().toISOString();
@@ -1538,9 +1589,19 @@ export class AdventureScene extends PixelScene {
     if (record) await profiles.completeExchange({ ...record, turns: record.turns.map((turn) => ({ ...turn })) });
     if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
     const before = this.world.items.length;
-    this.world = exchangeAfter(this.world, { character: def.id, state, piece: asked.piece, item: prizeFor(def, 1), at, day: this.todayString(), heardOn: (pair) => asked.heardOn.get(pair) });
+    // a concept character gives the rung of the level it asked at (ft_1_52 rule 5)
+    const rung = asked.concept && record ? conceptPrize(record, asked.concept.level, def.prizes?.length ?? 0)?.rung : 1;
+    const made = new Set(asked.questions.filter((q) => q.made).map((q) => q.pair));
+    this.world = exchangeAfter(this.world, { character: def.id, state, piece: asked.piece, item: rung === undefined ? undefined : prizeFor(def, rung), made, at, day: this.todayString(), heardOn: (pair) => asked.heardOn.get(pair) });
     if (this.world.items.length !== before && this.sys.isActive()) this.redraw();
     await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
+    // a level may have risen: the next exchange asks at it
+    if (this.sys.isActive()) this.prepareMade();
+  }
+
+  /** Whether the generator still makes a question, for the tests. */
+  get makingQuestions(): boolean {
+    return this.madeQuestions.making;
   }
 
   /** The exchange open now, for the tests and the self-playing demo. */
@@ -1613,6 +1674,14 @@ export class AdventureScene extends PixelScene {
     if (!def || !spot) return Promise.resolve(false);
     return this.openTalk(def, spot.head);
   }
+}
+
+/** What an exchange asks: its questions, the piece it counts for, the book's heard days, and the concept asked for when the visitor carries one. */
+interface AskedExchange {
+  readonly questions: ExchangeQuestion[];
+  readonly piece: string;
+  readonly heardOn: Map<string, string>;
+  readonly concept?: MadeAsk;
 }
 
 /** A scene an exit can lead to: one of the adventure scenes the game registers. */

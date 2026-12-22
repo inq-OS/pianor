@@ -98,6 +98,14 @@ describe('a finished exchange in the world (ft_1_21.AC28, ft_1_22.AC12)', () => 
     expect(Object.keys(after.pairs ?? {})).toEqual(['a', 'b', 'c']);
   });
 
+  it('ft_1_52 rule 2 a made pair is read at sight: it is not kept in the book, the book\'s pairs beside it are', () => {
+    let state = startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules);
+    for (let i = 0; i < 3; i++) state = answer(state, { wrong: 0, firstTry: 5, notes: 5 }, rules);
+    const after = exchangeAfter(world, { character: 'puuvaim', state, piece: 'au', item: 'oak-leaf', at: '2000-01-05T10:00:00Z', day: '2000-01-05', made: new Set(['b']) });
+    expect(Object.keys(after.pairs ?? {})).toEqual(['a', 'c']);
+    expect(after.items).toEqual(['oak-leaf']);
+  });
+
   it('ft_1_21.AC28 a lost or left exchange gives nothing and takes nothing; its asked pairs are heard', () => {
     const left = { ...answer(startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules), { wrong: 3, firstTry: 2, notes: 5 }, rules), done: 'left' as const };
     const after = exchangeAfter({ ...world, items: ['acorn'] }, { character: 'puuvaim', state: left, piece: 'au', item: 'oak-leaf', at: '2000-01-05T10:00:00Z', day: '2000-01-05' });
