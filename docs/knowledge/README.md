@@ -9,4 +9,5 @@ What we know and might use one day, before there is a design for it. Look here b
 | Page | What it holds |
 |---|---|
 | [research-library.md](research-library.md) | Every paper, dataset and tool found so far, used or not, a line each |
+| [tools-tried.md](tools-tried.md) | Utilities, agent add-ons, MCP servers and packages somebody asked about: the verdict, the number, and what would reopen it |
 | [docs/theory](../theory/THEORY.md) | Music theory: the learning catalog and the circle of fifths |
