@@ -3,7 +3,7 @@ id: "core_19"
 title: "Variation engine: a known phrase changed by one rule, or refused with its reason"
 scope: "Pure core: a change is a small rule that takes a phrase the student knows (a pair's answer, or any bars of a chart) and returns the changed phrase with its derivation, or a refusal with the reason; a gate that refuses what the keyboard, the student's level range, a small hand, the staff or the asked difficulty cannot take; the changes (an octave, a step widened to a leap, another key, another hand position, a dotted rhythm, a held left hand, and a slip to find by ear); a variation kept only as its recipe, never as a piece; a sample board per change and band of levels, approved by the board-reviewer agent (d262)"
 effort: "medium"
-status: "slices 1 to 4 built: the contract (src/core/variation), the gate, seven changes with the tune rules of their boards, the board tool, the warm-up chooser and recipes; the boards of the six changes that are played passed the board-reviewer agent; not verified by ear or with a student. Next: ft_1_52 slice 3 plays the warm-up; the Ear quest (ft_1_68) that plays a slip needs its design"
+status: "slices 1 to 4 built: the contract (src/core/variation), the gate, seven changes with the tune rules of their boards, the board tool, the warm-up chooser and recipes; the boards of the six changes that are played passed the board-reviewer agent; not verified by ear or with a student. ft_1_52 plays the warm-up. Next: the Ear quest (ft_1_68) that plays a slip needs its design"
 completeness: 85
 depends_on: ["core_18", "core_21", "core_22", "core_08"]
 ---
@@ -38,7 +38,7 @@ IDEA: `mode`: the phrase in the minor on the same home note, or back in the majo
 | Slice | What | Effort |
 |---|---|---|
 | 1 | The contract, the gate, `octave` and `widen`, unit tests for each refusal, the sample board and its first pass by the reviewer agent | medium |
-| 2 | The concept character's warm-up reads it ([ft_1_52](ft_1_52-concept-character.md)): `warmUpFor` picks a book pair and its concept's change that pass, with the answer to echo and the recipe (`CHANGE_LADDER` names each change's ladder); `rebuild` and `parseRecipe` keep rule 4. The playing is ft_1_52 slice 3 | small |
+| 2 | The concept character's warm-up reads it ([ft_1_52](ft_1_52-concept-character.md)): `warmUpFor` picks a book pair and its concept's change that pass, with the answer to echo and the recipe (`CHANGE_LADDER` names each change's ladder); `rebuild` and `parseRecipe` keep rule 4. ft_1_52 plays it | small |
 | 3 | `slip`: one note moved to a neighbour key, for "Ear, spot the slip" (ft_1_68, when that quest is designed) | small |
 | 4 | `key`, `shift`, `dotted` and `held`, each with its board | medium |
 

@@ -74,6 +74,20 @@ describe('the concept character (ft_1_52)', () => {
     expect(ask(4, source().made)).toEqual(q);
   });
 
+  it('ft_1_52.AC9 the pairs with mistakes are asked first and no made pair takes their turn while there are others', () => {
+    const week = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, piece: 'week' }));
+    for (const seed of ['1', '2', '3', '4', '5', '6']) {
+      const from = { concept, level: 4, top: 15, askable: week, weekPiece: 'week', rules, seed, made: source().made };
+      const q = conceptQuestions({ ...from, mistakes: new Map([['c', 1], ['e', 4], ['f', 2]]) })!;
+      expect(q.slice(0, 3).map((x) => (x.kind === 'book' ? x.id : 'made'))).toEqual(['e', 'f', 'c']);
+      expect(madeLevels(q)).toEqual([4, 5]);
+      // with every pair a sore one the made pairs still have their two turns, never the first
+      const all = conceptQuestions({ ...from, mistakes: new Map(week.map((p) => [p.id, 1])) })!;
+      expect(madeLevels(all)).toEqual([4, 5]);
+      expect(all[0]!.kind).toBe('book');
+    }
+  });
+
   it('ft_1_52.AC2 at the ladder\'s top both made pairs are at the top', () => {
     const { made, asked } = source();
     expect(madeLevels(ask(15, made))).toEqual([15, 15]);

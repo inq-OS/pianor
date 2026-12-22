@@ -46,6 +46,24 @@ describe('the question picker (ft_1_21.AC24)', () => {
     expect(q).toHaveLength(5);
   });
 
+  it('ft_1_52.AC9 the week\'s pairs with mistakes are asked first, the most mistakes before fewer, in a full book and a thin one', () => {
+    const mistakes = new Map([['week@4', 2], ['week@1', 5], ['old@0', 9]]);
+    for (const askable of [[...pairs('week', 6), ...pairs('old', 8)], [...pairs('week', 2), { id: 'week@4', piece: 'week' }, ...pairs('old', 1)]]) {
+      for (const seed of ['1', '2', '3', '4', '5', '6']) {
+        const q = pickQuestions({ askable, weekPiece: 'week', mistakes, rules, seed })!;
+        // another piece's mistakes wait for their own week
+        expect(q.slice(0, 2)).toEqual(['week@1', 'week@4']);
+        expect(q).toHaveLength(5);
+        for (let i = 1; i < q.length; i++) expect(q[i]).not.toBe(q[i - 1]);
+      }
+    }
+  });
+
+  it('ft_1_52.AC9 with no mistakes the draw is as it was', () => {
+    const askable = [...pairs('week', 6), ...pairs('old', 8)];
+    for (const seed of ['1', '2', '3']) expect(pickQuestions({ askable, weekPiece: 'week', mistakes: new Map(), rules, seed })).toEqual(pickQuestions({ askable, weekPiece: 'week', rules, seed }));
+  });
+
   it('ft_1_21.AC24 the week\'s piece is the assigned one due soonest, else the one played last', () => {
     expect(weekPiece({ due: { a: '2000-01-20', b: '2000-01-12', c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('b');
     expect(weekPiece({ due: { c: '2000-01-01' }, today: '2000-01-10', lastPlayed: 'z' })).toBe('z');

@@ -61,12 +61,20 @@ export const exchangeStrip = (height: number): number => Math.round(STRIP.height
 /** A concept's mark by its ladder: heads on the small staff, by their place on it (0 the bottom line, 1 the space over it). */
 export const CONCEPT_MARKS: Readonly<Record<string, readonly number[]>> = { intervals: [0, 1, 4] };
 
-/** The highest ink of a line's first staff between `from` and `to` (every note's head and stem, and the staff's top line). */
-function inkTop(layout: StaffLayout, from = -Infinity, to = Infinity): number {
-  const line = layout.systems[0]!;
-  const tops = layout.notes.filter((n) => n.system === 0 && n.staff === 0 && n.x + n.headRx >= from && n.x - n.headRx <= to)
+/** The highest ink of line `system`'s first staff between `from` and `to` (every note's head and stem, and the staff's top line). */
+function inkTop(layout: StaffLayout, system: number, from: number, to: number): number {
+  const tops = layout.notes.filter((n) => n.system === system && n.staff === 0 && n.x + n.headRx >= from && n.x - n.headRx <= to)
     .map((n) => Math.min(n.y - n.headRy, n.stem ? Math.min(n.stem.y1, n.stem.y2) : Infinity));
-  return Math.min(line.topLineY, ...tops);
+  return Math.min(layout.systems[system]!.topLineY, ...tops);
+}
+
+/** The lowest ink of the line over `system` between `from` and `to`, or the layout's top for the first line. */
+function inkOver(layout: StaffLayout, system: number, from: number, to: number): number {
+  const over = layout.systems[system - 1];
+  if (!over) return 0;
+  const feet = layout.notes.filter((n) => n.system === system - 1 && n.x + n.headRx >= from && n.x - n.headRx <= to)
+    .map((n) => Math.max(n.y + n.headRy, n.stem ? Math.max(n.stem.y1, n.stem.y2) : -Infinity));
+  return Math.max(over.bottomLineY, ...feet);
 }
 
 /** The plate for `level` of a ladder of `top` levels, its mark by the ladder's id. */
@@ -106,12 +114,18 @@ export function tallyRings(parchment: Parchment, count: number): { readonly visi
 /** Half an oak leaf's outline, foot to tip: how far along the rib and how far out from it, in shares of its length. */
 const LOBES: readonly (readonly [number, number])[] = [[0.14, 0.05], [0.24, 0.2], [0.36, 0.22], [0.42, 0.12], [0.52, 0.29], [0.66, 0.28], [0.7, 0.15], [0.8, 0.22], [0.92, 0.1]];
 
-/** The leaf over the question's first note on `layout`, a staff laid out under the strip: clear of the notes under it. */
-export function madeMark(layout: StaffLayout, parchment: Pick<Parchment, 'height'>, up: boolean): MadeMark {
+/**
+ * The leaf over the question's first note on `layout`, a staff laid out under the strip, or over the line of the note `over`
+ * (one a warm-up changed, ft_1_52 rule 4): clear of the notes under it, and of the line above.
+ */
+export function madeMark(layout: StaffLayout, parchment: Pick<Parchment, 'height'>, up: boolean, over?: number): MadeMark {
   const u = unitOf(parchment);
-  const first = layout.notes.filter((n) => n.system === 0 && n.staff === 0).reduce((x, n) => Math.min(x, n.x), layout.bars[0]!.x + layout.bars[0]!.width);
-  const room = inkTop(layout, first - LEAF.size * u, first + LEAF.size * u) - LEAF.gap * u;
-  const size = Math.max(LEAF.smallest * LEAF.size * u, Math.min(LEAF.size * u, room));
+  const note = over === undefined ? undefined : layout.notes.find((n) => n.index === over);
+  const system = note?.system ?? 0;
+  const first = note ? note.x + (LEAF.size * u) / 2 : layout.notes.filter((n) => n.system === 0 && n.staff === 0).reduce((x, n) => Math.min(x, n.x), layout.bars[0]!.x + layout.bars[0]!.width);
+  const [from, to] = [first - LEAF.size * u, first + LEAF.size * u];
+  const room = inkTop(layout, system, from, to) - LEAF.gap * u;
+  const size = Math.max(LEAF.smallest * LEAF.size * u, Math.min(LEAF.size * u, room - inkOver(layout, system, from, to)));
   const x = first - size;
   const width = size * (up ? 1.9 : 1);
   const y = room - size;
