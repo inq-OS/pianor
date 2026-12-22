@@ -36,9 +36,13 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Performance: counts from']));
   // every line of the page has its note
   const words = (await sceneTexts(page, 'teacherLearnHelp')).join(' ');
-  for (const note of ['uneven runs', 'offers to tidy', 'phrase book only', 'student chooses']) expect(words.replace(/\s+/g, ' ')).toContain(note);
+  for (const note of ['notes around it', 'uneven runs', 'student chooses']) expect(words.replace(/\s+/g, ' ')).toContain(note);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
-  // the Tempo layer's aids on the next page
+  // the book's and the oak spirit's on the next
+  await press(page, 'teacherLearnHelp', 'Next');
+  const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
+  for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);
+  // the Tempo layer's aids on the page after it
   await press(page, 'teacherLearnHelp', 'Next');
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Tempo aids', 'Click in passes', 'Final pass without click']));
   await press(page, 'teacherLearnHelp', 'No', 2);

@@ -38,6 +38,16 @@ describe('the teacher\'s Learn help page', () => {
     expect(learnHelpNote('pulseClick')).toContain('Pärast 4 ebaühtlast katset');
   });
 
+  it('ft_1_32.AC29 loops a missed note unless the teacher turns it off for the player, with its numbers as the rules have them', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'noteLoop')).toBe(true);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'noteLoop', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, noteLoop: false });
+    expect(setLearnHelp(off, 'noteLoop', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+    expect(learnHelpNote('noteLoop')).toContain('missed 2 times in a row is repeated with the notes around it until right 2 times in a row, 6 tries at most');
+    setLanguage('et');
+    expect(learnHelpNote('noteLoop')).toContain('2 korda järjest eksitud nooti');
+  });
+
   it('ft_1_65.AC10 has the tidy card on unless the teacher turns it off for the player, the other aid kept', () => {
     expect(helpOn(DEFAULT_LEARN_SETTINGS, 'tidyCard')).toBe(true);
     const off = setLearnHelp(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'pulseClick', false), 'tidyCard', false);
@@ -125,12 +135,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers']);
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'book', 'tempo', 'numbers']);
     // Performance's lowest counting medal is a line of the first page (ft_1_67 rule 5)
     expect(learnHelpPages(20)[0]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['learn', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(2).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['learn', 'book', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(3).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });
