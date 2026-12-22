@@ -9,6 +9,7 @@ import { slipQuestStatus } from '../../core/learn/slipQuest';
 import { touchQuestStatus } from '../../core/learn/touchQuest';
 import { parseSightRules } from '../../core/sight/rules';
 import { pulseStatus, START_PULSE } from '../../core/learn/pulse';
+import { pulseDue } from '../../core/learn/stageOrder';
 import { tempoStatus } from '../../core/autotrain/director';
 import { performanceStatus } from '../../core/learn/performance';
 import { spotCounts, spotStageOf, type SpotStage } from '../../core/learn/spots';
@@ -67,7 +68,7 @@ export function gatesOf(context: Pick<GameContext, 'profiles'>, chart: Chart): G
   const mistakes = spotCounts(kept.spots);
   const status = (layer: LayerId): LayerStatus => {
     if (layer === 'notes') return { ...notesStatus(chart, kept, profiles.learnSettings, profiles.practiceFor(chart.id)), mistakes: mistakes.notes };
-    if (layer === 'pulse') return { ...pulseStatus(chart, kept.pulse ?? START_PULSE), mistakes: mistakes.pulse };
+    if (layer === 'pulse') return { ...pulseStatus(chart, kept.pulse ?? START_PULSE), mistakes: mistakes.pulse, due: pulseDue(chart, kept, profiles.learnSettings, dayString(new Date())) };
     if (layer === 'tempo') return { ...tempoStatus(chart, kept.tempo), mistakes: mistakes.tempo };
     if (layer === 'performance') return performanceStatus(kept.performance);
     return NOT_BEGUN;
