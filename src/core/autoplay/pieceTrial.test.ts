@@ -93,7 +93,7 @@ describe('a simulated learner through Learn\'s Notes stage (ft_1_71)', () => {
   });
 
   it('ft_1_71.AC8 a gate costs days for nothing only where it takes longer and the piece goes no better the day after, by all three theories', () => {
-    const row = (days: number, nextDay: number): PieceTrialRow => ({ days, slowDays: days, gaveUp: 0, runs: 100, nextDay, weekLater: nextDay });
+    const row = (days: number, nextDay: number): PieceTrialRow => ({ days, slowDays: days, gaveUp: 0, unready: 0, runs: 100, nextDay, weekLater: nextDay });
     const all = (days: number, nextDay: number) => byTheory(() => row(days, nextDay));
     expect(costsForNothing(all(10, 0.95), all(6, 0.94))).toBe('yes');
     expect(costsForNothing(all(10, 0.95), all(9, 0.94))).toBe('no');

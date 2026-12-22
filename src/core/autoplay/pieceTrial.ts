@@ -5,20 +5,16 @@
  * gates by the accuracy lines (ft_1_67 rule 6). The learner keeps a memory of each step of the piece, and its plays are
  * written as the game's own practice record, marked `auto`. Pure and seeded.
  */
-import { sliceChart, type Chart } from '../chart';
-import { unrollRepeats } from '../chart/repeats';
+import type { Chart } from '../chart';
 import { buildSteps, type JudgeEvent } from '../judge';
 import { slipLines } from '../learn/accuracy';
-import { handChart, learnPlan, type LearnStep } from '../learn/plan';
+import { learnPlan, type LearnStep } from '../learn/plan';
 import { afterRun, currentRun, isLearned, isMeasured, measuredOutcome, playsOn, sitDown, START_PROGRESS, withTest, type LearnProgress, type LearnRun, type RunOutcome } from '../learn/progress';
-import { LearnRunJudge, stoppedBarPlay, type LearnRunVerdict } from '../learn/run';
+import { LearnRunJudge, type LearnRunVerdict } from '../learn/run';
 import { baselineBpm, runTempo, TEMPO_RULES } from '../learn/tempo';
 import type { BarPlay } from '../progression/practiceLog';
-import { barPlaysFromEvents } from '../progression/recordBars';
-import { mulberry32 } from '../random';
-import { abilityGrade } from './grades';
-import { Learner, LEARNER_THEORIES, type LearnerNumbers, type LearnerTheory } from './learner';
-import { playPiece } from './run';
+import { LEARNER_THEORIES, type LearnerNumbers, type LearnerTheory } from './learner';
+import { dayOf, mean, PieceStudent, SITTING_DAYS } from './pieceStudent';
 import { byTheory, verdict, type ByTheory, type Verdict } from './trial';
 
 /**
@@ -76,23 +72,8 @@ export interface PieceJourney {
   readonly log: readonly BarPlay[];
 }
 
-/** The part of a day a quarter of an hour of practice spans, breaks included. */
-const SITTING_DAYS = 0.05;
-const FIRST_DAY = Date.UTC(2000, 0, 1, 12);
-const isoOf = (day: number) => new Date(FIRST_DAY + day * 86_400_000).toISOString();
-const dayOf = (day: number) => isoOf(Math.floor(day)).slice(0, 10);
-const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
-
-/** The bars of one run as played, repeats played out, and what the learner remembers of them: one item per written step, the same each time round. */
-interface Section {
-  readonly chart: Chart;
-  readonly items: readonly string[];
-  /** The written bar of the piece behind each bar played. */
-  readonly written: readonly number[];
-}
-
 /** Whether this run is read by the accuracy line rather than ended at its first wrong key. */
-function byLine(gate: LearnGate, { kind, step }: LearnRun): boolean {
+export function byLine(gate: LearnGate, { kind, step }: Pick<LearnRun, 'kind' | 'step'>): boolean {
   if (gate === 'every') return true;
   const whole = step.runs > 1;
   return kind === 'step' && ((gate === 'whole' && whole) || (gate === 'long' && (whole || step.kind === 'join')));
@@ -107,86 +88,68 @@ export function withinGate(gate: LearnGate, run: LearnRun, progress: LearnProgre
   return byLine(gate, run) && !isEarlyPlay(run, progress) && played.slips <= slipLines(played.steps).silver;
 }
 
-/** One learner through one piece. */
-export function learnPiece(piece: Chart, options: PieceJourneyOptions): PieceJourney {
-  const { gate, pieceId } = options;
+/** What one stage of a piece asked of a learner: the days it took from its first, and every run. */
+export interface StageJourney {
+  /** The day the stage was won, from 1 for its first day; null when it was not. */
+  readonly wonOn: number | null;
+  readonly runs: number;
+  readonly played: number;
+  readonly runsAt: readonly number[];
+  /** The day it ended, from 0. */
+  readonly lastDay: number;
+}
+
+/** A stage played run by run, a day's music a day from `fromDay`, until it is won or `days` days have gone. */
+export function playDays(steps: number, fromDay: number, days: number, stage: { sitDown: (today: string) => void; won: () => boolean; run: (at: number, today: string) => { reached: number; step: number | null } }): StageJourney {
   const { stepsADay, leastRun } = PIECE_TRIAL_RULES;
-  const plan = learnPlan(piece);
-  const steps = buildSteps(piece);
-  const itemOf = (tick: number) => `step:${tick}`;
-  const barOfItem = new Map(steps.map((s) => [itemOf(s.tick), s.bar]));
-  // the crowd differs about its middle learner as the numbers say; a piece's middle is its own
-  const atSight = options.numbers.numbers.startRight.value - (options.firstSight ?? PIECE_TRIAL_RULES.firstSight);
-  const learner = new Learner(options.numbers, { theory: options.theory, seed: options.seed, skill: 'fingers', harder: (item) => atSight + (options.harder?.[barOfItem.get(item) ?? -1] ?? 0) });
-  const press = mulberry32(options.seed * 131 + 7);
-  const sections = new Map<string, Section>();
-  const sectionOf = ({ firstBar, lastBar, hand }: Pick<LearnStep, 'firstBar' | 'lastBar' | 'hand'>): Section => {
-    const key = `${firstBar}-${lastBar}-${hand ?? ''}`;
-    const known = sections.get(key);
-    if (known) return known;
-    const { chart, writtenBar } = unrollRepeats(handChart(sliceChart(piece, firstBar, lastBar), hand));
-    const written = writtenBar.map((bar) => bar + firstBar);
-    const made = { chart, written, items: buildSteps(chart).map((s) => itemOf(s.tick - chart.bars[s.bar]!.startTick + piece.bars[written[s.bar]!]!.startTick)) };
-    sections.set(key, made);
-    return made;
-  };
-  const log: BarPlay[] = [];
-
-  /** A run played and written down: the judge's events, the steps reached, and how the screen's judge read it. */
-  const play = (section: Section, bars: { first: number; last: number }, at: number, judge: LearnRunJudge) => {
-    const run = playPiece(section.chart, abilityGrade(4), {
-      seed: Math.floor(press() * 2 ** 31), mode: 'wait',
-      playerAt: (k) => learner.player([section.items[k]!], at),
-      endsAt: (judged) => ['stopped', 'rushed'].includes(judge.push(judged).state),
-    });
-    const wrong = new Set<number>();
-    let reached = 0;
-    for (const e of run.events) {
-      if (e.type !== 'NoteJudged') continue;
-      reached = Math.max(reached, e.stepIndex + 1);
-      if (e.verdict === 'wrong') wrong.add(e.stepIndex);
+  const runsAt = Array.from({ length: steps }, () => 0);
+  let runs = 0, played = 0, lastDay = fromDay;
+  for (let day = fromDay; day < fromDay + days && !stage.won(); day++) {
+    lastDay = day;
+    stage.sitDown(dayOf(day));
+    for (let today = 0; today < stepsADay && !stage.won(); ) {
+      const { reached, step } = stage.run(day + (SITTING_DAYS * today) / stepsADay, dayOf(day));
+      if (step !== null) runsAt[step]!++;
+      runs++;
+      played += reached;
+      today += Math.max(leastRun, reached);
     }
-    learner.practise(section.items.slice(0, reached), at);
-    const whole = bars.first === 0 && bars.last === piece.bars.length - 1;
-    const info = { at: isoOf(at), pieceId, mode: 'wait' as const, tempoPercent: 100, section: whole ? null : bars };
-    const ended = judge.verdict;
-    const cut = ended.state === 'stopped' ? stoppedBarPlay(section.chart, sinceLastBar(run.events), ended.wrong, info) : null;
-    log.push(...[...barPlaysFromEvents(run.events, section.chart, info), ...(cut ? [cut] : [])].map((p) => ({ ...p, bar: section.written[p.bar - bars.first]!, auto: true as const })));
-    return { events: run.events, reached, slips: wrong.size };
-  };
+  }
+  return { wonOn: stage.won() ? lastDay - fromDay + 1 : null, runs, played, runsAt, lastDay };
+}
 
+/** Learn's Notes stage of `piece` played by `student` from its first run (`LearnSession`'s moves). */
+export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, days: number): StageJourney & { readonly progress: LearnProgress } {
+  const plan = learnPlan(piece);
   let progress: LearnProgress = START_PROGRESS;
-  const runsAt = plan.map(() => 0);
-  let runs = 0, played = 0, learnedOn: number | null = null, last = 0;
-  for (let day = 0; day < options.days && learnedOn === null; day++) {
-    last = day;
-    progress = sitDown(plan, progress, dayOf(day));
-    for (let today = 0; today < stepsADay && learnedOn === null; ) {
+  const journey = playDays(plan.length, 0, days, {
+    sitDown: (today) => (progress = sitDown(plan, progress, today)),
+    won: () => isLearned(plan, progress),
+    run: (at, today) => {
       const now = currentRun(plan, progress)!;
-      const section = sectionOf(now.step);
+      const step = now.kind === 'step' ? progress.step : null;
+      const section = student.sectionOf(now.step);
       const baseline = baselineBpm(progress.bpm ?? []);
       // as LearnSession: a step's run is stopped for speed while it may still be asked again
       const rush = now.kind === 'step' && baseline !== null && (progress.unsteady ?? 0) < TEMPO_RULES.asks ? { chart: section.chart, baselineBpm: baseline } : undefined;
       const judge = new LearnRunJudge(rush, { playOn: byLine(gate, now) || isEarlyPlay(now, progress) });
-      const run = play(section, { first: now.firstBar, last: now.lastBar }, day + (SITTING_DAYS * today) / stepsADay, judge);
-      if (now.kind === 'step') runsAt[progress.step]!++;
+      const run = student.play(section, { first: now.firstBar, last: now.lastBar }, at, judge);
       const within = withinGate(gate, now, progress, { state: judge.verdict.state, slips: run.slips, steps: section.items.length });
-      progress = moveOn(plan, progress, now, within, judge, section.chart, run.events, dayOf(day));
-      runs++;
-      played += run.reached;
-      today += Math.max(leastRun, run.reached);
-      if (isLearned(plan, progress)) learnedOn = day + 1;
-    }
-  }
-  const rightOn = (day: number) => mean(steps.map((s) => learner.right(itemOf(s.tick), day)));
-  const nextDay = rightOn(last + 1), weekLater = rightOn(last + 7);
-  play(sectionOf({ firstBar: 0, lastBar: piece.bars.length - 1 }), { first: 0, last: piece.bars.length - 1 }, last + 1, new LearnRunJudge(undefined, { playOn: true }));
-  return { learnedOn, runs, played, runsAt, nextDay, weekLater, log };
+      progress = moveOn(plan, progress, now, within, judge, section.chart, run.events, today);
+      return { reached: run.reached, step };
+    },
+  });
+  return { ...journey, progress };
 }
 
-/** The judge's events since the last finished bar, which `stoppedBarPlay` reads. */
-function sinceLastBar(events: readonly JudgeEvent[]): JudgeEvent[] {
-  return events.slice(events.map((e) => e.type).lastIndexOf('BarCompleted') + 1);
+/** One learner through one piece's Notes stage. */
+export function learnPiece(piece: Chart, options: PieceJourneyOptions): PieceJourney {
+  const student = new PieceStudent(piece, { ...options, firstSight: options.firstSight ?? PIECE_TRIAL_RULES.firstSight });
+  const { wonOn, lastDay, runs, played, runsAt } = playNotes(piece, student, options.gate, options.days);
+  const nextDay = student.rightOn(lastDay + 1), weekLater = student.rightOn(lastDay + 7);
+  const last = piece.bars.length - 1;
+  student.play(student.sectionOf({ firstBar: 0, lastBar: last }), { first: 0, last }, lastDay + 1, new LearnRunJudge(undefined, { playOn: true }));
+  return { learnedOn: wonOn, runs, played, runsAt, nextDay, weekLater, log: student.log };
 }
 
 /** The progress after a run, as LearnSession keeps it: `within` the run was good enough for the gate. */
@@ -208,8 +171,10 @@ export interface PieceTrialRow {
   /** Days until learned: the middle learner and the slowest tenth; who gave up counts all the days. */
   readonly days: number;
   readonly slowDays: number;
-  /** The share of the crowd that did not learn the piece. */
+  /** The share of the crowd that did not learn the piece (or win the stage). */
   readonly gaveUp: number;
+  /** The share that began the stage without the one before it (none is locked). */
+  readonly unready: number;
   readonly runs: number;
   readonly nextDay: number;
   readonly weekLater: number;
@@ -245,23 +210,36 @@ export interface PieceTrial {
 /** The value a share `q` of the crowd stays at or under. */
 const quantile = (values: readonly number[], q: number): number => [...values].sort((a, b) => a - b)[Math.max(0, Math.ceil(q * values.length) - 1)]!;
 
+/** A crowd's days: the middle learner's and the slowest tenth's, and the share that did not get there in `limit` days. */
+export function crowdDays(wonOn: readonly (number | null)[], limit: number): Pick<PieceTrialRow, 'days' | 'slowDays' | 'gaveUp'> {
+  const days = wonOn.map((day) => day ?? limit);
+  return { days: quantile(days, 0.5), slowDays: quantile(days, 0.9), gaveUp: mean(wonOn.map((day) => (day === null ? 1 : 0))) };
+}
+
+/** A crowd, the same learners under each theory, each through its own journey. */
+export const crowdOf = <T>({ learners, seed }: Pick<PieceTrialOptions, 'learners' | 'seed'>, journey: (theory: LearnerTheory, seed: number) => T): ByTheory<T[]> =>
+  byTheory((theory) => Array.from({ length: learners }, (_, i) => journey(theory, seed + i)));
+
 /** A crowd through `piece` by one gate, under each theory: the same learners for every gate. */
 export function trialGate(piece: Chart, gate: LearnGate, options: PieceTrialOptions): GateTrial {
-  const { heldRuns, heldShare } = PIECE_TRIAL_RULES;
-  const seeds = Array.from({ length: options.learners }, (_, i) => options.seed + i);
-  const crowd = byTheory((theory) => seeds.map((seed) => {
+  return gateTrial(learnPlan(piece), options.days, crowdOf(options, (theory, seed) => {
     // the log is left behind: a crowd's would fill the memory
     const { learnedOn, runs, runsAt, nextDay, weekLater } = learnPiece(piece, { ...options, theory, seed, gate });
-    return { learnedOn, runs, runsAt, nextDay, weekLater };
+    return { ready: true, wonOn: learnedOn, runs, runsAt, nextDay, weekLater };
   }));
+}
+
+/** A crowd's journeys through one stage of a piece, summed up: its days, what is left, and the steps of the stage's plan that hold it. */
+export function gateTrial(plan: readonly LearnStep[], limit: number, crowd: ByTheory<readonly (Pick<StageJourney, 'wonOn' | 'runs' | 'runsAt'> & Pick<PieceTrialRow, 'nextDay' | 'weekLater'> & { readonly ready: boolean })[]>): GateTrial {
+  const { heldRuns, heldShare } = PIECE_TRIAL_RULES;
   const rows = byTheory((theory): PieceTrialRow => {
-    const all = crowd[theory], days = all.map((j) => j.learnedOn ?? options.days);
+    const all = crowd[theory];
     return {
-      days: quantile(days, 0.5), slowDays: quantile(days, 0.9), gaveUp: mean(all.map((j) => (j.learnedOn === null ? 1 : 0))),
+      ...crowdDays(all.map((j) => j.wonOn), limit), unready: mean(all.map((j) => (j.ready ? 0 : 1))),
       runs: quantile(all.map((j) => j.runs), 0.5), nextDay: mean(all.map((j) => j.nextDay)), weekLater: mean(all.map((j) => j.weekLater)),
     };
   });
-  const held = learnPlan(piece).flatMap(({ kind, firstBar, lastBar }, step): HeldStep[] => {
+  const held = plan.flatMap(({ kind, firstBar, lastBar }, step): HeldStep[] => {
     const share = byTheory((t) => mean(crowd[t].map((j) => (j.runsAt[step]! >= heldRuns ? 1 : 0))));
     const holds = verdict(byTheory((t) => share[t] >= heldShare));
     return holds === 'no' ? [] : [{ step, kind, firstBar, lastBar, share, runs: byTheory((t) => quantile(crowd[t].map((j) => j.runsAt[step]!), 0.5)), holds }];
