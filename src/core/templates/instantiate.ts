@@ -323,6 +323,9 @@ function keysAt(ladders: readonly Ladder[], levels: Readonly<Record<string, numb
 /** Whether the key writes one of the level's new notes. */
 const spells = (a: Allowed, fresh: NewThing) => a.notes.some((d) => fresh.notes.has(spellWith(d, a.base(d))));
 
+/** In a smooth harmonic minor the raised seventh is heard as altered, as the notes its signature alters are. */
+const heardBy = ({ altered, degree }: Pick<Allowed, 'altered' | 'degree'>) => (d: number) => altered(d) || degree(d) === 7;
+
 /**
  * The keys for a new note none of `MADE_KEYS` writes (G#, D#, A#, A flat, D flat, G flat): those with the fewest sharps or
  * flats that do, by their signature or, where the new note is that, as a minor's raised seventh (rule 36).
@@ -333,7 +336,7 @@ function widerKeysAt(ladders: readonly Ladder[], levels: Readonly<Record<string,
     const harmonic = signatures
       .map((k) => allowedAt(ladders, levels, hand, k, true, true))
       // the raised seventh is what the signature is heard by, where no note it alters is readable
-      .map((a) => inOnePlace({ ...a, smooth: true, altered: (d) => a.altered(d) || a.degree(d) === 7 }, fresh))
+      .map((a) => inOnePlace({ ...a, smooth: true, altered: heardBy(a) }, fresh))
       .filter((a) => a.notes.length >= WIDER_KEY_NOTES && a.notes.some((d) => a.degree(d) === 1) && a.notes.some((d) => a.degree(d) === 7 && fresh.notes.has(spellWith(d, a.base(d)))));
     const keys = [...keysAt(ladders, levels, hand, fresh, signatures, WIDER_KEY_NOTES), ...harmonic];
     if (keys.length > 0) return keys;
@@ -1557,6 +1560,7 @@ function notesProblem(drawn: Draw, allowed: Allowed, style?: StyleName): string 
     return b.pitches.filter((p, i): p is number => p !== null && !slots[i]!.tiedFrom);
   });
   if (allowed.fifths !== 0 && !notes.some((d) => allowed.altered(d))) return 'a key signature with no note it alters';
+  if (notes.some((d, i) => i > 0 && widened(allowed, notes[i - 1]!, d))) return 'a step over the gap below the raised seventh';
   if (standsStill(drawn.bars.map((b) => b.pitches.filter((p) => p !== null).length))) return 'a tune that stands still';
   const dull = dullProblem(drawn.bars.map((b) => b.pitches.filter((p): p is number => p !== null)), allowed.notes.length);
   if (dull) return dull;
@@ -1931,7 +1935,9 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
     bars.push({ cell, pitches: [...b.pitches], ...(b.alters ? { alters: [...b.alters] } : {}), figures: [...b.figures], ...(b.tiedIn ? { tiedIn: true } : {}) });
   }
   const sig = change.kind === 'key' ? { fifths: change.fifths, minor: change.minor ?? d.signature.minor, harmonic: false } : d.signature;
-  const allowed = allowedAt(context.ladders, d.levels, d.hand, sig.fifths, sig.minor, sig.harmonic);
+  // only manouche's own figures step over the gap of a harmonic minor (rule 36)
+  const allowed = { ...allowedAt(context.ladders, d.levels, d.hand, sig.fifths, sig.minor, sig.harmonic), smooth: sig.harmonic && d.style !== 'manouche' };
+  if (allowed.smooth) allowed.altered = heardBy(allowed);
   if (change.kind === 'key') {
     const shift = keyShift(bars, d.signature, allowed);
     bars = bars.map((b) => ({ ...b, pitches: b.pitches.map((p) => (p === null ? null : p + shift)) }));
