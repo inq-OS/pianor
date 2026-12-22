@@ -45,13 +45,13 @@ describe('PulseSession', () => {
     expect(session().run.firstBar).toBe(4);
   });
 
-  it('ft_1_64.AC7 waits for a wrong key, plays on, and the run does not count', async () => {
+  it('ft_1_64.AC7 waits for a wrong key and plays on: the run counts within an accuracy line, and its bar stays unpainted', async () => {
     const { kept, session } = open();
     const s = session();
     const { outcome } = playRun(s, 500, {}, 6);
     expect(s.verdict.state).toBe('flawed');
     await s.finish(outcome);
-    expect(kept.progress.pulse).toMatchObject({ step: 0, uneven: 1 });
+    expect(kept.progress.pulse).toMatchObject({ step: 1, uneven: 0, units: ['gold', null, 'gold', 'gold'], chunks: ['silver'] });
     expect(s.unevenBars).toEqual([1]);
   });
 

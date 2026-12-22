@@ -93,12 +93,30 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(silver).toMatchObject({ counts: true, medal: 'silver' });
   });
 
-  it('ft_1_64.AC3 does not count a run with a wrong key, though every bar is measured', () => {
+  it('ft_1_64.AC3 counts a run with its wrong keys within an accuracy line, its medal no better than that line, the wait for the right key not asked', () => {
+    const chart = quarters(4);
+    // step 6 wrong first, its right key found 400 ms late: every later beat moves with it
+    const times = steady(chart, 500).map((t, i) => t + (i >= 6 ? 400 : 0));
+    const one = pulseRun(chart, played(chart, times, [{ step: 6, atMs: times[6]! - 380 }]), 120);
+    expect(one).toMatchObject({ counts: true, medal: 'silver', clean: false });
+    // its bar is still not even: no rest is painted there
+    expect(one.bars.map((b) => b?.even)).toEqual([true, false, true, true]);
+    const slips = (steps: number[]) => pulseRun(chart, played(chart, steady(chart, 500), steps.map((step) => ({ step, atMs: steady(chart, 500)[step]! - 10 }))), 120);
+    expect(slips([2, 6, 9])).toMatchObject({ counts: true, medal: 'bronze' });
+    expect(slips([2, 6, 9, 12])).toMatchObject({ counts: false, medal: null });
+  });
+
+  it('ft_1_64.AC3 a wrong key does not excuse another note off the beat', () => {
+    const chart = quarters(4);
+    const times = steady(chart, 500).map((t, i) => t + (i === 10 ? 150 : 0));
+    expect(pulseRun(chart, played(chart, times, [{ step: 6, atMs: times[6]! - 10 }]), 120).counts).toBe(false);
+  });
+
+  it('ft_1_64.AC2 a bar with a wrong key is not even, though its notes are measured', () => {
     const chart = quarters(2);
     const times = steady(chart, 500);
     const run = pulseRun(chart, played(chart, times, [{ step: 6, atMs: times[6]! - 10 }]), 120);
     expect(run.clean).toBe(false);
-    expect(run.counts).toBe(false);
     expect(run.bars[0]?.even).toBe(true);
     expect(run.bars[1]?.even).toBe(false);
     expect(run.bars.map((b) => b?.wrong)).toEqual([false, true]);

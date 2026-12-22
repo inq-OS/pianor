@@ -5,6 +5,7 @@ import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import { followRate, DEFAULT_FOLLOW_RULES } from '../judge/timing';
 import type { JudgeEvent } from '../judge/types';
+import { accuracyMedal } from './accuracy';
 import { LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
 import type { GateNumber, LayerStatus } from './pieceMap';
 import type { ChunkNote, LearnProgress, Medal } from './progress';
@@ -96,9 +97,9 @@ export interface PulseRun {
   quarterMs: number | null;
   /** The student's pace, quarter notes a minute at the piece's first tempo mark (as `RunTempo.bpm`); null with no gap. */
   bpm: number | null;
-  /** The run counts (rule 8): complete, clean, every bar even and the drift within `driftMax`. */
+  /** The run counts (rule 8): complete, its wrong steps within an accuracy line, every other note in time and the drift within `driftMax`. */
   counts: boolean;
-  /** The tightest band every note met, when the run counts. */
+  /** The lower of its accuracy line and the tightest band every note without a wrong key met, when the run counts. */
   medal: Medal | null;
 }
 
@@ -172,7 +173,7 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
   const clock = new PulseClock(chart, options.fixedBpm ?? startBpm, notes[0]?.bar ?? 0, options.fixedBpm !== undefined);
   for (let k = 1; k < notes.length; k++) {
     // a gap under a fermata is the student's to hold: not judged, not followed
-    if (!fermata(notes[k - 1]!.step)) clock.gap(notes[k - 1]!, notes[k]!, k);
+    if (!fermata(notes[k - 1]!.step)) clock.gap(notes[k - 1]!, notes[k]!, k, wrongSteps.has(notes[k]!.step));
   }
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
@@ -223,7 +224,8 @@ class PulseClock {
     if (fixed && this.scale !== null) this.locked = 1;
   }
 
-  gap(a: PulseNote, b: PulseNote, k: number): void {
+  /** Judges the gap from `a` to `b` and follows it; the gap up to a step with a wrong key (`slipped`), where the clock waited, is judged but not followed. */
+  gap(a: PulseNote, b: PulseNote, k: number, slipped = false): void {
     const { chart } = this;
     const played = b.timeMs - a.timeMs;
     const written = writtenGapMs(chart, a, b, played);
@@ -237,7 +239,7 @@ class PulseClock {
       b.band = 'stop';
       return;
     }
-    this.paces.push({ x: k, pace: played / written });
+    if (!slipped) this.paces.push({ x: k, pace: played / written });
     if (this.fixed) {
       this.judge({ note: b, played, written, beat }, 1);
       return;
@@ -247,12 +249,13 @@ class PulseClock {
     if (this.locked === null) {
       this.pending.push({ note: b, played, written, beat });
       b.band = 'pending';
+      if (slipped) return;
       this.rate = followRate(this.rate, speed, { gain: PULSE_FOLLOW.lockGain, band: PULSE_FOLLOW.lockBand });
       this.lockSpeeds.push({ value: speed, weight: written });
       return;
     }
     this.judge({ note: b, played, written, beat }, this.rate);
-    this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, DEFAULT_FOLLOW_RULES);
+    if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, DEFAULT_FOLLOW_RULES);
   }
 
   /** Locked on: the clock holds the middle of the lock-on's paces, each weighed by its written length, so one hesitation in it neither moves it nor hides. */
@@ -285,14 +288,18 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
   const span = paces.length > 1 ? paces[paces.length - 1]!.x - paces[0]!.x : 0;
   const raw = trend ? Math.exp(-trend.slope * span) - 1 : 0;
   const drift = Number.isFinite(raw) ? raw : 0;
-  const counts = run.complete && run.clean && bars.some((b) => b !== null) && bars.every((b) => b === null || b.even) && Math.abs(drift) < PULSE_RULES.driftMax;
+  // the steps with a wrong key are within an accuracy line (ft_1_67 rule 6); every other note is in time, the slipped ones not asked
+  const slipped = new Set(run.wrongSteps.map((w) => w.step));
+  const accuracy = accuracyMedal(notes.length, slipped.size);
+  const asked = notes.filter((n) => n.band !== null && !slipped.has(n.step)).map((n) => n.band);
+  const counts = run.complete && accuracy !== null && asked.length > 0 && asked.every(isMedal) && Math.abs(drift) < PULSE_RULES.driftMax;
   return {
     notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop').length,
     quarterMs: run.quarterMs,
     bpm: paces.length === 0 ? null : Math.max(1, Math.round(chart.tempoMap[0]!.bpm / median(paces.map((p) => p.pace)))),
-    counts, medal: counts ? lowest(judged.map((n) => n.band as Medal)) : null,
+    counts, medal: counts ? lowest([accuracy, ...asked.filter(isMedal)]) : null,
   };
 }
 
