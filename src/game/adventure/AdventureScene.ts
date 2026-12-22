@@ -1239,6 +1239,11 @@ export class AdventureScene extends PixelScene {
     return [...book, ...backpackOf(this.world)];
   }
 
+  /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
+  protected override keepsBackpack(): boolean {
+    return !(this.talk || this.tug || this.teach || this.exchange || this.book || this.wandererLine?.ask || this.helperAsking);
+  }
+
   /** The items in the band now, by id: for the tests and the self-playing demo. */
   get bandInventory(): string[] {
     return keptEntries(this.world).map(({ item }) => item.id);

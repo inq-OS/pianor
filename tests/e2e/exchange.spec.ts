@@ -165,6 +165,27 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
   });
 });
 
+test.describe('the backpack in a place (ft_1_20 rule 2)', () => {
+  test('ft_1_20.AC20 a backpack opened before the place draws itself again stays open with what it holds now', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await seedStudent(page, true, LEARNED, null);
+    await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
+    await waitForScene(page, knoll);
+    await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { world: unknown }).world !== null, knoll)).toBe(true);
+    await letGameRun(page, 3, 50);
+    await clickButton(page, knoll, await sceneButton(page, knoll, 'Backpack'));
+    const opened = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { menu: { backpack?: boolean } | null }).menu?.backpack === true, knoll);
+    expect(await opened()).toBe(true);
+    // the redraw of a save read late
+    await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { redraw(): void }).redraw(), knoll);
+    expect(await opened()).toBe(true);
+    expect(await sceneButton(page, knoll, 'Phrase book')).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Escape');
+    expect(await opened()).toBe(false);
+    expectNoErrors(errors);
+  });
+});
+
 test.describe('the exchange in the knoll (ft_1_21)', () => {
   test('ft_1_21.AC26 the exchange opens from Puuvaim\'s talk, is lost with two wrong keys an answer and won with clean ones; ft_1_21.AC28 both are kept', async ({ page }) => {
     test.setTimeout(120_000);
