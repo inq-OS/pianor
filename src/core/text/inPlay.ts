@@ -38,8 +38,8 @@ const PICKING = 'picking a section is a tool, not play';
  * The words still shown in play, each for its reason. AX-3 provisional: kept until a mark says the same as plainly.
  */
 export const IN_PLAY_WORDS: Readonly<Partial<Record<StringKey, string>>> = {
-  'lessons.mark.half': 'the step that teaches the term names it, until its lesson has a medal (ft_1_39.AC7)',
-  'lessons.mark.whole': 'the step that teaches the term names it, until its lesson has a medal (ft_1_39.AC7)',
+  'lessons.mark.half': 'the step that teaches the term names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.whole': 'the step that teaches the term names it, until its lesson has a medal (ft_1_39.AC8)',
   'staff.dyn.pp': DYNAMICS,
   'staff.dyn.p': DYNAMICS,
   'staff.dyn.mp': DYNAMICS,

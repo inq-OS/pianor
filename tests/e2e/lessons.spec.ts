@@ -1,4 +1,4 @@
-// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, core_14.AC2.
+// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
 import { type Page } from '@playwright/test';
@@ -141,7 +141,7 @@ test.describe('theory lessons (ft_1_39)', () => {
       const texts = await sceneTexts(page, 'lessonBook');
       return texts[texts.indexOf('Next') - 1];
     }).toBe('Whole steps');
-    // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC7)
+    // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC8)
     await page.evaluate(() => {
       const book = window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } };
       book.scene.start('lesson', { id: 'half-step' }); // nothing returned: the scene plugin would take seconds to send over

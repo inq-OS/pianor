@@ -1,5 +1,5 @@
 /**
- * The marks a student already knows (ft_1_39.AC7): once a lesson that teaches a step, half (D1) or whole (D2), has its
+ * The marks a student already knows (ft_1_39.AC8): once a lesson that teaches a step, half (D1) or whole (D2), has its
  * medal, every lesson's Show writes ½ or 1 alone and no longer the term in words (d312). Pure.
  */
 import type { markSchema } from './parts';

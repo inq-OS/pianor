@@ -91,7 +91,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - **ft_1_39.AC5** The check is answered on the keys with no lights, and its first-try share sets a medal that is never lowered.
 - **ft_1_39.AC6** Lessons are validated content naming a catalog id; a lesson naming an unknown id fails to load.
 - **ft_1_39.AC7** The number of a done step plays that step again, then the lesson goes on where it was at the furthest place reached, that step's done items kept; that place's own number goes back to it at once. An ended check begun again counts its first tries anew on other items.
-- **ft_1_39.AC7** A lesson's Show names a half or a whole step in words until the lesson on that step has a medal, and by its mark alone after it.
+- **ft_1_39.AC8** A lesson's Show names a half or a whole step in words until the lesson on that step has a medal, and by its mark alone after it.
 
 ## TODO
 
