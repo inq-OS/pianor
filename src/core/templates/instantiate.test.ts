@@ -14,7 +14,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { cellWeight, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -169,6 +169,15 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
     for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac28' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
   }, 90_000);
+
+  it('core_21.AC37 of two cells met in as many pieces the one with more notes is drawn more often, and a rest is no note', () => {
+    const cell = (lengths: { ticks: number; rest: boolean }[]) => ({ ...repo.cells[0]!, lengths, from: { ...repo.cells[0]!.from, pieces: 5 } }) as RhythmCell;
+    const note = (ticks: number, rest = false) => ({ ticks, rest });
+    const half = cellWeight(cell([note(960), note(960)]));
+    expect(cellWeight(cell([note(480), note(480), note(480), note(480)]))).toBeGreaterThan(2 * half);
+    expect(cellWeight(cell([note(960), note(480), note(480, true)]))).toBe(half);
+    expect(cellWeight({ ...cell([note(960), note(960)]), from: { ...repo.cells[0]!.from, pieces: 10 } })).toBe(2 * half);
+  });
 
   it('core_21.AC22 a dull tune is refused: more than one bar in four on one pitch, too few different notes, a minor question ending on the major home note', () => {
     expect(dullProblem([[1], [1, 2], [1], [1, 0]], 7)).toBe('too many bars on one pitch'); // the second board's intervals 2

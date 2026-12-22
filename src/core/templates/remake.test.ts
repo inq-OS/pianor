@@ -24,8 +24,10 @@ const ok = (result: ReturnType<typeof remake>) => {
 };
 
 describe('a made pair made again with one argument changed (core_21 rule 30)', () => {
-  const pairs = poolFor({ ladder: 'values', level: 3, levels: { 'reading-c4': 6, 'reading-c3': 3, 'reading-g4': 2, 'reading-c5': 1, intervals: 4 }, count: 6, seed: 'ac33' }, context).pairs;
-  const cMajor = pairs.find((p) => p.derivation.signature.fifths === 0 && !p.derivation.signature.minor && p.derivation.texture === null)!;
+  const pairs = poolFor({ ladder: 'values', level: 3, levels: { 'reading-c4': 6, 'reading-c3': 3, 'reading-g4': 2, 'reading-c5': 1, intervals: 4 }, count: 30, seed: 'ac33' }, context).pairs;
+  // the pair these tests change: C major with a B (F sharp in the key test) and a later bar of three notes on one figure (the figure test)
+  const threeNoteBar = (p: MadePair) => p.derivation.bars.findIndex((b, i) => i > 0 && b.figures.length === 1 && b.pitches.filter((n) => n !== null).length === 3);
+  const cMajor = pairs.find((p) => p.derivation.signature.fifths === 0 && !p.derivation.signature.minor && p.derivation.texture === null && p.chart.notes.some((n) => n.spelling.step === 'B') && threeNoteBar(p) > 0)!;
 
   it('core_21.AC33 keeps every note where nothing changes, and remakes the same for the same pair and change', () => {
     expect(cMajor).toBeDefined();
@@ -57,7 +59,7 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     }
   });
 
-  it('core_21.AC33 the lower neighbours raised keep every other note, and a tune with none is refused with its reason', () => {
+  it('core_21.AC33 the neighbours brought closer keep every other note, and a tune with none is refused with its reason', () => {
     const every: PoolContext = { ...context, ladders: context.ladders.map((l) => ({ ...l, levels: l.levels.map((level) => (level.rule.kind === 'reading' && level.rule.notes ? { ...level, rule: { ...level.rule, notes: level.rule.notes.flatMap((n) => [n, `${n[0]}#${n.at(-1)}`]) } } : level)) })) };
     const tunes = poolFor({ ladder: 'intervals', level: 2, levels: { 'reading-c4': 5, values: 3, hands: 1 }, count: 8, seed: 'neighbours' }, context).pairs;
     const results = tunes.map((p) => ({ p, r: remake(p, { kind: 'neighbours' }, every) }));
@@ -65,14 +67,15 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     expect(raised.length, results.map(({ r }) => (r.ok ? 'ok' : r.reason)).join('; ')).toBeGreaterThan(0);
     for (const { from, to } of raised) {
       const moved = to.map((n, i) => n.midi - from[i]!.midi);
-      expect(new Set(moved)).toEqual(new Set([0, 1]));
-      expect(moved.every((m, i) => m === 0 || to[i + 1]!.midi === to[i]!.midi + 1)).toBe(true);
+      // a lower neighbour goes up, an upper one down, each to a half step from the note after it
+      expect(moved.some((m) => m !== 0)).toBe(true);
+      expect(moved.every((m, i) => m === 0 || (Math.abs(m) === 1 && to[i + 1]!.midi === to[i]!.midi + m))).toBe(true);
     }
-    expect(results.some(({ r }) => !r.ok && r.reason === 'no neighbour to bring closer')).toBe(true);
+    expect([...results.map(({ r }) => r), ...pairs.map((p) => remake(p, { kind: 'neighbours' }, every))].some((r) => !r.ok && r.reason === 'no neighbour to bring closer')).toBe(true);
   });
 
   it('core_21.AC33 another figure in one bar starts on its first note; another cell keeps the notes in order', () => {
-    const at = cMajor.derivation.bars.findIndex((b, i) => i > 0 && b.figures.length === 1 && b.pitches.filter((p) => p !== null).length === 3);
+    const at = threeNoteBar(cMajor);
     expect(at).toBeGreaterThan(0);
     const before = cMajor.derivation.bars[at]!.pitches.filter((p): p is number => p !== null);
     const result = remake(cMajor, { kind: 'figure', bar: at, figure: 'fig-u1-0' }, context);

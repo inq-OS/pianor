@@ -30,6 +30,13 @@ type Cell = RhythmCell | HandCell;
 /** AX-3 provisional: a cell entered by hand is drawn as often as one met in this many pieces. */
 const HAND_CELL_PIECES = 3;
 const piecesOf = (c: Cell): number => ('from' in c ? c.from.pieces : HAND_CELL_PIECES);
+/**
+ * AX-3 provisional (core_21 rule 35): inside a phrase a cell's chance grows with this power of the notes it strikes. By
+ * the pieces they were met in alone, long bare bars crowd the draw: 3.8 notes a bar where the books have 4.9.
+ */
+const NOTES_POWER = 2;
+/** How often a cell is drawn inside a phrase against the others; a phrase's last bar goes by `piecesOf` alone, so it still comes to rest on a long note. */
+export const cellWeight = (c: Cell): number => piecesOf(c) * Math.max(1, c.lengths.filter((l) => !l.rest).length) ** NOTES_POWER;
 
 /** The kinds of ladder a made pair is held to (the reading ladder in all its branches, core_22 rule 19); the ear ladder is asked by ear, never read from notes. */
 export const MADE_LADDERS = ['reading', 'values', 'intervals', 'hands'] as const;
@@ -1178,7 +1185,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
   const cellChances = Array.from({ length: 2 * half }, (_, bar) => {
     const closing = bar % half === half - 1;
     const options = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
-    const weights = options.map(([i, c]) => [i, piecesOf(c) * ((closing ? endsLong(c) : flowsOn(c)) ? FIT_WEIGHT : 1)] as const);
+    const weights = options.map(([i, c]) => [i, closing ? piecesOf(c) * (endsLong(c) ? FIT_WEIGHT : 1) : cellWeight(c) * (flowsOn(c) ? FIT_WEIGHT : 1)] as const);
     const total = weights.reduce((sum, [, w]) => sum + w, 0);
     return [0, 1].map((tied) => {
       const each = weights.map(([i, w]) => [2 * i + tied, w / total] as const);
