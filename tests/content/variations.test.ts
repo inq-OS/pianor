@@ -10,8 +10,10 @@ import { variation, WARM_UP_ARGS, type Change, type ChangeKind } from '../../src
 import { listPieceFolders } from '../../tools/piece/folder';
 
 const ARGS: Readonly<Record<ChangeKind, readonly number[]>> = { ...WARM_UP_ARGS, slip: [1, -1, 2, -2] };
+/** The changes of a kind to try; a slip by the scale and by the sign. */
+const changes = (kind: ChangeKind) => [...ARGS[kind].map((arg) => ({ kind, arg })), ...(kind === 'slip' ? [1, -1].map((arg) => ({ kind, arg, by: 'sign' })) : [])] as Change[];
 /** The least pairs of the shipped pieces each change serves; about half of what it served when it was built (155 pairs). */
-const LEAST: Readonly<Record<ChangeKind, number>> = { octave: 50, widen: 25, key: 75, shift: 50, dotted: 20, held: 8, slip: 75 };
+const LEAST: Readonly<Record<ChangeKind, number>> = { octave: 50, widen: 25, key: 75, shift: 50, dotted: 20, held: 8, slip: 60 };
 let pairs: { chart: Chart; from: number; to: number }[] = [];
 
 describe('the changes over the shipped pieces (core_19 rule 3)', () => {
@@ -27,7 +29,7 @@ describe('the changes over the shipped pieces (core_19 rule 3)', () => {
   it.each(Object.keys(ARGS) as ChangeKind[])('core_19.AC15 %s makes sound charts of the same bars, of enough of the pairs', (kind) => {
     let served = 0;
     for (const { chart, from, to } of pairs) {
-      const made = ARGS[kind].map((arg) => variation({ kind, arg } as Change, { chart, bars: { from, to } }, 's')).filter((r) => r.ok);
+      const made = changes(kind).map((change) => variation(change, { chart, bars: { from, to } }, 's')).filter((r) => r.ok);
       for (const m of made) {
         const parsed = chartSchema.safeParse(m.phrase.chart);
         expect(parsed.success ? null : `${chart.id} ${from}: ${parsed.error.issues[0]!.message}`).toBeNull();

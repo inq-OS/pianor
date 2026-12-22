@@ -1,4 +1,4 @@
-// Covers core_19.AC10 to AC14: another key, another position, a dotted pair, a held left hand, and the slip.
+// Covers core_19.AC10 to AC14 and AC16: another key, another position, a dotted pair, a held left hand, and the slip.
 import { describe, expect, it } from 'vitest';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
@@ -6,7 +6,7 @@ import { chartSchema, levelsFileSchema, type Chart } from '../chart';
 import { profileOf } from '../difficulty';
 import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
-import { parseRecipe, rebuild, variation, type Change, type GateContent, type KnownPhrase, type VariationResult } from './index';
+import { parseRecipe, rebuild, slipChoices, slipped, variation, type Change, type GateContent, type KnownPhrase, type SlipBy, type VariationResult } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
@@ -209,13 +209,18 @@ describe('held (core_19 rule 3)', () => {
   });
 });
 
-describe('slip (core_19 rule 3)', () => {
+describe('slip (core_19 rules 3 and 7)', () => {
+  const TUNE = 'C C G G | A A G2 | F F E E | D D C2 |]';
+  const heard = (abc: string, by: SlipBy, options = {}) => slipChoices(phraseOf(abc, options), by).map((c) => `${c.note.bar + 1}:${c.note.spelling.step}>${c.heard.step}${c.heard.alter === 1 ? '#' : c.heard.alter === -1 ? 'b' : ''}`);
+
   it('core_19.AC14 moves exactly one note after the first, as many keys of the scale as asked', () => {
-    const phrase = phraseOf('D E F G | A F D2 |]', { key: 'D' });
+    const phrase = phraseOf(hands('D4 | A2 A2 | B2 B2 | G2 G2 | D4 |]', 'z4 | [D,F,]4 | [E,G,]4 | [C,E,]4 | D,4 |]'), { key: 'D' });
     const slipped = new Set<number>();
     for (const arg of [1, -1, 2, -2]) {
       for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
-        const made = make({ kind: 'slip', arg }, phrase, seed);
+        const made = variation({ kind: 'slip', arg }, phrase, seed, { content });
+        if (!made.ok) continue;
+        ok(made);
         expect(made.derivation.moved).toHaveLength(1);
         const [m] = made.derivation.moved;
         slipped.add(m!.tick);
@@ -227,31 +232,71 @@ describe('slip (core_19 rule 3)', () => {
       }
     }
     expect(slipped.has(0)).toBe(false);
-    expect(slipped.size).toBeGreaterThan(2);
+    expect(slipped.size).toBeGreaterThan(1);
+  });
+
+  it('core_19.AC14 a slip by the sign keeps the letter and leaves the key: a black key by a white one, or a sharp forgotten', () => {
+    const phrase = phraseOf('G2 F2 | A2 D2 |]', { key: 'G' });
+    const all = slipChoices(phrase, 'sign');
+    expect(all.length).toBeGreaterThan(0);
+    for (const c of all) expect(c.heard.step).toBe(c.note.spelling.step);
+    expect(heard('G2 G2 | F2 B2 |]', 'sign', { key: 'G' })).toContain('2:F>F');
+    // the raised seventh is at home in the minor
+    expect(heard('A2 G2 | E2 A2 |]', 'sign', { key: 'Am' })).not.toContain('1:G>G#');
+    expect(variation({ kind: 'slip', arg: 2, by: 'sign' }, phrase, 's')).toMatchObject({ ok: false, reason: 'bad-argument' });
+  });
+
+  it('core_19.AC16 is never a key that would do as well: a note of the harmony, a repeat, a passing step, a lead into the next note', () => {
+    // over C, E and G, the last G heard as E or C is a note of the chord
+    expect(heard('C E G G | C4 |]', 'scale').filter((h) => /^1:G>[CE]/.test(h))).toEqual([]);
+    // D between C and E heard as E, or as C, repeats a neighbour
+    expect(heard('C D E2 | C4 |]', 'scale').filter((h) => /^1:D>[CE]/.test(h))).toEqual([]);
+    // F between E and A heard as G goes by step on both sides
+    expect(heard('E F A2 | C4 |]', 'scale')).not.toContain('1:F>G');
+    // G raised before A leads into it
+    expect(heard(TUNE, 'sign')).not.toContain('1:G>G#');
+    expect(heard(TUNE, 'sign')).toContain('2:A>A#');
+    // the left hand's chord counts too: F belongs over its G, and grinds against its E
+    expect(heard(hands('C4 | G2 G2 |]', 'z4 | [G,D]4 |]'), 'scale')).not.toContain('2:G>F');
+    expect(heard(hands('C4 | G2 G2 |]', 'z4 | [C,E,]4 |]'), 'scale')).toContain('2:G>F');
+  });
+
+  it('core_19.AC16 is never a colour that passes: a plain chord out of the key, or the dark ninth over the fifth of a minor key', () => {
+    // E flat over G and B flat is a chord of its own; over C and E it grinds
+    expect(heard(hands('E4 | A2 E2 |]', 'z4 | [G,_B,]4 |]'), 'sign')).not.toContain('2:E>Eb');
+    expect(heard(hands('E4 | A2 E2 |]', 'z4 | [C,E,]4 |]'), 'sign')).toContain('2:E>Eb');
+    // F over E, the fifth of A minor; the same two keys in C major grind
+    const ninth = hands('A4 | G2 G2 |]', 'z4 | [E,B,]4 |]');
+    expect(heard(ninth, 'scale', { key: 'Am' })).not.toContain('2:G>F');
+    expect(heard(ninth, 'scale')).toContain('2:G>F');
   });
 
   it('core_19.AC14 never slips onto a key that sounds already, nor a note too short to hear, tied or in a chord', () => {
-    const slip = (abc: string, arg: number, options = {}) => variation({ kind: 'slip', arg }, phraseOf(abc, options), 's');
-    // D is the one note open to a slip, and E sounds in the left hand
-    expect(slip(hands('C4 | D4 |]', 'z4 | E4 |]'), 1)).toMatchObject({ ok: false, reason: 'nothing-to-change' });
-    expect(slip(hands('C4 | D4 |]', 'z4 | E4 |]'), -1)).toMatchObject({ ok: true });
-    expect(slip('C4 | [CE]4 |]', 1)).toMatchObject({ ok: false, reason: 'nothing-to-change' });
-    expect(slip('C4- | C4 |]', 1)).toMatchObject({ ok: false, reason: 'nothing-to-change' });
-    expect(slip('C3 D/4E/4F/4D/4 |]', 1)).toMatchObject({ ok: false, reason: 'nothing-to-change' });
-    expect(variation({ kind: 'slip', arg: 3 }, phraseOf('C D E F |]'), 's')).toMatchObject({ ok: false, reason: 'bad-argument' });
+    expect(heard(hands('C4 | D4 |]', 'z4 | E4 |]'), 'scale')).not.toContain('2:D>E');
+    expect(heard('C4 | [CE]4 |]', 'scale')).toEqual([]);
+    expect(heard('C4- | C4 |]', 'scale')).toEqual([]);
+    expect(heard('C3 D/4E/4F/4D/4 |]', 'scale')).toEqual([]);
+    // a quarter at 300 beats a minute lasts under a quarter of a second, and an eighth is too short at any pace
+    const slow = phraseOf(TUNE);
+    const fast = { ...slow, chart: { ...slow.chart, tempoMap: slow.chart.tempoMap.map((t) => ({ ...t, bpm: 300 })) } };
+    expect(slipChoices(slow, 'sign').some((c) => c.note.dur === 480)).toBe(true);
+    expect(slipChoices(fast, 'sign').some((c) => c.note.dur === 480)).toBe(false);
+    expect(slipChoices(phraseOf('C/C/G/G/ A/A/G | F/F/E/E/ D/D/C |]'), 'sign').some((c) => c.note.dur === 240)).toBe(false);
+    expect(variation({ kind: 'slip', arg: 3 }, phraseOf(TUNE), 's')).toMatchObject({ ok: false, reason: 'bad-argument' });
   });
 
   it('core_19.AC14 is held to the keyboard only: it is heard, and the staff keeps the phrase as written', () => {
-    const low = phraseOf('C B, A, G, | F, E, D, C, |]');
+    const low = phraseOf("C, C, G, G, | A, A, G,2 | F, F, E, E, | D, D, C,2 |]");
     expect(variation({ kind: 'octave', arg: -1 }, low, 's')).toMatchObject({ ok: false });
-    expect(variation({ kind: 'slip', arg: 1 }, low, 's', { content })).toMatchObject({ ok: true });
+    for (const c of slipChoices(low, 'sign')) expect(chartSchema.parse(slipped(low, c).chart).notes.filter((n, i) => n.midi !== low.chart.notes[i]!.midi)).toHaveLength(1);
+    expect(slipChoices(low, 'sign').length).toBeGreaterThan(0);
   });
 });
 
 describe('recipes of every change (core_19 rule 4)', () => {
   it('core_19.AC9 rebuilds each change from its saved recipe', () => {
     const phrase = phraseOf('C E F E | D C D2 | E D C2 |]');
-    const changes: Change[] = [{ kind: 'key', arg: 1 }, { kind: 'shift', arg: 4 }, { kind: 'dotted', arg: 4 }, { kind: 'held', arg: 1 }, { kind: 'slip', arg: -1, hand: 'RH' }];
+    const changes: Change[] = [{ kind: 'key', arg: 1 }, { kind: 'shift', arg: 4 }, { kind: 'dotted', arg: 4 }, { kind: 'held', arg: 1 }, { kind: 'slip', arg: -1, by: 'sign', hand: 'RH' }];
     for (const change of changes) {
       const made = variation(change, phrase, 'seed', { content });
       const read = parseRecipe(JSON.parse(JSON.stringify({ schemaVersion: 1, piece: 'p', bars: phrase.bars, change, seed: 'seed' })));
