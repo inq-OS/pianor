@@ -183,6 +183,10 @@ interface Mark<T> {
 type Meter = { num: number; den: number };
 type Key = { fifths: number; mode: 'major' | 'minor' };
 
+/** The jumps a `<sound>` can ask for, and the words a score writes for them. */
+const JUMPS = ['dacapo', 'dalsegno', 'segno', 'coda', 'tocoda', 'fine'] as const;
+const JUMP_WORDS = /\bD\. ?[CS]\.|\bda capo\b|\bdal segno\b|\b(to|al) coda\b|^\s*fine\s*$/i;
+
 /** What was left out or guessed, each once with how often. */
 class Warnings {
   private readonly counts = new Map<string, number>();
@@ -583,6 +587,7 @@ class ScoreReader {
     const sound = el.name === 'sound' ? el : child(el, 'sound');
     const tempo = Number(sound?.attrs.tempo);
     if (Number.isFinite(tempo) && tempo > 0) mark(tempo, true);
+    if (JUMPS.some((jump) => sound?.attrs[jump] !== undefined)) this.warnJump();
     if (el.name !== 'direction') return;
     const track = `${this.part}:${textOf(child(el, 'staff')) || '1'}`;
     for (const type of childrenOf(el, 'direction-type')) {
@@ -598,8 +603,13 @@ class ScoreReader {
       for (const words of childrenOf(type, 'words')) {
         const bpm = tempoFromWords(textOf(words));
         if (bpm !== undefined) mark(bpm, false);
+        if (JUMP_WORDS.test(textOf(words))) this.warnJump();
       }
     }
+  }
+
+  private warnJump(): void {
+    this.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
   }
 
   /** A page or system break (Audiveris writes one where each printed page and system starts). */
@@ -619,7 +629,9 @@ class ScoreReader {
   }
 
   private readBarline(el: XmlElement): void {
-    const direction = child(el, 'repeat')?.attrs.direction;
+    const repeat = child(el, 'repeat')?.attrs;
+    const direction = repeat?.direction;
+    if (Number(repeat?.times) > 2) this.warn.add('repeats played more than twice kept as played twice');
     if (this.part === this.lead) {
       const style = textOf(child(el, 'bar-style'));
       const sectionLine = direction !== undefined || style === 'light-light' || style === 'light-heavy' || style === 'heavy-light' || style === 'heavy-heavy';

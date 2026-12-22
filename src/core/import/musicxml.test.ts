@@ -343,6 +343,18 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(endings.warnings).toContain('repeats with first and second endings not kept: the bars count once, as written');
   });
 
+  it('says so when a score jumps back (D.C., D.S.) or repeats more than twice, which the piece does not keep', () => {
+    const jump = 'jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written';
+    const words = (text: string) => `<direction><direction-type><words>${text}</words></direction-type></direction>`;
+    const read1 = (extra: string) => read(score([`${attrs()}${n('C', 4, 4)}${extra}`])).warnings;
+    for (const text of ['D.C. al Fine', 'D. S. al Coda', 'Da Capo', 'dal segno', 'To Coda', 'Fine']) expect(read1(words(text)), text).toContain(jump);
+    expect(read1('<direction><direction-type><words/></direction-type><sound dacapo="yes"/></direction>')).toContain(jump);
+    for (const text of ['Allegro', 'con fine espressione', 'dolce']) expect(read1(words(text)), text).not.toContain(jump);
+    const thrice = '<barline location="right"><repeat direction="backward" times="3"/></barline>';
+    expect(read1(thrice)).toContain('repeats played more than twice kept as played twice');
+    expect(read1(thrice.replace('3', '2'))).not.toContain('repeats played more than twice kept as played twice');
+  });
+
   it('parts of one staff take their hand from the clef; staves past the second are left hand', () => {
     const { chart, warnings } = read(
       score([], {
