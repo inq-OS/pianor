@@ -85,6 +85,12 @@ test.describe('theory lessons (ft_1_39)', () => {
     // ft_1_39.AC7: the number of a done step plays it again, then the lesson goes on where it was
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 2 again'));
     await expect.poll(async () => (await run(page)).step).toBe('copy');
+    await shot(page, 'copy-again');
+    // its own number goes back to the step left, without playing the done one to its end
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Back to step 3'));
+    await expect.poll(async () => (await run(page)).step).toBe('pitfall');
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 2 again'));
+    await expect.poll(async () => (await run(page)).step).toBe('copy');
     await playItem(page);
     await expect.poll(async () => (await run(page)).step).toBe('pitfall');
     await playItem(page);

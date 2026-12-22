@@ -94,7 +94,7 @@ export interface PulseRun {
   drift: number;
   /** The root mean square of the judged deviations, shares of a beat. */
   spread: number;
-  /** Stops in the run. */
+  /** Stops in the run; the wait for a right key after a wrong one is the wrong key's (rule 7), no stop. */
   stops: number;
   /** A quarter note on the clock at the last note (ms), for the beat lane's wave; null before it has a pace. */
   quarterMs: number | null;
@@ -306,7 +306,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
   return {
     notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
-    stops: notes.filter((n) => n.band === 'stop').length,
+    stops: notes.filter((n) => n.band === 'stop' && !slipped.has(n.step)).length,
     quarterMs: run.quarterMs,
     bpm: paces.length === 0 ? null : Math.max(1, Math.round(chart.tempoMap[0]!.bpm / median(paces.map((p) => p.pace)))),
     counts, medal: counts ? lowest([accuracy, ...asked.filter(isMedal)]) : null,
@@ -531,8 +531,11 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
   return at.step.kind === 'whole' && progress.step + 1 >= plan.length ? { ...next, signature: better(progress.signature, lowest(streakMedals)) } : next;
 }
 
-/** The pace kept for a run with no gap to measure one from. */
+/** The pace kept for a run with no gap to measure one from (`measuredPaces` leaves it out). */
 const NO_PACE = 1;
+
+/** The paces measured in `tests`, in their order. */
+export const measuredPaces = (tests: readonly PulseTest[]): number[] => tests.map((test) => test.bpm).filter((bpm) => bpm !== NO_PACE);
 
 /** The progress with the run kept as a record (rule 13): every Pulse run played to its end; `step` the plan's index of the step played (a recall's own). */
 function withPulseTest(progress: PulseProgress, run: PulseRun, at: PulseAt, step: number, today: DayString, helped: boolean): PulseProgress {

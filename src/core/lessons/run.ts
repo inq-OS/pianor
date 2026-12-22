@@ -81,6 +81,17 @@ export type LessonPress =
   /** `pitfall`: the mistake has the reason of the lesson's pitfall, so its card comes back. */
   | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean };
 
+/** What is kept of a step left halfway (`LessonRun.replay`). */
+interface PausedStep {
+  items: LessonItem[];
+  itemIndex: number;
+  wrongOnItem: number;
+  finishedInStep: number;
+  run: number;
+  firstTry: number;
+  tally: AnswerTally;
+}
+
 export class LessonRun {
   private readonly steps: PlayedStep[];
   /** The step whose counted task gives the medal (the last one), or -1. */
@@ -90,6 +101,8 @@ export class LessonRun {
   private stepIndex = 0;
   /** The furthest place reached: a done step played again goes back here when it ends. */
   private reached = 0;
+  /** The step left halfway to play a done one again, kept to go on with. */
+  private paused: PausedStep | null = null;
   /** Steps begun so far, so a step begun twice deals other items the second time. */
   private begun = 0;
   private items: LessonItem[] = [];
@@ -183,20 +196,46 @@ export class LessonRun {
     return this.reached;
   }
 
-  /** Plays the done step `index` again (ft_1_39.AC7); when it ends, the lesson goes on at the furthest place, that step from its start. False when the step is not done. */
+  /** Plays the done step `index` again (ft_1_39.AC7); when it ends, or at `resume`, the lesson goes on where it was at the furthest place. False when the step is not done. */
   replay(index: number): boolean {
     if (index < 0 || index >= this.reached || index === this.stepIndex) return false;
+    if (this.stepIndex === this.reached && this.tally) {
+      this.paused = { items: this.items, itemIndex: this.itemIndex, wrongOnItem: this.wrongOnItem, finishedInStep: this.finishedInStep, run: this.run, firstTry: this.firstTry, tally: this.tally };
+    }
     this.enter(index);
+    return true;
+  }
+
+  /** True while a done step is played again with a step still to finish at the furthest place. */
+  replaying(): boolean {
+    return this.stepIndex < this.reached && this.reached < this.steps.length;
+  }
+
+  /** Leaves the done step being played again for the furthest place, where that was left. False when none is played again. */
+  resume(): boolean {
+    if (!this.replaying()) return false;
+    this.goTo(this.reached);
     return true;
   }
 
   /** The place after the step being played: the furthest when it was done before. */
   private onward(): void {
-    this.enter(Math.max(this.stepIndex + 1, this.reached));
+    this.goTo(Math.max(this.stepIndex + 1, this.reached));
+  }
+
+  /** Enters `index`, going on with it where it was left halfway, the item then asked from its start. */
+  private goTo(index: number): void {
+    const paused = index === this.reached ? this.paused : null;
+    this.enter(index);
+    if (!paused) return;
+    Object.assign(this, paused);
+    this.paused = null;
+    paused.tally.ask(this.clock());
   }
 
   /** Starts at `index` (Play this step, ft_1_43): the steps before it count as not played. */
   startAt(index: number): void {
+    this.paused = null;
     this.enter(Math.max(0, Math.min(index, this.steps.length - 1)));
   }
 

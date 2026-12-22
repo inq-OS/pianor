@@ -393,19 +393,46 @@ describe('a done step played again', () => {
     expect(run.checkScore()).toEqual({ firstTry: 8, of: 8 });
   });
 
-  it('ft_1_39.AC7 a check left for an earlier step begins again, its first tries counted anew on other items', () => {
+  it('ft_1_39.AC7 a check left halfway for an earlier step goes on where it was, whether that step was finished or not', () => {
     const run = runAt('check');
-    const dealt = run.current()!.answer.join();
     playRight(run);
-    expect(run.checkScore().firstTry).toBe(1);
-    const seen = [dealt];
-    for (let i = 0; i < 4; i++) {
-      run.replay(1);
-      playRight(run);
-      expect(run.step()).toBe('check');
-      expect(run.checkScore().firstTry).toBe(0);
-      seen.push(run.current()!.answer.join());
-    }
-    expect(new Set(seen).size).toBeGreaterThan(1);
+    playRight(run);
+    const asked = run.current()!.answer;
+    expect(run.replaying()).toBe(false);
+    run.press(on(wrongFor(run)));
+    run.replay(1);
+    expect(run.replaying()).toBe(true);
+    // from one done step to another, then back by its own number
+    run.replay(2);
+    expect(run.resume()).toBe(true);
+    expect(run.resume()).toBe(false);
+    expect(run.step()).toBe('check');
+    expect(run.current()).toMatchObject({ answer: asked, played: 0 });
+    expect(run.checkScore()).toEqual({ firstTry: 2, of: 8 });
+    run.replay(1);
+    playRight(run);
+    expect(run.step()).toBe('check');
+    // the item missed before is still not right the first time, the rest are
+    while (run.step() === 'check') playRight(run);
+    expect(run.checkScore()).toEqual({ firstTry: 7, of: 8 });
+  });
+
+  it('ft_1_39.AC7 Try left halfway keeps its clean items in a row', () => {
+    const run = runAt('try');
+    playRight(run);
+    playRight(run);
+    run.replay(1);
+    playRight(run);
+    expect(run.step()).toBe('try');
+    expect(run.cleanRun()).toBe(2);
+  });
+
+  it('ft_1_39.AC7 the ended check begun again asks other items', () => {
+    const run = runAt('check');
+    const check = run.at();
+    const first = [...Array(8)].map(() => { const item = run.current()!.answer.join(); playRight(run); return item; });
+    run.replay(check);
+    const second = [...Array(8)].map(() => { const item = run.current()!.answer.join(); playRight(run); return item; });
+    expect(second).not.toEqual(first);
   });
 });

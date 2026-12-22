@@ -4,7 +4,7 @@ import type { JudgeEvent } from '../../core/judge';
 import { learnPace, type LearnPace } from '../../core/learn/livePace';
 import { learnPulseHelp, type LearnRewards, type LearnRun, type RunOutcome } from '../../core/learn/progress';
 import {
-  afterPulseRun, currentPulseRun, PULSE_RULES, pulseHelpDue, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
+  afterPulseRun, currentPulseRun, measuredPaces, PULSE_RULES, pulseHelpDue, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
   type PulseFocus, type PulseProgress, type PulseRewards, type PulseRun,
 } from '../../core/learn/pulse';
 import { PRIZE } from '../../core/layout/learnPrizes';
@@ -60,10 +60,10 @@ export class PulseSession {
     this.helped = pulseHelpDue(progress, learnPulseHelp(profile.learnSettings));
   }
 
-  /** The help click's pace (BPM a quarter): the middle of the paces of this step's runs so far, else the run's start. */
+  /** The help click's pace (BPM a quarter): the middle of the paces of this step's runs so far that measured one, else the run's start. */
   get helpBpm(): number | null {
     const step = this.plan.indexOf(currentPulseRun(this.plan, this.progress).step);
-    const paces = (this.progress.tests ?? []).filter((t) => t.step === step).map((t) => t.bpm).sort((a, b) => a - b);
+    const paces = measuredPaces((this.progress.tests ?? []).filter((t) => t.step === step)).sort((a, b) => a - b);
     return paces.length > 0 ? paces[Math.floor(paces.length / 2)]! : this.startBpm;
   }
 

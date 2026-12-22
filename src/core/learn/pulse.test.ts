@@ -366,6 +366,15 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     expect(after(odd, 600).streak).toBe(1);
   });
 
+  it('ft_1_64.AC6 a run of long searches for the right key keeps the pace learned before it', () => {
+    const piece = quarters(1);
+    const kept: PulseProgress = { ...START_PULSE, bpm: 100 };
+    const times = [1000, 5000, 9000, 13000];
+    const run = pulseRun(piece, played(piece, times, [1, 2, 3].map((step) => ({ step, atMs: times[step]! - 3000 }))), 100);
+    expect(run).toMatchObject({ stops: 0, bpm: null, counts: false });
+    expect(pulseStartBpm(afterPulseRun(pulsePlan(piece), kept, run, '2000-01-03'), [])).toBe(100);
+  });
+
   it('ft_1_64.AC6 a run a little off the kept pace moves no start: the lock-on reaches it', () => {
     const at = (bpm: number) => pulseStartBpm({ ...START_PULSE, bpm: 100, tests: [{ day: '2000-01-03', step: 0, kind: 'whole', firstBar: 0, bpm, spread: 30, drift: 0, stops: 0, counts: false, bars: [] }] }, []);
     expect([60, 100, 145].map(at)).toEqual([100, 100, 100]);

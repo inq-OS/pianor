@@ -1706,6 +1706,7 @@ export const stringsEt: Record<StringKey, string> = {
   'lessons.next': 'Järgmine',
   'lessons.nextLesson': 'Järgmine tund',
   'lessons.stepAgain': 'Mängi {step}. samm uuesti',
+  'lessons.stepBack': 'Tagasi {step}. sammu juurde',
   'lessons.leave.ask': 'Lahkud tunnist?',
   'lessons.previousPage': 'Eelmine lehekülg',
   'lessons.nextPage': 'Järgmine lehekülg',

@@ -1729,6 +1729,7 @@ export const strings = {
   'lessons.next': 'Next',
   'lessons.nextLesson': 'Next lesson',
   'lessons.stepAgain': 'Play step {step} again',
+  'lessons.stepBack': 'Back to step {step}',
   'lessons.leave.ask': 'Leave the lesson?',
   'lessons.previousPage': 'Previous page',
   'lessons.nextPage': 'Next page',

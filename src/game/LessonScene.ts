@@ -284,12 +284,12 @@ export class LessonScene extends PixelScene {
     for (const midi of [...(this.run.playing()?.sound?.notes ?? []), ...(this.run.current()?.answer ?? [])]) piano.noteOff(midi);
   }
 
-  /** A done step's number pressed (ft_1_39.AC7): it plays again, then the lesson goes on where it was. */
+  /** A done step's number pressed (ft_1_39.AC7): it plays again, then the lesson goes on where it was; the furthest step's own number goes back to it at once. */
   private playAgain(index: number): void {
     this.hush();
     this.wrongUntil = 0;
     this.cardUntil = 0;
-    if (!this.run.replay(index)) return;
+    if (!(index === this.run.furthest() ? this.run.resume() : this.run.replay(index))) return;
     this.redraw();
     this.enterStep();
   }
@@ -416,17 +416,18 @@ export class LessonScene extends PixelScene {
 
   /**
    * The numbered steps at the top right, beside the line that ends at `lineRight`: done steps in green on a plate, pressed to
-   * play again (ft_1_39.AC7), the current one in gold, the rest dim.
+   * play again (ft_1_39.AC7), the current one in gold, the step left for a done one on a plate to go back to, the rest dim.
    */
   private drawTrack(lineRight: number): void {
     const current = this.run.at(), done = this.run.furthest();
     lessonTrack(this.px.width, this.run.count(), lineRight).forEach((box, i) => {
       const number = String(i + 1);
-      const pressable = i < done && i !== current && !this.asking;
+      const back = i === done && this.run.replaying();
+      const pressable = (i < done || back) && i !== current && !this.asking;
       const button = pressable
-        ? this.button({ ...rectCentre(box), width: box.w, height: box.h, label: '', look: 'card', tooltip: t('lessons.stepAgain', { step: number }), onClick: () => this.playAgain(i) })
+        ? this.button({ ...rectCentre(box), width: box.w, height: box.h, label: '', look: 'card', tooltip: t(back ? 'lessons.stepBack' : 'lessons.stepAgain', { step: number }), onClick: () => this.playAgain(i) })
         : null;
-      const text = this.label(0, box.y + Math.floor((box.h - CAP_HEIGHT) / 2), number, i === current ? C.gold : i < done ? C.green : C.dim);
+      const text = this.label(0, box.y + Math.floor((box.h - CAP_HEIGHT) / 2), number, i === current ? C.gold : i < done ? C.green : back ? C.white : C.dim);
       text.centerAt(box.x + box.w / 2);
       button?.attach(text);
     });
@@ -644,9 +645,9 @@ export class LessonScene extends PixelScene {
       // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
       if (!this.ownLesson) items.push({ label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.leave() });
       const next = this.nextLesson;
-      items.push({ label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), ...(next ? {} : { main: true }), onClick: () => this.again() });
-      // the book's next lesson, the way on
+      // the book's next lesson, the way on; Again keeps its place at the right, where it is on every screen
       if (next) items.push({ label: t('lessons.nextLesson'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('lessons.nextLesson'), main: true, onClick: () => startScene(this, 'lesson', { id: next.id }) });
+      items.push({ label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), ...(next ? {} : { main: true }), onClick: () => this.again() });
     }
     return items;
   }
