@@ -11,7 +11,7 @@ const item = (label: number, book = 'a'): BenchItem => {
   const fit = FIT_FEATURES.map(() => 0);
   fit[at('leapPoints')] = label;
   fit[at('range')] = 10 - label;
-  return { id: `${book}${label}`, book, label, fit, measures: { notes: label }, parts: { tempo: 0, rhythm: 0, pitch: 0, hands: 0, reading: 0, texture: 0, structure: 0, length: 0 }, warnings: 0, bpm: 100 };
+  return { id: `${book}${label}`, book, label, fit, measures: { notes: label }, parts: { tempo: 0, rhythm: 0, pitch: 0, hands: 0, reading: 0, texture: 0, structure: 0, length: 0 }, warnings: 0, bpm: 100, tempoAssumed: false };
 };
 const manifest = (order?: Manifest['order']): Manifest => ({ schemaVersion: 1, name: 'synthetic', licence: 'CC0', publishable: true, label: { name: 'place', min: 1, max: 9 }, ...(order ? { order } : {}), items: [] });
 const candidates = { leaps: { weights: { leapPoints: 1, range: 0 } }, range: { weights: { leapPoints: 0, range: 1 } } };
@@ -25,15 +25,17 @@ describe('candidate weights side by side (core_08.AC29)', () => {
     expect(candidatesSchema.safeParse({ a: { weights: { leapPoints: -1 } } }).success).toBe(false);
   });
 
-  it('core_08.AC29 names every stretch a candidate orders worse than the reference', () => {
-    const items = [1, 2, 3, 4, 5, 6].map((n) => item(n));
-    const check = checkWeights(manifest('within-book'), () => items, candidates, { reference: 'leaps', graded: false });
+  it('core_08.AC29 says of each candidate whether it orders the set better than the reference, and where it clearly loses', () => {
+    const items = Array.from({ length: 24 }, (_, n) => item(n + 1));
+    const read = (reference: string) => checkWeights(manifest('within-book'), () => items, candidates, { reference, graded: false });
+    const check = read('leaps');
     expect(check.rows[0]!.measures['leaps']!.accuracy).toBe(1);
     expect(check.rows[0]!.measures['range']!.accuracy).toBe(0);
-    expect(check.worse['range']).toEqual(check.rows.map((r) => r.name));
-    expect(check.worse['leaps']).toBeUndefined();
+    expect(check.verdicts['range']!.accepted).toBe(false);
+    expect(check.verdicts['leaps']).toBeUndefined();
     expect(check.tails).toEqual({});
-    expect(weightsReport('synthetic', check, 'leaps').join('\n')).toContain('range: worse than leaps in 3 of 3');
+    expect(weightsReport('synthetic', check, 'leaps').join('\n')).toContain('range: does not pass, clearly worse in a (-100.0); a, first half (-100.0); a, second half (-100.0)');
+    expect(weightsReport('synthetic', read('range'), 'range').join('\n')).toContain('leaps: PASSES, better. Pairs in order against range: +100.0 points in a (+100.0 to +100.0)');
   });
 
   it('core_08.AC29 scores each candidate on the set read with its own way of joining bars and its own weights', () => {

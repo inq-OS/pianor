@@ -1,7 +1,7 @@
 /**
  * `npx tsx tools/analysis/weights-check-cli.ts --weights <candidates.json> [--reference <name>] [--grades] [--books <folder> | <manifest.json> | --mikrokosmos <folder> | --cipi <index.json>]`:
  * candidate weights of the difficulty estimator beside today's on a labelled set (core_08 rule 18; the books of
- * content/corpus by default). `--reference` names the candidate no stretch may fall below (default: today's).
+ * content/corpus by default). `--reference` names the candidate the others must beat (default: today's).
  * `--grades` (implied by `--cipi`) says the set's labels are grades, so each candidate's `tail` is fitted too. Prints only.
  */
 import { readFileSync } from 'node:fs';
