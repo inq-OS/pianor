@@ -26,7 +26,7 @@ const CHOICE_GAP = 9;
 /** A step button (an inked box, d130), as on the young-player page. */
 const STEP = { w: 22, gap: 3 } as const;
 /** Each part's heading. */
-const PART_TITLE = { learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+const PART_TITLE = { learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
 /** The Yes and No boxes' width: the same for both, so the chosen one fills a box as wide as the other. */
 const CHOICE_W = 34;
 
@@ -133,7 +133,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     });
     const last = this.ruleToFoot({ ...book, bottom: book.bottom - REGISTER.pager }, first);
     const rowsEnd = first + entries.length * REGISTER.row;
-    if (part === 'learn' || part === 'book') {
+    if (part === 'learn' || part === 'book' || part === 'stand') {
       // what each aid does, in the lines' order, under them down the left page and on down the right one
       let page = left;
       let y = rowsEnd;

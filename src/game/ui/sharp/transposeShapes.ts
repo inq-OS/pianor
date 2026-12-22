@@ -1,0 +1,46 @@
+import type { MoveMiss } from '../../../core/transpose';
+import { C } from '../pixel/palette';
+import { ellipse, line, polygon, pt, text, type SharpIcon, type SharpPart } from './shapes';
+
+/**
+ * The marks of transposing (ft_1_72 rules 2 and 5), the application layer (d338): how far the tune was moved, and what a wrong key
+ * missed. TODO(painter, R2) in ft_1_72.
+ */
+const INTERVAL_RATIO = 1.5;
+
+/** The move as musicians name it, `size` cells tall: an arrow the way the tune went and the interval's number (5: a fifth). */
+export function movedMark(move: { readonly up: boolean; readonly interval: number }, size: number): SharpIcon {
+  const way = move.up ? -1 : 1, x = size * 0.36, c = size / 2, tip = c + way * size * 0.42, back = tip - way * size * 0.32;
+  const arrow = [polygon([pt(x, tip), pt(x - size * 0.26, back), pt(x + size * 0.26, back)], C.umberDark), line([pt(x, back), pt(x, c - way * size * 0.42)], size * 0.16, C.umberDark, 'butt')];
+  return { width: size * INTERVAL_RATIO, height: size, parts: [...arrow, text(String(move.interval), size * 1.08, size * 0.16, size * 0.68, C.umberDark)] };
+}
+
+/**
+ * What stands over the empty place after a wrong key: the sign the note has, or the way from the key played to the right one,
+ * `far` when that is more than a step, and from the written note when that was played (`old-place`).
+ */
+export type MissMark = { readonly miss: 'sign'; readonly alter: number } | { readonly miss: Exclude<MoveMiss, 'sign'>; readonly up: boolean; readonly far: boolean };
+
+/** A miss `size` cells across, in red on a light disc: the note's own sharp, flat or natural; an arrow the way to go, short or long; the written note with the arrow the tune moved. */
+export function missMark(mark: MissMark, size: number): SharpIcon {
+  const c = size / 2;
+  const disc = [ellipse(c, c, c, c, { fill: C.redDark }), ellipse(c, c, c - 0.7, c - 0.7, { fill: C.cream })];
+  return { width: size, height: size, parts: [...disc, ...(mark.miss === 'sign' ? signParts(mark.alter, size) : wayParts(mark.miss === 'old-place', mark.up, mark.far, size))] };
+}
+
+function signParts(alter: number, size: number): SharpPart[] {
+  const at = (x: number, y: number) => pt(x * size, y * size), thin = size * 0.06, thick = size * 0.11;
+  if (alter > 0) {
+    return [line([at(0.41, 0.24), at(0.41, 0.8)], thin, C.redDark), line([at(0.59, 0.2), at(0.59, 0.76)], thin, C.redDark), line([at(0.3, 0.44), at(0.7, 0.36)], thick, C.redDark), line([at(0.3, 0.64), at(0.7, 0.56)], thick, C.redDark)];
+  }
+  if (alter < 0) return [line([at(0.4, 0.18), at(0.4, 0.78)], thin, C.redDark), line([at(0.4, 0.52), at(0.54, 0.44), at(0.63, 0.53), at(0.56, 0.66), at(0.4, 0.78)], thick * 0.8, C.redDark)];
+  return [line([at(0.41, 0.2), at(0.41, 0.66)], thin, C.redDark), line([at(0.59, 0.34), at(0.59, 0.8)], thin, C.redDark), line([at(0.41, 0.42), at(0.59, 0.36)], thick, C.redDark), line([at(0.41, 0.64), at(0.59, 0.58)], thick, C.redDark)];
+}
+
+function wayParts(fromNote: boolean, up: boolean, far: boolean, size: number): SharpPart[] {
+  const c = size / 2, way = up ? -1 : 1, half = size * 0.2, tall = size * 0.24;
+  const reach = fromNote || far ? 0.38 : 0.2, tip = c + way * size * reach, back = tip - way * tall;
+  const from = c - way * size * (fromNote ? 0.12 : reach);
+  const arrow = [polygon([pt(c, tip), pt(c - half, back), pt(c + half, back)], C.redDark), line([pt(c, back), pt(c, from)], size * 0.13, C.redDark, 'butt')];
+  return fromNote ? [...arrow, ellipse(c, c - way * size * 0.22, size * 0.21, size * 0.14, { fill: C.umberDark })] : arrow;
+}

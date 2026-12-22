@@ -663,6 +663,8 @@ export const strings = {
   'teacher.learnHelp.note.tidyCard': 'Over {n} pieces in a workset: once a day the book offers to tidy it.',
   'teacher.learnHelp.line.conceptExchange': 'Oak spirit: new tunes',
   'teacher.learnHelp.note.conceptExchange': 'The oak spirit makes up two of its questions at the player\'s level. Off: phrase book only.',
+  'teacher.learnHelp.line.transpose': 'Transpose',
+  'teacher.learnHelp.note.transpose': 'A known tune is played in another key. Off: not among the exercises.',
   'teacher.learnHelp.line.counts': 'Performance: counts from',
   'teacher.learnHelp.counts.student': 'Student',
   'teacher.learnHelp.note.counts': 'The lowest medal that counts a Performance. Student: the student chooses.',
@@ -673,6 +675,7 @@ export const strings = {
   'medal.bronze': 'Bronze',
   'teacher.learnHelp.note.pulseClick': 'After {n} uneven {n|run|runs}, a click keeps the player\'s own pace. A helped run is bronze at most.',
   'teacher.learnHelp.book': 'Book and oak spirit',
+  'teacher.learnHelp.stand': 'Exercises on the stand',
   'teacher.learnHelp.tempo': 'Tempo aids',
   'teacher.learnHelp.numbers': 'Tempo numbers {page} of {pages}',
   'teacher.learnHelp.default': '(default {value})',
@@ -2505,6 +2508,10 @@ export const strings = {
   'slip.stop': 'Stop',
   'slip.bar': 'Bar {n}: the wrong note is here',
   'slip.next': 'Next round (or any key)',
+  'room.transpose': 'Transpose: move the tune',
+  'transpose.stepTip': 'Step',
+  'transpose.listen': 'Listen to the tune as it is written',
+  'transpose.moved': 'Listen to the moved tune again',
   'mend.listen': 'Listen again: play the missing notes',
 } as const;
 

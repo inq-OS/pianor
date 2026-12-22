@@ -71,7 +71,7 @@ import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
 import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
-import { feederScene, STAND_CHOICES } from './room/standChoices';
+import { feederScene, standChoicesFor } from './room/standChoices';
 import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixel/paint/brass';
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
@@ -2661,18 +2661,19 @@ export class ProfileDashboardScene extends PixelScene {
 
   /**
    * The stand's panel over the room (ft_1_08.AC11; clicking it gives a choice of all
-   * available options there, as pictures, not text): a board with one picture per trainer from `STAND_CHOICES`, each a
+   * available options there, as pictures, not text): a board with one picture per trainer from `standChoicesFor`, each a
    * button that opens its trainer and shows its name only in its bubble. The room is not darkened behind it; a press
    * beside the board closes it. Returns its buttons. Placement is `core/layout/standPanel.ts`.
    */
   private stand(at: Rect): PixelButton[] {
-    const { panel, cells } = standPanel(at, STAND_CHOICES.length, STAND_GAP, STAND_ROW);
+    const choices = standChoicesFor(contextOf(this).profiles.learnSettings);
+    const { panel, cells } = standPanel(at, choices.length, STAND_GAP, STAND_ROW);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     outside.on('pointerup', () => this.showStand(false));
     this.root.add(outside);
     // the stand's choices lie on a scroll of parchment, which takes its own presses
     this.choiceScroll(panel, 0, panel.h, 'standPanel');
-    return STAND_CHOICES.map((choice, i) => {
+    return choices.map((choice, i) => {
       const cell = cells[i]!;
       // brass corners round the picture under the pointer
       const light = this.brassMark(cell);
