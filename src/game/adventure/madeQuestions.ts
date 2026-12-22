@@ -47,8 +47,9 @@ let page: MadeQuestions | null = null;
 export function madeQuestionsHere(handWritten: () => readonly Chart[]): MadeQuestions {
   if (page) return page;
   let client: BenchClient | null = null;
+  let avoid: ReadonlySet<string> | null = null;
   page = new MadeQuestions(
-    (request) => (client ??= new BenchClient(() => referenceWindows(handWritten()), false)).questions(request),
+    (request) => (client ??= new BenchClient(() => (avoid ??= referenceWindows(handWritten())), false)).questions(request),
     () => {
       client?.close();
       client = null;

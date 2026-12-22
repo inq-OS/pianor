@@ -264,7 +264,8 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     const kept = await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       const world = await profiles.worldOf(profiles.profile.id);
-      return { outcomes: (profiles.profile.exchanges as { outcome: string }[]).map((e) => e.outcome), items: world.items as string[], pairs: Object.keys(world.pairs ?? {}), practised: (profiles.profile.practice.bars as { pieceId: string }[]).map((b) => b.pieceId) };
+      const { record } = await (profiles.knowledge() as Promise<{ record?: { items: Record<string, unknown> } }>);
+      return { asked: Object.keys(record?.items ?? {}), outcomes: (profiles.profile.exchanges as { outcome: string }[]).map((e) => e.outcome), items: world.items as string[], pairs: Object.keys(world.pairs ?? {}), practised: (profiles.profile.practice.bars as { pieceId: string }[]).map((b) => b.pieceId) };
     });
     expect(kept.outcomes).toEqual(['lost', 'won']);
     // the rung of level 4 is the second (rule 5); made pairs are practice, never in the book (rule 2)
@@ -272,6 +273,8 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expect(kept.pairs.length).toBeGreaterThan(0);
     expect(kept.pairs.filter((p) => p.startsWith('made-'))).toEqual([]);
     expect(kept.practised.some((p) => p.startsWith('made-'))).toBe(true);
+    // the answers feed the ladder of steps and leaps like a played piece (core_22 rule 16)
+    expect(kept.asked.some((item) => item.startsWith('step:'))).toBe(true);
     expectNoErrors(errors);
   });
 
