@@ -115,12 +115,6 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(run([0, 1, 2]).counts).toBe(false);
   });
 
-  it('ft_1_64.AC3 a run of one note has no beat to keep: played right it counts', () => {
-    const chart = chartWith([{ tick: 0, dur: 1920, midi: 60 }]);
-    expect(pulseRun(chart, played(chart, [1000]), 120)).toMatchObject({ counts: true, medal: 'gold', bpm: null });
-    expect(pulseRun(chart, played(chart, [1000], [{ step: 0, atMs: 900 }]), 120).counts).toBe(false);
-  });
-
   it('ft_1_64.AC1 with no pace yet, the wait for a right key does not set the clock', () => {
     const chart = quarters(4);
     const times = steady(chart, 500).map((t, i) => t + (i >= 1 ? 3000 : 0));

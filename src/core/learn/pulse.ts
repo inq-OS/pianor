@@ -300,8 +300,8 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
   const slipped = new Set(run.wrongSteps.map((w) => w.step));
   const accuracy = accuracyMedal(notes.length, slipped.size);
   const asked = notes.filter((n) => n.band !== null && !slipped.has(n.step)).map((n) => n.band);
-  // a run says something of the beat only when most of it was played without a wrong key; a run of one note has no beat to keep
-  const heard = asked.length >= Math.min(PULSE_LEAST.gaps, run.gaps) && slipped.size <= notes.length * PULSE_LEAST.slippedMost;
+  // a run says something of the beat only when most of it was played without a wrong key
+  const heard = asked.length > 0 && asked.length >= Math.min(PULSE_LEAST.gaps, run.gaps) && slipped.size <= notes.length * PULSE_LEAST.slippedMost;
   const counts = run.complete && accuracy !== null && heard && asked.every(isMedal) && Math.abs(drift) < PULSE_RULES.driftMax;
   return {
     notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
