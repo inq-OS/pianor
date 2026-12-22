@@ -1,5 +1,5 @@
 import type { AbilityGrade } from './grades';
-import { EZ220_RANGE, MISTAKE_KINDS, mistakeKey, wrongKey, type KeyRange, type MistakeKind } from './wrongKey';
+import { EZ220_RANGE, MISTAKE_KINDS, mistakeKey, PUPIL_MISTAKES, wrongKey, type KeyRange, type MistakeKind } from './wrongKey';
 
 /** One key the auto-player presses or lets go, `atMs` after the move was planned. */
 export interface AutoKey {
@@ -36,6 +36,8 @@ export interface AwaitedStep {
   holdMs?: number;
   /** When the step is due on the song clock (ms), where a clock sets the pace (Tempo mode); the player aims at it. */
   dueAtMs?: number;
+  /** The game goes on without the key (Tempo mode's judge): a player may leave it out. A click or a clock that follows the player does not make it so: the game still waits. */
+  movesOn?: boolean;
   /** The step's id where the screen has one (its step index): a repeated note is a new step, a chord half played the same one. */
   id?: string | number;
 }
@@ -52,6 +54,8 @@ export interface MoveOptions {
   range?: KeyRange;
   /** The song clock now (ms), with a step's `dueAtMs`. */
   nowMs?: number;
+  /** The keys of the step played before, where there was one: a player who looks for the next note strikes one again, and a misread note tends to lie on the right side of it. */
+  lastKeys?: readonly number[];
 }
 
 /** The most wrong keys a player pushed past their speed makes: some steps still go right. */
@@ -109,10 +113,51 @@ const pickKind = (mix: AbilityGrade['mistakeMix'], r: number): MistakeKind[] => 
   return [first, ...MISTAKE_KINDS.filter((k) => k !== first)];
 };
 
+/** How many of a kind's candidates `mistakeKey` tells apart. */
+const CANDIDATES = 4;
+
+/**
+ * The wrong key of the first of `kinds` that has one near the note. With a note before it, the key keeps the tune's shape
+ * (it lies on the side of the last note where the right one does) as often as a young pupil's does (`PUPIL_MISTAKES`).
+ */
+function wrongKeyFor(kinds: readonly MistakeKind[], keys: readonly number[], from: number, range: KeyRange, last: number | undefined, random: () => number): number | undefined {
+  const keep = random() < PUPIL_MISTAKES.shapeKept;
+  for (const kind of kinds) {
+    const near = [...new Set(Array.from({ length: CANDIDATES }, (_, i) => mistakeKey(kind, keys, from + i, range)).filter((m): m is number => m !== null && m !== last))];
+    if (near.length === 0) continue;
+    if (last === undefined) return near[0];
+    const kept = (midi: number) => Math.sign(midi - last) === Math.sign(keys[0]! - last);
+    return near.find((midi) => kept(midi) === keep) ?? near[0];
+  }
+  return undefined;
+}
+
+/**
+ * What a player presses at a step that goes wrong: one or two wrong keys, or the last note again, and whether they play on
+ * without the right one. A step with a written gap follows the last one in a piece; a trainer's next question follows nothing.
+ */
+function goWrong(step: AwaitedStep, grade: AbilityGrade, random: () => number, range: KeyRange, lastKeys: readonly number[] = []): { keys: number[]; playsOn: boolean } {
+  const last = step.gapMs !== undefined && lastKeys.length > 0 ? Math.max(...lastKeys) : undefined;
+  const how = random();
+  if (step.movesOn && how >= 1 - PUPIL_MISTAKES.leftOut) return { keys: [], playsOn: true };
+  const again = how < PUPIL_MISTAKES.repeated && last !== undefined && !step.keys.includes(last) && last >= range.low && last <= range.high;
+  const count = random() < grade.secondWrongShare ? 2 : 1;
+  const kinds = pickKind(grade.mistakeMix, random());
+  const keys: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const midi = again ? last : wrongKeyFor(kinds, step.keys, k, range, last, random);
+    if (midi === undefined) break;
+    keys.push(midi);
+  }
+  return { keys, playsOn: step.movesOn === true && !again && keys.length > 0 && random() >= PUPIL_MISTAKES.putRight };
+}
+
 /**
  * The auto-player's move for one awaited step (ft_1_57): pure, so the same `random` gives the same move. A player of
  * `grade` waits the step's written time at their own tempo, strays by their spread, sometimes stops to think, sometimes
- * presses one or two wrong keys of a kind a beginner makes, then presses the step's keys (a chord rolled by their spread).
+ * presses one or two wrong keys of a kind a beginner makes or strikes the last note again, then presses the step's keys (a
+ * chord rolled by their spread). Where the game does not wait they also leave a
+ * note out, and play on after most wrong ones.
  */
 export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => number, options: MoveOptions = {}): AutoMove {
   if (step.keys.length === 0) return { keys: [], wrongKeys: 0, hesitatedMs: 0 };
@@ -135,15 +180,13 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
 
   let wrongKeys = 0;
   if (random() >= rightShare) {
-    const count = random() < grade.secondWrongShare ? 2 : 1;
-    const kinds = pickKind(grade.mistakeMix, random());
-    for (let k = 0; k < count; k++) {
-      const midi = kinds.map((kind) => mistakeKey(kind, step.keys, k, range)).find((m) => m !== null);
-      if (midi === undefined || midi === null) break;
+    const wrong = goWrong(step, grade, random, range, options.lastKeys);
+    for (const midi of wrong.keys) {
       press(midi, at, WRONG_HOLD_MS);
       at += WRONG_HOLD_MS + RECOVER_MS;
       wrongKeys++;
     }
+    if (wrong.playsOn) return { keys, wrongKeys, hesitatedMs };
   }
 
   // a finger slips onto the next key too: pressed just before the right one, as one hand lands
