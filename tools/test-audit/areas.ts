@@ -24,13 +24,19 @@ export const AUDIT_AREAS: readonly AuditArea[] = [
   { id: 'piece-abc-2', folders: ['src/core/piece/abc.ts'], lines: [691, 99_999] },
   { id: 'piece-errands', folders: ['src/core/piece', 'src/core/errands'] },
   { id: 'judge-learn', folders: ['src/core/judge', 'src/core/learn', 'src/core/timing'] },
-  { id: 'autoplay-templates', folders: ['src/core/autoplay', 'src/core/templates'] },
+  { id: 'autoplay', folders: ['src/core/autoplay'] },
+  { id: 'templates', folders: ['src/core/templates'] },
   { id: 'world', folders: ['src/core/plans', 'src/core/generate', 'src/core/island', 'src/core/song', 'src/core/knowledge', 'src/core/exchange', 'src/core/recall', 'src/core/lessons'] },
-  { id: 'difficulty', folders: ['src/core/difficulty', 'src/core/fingering', 'src/core/phrases', 'src/core/analysis'] },
-  { id: 'concepts', folders: ['src/core/concepts', 'src/core/variation', 'src/core/curriculum', 'src/core/listen', 'src/core/transport'] },
+  // Small folders, but every test that grades or fingers a piece runs them.
+  { id: 'difficulty', folders: ['src/core/difficulty', 'src/core/analysis'] },
+  { id: 'fingering', folders: ['src/core/fingering'] },
+  { id: 'phrases', folders: ['src/core/phrases'] },
+  { id: 'concepts', folders: ['src/core/concepts'] },
+  { id: 'variation', folders: ['src/core/variation', 'src/core/curriculum', 'src/core/listen', 'src/core/transport'] },
   { id: 'core-rest', folders: ['src/core'], catchAll: true },
   { id: 'io', folders: ['src/io'] },
-  { id: 'tools-import', folders: ['tools/import', 'tools/analysis', 'tools/corpus'] },
+  { id: 'tools-import', folders: ['tools/import'] },
+  { id: 'tools-analysis', folders: ['tools/analysis', 'tools/corpus'] },
   { id: 'tools-rest', folders: ['tools'], catchAll: true },
 ];
 
