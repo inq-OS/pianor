@@ -1,4 +1,4 @@
-// Covers core_19.AC10 to AC14 and AC16: another key, another position, a dotted pair, a held left hand, and the slip.
+// Covers core_19.AC10 to AC14, AC16 and AC17: another key, another position, a dotted pair, a held left hand, the slip, and another home.
 import { describe, expect, it } from 'vitest';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
@@ -6,7 +6,7 @@ import { chartSchema, levelsFileSchema, type Chart } from '../chart';
 import { profileOf } from '../difficulty';
 import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
-import { parseRecipe, rebuild, slipChoices, slipped, variation, type Change, type GateContent, type KnownPhrase, type SlipBy, type VariationResult } from './index';
+import { homesOf, moved, parseRecipe, rebuild, slipChoices, slipped, variation, type Change, type GateContent, type KnownPhrase, type SlipBy, type VariationResult } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
@@ -322,5 +322,45 @@ describe('recipes of every change (core_19 rule 4)', () => {
       expect(read.recipe.change).toEqual(change);
       expect(rebuild(read.recipe, phrase.chart, content)).toEqual(made);
     }
+  });
+});
+
+describe('another home for a phrase (core_19 rule 8)', () => {
+  const homeAt = (phrase: KnownPhrase, semitones: number) => homesOf(phrase).find((h) => h.semitones === semitones)!;
+
+  it('core_19.AC17 offers every other key within an octave, up and down, the fewest signs first', () => {
+    const homes = homesOf(phraseOf('C D E F | G4 |]'));
+    expect(homes.map((h) => h.semitones).sort((a, b) => a - b)).toEqual([...Array.from({ length: 11 }, (_, i) => i - 11), ...Array.from({ length: 11 }, (_, i) => i + 1)]);
+    expect(homes.slice(0, 2)).toEqual([{ semitones: 7, letters: 4, fifths: 1 }, { semitones: -5, letters: -3, fifths: 1 }]);
+    const signs = homes.map((h) => Math.abs(h.fifths));
+    expect(signs).toEqual([...signs].sort((a, b) => a - b));
+  });
+
+  it('core_19.AC17 keeps every interval at every home it does not refuse, spelled in the new key', () => {
+    for (const phrase of [phraseOf('C D E F | G ^F G2 |]'), phraseOf('B c d B | G4 |]', { key: 'G' }), phraseOf('_B c d _B | F4 |]', { key: 'Bb' }), phraseOf('A B c ^G | A4 |]', { key: 'Am' })]) {
+      let made = 0;
+      for (const home of homesOf(phrase)) {
+        const r = moved(phrase, home, { content });
+        if (!r.ok) continue;
+        made++;
+        expect(() => chartSchema.parse(r.phrase.chart)).not.toThrow();
+        expect(r.phrase.chart.keyMap[0]!.fifths).toBe(home.fifths);
+        r.phrase.chart.notes.forEach((n, i) => expect(n.midi - phrase.chart.notes[i]!.midi).toBe(home.semitones));
+      }
+      expect(made).toBeGreaterThan(5);
+    }
+  });
+
+  it('core_19.AC17 moves a phrase that meets no changed sign, goes the way it is told, and refuses what the staff or the numbers do not allow', () => {
+    const phrase = phraseOf('C D E F | G4 |]');
+    const up = moved(phrase, homeAt(phrase, 7));
+    expect(up.ok && names(up.phrase.chart)).toBe('G4 A4 B4 C5 D5');
+    // the same key below lies on ledger lines
+    expect(moved(phrase, homeAt(phrase, -5))).toMatchObject({ ok: false });
+    expect(moved(phrase, { semitones: 6, letters: 4, fifths: 1 })).toMatchObject({ ok: false, reason: 'bad-argument' });
+  });
+
+  it('core_19.AC17 gives no home to a phrase that changes its key itself', () => {
+    expect(homesOf(phraseOf('C D E F |\nK:G\nG4 |]'))).toEqual([]);
   });
 });
