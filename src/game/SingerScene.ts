@@ -3,9 +3,8 @@ import { DEFAULT_DURATION_HELP } from '../core/layout/durationHelp';
 import { gapSlots } from '../core/layout/gapSlots';
 import { voiceBands } from '../core/layout/voiceBand';
 import { gapCharts } from '../core/learn/gaps';
-import { pieceLearned } from '../core/learn/route';
 import { stepNow } from '../core/learn/rowQuest';
-import { afterSingerMiss, afterSingerRound, moveMiss, nextSingerRound, outOfVoice, roundKey, rowToward, singerCounts, singerPage, SINGER_OPEN, SINGER_RULES, type ChosenRound, type SingerStep, type SingerTune } from '../core/singer';
+import { afterSingerMiss, afterSingerRound, moveMiss, nextSingerRound, outOfVoice, roundKey, rowToward, singerCounts, singerPage, singerTunes, SINGER_OPEN, SINGER_RULES, type ChosenRound, type SingerStep, type SingerTune } from '../core/singer';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
@@ -88,8 +87,7 @@ export class SingerScene extends PixelScene {
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
-    const kept = profiles.learningRecords;
-    this.tunes = pieces.list().map((p) => ({ chart: p.chart, level: p.level, learned: kept[p.chart.id] !== undefined && pieceLearned(p.chart, kept[p.chart.id]!, profiles.learnSettings) }));
+    this.tunes = singerTunes(pieces.list(), profiles.learningRecords, profiles.learnSettings);
     if (!this.newRound()) {
       this.leave();
       return;

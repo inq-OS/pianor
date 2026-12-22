@@ -1,8 +1,10 @@
 // Covers ft_1_72.AC1 to AC6: the steps, a round's two lines, the voice, the notes asked, and what a wrong key missed.
 import { describe, expect, it } from 'vitest';
 import { chartSchema, type Chart } from '../chart';
+import { learnPlan } from '../learn/plan';
+import { DEFAULT_LEARN_SETTINGS, learnHands, learnStepBars, START_PROGRESS, type LearnProgress } from '../learn/progress';
 import { compilePiece } from '../piece/compile';
-import { melodyIn, moveMiss, nextSingerRound, outOfVoice, roundKey, singerBars, singerCounts, singerPage, singerRound, singerRounds, SINGER_OPEN, SINGER_RULES, SINGER_STEP_IDS, SINGER_STEPS, type SingerRound, type SingerStep } from './index';
+import { melodyIn, moveMiss, nextSingerRound, outOfVoice, roundKey, singerBars, singerCounts, singerPage, singerRound, singerRounds, singerTunes, SINGER_OPEN, SINGER_RULES, SINGER_STEP_IDS, SINGER_STEPS, type SingerRound, type SingerStep } from './index';
 
 const WHOLE = { from: 0, to: 3 };
 const [missingNote, missingBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands] = SINGER_STEPS as [SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep];
@@ -219,6 +221,16 @@ describe('which tune the singer brings (ft_1_72 rule 4)', () => {
     expect(drawn(tunes(4), { level: 3, inHand: null, last })).not.toContain('t0');
     expect(drawn(tunes(1).slice(0, 1), { level: 3, inHand: null, last })).toEqual(new Set(['t0']));
     expect(nextSingerRound([], { level: 3, inHand: null, last }, firstOnly, 's')).toBeNull();
+  });
+});
+
+describe('which tunes are learned (ft_1_72 rule 4)', () => {
+  it('ft_1_72.AC5 a piece whose steps are all done is learned, also with no day kept; one begun or never opened is not', () => {
+    const plan = learnPlan(fiveKeys, learnStepBars(START_PROGRESS, DEFAULT_LEARN_SETTINGS), learnHands(START_PROGRESS, DEFAULT_LEARN_SETTINGS));
+    const learned = (record?: LearnProgress) => singerTunes([{ chart: fiveKeys, level: 2 }], record ? { t: record } : {}, DEFAULT_LEARN_SETTINGS)[0]!.learned;
+    expect(learned({ ...START_PROGRESS, step: plan.length })).toBe(true);
+    expect(learned({ ...START_PROGRESS, step: 1 })).toBe(false);
+    expect(learned()).toBe(false);
   });
 });
 

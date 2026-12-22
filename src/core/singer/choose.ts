@@ -3,6 +3,8 @@
  * those for the step, the tunes at or below their level too, and at last any. Pure; the same tunes, step and seed give the same.
  */
 import type { Chart } from '../chart';
+import type { LearnProgress, LearnSettings } from '../learn/progress';
+import { pieceLearned } from '../learn/route';
 import type { BarSpan } from '../phrases/index.ts';
 import { Random } from '../random';
 import type { VariationOptions } from '../variation/index.ts';
@@ -14,6 +16,14 @@ export interface SingerTune {
   readonly chart: Chart;
   readonly learned: boolean;
   readonly level: number;
+}
+
+/** The student's tunes: each piece, learned or not by its learning record (a piece finished before `learnedAt` was kept is learned too). */
+export function singerTunes(pieces: readonly { readonly chart: Chart; readonly level: number }[], records: Readonly<Record<string, LearnProgress>>, settings: LearnSettings): SingerTune[] {
+  return pieces.map(({ chart, level }) => {
+    const kept = records[chart.id];
+    return { chart, level, learned: kept !== undefined && pieceLearned(chart, kept, settings) };
+  });
 }
 
 export type ChosenRound = SingerRound & { readonly piece: string };
