@@ -3,7 +3,7 @@ id: "ft_1_72"
 title: "The singer: a known tune moved to where a tired voice can sing it"
 scope: "A trainer of transposing: four bars of a tune the student knows are too high or too low for the singer's voice today, and the student plays them where the voice can sing them; each right key writes its note on the singer's own line, so what is played always stands at its place on the staff; eleven steps from one missing note to a tune played straight off the page with the singer; opened from the stand, and later brought as a request by a character in an open scene"
 effort: "medium"
-status: "slice 1 built: the steps, the rounds made from the shipped tunes, the voice, the joined page of two lines and the kinds of miss (src/core/singer); no screen yet; the design is with the maintainer"
+status: "slice 1 built: the steps, the rounds made from the shipped tunes, the voice, the joined page of two lines and the kinds of miss (src/core/singer); no screen yet; the design is approved by the maintainer"
 completeness: 25
 depends_on: ["core_19", "core_18"]
 ---
@@ -25,7 +25,7 @@ A singer has lost part of the voice and cannot reach the notes of a tune. The st
 
 `AX-3 provisional:` the order of the steps, `SINGER_RULES` (`firstTry` 0.9, `row` 3), `ROUND_BARS` (four), the fewest and most melody notes of a round (6 and 32) and its fewest different keys (three), and the voice's room where the student finds the start (two semitones).
 
-NEEDS-HUMAN: who the singer is, and where they stand. The rules above hold with no singer at all.
+The singer is any character with a sore throat, the first of the ailments ([ft_1_73](ft_1_73-ailments-and-moods.md)); the oak spirit asks first, for it stands in an open scene. The rules above hold with no singer at all.
 
 ## Slices
 
@@ -34,7 +34,7 @@ NEEDS-HUMAN: who the singer is, and where they stand. The rules above hold with 
 | 1 | The steps, the rounds, the voice, the page and the misses in the core (built) | medium |
 | 2 | The screen: steps 1 to 5 from the stand, the band, the miss symbols, the count, the teacher's switch, Estonian; an ergonomics review and tester runs | medium |
 | 3 | Steps 6 to 9: the start found by the student, wide tunes, both hands | small |
-| 4 | The singer asks for it in a scene, and sings the line at the end | medium |
+| 4 | The oak spirit asks for it on the knoll, and sings the line at the end | medium |
 | 5 | Steps 10 and 11: off the page, then on the clock | medium |
 
 - In the 52 shipped pieces that hold a tune for it, steps 1 to 3 find a round in 28, step 4 in 27, step 5 in 26, step 6 in 36, step 9 in 37 and the others in all.
