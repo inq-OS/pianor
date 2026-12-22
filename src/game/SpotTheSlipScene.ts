@@ -4,7 +4,7 @@ import type { NoteJudged } from '../core/judge';
 import { handChart } from '../core/learn/plan';
 import type { LearnProgress } from '../core/learn/progress';
 import { SIDE_QUEST_RULES } from '../core/learn/sideQuests';
-import { afterMissedPress, afterSlipRound, slipStepNow, START_SLIP, type SlipProgress, type SlipStep } from '../core/learn/slipProgress';
+import { afterMissedPress, afterSlipRound, slipBarEnds, slipRowShown, slipStepNow, slipWon, START_SLIP, type SlipProgress, type SlipStep } from '../core/learn/slipProgress';
 import { slipLit, slipRound, slipSteps, type SlipRound } from '../core/learn/slipQuest';
 import { shownWithPiece } from '../core/learn/view';
 import type { PlayedLine } from '../core/progression/playXp';
@@ -39,8 +39,7 @@ const TICK = 7;
 const REACH = 3;
 /** The round sounds once the screen has been seen, and again after a wrong press once its cross has (ms). */
 const LISTEN_AFTER_MS = 700;
-/** After a bar with a wrong key the same bar again, once the key is let go (ms); after a round any key brings the next one, once the count was seen (ms). */
-const BAR_AGAIN_MS = 500;
+/** After a round any key brings the next one, once the count was seen (ms). */
 const NEXT_AFTER_MS = 1500;
 
 /** The keys while the student listens and looks: they sound, and nothing judges them. */
@@ -79,6 +78,8 @@ export class SpotTheSlipScene extends PixelScene {
   private missed = new Set<number>();
   /** The bars can be pressed: from the end of the first one heard, so a stray press while nothing was heard costs nothing. */
   private open = false;
+  /** Runs out when the first bar was heard. */
+  private firstBar: Phaser.Time.TimerEvent | null = null;
   /** The notes are lit as they sound: in the first steps, and after a wrong press. */
   private lit = false;
   /** This round's count shows from its end on: the row it made, and what it paid. */
@@ -140,7 +141,7 @@ export class SpotTheSlipScene extends PixelScene {
   private keep(ear: SlipProgress): boolean {
     const { profiles } = contextOf(this);
     const kept = profiles.learnProgressOf(this.piece.id);
-    const won = kept.quests?.ear === undefined && this.steps.every((s) => ear.cleared.includes(s));
+    const won = kept.quests?.ear === undefined && slipWon(this.steps, ear);
     const next: LearnProgress = { ...kept, ear, ...(won ? { quests: { ...kept.quests, ear: dayString(new Date()) } } : {}) };
     profiles.saveLearnProgress(this.piece.id, next).catch((error: unknown) => console.error('saveLearnProgress failed', error));
     return won;
@@ -174,14 +175,16 @@ export class SpotTheSlipScene extends PixelScene {
     const { piano, clock } = contextOf(this).audio;
     this.listenAlong ??= new ListenAlong(piano, clock);
     this.listenAlong.start(this.round.heard, 100, () => this.stopListening());
-    const { round } = this;
-    if (!this.open) this.time.delayedCall(tickToMs(round.heard.tempoMap, round.heard.bars[round.places[0]!.to]!.endTick, round.heard.ppq), () => { if (this.round === round) this.openBars(); });
+    const { heard, places } = this.round;
+    this.firstBar?.remove();
+    this.firstBar = this.open ? null : this.time.delayedCall(tickToMs(heard.tempoMap, heard.bars[places[0]!.to]!.endTick, heard.ppq), () => this.openBars());
     this.redraw();
   }
 
   private stopListening(): void {
     this.listenAlong?.stop();
-    this.open = true;
+    this.firstBar?.remove();
+    this.firstBar = null;
     if (this.phase === 'find') this.redraw();
   }
 
@@ -269,25 +272,23 @@ export class SpotTheSlipScene extends PixelScene {
 
   /** The bar's last key: with a wrong one on the way the same bar again, else the round is over. */
   private barDone(): void {
-    if (this.line.wrong > 0) {
-      this.again = true;
-      this.redraw();
-      this.time.delayedCall(BAR_AGAIN_MS, () => {
-        if (this.phase !== 'play') return;
-        this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
-        this.session?.restart();
-      });
+    if (slipBarEnds(this.line.wrong)) {
+      this.finish();
       return;
     }
-    this.finish();
+    this.again = true;
+    this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
+    this.redraw();
+    // at once, so the first key of a quick student is heard; not inside the judge's own call
+    this.time.delayedCall(0, () => { if (this.phase === 'play') this.session?.restart(); });
   }
 
   /** The bar came out with every key right: the round is counted, kept and paid. */
   private finish(): void {
     const { round, line } = this;
-    const next = afterSlipRound(this.progress, round.step, this.missed.size === 0, round.slip);
-    const row = next.row === 0 && this.missed.size === 0 ? SIDE_QUEST_RULES.slipRow : next.row;
-    const won = this.keep(next);
+    const { progress } = this, found = this.missed.size === 0;
+    const row = slipRowShown(progress, found);
+    const won = this.keep(afterSlipRound(progress, round.step, found, round.slip));
     const played: PlayedLine = { notes: line.notes, ms: line.ms, misses: line.misses };
     const xp = this.linePay()(`slip:${this.piece.id}:${round.bars.from + round.places[round.place]!.from}`, played);
     this.phase = 'over';

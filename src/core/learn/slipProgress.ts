@@ -43,12 +43,27 @@ export function slipStepNow(steps: readonly SlipStep[], progress: SlipProgress):
   return steps.find((s) => !progress.cleared.includes(s)) ?? steps.at(-1)!;
 }
 
+/** Whether the quest is won: every one of the piece's `steps` cleared. */
+export function slipWon(steps: readonly SlipStep[], progress: SlipProgress): boolean {
+  return steps.length > 0 && steps.every((s) => progress.cleared.includes(s));
+}
+
+/** Whether the found bar, played to its end with `wrongKeys` wrong keys this time through, ends the round; else it is played again. */
+export function slipBarEnds(wrongKeys: number): boolean {
+  return wrongKeys === 0;
+}
+
+/** The row a finished round shows: the row it made, whole when it cleared the step (the kept row has then started again). */
+export function slipRowShown(before: SlipProgress, found: boolean): number {
+  return found ? before.row + 1 : 0;
+}
+
 /**
  * The quest after a round of `step` played to its end: `found`, the first bar pressed was the slip's. `slipRow` found in a row
  * clear the step; one not found starts the row again and takes no step away.
  */
 export function afterSlipRound(progress: SlipProgress, step: SlipStep, found: boolean, slip: string): SlipProgress {
-  const row = found ? progress.row + 1 : 0;
+  const row = slipRowShown(progress, found);
   const clears = row >= SIDE_QUEST_RULES.slipRow;
   const cleared = clears && !progress.cleared.includes(step) ? [...progress.cleared, step] : progress.cleared;
   return { cleared, row: clears ? 0 : row, rounds: progress.rounds + 1, last: slip };

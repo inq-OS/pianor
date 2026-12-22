@@ -65,7 +65,7 @@ function slipsOf(chart: Chart): Readonly<Record<SlipStep, readonly Slip[]>> {
   if (known) return known;
   const units = learnUnits(chart);
   const slips: Record<SlipStep, Slip[]> = { outside: [], unlit: [], together: [], inside: [] };
-  const twoHands = new Set(chart.tracks.filter((t) => t.role === 'play' && chart.notes.some((n) => n.track === t.id)).map((t) => t.hand)).size > 1;
+  const twoHands = hasTwoHands(chart);
   for (let first = 0; first + SLIP_BARS <= units.length; first++) {
     const four = units.slice(first, first + SLIP_BARS);
     const bars = { from: four[0]!.first, to: four.at(-1)!.last };
@@ -99,6 +99,9 @@ const onlyOdd = (heard: Chart) => ({ places, place }: Slip): boolean => places.e
 
 const markOf = ({ note, heard }: SlipChoice) => `${noteMark(note)}>${heard.step}${heard.alter}`;
 const noteMark = (note: ChartNote) => `${note.track}@${note.tick}`;
+
+/** Whether both hands have notes to play in the piece. */
+const hasTwoHands = (chart: Chart): boolean => new Set(chart.tracks.filter((t) => t.role === 'play' && chart.notes.some((n) => n.track === t.id)).map((t) => t.hand)).size > 1;
 
 const handOf = (chart: Chart, note: ChartNote): 'RH' | 'LH' => (chart.tracks.find((t) => t.id === note.track)!.hand === 'LH' ? 'LH' : 'RH');
 
@@ -149,7 +152,7 @@ export function slipRound(chart: Chart, step: SlipStep, seed: string, last?: str
   const slip = random.pick(open.filter((s) => s.place === place));
   const { choice: { note }, from, to } = slip;
   // a piece for one hand has no slips to play together, and nothing to leave out
-  const alone = ASKS_ONE_HAND.has(step) && slipsOf(chart).together.length > 0;
+  const alone = ASKS_ONE_HAND.has(step) && hasTwoHands(chart);
   const wrong = slipped({ chart, bars: { from, to } }, slip.choice).chart;
   const written = once(sliceChart(chart, from, to)), heard = once(sliceChart(alone ? oneHand(wrong, note) : wrong, from, to));
   const tick = note.tick - chart.bars[from]!.startTick;

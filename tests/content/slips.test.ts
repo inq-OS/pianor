@@ -7,7 +7,7 @@ import { slipQuestFits, slipRound, slipSteps } from '../../src/core/learn/slipQu
 import { compilePiece } from '../../src/core/piece/compile';
 import { listPieceFolders } from '../../tools/piece/folder';
 
-/** The least shipped pieces with an Ear quest; about two thirds of the 44 it had when it was built. */
+/** The least shipped pieces with an Ear quest; about three quarters of the 39 it had when it was built. */
 const LEAST_PIECES = 30;
 const SEEDS = 8;
 

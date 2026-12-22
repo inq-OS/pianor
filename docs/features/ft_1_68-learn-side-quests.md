@@ -25,6 +25,13 @@ A stage puts a new measured demand on every piece; a side quest trains one skill
    - **The slip** is core_19's (rule 7 there): never a note that would do as well. It is the one odd sound of its four bars: a phrase is left out when another of its bars has a key outside the piece's key, or no note to hear. The place is drawn first, evenly, so no bar is the likelier guess, and the note of the round before does not come twice running. A step that sounds one hand alone takes only a slip that is fair both by itself and with the other hand.
    - Its count on the map is the steps cleared, of the piece's steps; won with all of them, for good. Prize: an ear sign on the piece's card, its outline once a round was played.
 5. `AX-3 provisional:` every number; `SIDE_QUEST_RULES` in the Learn group of the System config page: `sightPassages` 10, `touchCount` 0.9, `touchSilver` 0.95, `touchWins` 2, `touchHelpAfter` 3; `slipRow` 3, `slipChoices` 3, `slipLitSteps` 1 (the steps whose notes are lit; 0 switches the light off).
+6. **Broken music** (planned; the maintainer's ideas): the piece reaches the student damaged, and the piano mends it. Each kind starts with damage nobody can miss and ends where only skill finds it; every round ends in playing the bars as they should be.
+   - **The swapped interval** (Ear's last step): a leap sounds as another one, a fifth as a third or a seventh. Many a swap fits the harmony, so nothing but the page gives it away: the hardest step, not an early one. It takes the slips core_19 rule 7 refuses for that very reason.
+   - **Notes fell off** (a quest of its own, Mend): the phrase sounds whole, and on the staff a note is missing, its place an empty ring. The student plays it; the right key writes it back. First one note with three fallen notes to choose from, then none to choose from, then two, then a whole bar: dictation in small steps.
+   - **The bars mixed up** (Mend): four bars the student knows stand in the wrong order; the student plays them in the right one, and each bar played moves to its place. Only bars that all differ (81 of the 86 pieces of four bars or more have four such), and only an order the piece itself gives, never one of two good ones. Later the half bars, then the notes of one bar.
+   - **The signature** (Ear): the piece sounds as if a sharp or flat of its signature were missing or one too many; the student finds which and plays the phrase with the right one. 45 of the 86 have a signature; `key` of core_19 gives one to most others.
+   - **The chord** (Ear): a note missing from a chord, one too many, then the same notes in another order (an inversion, which almost sounds right). 8 of the 86 have three chords or more, so it waits for harder pieces.
+   - IDEA: **the singer who lost the high notes**, a mode of its own: a character asks for a known piece lower or higher. First the new key stands written, then the old one with its first note given, then the old one alone: transposing. `key` and `shift` of core_19 make the phrases. Needs its own feature file, and the maintainer to say who sings.
 
 ## Slices
 
@@ -35,9 +42,12 @@ A stage puts a new measured demand on every piece; a side quest trains one skill
 | 2 | The Touch quest: asked touches from marks or the choice, the slur split at repeats, the runs, the count, the prize (built) | medium |
 | 3 | The Ear quest: the slip's rule of core_19 with its board, the rounds, the steps, the count, the prize (built) | medium |
 | 4 | Ear: the rhythm slip | small |
+| 5 | Ear: the swapped interval (rule 6) | small |
+| 6 | Mend: notes fell off (rule 6) | medium |
+| 7 | Mend: the bars mixed up (rule 6) | medium |
+| 8 | Ear: the signature, then the chord (rule 6) | medium |
 
 - IDEA: Ear: a round with nothing wrong, answered by a sign of its own, so the student also hears when all is right; it cuts the pay of a guess further. After slice 4.
-- IDEA: Ear: a last step whose wrong note is a good one, only not the written one, so nothing but the page gives it away; the hardest reading of all. It needs slips that core_19 rule 7 refuses now.
 - IDEA: Ear: the bar found by playing it on the piano, with no press on the staff.
 - TODO(R2): Ear slice 4, a rhythm slip (`dotted` of [core_19](core_19-variation-engine.md) rule 3 serves about a third of the pieces) as the last step of a piece that can take one.
 - IDEA: **Home** (beside Tempo, a piece with a clear key): find the home note, then finish a stopped phrase under a rule shared with the improvised exchange. Needs its own design.

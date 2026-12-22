@@ -78,10 +78,9 @@ test.describe('Spot the slip (ft_1_68)', () => {
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
     await shot(page, 'play');
     const before = await totalXp(page);
-    // a wrong key on the way: the bar is asked again
+    // a wrong key on the way: the bar is asked again, at once
     await playWithVirtualPiano(page, [round.bar[0]! + 1, ...round.bar]);
-    await page.waitForTimeout(700);
-    expect(await snap(page)).toMatchObject({ phase: 'play', marks: expect.arrayContaining([`slipMark:${round.place}:again`]) });
+    await expect.poll(() => snap(page)).toMatchObject({ phase: 'play', marks: expect.arrayContaining([`slipMark:${round.place}:again`]) });
     await shot(page, 'again');
     await playWithVirtualPiano(page, round.bar);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');

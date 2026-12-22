@@ -5,7 +5,7 @@ import type { Chart } from '../chart';
 import { slipChoices } from '../variation';
 import { learnProgressSchema, DEFAULT_LEARN_SETTINGS, START_PROGRESS, startOver } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
-import { afterSlipRound, SLIP_STEPS, slipStepNow, START_SLIP, type SlipProgress, type SlipStep } from './slipProgress';
+import { afterSlipRound, slipBarEnds, slipRowShown, SLIP_STEPS, slipStepNow, slipWon, START_SLIP, type SlipProgress, type SlipStep } from './slipProgress';
 import { SLIP_BARS, slipLit, slipQuestFits, slipQuestStatus, slipRound, slipSteps } from './slipQuest';
 
 const RIGHT = 'C2 G2 | A2 E2 | F2 A2 | G4 | C2 G2 | A2 F2 | E2 D2 | C4 |]';
@@ -68,6 +68,15 @@ describe('a round of the Ear quest (ft_1_68 rule 4)', () => {
     const minor = chartFromAbc('A2 c2 | e2 ^G2 | c2 A2 | e2 c2 |]', { key: 'Am' });
     expect(seeds.some((seed) => slipRound(minor, 'outside', seed) !== null)).toBe(true);
     expect(seeds.some((seed) => slipRound(chartFromAbc('A2 c2 | e2 ^F2 | c2 A2 | e2 c2 |]'), 'outside', seed)?.place === 2)).toBe(false);
+  });
+
+  it('ft_1_68.AC5 a hand alone sounds by itself also when the other hand leaves no slip for both', () => {
+    // the left hand has a key outside the key in every bar
+    const dark = chartFromAbc(`V:RH\n${RIGHT}\nV:LH\n^F,4 | ^F,4 | ^F,4 | ^F,4 | ^F,4 | ^F,4 | ^F,4 | ^F,4 |]`);
+    expect(slipSteps(dark)).not.toContain('together');
+    const rounds = seeds.flatMap((seed) => slipRound(dark, 'outside', seed) ?? []);
+    expect(rounds.length).toBeGreaterThan(0);
+    for (const round of rounds) expect([round.hand, new Set(round.heard.notes.map((n) => n.track))]).toEqual(['RH', new Set(['rh'])]);
   });
 
   it('ft_1_68.AC5 a hand alone takes only a slip that is fair by itself and with the other hand', () => {
@@ -142,6 +151,17 @@ describe('what a round does to the quest (ft_1_68 rule 4)', () => {
     const cleared = play(START_SLIP, 'outside', [true, true, true]);
     expect(play(cleared, 'unlit', [false, false, false]).cleared).toEqual(['outside']);
     expect(play(cleared, 'outside', [true, true, true]).cleared).toEqual(['outside']);
+  });
+
+  it('ft_1_68.AC5 the found bar ends the round only with every key right', () => {
+    expect([slipBarEnds(0), slipBarEnds(1)]).toEqual([true, false]);
+  });
+
+  it('ft_1_68.AC6 the quest is won with every step of the piece cleared, and a round shows the row it made', () => {
+    const cleared = (steps: SlipStep[]) => ({ ...START_SLIP, cleared: steps });
+    expect([slipWon(['outside', 'unlit'], cleared(['outside'])), slipWon(['outside', 'unlit'], cleared(['unlit', 'outside'])), slipWon([], START_SLIP)]).toEqual([false, true, false]);
+    // the third in a row shows as three, though the kept row has started again
+    expect([slipRowShown({ ...START_SLIP, row: 2 }, true), slipRowShown({ ...START_SLIP, row: 2 }, false)]).toEqual([3, 0]);
   });
 
   it('ft_1_68.AC6 the step now is the first not cleared, then the last again; clearing the last wins the quest', () => {
