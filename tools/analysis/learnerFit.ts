@@ -47,7 +47,7 @@ const TOGETHER = 0.4;
 /** Practice of a thing beyond this many times a day is read as this many. */
 const MOST_A_DAY = 60;
 
-const dayNumberOf = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
+export const dayNumberOf = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 
