@@ -45,7 +45,7 @@ It makes the world and its lore, and characters the student can relate to; it is
    | A round with one voice | keeping an own part | the second voice of a round | one held note | the round, one bar apart |
 
 5. **Who asks first:** the oak spirit has a broken branch, for it hums old songs in its crown and stands in an open scene. The fisherman has the sore throat once the docks open; a traveller far from home has homesickness.
-   How it is asked (built for the oak spirit): the character unwell today shows its picture as a thought over its head, and its next talk, once the student has met it, opens with what happened to it and three answers: help, something else, later. Help opens the rounds at the student's own step, with the character's picture and its count in place of the trainer's step (`AILMENT_RULES.rounds` counted rounds; one that does not count takes nothing away, and help broken off is kept). With the last one it is well: the student is back with it, and it says so. A character is unwell only when the student has learned a tune and the need's switch is on, one a day at most; one helped in part comes first, and one made well is well for at least `AILMENT_RULES.wellDays` days.
+   How it is asked (built for the oak spirit): the character unwell today shows its picture as a thought over its head, and its next talk, once the student has met it, opens with what happened to it and three answers: help, something else, later. Help opens the rounds at the student's own step, with the character's picture and its count in place of the trainer's step (`AILMENT_RULES.rounds` counted rounds; one that does not count takes nothing away, and help broken off is kept). With the last one it is well, its picture whole again: the student is back with it, and it says so, its hours over or not. Its hours never change who is unwell today. A character is unwell only when the student has learned a tune and the need's switch is on, one a day at most; one helped in part comes first, and one made well is well for at least `AILMENT_RULES.wellDays` days.
 
 6. **Mood** is a trait, not an ailment: it colours how a character stands, talks and plays all day and needs no healing. It is kept as places on dials, never as a yes or no of major and minor, so that a new mode or gesture is only data:
    - **energy**, calm to lively, and **colour**, bright to grey: merry, stormy, peaceful, wistful;
@@ -78,6 +78,7 @@ Example, for a day of company (a day of cheering up asks the same steps from Eâ™
 
 - Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailment` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/ailmentArt.ts` (the pictures and the thought); the rounds in `src/game/TransposeScene.ts`.
 - TODO(R2): once an ailment's steps are cleared, the character asks for the pleasure of it instead: healed today and unwell tomorrow feels hollow.
+- IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
 - TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
 - TODO(painter): a pose for each of the four moods.
 

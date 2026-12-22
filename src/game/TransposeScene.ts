@@ -312,7 +312,7 @@ export class TransposeScene extends PixelScene {
   private drawCount(): void {
     const { width } = this.px, { ask } = this;
     const step = ask
-      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture) }]) : this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: TRANSPOSE_OPEN.indexOf(this.step) + 1, of: TRANSPOSE_OPEN.length }))], C.white);
+      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }]) : this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: TRANSPOSE_OPEN.indexOf(this.step) + 1, of: TRANSPOSE_OPEN.length }))], C.white);
     const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? rowToward(contextOf(this).profiles.transposeProgress, this.step.id), TRANSPOSE_RULES.row, TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));

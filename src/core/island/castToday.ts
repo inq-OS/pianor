@@ -52,6 +52,12 @@ export function inHours(picked: CastToday['picked'], curriculum: Curriculum, day
   return Object.fromEntries(Object.entries(picked).filter(([id]) => presentAt(castSettingOf(curriculum, id, rules), id, day, minute)));
 }
 
+/** Who stands where while `kept` (a character the student is with, ft_1_73) stays in its scene of `picked`, its hours over or not. */
+export function keptStanding(characters: CastToday['characters'], picked: CastToday['picked'], kept: CharacterId | null): CastToday['characters'] {
+  const scene = kept === null ? undefined : picked[kept];
+  return kept === null || scene === undefined ? characters : { ...characters, [kept]: scene };
+}
+
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
   const minutes = practiceMinutes(input.log, input.day, input.dayOf);
   const clean: Record<CharacterId, number> = {};

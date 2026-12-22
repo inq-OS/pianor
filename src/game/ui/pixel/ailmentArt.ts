@@ -11,7 +11,7 @@ import { C } from './palette';
 type Pen = (x: number, y: number, colour: number) => void;
 /** The picture's own size, and the thought around it with the two small puffs that lead down to the head. */
 const PICTURE = { w: 36, h: 26 } as const;
-const THOUGHT = { w: 52, h: 46, padX: 8, padY: 6 } as const;
+export const THOUGHT_SIZE = { w: 52, h: 46, padX: 8, padY: 6 } as const;
 
 function pictureOf(w: number, h: number, draw: (pen: Pen) => void): Bitmap {
   const bitmap = createBitmap(w, h);
@@ -54,11 +54,26 @@ const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
   },
 };
 
-const pictures = new Map<AilmentPicture, Bitmap>();
-/** The picture alone. */
-export function ailmentPicture(id: AilmentPicture): Bitmap {
-  const made = pictures.get(id) ?? pictureOf(PICTURE.w, PICTURE.h, PICTURES[id]);
-  pictures.set(id, made);
+/** The same made well. */
+const WELL: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
+  // the branch whole, in full leaf
+  'broken-branch': (pen) => {
+    limb(pen, [0, 13], [31, 9], 5);
+    for (const [cx, cy] of [[8, 9], [15, 6], [23, 5], [31, 6], [13, 20], [21, 19], [29, 17]] as const) blob(pen, cx, cy, 3.8, 2.8, C.leaf, C.leafDark);
+  },
+  // the face glad, its scarf off
+  'sore-throat': (pen) => {
+    blob(pen, 18, 13, 12, 11, C.cream, C.brownLight);
+    for (const cx of [13, 23]) for (let y = 9; y <= 12; y++) for (const x of [cx, cx + 1]) pen(x, y, C.ink);
+    for (let x = 13; x <= 23; x++) for (const d of [0, 1]) pen(x, Math.round(19 - ((x - 18) / 5) ** 2 * 3) + d, C.umberDark);
+  },
+};
+
+const pictures = new Map<string, Bitmap>();
+/** The picture alone, or the same made well. */
+export function ailmentPicture(id: AilmentPicture, well = false): Bitmap {
+  const key = `${id}:${well}`, made = pictures.get(key) ?? pictureOf(PICTURE.w, PICTURE.h, (well ? WELL : PICTURES)[id]);
+  pictures.set(key, made);
   return made;
 }
 
@@ -66,13 +81,13 @@ const thoughts = new Map<AilmentPicture, Bitmap>();
 /** The picture in a thought, its puffs leading down toward the head under its middle. */
 export function ailmentThought(id: AilmentPicture): Bitmap {
   const picture = ailmentPicture(id);
-  const made = thoughts.get(id) ?? pictureOf(THOUGHT.w, THOUGHT.h, (pen) => {
-    blob(pen, THOUGHT.w / 2 - 0.5, 18.5, THOUGHT.w / 2 - 0.5, 18.5, C.white, C.dim);
+  const made = thoughts.get(id) ?? pictureOf(THOUGHT_SIZE.w, THOUGHT_SIZE.h, (pen) => {
+    blob(pen, THOUGHT_SIZE.w / 2 - 0.5, 18.5, THOUGHT_SIZE.w / 2 - 0.5, 18.5, C.white, C.dim);
     blob(pen, 25, 39, 3.4, 2.6, C.white, C.dim);
     blob(pen, 26, 44, 1.8, 1.5, C.white, C.dim);
     for (let y = 0; y < PICTURE.h; y++) for (let x = 0; x < PICTURE.w; x++) {
       const c = picture.pixels[y * PICTURE.w + x]!;
-      if (c !== C.clear) pen(x + THOUGHT.padX, y + THOUGHT.padY, c);
+      if (c !== C.clear) pen(x + THOUGHT_SIZE.padX, y + THOUGHT_SIZE.padY, c);
     }
   });
   thoughts.set(id, made);
