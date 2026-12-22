@@ -32,6 +32,7 @@
     "analyze:types": "eslint -c eslint.analyze.config.js .",
     "analyze:unused": "knip --no-progress",
     "analyze:dupes": "jscpd",
+    "play:report": "tsx tools/analysis/play-report-cli.ts",
     "piece:lint": "tsx tools/piece/lint.ts",
     "piece:build": "tsx tools/piece/build.ts",
     "piece:generate": "tsx tools/generate/cli.ts",

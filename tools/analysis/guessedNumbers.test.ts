@@ -1,0 +1,166 @@
+// Every guessed number of the register is found again when it is planted in synthetic play (core_24.AC1): the backups here are
+// made up (`synthetic`), and go through the save format's own reader as a real one does.
+import { describe, expect, it } from 'vitest';
+import { shippedLadders } from '../../tests/helpers/ladders';
+import type { Curriculum } from '../../src/core/curriculum/curriculum';
+import { emptyKnowledge, type Knowledge } from '../../src/core/knowledge/knowledge';
+import { recordItemsOf } from '../../src/core/concepts';
+import { START_PERFORMANCE } from '../../src/core/learn/performance';
+import { learnPlan } from '../../src/core/learn/plan';
+import { START_PROGRESS, type LearnProgress } from '../../src/core/learn/progress';
+import { START_PULSE } from '../../src/core/learn/pulse';
+import { startTempoProgress } from '../../src/core/autotrain/progress';
+import { helperPlay, sendHelper } from '../../src/core/plans/helper';
+import type { BarPlay } from '../../src/core/progression/practiceLog';
+import { emptyProfile, recordAttempt, type ProfileData } from '../../src/core/progression/profile';
+import { parseProgressionConfig } from '../../src/core/progression/config';
+import { Random } from '../../src/core/random';
+import { curriculumDocument, knowledgeDocument, practiceLogDocument, splitProfile } from '../../src/core/save/documents';
+import { emptyRecord, keepAnswers } from '../../src/core/trainer/practiceRecord';
+import { readdirSync, readFileSync } from 'node:fs';
+import { GUESSED_NUMBERS } from './guessedNumbers';
+import { pieceChart } from './labelledSet';
+import { measureNumber, realPlayOf, type RealPlay } from './realPlay';
+
+const PIECE = 'twinkle-twinkle';
+const DAYS = 30;
+const dayOf = (iso: string) => iso.slice(0, 10);
+const at = (day: number, minute = 0, second = 0) => new Date(Date.UTC(1999, 0, 1 + day, 10, minute, second)).toISOString();
+
+/** A player's backup, through the game's own format. */
+function backup(change: { profile?: Partial<ProfileData>; bars?: BarPlay[]; knowledge?: Partial<Knowledge>; curriculum?: Curriculum }): RealPlay {
+  const { core } = splitProfile({ ...emptyProfile('p1', 'synthetic', at(0)), ...change.profile });
+  const text = JSON.stringify({
+    format: 'pianor-profile', exportVersion: 2, exportedAt: at(DAYS + 60),
+    documents: {
+      profile: { schemaVersion: 2, ...core }, practiceLog: JSON.parse(practiceLogDocument.serialize({ bars: change.bars ?? [] })),
+      curriculum: JSON.parse(curriculumDocument.serialize(change.curriculum ?? { base: 85, pieces: [], calendar: [] })),
+      knowledge: JSON.parse(knowledgeDocument.serialize({ ...emptyKnowledge(), ...change.knowledge })),
+    },
+  });
+  return realPlayOf(JSON.parse(text), dayOf);
+}
+
+const learning = (progress: Partial<LearnProgress>, piece = PIECE) => ({ profile: { learning: { [piece]: { ...START_PROGRESS, ...progress } } } });
+const bar = (day: number, index: number, change: Partial<BarPlay> = {}, second = 5 * index): BarPlay => ({ at: at(day, 0, second), pieceId: PIECE, bar: index, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [], ...change });
+const result = { chartId: PIECE, contentVersion: 1, notes: 20, firstTryCorrect: 20, mistakes: 0, accuracy: 1, rhythmErrorMs: null, hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 } };
+const PROGRESSION = parseProgressionConfig(JSON.parse(readFileSync('content/curriculum/progression.json', 'utf8')));
+
+/** A share dealt out evenly over the answers, so what comes back is off by no luck of the draw. */
+class Dealt {
+  private owed = 0.5;
+  constructor(private readonly random: Random) {}
+  chance(share: number): boolean {
+    this.owed += share;
+    if (this.owed < 1) return false;
+    this.owed -= 1;
+    return true;
+  }
+  next = () => this.random.next();
+  int = (min: number, max: number) => this.random.int(min, max);
+}
+
+/**
+ * What a student of `DAYS` days would leave behind if the measure of each number were truly `truth`: a share is dealt out
+ * over the answers, a middle scattered round it.
+ */
+const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
+  'levels.rise': (truth, random) => {
+    const items = recordItemsOf(shippedLadders('reading-c4')[0]!.levels[0]!.rule);
+    let record = emptyRecord();
+    for (let day = 0; day < 3 * DAYS; day++) {
+      // three clean days pass the level; from then on the day's first answers are as planted
+      const answers = items.flatMap((item) => [{ item, firstTry: day < 3 || random.chance(truth) }, ...Array.from({ length: 20 }, () => ({ item, firstTry: true }))]);
+      record = keepAnswers(record, answers, at(day), dayOf);
+    }
+    return backup({ knowledge: { record } });
+  },
+  'learn.steps': (truth, random) => {
+    const chart = pieceChart(PIECE)!, plan = learnPlan(chart);
+    const bars = Array.from({ length: DAYS }, (_, day) => chart.bars.map((b) => bar(day + 1, b.index, random.chance(truth) ? {} : { firstTry: 3 }))).flat();
+    return backup({ ...learning({ step: plan.length, medals: plan.map(() => 'gold' as const), medalDays: plan.map(() => dayOf(at(0))) }), bars });
+  },
+  'learn.even': (truth, random) => backup(learning({ tests: days(2, (day) => ({ day: dayOf(at(day)), step: 1, bpm: 80, sd: 10, mad: 8, drift: 0, halts: 0, steady: random.chance(truth) })) })),
+  'learn.pulse': (truth, random) => backup(learning({ pulse: { ...START_PULSE, tests: days(2, (day) => ({ day: dayOf(at(day)), step: 1, kind: 'confirm' as const, firstBar: 0, bpm: 80, spread: 8, drift: 0, stops: 0, counts: random.chance(truth), bars: [] })) } })),
+  'learn.tempo-step': (truth, random) => backup({ profile: { learning: Object.fromEntries(['a', 'b', 'c', 'd'].map((piece) => {
+    let day = 0;
+    const tests = Array.from({ length: 8 }, (_, step) => Array.from({ length: Math.max(1, truth + random.int(-1, 1) * (truth > 2 ? 1 : 0)) }, () => ({ day: dayOf(at(day++)), kind: 'pass' as const, percent: 50 + 5 * step, firstBar: 0, played: 8, clean: 8 }))).flat();
+    return [piece, { ...START_PROGRESS, tempo: { ...startTempoProgress(8, 50), tests } }];
+  })) } }),
+  'learn.performance': (truth, random) => backup(learning({ performance: { ...START_PERFORMANCE, tests: days(2, (day) => ({ day: dayOf(at(day)), percent: 100, steps: 40, right: 40, slips: 0, recovered: 0, recoverable: 0, counts: random.chance(truth), bars: [] })) } })),
+  'tempo.follow': (truth, random) => backup({ profile: { attempts: days(3, (day, i) => ({ ...attempt(day, i), play: { mode: 'tempo' as const, tempoPercent: 80, pacePercent: random.chance(truth) ? 68 : 78 } })) } }),
+  'exchange.won': (truth, random) => backup({ profile: { exchanges: days(2, (day, i) => ({ at: at(day, i), visitor: 'puuvaim', outcome: random.chance(truth) ? 'won' as const : 'lost' as const, turns: [], xp: 1 })) } }),
+  'exchange.made': (truth, random) => backup({ profile: { exchanges: days(1, (day) => ({ at: at(day), visitor: 'puuvaim', outcome: 'won' as const, xp: 1, turns: [0, 1].map(() => ({ pair: 'made', wrong: 0, notes: 12, firstTry: right(12, truth, random), token: 'student' as const, cracked: false, made: { ladder: 'intervals', level: 3 } })) })) } }),
+  'recall.due': (truth, random) => backup({ knowledge: { reviews: days(5, (day, i) => ({ card: `card-${i % 5}`, at: at(day, i % 5), rating: random.chance(truth) ? 3 as const : 1 as const })) } }),
+  'sight.staircase': (truth, random) => backup({ profile: { sight: { passages: days(3, (day, i) => ({ at: at(day, i % 3), day: dayOf(at(day)), seed: `${i}`, frame: { level: 1, bars: 4, bpm: 60, climb: 0 as const }, focus: 'all', level: 1, cover: 'none' as const, notes: 40, rightOnTime: right(40, truth, random), beats: 16, beatsKept: 16, slips: 0, recovered: 0, xp: 5 })) } } }),
+  'xp.trainers': (truth, random) => backup({
+    // a pass of eight bars, ten seconds each, for 4 XP: 3 a minute
+    bars: days(3, (day, i) => Array.from({ length: 8 }, (_, b) => bar(day, b, { at: at(day, 5 * (i % 3), 10 * (b + 1)) }))).flat(),
+    profile: {
+      attempts: days(3, (day, i) => ({ ...attempt(day, i), at: at(day, 5 * (i % 3), 80), xp: { ...attempt(day, i).xp, total: 4 } })),
+      trainerSessions: days(1, (day) => ({ trainer: 'note' as const, at: at(day, 40), ms: 300_000, items: 30, firstTry: 28, xp: Math.round(5 * 3 * truth * (0.8 + 0.4 * random.next())), best: 10 })),
+    },
+  }),
+  'trainer.summary': (truth, random) => backup({ profile: { trainerSessions: days(3, (day) => ({ trainer: 'note' as const, at: at(day), ms: 300_000, items: 1000, firstTry: Math.round(700 * (1 + truth * (random.chance(0.5) ? 1 : -1))), xp: 5, best: 10 })) } }),
+  'piece.levels': (truth) => backup({ profile: { attempts: ['a', 'b', 'c', 'd'].flatMap((piece) => {
+    // XP a play so that the steps from level 2 on, 100 to 300 XP wide, take `truth` plays in the middle
+    return Array.from({ length: Math.ceil((900 * truth) / 200) }, (_, i) => ({ ...attempt(0, i), pieceId: piece, result: { ...result, chartId: piece }, pieceXp: Math.round(200 / truth) }));
+  }).map((a, i) => ({ ...a, n: i + 1 })) } }),
+  'helper.done': (truth, random) => {
+    let curriculum: Curriculum = { base: 85, pieces: [], calendar: [] };
+    for (let day = 0; day < DAYS; day += 1) {
+      const today = dayOf(at(2 * day));
+      curriculum = sendHelper(curriculum, 'p1', { piece: 'twinkle', from: 1, to: 2, plays: 1, days: 1 }, 8, today);
+      if (random.chance(truth)) curriculum = helperPlay(curriculum, `helper-${day + 1}`, true, 1);
+    }
+    return backup({ curriculum });
+  },
+};
+
+const days = <T>(perDay: number, make: (day: number, i: number) => T): T[] => Array.from({ length: DAYS * perDay }, (_, i) => make(Math.floor(i / perDay), i));
+const right = (notes: number, share: number, random: Dealt) => Array.from({ length: notes }, () => random.chance(share)).filter(Boolean).length;
+const plain = recordAttempt(emptyProfile('p1', 'synthetic', at(0)), result, PROGRESSION, new Date(at(0))).attempt;
+const attempt = (day: number, i: number) => ({ ...plain, n: i + 1, at: at(day, i % 60) });
+
+const number = (id: string) => GUESSED_NUMBERS.find((n) => n.id === id)!;
+/** The planted value read back; one part is planted, so one comes out. */
+const found = (id: string, truth: number) => {
+  const measured = measureNumber(number(id), [PLANTED[id]!(truth, new Dealt(new Random(id)))]);
+  expect(measured).toHaveLength(1);
+  return measured[0]!;
+};
+
+describe('the guessed numbers against planted play (core_24.AC1)', () => {
+  it('core_24.AC1 every number of the register has a planted student, an own id and words for each way it can be off', () => {
+    expect(Object.keys(PLANTED).sort()).toEqual(GUESSED_NUMBERS.map((n) => n.id).sort());
+    for (const { meant, under, over, today, by, unit } of GUESSED_NUMBERS) {
+      const [from, to] = meant();
+      expect(from).toBeLessThan(to);
+      expect(today()).not.toMatch(/undefined|NaN/);
+      if (from > 0 && !(unit === 'days' && from === 1)) expect(under).not.toBe('');
+      if (!(by === 'share' && to === 1)) expect(over).not.toBe('');
+    }
+  });
+
+  it.each(GUESSED_NUMBERS.map((n) => n.id))('core_24.AC1 %s: a value inside what it was meant to be never asks for a change, one far off names its side', (id) => {
+    const { meant, by, under, over, unit } = number(id);
+    const [from, to] = meant();
+    // whole plays and days: a middle one can take
+    const middle = unit === 'days' || unit === '' ? Math.round((from + to) / 2) : (from + to) / 2;
+    const inside = found(id, middle);
+    expect(['holds', 'open']).toContain(inside.verdict);
+    expect(Math.abs(inside.value! - middle)).toBeLessThan(by === 'share' ? 0.03 : 0.25 * middle + 0.02);
+    if (under) expect(found(id, unit === '' ? 1 : from / 4).verdict).toBe('under');
+    if (over) expect(found(id, by === 'share' ? Math.min(1, to + (1 - to) * 0.99) : unit === '%' ? Math.min(1, 2.5 * to) : 2.5 * to).verdict).toBe('over');
+  });
+
+  it('core_24.AC1 the auto-player\'s bars are no student\'s', () => {
+    const own = backup({ bars: [bar(1, 0), bar(2, 0, { auto: true })] });
+    expect(own.log.bars).toHaveLength(1);
+  });
+
+  it.each(GUESSED_NUMBERS.map((n) => [n.id, n.doc] as const))('core_24.AC4 the file that holds the guess names %s', (id, doc) => {
+    const file = doc.includes('/') ? `${doc}.md` : `features/${readdirSync('docs/features').find((name) => name.startsWith(`${doc}-`))!}`;
+    expect(readFileSync(`docs/${file}`, 'utf8')).toContain(`\`${id}\``);
+  });
+});

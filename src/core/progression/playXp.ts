@@ -140,8 +140,7 @@ export interface PlayedLine {
 }
 
 /**
- * The tempo a line with no rhythm of its own is read at: one note a beat at 60 bpm. AX-3 provisional (TODO(R2) in ft_0_10:
- * tune after a playtest).
+ * The tempo a line with no rhythm of its own is read at: one note a beat at 60 bpm. AX-3 provisional.
  */
 export const READING_BPM = 60;
 

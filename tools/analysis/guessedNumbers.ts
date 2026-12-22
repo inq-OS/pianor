@@ -1,0 +1,242 @@
+/**
+ * The register of the game's guessed numbers that a player's backup can check (core_24): each with its value read from the
+ * code, what it was meant to bring about, and a pure reader of what it did. A number is here only when it changes what the
+ * student is asked or paid; a new one joins with a planted test (`guessedNumbers.test.ts` holds every entry to it).
+ * `AX-3 provisional:` every `meant`: the harder end where the axioms leave a choice (AX-1), never a losing game (AX-2).
+ */
+import { readFileSync } from 'node:fs';
+import { readingBranches, recordItemsOf, riseLevel } from '../../src/core/concepts';
+import { LEVEL_RISE } from '../../src/core/concepts/studentLevel';
+import { AUTOTRAIN_RULES } from '../../src/core/autotrain/rules';
+import { EXCHANGE_RULES } from '../../src/core/exchange/answer';
+import { DEFAULT_FOLLOW_RULES } from '../../src/core/judge/timing';
+import { ACCURACY_RULES } from '../../src/core/learn/accuracy';
+import { gateRows } from '../../src/core/learn/gateCheck';
+import { learnPlan } from '../../src/core/learn/plan';
+import { DEFAULT_LEARN_SETTINGS, learnHands } from '../../src/core/learn/progress';
+import { PULSE_RULES } from '../../src/core/learn/pulse';
+import { TEMPO_RULES } from '../../src/core/learn/tempo';
+import { HELPER_RULES, helpersOf, helperState } from '../../src/core/plans/helper';
+import { coldBarsOf } from '../../src/core/progression/coldBars';
+import { parseProgressionConfig } from '../../src/core/progression/config';
+import { levelForXp } from '../../src/core/progression/xp';
+import { STREAK_REWARD } from '../../src/core/progression/trainerReward';
+import { loadRecallConfig } from '../../src/core/recall/recall';
+import { rightShare } from '../../src/core/sight/log';
+import { parseSightRules } from '../../src/core/sight/rules';
+import { accuracyOf, SESSION_RULES } from '../../src/core/trainer/session';
+import type { PracticeRecord } from '../../src/core/trainer/noteBook';
+import { emptyRecord } from '../../src/core/trainer/practiceRecord';
+import { loadLadders } from '../piece/ladders';
+import { pieceChart } from './labelledSet';
+import type { Answer, GuessedNumber, RealPlay } from './realPlay';
+
+const json = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
+const LADDERS = loadLadders('content/ladders');
+const TAUGHT = [...readingBranches(LADDERS), ...LADDERS.filter((l) => l.kind !== 'reading')];
+const RECALL = loadRecallConfig(json('content/curriculum/recall.json'));
+const SIGHT = parseSightRules(json('content/trainer/sight.json'));
+const PROGRESSION = parseProgressionConfig(json('content/curriculum/progression.json'));
+
+const percent = (share: number) => `${Math.round(100 * share)}%`;
+const one = (answers: readonly Answer[]): ReadonlyMap<string, readonly Answer[]> => new Map([['', answers]]);
+const yes = (on: string, right: boolean): Answer => ({ on, value: right ? 1 : 0 });
+
+/** Answers sorted into named parts. */
+function parted<T>(items: readonly T[], partOf: (item: T) => string, answer: (item: T) => Answer): Map<string, Answer[]> {
+  const parts = new Map<string, Answer[]>();
+  for (const item of items) parts.set(partOf(item), [...(parts.get(partOf(item)) ?? []), answer(item)]);
+  return parts;
+}
+
+/** The record as it stood at the end of `day`. */
+function recordOn(record: PracticeRecord, day: string): PracticeRecord {
+  const upTo = <T>(days: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(days).filter(([d]) => d <= day));
+  const items = Object.entries(record.items).map(([key, s]) => [key, { ...s, days: upTo(s.days), times: s.times.filter(([d]) => d <= day), lates: s.lates.filter(([d]) => d <= day) }] as const);
+  return { items: Object.fromEntries(items), drill: [] };
+}
+
+/** The first answers of a day on what a level adds, on the days after the level rule passed it: today's rule, played again over the record. */
+function coldAfterLevel(record: PracticeRecord): Map<string, Answer[]> {
+  const days = [...new Set(Object.values(record.items).flatMap((s) => Object.keys(s.days)))].sort();
+  const held = new Map(TAUGHT.map((l) => [l.id, 0]));
+  const passed = new Map<string, string>();
+  for (const day of days) {
+    const then = recordOn(record, day);
+    for (const ladder of TAUGHT) {
+      const from = held.get(ladder.id)!, to = riseLevel(ladder, then, from, LADDERS);
+      const added = ladder.levels.filter(({ level }) => level > from && level <= to).flatMap(({ rule }) => recordItemsOf(rule));
+      for (const key of added.map((item) => `${ladder.kind} ${item}`)) passed.set(key, passed.get(key) ?? day);
+      held.set(ladder.id, to);
+    }
+  }
+  const cold = [...passed].flatMap(([key, on]) => {
+    const [kind, item] = key.split(' ') as [string, string];
+    return Object.entries(record.items[item]?.cold ?? {}).filter(([day]) => day > on).map(([day, [right]]) => ({ kind, day, right: right === 1 }));
+  });
+  return parted(cold, (c) => c.kind, (c) => yes(c.day, c.right));
+}
+
+/** XP a minute of whole plays of pieces: a pass's XP over the time between its first and its last bar, the last bar's own added; null without half an hour of them. */
+function practicePay({ profile, log }: RealPlay): number | null {
+  let xp = 0, minutes = 0;
+  const from = new Map<string, string>();
+  for (const attempt of profile.attempts) {
+    const bars = log.bars.filter((b) => b.pieceId === attempt.pieceId && b.section === null && b.at > (from.get(attempt.pieceId) ?? '') && b.at <= attempt.at).map((b) => Date.parse(b.at));
+    from.set(attempt.pieceId, attempt.at);
+    if (bars.length < 2) continue;
+    xp += attempt.xp.total;
+    minutes += ((Math.max(...bars) - Math.min(...bars)) / 60_000) * (bars.length / (bars.length - 1));
+  }
+  return minutes < 30 || xp === 0 ? null : xp / minutes;
+}
+
+export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
+  {
+    id: 'levels.rise', doc: 'core_22', by: 'share', unit: '%', least: 40,
+    today: () => `LEVEL_RISE: ${LEVEL_RISE.newAnswers} answers on the new notes, ${percent(LEVEL_RISE.newFirstTry)} right`,
+    measures: 'of what a level added, right at the first try on a later day', meant: () => [LEVEL_RISE.newFirstTry, 1],
+    under: 'levels pass too early: raise LEVEL_RISE.newAnswers', over: '',
+    read: ({ knowledge }) => coldAfterLevel(knowledge.record ?? emptyRecord()),
+  },
+  {
+    id: 'learn.steps', doc: 'ft_1_32', by: 'share', unit: '%', least: 40,
+    today: () => `perfect runs of a chunk, ${percent(ACCURACY_RULES.silver)} right for joins and the whole piece`,
+    measures: 'bars a step of Learn passed that are all right when first played on a later day', meant: () => [0.75, 0.97],
+    under: 'the step is asked too little', over: 'the step is asked longer than it needs',
+    read: ({ profile, log, dayOf }) => parted(Object.entries(profile.learning ?? {}).flatMap(([id, progress]) => {
+      const chart = pieceChart(id);
+      if (!chart) return [];
+      const plan = learnPlan(chart, progress.stepBars ?? 1, learnHands(progress, DEFAULT_LEARN_SETTINGS));
+      return coldBarsOf(log, id, dayOf).flatMap((cold) => gateRows(chart, plan, progress, [cold], dayOf).map((row) => ({ kind: row.kind, day: dayOf(cold.at), right: row.right === 1 })));
+    }), (c) => c.kind, (c) => yes(c.day, c.right)),
+  },
+  {
+    id: 'learn.even', doc: 'ft_1_32', by: 'share', unit: '%', least: 30,
+    today: () => `TEMPO_RULES: a gap even within ${percent(TEMPO_RULES.tolerance)}, asked again ${TEMPO_RULES.asks} time`,
+    measures: "of Learn's measured runs, even enough not to be asked again", meant: () => [0.5, 0.9],
+    under: 'runs are repeated for the beat more often than not: widen TEMPO_RULES.tolerance', over: 'the rule never asks anything: tighten TEMPO_RULES.tolerance',
+    read: ({ profile }) => one(Object.values(profile.learning ?? {}).flatMap((p) => (p.tests ?? []).map((t) => yes(t.day, t.steady)))),
+  },
+  {
+    id: 'learn.pulse', doc: 'ft_1_64', by: 'share', unit: '%', least: 30,
+    today: () => `PULSE_RULES: within ${percent(PULSE_RULES.bandBronze)} of a beat`,
+    measures: 'of Pulse runs, those that count', meant: () => [0.3, 0.8],
+    under: 'the bands are too narrow: widen PULSE_RULES.bandBronze', over: 'the bands ask too little: narrow PULSE_RULES.bandBronze',
+    read: ({ profile }) => one(Object.values(profile.learning ?? {}).flatMap((p) => (p.pulse?.tests ?? []).map((t) => yes(t.day, t.counts)))),
+  },
+  {
+    id: 'learn.tempo-step', doc: 'ft_1_35', by: 'middle', unit: 'days', least: 10, groups: 3,
+    today: () => `AUTOTRAIN_RULES: ${AUTOTRAIN_RULES.holdPasses} passes held, then ${AUTOTRAIN_RULES.tempoStep}% faster`,
+    measures: 'days of play at one tempo before it rises', meant: () => [1, 2],
+    under: '', over: 'the climb stalls: lower AUTOTRAIN_RULES.holdPasses or tempoStep',
+    read: ({ profile }) => one(Object.entries(profile.learning ?? {}).flatMap(([piece, p]) => {
+      const passes = (p.tempo?.tests ?? []).filter((t) => t.kind === 'pass');
+      const stays: { percent: number; days: Set<string> }[] = [];
+      for (const pass of passes) {
+        if (stays.at(-1)?.percent !== pass.percent) stays.push({ percent: pass.percent, days: new Set() });
+        stays.at(-1)!.days.add(pass.day);
+      }
+      return stays.filter((stay, i) => (stays[i + 1]?.percent ?? 0) > stay.percent).map((stay) => ({ on: piece, value: stay.days.size }));
+    })),
+  },
+  {
+    id: 'learn.performance', doc: 'ft_1_67', by: 'share', unit: '%', least: 20,
+    today: () => `ACCURACY_RULES: bronze ${percent(ACCURACY_RULES.bronze)}, silver ${percent(ACCURACY_RULES.silver)}, gold ${ACCURACY_RULES.gold * 100}% right`,
+    measures: 'of Performance runs played to the end, those that count', meant: () => [0.2, 0.7],
+    under: 'the lines are out of reach: lower ACCURACY_RULES.silver', over: 'the lines ask too little: raise ACCURACY_RULES.silver',
+    read: ({ profile }) => one(Object.values(profile.learning ?? {}).flatMap((p) => (p.performance?.tests ?? []).filter((t) => t.ended !== false).map((t) => yes(t.day, t.counts)))),
+  },
+  {
+    id: 'tempo.follow', doc: 'core_01', by: 'share', unit: '%', least: 30,
+    today: () => `DEFAULT_FOLLOW_RULES: gain ${DEFAULT_FOLLOW_RULES.gain}, band ${percent(DEFAULT_FOLLOW_RULES.band)}`,
+    measures: 'of plays with the following clock, those as slow as the clock may go', meant: () => [0, 0.3],
+    under: '', over: 'the student is slower than the clock follows: widen DEFAULT_FOLLOW_RULES.band',
+    read: ({ profile, dayOf }) => one(profile.attempts.flatMap(({ at, play }) => (play.pacePercent === undefined ? [] : [yes(dayOf(at), play.pacePercent <= Math.round(play.tempoPercent * (1 - DEFAULT_FOLLOW_RULES.band)))]))),
+  },
+  {
+    id: 'exchange.won', doc: 'architect/program-concepts', by: 'share', unit: '%', least: 20,
+    today: () => `EXCHANGE_RULES: ${EXCHANGE_RULES.tokensToWin} right answers win, ${EXCHANGE_RULES.wrongToLose} wrong keys crack one`,
+    measures: 'of exchanges played to the end, those won', meant: () => [0.6, 0.9],
+    under: 'lost too often: raise EXCHANGE_RULES.wrongToLose', over: 'won without effort: raise EXCHANGE_RULES.tokensToWin',
+    read: ({ profile, dayOf }) => one((profile.exchanges ?? []).filter((e) => e.outcome !== 'left').map((e) => yes(dayOf(e.at), e.outcome === 'won'))),
+  },
+  {
+    id: 'exchange.made', doc: 'ft_1_52', by: 'share', unit: '%', least: 60,
+    today: () => `the character's madeQuestions, one of them a level up; levels rise at ${percent(LEVEL_RISE.firstTry)} right`,
+    measures: 'notes of questions made at the student\'s level that are right at the first key', meant: () => [0.8, 0.95],
+    under: 'made questions are too hard: hold them to a narrower band (core_21 rule 25) or ask none a level up', over: 'made questions teach nothing new: serve the next level more often',
+    read: ({ profile, dayOf }) => parted((profile.exchanges ?? []).flatMap((e) => e.turns.flatMap((t) => (t.made && t.notes > 0 ? [{ ...t, ladder: t.made.ladder, day: dayOf(e.at) }] : []))), (t) => t.ladder, (t) => ({ on: t.day, value: t.firstTry, of: t.notes })),
+  },
+  {
+    id: 'recall.due', doc: 'core_15', by: 'share', unit: '%', least: 60,
+    today: () => `recall.json: aims at ${percent(RECALL.retention)}`,
+    measures: 'cards right when they come back on a later day', meant: () => [RECALL.retention - 0.05, RECALL.retention + 0.05],
+    under: 'cards come back too late: fit sooner (fit.minReviews) or count less credit (credit.sameTopic)', over: 'cards come back sooner than they need',
+    read: ({ knowledge, dayOf }) => {
+      const last = new Map<string, string>();
+      return one([...(knowledge.reviews ?? [])].sort((a, b) => a.at.localeCompare(b.at)).flatMap((review) => {
+        const before = last.get(review.card), day = dayOf(review.at);
+        last.set(review.card, day);
+        return before === undefined || before === day ? [] : [yes(day, review.rating > 1)];
+      }));
+    },
+  },
+  {
+    id: 'sight.staircase', doc: 'ft_1_49', by: 'middle', unit: '%', least: 20,
+    today: () => `sight.json: up at ${percent(SIGHT.up.rightOnTime)} in ${SIGHT.up.need} of ${SIGHT.up.of}, down under ${percent(SIGHT.down.rightOnTime)}`,
+    measures: 'of a First sight passage, right and on time', meant: () => [0.7, SIGHT.up.rightOnTime],
+    under: 'the staircase climbs past the student: raise up.need or down.rightOnTime', over: 'the staircase lags behind the student: lower up.need',
+    read: ({ profile }) => one((profile.sight?.passages ?? []).map((p) => ({ on: p.day, value: rightShare(p) }))),
+  },
+  {
+    id: 'xp.trainers', doc: 'ft_0_10', by: 'middle', unit: 'times', least: 10,
+    today: () => `STREAK_REWARD: up to ${STREAK_REWARD.max} XP an answer`,
+    measures: "a trainer's XP a minute, in times of the XP a minute of practising pieces", meant: () => [0.5, 1.25],
+    under: 'the trainer pays too little to be worth it: raise its pay', over: 'the trainer pays better than pieces: lower STREAK_REWARD.max (SHAPE_REWARD.perScore for scales)',
+    read: (play) => {
+      const pay = practicePay(play);
+      return pay === null ? new Map() : parted((play.profile.trainerSessions ?? []).filter((s) => s.ms > 0), (s) => s.trainer, (s) => ({ on: play.dayOf(s.at), value: s.xp / (s.ms / 60_000) / pay }));
+    },
+  },
+  {
+    id: 'trainer.summary', doc: 'ft_0_10', by: 'middle', unit: '%', least: 15,
+    today: () => `SESSION_RULES: no arrow within ${percent(SESSION_RULES.same)}`,
+    measures: "how far a session's share right lies from the usual one, up or down", meant: () => [0, 2 * SESSION_RULES.same],
+    under: '', over: 'the arrows show chance, not progress: raise SESSION_RULES.same',
+    read: ({ profile, dayOf }) => {
+      const usual = new Map<string, number[]>();
+      const off = (profile.trainerSessions ?? []).flatMap((s) => {
+        const past = (usual.get(s.trainer) ?? []).slice(-SESSION_RULES.window);
+        usual.set(s.trainer, [...past, accuracyOf(s)]);
+        return past.length < SESSION_RULES.minPast ? [] : [{ trainer: s.trainer, on: dayOf(s.at), value: Math.abs(accuracyOf(s) / Math.max(1, past.reduce((a, b) => a + b, 0) / past.length) - 1) }];
+      });
+      return parted(off, (o) => o.trainer, ({ on, value }) => ({ on, value }));
+    },
+  },
+  {
+    id: 'piece.levels', doc: 'ft_1_13', by: 'middle', unit: '', least: 8, groups: 3,
+    today: () => `progression.json: pieceLevels ${PROGRESSION.pieceLevels.slice(1, 5).join(', ')}, ...`,
+    measures: 'plays of a piece from one of its levels to the next, from level 2 on', meant: () => [4, 10],
+    under: 'a piece levels up too fast: raise pieceLevels', over: 'a piece levels up too slowly: lower pieceLevels',
+    read: ({ profile }) => {
+      return one([...new Set(profile.attempts.map((a) => a.pieceId))].flatMap((piece) => {
+        const own = profile.attempts.filter((a) => a.pieceId === piece && a.pieceXp !== undefined);
+        const levels = own.map((_, n) => levelForXp(own.slice(0, n + 1).reduce((xp, a) => xp + (a.pieceXp ?? 0), 0), PROGRESSION.pieceLevels).level);
+        const ups = levels.flatMap((level, n) => (level > (levels[n - 1] ?? 1) ? [{ n, level }] : []));
+        return ups.slice(1).map((up, i) => ({ on: piece, value: (up.n - ups[i]!.n) / (up.level - ups[i]!.level) }));
+      }));
+    },
+  },
+  {
+    id: 'helper.done', doc: 'ft_1_55', by: 'share', unit: '%', least: 10,
+    today: () => `HELPER_RULES: ${HELPER_RULES.playsDefault} plays in ${HELPER_RULES.daysDefault} days when the teacher says nothing else`,
+    measures: 'helpers whose plays were all made before they went home', meant: () => [0.6, 0.85],
+    under: 'they ask too much: lower HELPER_RULES.playsDefault or raise daysDefault', over: 'they ask too little: raise HELPER_RULES.playsDefault',
+    read: ({ profile, curriculum, today }) => one(helpersOf(curriculum, profile.id).flatMap((h) => {
+      const state = helperState(h, today);
+      return state === 'done' || state === 'home' ? [yes(h.opens, state === 'done')] : [];
+    })),
+  },
+];
+

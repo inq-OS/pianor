@@ -28,4 +28,4 @@ Each piece has its own XP and level for the player; player XP and levels come on
 
 Work tags ([how-we-work.md](../how-we-work.md)).
 
-- NEEDS-HUMAN: the try-out with the student of piece XP and levels.
+- The piece levels are held against play as `piece.levels` ([core_24](core_24-real-play.md)).

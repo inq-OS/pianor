@@ -113,7 +113,7 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 ## TODO
 
 - TODO(R2): ergonomics sweep: with the beat lane shown, a run's mark stands under the staff (no room above the lane for a mark bigger than a section's); watch whether the student finds it there, and the review's low findings.
-- TODO(R2): once the student has played the Tempo layer, check against their real passes that a player who plays a piece mostly right climbs in a session or two (rule 20); the sweep's auto-player does not improve with practice, so it cannot show how fast a real student leaves the plateau.
+- How long a real student stays at one tempo (rule 20) is held against play as `learn.tempo-step` ([core_24](core_24-real-play.md)); the sweep's auto-player does not improve with practice, so it cannot show it.
 - TODO(R2): waits on the maintainer's word to build ft_1_35 further: ergonomics sweep: bigger `-` and `+` boxes on the target page, the sore bars' label as "Bars 2, 4" and read-only, the top bar's Remove styling.
 - TODO(R2): Kiur's sore-bar challenge move (rule 10) in ft_1_21; the sore bars are kept in the learning progress (`spots`).
 - IDEA: a fix of a two-hand bar whose mistakes are all in one hand plays one lap of that hand alone first (ft_1_32 rule 13).

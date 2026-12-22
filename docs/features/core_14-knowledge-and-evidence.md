@@ -81,5 +81,4 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - TODO(R3): each round of the circle of fifths writes one record of evidence (E3, E4, E5, E7); waits on ft_1_28 "a trainer on the circle that asks questions in rounds".
 - TODO(R3): a play's record split by the bars that hold each topic, so a topic gets the first tries of its own bars and not the whole play's.
 - TODO(R3): nothing reads the wrong keys per bar yet; the teacher's screen and the mistake markers (ft_1_32) could show which reason a bar's mistakes have.
-- TODO(R3): the encompassing weights and the trainer topics table wait for the first players' data; the ladder does not yet climb by encompassing links.
-- TODO(R3): settle slice 3's `AX-3 provisional` choices above, and set the ladder's numbers and the axes' feeds and weights from the first players' data; repertoire counts pieces retained, not yet by level, from the kept `#retained` records, which no fold removes.
+- TODO(R3): the ladder does not yet climb by encompassing links, and repertoire counts pieces retained, not yet by level, from the kept `#retained` records, which no fold removes.

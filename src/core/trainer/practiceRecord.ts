@@ -13,7 +13,7 @@ import type { DayTime, DrillCard, ItemAnswer, ItemStat, PracticeRecord } from '.
 
 export type { ItemAnswer, PracticeRecord } from './noteBook';
 
-/** `AX-3 provisional:` every number (ft_1_51 rule 6; TODO(R2) in ft_1_51). */
+/** `AX-3 provisional:` every number (ft_1_51 rule 6). */
 export const RECORD_RULES = {
   /** The answer times kept per item: its last answers right at once in a trainer, and its last lateness in pieces. */
   timesKept: 9,

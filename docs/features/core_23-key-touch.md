@@ -32,7 +32,7 @@ means nothing to a rule (AX-0: judge what the student did, not the keyboard's sc
 4. **Measuring a player's touch** (System config page, ft_1_63 rule 3): the grown-up picks a player, who presses any key
    8 times as softly and then 8 times as hard as they can (`TOUCH_MEASURE_RULES`); the medians of each end are the range, kept
    per player and keyboard model on this computer. Refused with fewer than 5 presses an end or the two ends less than 10 apart
-   (the keyboard's Touch is off). `AX-3 provisional:` the counts and the spread; TODO(R2): settle on a child's real presses.
+   (the keyboard's Touch is off). `AX-3 provisional:` the counts and the spread.
 5. **Not built:** judging loudness (the touch trainer's evenness, ft_1_60 slice 5; dynamics marks, core_09 says shown not
    judged), loudness from the auto-player and the virtual player beyond their MIDI velocity, measuring from the game itself
    rather than the grown-ups' page, and the EZ-220's Touch setting read over MIDI (it sends none).
