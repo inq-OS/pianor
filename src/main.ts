@@ -129,8 +129,6 @@ let gameUp = false;
 function removeSplash(): void {
   document.getElementById('splash')?.remove();
 }
-// a start that fails takes it away too, so the page never seems to load for ever
-for (const failed of ['error', 'unhandledrejection']) window.addEventListener(failed, removeSplash, { once: true });
 
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;

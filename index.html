@@ -25,6 +25,10 @@
       <div id="game"></div>
       <div id="keyboard"></div>
     </div>
+    <script>
+      // a start that fails takes the splash away too (a script that does not load as well, heard by capture), so the page never seems to load for ever
+      for (const failed of ['error', 'unhandledrejection']) addEventListener(failed, () => document.getElementById('splash')?.remove(), { once: true, capture: true });
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -31,6 +31,16 @@ test.describe('the page before the game', () => {
   });
 });
 
+test.describe('a start that fails', () => {
+  test.use({ allowPageErrors: true });
+
+  test('when a script of the game does not load, the splash goes, so the page never seems to load for ever', async ({ page }) => {
+    await page.route(/assets\/phaser-.*\.js/u, (route) => route.abort());
+    await page.goto('/?device=virtual');
+    await expect(page.locator('#splash')).toHaveCount(0);
+  });
+});
+
 test.describe('the name box and the names', () => {
   test('ft_1_07.AC10 the new player\'s name box asks for the name over its plate, and its caret never vanishes while it blinks', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
