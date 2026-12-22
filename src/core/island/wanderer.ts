@@ -5,6 +5,7 @@
  * content/world/wanderers.json. Pure. AX-3 provisional.
  */
 import { z } from 'zod';
+import { ailmentSchema, type Ailing } from '../ailment/ailment';
 import { idSchema, stringKeySchema, type DayString, type ItemId, type PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
@@ -19,6 +20,8 @@ const wandererSchema = z.strictObject({
   actor: idSchema,
   /** The scenes it may stand in; an open one is drawn for the day. */
   scenes: z.array(idSchema).min(1),
+  /** What it may be unwell with (ft_1_73), and its own words: asking for help, and once it is well. */
+  unwell: z.strictObject({ ailment: ailmentSchema, ask: stringKeySchema, well: stringKeySchema }).optional(),
 });
 
 export const wandererRulesSchema = z.strictObject({
@@ -43,7 +46,10 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   share: 0.8,
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
-    { id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads'] },
+    {
+      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads'],
+      unwell: { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
+    },
   ],
 };
 
@@ -80,15 +86,28 @@ export function wanderersToday(curriculum: Curriculum, day: DayString, openScene
   return out;
 }
 
+/** The piece the teacher named for a wanderer sent for `day`, when sending it or in the cast. */
+function namedPiece(curriculum: Curriculum, wanderer: string, day: DayString): PieceId | undefined {
+  return sentToday(curriculum, wanderer, day)?.piece ?? curriculum.cast?.characters?.[wanderer]?.piece;
+}
+
+/**
+ * The wanderers among `here` who may be unwell today (ft_1_73): one the teacher named a piece for asks for that piece and
+ * nothing else.
+ */
+export function wanderersAiling(curriculum: Curriculum, day: DayString, here: Iterable<string>, rules: Pick<WandererRules, 'wanderers'>): Ailing[] {
+  const ids = new Set(here);
+  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailment: unwell.ailment }] : []));
+}
+
 /**
  * The piece a wanderer sent for today asks for (ft_1_37.AC6): the one the teacher named when sending it, else its piece in
  * the cast, else one of the student's learned
  * pieces drawn for the day (the same whatever their order); none when it was not sent or nothing is learned.
  */
 export function wandererPiece(curriculum: Curriculum, wanderer: string, day: DayString, learned: readonly PieceId[]): PieceId | undefined {
-  const sent = sentToday(curriculum, wanderer, day);
-  if (sent === undefined) return undefined;
-  const named = sent.piece ?? curriculum.cast?.characters?.[wanderer]?.piece;
+  if (sentToday(curriculum, wanderer, day) === undefined) return undefined;
+  const named = namedPiece(curriculum, wanderer, day);
   if (named !== undefined) return named;
   if (learned.length === 0) return undefined;
   return Random.derive('wanderer-piece', wanderer, dayNumber(day)).pick([...new Set(learned)].sort());

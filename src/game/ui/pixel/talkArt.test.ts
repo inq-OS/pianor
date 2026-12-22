@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import wanderersJson from '../../../../content/world/wanderers.json';
+import { parseWandererRules } from '../../../core/island/wanderer';
 import { BOARD_ROWS } from '../../../core/layout/frame';
 import { TALK } from '../../../core/layout/talk';
 import { setLanguage } from '../../../core/text/language';
+import { t, type StringKey } from '../../../core/text/strings';
 import { CAP_HEIGHT, CELL_HEIGHT } from './font';
 import { C } from './palette';
 import { CHARACTER_INK, CHOICE_INK, NOTE_TO_WORDS, TALK_INK, choiceNote, choiceRows, choiceWords, scriptInk, spokenLine, spokenPages, talkBoard, talkColour } from './talkArt';
@@ -100,5 +103,15 @@ describe("a scene script's line colour (ft_1_24)", () => {
     expect(scriptInk('someone-figure', characters)).toBe(talkColour('character', 'someone'));
     expect(scriptInk('boat', characters)).toBe(talkColour('character'));
     expect(scriptInk('boat', characters)).not.toBe(TALK_INK.kiur);
+  });
+});
+
+describe('what a wanderer says of itself (ft_1_73)', () => {
+  // a wanderer's line has no arrow to a next page (ft_1_37): what does not fit would never be read
+  it.each(['en', 'et'] as const)('fits one page in %s', (lang) => {
+    setLanguage(lang);
+    const keys = parseWandererRules(wanderersJson).wanderers.flatMap(({ unwell }) => (unwell ? [unwell.ask, unwell.well] : []));
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) expect(spokenPages(t(key as StringKey)), key).toHaveLength(1);
   });
 });
