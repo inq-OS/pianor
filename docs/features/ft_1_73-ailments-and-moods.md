@@ -24,7 +24,7 @@ It makes the world and its lore, and characters the student can relate to; it is
    |---|---|---|---|---|
    | Sore throat ([ft_1_72](ft_1_72-the-singer.md)) | another key | the tune where the voice reaches it | one missing note | off the page, in time |
    | Homesickness | the home note | the end of a tune that stopped away from home | the home note alone | an own ending |
-   | Grey day (melancholy) | major and minor | the same tune in minor | one lowered note | major, then minor, in time |
+   | Grey day (melancholy) | major and minor | the same tune in the other colour (rule 9) | one changed note | major, then minor, in time |
    | Seasickness | a steady pulse | a tune in even sways | one note a sway | a 6/8 tune with both hands |
    | Cannot sleep | holding a slow pace | a tune that runs too fast, slowly | half pace | an even slowing at the end |
    | Tip of the tongue | writing by ear | notes that fell off the staff (Mend, [ft_1_68](ft_1_68-learn-side-quests.md)) | one of three | a whole bar |
@@ -41,13 +41,13 @@ It makes the world and its lore, and characters the student can relate to; it is
 7. **Later, seven notches of colour,** each mode one lowered note from the one before it (from C: Lydian F♯; major; Mixolydian B♭; Dorian E♭; minor A♭; Phrygian D♭; Locrian G♭), and a third dial, **gesture**, how the line moves: ambitious climbs, each phrase starting higher (lively, Lydian or major); yearning reaches up, leans and falls back (calm, Dorian or minor); relentless repeats one short figure without a rest (lively, Phrygian or minor); uneasy never settles (calm, Locrian). The pairings are a first guess from convention, each needing a board (core_19 rule 5). The chart's key marks only major and minor today, so real modes need that format widened first. Major and minor come first for the student and Locrian last.
 8. **Its place beside a voice** ([ft_1_70](ft_1_70-character-voices.md)): the concept says what is asked, the voice who plays, the mood how today.
 
-NEEDS-HUMAN: on a grey day, is the character kept company in minor (proposed) or cheered up into major?
+9. **A grey day depends on the day** (the maintainer's choice): on some days the character asks for company, the bright tune is played grey and the round ends in minor; on others it asks to be cheered up, and the grey tune is played bright. The character says which it wants, both ways are trained by the same steps, and neither is shown as the better one.
 
 `AX-3 provisional:` the order of the levers, the pairings of moods, and grey day's count: a round counts when every changed note is right at the first key and nine in ten of the others.
 
 ## Grey day, its steps
 
-Example: Au clair de la lune from middle C, where only E changes, to E♭. 1, one E♭ is missing, its flat printed; 2, every E♭; 3, the whole minor line; 4, no flat printed, the ear finds it; 5, the character plays bright or grey and the student plays the same back; 6, the sixth of the scale lowered too; 7, the raised seventh, as at the end of Greensleeves; 8, minor on white keys, from A; 9, both hands; 10, only the bright line stands and it is played grey; 11, in time, bright and then grey. Some tunes sound odd in minor and are refused.
+Example, for a day of company (a day of cheering up asks the same steps from E♭ back to E): Au clair de la lune from middle C, where only E changes, to E♭. 1, one E♭ is missing, its flat printed; 2, every E♭; 3, the whole minor line; 4, no flat printed, the ear finds it; 5, the character plays bright or grey and the student plays the same back; 6, the sixth of the scale lowered too; 7, the raised seventh, as at the end of Greensleeves; 8, minor on white keys, from A; 9, both hands; 10, only the bright line stands and it is played grey; 11, in time, bright and then grey. Some tunes sound odd in minor and are refused.
 
 ## Slices
 
@@ -70,3 +70,4 @@ Example: Au clair de la lune from middle C, where only E changes, to E♭. 1, on
 - **ft_1_73.AC2** One character at most is unwell on a day, and neither mistakes nor days away bring or worsen an ailment (slice 1).
 - **ft_1_73.AC3** A tune that stopped away from home is ended by the student on its home note (slice 2).
 - **ft_1_73.AC4** A mood changes how a phrase is played and never raises its demand on any ladder (slice 4).
+- **ft_1_73.AC5** A grey day asks for minor on some days and major on others, the character names which, and either is trained by the same steps (slice 3).
