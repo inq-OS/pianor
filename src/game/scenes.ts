@@ -45,6 +45,7 @@ import type { LessonBookData } from './LessonBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
 import type { KiurAsksData } from './KiurAsksScene';
+import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { GateChoiceData } from './GateChoiceScene';
 import type { ProfileGateData } from './ProfileGateScene';
@@ -78,6 +79,7 @@ export interface SceneData {
   'road': RoadSceneData | undefined;
   'lesson': LessonData;
   'kiurAsks': KiurAsksData;
+  'kiurTunes': undefined;
   'admin': AdminData | undefined;
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;
@@ -102,6 +104,7 @@ export interface SceneData {
   'teacherKeyLights': TeacherKeyLightsData;
   'teacherYoung': TeacherYoungData;
   'teacherLearnHelp': TeacherLearnHelpData;
+  'teacherStartLevels': TeacherStartLevelsData;
   'teacherPassword': undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;

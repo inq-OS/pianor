@@ -37,8 +37,13 @@ export class MadeQuestions {
     return this.asked.size > 0;
   }
 
+  /** What was made for this request; undefined while it is not answered. */
+  made(request: MadeRequest): readonly MadeQuestion[] | undefined {
+    return this.kept.get(keyOf(request));
+  }
+
   /** What is made so far: none for a request not answered yet. */
-  readonly source: MadeSource = (request) => this.kept.get(keyOf(request)) ?? [];
+  readonly source: MadeSource = (request) => this.made(request) ?? [];
 }
 
 let page: MadeQuestions | null = null;

@@ -22,6 +22,7 @@ import { firstReachesConsistency } from './consistency';
 import { answersToday, exchangeXp } from '../exchange/answer';
 import { familiarity, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
 import { riseLevel, type Ladder } from '../concepts';
+import { higherOf, placingSchema } from '../placing/found';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
@@ -291,6 +292,8 @@ export const profileSchema = z
     xpCarry: z.number().min(0).lt(1).optional(),
     /** The student's level on each concept ladder, by ladder id (core_22.AC14): raised by what was played, never lowered. */
     ladderLevels: z.record(z.string().min(1), z.int().min(0)).optional(),
+    /** The placing round (ft_1_74): the levels it found, apart from the earned ones, and when Kiur brings it. Optional, no version bump (d069). */
+    placing: placingSchema.optional(),
     /**
      * A young player's key-light wait as it grew (ft_1_61 rule 4, `LightWait`): the teacher's start, the wait now (`null` once
      * the light is off) and the last notes, `1` for one that beat the light. Optional, no version bump (d069): absent reads as
@@ -429,13 +432,18 @@ export function payStreak(profile: ProfileData, xp: number, key: string, today: 
   return addTrainerXp(recorded, Math.max(0, xp) * familiarity(items[key], today) * Math.max(0, weight), config);
 }
 
+/** The student's levels on the concept ladders: those earned by playing, and above them those the placing round found (ft_1_74 rule 5). */
+export function heldLevels(profile: Pick<ProfileData, 'ladderLevels' | 'placing'>): Record<string, number> {
+  return higherOf(earnedLevels(profile), profile.placing?.found ?? {});
+}
+
 /**
- * The student's levels on the concept ladders as saved. A save from before the reading ladder had branches (core_22 rule
+ * The levels earned by playing, as saved. A save from before the reading ladder had branches (core_22 rule
  * 19) holds one level, `reading`, on a line of 54; `OLD_READING` gives each branch the level that holds every note that line
  * had reached by then (rounded up where a branch groups its black keys another way), so nothing learned is lost. The old number stays in the save, and a branch's own level counts once it
  * is higher.
  */
-export function heldLevels(profile: Pick<ProfileData, 'ladderLevels'>): Record<string, number> {
+export function earnedLevels(profile: Pick<ProfileData, 'ladderLevels'>): Record<string, number> {
   const levels: Record<string, number> = { ...profile.ladderLevels };
   const old = OLD_READING.levels[Math.min(levels[OLD_READING.id] ?? 0, OLD_READING.levels.length) - 1];
   delete levels[OLD_READING.id];
@@ -463,13 +471,18 @@ const OLD_READING = {
   ],
 } as const;
 
-/** The profile with its level on each ladder raised by the practice record (core_22.AC14, `riseLevel`); the same profile when none rose. */
+/**
+ * The profile with its level on each ladder raised by the practice record (core_22.AC14, `riseLevel`); the same profile when
+ * none rose. A level the placing round found is earned, with all below it, once play passes it or the one above it by the
+ * same rule (ft_1_74 rule 5).
+ */
 export function withLadderLevels(profile: ProfileData, ladders: readonly Ladder[], record: PracticeRecord): ProfileData {
   let next = profile;
-  const held = heldLevels(profile);
+  const earned = earnedLevels(profile);
   for (const ladder of ladders) {
-    const from = held[ladder.id] ?? 0;
-    const level = riseLevel(ladder, record, from, ladders);
+    const from = earned[ladder.id] ?? 0, found = profile.placing?.found?.[ladder.id] ?? 0;
+    const confirmed = found > from ? [found - 1, found].map((start) => riseLevel(ladder, record, start, ladders)).filter((to, i) => to >= found + i) : [];
+    const level = Math.max(riseLevel(ladder, record, from, ladders), ...confirmed);
     if (level !== from) next = { ...next, ladderLevels: { ...next.ladderLevels, [ladder.id]: level } };
   }
   return next;

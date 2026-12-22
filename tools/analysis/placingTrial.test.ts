@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { PhraseSource } from '../../src/core/autoplay';
 import { compilePiece } from '../../src/core/piece/compile';
 import { shippedLadders } from '../../tests/helpers/ladders';
+import { pieceChart } from './labelledSet';
 import { ladderExample } from './ladderExamples';
-import { placingStudents, placingTrial, renderPlacingTrial } from './placingTrial';
+import { offerTrial, placingStudents, placingTrial, renderOfferTrial, renderPlacingTrial } from './placingTrial';
 
 const ladders = shippedLadders('reading', 'values', 'intervals');
 const made = new Map<string, ReturnType<PhraseSource>>();
@@ -39,5 +40,16 @@ describe('the placing round on simulated students (ft_1_74.AC5)', () => {
     const page = renderPlacingTrial(rows);
     for (const { student } of rows) expect(page).toContain(`${student}: given`);
     expect(page).toMatch(/Of \d+ levels given \d+ were above what the student reads, \d+ by more than one\./);
+  });
+});
+
+describe('whom Kiur offers the round (ft_1_74.AC6)', () => {
+  it('ft_1_74.AC6 a reader is offered it within days of the first pieces, a student who guesses seldom', () => {
+    const pieces = ['twinkle-twinkle', 'beyer-op101-01', 'beyer-op101-03', 'au-clair-de-la-lune', 'evening-bell', 'winter-lamp', 'evening-chords', 'bach-prelude-in-c-bwv846'].map((id) => pieceChart(id)!);
+    const rows = offerTrial(pieces, ladders, placingStudents(ladders).filter((s) => ['reads nothing', 'reads everything'].includes(s.name)), 8, 1);
+    const offered = (student: string) => rows.find((r) => r.student === student)!.days.filter((d) => d !== null).length;
+    expect(offered('reads everything')).toBeGreaterThanOrEqual(7);
+    expect(offered('reads nothing')).toBeLessThanOrEqual(2);
+    expect(renderOfferTrial(rows)).toMatch(/reads everything: offered to \d of 8, usually on day \d/);
   });
 });

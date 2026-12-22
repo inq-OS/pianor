@@ -47,13 +47,14 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 import { stretch } from '../../core/difficulty';
+import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, itemDemand, ladderRows, readingGap, type Ladder, type LadderRow } from '../../core/concepts';
 import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
@@ -1066,9 +1067,49 @@ export class ProfileService {
     return widest ? gapFactor(levels[widest.ladder]!, levels[widest.ladder]! + widest.by) : 1;
   }
 
+  /** The active player's placing round (ft_1_74): when Kiur brings it, what it found. */
+  get placing(): Placing {
+    return this.active.placing ?? {};
+  }
+
+  /** Whether Kiur offers the round on this visit (ft_1_74 rule 7). */
+  async bringsTunes(now: Date = new Date()): Promise<boolean> {
+    const { id } = this.active;
+    const record = await this.practiceRecordOf();
+    return this.active.id === id && kiurOffers(this.placing, dayString(now), () => readsAbove(record, READING_LADDERS, this.ladderLevels));
+  }
+
+  /** Kiur has offered the tunes: they wait in the room. False when the save failed. */
+  async tunesOffered(): Promise<boolean> {
+    this.active = { ...this.active, placing: offered(this.placing) };
+    return this.persist();
+  }
+
+  /** What a round found, over or left, kept on the profile of `player`, who played it; false when the save failed. */
+  async keepPlacing(player: string, round: PlacedRound): Promise<boolean> {
+    return this.changePlacing(player, (placing) => keepRound(placing, round));
+  }
+
+  /** A player's placing round and the levels it found that play has not earned yet, for the teacher's page; null when that save cannot be read. */
+  async placingOf(id: string): Promise<{ placing: Placing; found: Readonly<Record<string, number>> } | null> {
+    const profile = id === this.active.id ? this.active : await this.loadOk(id).catch(() => null);
+    if (!profile) return null;
+    const earned = earnedLevels(profile);
+    return { placing: profile.placing ?? {}, found: Object.fromEntries(Object.entries(profile.placing?.found ?? {}).filter(([ladder, level]) => level > (earned[ladder] ?? 0))) };
+  }
+
+  /** Change a player's placing round as it stands in the save now, and save; false when it failed. */
+  async changePlacing(id: string, change: (placing: Placing) => Placing): Promise<boolean> {
+    if (id === this.active.id) {
+      this.active = { ...this.active, placing: placingSchema.parse(change(this.placing)) };
+      return this.persist();
+    }
+    return this.changeOther(id, (base) => ({ ...base, placing: placingSchema.parse(change(base.placing ?? {})) }));
+  }
+
   /** The active player's row on each concept ladder, the reading branches, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
   get conceptRows(): LadderRow[] {
-    return ladderRows(LEVEL_LADDERS, this.ladderLevels);
+    return ladderRows(LEVEL_LADDERS, this.ladderLevels, earnedLevels(this.active));
   }
 
   /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */
