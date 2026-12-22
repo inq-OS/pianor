@@ -11,6 +11,7 @@ class Tok:
 def skip_scheme(src, i):
     """src[i] is just after '#'. return end index of the scheme datum."""
     n = len(src)
+    while i < n and src[i].isspace(): i += 1  # older files write "# 3"
     def datum(i):
         while i < n and src[i] in "'`,@": i += 1
         if i >= n: return i
@@ -582,7 +583,7 @@ class Parser:
             main = s.parse_music(); g = s.parse_music()
             return N('aftergrace', main=main, g=g)
         if c == 'repeat':
-            typ = s.expect('WORD').v; cnt = s.expect('NUM').v
+            typ = s.expect('STR' if s.at('STR') else 'WORD').v; cnt = s.expect('NUM').v  # older files write "volta"
             body = s.parse_music(); alts = []
             if s.at('CMD', 'alternative'):
                 s.next(); s.expect('P', '{')

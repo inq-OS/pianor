@@ -34,3 +34,7 @@ Slice B:
 - **core_06.AC8** The part cards show the part's best stars (0 to 5, the empty ones dark). Part plays earn no XP and change no piece stats.
 
 Needs core_03 and core_04.
+
+## TODO
+
+- TODO(R3): the whole levels up with its parts, as the scope says: today each part has its own stars and the whole piece's level takes nothing from them.

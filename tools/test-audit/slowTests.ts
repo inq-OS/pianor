@@ -31,6 +31,7 @@ export const SLOW_UNDER_MUTATION: readonly string[] = [
   'src/game/ui/pixel/keri/*Picture.test.ts',
   'src/game/ui/pixel/keri/puuvaim.test.ts',
   'tools/art/pictureRules.test.ts',
+  'tools/import/clean.test.ts',
   'tools/import/clean.realScans.test.ts',
   'tools/import/clean.regression.test.ts',
 ];
