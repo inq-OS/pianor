@@ -7,8 +7,9 @@
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, totalmem } from 'node:os';
 import { AUDIT_AREAS, mutateGlobs } from './areas.ts';
+import { mutantProcesses, PROCESS_MEMORY_MB } from './mutants.ts';
 import { MUTANTS_DIR } from './paths.ts';
 
 const [first, second] = process.argv.slice(2);
@@ -32,10 +33,8 @@ const config = {
   // the first run, which maps each test to the code it runs, can take as long as the whole suite under coverage
   dryRunTimeoutMinutes: 60,
   ignoreStatic: true,
-  // one core for StrykerJS itself; each test process may take up to 6 GB (the related tests of a large area under
-  // per-test coverage); a ceiling, not a reservation: three on a 16 GB runner rarely reach it at once
-  concurrency: Math.max(1, availableParallelism() - 1),
-  testRunnerNodeArgs: ['--max-old-space-size=6144'],
+  concurrency: mutantProcesses(availableParallelism(), totalmem()),
+  testRunnerNodeArgs: [`--max-old-space-size=${PROCESS_MEMORY_MB}`],
   reporters: ['json', 'clear-text', 'progress-append-only'],
   clearTextReporter: { reportMutants: false, reportTests: false },
   jsonReporter: { fileName: `${MUTANTS_DIR}/${first}.json` },

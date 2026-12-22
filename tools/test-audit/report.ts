@@ -42,7 +42,7 @@ export const renderReport = (input: { date: string; commit: string; overlap: Ove
       const change = before ? `${a.score >= before.score ? '+' : ''}${((a.score - before.score) * 100).toFixed(1)}` : 'new';
       out.push(`| ${a.area} | ${pct(a.score)} | ${change} | ${a.killed + a.timeout} | ${a.survived} | ${a.noCoverage} |`);
     }
-    out.push('', '## Survivors: changes no test noticed', '', 'Each is a missing check, or code that does nothing. Worst files first in details.json.', '');
+    out.push('', '## Survivors: changes no test noticed', '', 'Each is a missing check, code that does nothing, or caught only by a slow test left out of this run (tools/test-audit/slowTests.ts). Worst files first in details.json.', '');
     out.push('| File | Line | Change | To | Tests that ran it |', '| --- | --- | --- | --- | --- |');
     for (const s of mutation.survivors.slice(0, LIMIT)) out.push(`| \`${s.file}\` | ${s.line} | ${s.mutator} | \`${s.replacement.replaceAll('|', '\\|').replaceAll('\n', ' ').slice(0, 60)}\` | ${s.coveredBy} |`);
     if (mutation.survivors.length > LIMIT) out.push(`| ... and ${mutation.survivors.length - LIMIT} more | | | | |`);

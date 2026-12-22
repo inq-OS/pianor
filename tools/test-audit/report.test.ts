@@ -34,6 +34,7 @@ describe('the weekly test audit report (docs/testing.md section 12)', () => {
     expect(markdown).toContain('| progression-piece | 66.7% | +16.7 | 2 | 1 | 0 |');
     expect(markdown).toContain('| `src/core/xp.ts` | 7 | StringLiteral | `""` | 1 |');
     expect(markdown).toContain('src/core/xp.test.ts :: xp > hints');
+    expect(markdown).toContain('tools/test-audit/slowTests.ts'); // a survivor may be caught by a test left out
     expect(summary).toEqual({ date: '2000-01-09', commit: 'def5678', tests: 3, areas: [{ area: 'progression-piece', score: 0.667, killed: 2, timeout: 0, survived: 1, noCoverage: 0 }] });
   });
 
