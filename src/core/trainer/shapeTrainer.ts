@@ -2,7 +2,7 @@
  * Play a scale or a chord (ft_1_29 slice A). The student picks a key, a shape and a hand; the shape is drawn as a chart
  * and played in Wait mode, as a piece is: the cursor waits for the right key. Around Wait mode the trainer's rules of
  * ft_0_17: three lives, a wrong key costs one and says why. The round pays once, when it ends or is left (`settle`): for the
- * notes played right, by the chart's difficulty (core_08's score, which counts the key's sharps or flats) and by how even the
+ * notes played right, by what the chart is worth (`payScore`, which counts the key's sharps or flats) and by how even the
  * tempo was (`core/trainer/evenness.ts`), so a lost round keeps the XP of the notes it got. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
@@ -13,7 +13,7 @@ import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
 import { flatRunPay, shapeRunBase, type RunPay } from '../progression/trainerReward.ts';
-import { difficultyOf } from '../difficulty/index.ts';
+import { payScore } from '../progression/payRuler.ts';
 import { beatSpread, evenPercent, type Onset } from './evenness.ts';
 
 export const SHAPE_LIVES = 3;
@@ -130,7 +130,7 @@ export class ShapeRound {
   /** `item` names the shape (`shape:...`): the round is one answer of it, paid by `pay` when settled (ft_0_10 reward signals). */
   constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: RunPay = flatRunPay) {
     this.wait = new WaitMode(chart);
-    this.score = difficultyOf(chart).score;
+    this.score = payScore(chart);
   }
 
   press(event: NoteEvent): ShapePress {
