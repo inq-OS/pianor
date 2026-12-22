@@ -24,16 +24,21 @@ export interface AreaRow {
   readonly date?: string;
 }
 
-/** What an earlier report holds of the areas this run did not mutate (some areas run by hand, or a job that failed): their scores with the day measured, files and survivors. */
+/**
+ * What an earlier report holds of the areas this run did not mutate (some areas run by hand, or a job that failed): their
+ * scores with the day measured, files and survivors. An area that no longer exists (not in `current`) goes once another
+ * one has run any of its files.
+ */
 export const carriedOver = <F extends { readonly file: string; readonly area: string }>(
-  old: { readonly summary: WeekSummary; readonly files: readonly F[]; readonly survivors: readonly Survivor[] }, ranFiles: ReadonlySet<string>,
+  old: { readonly summary: WeekSummary; readonly files: readonly F[]; readonly survivors: readonly Survivor[] },
+  ran: { readonly areas: ReadonlySet<string>; readonly files: ReadonlySet<string> }, current: readonly string[],
 ): { areas: AreaRow[]; files: F[]; survivors: Survivor[] } => {
-  const replaced = new Set(old.files.filter((f) => ranFiles.has(f.file)).map((f) => f.area));
+  const replaced = new Set([...ran.areas, ...old.files.filter((f) => !current.includes(f.area) && ran.files.has(f.file)).map((f) => f.area)]);
   const areas = old.summary.areas.filter((a) => !replaced.has(a.area)).map((a) => ({ ...a, date: a.date ?? old.summary.date }));
   const kept = new Set(areas.map((a) => a.area));
   const files = old.files.filter((f) => kept.has(f.area));
   const names = new Set(files.map((f) => f.file));
-  return { areas, files, survivors: old.survivors.filter((s) => names.has(s.file)) };
+  return { areas, files, survivors: old.survivors.filter((s) => (s.area === undefined ? names.has(s.file) : kept.has(s.area))) };
 };
 
 /** A test title that names an acceptance criterion (a feature or core id, then `.AC` and its number): such a test stays (testing.md section 9). */

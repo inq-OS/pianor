@@ -30,11 +30,12 @@ const readPrevious = (file: string): unknown => {
 };
 const previous = readPrevious('summary.json') as WeekSummary | undefined;
 const previousDetails = readPrevious('details.json') as Pick<MutationAnalysis, 'files' | 'survivors'> | undefined;
-const carried = previous && previousDetails
-  ? carriedOver({ summary: previous, files: previousDetails.files, survivors: previousDetails.survivors }, new Set((mutation?.files ?? []).map((f) => f.file)))
-  : { areas: [], files: [], survivors: [] };
+const current = AUDIT_AREAS.map((a) => a.id);
 const ranAreas = new Set(reports.map((r) => r.area));
-const missing = AUDIT_AREAS.map((a) => a.id).filter((id) => !ranAreas.has(id));
+const missing = current.filter((id) => !ranAreas.has(id));
+const carried = previous && previousDetails
+  ? carriedOver({ summary: previous, files: previousDetails.files, survivors: previousDetails.survivors }, { areas: ranAreas, files: new Set((mutation?.files ?? []).map((f) => f.file)) }, current)
+  : { areas: [], files: [], survivors: [] };
 const commit = execSync('git rev-parse --short HEAD').toString().trim();
 const { markdown, summary } = renderReport({ date: values.date ?? new Date().toISOString().slice(0, 10), commit, overlap, carried: carried.areas, missing, ...(mutation ? { mutation } : {}), ...(previous ? { previous } : {}) });
 
