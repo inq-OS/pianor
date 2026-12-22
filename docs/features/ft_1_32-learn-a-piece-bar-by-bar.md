@@ -95,7 +95,7 @@ AX-0: the student reads every bar they play and never rehearses a mistake. AX-1:
 
 ## Numbers kept as built
 
-Weighed against the axioms; they stay as built until real runs of the student say otherwise:
+Weighed against the axioms; they stay as built until real runs of the student say otherwise. The gates and the beat are held against play as `learn.steps` and `learn.even` ([core_24](core_24-real-play.md)):
 - `MAX_LEARN_TESTS` 60 runs kept per piece: storage only, enough for a trend over weeks; "even" stays the share of gaps within 50%, not the robust spread.
 - `FOCUS_RULES` (the latest 3 runs, a bar slow from 130%, drift from 10%, uneven from 15%, a hand 8 points worse, tempo differing by 15%), the trend from 4 runs, the strip's full tint at 160%: they only choose which measured fact to say first (AX-2.1), so no choice among them changes what the student plays.
 - `TEMPO_RULES` (a gap even within 50% of the run's pace, a stop at three times a note's length, three gaps in five even and no stop, an uneven run asked again at most once, d281): set so a beginner reading in Wait mode is not held back for the pace; a tighter rule would add repetitions (AX-1) but cannot be checked against the calibration line without real runs.
@@ -106,7 +106,6 @@ Weighed against the axioms; they stay as built until real runs of the student sa
 - **Learn masters one piece in layers** (the maintainer's frame): past the clef, Learn is the path to master one piece of the student's school book, one skill at a time. Four stages every piece has, each with its own measured numbers, end and prize: notes (the clef, as built), pulse ([ft_1_64](ft_1_64-learn-pulse.md), d369), tempo ([ft_1_35](ft_1_35-autotrainer.md), d372) and performance ([ft_1_67](ft_1_67-learn-performance.md), d373), whose slips count back to the earlier stages to be ground away; side quests beside them on a piece they fit ([ft_1_68](ft_1_68-learn-side-quests.md)). Recall over days is inside Performance, never a stage. The map of a piece is [ft_1_62](ft_1_62-piece-map.md) (`LEARN_LAYERS`). TODO(R2): prize counts per piece and tokens for the private room.
 
 - TODO(R2): rule 22's silent repeat of an uneven or rushed run, or of a long run with too many slips: once the beat ring shows the pace in learning, check with the student that the repeat is understood; else give it a symbol.
-- TODO(R2): after two weeks of the student's learning runs, look at their records in the learning stats and set the numbers above, and the following clock's ([core_01](core_01-tempo-mode.md)), from them, read on the cold first plays of program-difficulty slice 4.2 (a step whose bars stay right when played cold later was asked enough).
 
 - TODO(painter, R2): paint Kiur's two choices, the music book of Learn and the rope of Tug (`learnBook`, `tugRope` in `standArt.ts`, plain sketches).
 - TODO(R2): with learning on, the three tries of ft_1_22.AC3 are left only for `?learn=0` and the self-playing demo; retire them once the demo can learn a piece (AX-3 provisional).

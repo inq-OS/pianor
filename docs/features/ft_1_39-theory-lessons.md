@@ -15,7 +15,7 @@ AX-0: every step ends with the student playing; no page is only read, and every 
 
 ## Rules
 
-1. **The book lists everything** ([d303](../decisions/game.md#d303)). Every row of [the learning catalog](../theory/learning-catalog.md) is in the book, by its area. A topic with a written lesson opens it; a topic without one is a ghosted placeholder showing its name only, not pressable. A new topic is a new catalog row, never deleted because it is not built.
+1. **The book lists everything** ([d303](../decisions/game.md#d303)). Every row of [the learning catalog](../knowledge/theory/learning-catalog.md) is in the book, by its area. A topic with a written lesson opens it; a topic without one is a ghosted placeholder showing its name only, not pressable. A new topic is a new catalog row, never deleted because it is not built.
 2. **Nothing is locked.** Every written lesson is open at every level. The book marks a suggested next lesson, and the teacher can assign a lesson with a deadline in the curriculum (ft_1_26).
 3. **Six steps, the same in every lesson** (content decides which steps a lesson has and their items):
    1. **Show.** Kiur plays the idea under the spotlight (ft_1_31) while the keys light on the on-screen keyboard and the EZ-220 (the light sounds there, wanted in a demonstration); the picture shows the same notes on the staff, with no line: the step is an ear icon (d312).

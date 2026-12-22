@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 export const FOUND_LOADS_SCHEMA_VERSION = 1;
-/** `AX-3 provisional:` a band needs this many found phrases (the level-rise rule asks twenty answers); TODO(R2) in core_21. */
+/** `AX-3 provisional:` a band needs this many found phrases (the level-rise rule asks twenty answers); held against play as `exchange.made` (core_24). */
 export const MIN_FOUND = 20;
 /** The percentiles the band is cut at (4.5). */
 export const BAND_LOW = 0.1;

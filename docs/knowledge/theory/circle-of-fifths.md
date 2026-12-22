@@ -3,7 +3,7 @@ title: "The circle of fifths"
 ---
 # The circle of fifths
 
-Index: [THEORY.md](THEORY.md). Built in [ft_1_28](../features/ft_1_28-circle-of-fifths.md); the code is `src/core/layout/circleOfFifths.ts` (the wheel), `src/core/trainer/scaleChart.ts` (a key's scale) and `src/core/editor/key.ts` (key names, the fifths count a piece keeps).
+Index: [README.md](../README.md). Built in [ft_1_28](../../features/ft_1_28-circle-of-fifths.md); the code is `src/core/layout/circleOfFifths.ts` (the wheel), `src/core/trainer/scaleChart.ts` (a key's scale) and `src/core/editor/key.ts` (key names, the fifths count a piece keeps).
 
 ## 1. What it is
 

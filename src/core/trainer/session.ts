@@ -33,7 +33,7 @@ export type TrainerSessionRecord = z.infer<typeof trainerSessionSchema>;
 /**
  * AX-3 provisional: fewer items than this are a look at the trainer, not a session: nothing is kept or shown. Of the latest
  * `window` sessions in a trainer, an average needs at least `minPast`; a value within `same` (a share, at least 1 point)
- * of the average is neither up nor down. TODO(R2) in ft_0_10.
+ * of the average is neither up nor down. Held against play as `trainer.summary` (core_24).
  */
 export const SESSION_RULES = { minItems: 5, minPast: 2, window: 10, same: 0.05 } as const;
 

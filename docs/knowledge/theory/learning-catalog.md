@@ -3,7 +3,7 @@ title: "Everything there is to learn"
 ---
 # Everything there is to learn
 
-The full list of what a piano student can learn, whether Pianor teaches it yet or not ([d303](../decisions/game.md#d303)). The lesson book of [ft_1_39](../features/ft_1_39-theory-lessons.md) shows every row: a written lesson as a lesson, the rest as a ghosted placeholder with its name only, so the student and the maintainer see what is covered and no topic is forgotten. A new topic is added here as a row; a topic is never deleted because it is not built yet.
+The full list of what a piano student can learn, whether Pianor teaches it yet or not ([d303](../../decisions/game.md#d303)). The lesson book of [ft_1_39](../../features/ft_1_39-theory-lessons.md) shows every row: a written lesson as a lesson, the rest as a ghosted placeholder with its name only, so the student and the maintainer see what is covered and no topic is forgotten. A new topic is added here as a row; a topic is never deleted because it is not built yet.
 
 **Status** (what the game can do for the topic today):
 
@@ -11,7 +11,7 @@ The full list of what a piano student can learn, whether Pianor teaches it yet o
 |---|---|
 | trained | a screen of the game already trains it (the column Where names it) |
 | drawn | the staff and the game support it, so a lesson can be written now |
-| needs drawing | the staff cannot draw it yet; its lesson waits on [core_09](../features/core_09-notation-growth.md) |
+| needs drawing | the staff cannot draw it yet; its lesson waits on [core_09](../../features/core_09-notation-growth.md) |
 | needs a feature | needs more than notation (listening tasks, measuring touch, a new screen) |
 | idea | wanted, nothing planned yet |
 
@@ -64,7 +64,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C13 | Syncopation | drawn | |
 | C14 | Triplets | drawn | |
 | C15 | Other tuplets (duplets, quintuplets) | needs drawing | |
-| C16 | Swing feel | needs a feature | [ft_1_58](../features/ft_1_58-smooth-jazz.md) |
+| C16 | Swing feel | needs a feature | [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
 | C18 | Odd meters (5/4, 7/8) | needs drawing | |
 | C19 | Meter changes inside a piece | needs drawing | |
@@ -278,4 +278,4 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | R2 | Composers of the pieces in the game | idea | |
 | R3 | Estonian folk music and regilaul | idea | |
 | R4 | Dances (minuet, waltz, march) | idea | |
-| R5 | Jazz and blues | idea | [ft_1_58](../features/ft_1_58-smooth-jazz.md) |
+| R5 | Jazz and blues | idea | [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |

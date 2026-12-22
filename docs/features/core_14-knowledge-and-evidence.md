@@ -15,7 +15,7 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 
 ## Rules
 
-1. **Topics.** A topic is a catalog id ([learning-catalog.md](../theory/learning-catalog.md)) or a teacher's own topic (`t-<slug>`, in the studio document, core_17). Topics are joined by `needs` (from the lessons and plans, no loops) and by `encompasses` with a weight (practising a seventh chord exercises the triad under it, 0.5).
+1. **Topics.** A topic is a catalog id ([learning-catalog.md](../knowledge/theory/learning-catalog.md)) or a teacher's own topic (`t-<slug>`, in the studio document, core_17). Topics are joined by `needs` (from the lessons and plans, no loops) and by `encompasses` with a weight (practising a seventh chord exercises the triad under it, 0.5).
 2. **Evidence.** Each source writes one record per finished unit, with its topics, the items asked, the first tries and, where measured, the median answer time:
    - a piece: per whole play or section, its topics from the piece analysis (core_05, core_08) of the bars played, found once per piece version;
    - a trainer (note names, ear, scales and chords, circle of fifths): per round, the topic of its setting;
@@ -81,5 +81,5 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - TODO(R3): each round of the circle of fifths writes one record of evidence (E3, E4, E5, E7); waits on ft_1_28 "a trainer on the circle that asks questions in rounds".
 - TODO(R3): a play's record split by the bars that hold each topic, so a topic gets the first tries of its own bars and not the whole play's.
 - TODO(R3): nothing reads the wrong keys per bar yet; the teacher's screen and the mistake markers (ft_1_32) could show which reason a bar's mistakes have.
-- TODO(R3): the encompassing weights and the trainer topics table wait for the first players' data; the ladder does not yet climb by encompassing links.
-- TODO(R3): settle slice 3's `AX-3 provisional` choices above, and set the ladder's numbers and the axes' feeds and weights from the first players' data; repertoire counts pieces retained, not yet by level, from the kept `#retained` records, which no fold removes.
+- TODO(R3): the ladder does not yet climb by encompassing links, and repertoire counts pieces retained, not yet by level, from the kept `#retained` records, which no fold removes.
+- TODO(R3): a core_24 entry for the ladder's numbers (`content/curriculum/knowledge.json`): the first tries on a topic after it is called practised or mastered.

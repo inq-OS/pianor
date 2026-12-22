@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "Everything there is to learn (ft_1_39, d303): every row of docs/theory/learning-catalog.md, with the same id and status; a test keeps the two equal. A topic's name is the string key lessons.topic.<id>, an area's lessons.area.<letter>.",
+  "note": "Everything there is to learn (ft_1_39, d303): every row of docs/knowledge/theory/learning-catalog.md, with the same id and status; a test keeps the two equal. A topic's name is the string key lessons.topic.<id>, an area's lessons.area.<letter>.",
   "areas": [
     { "id": "A", "topics": [
       { "id": "A1", "status": "drawn" },

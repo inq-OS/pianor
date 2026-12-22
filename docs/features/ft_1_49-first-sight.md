@@ -9,7 +9,7 @@ depends_on: ["core_01", "core_21", "ft_0_15", "core_14"]
 ---
 # ft_1_49: First sight
 
-Release R2 (slices 1 and 2), R3 (slices 3 and 4). Index: [FEATURES.md](FEATURES.md). The `Q3 Sight-reading` topic of the [learning catalog](../theory/learning-catalog.md); the reading strand of the [base curriculum](../architect/base-curriculum.md) section 4.
+Release R2 (slices 1 and 2), R3 (slices 3 and 4). Index: [FEATURES.md](FEATURES.md). The `Q3 Sight-reading` topic of the [learning catalog](../knowledge/theory/learning-catalog.md); the reading strand of the [base curriculum](../architect/base-curriculum.md) section 4.
 
 Learning a piece bar by bar ([ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md)) and Wait mode ([ft_0_08](ft_0_08-judge-and-wait-mode.md)) take a piece in without rehearsing a mistake: the music waits, and a learning run ends at the first wrong key. They stay as they are. A reader also needs the opposite skill: to keep going through music never seen, by reading ahead and recognising shapes (steps, skips, chords, rhythm cells) rather than naming every note. This feature trains that skill in the one place where the music never waits. It is a supporting tool ([d335](../decisions/game.md#d335)): the game's goal is playing and getting better, and reading at sight serves it by making each new piece, a school piece above all, quicker to take in and less of a chore.
 
@@ -71,5 +71,6 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 - TODO(R3): slices 3 (a book piece's first play as a first sight, the skill chart's axis; the log is in the save already) and 4.
 - TODO(R2): a side measure, never the game's goal (d335): once slice 2 is built, the student's first playtest of it records a baseline (10 counted passages at the student's level, no cover), asked again after four weeks of ordinary use; with it, whether new pieces are learned in fewer runs (ft_1_32's records). Notes stay in the gitignored playtest notes (d165); only a rule comes into the repo.
 - TODO(R3): of 5,000 passages in every key, focus and level half took under 0.05 s to compose on the build machine, one in a hundred over 0.7 s, the slowest (level 7, 8 bars, chromatic neighbours) 2.7 s, on the page itself: where a slow laptop shows it, compose in the workbench's worker (ft_1_69) or ahead, while the numbers of the last passage are read.
-- TODO(R3): set the staircase and XP numbers of rules 10 and 12 from two weeks of the student's passages.
+- The staircase (rule 10) is held against play as `sight.staircase` ([core_24](core_24-real-play.md)).
+- TODO(R3): the XP of rule 12 beside what practice pays a minute: a passage keeps no time spent on it, so nothing can read it yet.
 - IDEA(R4): a character on Keri who brings new music on every visit and plays a tug at first sight; KERI-TODO: who and where is the maintainer's to tell.
