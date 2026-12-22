@@ -27,6 +27,27 @@ describe('each bar\'s first play of a day (core_22.AC24)', () => {
     expect(log.bars).toHaveLength(MAX_BAR_PLAYS_PER_PIECE);
     expect(said(log)).toEqual(Array.from({ length: 8 }, (_, d) => [0, 1].map((bar) => `0${d + 1} bar ${bar} ${d % 2 === 1 ? 3 : 4}/4`)).flat());
     expect(practiceLogSchema.parse(JSON.parse(JSON.stringify(log)))).toEqual(log);
+    // 100 plays of each bar a day, some dropped and some still in the log: none is lost to the count
+    expect(coldBarsOf(log, 'a', dayOf).map((c) => c.plays)).toEqual(Array.from({ length: 16 }, () => 100));
+  });
+
+  it('core_22.AC24 keeps the speed and the play mode, so a slow first play is told from one at full speed; one kept before them still reads', () => {
+    const half = Array.from({ length: MAX_BAR_PLAYS_PER_PIECE + 1 }, (_, i) => play(0, 1 + Math.min(i, 1), i, i === 0 ? { mode: 'tempo', tempoPercent: 50, timing: 80 } : {}));
+    const log = appendBarPlays({ bars: [], coldBars: [{ at: '1997-01-01T00:00:00Z', pieceId: 'a', bar: 0, notes: 4, firstTry: 4 }] }, half, dayOf);
+    expect(log.coldBars).toHaveLength(2);
+    expect(practiceLogSchema.parse(JSON.parse(JSON.stringify(log)))).toEqual(log);
+    expect(coldBarsOf(log, 'a', dayOf).map((c) => [c.mode, c.tempoPercent, c.timing, c.plays])).toEqual([[undefined, undefined, undefined, undefined], ['tempo', 50, 80, 1], ['wait', 100, undefined, 600]]);
+  });
+
+  it('core_22.AC24 a day kept before its plays were counted stays uncounted, and nothing is changed for it', () => {
+    const log: PracticeLog = { bars: [play(0, 1, 5)], coldBars: [{ at: play(0, 1, 0).at, pieceId: 'a', bar: 0, notes: 4, firstTry: 4 }] };
+    expect(coldBarsOf(log, 'a', dayOf)).toEqual(log.coldBars);
+  });
+
+  it('core_22.AC24 the auto-player\'s first plays are read only when asked for, alone', () => {
+    const log: PracticeLog = { bars: [play(0, 1, 0, { auto: true, firstTry: 1 }), play(0, 1, 1), play(0, 1, 2, { auto: true })] };
+    expect(coldBarsOf(log, 'a', dayOf, 'auto')).toMatchObject([{ firstTry: 1, plays: 2 }]);
+    expect(coldBarsOf(log, 'a', dayOf)).toMatchObject([{ firstTry: 4, plays: 1 }]);
   });
 
   it('core_22.AC24 a bar played while nothing new is kept reads at most one day of the kept ones', () => {

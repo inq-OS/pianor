@@ -125,6 +125,13 @@ export const coldBarSchema = z.object({
   firstTry: count,
   /** Played by this hand alone; absent for both hands, or in a play kept before the hands. */
   hand: z.enum(['LH', 'RH']).exactOptional(),
+  /** How it was played, as in `barPlaySchema`: right at half speed is not right at full speed. Absent in older saves (d069.3). */
+  mode: z.union([z.literal('wait'), z.literal('tempo')]).exactOptional(),
+  tempoPercent: z.int().positive().exactOptional(),
+  /** Tempo mode: the bar's timing score, 0 to 100; absent in Wait mode and in older saves. */
+  timing: z.int().min(0).max(100).exactOptional(),
+  /** How often the bar was played that day, this play included: in the save those the cap dropped, from `coldBarsOf` all of them. Absent in older saves. */
+  plays: z.int().positive().exactOptional(),
 });
 
 export type ColdBar = z.infer<typeof coldBarSchema>;
