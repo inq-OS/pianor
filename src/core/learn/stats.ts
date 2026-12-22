@@ -1,7 +1,7 @@
 import type { DayString } from '../contracts';
 import { dayNumber, theilSen } from '../curriculum/evaluate';
 import type { LearnTest } from './progress';
-import type { PulseTest } from './pulse';
+import { NO_PACE, type PulseTest } from './pulse';
 
 /**
  * The statistics of learning one piece (ft_1_32.AC9), from the records its measured runs left (`LearnProgress.tests`). Pure.
@@ -40,13 +40,13 @@ export function filterTests(tests: readonly LearnTest[], filter: Pick<StatsFilte
 
 /**
  * The runs a filter draws from: Notes' measured runs, or with `pulse` the Pulse layer's, read as Notes' are (ft_1_64 rule
- * 13): the spread of their deviations as the spread, the stops as halts, a run that counted as steady, and each bar's largest
+ * 13): the spread of their deviations as the spread, the stops and the searches for a right key as halts, a run that counted as steady, and each bar's largest
  * deviation as its bar.
  */
 export function statsTests(progress: { tests?: readonly LearnTest[]; pulse?: { tests?: readonly PulseTest[] } }, kind: KindFilter): LearnTest[] {
   if (kind !== 'pulse') return [...(progress.tests ?? [])];
   return (progress.pulse?.tests ?? []).map((p) => ({
-    day: p.day, step: p.step, bpm: p.bpm, sd: p.spread, mad: p.spread, drift: p.drift, halts: p.stops, steady: p.counts, kind: p.kind, firstBar: p.firstBar, bars: [...p.bars],
+    day: p.day, step: p.step, bpm: p.bpm, sd: p.spread, mad: p.spread, drift: p.drift, halts: p.stops + (p.searches ?? 0), steady: p.counts, kind: p.kind, firstBar: p.firstBar, bars: [...p.bars],
   }));
 }
 
@@ -66,6 +66,7 @@ export function measureSeries(tests: readonly LearnTest[], measure: Measure): Se
   return tests.map((test) => {
     const at = { steady: test.steady, day: test.day };
     if (measure === 'hands') return { ...at, value: test.hands?.RH ?? null, other: test.hands?.LH ?? null };
+    if (test.bpm === NO_PACE && (measure === 'bpm' || measure === 'drift')) return { ...at, value: null };
     if (measure === 'bpm') return { ...at, value: test.bpm, reach: (test.bpm * test.sd) / 100 };
     return { ...at, value: test[measure] };
   });
@@ -160,7 +161,8 @@ export function focusHints(tests: readonly LearnTest[]): Focus[] {
   if (paces.length >= 2 && (Math.max(...paces) - Math.min(...paces)) / median(paces) > rules.tempoVaries / 100) {
     out.push({ kind: 'tempoVaries', from: Math.min(...paces), to: Math.max(...paces) });
   }
-  if (out.length === 0) return [{ kind: 'steady', bpm: Math.round(median(latest.map((test) => test.bpm))) }];
+  const measured = latest.map((test) => test.bpm).filter((bpm) => bpm !== NO_PACE);
+  if (out.length === 0 && measured.length > 0) return [{ kind: 'steady', bpm: Math.round(median(measured)) }];
   return out.slice(0, rules.most);
 }
 

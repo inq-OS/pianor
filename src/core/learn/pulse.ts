@@ -96,6 +96,8 @@ export interface PulseRun {
   spread: number;
   /** Stops in the run; the wait for a right key after a wrong one is the wrong key's (rule 7), no stop. */
   stops: number;
+  /** The long waits for a right key after a wrong one: no stops of the beat, kept for the statistics. */
+  searches: number;
   /** A quarter note on the clock at the last note (ms), for the beat lane's wave; null before it has a pace. */
   quarterMs: number | null;
   /** The student's pace, quarter notes a minute at the piece's first tempo mark (as `RunTempo.bpm`); null with no gap. */
@@ -307,6 +309,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
     notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop' && !slipped.has(n.step)).length,
+    searches: notes.filter((n) => n.band === 'stop' && slipped.has(n.step)).length,
     quarterMs: run.quarterMs,
     bpm: paces.length === 0 ? null : Math.max(1, Math.round(chart.tempoMap[0]!.bpm / median(paces.map((p) => p.pace)))),
     counts, medal: counts ? lowest([accuracy, ...asked.filter(isMedal)]) : null,
@@ -370,6 +373,8 @@ export interface PulseTest {
   /** The tempo's change from start to end, percent; above 0 the student sped up. */
   drift: number;
   stops: number;
+  /** The long waits for a right key after a wrong one (`PulseRun.searches`); left out at none. */
+  searches?: number;
   counts: boolean;
   medal?: Medal;
   /** From `firstBar` on, each bar's largest deviation in percent of a beat (0: nothing judged in it). */
@@ -427,6 +432,7 @@ export const pulseProgressSchema = z.object({
     spread: z.int().nonnegative(),
     drift: z.int(),
     stops: z.int().nonnegative(),
+    searches: z.int().positive().exactOptional(),
     counts: z.boolean(),
     medal: medalSchema.exactOptional(),
     bars: z.array(z.int().nonnegative()),
@@ -532,7 +538,7 @@ export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgres
 }
 
 /** The pace kept for a run with no gap to measure one from (`measuredPaces` leaves it out). */
-const NO_PACE = 1;
+export const NO_PACE = 1;
 
 /** The paces measured in `tests`, in their order. */
 export const measuredPaces = (tests: readonly PulseTest[]): number[] => tests.map((test) => test.bpm).filter((bpm) => bpm !== NO_PACE);
@@ -546,7 +552,7 @@ function withPulseTest(progress: PulseProgress, run: PulseRun, at: PulseAt, step
   });
   const test: PulseTest = {
     day: today, step, kind: at.step.kind as PulseTest['kind'], firstBar: at.firstBar, bpm: run.bpm ?? NO_PACE,
-    spread: percent(run.spread), drift: percent(run.drift), stops: run.stops, counts: run.counts, ...(run.medal ? { medal: helped ? 'bronze' as const : run.medal } : {}),
+    spread: percent(run.spread), drift: percent(run.drift), stops: run.stops, ...(run.searches > 0 ? { searches: run.searches } : {}), counts: run.counts, ...(run.medal ? { medal: helped ? 'bronze' as const : run.medal } : {}),
     bars: worst, ...(helped ? { helped: true as const } : {}),
   };
   return { ...progress, tests: [...(progress.tests ?? []), test].slice(-MAX_PULSE_TESTS) };

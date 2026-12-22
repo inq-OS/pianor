@@ -42,7 +42,7 @@ describe('a simulated learner through Learn\'s Pulse and Tempo stages (ft_1_71)'
   it('ft_1_71.AC9 by the line a Pulse run counts with a few wrong keys or keys off the beat, as built with none', () => {
     const note = (band: PulseNote['band']): PulseNote => ({ step: 0, tick: 0, bar: 0, timeMs: 0, deviation: 0, band });
     const run = (off: number, wrong: number, more: Partial<PulseRun> = {}): PulseRun => ({
-      notes: Array.from({ length: 40 }, (_, i) => note(i < off ? 'out' : 'gold')), bars: [], complete: true, clean: wrong === 0, drift: 0, spread: 0, stops: 0, quarterMs: 700, bpm: 80, counts: off + wrong === 0, medal: null,
+      notes: Array.from({ length: 40 }, (_, i) => note(i < off ? 'out' : 'gold')), bars: [], complete: true, clean: wrong === 0, drift: 0, spread: 0, stops: 0, searches: 0, quarterMs: 700, bpm: 80, counts: off + wrong === 0, medal: null,
       wrongSteps: Array.from({ length: wrong }, () => ({ step: 1, tick: 0, bar: 0 })), ...more,
     });
     const whole = pulsePlan(piece).at(-1)!, first = pulsePlan(piece)[0]!;

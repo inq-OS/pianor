@@ -365,7 +365,7 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     const kept: PulseProgress = { ...START_PULSE, bpm: 100 };
     const times = [1000, 5000, 9000, 13000];
     const run = pulseRun(piece, played(piece, times, [1, 2, 3].map((step) => ({ step, atMs: times[step]! - 3000 }))), 100);
-    expect(run).toMatchObject({ stops: 0, bpm: null, counts: false });
+    expect(run).toMatchObject({ stops: 0, searches: 3, bpm: null, counts: false });
     expect(pulseStartBpm(afterPulseRun(pulsePlan(piece), kept, run, '2000-01-03'), [])).toBe(100);
   });
 
