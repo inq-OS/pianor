@@ -79,10 +79,16 @@ export class LearnSession {
     return new LearnSession(profile, piece, plan, sitDown(plan, saved, today), today, now);
   }
 
-  /** The run being played now (never null: a learned piece has no session): a lap of a missed note's loop while one goes on (rule 24). */
+  /**
+   * The run being played now: a lap of a missed note's loop while one goes on (rule 24). Once the piece is learned there is no
+   * next run, and it stays the one that learned it: the screen is drawn again under its end.
+   */
   get run(): LearnRun {
     // read many times a frame, and the loop is looked up in the piece's notes: made again only when the progress moved
-    if (this.runAt?.progress !== this.progress) this.runAt = { progress: this.progress, run: loopedRun(this.piece, currentRun(this.plan, this.progress)!, this.progress.loop) };
+    if (this.runAt?.progress !== this.progress) {
+      const next = currentRun(this.plan, this.progress);
+      this.runAt = { progress: this.progress, run: next ? loopedRun(this.piece, next, this.progress.loop) : this.runAt!.run };
+    }
     return this.runAt.run;
   }
   private runAt: { progress: LearnProgress; run: LearnRun } | null = null;

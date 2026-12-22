@@ -168,6 +168,15 @@ describe('LearnSession', () => {
     expect(kept.progress.bpm?.at(-1)).toBe(75);
   });
 
+  it('still has the run that learned the piece once it is learned, for the screen drawn again under its end', async () => {
+    const { session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22' });
+    const last = session();
+    const run = last.run;
+    await last.finish('perfect', 75);
+    expect(last.learned).toBe(true);
+    expect(last.run).toEqual(run);
+  });
+
   it('ft_1_32.AC2 the last play of the whole piece is won with a slip, its fix not read as a stop; with one slip more it is played to its end and asked again', async () => {
     const { kept, session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, medals: ['gold'], lastDay: '1998-11-22' });
     const press = (run: LearnSession, keys: readonly (readonly [number, number])[]) => {
