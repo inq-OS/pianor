@@ -45,3 +45,16 @@ export function questTouch(size: number, won: boolean): SharpIcon {
   const slur = Array.from({ length: steps + 1 }, (_, i) => pt(c - reach + (i / steps) * reach * 2, y + size * 0.21 + size * 0.07 * Math.sin((Math.PI * i) / steps)));
   return { width: size, height: size, parts: [...seal(size, won), ...[-gap, 0, gap].flatMap((dx) => note(c + dx)), line(slur, 0.7, PAPER.ink)] };
 }
+
+/**
+ * The Ear quest's mark (ft_1_68 rules 1 and 4): on its seal an ear, its rim and the fold inside, with two sound waves coming in.
+ * Open on a paper seal, won on a gold one. TODO(painter, R2) in ft_1_62.
+ */
+export function questEar(size: number, won: boolean): SharpIcon {
+  const c = size / 2, u = size / 16;
+  const at = (points: readonly (readonly [number, number])[]) => points.map(([x, y]) => pt(c + x * u, c + y * u));
+  const rim = at([[-1.6, -0.6], [-1.4, -2.8], [0.2, -4.2], [2.2, -4.0], [3.5, -2.4], [3.4, -0.2], [2.4, 1.4], [1.6, 2.6], [1.2, 4.0], [0, 4.7], [-1.1, 4.0], [-1.2, 2.9]]);
+  const fold = at([[0.2, -0.8], [0.6, -2.2], [1.8, -2.0], [1.9, -0.6], [0.8, 0.6], [0.3, 1.8]]);
+  const waves = [at([[-3, -2.2], [-3.6, -0.6], [-3, 1]]), at([[-4.6, -3.2], [-5.5, -0.6], [-4.6, 2]])];
+  return { width: size, height: size, parts: [...seal(size, won), line(rim, 0.9, PAPER.ink), line(fold, 0.7, PAPER.ink), ...waves.map((w) => line(w, 0.7, won ? C.blueDark : PAPER.path))] };
+}

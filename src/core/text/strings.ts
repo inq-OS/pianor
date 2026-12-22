@@ -656,6 +656,8 @@ export const strings = {
   'young.row.again': 'Same tune again',
   'teacher.young': 'Young player',
   'teacher.learnHelp': 'Learn help',
+  'teacher.learnHelp.line.noteLoop': 'Notes: loop a missed note',
+  'teacher.learnHelp.note.noteLoop': 'A note missed {n} {n|time|times} in a row is repeated with the notes around it until right {clean} {clean|time|times} in a row, {most} tries at most.',
   'teacher.learnHelp.line.pulseClick': 'Pulse: help click',
   'teacher.learnHelp.line.tidyCard': 'Book: tidy card',
   'teacher.learnHelp.note.tidyCard': 'Over {n} pieces in a workset: once a day the book offers to tidy it.',
@@ -670,6 +672,7 @@ export const strings = {
   'medal.silver': 'Silver',
   'medal.bronze': 'Bronze',
   'teacher.learnHelp.note.pulseClick': 'After {n} uneven {n|run|runs}, a click keeps the player\'s own pace. A helped run is bronze at most.',
+  'teacher.learnHelp.book': 'Book and oak spirit',
   'teacher.learnHelp.tempo': 'Tempo aids',
   'teacher.learnHelp.numbers': 'Tempo numbers {page} of {pages}',
   'teacher.learnHelp.default': '(default {value})',
@@ -2497,6 +2500,10 @@ export const strings = {
   'sight.againTip': 'Same passage again: not counted',
   'sight.count': '{n}/{of}',
   'sight.xp': '+{xp} XP',
+  'slip.listen': 'Listen again: one note is wrong',
+  'slip.stop': 'Stop',
+  'slip.bar': 'Bar {n}: the wrong note is here',
+  'slip.next': 'Next round (or any key)',
 } as const;
 
 export type StringKey = keyof typeof strings;

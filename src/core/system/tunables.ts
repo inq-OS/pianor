@@ -15,6 +15,7 @@ import { LEARN_RULES } from '../learn/plan';
 import { PERFORMANCE_RULES } from '../learn/performance';
 import { ACCURACY_RULES } from '../learn/accuracy';
 import { SIDE_QUEST_RULES } from '../learn/sideQuests';
+import { NOTE_LOOP_RULES } from '../learn/noteLoop';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
@@ -129,6 +130,11 @@ export const TUNABLES: readonly Tunable[] = [
     chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
     wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['MARKER_RULES', 'MEDAL_RULES'] }),
+  ...fieldsOf('learn', 'NOTE_LOOP_RULES', 'noteLoop', NOTE_LOOP_RULES, {
+    after: { feature: 'ft_1_32', note: 'Runs of a step with a wrong key at the same note before that note is looped', unit: 'count', min: 2, max: 10, step: 1 },
+    clean: { feature: 'ft_1_32', note: 'Clean laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
+    most: { feature: 'ft_1_32', note: 'The loop ends after this many laps, clean or not', unit: 'count', min: 1, max: 20, step: 1 },
+  }, { context: ['LEARN_RULES', 'MARKER_RULES'] }),
   ...fieldsOf('learn', 'TEMPO_RULES', 'tempo', TEMPO_RULES, {
     tolerance: { feature: 'ft_1_32', note: 'A gap is even within this share of the run\'s own pace', unit: 'share', min: 0.05, max: 1, step: 0.05 },
     haltFactor: { feature: 'ft_1_32', note: 'A gap this many times its written length is a halt', unit: 'factor', min: 1.5, max: 10, step: 0.5 },
@@ -192,6 +198,9 @@ export const TUNABLES: readonly Tunable[] = [
     sightPassages: { feature: 'ft_1_68', note: 'First sight quest: counted passages of the piece\'s focus whose median must reach the player\'s own', unit: 'count', min: 1, max: 50, step: 1 },
     touchCount: { feature: 'ft_1_68', note: 'Touch quest: share of the asked notes in band for a run to count', unit: 'share', min: 0.5, max: 1, step: 0.01 },
     touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before each chunk is offered on its own', unit: 'count', min: 1, max: 10, step: 1 },
+    slipRow: { feature: 'ft_1_68', note: 'Ear quest: rounds found at the first press, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+    slipChoices: { feature: 'ft_1_68', note: 'Ear quest: a step needs this many different wrong notes in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
+    slipLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 4, step: 1 },
   }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
