@@ -34,7 +34,7 @@ import { LocalStorageStore } from '../io/storage/LocalStorageStore';
 const params = new URLSearchParams(location.search);
 const device = params.get('device') === 'virtual' ? new VirtualEz220() : null;
 
-/** The microphone tests' tries, gaps and windows (ms). `AX-3 provisional:` TODO(R2) in ft_Y_27: settle on the maintainer's runs. */
+/** The microphone tests' tries, gaps and windows (ms). `AX-3 provisional:` a first guess. */
 const MIC = {
   speakerClicks: 20, clickGap: 600, keyboardNotes: 30, noteGap: 900, jitter: 150, keyPresses: 20, minPressGap: 1500,
   note: 72, velocity: 100, noteLength: 150, lead: 400,

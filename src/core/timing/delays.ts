@@ -26,7 +26,7 @@ export interface Measurement {
   tried: number;
 }
 
-/** The share of tries that must give a value for a result to stand. `AX-3 provisional:` TODO(R2) in ft_Y_27. */
+/** The share of tries that must give a value for a result to stand. `AX-3 provisional.` */
 export const MIN_FOUND_SHARE = 0.6;
 
 /** A result from each try's value (null where nothing was heard), or null when too few tries gave one. */
@@ -121,7 +121,7 @@ export interface MatchResult {
   agrees: boolean;
 }
 
-/** Two alignments of one match agree within this (ms). `AX-3 provisional:` TODO(R2) in ft_Y_27. */
+/** Two alignments of one match agree within this (ms). `AX-3 provisional.` */
 export const MATCH_AGREE_MS = 10;
 
 export function matchResult(first: number, check: number): MatchResult {

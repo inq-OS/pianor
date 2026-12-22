@@ -7,7 +7,7 @@
  * in a minute, and the rounded one does not drift. The phase is the mean of the taps against that period.
  */
 
-/** Taps needed before a beat is fitted. `AX-3 provisional:` TODO(R2) in ft_Y_27: settle on the maintainer's runs. */
+/** Taps needed before a beat is fitted. `AX-3 provisional:` a first guess. */
 export const MIN_BEAT_TAPS = 8;
 
 /** A tap further than this share of a period from the fitted line is a slip and is left out. */
@@ -99,7 +99,7 @@ export function nextBeat(fromMs: number, phaseMs: number, periodMs: number): num
 
 /**
  * The least gaps between two clicks tried, in order, when the microphone hears a metronome: a click's echo or ring is heard as
- * a second onset, so the gap grows until the onsets left fall on a steady beat. `AX-3 provisional:` TODO(R2) in ft_Y_27.
+ * a second onset, so the gap grows until the onsets left fall on a steady beat. `AX-3 provisional.`
  */
 export const HEARD_GAPS_MS = [150, 200, 250, 300, 350, 400, 500, 600, 700, 800] as const;
 

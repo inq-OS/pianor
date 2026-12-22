@@ -167,6 +167,6 @@ describe('the guessed numbers against planted play (core_24.AC1)', () => {
 
   it.each(GUESSED_NUMBERS.map((n) => [n.id, n.doc] as const))('core_24.AC4 the file that holds the guess names %s', (id, doc) => {
     const file = doc.includes('/') ? `${doc}.md` : `features/${readdirSync('docs/features').find((name) => name.startsWith(`${doc}-`))!}`;
-    expect(readFileSync(`docs/${file}`, 'utf8')).toContain(`\`${id}\``);
+    expect(readFileSync(`docs/${file}`, 'utf8').includes(`\`${id}\``)).toBe(true);
   });
 });

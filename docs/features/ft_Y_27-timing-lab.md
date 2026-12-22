@@ -25,7 +25,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    own keys (`screen:<key>`, saved when the screen closes or a piece starts); a session with no key pressed and no note judged is not saved (the last key's release, which arrives after the piece ended, is no session; `sessionWorthKeeping`). Each session
    keeps its context: the screen, the game's version (the commit it was built from), the keyboard's name, the keyboard's delay taken off its keys (`midiLateMs`), and for a piece its
    id, mode, tempo, start, loop, hints and bars; a judge row keeps its bar. A played session also carries the notes its piece awaits, bar by bar (`score` in its context, `scoreLines`), which the CSV prints as `# session N bar B: <tick> <key(midi)> | ...` lines, so a wrong note is read against them with no piece at hand. The newest 30 are kept. Each session saved is also posted to the game's own server (dev server and `start:local`), which writes it as `logs/playlogs/<day>/<n>-<piece>-<profile>-<mode>-<time>.csv` in the folder it runs from (gitignored, n counts that day's plays; the player's name is in the file name only; newest 300 kept; `tools/vite-logs.ts`, loopback only; the release zip has no server, so no files there), so nobody needs to export. The page exports them as one CSV file, with `#` lines
-   of numbers and context for each session.
+   of numbers, context and start for each session.
 2. **Where it is.** The page `timing.html` opens from the admin menu (Device) and from a power user's errand manager (ft_Y_20),
    never from a player's screens. Plain and compact, sharp text (d338). `AX-3 provisional:` English only, like the hardware
    check page.
@@ -52,7 +52,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    the judge's windows stay as they are until the maintainer decides (core_01 slice d). The keyboard's own key-to-sound time is
    not in 1 + 3; no test here can see it.
 7. `AX-3 provisional:` the tries, gaps, windows and onset thresholds (`MIC` in `src/timing/main.ts`, `ONSET_RULES`,
-   `MIN_BEAT_TAPS`, `MIN_FOUND_SHARE`, `MATCH_AGREE_MS`) are first guesses; the first real runs set test 3's least gap between presses to 1.5 s (ringing notes hid the onsets). TODO(R2): settle the rest on the maintainer's runs, and find why the keyboard tests move about 15 ms between sessions.
+   `MIN_BEAT_TAPS`, `MIN_FOUND_SHARE`, `MATCH_AGREE_MS`) are first guesses; the first real runs set test 3's least gap between presses to 1.5 s (ringing notes hid the onsets). The others stand: each test says itself how many of its tries it heard. TODO(R2): find why the keyboard tests move about 15 ms between sessions.
 
 8. **The review of a pass** (`src/core/timing/review.ts`). For each saved session the page and the CSV list every note the judge
    marked missed or wrong, read against the MIDI rows: a missed note whose key came after its window closed (late) or before it
@@ -60,8 +60,8 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    another key. The count of notes pressed but not counted right is shown per pass. It finds why a pass that sounded right was
    judged otherwise. Above them, the repeated spots: every note (bar and key) marked in two passes of a piece or more, with how
    many passes and in how many its key was pressed after all (`repeatedSpots`), so a spot that keeps going wrong shows with no
-   one having to say where. `AX-3 provisional:` the look-around times (`LATE_LOOK_MS`, `EARLY_LOOK_MS`, `DOUBLE_MS`): they only
-   choose which cause a note is given in the list.
+   one having to say where. `AX-3 provisional:` the look-around times (`LATE_LOOK_MS`, `EARLY_LOOK_MS`, `DOUBLE_MS`): they choose
+   which cause a note is given in the list, and `DOUBLE_MS` what `press.double` ([core_24](core_24-real-play.md)) counts.
 
 ## Acceptance criteria
 
