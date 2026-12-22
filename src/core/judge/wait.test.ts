@@ -465,6 +465,26 @@ describe('WaitMode: an ornament is optional, never wrong (core_09.AC65, d306)', 
   });
 });
 
+describe('WaitMode: the keys of a trill close again (core_09.AC65, d306)', () => {
+  // C with a trill (D), then D D D D E
+  const trilled = chartWith([
+    { tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }, { tick: 960, dur: 480, midi: 62 }, { tick: 1440, dur: 480, midi: 62 },
+    { tick: 1920, dur: 480, midi: 62 }, { tick: 2400, dur: 480, midi: 64 },
+  ], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 62).pitch }] });
+  const press = (midi: number, at: number): NoteEvent[] => [on(midi, at), off(midi, at + 60)];
+
+  it('core_09.AC65 the rest of the trill after its D took the next note is no mistake', () => {
+    const events = drive(new WaitMode(trilled), [...press(60, 0), ...press(62, 150), ...press(60, 300)]);
+    expect(judged(events).map((e) => [e.midi, e.verdict])).toEqual([[60, 'correct'], [62, 'correct']]);
+  });
+
+  it('core_09.AC65 a slip onto the trilled key bars later is wrong, though every right key since was one of the trill', () => {
+    const mode = new WaitMode(trilled);
+    drive(mode, [...press(60, 0), ...press(62, 500), ...press(62, 1000), ...press(62, 1500)]);
+    expect(judged(mode.handle(on(60, 2000))).map((e) => e.verdict)).toEqual(['wrong']);
+  });
+});
+
 describe('WaitMode: grace notes are never required and never wrong (core_09.AC33, d121)', () => {
   // C D E, with a grace F (65) before the E: F is no note of the piece
   const graced = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }, { tick: 960, dur: 960, midi: 64 }], {
