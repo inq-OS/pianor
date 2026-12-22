@@ -156,8 +156,8 @@ test.describe('young player (ft_1_61)', () => {
     await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
     await waitForScene(page, 'practice');
     const run = () => page.evaluate(() => {
-      const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean; learn: { run: { kind: string; loop?: { clean: number } } } };
-      return { kind: scene.learn.run.kind, clean: scene.learn.run.loop?.clean ?? null, ready: scene.afterLearnRun && !scene.leaving };
+      const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean; lightWait?: unknown; learn: { run: { kind: string; loop?: { clean: number } } } };
+      return { kind: scene.learn.run.kind, clean: scene.learn.run.loop?.clean ?? null, ready: scene.afterLearnRun && !scene.leaving && scene.lightWait !== undefined };
     });
     const wait = () => page.evaluate(() => (window.__game.registry.get('context').profiles.profile as { lightWait?: { recent: string } }).lightWait?.recent ?? '');
     await playWithVirtualPiano(page, [LITTLE_STEPS[0]! + 1]);
