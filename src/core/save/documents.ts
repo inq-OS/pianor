@@ -12,18 +12,22 @@ import { formatIssues } from '../issues';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { evidenceSchema } from '../knowledge/evidence';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
+import { learnProgressSchema } from '../learn/progress';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
 import { helperRecordSchema } from '../plans/helper';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { barPlaySchema, coldBarSchema, playSummarySchema, practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
-import { PROFILE_SCHEMA_VERSION, attemptSchema, exchangeRecordSchema, tugRecordSchema, type ProfileData } from '../progression/profile';
+import { PROFILE_SCHEMA_VERSION, exchangeRecordSchema, savedAttemptSchema, tugRecordSchema, type ProfileData } from '../progression/profile';
+import { trainerItemSeenSchema } from '../progression/trainerReward';
 import { recallCardSchema, recallReviewSchema } from '../recall/cards';
+import { baselineSchema, sightRecordSchema } from '../sight/log';
+import { drillCardSchema, practiceItemKeySchema, practiceItemSchema } from '../trainer/noteBook';
 import { trainerSessionSchema } from '../trainer/session';
 import { upgradeToCurrent } from '../upgrade';
 import { emptyStudio, studioSchema, type Studio } from '../studio/studio';
-import type { InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
+import type { DroppedEntry, InstallDocumentName, SaveDocument, SaveDocumentName } from './document';
 
-export type { SaveDocument, SaveDocumentName } from './document';
+export type { DroppedEntry, SaveDocument, SaveDocumentName } from './document';
 
 /** Every document, in the order they are written and exported. */
 export const SAVE_DOCUMENT_NAMES: readonly SaveDocumentName[] = ['profile', 'practiceLog', 'world', 'curriculum', 'knowledge'];
@@ -34,34 +38,64 @@ export class SaveDocumentError extends Error {}
 type Raw = Record<string, unknown> & { schemaVersion: number };
 type Migration = SaveDocument<unknown>['migrations'][number];
 
-/** The document's lists of records that stand alone, each with its entry's schema: an entry that cannot be read costs only itself. */
-type EntryLists = Readonly<Record<string, z.ZodType>>;
+/**
+ * The document's lists and tables whose entries stand alone, by their path (`sight.passages`), each with its entry's schema: an
+ * entry that cannot be read costs only itself. `numbered`: the entries are numbered 1, 2, 3 ... (`n`) and keep being so; `key`:
+ * the schema of a table's keys.
+ */
+type EntryRule = { readonly schema: z.ZodType; readonly numbered?: true; readonly key?: z.ZodType };
+type EntryLists = Readonly<Record<string, z.ZodType | EntryRule>>;
 
-/** The entries of `list` that can be read; the others are named in `dropped`. A list numbered 1, 2, 3 ... is numbered anew when one is gone. */
-function readable(name: string, list: readonly unknown[], schema: z.ZodType, dropped: string[], known?: WeakSet<object>): unknown[] {
-  const kept = list.filter((entry, i) => {
-    if (typeof entry === 'object' && entry !== null && known?.has(entry)) return true;
-    // as it reads back from its text: an absent field and an undefined one are the same there
-    const result = schema.safeParse(known ? JSON.parse(JSON.stringify(entry) ?? 'null') : entry);
-    if (!result.success) dropped.push(`${name}.${i}: ${formatIssues(result.error).join('; ')}`);
-    else if (typeof entry === 'object' && entry !== null) known?.add(entry);
-    return result.success;
-  });
-  if (kept.length === list.length) return kept;
-  return kept.map((entry, i) => (typeof entry === 'object' && entry !== null && 'n' in entry ? { ...entry, n: i + 1 } : entry));
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** `value` with what stands at `path` changed by `change`; `value` itself when nothing stands there. */
+function changedAt(value: Record<string, unknown>, path: readonly string[], change: (at: unknown) => unknown): Record<string, unknown> {
+  const [head, ...rest] = path as [string, ...string[]];
+  const at = value[head];
+  if (at === undefined) return value;
+  if (rest.length === 0) return { ...value, [head]: change(at) };
+  return isRecord(at) ? { ...value, [head]: changedAt(at, rest, change) } : value;
 }
 
-/** `value` with only the readable entries in its lists. */
-function mended(value: Record<string, unknown>, lists: EntryLists, dropped: string[], known?: WeakSet<object>): Record<string, unknown> {
-  const out = { ...value };
-  for (const [name, schema] of Object.entries(lists)) {
-    const list = value[name];
-    if (Array.isArray(list)) out[name] = readable(name, list, schema, dropped, known);
+/** Whether `entry` can be read; if not it is named in `dropped`. An entry in `known` was found readable before. */
+function reads(where: string, entry: unknown, schema: z.ZodType, dropped: DroppedEntry[], known?: WeakSet<object>): boolean {
+  const isObject = typeof entry === 'object' && entry !== null;
+  if (isObject && known?.has(entry)) return true;
+  // as it reads back from its text: an absent field and an undefined one are the same there
+  const result = schema.safeParse(known ? JSON.parse(JSON.stringify(entry) ?? 'null') : entry);
+  if (!result.success) dropped.push({ where, why: formatIssues(result.error).join('; '), entry });
+  else if (isObject) known?.add(entry);
+  return result.success;
+}
+
+/** `value` with only the readable entries in its lists and tables. */
+function mended(value: Record<string, unknown>, lists: EntryLists, dropped: DroppedEntry[], known?: WeakSet<object>): Record<string, unknown> {
+  let out = value;
+  for (const [name, rule] of Object.entries(lists)) {
+    const { schema, numbered, key: keys }: EntryRule = 'schema' in rule ? rule : { schema: rule };
+    out = changedAt(out, name.split('.'), (at) => {
+      if (Array.isArray(at)) {
+        const kept = at.filter((entry, i) => reads(`${name}.${i}`, entry, schema, dropped, known));
+        return numbered ? kept.map((entry: { n: number }, i) => (entry.n === i + 1 ? entry : { ...entry, n: i + 1 })) : kept;
+      }
+      if (!isRecord(at)) return at;
+      const goodKey = (key: string, entry: unknown) => {
+        const result = keys?.safeParse(key);
+        if (result?.success === false) dropped.push({ where: `${name}.${key}`, why: formatIssues(result.error).join('; '), entry });
+        return result?.success !== false;
+      };
+      return Object.fromEntries(Object.entries(at).filter(([key, entry]) => goodKey(key, entry) && reads(`${name}.${key}`, entry, schema, dropped, known)));
+    });
   }
   return out;
 }
 
-/** Builds a document from its version, its steps, a validator of the current shape and its lists of records that stand alone. */
+/** `value` with its lists and tables emptied. */
+function withoutEntries(value: Record<string, unknown>, lists: EntryLists): Record<string, unknown> {
+  return Object.keys(lists).reduce((v, name) => changedAt(v, name.split('.'), (at) => (Array.isArray(at) ? [] : isRecord(at) ? {} : at)), value);
+}
+
+/** Builds a document from its version, its steps, a validator of the current shape and its lists and tables of entries that stand alone. */
 function document<T>(
   name: SaveDocumentName | InstallDocumentName,
   schemaVersion: number,
@@ -98,8 +132,7 @@ function document<T>(
     serialize: (value) => JSON.stringify({ schemaVersion, ...value }),
     checkedText(value, known, dropped) {
       const kept = mended(value as Record<string, unknown>, lists, dropped, known);
-      const rest = { ...kept, ...Object.fromEntries(Object.keys(lists).filter((name) => Array.isArray(kept[name])).map((name) => [name, []])) };
-      self.parse(self.serialize(rest as T)); // everything but the lists' entries, which are checked above
+      self.parse(self.serialize(withoutEntries(kept, lists) as T)); // everything but the entries, which are checked above
       return self.serialize(kept as T);
     },
   };
@@ -112,8 +145,8 @@ function check<S extends z.ZodType>(name: SaveDocumentName | InstallDocumentName
   return result.data;
 }
 
-/** A document's stored text read without throwing: the value, or why it cannot be read. With `dropped`, unreadable list entries are left out (`SaveDocument.parse`). */
-export function readDocument<T>(doc: SaveDocument<T>, text: string | null, dropped?: string[]): { ok: true; value: T } | { ok: false; errors: string[] } {
+/** A document's stored text read without throwing: the value, or why it cannot be read. With `dropped`, unreadable entries are left out (`SaveDocument.parse`). */
+export function readDocument<T>(doc: SaveDocument<T>, text: string | null, dropped?: DroppedEntry[]): { ok: true; value: T } | { ok: false; errors: string[] } {
   try {
     return { ok: true, value: doc.parse(text, dropped) };
   } catch (e) {
@@ -144,7 +177,11 @@ export function profileDocument(): SaveDocument<ProfileCore> {
     const parsed = validateProfile({ ...value, schemaVersion: PROFILE_SCHEMA_VERSION, practice: { bars: [] } });
     if (!parsed.ok) throw new SaveDocumentError(`profile: ${parsed.errors.join('; ')}`);
     return splitProfile(parsed.profile).core;
-  }, { attempts: attemptSchema, tugs: tugRecordSchema, exchanges: exchangeRecordSchema, trainerSessions: trainerSessionSchema });
+  }, {
+    attempts: { schema: savedAttemptSchema, numbered: true }, tugs: { schema: tugRecordSchema, numbered: true },
+    exchanges: exchangeRecordSchema, trainerSessions: trainerSessionSchema, trainerItems: trainerItemSeenSchema,
+    learning: learnProgressSchema, 'sight.passages': sightRecordSchema, 'sight.baselines': baselineSchema,
+  });
 }
 
 /** The practice log document (core_10, d092). */
@@ -155,21 +192,26 @@ export const practiceLogDocument: SaveDocument<PracticeLog> = document<PracticeL
 
 const day = storedDaySchema;
 
+/** What is known of one character met. */
+const metSchema = z.object({
+  firstDay: day,
+  lastDay: day,
+  generatedName: z.string().min(1).exactOptional(),
+  taught: z.array(z.string().min(1)),
+  taughtOn: z.record(z.string().min(1), day).exactOptional(),
+  tugs: z.object({ won: z.int().min(0), lost: z.int().min(0), bestLevel: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }),
+  lastLostTug: z.object({ piece: z.string().min(1), at: z.string().min(1) }).exactOptional(),
+});
+const visitSchema = z.object({ day, piece: z.string().min(1), result: z.enum(['passed', 'notYet']) });
+const giftSchema = z.object({ day, wanderer: z.string().min(1), item: z.string().min(1) });
+
 const worldStateSchema = z.object({
   flags: z.array(z.string().min(1)),
   items: z.array(z.string().min(1)),
-  met: z.record(z.string().min(1), z.object({
-    firstDay: day,
-    lastDay: day,
-    generatedName: z.string().min(1).exactOptional(),
-    taught: z.array(z.string().min(1)),
-    taughtOn: z.record(z.string().min(1), day).exactOptional(),
-    tugs: z.object({ won: z.int().min(0), lost: z.int().min(0), bestLevel: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }),
-    lastLostTug: z.object({ piece: z.string().min(1), at: z.string().min(1) }).exactOptional(),
-  })),
-  teacherVisits: z.array(z.object({ day, piece: z.string().min(1), result: z.enum(['passed', 'notYet']) })),
+  met: z.record(z.string().min(1), metSchema),
+  teacherVisits: z.array(visitSchema),
   // ft_1_37: added without a version step (d069.3)
-  wandererGifts: z.array(z.object({ day, wanderer: z.string().min(1), item: z.string().min(1) })).exactOptional(),
+  wandererGifts: z.array(giftSchema).exactOptional(),
   // ft_1_22.AC12: added without a version step (d069.3)
   pairs: z.record(z.string().min(1), z.object({ heardOn: day, mineOn: day.exactOptional() })).exactOptional(),
 });
@@ -177,6 +219,7 @@ const worldStateSchema = z.object({
 /** The world document: `WorldState` (ft_1_25; contract A.8). */
 export const worldDocument: SaveDocument<WorldState> = document<WorldState>(
   'world', 1, [], () => ({ flags: [], items: [], met: {}, teacherVisits: [] }), (value) => check('world', worldStateSchema, value),
+  { met: metSchema, teacherVisits: visitSchema, wandererGifts: giftSchema },
 );
 
 /** A time of day, `HH:MM` (24 h). */
@@ -194,25 +237,29 @@ export const castSettingSchema = z.object({
   jitter: z.int().min(0).max(180).exactOptional(),
 });
 
+const curriculumPieceSchema = z.object({
+  piece: z.string().min(1),
+  deadline: day,
+  priority: z.int().min(1).max(10),
+  overrides: z.object({
+    base: z.number().min(0).max(100).exactOptional(),
+    lastPlays: z.int().min(1).exactOptional(),
+    retain: z.object({ atLeast: z.number(), belowAtMost: z.number(), byAtMost: z.number() }).exactOptional(),
+  }).exactOptional(),
+});
+
+const calendarEntrySchema = z.object({
+  day,
+  kind: z.enum(['deadline', 'lesson', 'test', 'note']),
+  text: z.string().exactOptional(),
+  piece: z.string().min(1).exactOptional(),
+  time: clock.exactOptional(),
+});
+
 const curriculumSchema = z.object({
   base: z.number().min(0).max(100),
-  pieces: z.array(z.object({
-    piece: z.string().min(1),
-    deadline: day,
-    priority: z.int().min(1).max(10),
-    overrides: z.object({
-      base: z.number().min(0).max(100).exactOptional(),
-      lastPlays: z.int().min(1).exactOptional(),
-      retain: z.object({ atLeast: z.number(), belowAtMost: z.number(), byAtMost: z.number() }).exactOptional(),
-    }).exactOptional(),
-  })),
-  calendar: z.array(z.object({
-    day,
-    kind: z.enum(['deadline', 'lesson', 'test', 'note']),
-    text: z.string().exactOptional(),
-    piece: z.string().min(1).exactOptional(),
-    time: clock.exactOptional(),
-  })),
+  pieces: z.array(curriculumPieceSchema),
+  calendar: z.array(calendarEntrySchema),
   // ft_1_26.AC9: added without a version step (d069.3); absent, the defaults (Sunday and Wednesday, from the day's start)
   testWeekdays: z.array(z.int().min(0).max(6)).exactOptional(),
   testTime: clock.exactOptional(),
@@ -255,12 +302,13 @@ const curriculumSchema = z.object({
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */
 export const curriculumDocument: SaveDocument<Curriculum> = document<Curriculum>(
   'curriculum', 1, [], () => ({ base: 85, pieces: [], calendar: [] }), (value) => check('curriculum', curriculumSchema, value),
+  { pieces: curriculumPieceSchema, calendar: calendarEntrySchema, plans: curriculumPlanSchema, assignments: assignmentSchema, helpers: helperRecordSchema },
 );
 
 /** The knowledge document: evidence per topic, the lesson medals, and (optional, d069.3) the ladder and the axes' best values (core_14 rule 6, d325). New at version 1 with nothing to move. */
 export const knowledgeDocument: SaveDocument<Knowledge> = document<Knowledge>(
   'knowledge', 1, [], emptyKnowledge, (value) => check('knowledge', knowledgeSchema, value),
-  { evidence: evidenceSchema, cards: recallCardSchema, reviews: recallReviewSchema },
+  { evidence: evidenceSchema, cards: recallCardSchema, reviews: recallReviewSchema, 'record.items': { schema: practiceItemSchema, key: practiceItemKeySchema }, 'record.drill': drillCardSchema },
 );
 
 /**

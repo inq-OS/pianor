@@ -4,7 +4,7 @@ import { language } from '../text/language';
 import { defaultNoteNaming } from '../text/noteName';
 import {
   SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument, splitProfile, worldDocument,
-  type ProfileCore, type SaveDocument, type SaveDocumentName,
+  type DroppedEntry, type ProfileCore, type SaveDocument, type SaveDocumentName,
 } from '../save/documents';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { Knowledge } from '../knowledge/knowledge';
@@ -50,6 +50,8 @@ export interface RepositoryOptions {
    * for the first player's name instead (ft_1_07.AC1).
    */
   seedNames?: readonly string[];
+  /** Told of the entries a save or a load left out because they cannot be read; a copy of them is kept by then. */
+  onDropped?: (player: string, dropped: readonly DroppedEntry[]) => void;
 }
 
 /**
@@ -118,6 +120,9 @@ export class ProfileRepository {
   private readonly seedNames: readonly string[];
   /** The list entries already found readable, so a save checks only what is new. */
   private readonly checked = new WeakSet<object>();
+  /** The unreadable entries already copied aside and told of: the player in memory still holds them, and is saved again and again. */
+  private readonly told = new WeakSet<object>();
+  private readonly onDropped: NonNullable<RepositoryOptions['onDropped']>;
   private readonly docs: { [N in SaveDocumentName]: SaveDocument<PlayerDocuments[N]> };
 
   constructor(
@@ -128,6 +133,7 @@ export class ProfileRepository {
     this.now = options.now ?? (() => new Date());
     this.idFactory = options.idFactory ?? (() => `p-${this.now().getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     this.seedNames = options.seedNames ?? [];
+    this.onDropped = options.onDropped ?? (() => {});
     this.docs = { profile: profileDocument(), practiceLog: practiceLogDocument, world: worldDocument, curriculum: curriculumDocument, knowledge: knowledgeDocument };
   }
 
@@ -204,8 +210,11 @@ export class ProfileRepository {
     const read = readDocument(doc, text);
     if (read.ok) return read;
     const backupKey = await this.backUp(`${id}-${name}`, text);
-    const mended = readDocument(doc, text, []);
-    return mended.ok ? mended : { ...read, backupKey };
+    const dropped: DroppedEntry[] = [];
+    const mended = readDocument(doc, text, dropped);
+    if (!mended.ok) return { ...read, backupKey };
+    this.onDropped(id, dropped); // the whole text is copied aside above
+    return mended;
   }
 
   /**
@@ -270,17 +279,26 @@ export class ProfileRepository {
   /**
    * Writes the practice-log and profile documents, the profile last: a profile document means its practice log was written
    * (a move or save cut short is found and redone, core_11.AC2). The world and the curriculum are written alone (`saveDocument`).
-   * Both are checked first (core_11 rule 8): a list entry that would not read back is left out and returned by name; anything
+   * Both are checked first (core_11 rule 8): an entry that would not read back is left out, with a copy kept aside; anything
    * else that would not read back throws and leaves the save as it was.
    */
-  async save(profile: ProfileData): Promise<string[]> {
+  async save(profile: ProfileData): Promise<void> {
     const { core, practiceLog } = splitProfile(profile);
-    const dropped: string[] = [];
+    const dropped: DroppedEntry[] = [];
     const log = this.docs.practiceLog.checkedText(practiceLog, this.checked, dropped);
     const text = this.docs.profile.checkedText(core, this.checked, dropped);
+    await this.keepDropped(profile.id, 'profile', dropped);
     await this.store.set(documentKey(profile.id, 'practiceLog'), log);
     await this.store.set(documentKey(profile.id, 'profile'), text);
-    return dropped;
+  }
+
+  /** Copies the entries a save leaves out aside before it is written, each once, and tells of them. */
+  private async keepDropped(id: string, name: SaveDocumentName, dropped: readonly DroppedEntry[]): Promise<void> {
+    const fresh = dropped.filter(({ entry }) => typeof entry !== 'object' || entry === null || !this.told.has(entry));
+    if (fresh.length === 0) return;
+    await this.backUp(`${id}-${name}-entries`, JSON.stringify(fresh));
+    for (const { entry } of fresh) if (typeof entry === 'object' && entry !== null) this.told.add(entry);
+    this.onDropped(id, fresh);
   }
 
   /** Every document, the profile last (it marks the move as done). */
@@ -293,14 +311,17 @@ export class ProfileRepository {
 
   /** One document of a player alone (the world, the curriculum, the knowledge); a missing one is its empty value. */
   async loadDocument<N extends OwnDocument>(id: string, name: N): Promise<{ ok: true; value: PlayerDocuments[N] } | { ok: false; errors: string[] }> {
-    const doc = this.docs[name] as SaveDocument<PlayerDocuments[N]>;
-    return readDocument(doc, await this.store.get(documentKey(id, name)));
+    const text = await this.store.get(documentKey(id, name));
+    return text === null ? { ok: true, value: this.docs[name].empty() as PlayerDocuments[N] } : this.readMended(name, id, text);
   }
 
   /** Writes one document alone; the others stay byte for byte as they were (core_11.AC4). */
   async saveDocument<N extends OwnDocument>(id: string, name: N, value: PlayerDocuments[N]): Promise<void> {
     const doc = this.docs[name] as SaveDocument<PlayerDocuments[N]>;
-    await this.store.set(documentKey(id, name), doc.checkedText(value, this.checked, []));
+    const dropped: DroppedEntry[] = [];
+    const text = doc.checkedText(value, this.checked, dropped);
+    await this.keepDropped(id, name, dropped);
+    await this.store.set(documentKey(id, name), text);
   }
 
   /**

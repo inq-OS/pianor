@@ -698,8 +698,7 @@ export class ProfileService {
     if (this.standIn) return false;
     if (!(await this.claim(this.active.id))) return false;
     try {
-      const dropped = await this.options.repository.save(this.active);
-      if (dropped.length > 0) console.error('left out of the save, it would not read back', dropped);
+      await this.options.repository.save(this.active);
       return true;
     } catch (error) {
       console.error('the save failed', error);

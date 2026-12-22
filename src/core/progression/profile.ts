@@ -139,6 +139,9 @@ export const attemptSchema = z.object({
   grade: z.number().min(0).max(1).exactOptional(),
 });
 
+/** An attempt as a profile keeps it: its result is of the same piece. */
+export const savedAttemptSchema = attemptSchema.refine((a) => a.pieceId === a.result.chartId, { message: 'pieceId must equal the result chartId', path: ['pieceId'] });
+
 /**
  * One finished tug with a character (ft_1_21; profile document version 2 on): the character, the piece, whether the student won, the XP the
  * level offered, the student's phrases played (the exchanges) and the XP it paid then. Records moved from an older save may
@@ -229,7 +232,7 @@ export const profileSchema = z
     name: z.string().min(1).max(40),
     createdAt: z.string().min(1),
     settings: profileSettingsSchema,
-    attempts: z.array(attemptSchema),
+    attempts: z.array(savedAttemptSchema),
     /** The finished tugs (profile document version 2 on). */
     tugs: z.array(tugRecordSchema),
     /** The note-name trainer's XP (version 15 on): whole XP that only grows; it counts towards the level like a tug's (d021). */
@@ -288,9 +291,6 @@ export const profileSchema = z
     profile.attempts.forEach((a, i) => {
       if (a.n !== i + 1) {
         ctx.addIssue({ code: 'custom', message: `attempt numbers must be 1, 2, 3 ... (found ${a.n} at position ${i + 1})`, path: ['attempts', i, 'n'] });
-      }
-      if (a.pieceId !== a.result.chartId) {
-        ctx.addIssue({ code: 'custom', message: 'pieceId must equal the result chartId', path: ['attempts', i, 'pieceId'] });
       }
     });
   });

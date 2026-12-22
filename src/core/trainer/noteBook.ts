@@ -57,25 +57,28 @@ export interface ItemAnswer {
   readonly lateMs?: number;
 }
 
-const itemKey = z.string().regex(/^[a-z]+:[A-Za-z0-9#_-]{1,24}$/u);
+export const practiceItemKeySchema = z.string().regex(/^[a-z]+:[A-Za-z0-9#_-]{1,24}$/u);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 const dayTime = z.tuple([day, z.int().min(0)]);
+/** What is kept of one item. */
+export const practiceItemSchema = z.object({
+  days: z.record(day, z.tuple([z.int().min(0), z.int().min(0)])),
+  times: z.array(dayTime),
+  lates: z.array(dayTime),
+  cold: z.record(day, z.tuple([z.literal([0, 1]), z.int().min(0).nullable()])).exactOptional(),
+}).strict();
+export const drillCardSchema = z.object({
+  item: practiceItemKeySchema,
+  fsrs: z.object({
+    due: z.string().datetime(),
+    stability: z.number().min(0),
+    difficulty: z.number().min(0),
+    reps: z.int().min(0),
+    lapses: z.int().min(0),
+    last: z.string().datetime().exactOptional(),
+  }).strict(),
+}).strict();
 export const practiceRecordSchema = z.object({
-  items: z.record(itemKey, z.object({
-    days: z.record(day, z.tuple([z.int().min(0), z.int().min(0)])),
-    times: z.array(dayTime),
-    lates: z.array(dayTime),
-    cold: z.record(day, z.tuple([z.literal([0, 1]), z.int().min(0).nullable()])).exactOptional(),
-  }).strict()),
-  drill: z.array(z.object({
-    item: itemKey,
-    fsrs: z.object({
-      due: z.string().datetime(),
-      stability: z.number().min(0),
-      difficulty: z.number().min(0),
-      reps: z.int().min(0),
-      lapses: z.int().min(0),
-      last: z.string().datetime().exactOptional(),
-    }).strict(),
-  }).strict()),
+  items: z.record(practiceItemKeySchema, practiceItemSchema),
+  drill: z.array(drillCardSchema),
 }).strict();
