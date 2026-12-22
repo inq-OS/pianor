@@ -9,6 +9,7 @@ import { clickButton, expectNoErrors, openFromStand, openGame, profileButton, sc
 const SCENE = 'touchTrainer';
 type View = {
   round: { state(): { done: boolean; right: number; judged: number; xp: number }; chart: { notes: { midi: number; dur: number }[]; ppq: number; slurs?: unknown[] } };
+  staff: { noteColourOf(note: number): number | null };
   choice: { touch: string; hand: string };
   marksShown: { held: number | null; verdict: string | null; target: number | null; live: number | null }[];
 };
@@ -54,6 +55,7 @@ test.describe('touch trainer (ft_1_60)', () => {
     const marks = await view(page, (v) => v.marksShown);
     expect(marks).toHaveLength(9);
     expect(marks.filter((m) => m.verdict === 'right').length).toBe(state.right);
+    if (process.env.TOUCH_SHOTS) await page.screenshot({ path: `${process.env.TOUCH_SHOTS}/portato.png` });
     await expect.poll(() => totalXp(page)).toBe(before + state.xp);
     await expect.poll(() => sceneTexts(page, SCENE)).toContain(`${state.right}/9  +${state.xp} XP`);
     expectNoErrors(errors);
@@ -77,6 +79,8 @@ test.describe('touch trainer (ft_1_60)', () => {
     }, SCENE);
     await expect.poll(() => view(page, (v) => v.round.state())).toMatchObject({ done: true, right: 0 });
     expect((await view(page, (v) => v.marksShown)).every((m) => m.verdict === 'long')).toBe(true);
+    // each note takes its bar's colour, blue for held too long, over the green of a right key
+    expect(await view(page, (v) => v.round.chart.notes.map((_, i) => v.staff.noteColourOf(i)))).toEqual(Array(9).fill(0x2b6cff));
     expectNoErrors(errors);
   });
 

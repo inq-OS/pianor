@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { sliceChart, type Chart } from '../core/chart';
 import { learnBeatLanes } from '../core/learn/progress';
 import type { PaceMark } from '../core/layout/beat';
-import { clampLaneOffset, defaultLaneLook, LANE_LIMITS, LANE_OFFSET_STEP, laneAt, laneDots, type LaneLook } from '../core/layout/beatLane';
+import { clampLaneOffset, defaultLaneLook, LANE_LIMITS, LANE_OFFSET_STEP, laneAt, laneDots, PREVIEW_LATE_KEY, previewWaves, type LaneLook } from '../core/layout/beatLane';
 import { layoutStaff, type StaffLayout } from '../core/layout/staff';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
@@ -150,15 +150,16 @@ export class BeatLanesScene extends PixelScene {
 
   override update(): void {
     if (!this.view || !this.chart) return;
-    // the wave goes round the preview's bars at a steady pace, so each change shows as it will in play
-    const wave = ((this.time.now / PREVIEW_QUARTER_MS) * this.chart.ppq) % this.loopTicks;
-    this.view.moveLane(wave, this.marks());
+    // the waves go round the preview's bars, so each change shows as it will in play: the click's evenly, the student's
+    // held back by the key that comes late
+    const waves = previewWaves(this.time.now / PREVIEW_QUARTER_MS, this.chart.ppq, this.loopTicks);
+    this.view.moveLane(waves.student, this.marks(), waves.click);
   }
 
   /** Two keys of the preview coloured against a pace, as a learning run colours them: one even, one late. */
   private marks(): ReadonlyMap<number, Pick<PaceMark, 'side' | 'far'>> {
     const ppq = this.chart?.ppq ?? 480;
-    return new Map([[2 * ppq, { side: 'even', far: false }], [4 * ppq, { side: 'late', far: false }]]);
+    return new Map([[2 * ppq, { side: 'even', far: false }], [PREVIEW_LATE_KEY.quarter * ppq, { side: 'late', far: false }]]);
   }
 
   protected draw(): void {
