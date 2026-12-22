@@ -20,7 +20,7 @@ AX-0: every exchange is reading and playing; at least half of its questions come
 | [core_18](../features/core_18-phrases-pairs-and-concepts.md) | Phrases and pairs: every piece cut into phrases, question and answer pairs, equal phrases marked, a confidence per finding, an override in the piece's file, a printed sheet; later the concept map | 1 (pairs), 2 (concepts) |
 | [ft_1_22](../features/ft_1_22-conversations-and-phrase-book.md) | The phrase book gains pairs: heard and mine, the student's learned pieces already in it, the book in the backpack | 1 |
 | [ft_1_21](../features/ft_1_21-challenges-with-characters.md) | The exchange: its rules as pure core, the question picker, the exchange screen with one visitor; the tug is deleted once the exchange passes the home trial | 1 |
-| [core_19](../features/core_19-variation-engine.md) | Variation engine: a known phrase changed by one rule (an octave, a widened step), or refused with its reason by the gate; recipes, never pieces; a sample board per change and band | 2 |
+| [core_19](../features/core_19-variation-engine.md) | Variation engine: a known phrase changed by one rule (an octave, a widened step, another key or position, a dotted rhythm, a held left hand, a slip), or refused with its reason by the gate; recipes, never pieces; a sample board per change and band | 2 |
 | [ft_1_52](../features/ft_1_52-concept-character.md) | Concept character: one ladder, its level the student's; questions from the book and made at that level; the warm-up; the prize rung; available for Kiur's window; switched per player | 2 |
 
 Reserved ids, no file yet; each file is written by the slice that starts it:

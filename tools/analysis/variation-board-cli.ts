@@ -1,12 +1,12 @@
 /**
- * `npx tsx tools/analysis/variation-board-cli.ts <octave|widen> [--low n] [--arg n] [--seed s] [--out file] [--abcjs url]`:
+ * `npx tsx tools/analysis/variation-board-cli.ts <octave|widen|key|shift|dotted|held> [--low n] [--arg n] [--seed s] [--out file] [--abcjs url]`:
  * the variation board of core_19 rule 5, twenty variations (two a level) over ten levels of the change's ladder from
  * `--low` (default 1), of pairs from the pieces in content/pieces, each plain and changed, in test-logs/variation-board-<change>.html.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseStyleList } from '../../src/core/properties/styles';
-import { CHANGE_KINDS, type ChangeKind } from '../../src/core/variation';
+import { WARM_UP_ARGS, type PlayedKind } from '../../src/core/variation';
 import { checkPieceFolder, listPieceFolders } from '../piece/folder';
 import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
@@ -25,9 +25,9 @@ const arg = option('--arg');
 const seed = option('--seed') ?? 'board-1';
 const abcjs = option('--abcjs');
 const outOption = option('--out');
-const kind = args[0] as ChangeKind;
-if (!(CHANGE_KINDS as readonly string[]).includes(kind)) {
-  console.error(`usage: variation-board-cli.ts <${CHANGE_KINDS.join('|')}> [--low n] [--arg n] [--seed s] [--out file]`);
+const kind = args[0] as PlayedKind;
+if (!(kind in WARM_UP_ARGS)) {
+  console.error(`usage: variation-board-cli.ts <${Object.keys(WARM_UP_ARGS).join('|')}> [--low n] [--arg n] [--seed s] [--out file]`);
   process.exit(2);
 }
 const { levels } = loadLevelsFile('content/curriculum/levels.json');

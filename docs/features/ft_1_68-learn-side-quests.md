@@ -28,7 +28,7 @@ A stage puts a new measured demand on every piece; a side quest trains one skill
 | 1 | `LEARN_LAYERS` kinds and appears-when rules; the map draws side quests off the path; the First sight quest, its count and prize (built) | medium |
 | 2 | The Touch quest: asked touches from marks or the choice, the slur split at repeats, the runs, the count, the prize (built) | medium |
 
-- IDEA: **Ear, spot the slip** (beside Notes, every piece): the game plays a bar with one note or rhythm changed against the staff; the student finds the bar and plays it as written, so they learn to hear their own mistakes. Needs its own design.
+- IDEA: **Ear, spot the slip** (beside Notes, every piece): the game plays a bar with one note or rhythm changed against the staff; the student finds the bar and plays it as written, so they learn to hear their own mistakes. The changed bar is built (`slip` for a note, `dotted` for a rhythm, [core_19](core_19-variation-engine.md) rule 3); the quest needs its own design.
 - IDEA: **Home** (beside Tempo, a piece with a clear key): find the home note, then finish a stopped phrase under a rule shared with the improvised exchange. Needs its own design.
 - IDEA: dynamics, once pieces mark loud and soft and loudness is unshelved.
 - TODO(painter, R2): from the ergonomics review: the hold bar's band is pale on the parchment beside the bold target tick, and the card's portato sign could lie on the map's seal.
