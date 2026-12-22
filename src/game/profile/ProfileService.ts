@@ -1204,22 +1204,23 @@ export class ProfileService {
 
   /**
    * Delete a player's save (ft_1_07, admin). The last player cannot be deleted: returns false. When the active player is
-   * deleted, the first remaining player this window can open becomes active; when every other player is open in another
-   * window (d159) the delete is refused, returns false, and changes nothing.
+   * deleted, the first remaining player this window can open becomes active, one with no password (`locked`, d316) before any
+   * that has one; when every other player is open in another window (d159) the delete is refused, returns false, and changes nothing.
    */
-  async deletePlayer(id: string): Promise<boolean> {
+  async deletePlayer(id: string, locked: (id: string) => Promise<boolean> = () => Promise.resolve(false)): Promise<boolean> {
     if (this.summaries.length < 2) return false;
-    if (this.active.id === id && !(await this.switchToAnyBut(id))) return false;
+    if (this.active.id === id && !(await this.switchToAnyBut(id, locked))) return false;
     await this.forgetKnowledge();
     await this.options.repository.deleteProfile(id);
     await this.adopt(this.active);
     return true;
   }
 
-  /** Opens the first other player this window can have; false when there is none. */
-  private async switchToAnyBut(id: string): Promise<boolean> {
-    for (const other of this.summaries) {
-      if (other.id !== id && (await this.switchTo(other.id)) === 'ok') return true;
+  /** Opens the first other player this window can have, those with no password first; false when there is none. */
+  private async switchToAnyBut(id: string, locked: (id: string) => Promise<boolean>): Promise<boolean> {
+    const others = await Promise.all(this.summaries.filter((p) => p.id !== id).map(async (p) => ({ id: p.id, locked: await locked(p.id) })));
+    for (const other of [...others.filter((p) => !p.locked), ...others.filter((p) => p.locked)]) {
+      if ((await this.switchTo(other.id)) === 'ok') return true;
     }
     return false;
   }

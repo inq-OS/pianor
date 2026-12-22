@@ -538,6 +538,19 @@ describe('ft_1_07.AC6: rename and delete a player (admin)', () => {
     expect(service.profiles.map((p) => p.name)).toEqual(['Player 1']);
   });
 
+  it('deleting the active player opens one with no password before one that has a password', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    await service.createPlayer('Second');
+    const second = service.profile.id;
+    await service.createPlayer('Third');
+    const locks = new Set([first]);
+    expect(await service.deletePlayer(service.profile.id, (id) => Promise.resolve(locks.has(id)))).toBe(true);
+    expect(service.profile.id).toBe(second);
+    // with only a locked player left, that one opens: the last player is never without a way in
+    expect(await service.deletePlayer(second, (id) => Promise.resolve(locks.has(id)))).toBe(true);
+    expect(service.profile.id).toBe(first);
+  });
 });
 
 describe('ft_1_07.AC10: new players need a free name, at most 8 players', () => {
