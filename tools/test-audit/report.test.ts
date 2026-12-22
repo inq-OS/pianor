@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyseMutants, type StrykerReport } from './mutants.ts';
 import { analyseOverlap } from './overlap.ts';
-import { mergeCandidates, renderReport } from './report.ts';
+import { carriedOver, mergeCandidates, renderReport } from './report.ts';
 
 const at = (line: number) => ({ start: { line, column: 1 }, end: { line, column: 2 } });
 const report: StrykerReport = {
@@ -43,5 +43,33 @@ describe('the weekly test audit report (docs/testing.md section 12)', () => {
     expect(markdown).toContain('No mutation report');
     expect(markdown).toContain('| Tests recorded | 3 |');
     expect(summary.areas).toEqual([]);
+  });
+
+  const old = {
+    summary: { date: '2000-01-02', commit: 'abc1234', tests: 3, areas: [
+      { area: 'io', score: 0.6, killed: 6, timeout: 0, survived: 4, noCoverage: 0 },
+      { area: 'xp-old', score: 0.5, killed: 1, timeout: 0, survived: 1, noCoverage: 0 },
+    ] },
+    files: [{ file: 'src/io/midi.ts', area: 'io' }, { file: 'src/core/xp.ts', area: 'xp-old' }],
+    survivors: [{ file: 'src/io/midi.ts', line: 9, mutator: 'BooleanLiteral', replacement: 'false', coveredBy: 2 }, { file: 'src/core/xp.ts', line: 1, mutator: 'BooleanLiteral', replacement: 'false', coveredBy: 2 }],
+  };
+
+  it('keeps the last scores and survivors of an area this run did not mutate, with their date, and drops an area whose files another one ran', () => {
+    const kept = carriedOver(old, new Set(['src/core/xp.ts']));
+    expect(kept.areas).toEqual([{ area: 'io', score: 0.6, killed: 6, timeout: 0, survived: 4, noCoverage: 0, date: '2000-01-02' }]);
+    expect(kept.files.map((f) => f.file)).toEqual(['src/io/midi.ts']);
+    expect(kept.survivors.map((s) => s.file)).toEqual(['src/io/midi.ts']);
+    const again = carriedOver({ ...old, summary: { ...old.summary, date: '2000-01-09', areas: kept.areas } }, new Set());
+    expect(again.areas[0]!.date).toBe('2000-01-02'); // the day it was measured, however often it is carried on
+    const { markdown, summary } = renderReport({ date: '2000-01-09', commit: 'def5678', overlap, mutation, carried: kept.areas, missing: ['io'] });
+    expect(markdown).toContain('| io | 60.0% | from 2000-01-02 | 6 | 4 | 0 |');
+    expect(summary.areas.map((a) => a.area)).toEqual(['io', 'progression-piece']);
+  });
+
+  it('proposes no merge while an area is missing: a test may make its only catch there', () => {
+    const { markdown } = renderReport({ date: '2000-01-09', commit: 'def5678', overlap, mutation, missing: ['io', 'world'] });
+    expect(markdown).toContain('No result this run: io, world.');
+    expect(markdown).not.toContain('- src/core/xp.test.ts :: xp > hints');
+    expect(renderReport({ date: '2000-01-09', commit: 'def5678', overlap, mutation, missing: [] }).markdown).toContain('- src/core/xp.test.ts :: xp > hints');
   });
 });
