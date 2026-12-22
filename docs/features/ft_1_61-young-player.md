@@ -81,6 +81,5 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 - NEEDS-HUMAN: with the computer playing through the EZ-220, check that the sparkle's notes are not sent back as if the student played them (on the row a key of any octave counts), as for every sound effect (ft_1_42).
 - IDEA: the row moving a student on to holding by evidence (clean tunes of notes alone) rather than by the teacher's switch alone.
 - `AX-3 provisional:` the colour staff's sizes (rule 10); its bubbles stay at the player's staff size (no bigger notes of their own yet); in Tempo mode the timing colours and numbers are not shown on the bubbles.
-- TODO(R2): on the colour staff the bubbles of a chord's second overlap.
 - TODO(painter, R2): the stand's picture (`colourDots` in `standArt.ts`) was drawn from shapes with no pack; paint it.
 - `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) are the defaults, tunable on the admin's system settings (`LIGHT_WAIT_RULE`, `young` group); the run's numbers count only the last visit to the practice screen; the teacher's page icon (a small figure, TODO(painter, R2)).

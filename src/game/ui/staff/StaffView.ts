@@ -3,7 +3,9 @@ import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
 import type { NoteProgress, NoteTiming } from '../../../core/judge/types';
 import type { PlaySettings } from '../../../core/judge/playSettings';
-import type { BarNumber } from '../../../core/layout/barNumbers';
+import { partBracket } from '../../../core/layout/partBracket';
+import { SHIFT_ARROW, shiftPlaces } from '../../../core/layout/staffGap';
+import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layout/barNumbers';
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
@@ -13,7 +15,7 @@ import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
-import { dotLook, laneArrow, laneLift, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
+import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
 import { barShapes } from '../../../core/layout/barlines';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
@@ -106,15 +108,17 @@ export const DEFAULT_THEME: StaffTheme = {
 /** A song's marks on the staff (ft_1_36 rule 7): part names by chart bar (0-based), folds before a chart bar. */
 export interface PartMarks {
   names: readonly { bar: number; text: string }[];
+  /** The new tempo where a part sets its own, as printed over a score ("♩ = 90"), after the name of that bar. */
+  tempos?: readonly { bar: number; text: string }[];
   /** Under a fold, in the pixel font (d312): the part's name, its bars and its state as a mark ("Verses 13-70 …"). */
   folds: readonly { beforeBar: number; text: string }[];
 }
 
 /**
- * The touch marks' colours (ft_1_60): the band asked a pale green, the hold green when right, orange when let go too early and
+ * The touch marks' colours (ft_1_60): the band asked a light green that stands off the parchment, the hold green when right, orange when let go too early and
  * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional.
  */
-export const TOUCH_COLOURS = { band: 0xcdebd8, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
+export const TOUCH_COLOURS = { band: 0x9ccfae, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
 
 /** AX-3 provisional: a marker's red from a pale pink at the threshold (shade near 0) to a full red (1). */
 const MARKER_LIGHT = [0xf2, 0xa8, 0xa8] as const;
@@ -344,7 +348,7 @@ export class StaffView {
   private swingDrawn = false;
   private readonly fingerTexts: LazyTexts;
   /** Where the hand moves along the keyboard (ft_1_30.AC10): an arrow above the staff over the note, shown with the finger numbers. */
-  private shifts: { x: number; y: number; direction: 'up' | 'down'; system: number; staff: number }[] = [];
+  private shifts: { column: number; x: number; y: number; direction: 'up' | 'down'; system: number; staff: number }[] = [];
   private shiftGfx: Phaser.GameObjects.Graphics | null = null;
   private shiftsDrawn = { up: 0, down: 0 };
   /** Mistake markers (ft_1_32.AC5): a circle over a note missed again and again, its shade 0 to 1 (light to full red). */
@@ -767,7 +771,12 @@ export class StaffView {
       const number = this.barNumbers.find((n) => n.index === index);
       const numberWidth = number === undefined ? 0 : String(number.number).length * 4 * cell - cell + 0.4 * S;
       const x = this.origin.x + bar.x + 0.25 * S + numberWidth;
-      this.partTexts.push({ text: this.own(this.scene.add.text(x, this.markY(bar.system), text, name).setOrigin(0, 0.5)), system: bar.system, value: text, bar: index });
+      const label = this.own(this.scene.add.text(x, this.markY(bar.system), text, name).setOrigin(0, 0.5));
+      this.partTexts.push({ text: label, system: bar.system, value: text, bar: index });
+      // the part's own tempo after its name, as printed over a score (rule 7); in the pixel font, which has the note
+      for (const tempo of marks?.tempos ?? []) {
+        if (tempo.bar === index) this.partTexts.push({ text: this.markImage(x + label.displayWidth + 0.6 * S, this.markY(bar.system), tempo.text, C.brownDark), system: bar.system, value: tempo.text, bar: index });
+      }
     }
     for (const at of this.foldsAt()) {
       const y = this.origin.y + this.layout.systems[at.system]!.bottomLineY + 2.2 * S;
@@ -860,6 +869,22 @@ export class StaffView {
     g.lineStyle(this.lineWidth(), this.theme.ink, 1);
   }
 
+  /** The bracket of each part's name over its first bar (ft_1_36 rule 7): from the bar line round the words to the bar's end. */
+  private drawPartBrackets(): void {
+    const S = this.layout.staffSpace;
+    const g = this.paper.lineStyle(this.lineWidth(), Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color, 1);
+    const ends = new Map<number, { y: number; end: number }>();
+    for (const { text, bar } of this.partTexts) {
+      if (bar !== undefined) ends.set(bar, { y: text.y - this.origin.y, end: Math.max(ends.get(bar)?.end ?? 0, text.x - this.origin.x + text.displayWidth) });
+    }
+    for (const [index, words] of ends) {
+      const bar = this.layout.bars[index]!;
+      if (!this.onPage(bar.system)) continue;
+      for (const l of partBracket(bar, words, S)) g.lineBetween(l.x1, l.y1, l.x2, l.y2);
+    }
+    g.lineStyle(this.lineWidth(), this.theme.ink, 1);
+  }
+
   /** The page that shows bar `index` (0-based), or null for a bar past the staff. */
   pageOfBar(index: number): number | null {
     const bar = this.layout.bars[index];
@@ -914,16 +939,7 @@ export class StaffView {
    * empty map clears them.
    */
   setHandShifts(shifts: ReadonlyMap<number, 'up' | 'down'>): void {
-    const S = this.layout.staffSpace;
-    const seen = new Set<number>();
-    this.shifts = [];
-    for (const n of this.layout.notes) {
-      const direction = shifts.get(n.index);
-      if (direction === undefined || seen.has(n.index)) continue;
-      seen.add(n.index);
-      const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
-      this.shifts.push({ x: n.column, y: Math.min(top, n.y - S) - 1.2 * S, direction, system: n.system, staff: n.staff });
-    }
+    this.shifts = shiftPlaces(this.layout, shifts);
     if (!this.shiftGfx) this.shiftGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
     this.drawShifts();
   }
@@ -959,7 +975,7 @@ export class StaffView {
     return this.touchMarks.filter((m) => this.onPage(m.system));
   }
 
-  /** Each bar: the asked band in pale green, the part held green when right, orange too short, blue too long; the outline in ink. */
+  /** Each bar: the asked band in light green, the part held green when right, orange too short, blue too long; the outline in ink. */
   private drawTouch(): void {
     const g = this.touchGfx;
     if (!g) return;
@@ -1079,14 +1095,14 @@ export class StaffView {
     const where = (n: { system: number; staff: number; x: number }) => `${n.system}:${n.staff}:${n.x}`;
     const fingered = new Set(this.layout.notes.filter((n) => (this.hints.chordFingers ? n.headFinger : n.finger) !== null).map((n) => where({ ...n, x: n.column })));
     for (const shift of this.shifts) {
-      if (!this.onPage(shift.system) || !fingered.has(where(shift))) continue;
+      if (!this.onPage(shift.system) || !fingered.has(where({ ...shift, x: shift.column }))) continue;
       const d = shift.direction === 'up' ? 1 : -1;
-      const half = 0.9 * S;
+      const half = SHIFT_ARROW.half * S;
       const head = 0.6 * S;
       // the shaft, then the head at the end it points to
       g.fillRect(d > 0 ? shift.x - half : shift.x - half + head, shift.y - 0.15 * S, 2 * half - head, 0.3 * S);
       const tip = shift.x + d * half;
-      g.fillTriangle(tip, shift.y, tip - d * head, shift.y - 0.45 * S, tip - d * head, shift.y + 0.45 * S);
+      g.fillTriangle(tip, shift.y, tip - d * head, shift.y - SHIFT_ARROW.tall * S, tip - d * head, shift.y + SHIFT_ARROW.tall * S);
       this.shiftsDrawn[shift.direction]++;
     }
   }
@@ -1121,7 +1137,9 @@ export class StaffView {
     }
     this.drawLane(true);
     // the marks over the bars keep clear of the dots
-    for (const mark of [...this.markTexts, ...this.partTexts]) mark.text.setY(this.markY(mark.system));
+    for (const mark of this.markTexts) mark.text.setY(this.markY(mark.system));
+    for (const mark of this.partTexts) if (mark.bar !== undefined) mark.text.setY(this.markY(mark.system)); // a fold's words stay under the staff
+    if (this.partMarks) this.drawStaff();
     this.drawRunMark();
     this.drawSpots();
   }
@@ -1187,13 +1205,13 @@ export class StaffView {
         const lift = this.liftOf(dot, look);
         const mark = this.markOf(dot);
         const size = role === 'downbeat' ? 0.3 : role === 'ghost' ? 0.09 : 0.22;
-        const rise = (role === 'ghost' ? 0.55 : 1) * look.wave.height;
-        const alpha = mark ? 1 : (role === 'downbeat' ? 0.55 : role === 'ghost' ? 0.22 : 0.4) * strength;
+                const alpha = mark ? 1 : (role === 'downbeat' ? 0.55 : role === 'ghost' ? 0.22 : 0.4) * strength;
         g.fillStyle(mark ? paceColour(mark) : this.theme.ink, Math.min(1, alpha + lift * 0.4 * strength));
         const r = size * S * (1 + 0.35 * lift);
-        g.fillCircle(dot.x, dot.y - lift * rise * S, r);
+        const y = liftedY(dot.y, lift * (role === 'ghost' ? 0.55 : 1) * look.wave.height * S, r, this.sheet.edges.top);
+        g.fillCircle(dot.x, y, r);
         // a Pulse run's key early or late: its short arrow beside the dot (ft_1_64 rule 12)
-        const arrow = mark ? laneArrow(mark, dot.x, dot.y - lift * rise * S, Math.max(r, 0.25 * S)) : null;
+        const arrow = mark ? laneArrow(mark, dot.x, y, Math.max(r, 0.25 * S)) : null;
         if (arrow) g.fillTriangle(arrow[0]!.x, arrow[0]!.y, arrow[1]!.x, arrow[1]!.y, arrow[2]!.x, arrow[2]!.y);
       }
     }
@@ -1586,6 +1604,7 @@ export class StaffView {
     g.lineStyle(this.staffLineWidth(), theme.ink, 1);
     for (const line of here(layout.staffLines)) g.lineBetween(line.x1, line.y, line.x2, line.y);
     this.drawFolds();
+    this.drawPartBrackets();
     this.drawBarShapes(g, theme.ink);
     this.drawEndings(g, here(layout.endings ?? []));
     for (const brace of here(layout.braces)) {
@@ -1642,18 +1661,13 @@ export class StaffView {
 
   /**
    * The bar numbers: small pixel digits just right of the bar line, above the top line. They sit above the cursor box
-   * (which reaches 1.2 staff spaces above the top line) and beside the clef and time signature, which end before the first bar.
+   * (which reaches 1.2 staff spaces above the top line) and beside the clef and time signature, which end before the first bar;
+   * over a high first note they stand higher (`barNumberPlaces`).
    */
   private drawBarNumbers(g: Phaser.GameObjects.Graphics): void {
     const S = this.layout.staffSpace;
-    const height = 0.8 * S;
-    const cell = height / 5;
-    for (const { index, number } of this.barNumbers) {
-      const bar = this.layout.bars[index];
-      if (!bar || !this.onPage(bar.system)) continue;
-      const digits = String(number).length;
-      const total = digits * 3 * cell + (digits - 1) * cell;
-      this.drawNumber(g, number, bar.x + 0.25 * S + total / 2, this.layout.systems[bar.system]!.topLineY - 1.95 * S, height);
+    for (const at of barNumberPlaces(this.layout, this.barNumbers)) {
+      if (this.onPage(at.system)) this.drawNumber(g, at.number, at.x + at.width / 2, at.y, BAR_NUMBER.height * S);
     }
   }
 

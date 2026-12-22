@@ -33,7 +33,7 @@ Index: [FEATURES.md](FEATURES.md). The click of core_02 is heard; these helpers 
 - **core_13.AC4** The helpers keep step with the click heard from the speakers on the target laptop. [human]
 - **core_13.AC5** In a learning run the wave follows the student's own pace (the run's, else the baseline) and each key's dot keeps a colour: even, a little early or late, or far off beyond the run's evenness margin; no wave and no colour before a pace is known; a step after the first runs its wave from its first key at the pace of the steps before.
 - **core_13.AC6** With the learning click turned on (off by default), a learning run clicks at the student's pace from the next beat after each key once the pace is known; turned off, a learning run never clicks.
-- **core_13.AC7** The lane runs between the two staves, or above the staff clear of its notes and on the sheet; it is drawn under the staff lines and the notes, so it never covers one; a dot may touch a note head (the maintainer's call: the dot under a note reads as its own).
+- **core_13.AC7** The lane runs between the two staves, or above the staff clear of its notes and on the sheet, a dot the wave lifts on the first line rising only as far as there is paper (`liftedY`); it is drawn under the staff lines and the notes, so it never covers one; a dot may touch a note head (the maintainer's call: the dot under a note reads as its own).
 - **core_13.AC8** A player can tune up to three lanes on a running preview: a click on the staff adds one where it was, a drag moves one, and a right click on one opens its bubble with its place, sliders for each kind of dot, the wave's height and width and its place up or down, and the blink; every change is shown on the preview before it is kept, what is kept is saved for that player, and the practice screen draws the lanes (and the blink) as tuned; the practice screen's bubble opens the same page over the piece, which goes on where it was after it.
 - **core_13.AC9** A lane can follow the click instead of the student: while the metronome sounds, its wave runs on the click's beats in the bar of the next note, also before any key; with no click it follows the student's pace; the choice is saved per lane as an optional field.
 
@@ -41,7 +41,6 @@ Index: [FEATURES.md](FEATURES.md). The click of core_02 is heard; these helpers 
 
 - IDEA(Later): the line and the flash, on the maintainer's word (the autotrainer's walk uses the click and the beat lane): their layout functions in `src/core/layout/` first (test first), then the views and the settings switches.
 - IDEA(Later): an F1 help page for the beat dots: what each dot, the wave, the colours and the blink mean, and how a lane is added and tuned.
-- TODO(R2): a dot the wave lifts on the first line of the page rises into the paper's top edge and is cut by the frame (seen on the practice screen in a picture at 1920x1080); keep the lifted dot inside the sheet, or start the first line lower by the wave's height.
 - NEEDS-HUMAN: try the lane and the learning click with a student on the real keyboard: whether the wave is easy to follow while reading, between or above, and the 20% margin.
 - NEEDS-HUMAN: the long press that keeps a lane's bubble open on a real phone (only Chrome's phone emulation has been tried).
 - TODO(R3): the tuning preview shows no difference for a lane that follows the click.

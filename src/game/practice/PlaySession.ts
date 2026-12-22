@@ -15,6 +15,7 @@ import { TouchWatch } from '../../core/trainer/touchWatch';
 import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch } from '../../core/trainer/touch';
 import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
+import { keyAt } from '../../core/chart/key';
 import { meterAt } from '../../core/chart/time';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
@@ -579,6 +580,12 @@ export class PlaySession {
     const tick = this.staffTick(note.tick);
     // a chord's other keys keep the time of its first
     if (this.laneAnchor?.tick !== tick) this.laneAnchor = { tick, atMs: event.timeMs };
+  }
+
+  /** The key in force at the note awaited now, on the staff drawn: a piece may change it at a bar line (core_09.AC57). */
+  get keyNow(): Chart['keyMap'][number] {
+    const { keyMap } = this.drawn;
+    return keyAt(keyMap, this.cursorTick ?? keyMap[0]!.tick);
   }
 
   /** The next note awaited after a key: the bar where a lane that follows the click runs its wave. */

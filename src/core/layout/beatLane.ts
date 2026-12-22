@@ -174,6 +174,14 @@ export function laneLift(dotTick: number, waveTick: number | null, ppq: number, 
 }
 
 /**
+ * The y of a dot of radius `r` at rest on `y` that the wave lifts by `rise`: never over `top`, where the sheet's torn edge
+ * begins, so on the page's first line the wave rises only as far as there is paper (core_13.AC7).
+ */
+export function liftedY(y: number, rise: number, r: number, top: number): number {
+  return y - Math.max(0, Math.min(rise, y - r - top));
+}
+
+/**
  * Where the wave is (a drawn tick) `nowMs` after it left `anchor` (a tick and the time it was there), running at `msPerTick`
  * and at most `reachTicks` past the anchor, where it waits for the next key; null with no anchor or pace.
  */

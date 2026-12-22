@@ -234,4 +234,14 @@ describe('songChart', () => {
     expect(marks.names).toEqual([{ bar: 0, names: ['Intro'] }, { bar: 2, names: ['Middle', 'p2'] }, { bar: 5, names: ['p3'] }, { bar: 6, names: ['Intro again'] }]);
     expect(marks.folds).toEqual([{ beforeBar: 2, name: 'Verse 1', startBar: 3, endBar: 6, reason: 'blank' }]);
   });
+
+  it('ft_1_36.AC9 marks the tempo over the first bar of a part that changes it, in the beat of its meter', () => {
+    const [p1, p2, p3] = ['p1', 'p2', 'p3'].map((id) => lookup(charts)(id)!) as [Chart, Chart, Chart];
+    const at = (chart: Chart, bpm: number, meter = chart.meterMap[0]!): Chart => ({ ...chart, tempoMap: [{ tick: 0, bpm }], meterMap: [{ ...meter, tick: 0 }] });
+    const plays = song([{ kind: 'piece', id: 'a', piece: 'p1' }, { kind: 'piece', id: 'b', piece: 'p2' }, { kind: 'piece', id: 'c', piece: 'p3' }]);
+    const marksOf = (all: Record<string, Chart>) => songStaffMarks(songChart(plays, (id) => all[id])!).tempos;
+    expect(marksOf({ p1: at(p1, 80), p2: at(p2, 80), p3: at(p3, 60) })).toEqual([{ bar: p1.bars.length + p2.bars.length, bpm: 60, beatQuarters: 1 }]);
+    // the song's own first tempo is no change
+    expect(marksOf({ p1: at(p1, 80), p2: at(p2, 80), p3: at(p3, 80) })).toEqual([]);
+  });
 });

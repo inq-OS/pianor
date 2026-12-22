@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, PACE_COLOURS, paceColour, clickWaveTick, waveTick, WAVE_REACH, type LaneDot } from './beatLane';
+import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, liftedY, PACE_COLOURS, paceColour, clickWaveTick, waveTick, WAVE_REACH, type LaneDot } from './beatLane';
 import { layoutStaff } from './staff';
 
 const chart = chartSchema.parse(littleSteps); // four bars of 4/4, one hand: quarters, halves and a whole note
@@ -261,5 +261,14 @@ describe('laneArrow (ft_1_64 rule 12)', () => {
     expect(Math.max(...late.map((p) => p.y)) - Math.min(...late.map((p) => p.y))).toBeGreaterThan(20);
     expect(laneArrow({ side: 'even', far: false, arrow: true }, 100, 50, 10)).toBeNull();
     expect(laneArrow({ side: 'late', far: false }, 100, 50, 10)).toBeNull();
+  });
+});
+
+describe('liftedY', () => {
+  it('core_13.AC7 lifts a dot by the wave, but never over the top of the sheet: the first line has no paper above it', () => {
+    expect(liftedY(100, 16, 5, 8)).toBe(84);
+    expect(liftedY(20, 16, 5, 8)).toBe(13); // its top edge on the sheet's
+    // a dot with no room at rest stays where it is
+    expect(liftedY(10, 16, 5, 8)).toBe(10);
   });
 });

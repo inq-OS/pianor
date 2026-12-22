@@ -1407,6 +1407,7 @@ export class PracticeScene extends PixelScene {
     return {
       partMarks: {
         names: marks.names.map((m) => ({ bar: m.bar - first, text: m.names.join(' · ') })).filter((m) => m.bar >= 0 && m.bar < count),
+        tempos: marks.tempos.map((m) => ({ bar: m.bar - first, text: metronomeMarkText(m.bpm, m.beatQuarters) })).filter((m) => m.bar >= 0 && m.bar < count),
         folds: marks.folds
           .map((f) => ({ beforeBar: f.beforeBar - first, text: `${f.name} ${barsMark(f.startBar, f.endBar)} ${why[f.reason]}` }))
           .filter((f) => (section ? f.beforeBar > 0 && f.beforeBar < count : f.beforeBar >= 0 && f.beforeBar <= count)),
@@ -2008,7 +2009,7 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * The circle of fifths over the piece (ft_1_28 rule 1), the piece's key marked: the piece pauses as at Kiur's door and goes
+   * The circle of fifths over the piece (ft_1_28 rule 1), the key where the student is marked (a piece may change it, core_09.AC57): the piece pauses as at Kiur's door and goes
    * on the same way when the circle closes (Wait mode where the cursor was, Tempo mode from the start of the pass). Not while
    * the game plays the piece or a pass is ending.
    */
@@ -2017,7 +2018,7 @@ export class PracticeScene extends PixelScene {
     this.atDoor = true;
     this.guarded.setMuted(true);
     this.stopMetronome();
-    const { fifths, mode } = this.chart.keyMap[0]!;
+    const { fifths, mode } = this.playSession.keyNow;
     // a note played under the circle chooses a key there, so the prompt to play is hidden while it is open, and back after
     const said = this.playSession.message;
     this.playSession.say('');

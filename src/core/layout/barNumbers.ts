@@ -5,6 +5,7 @@
  * save holds still means what it meant.
  */
 import { z } from 'zod';
+import type { NoteGlyph, StaffLayout } from './staffTypes';
 
 export const BAR_NUMBER_MODES = ['off', 'first', 'every', 'every2', 'every4'] as const;
 export type BarNumberMode = (typeof BAR_NUMBER_MODES)[number];
@@ -41,4 +42,43 @@ export function barNumbersToShow(mode: BarNumberMode, barCount: number, firstBar
     if (index === 0 || (every !== Infinity && number >= 1 && (number - 1) % every === 0)) out.push({ index, number });
   }
   return out;
+}
+
+/**
+ * A bar number's place, in staff spaces: its digits' height, from the bar line to its left edge, how far its centre stands
+ * over the top line, and where the digits end and how far over the ink they stand when a high first note is in the way.
+ */
+export const BAR_NUMBER = { height: 0.8, left: 0.25, rise: 1.95, end: 0.5, gap: 0.2 } as const;
+
+/** The width of `number` in the pixel digits (3 cells of a 5-cell height each, a cell between them). */
+export const barNumberWidth = (number: number, height: number): number => (String(number).length * 4 - 1) * (height / 5);
+
+/** The top of what a note writes over and round its head, and its left end, in layout pixels: head, ledger lines, stem, sign and name. */
+function noteTop(n: NoteGlyph, S: number): { top: number; left: number } {
+  const name = n.label !== '' && n.labelY < n.y;
+  return {
+    top: Math.min(n.y - n.headRy, ...n.ledgerLines.map((l) => l.y), n.stem ? Math.min(n.stem.y1, n.stem.y2) : Infinity, n.accidental ? n.accidental.y - 1.5 * S : Infinity, name ? n.labelY - 0.55 * S : Infinity),
+    left: Math.min(n.x - n.headRx, ...n.ledgerLines.map((l) => l.x1), n.accidentalLeft ?? Infinity),
+  };
+}
+
+/**
+ * Where each bar number is drawn, `x` its left edge and `y` its centre: just right of its bar line over the top staff. Where
+ * the first note of the bar stands so high that its head, ledger lines, sign or name meet the digits (a three-digit number
+ * reaches past the first note's column), the number stands over that ink and ends at the bar line.
+ */
+export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
+  const S = layout.staffSpace;
+  const half = (BAR_NUMBER.height * S) / 2;
+  return numbers.flatMap(({ index, number }) => {
+    const bar = layout.bars[index];
+    if (!bar) return [];
+    const width = barNumberWidth(number, BAR_NUMBER.height * S);
+    const x = bar.x + BAR_NUMBER.left * S;
+    const y = layout.systems[bar.system]!.topLineY - BAR_NUMBER.rise * S;
+    const inks = layout.notes.filter((n) => n.bar === bar.index && n.staff === 0).map((n) => noteTop(n, S)).filter((ink) => ink.left < x + width);
+    const top = Math.min(Infinity, ...inks.map((ink) => ink.top));
+    if (top > y + half) return [{ index, number, system: bar.system, x, y, width }];
+    return [{ index, number, system: bar.system, x: Math.max(0, bar.x + BAR_NUMBER.end * S - width), y: Math.max(half, top - BAR_NUMBER.gap * S - half), width }];
+  });
 }

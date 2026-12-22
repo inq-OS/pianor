@@ -1,10 +1,10 @@
 /**
  * What stands in the gap between the two staves of a grand staff, kept clear of both hands: the top staff's note names
- * (core_09.AC58) and its dynamic marks (core_09.AC15). Pure; it runs after both staves are laid out, as the gap belongs to
+ * (core_09.AC58) and its dynamic marks (core_09.AC15), and the bottom staff's hand-shift arrows (ft_1_30.AC10). Pure; it runs after both staves are laid out, as the gap belongs to
  * neither, and moves only what would land on ink.
  */
 import { ACCIDENTAL_BOX, accidentalKind } from './accidentals.ts';
-import type { BarLayout, BeamGlyph, NoteGlyph, SlurGlyph, SystemLayout } from './staffTypes.ts';
+import type { BarLayout, BeamGlyph, NoteGlyph, SlurGlyph, StaffLayout, SystemLayout } from './staffTypes.ts';
 
 /** Half the height of a hint label, and from one line of a two-line label to the next (core_09.AC59), in staff spaces. */
 export const LABEL_HALF = 0.55;
@@ -16,7 +16,7 @@ export const SCORE_STEP = 1.4;
 const CHAR = 0.66;
 /** Where a dynamic's word starts, right of its mark's centre (as the view writes it). */
 const WORD_OFFSET = 1.2;
-/** How far to the side of its note a dynamic mark may stand in search of clear paper, and the step it looks by, in staff spaces. */
+/** How far to the side of its note a mark may stand in search of clear paper, and the step it looks by, in staff spaces. */
 const MARK_REACH = 3;
 const MARK_STEP = 0.25;
 
@@ -86,9 +86,42 @@ export function clearNames(ink: GapInk, tickOf: (n: NoteGlyph) => number): void 
 }
 
 /**
- * The top staff's dynamic marks go between the staves (core_09.AC15): halfway, under their note; where ink or a name is in
- * the way, at the nearest clear place in the gap, up or down in it or beside the note (left first, as printed music has it),
- * never past halfway to its neighbours. A gap with no clear place gives the one with the least ink under it. The word beside a mark gets the clear width it has.
+ * The nearest clear place for a mark of `half` by `tall` (half its width and height) that belongs to the note `n`: at `y`
+ * or up and down from it by `reach`, under or beside the note (left first, as printed music has it), in its bar and never
+ * past halfway to its neighbours. Without a clear place, the one with the least ink under it.
+ */
+function clearPlace(n: NoteGlyph, boxes: readonly Box[], near: readonly NoteGlyph[], bar: BarLayout, S: number, size: { half: number; tall: number }, y: number, reach: number): { x: number; y: number; box: Box } {
+  const { half, tall } = size;
+  const before = Math.max(-Infinity, ...near.filter((m) => m.column < n.column - 0.1 * S).map((m) => m.column));
+  const after = Math.min(Infinity, ...near.filter((m) => m.column > n.column + 0.1 * S).map((m) => m.column));
+  const left = Math.max(bar.x + half, (before + n.column) / 2);
+  const right = Math.min(bar.x + bar.width - half, (after + n.column) / 2);
+  const xs = [n.column];
+  for (let d = MARK_STEP * S; d <= MARK_REACH * S; d += MARK_STEP * S) {
+    if (n.column - d >= left) xs.push(n.column - d);
+    if (n.column + d <= right) xs.push(n.column + d);
+  }
+  const at = (x: number, cy: number): Box => ({ x1: x - half, x2: x + half, y1: cy - tall, y2: cy + tall });
+  let best = { x: n.column, y, hit: Infinity, far: Infinity };
+  for (const x of xs) {
+    for (let dy = 0; dy <= reach + 1e-6; dy += MARK_STEP * S) {
+      for (const cy of dy === 0 ? [y] : [y - dy, y + dy]) {
+        const hit = boxes.reduce((sum, b) => sum + overlap(at(x, cy), b), 0);
+        const far = Math.max(n.column - x, 1.5 * (x - n.column)) + dy;
+        if (hit < best.hit - 1e-6 || (hit < best.hit + 1e-6 && far < best.far)) best = { x, y: cy, hit, far };
+      }
+    }
+  }
+  return { x: best.x, y: best.y, box: at(best.x, best.y) };
+}
+
+/** The notes of the bar of `n` and of the bars beside it on its line. */
+const nearOf = (n: NoteGlyph, inBar: ReadonlyMap<number, NoteGlyph[]>) => [n.bar - 1, n.bar, n.bar + 1].flatMap((b) => inBar.get(b) ?? []).filter((m) => m.system === n.system);
+const noteBoxes = (m: NoteGlyph, S: number) => [...inkBoxes(m, S), ...nameBox(m, S), ...fingerBox(m, S)];
+
+/**
+ * The top staff's dynamic marks go between the staves (core_09.AC15): halfway, under their note, or at the nearest clear
+ * place in the gap (`clearPlace`). The word beside a mark gets the clear width it has.
  */
 export function placeGapDynamics(ink: GapInk): void {
   const S = ink.staffSpace;
@@ -99,40 +132,48 @@ export function placeGapDynamics(ink: GapInk): void {
     if (n.staff !== 0 || !n.dynamic) continue;
     const mark = n.dynamic;
     const [upper, lower] = ink.systems[n.system]!.staves;
-    const middle = (upper!.bottomLineY + lower!.topLineY) / 2;
-    const reach = Math.max(0, (lower!.topLineY - upper!.bottomLineY) / 2 - LABEL_HALF * S);
-    const half = (mark.text.length * CHAR * S) / 2;
-    const near = [n.bar - 1, n.bar, n.bar + 1].flatMap((b) => inBar.get(b) ?? []).filter((m) => m.system === n.system);
-    const boxes = [...near.flatMap((m) => [...inkBoxes(m, S), ...nameBox(m, S), ...fingerBox(m, S)]), ...ink.beams.filter((b) => b.system === n.system).map(beamBox), ...placed];
-    const before = Math.max(-Infinity, ...near.filter((m) => m.column < n.column - 0.1 * S).map((m) => m.column));
-    const left = Math.max(n.column - MARK_REACH * S, bars.get(n.bar)!.x + half, (before + n.column) / 2);
-    const at = (x: number, y: number): Box => ({ x1: x - half, x2: x + half, y1: y - LABEL_HALF * S, y2: y + LABEL_HALF * S });
-    const after = Math.min(Infinity, ...near.filter((m) => m.column > n.column + 0.1 * S).map((m) => m.column));
-    const bar = bars.get(n.bar)!;
-    const right = Math.min(n.column + MARK_REACH * S, bar.x + bar.width - half, (after + n.column) / 2);
-    const xs = [n.column];
-    for (let d = MARK_STEP * S; d <= MARK_REACH * S; d += MARK_STEP * S) {
-      if (n.column - d >= left) xs.push(n.column - d);
-      if (n.column + d <= right) xs.push(n.column + d);
-    }
-    let best = { x: n.column, y: middle, hit: Infinity, far: Infinity };
-    for (const x of xs) {
-      for (let dy = 0; dy <= reach + 1e-6; dy += MARK_STEP * S) {
-        for (const y of dy === 0 ? [middle] : [middle - dy, middle + dy]) {
-          const hit = boxes.reduce((sum, b) => sum + overlap(at(x, y), b), 0);
-          const far = Math.max(n.column - x, 1.5 * (x - n.column)) + dy;
-          if (hit < best.hit - 1e-6 || (hit < best.hit + 1e-6 && far < best.far)) best = { x, y, hit, far };
-        }
-      }
-    }
-    mark.x = best.x;
-    mark.y = best.y;
-    const box = at(best.x, best.y);
+    const near = nearOf(n, inBar);
+    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...ink.beams.filter((b) => b.system === n.system).map(beamBox), ...placed];
+    const { x, y, box } = clearPlace(
+      n, boxes, near, bars.get(n.bar)!, S, { half: (mark.text.length * CHAR * S) / 2, tall: LABEL_HALF * S },
+      (upper!.bottomLineY + lower!.topLineY) / 2, Math.max(0, (lower!.topLineY - upper!.bottomLineY) / 2 - LABEL_HALF * S),
+    );
+    mark.x = x;
+    mark.y = y;
     placed.push(box);
-    const wordLeft = best.x + WORD_OFFSET * S;
+    const wordLeft = x + WORD_OFFSET * S;
     const ahead = boxes.filter((b) => b.x2 > wordLeft && b.y1 < box.y2 && b.y2 > box.y1).map((b) => b.x1);
     mark.wordRoom = Math.max(0, Math.min(ink.systems[n.system]!.right, ...ahead) - wordLeft);
   }
+}
+
+/** Half the length and half the height of a hand-shift arrow (ft_1_30 rule 4), in staff spaces, as the view draws it. */
+export const SHIFT_ARROW = { half: 0.9, tall: 0.45 } as const;
+/** How far over its staff or its note a shift arrow stands, in staff spaces. */
+const SHIFT_RISE = 1.2;
+
+/**
+ * Where the hand-shift arrows stand (ft_1_30.AC10), by chart note index: over the staff and over the note. The bottom
+ * staff's stand between the staves, where the top staff's low notes, names and marks are too, so each goes to the nearest
+ * place clear of both hands (`clearPlace`).
+ */
+export function shiftPlaces(layout: Pick<StaffLayout, 'notes' | 'beams' | 'bars' | 'systems' | 'staffSpace'>, shifts: ReadonlyMap<number, 'up' | 'down'>): { note: number; system: number; staff: number; column: number; x: number; y: number; direction: 'up' | 'down' }[] {
+  const S = layout.staffSpace;
+  const bars = new Map(layout.bars.map((b) => [b.index, b]));
+  const inBar = byBar(layout.notes);
+  return layout.notes.flatMap((n) => {
+    const direction = shifts.get(n.index);
+    if (direction === undefined) return [];
+    const staves = layout.systems[n.system]!.staves;
+    const y = Math.min(staves[n.staff]!.topLineY, n.y - S) - SHIFT_RISE * S;
+    const place = { note: n.index, system: n.system, staff: n.staff, column: n.column, x: n.column, y, direction };
+    if (n.staff === 0) return [place];
+    const near = nearOf(n, inBar);
+    const dynamics = near.flatMap((m) => (m.dynamic ? [{ x1: m.dynamic.x - (m.dynamic.text.length * CHAR * S) / 2, x2: m.dynamic.x + (m.dynamic.text.length * CHAR * S) / 2, y1: m.dynamic.y - LABEL_HALF * S, y2: m.dynamic.y + LABEL_HALF * S }] : []));
+    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...dynamics, ...layout.beams.filter((b) => b.system === n.system).map(beamBox)];
+    const { x, y: clear } = clearPlace(n, boxes, near, bars.get(n.bar)!, S, { half: SHIFT_ARROW.half * S, tall: SHIFT_ARROW.tall * S }, y, S);
+    return [{ ...place, x, y: clear }];
+  });
 }
 
 function byBar(notes: readonly NoteGlyph[]): Map<number, NoteGlyph[]> {

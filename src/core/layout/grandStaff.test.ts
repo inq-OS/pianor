@@ -8,6 +8,7 @@ import { toChart } from '../editor/chart';
 import { emptyPiece } from '../editor/model';
 import { handChart } from '../learn/plan';
 import { compilePiece } from '../piece/compile';
+import { shiftPlaces } from './staffGap';
 import { UnsupportedNotationError, layoutStaff, type NoteGlyph, type StaffLayout } from './staff';
 
 const VIEWPORTS = [
@@ -426,5 +427,20 @@ describe('the gap between the staves is kept clear for both hands', () => {
     const l = lay(chartSchema.parse({ ...chart, notes: chart.notes.map((n) => (n.track === 'lh' ? { ...n, dynamic: 'p' } : { ...n, dynamic: undefined })) }));
     const n = l.notes.find((g) => g.dynamic)!;
     expect(n.dynamic!.y).toBeGreaterThan(n.labelY);
+  });
+
+  it('ft_1_30.AC10 with the short gap a hand-shift arrow of the bottom staff stands clear of both hands\' notes and names', () => {
+    const l = short(evening);
+    const S = l.staffSpace;
+    const bass = l.notes.filter((n) => n.staff === 1 && evening.notes[n.index]!.midi === 55); // the chords' G
+    const places = shiftPlaces(l, new Map(bass.map((n) => [n.index, 'up' as const])));
+    expect(places).toHaveLength(bass.length);
+    for (const p of places) {
+      const box = { x1: p.x - 0.9 * S, x2: p.x + 0.9 * S, y1: p.y - 0.4 * S, y2: p.y + 0.4 * S };
+      for (const n of l.notes.filter((m) => m.system === p.system)) {
+        expect(hit(box, headOf(n)), `bar ${n.bar + 1}`).toBe(false);
+        if (n.label !== '') expect(hit(box, nameOf(n, S)), `bar ${n.bar + 1} ${n.label}`).toBe(false);
+      }
+    }
   });
 });

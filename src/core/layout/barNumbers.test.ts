@@ -1,6 +1,8 @@
 // Covers ft_0_16.AC7 (bar numbers setting).
 import { describe, expect, it } from 'vitest';
-import { BAR_NUMBER_MODES, DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema, barNumbersToShow } from './barNumbers';
+import { chartWith } from '../../../tests/helpers/charts';
+import { BAR_NUMBER, BAR_NUMBER_MODES, DEFAULT_BAR_NUMBER_SETTINGS, barNumberPlaces, barNumberSettingsSchema, barNumbersToShow } from './barNumbers';
+import { layoutStaff } from './staff';
 
 const numbers = (mode: Parameters<typeof barNumbersToShow>[0], barCount: number, firstBar = 0, firstPrinted: 0 | 1 = 1) => barNumbersToShow(mode, barCount, firstBar, firstPrinted).map((b) => b.number);
 
@@ -48,5 +50,33 @@ describe('bar numbers', () => {
     expect(numbers('every2', 6, 0, 0)).toEqual([0, 1, 3, 5]);
     // a section from the piece's bar index 3 is printed bar 3
     expect(barNumbersToShow('first', 2, 3, 0)).toEqual([{ index: 0, number: 3 }]);
+  });
+});
+
+describe('barNumberPlaces', () => {
+  const layoutOf = (midi: number) => layoutStaff(chartWith([{ tick: 0, dur: 1920, midi: 67 }, { tick: 1920, dur: 480, midi }, { tick: 2400, dur: 480, midi: 67 }, { tick: 2880, dur: 960, midi: 67 }]), { viewport: { width: 1366, height: 768 }, staffSpace: 20 });
+
+  it('ft_0_16.AC7 bar 100 stands clear of a high first note, its ledger lines and its name', () => {
+    for (const midi of [79, 81, 84, 88]) {
+      const layout = layoutOf(midi);
+      const S = layout.staffSpace;
+      const [place] = barNumberPlaces(layout, [{ index: 1, number: 100 }]);
+      const box = { x1: place!.x, x2: place!.x + place!.width, y1: place!.y - (BAR_NUMBER.height * S) / 2, y2: place!.y + (BAR_NUMBER.height * S) / 2 };
+      const n = layout.notes.find((g) => g.bar === 1)!;
+      const inks = [
+        { x1: n.x - n.headRx, x2: n.x + n.headRx, y1: n.y - n.headRy, y2: n.y + n.headRy },
+        { x1: n.column - 0.33 * S, x2: n.column + 0.33 * S, y1: n.labelY - 0.55 * S, y2: n.labelY + 0.55 * S },
+        ...n.ledgerLines.map((l) => ({ x1: l.x1, x2: l.x2, y1: l.y, y2: l.y })),
+      ];
+      for (const ink of inks) expect(box.x1 < ink.x2 && box.x2 > ink.x1 && box.y1 < ink.y2 && box.y2 > ink.y1, `midi ${midi}`).toBe(false);
+      expect(box.y1).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('ft_0_16.AC7 over a note inside the staff the number stands right of its bar line, in the row of the others', () => {
+    const layout = layoutOf(67);
+    const S = layout.staffSpace;
+    const bar = layout.bars[1]!;
+    expect(barNumberPlaces(layout, [{ index: 1, number: 100 }])).toEqual([{ index: 1, number: 100, system: bar.system, x: bar.x + 0.25 * S, y: layout.systems[bar.system]!.topLineY - 1.95 * S, width: expect.closeTo(1.76 * S) }]);
   });
 });

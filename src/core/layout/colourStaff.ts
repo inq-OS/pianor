@@ -55,11 +55,17 @@ export interface NoteBubble {
   readonly letter: Letter;
 }
 
-/** Every note's bubble, by slot of `layout.notes`. */
+/**
+ * Every note's bubble, by slot of `layout.notes`. A chord's heads a third apart are nearer than two bubbles are wide, so
+ * there each shrinks to touch its neighbour, never to cover it.
+ */
 export function noteBubbles(layout: StaffLayout): NoteBubble[] {
-  const r = COLOUR_STAFF.bubble * layout.staffSpace;
+  const full = COLOUR_STAFF.bubble * layout.staffSpace;
+  const near = 2 * full;
   return layout.notes.map((n, slot) => {
     const clef = layout.systems[n.system]?.staves[n.staff]?.clef ?? layout.clef;
+    const gaps = layout.notes.filter((o) => o !== n && o.system === n.system && Math.abs(o.x - n.x) < near && Math.abs(o.y - n.y) < near).map((o) => Math.hypot(o.x - n.x, o.y - n.y));
+    const r = Math.min(full, ...gaps.map((gap) => gap / 2));
     return { slot, x: n.x, y: n.y, r, letter: naturalAtPosition(n.position, clef).step };
   });
 }
