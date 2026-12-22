@@ -91,7 +91,9 @@ test('ft_1_62.AC8 while another piece is in hand, the teacher\'s week piece show
   await page.evaluate(async () => {
     const { profiles } = window.__game.registry.get('context');
     profiles.holdPiece('little-steps');
-    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: 'both-hands', deadline: '2099-01-20', priority: 5 }] });
+    const due = new Date();
+    due.setDate(due.getDate() + 14);
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: 'both-hands', deadline: due.toISOString().slice(0, 10), priority: 5 }] });
     window.__game.scene.stop('profile');
     window.__game.scene.start('pieceMap');
   });
