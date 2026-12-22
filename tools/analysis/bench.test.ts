@@ -73,6 +73,7 @@ describe('the bench over books (core_08.AC16)', () => {
     expect(reads).toBe(1);
     expect(items.map((i) => [i.book, i.piece, i.label, i.measures.notes])).toEqual([['First', 'tune', 2, 8], ['Second', 'tune', 3, 8], ['Third', 'tune', 2, 8]]);
     expect(setNotes(items)).toHaveLength(1);
+    expect(items.map((i) => [i.bpm, i.tempoAssumed])).toEqual(Array(3).fill([ASSUMED_BPM, true])); // only the order counts, so as in a book
     expect(setNotes([...items, { ...items[0]!, id: 'other @ First', piece: 'other' }])[1]).toContain('Double? other @ First');
   });
 

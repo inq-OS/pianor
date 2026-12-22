@@ -238,7 +238,7 @@ function scoreFiles(files: readonly string[], inBook: boolean, read: (file: stri
     let { chart } = result;
     if (tempoIsAssumed(f, chart)) {
       tempoAssumed = true;
-      // a set of grades is scored as the game scores it: its points are fitted, not only their order
+      // a set of grades is scored as the game scores it: its points are fitted, not only their order (several graders: only the order, so as a book)
       if (inBook) chart = { ...chart, tempoMap: [{ ...chart.tempoMap[0]!, bpm: ASSUMED_BPM }] };
     }
     movements.push({ d: difficultyOf(chart), chart, warnings: result.warnings?.length ?? 0 });
@@ -259,7 +259,7 @@ function scoreFiles(files: readonly string[], inBook: boolean, read: (file: stri
 /**
  * Score every item of a manifest; a work in movements is its hardest movement by score (by `weights` over the fit's
  * features, one for each of `FIT_FEATURES`, where they are given). A book's piece whose file names no tempo is scored at
- * `ASSUMED_BPM`. Items whose book is not given are one book named after the set; a file that cannot be read is listed with why.
+ * `ASSUMED_BPM`, one under several graders too. Items whose book is not given are one book named after the set; a file that cannot be read is listed with why.
  */
 export function benchItems(manifest: Manifest, baseDir: string, read: (path: string) => ReadResult = readScore, options: { peak?: number; weights?: readonly number[] } = {}): { items: BenchItem[]; skipped: { id: string; reason: string }[] } {
   const items: BenchItem[] = [];

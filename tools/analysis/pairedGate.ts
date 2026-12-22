@@ -68,9 +68,9 @@ export function pairedGate(items: readonly BenchItem[], score: string, reference
   };
   const books = new Set(items.map((it) => it.book)).size;
   // what is drawn again: a piece with every grade it has. Pieces of a book are drawn from that book, a piece under several graders from all
-  const pieces = new Map<string, { from: string; at: number[] }>();
+  const pieces = new Map<string | number, { from: string; at: number[] }>();
   items.forEach((it, i) => {
-    const key = it.piece ?? `${it.book}#${it.id}`;
+    const key = it.piece === undefined ? i : it.piece;
     const known = pieces.get(key);
     if (known) known.at.push(i);
     else pieces.set(key, { from: it.piece === undefined ? it.book : '', at: [i] });
