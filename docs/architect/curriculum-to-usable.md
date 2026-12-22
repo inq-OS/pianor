@@ -1,6 +1,6 @@
 # The curriculum, from core to usable
 
-The plan for making the curriculum programme ([program-curriculum.md](../../../docs/architect/program-curriculum.md)) usable end to end. **Usable** means a player, a teacher or a power user reaches it from the menu in the running game, proven by an end-to-end test that starts at the menu; merged core code is not usable on its own.
+The plan for making the curriculum programme ([program-curriculum.md](program-curriculum.md)) usable end to end. **Usable** means a player, a teacher or a power user reaches it from the menu in the running game, proven by an end-to-end test that starts at the menu; merged core code is not usable on its own.
 
 The core slices of core_14, core_15 and core_16 are built; what a person can reach today is the road of the teacher's piece list, the skill chart, and Kiur asking the three written lessons' cards. Each piece below is built failing test first, with `npm run check`, `npm run test:e2e:affected`, the before-pr skill and a fresh reviewer; a piece that adds or moves a control has the ergonomics review (d293). Screens are plain, in the application layer (d338: `STAFF_FONT`, sharp symbols), every choice a child makes shown as a picture, every commit previewed (d286); the painter dresses them later.
 
@@ -47,5 +47,5 @@ Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11
 
 ## Not here
 
-- The base course's year 1 as a plan waits on the mapping of its strands to topic ids ([base-curriculum.md](../../../docs/architect/base-curriculum.md) section 3).
+- The base course's year 1 as a plan waits on the mapping of its strands to topic ids ([base-curriculum.md](base-curriculum.md) section 3).
 - Hardware checks and playtests (`NEEDS-HUMAN`), and the painter's dressing of every new page.
