@@ -9,6 +9,7 @@
  * order they appear. Divisions become ticks (480 a quarter). A measure lasts as long as its longest voice and at least its
  * time signature, unless it is a pick-up (`implicit="yes"`, or a first measure shorter than its time signature).
  */
+import { chordFingersUpright } from './chordFingers.ts';
 import { PPQ } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
@@ -981,7 +982,10 @@ function misplacedBars(r: ScoreReader, meterAt: (m: number) => Meter): void {
     const played = all.filter((x) => !('whole' in x && x.whole));
     const parts = new Set(played.map((x) => x.track.split(':')[0]));
     if (played.length === 0 || parts.size !== 1 || played.some((x) => !x.print)) continue;
-    const staves = [...new Set(played.map((x) => x.track))].map((track) => staffOf(played.filter((x) => x.track === track), full));
+    const tracks = [...new Set(played.map((x) => x.track))];
+    const staves = tracks.map((track) => staffOf(played.filter((x) => x.track === track), full));
+    // the signs are laid as plain lengths and triplets: a staff with any other tuplet (a quintuplet) is not theirs to time
+    if (staves.some((s, k) => s && !s.fits && r.tuplets.some((t) => t.measure === m && t.track === tracks[k] && t.actual * 2 !== t.normal * 3))) continue;
     if (staves.length > 2 || staves.every((s) => s?.fits) || staves.some((s) => !s)) continue;
     const ends = new Set(played.map((x) => x.track).map((t) => Math.max(...played.filter((x) => x.track === t).map((x) => x.end))));
     const edge = m === 0 || m === r.measureCount - 1 || r.meterShown.has(m) || r.meterShown.has(m - 1) || r.sectionEnds.has(m) || r.sectionEnds.has(m - 1);
@@ -1688,7 +1692,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     return v;
   };
 
-  const notes: Chart['notes'] = r.notes.map((n) => {
+  const read: Chart['notes'] = r.notes.map((n) => {
     const spelling = { step: n.step, alter: n.alter, octave: n.octave };
     return {
       tick: at({ measure: n.measure, at: n.start }),
@@ -1703,6 +1707,8 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
     };
   });
+  const { notes, turned } = chordFingersUpright(read, (track) => tracks.find((t) => t.id === track)?.hand ?? null);
+  if (turned > 0) r.warn.add(`fingers of a chord read from the wrong end turned over (${turned})`);
   const graces = chartGraces(r, notes);
   const rests: Chart['rests'] = r.rests
     .filter((x) => ids.has(x.track))

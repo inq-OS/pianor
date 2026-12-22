@@ -92,6 +92,8 @@ describe('snippet missions: the snippet in practice (ft_Y_21)', () => {
   it('ft_Y_21.AC5 the goal is shown as symbols: the goal tempo, and at it the clean laps in a row of the goal', () => {
     expect(snippetGoalMark(snippet, { bpm: 125, streak: 0 })).toBe('→♩144 ✓8');
     expect(snippetGoalMark(snippet, { bpm: 144, streak: 3 })).toBe('✓3/8');
+    // core_09.AC74: counted in the beat of a 6/8 piece
+    expect(snippetGoalMark(snippet, { bpm: 125, streak: 0 }, 1.5)).toBe('→♩·96 ✓8');
     expect(snippetGoalMark(snippet, { bpm: 144, streak: 8 })).toBe('✓8/8');
   });
 });

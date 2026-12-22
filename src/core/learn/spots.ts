@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tickToMs, type Chart } from '../chart';
+import { heardMs, type Chart } from '../chart';
 import { unrollRepeats, type PlayChart } from '../chart/repeats';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -95,7 +95,8 @@ export function slipCauses(chart: Chart, events: readonly JudgeEvent[], percent:
     }
     return true;
   }));
-  const ms = steps.map((s) => (tickToMs(chart.tempoMap, s.tick, chart.ppq) * 100) / percent);
+  // where each step is heard: a swing piece's second eighths late, as the clock plays them
+  const ms = steps.map((s) => (heardMs(chart, s.tick) * 100) / percent);
   // the missed note's key pressed outside every window, between the step before and the step after; a key the judge took
   // (a repeated note played late or early in its own window) is never taken for this one
   const judged = new Set(events.flatMap((e) => (e.type === 'NoteJudged' ? [`${e.midi}@${e.timeMs}`] : [])));

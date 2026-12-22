@@ -37,7 +37,7 @@ After mi2-bg-2-028, measured on the room at its own 320 by 144 pixels:
 
 ## Keri
 
-- The north jetty is real (`about jetty`, `find --scene docks`); the painted walk goes round the big rock, as decided. Warm orange boards are a departure from the real weathered grey wood: a row for the departures list (in the photo map), to add when the repaint lands.
+- The north jetty is real (`about jetty`, `find --scene docks`); the painted walk goes round the big rock, as decided. Warm orange boards are a departure from the real weathered grey wood (a row in `docs/keri.md` section 9).
 - The knoll's logs lie round the fire place.
 
 ## Where each picture stands
@@ -51,4 +51,3 @@ After mi2-bg-2-028, measured on the room at its own 320 by 144 pixels:
 ## Open
 
 - Done: the docks' walk, landing and posts repainted and lifted as `wood/planks` and `wood/post`. They are `picked` and in the kit.
-- TODO(painter, R2): a departure row "the jetty's boards are warm orange-brown, the real ones weathered grey" once it is painted.

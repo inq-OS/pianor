@@ -251,6 +251,11 @@ test.describe('Circle of fifths', () => {
     // the hub again: the scale is back
     await clickHub(page);
     await expect.poll(() => chordState(page)).toMatchObject({ chordView: false, lit: null });
+    // Page Down and Page Up do as the hub, with no mouse
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => chordState(page)).toMatchObject({ chordView: true, lit: 'i', playing: true });
+    await page.keyboard.press('PageUp');
+    await expect.poll(() => chordState(page)).toMatchObject({ chordView: false, lit: null });
     await closeWithEsc(page, 'practice');
     expectNoErrors(errors);
   });

@@ -125,6 +125,11 @@ import { studioPreview } from './studio/preview';
 const saveSign = new SaveSign();
 let gameUp = false;
 
+/** Takes away the picture the page shows while the game loads (`index.html`). */
+function removeSplash(): void {
+  document.getElementById('splash')?.remove();
+}
+
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;
   const params = new URLSearchParams(window.location.search);
@@ -317,6 +322,8 @@ async function startGame(): Promise<void> {
     return scene ? { key: scene.scene.key, scene, data: scene.sys.settings.data } : null;
   });
   game.events.once(Phaser.Core.Events.READY, () => {
+    // the game's first picture is up: the page's own splash (index.html) goes
+    game.events.once(Phaser.Core.Events.POST_RENDER, removeSplash);
     for (const scene of game.scene.scenes) {
       const key = scene.scene.key;
       scene.events.on(Phaser.Scenes.Events.START, () => {
@@ -443,6 +450,8 @@ function onPixelRatioChange(changed: () => void): void {
 // The dev pages: `demo` is always null in a production build (src/config.ts), and the `import.meta.env.DEV` test lets the
 // build drop them and what they import (a dev sample chart) instead of shipping chunks nothing can open.
 const demo = import.meta.env.DEV ? appConfig.flags.demo : null;
+// the dev pages have no game whose first picture takes the splash's place
+if (demo === 'keys' || demo === 'audio' || demo === 'preview' || demo === 'analyse' || demo === 'profile') removeSplash();
 if (demo === 'keys') {
   // Dev page for the input stack: plain DOM, no Phaser game.
   void import('./dev/keysDemo').then((m) => m.startKeysDemo());

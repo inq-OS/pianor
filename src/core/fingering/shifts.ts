@@ -59,6 +59,20 @@ export function handShifts(chart: Chart, level?: Pick<LevelDefinition, 'fingerin
   return out.sort((a, b) => a.note - b.note);
 }
 
+/**
+ * The shifts of a practised `section` of `whole` (from its bar `firstBar`), by the section's note index: fingered over the
+ * whole piece, so a section never teaches other moves than the piece; a move inside a bar left out is not shown.
+ */
+export function sectionShiftMap(whole: Chart, section: Chart, firstBar: number, level?: Pick<LevelDefinition, 'fingerings'>): Map<number, HandShift['direction']> {
+  const offset = whole.bars[firstBar]?.startTick ?? 0;
+  const at = (n: Chart['notes'][number], from: number) => `${n.track}:${n.tick - from}:${n.midi}`;
+  const moves = new Map(handShifts(whole, level).map((s) => [at(whole.notes[s.note]!, offset), s.direction]));
+  return new Map(section.notes.flatMap((n, i) => {
+    const move = moves.get(at(n, 0));
+    return move === undefined ? [] : [[i, move] as const];
+  }));
+}
+
 /** The shifts by chart note index, as the staff draws them. */
 export function handShiftMap(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>): Map<number, HandShift['direction']> {
   return new Map(handShifts(chart, level).map((s) => [s.note, s.direction]));

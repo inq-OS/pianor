@@ -11,7 +11,6 @@ import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, Y
 import { COLOUR_SETS } from '../core/young/colours';
 import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, type YoungLine } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
-import { inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 
@@ -28,13 +27,11 @@ const FIRST_PAGE_LINES = 8;
 
 /** A step button (an inked box, d130). */
 const STEP = { w: 26, gap: 3 } as const;
-/** The room between two chosen-or-not words on a line. */
-const CHOICE_GAP = 9;
 
 /**
  * The teacher marks a player young (ft_1_61 slice 1): yes or no, and the seconds before the awaited key lights (only where
  * the device lights keys, ft_Y_06 rule 8). Laid out as the key-lights page (`TeacherKeyLightsScene`): a ruled line a setting,
- * its value at the left page's edge and its buttons on the right page; every press changes the draft and shows it, Save
+ * its value at the left page's edge and its choices in boxes on the right page, the chosen one filled; every press changes the draft and shows it, Save
  * keeps it in the player's curriculum and, for a player just marked young, switches their key light on once (rule 2); Back
  * with anything not saved says so first (d286, d293). The rules are `teacher/youngForm.ts`.
  */
@@ -48,6 +45,8 @@ export class TeacherYoungScene extends TeacherPage {
   private status = '';
   private saving = false;
   private leaving = false;
+  /** The last save was kept and nothing changed since: Saved stands beside Save. */
+  private kept = false;
   /** The page of lines shown, where they do not fit on one. */
   private page = 0;
 
@@ -62,6 +61,7 @@ export class TeacherYoungScene extends TeacherPage {
     this.status = '';
     this.saving = false;
     this.leaving = false;
+    this.kept = false;
     this.page = 0;
   }
 
@@ -93,6 +93,7 @@ export class TeacherYoungScene extends TeacherPage {
 
   private change(next: Curriculum): void {
     this.draft = next;
+    this.kept = false;
     this.status = '';
     this.leaving = false;
     this.redraw();
@@ -136,24 +137,16 @@ export class TeacherYoungScene extends TeacherPage {
         this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });
         x += STEP.w + STEP.gap;
       };
-      // a choice: a written word, ringed in red ink while chosen, as on the key-lights page (d145)
-      const choice = (label: string, chosenNow: boolean, onClick: () => void) => {
-        const w = this.textWidth(label);
-        const at = x + 4;
-        if (chosenNow) this.fineImage(at * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(w * 2 + 8, (REGISTER.row - 4) * 2)).setName('youngChosen');
-        this.button({ x: at + w / 2, y: y + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick }).setActive(chosenNow);
-        x += w + CHOICE_GAP;
-      };
-      if (line === 'young') {
-        choice(t('teacher.keys.yes'), young !== undefined, () => this.change(setYoung(draft, true)));
-        choice(t('teacher.keys.no'), young === undefined, () => this.change(setYoung(draft, false)));
-      }
-      if (isSwitch(line) && young) {
-        choice(t('teacher.keys.yes'), youngHelpOn(young, line), () => this.change(setHelp(draft, line, true)));
-        choice(t('teacher.keys.no'), !youngHelpOn(young, line), () => this.change(setHelp(draft, line, false)));
-      }
-      if (line === 'stage' && young) for (const stage of YOUNG_STAGES) choice(t(`teacher.young.stage.${stage}`), youngStage(young) === stage, () => this.change(setStage(draft, stage)));
-      if (line === 'colours' && young) for (const set of COLOUR_SETS) choice(t(`teacher.young.colours.${set}`), (young.colours ?? 'classroom') === set, () => this.change(setColours(draft, set)));
+      if (line === 'young') this.choiceBoxes(right, x, y, [
+        { label: t('teacher.keys.yes'), chosen: young !== undefined, onClick: () => this.change(setYoung(draft, true)) },
+        { label: t('teacher.keys.no'), chosen: young === undefined, onClick: () => this.change(setYoung(draft, false)) },
+      ]);
+      if (isSwitch(line) && young) this.choiceBoxes(right, x, y, [
+        { label: t('teacher.keys.yes'), chosen: youngHelpOn(young, line), onClick: () => this.change(setHelp(draft, line, true)) },
+        { label: t('teacher.keys.no'), chosen: !youngHelpOn(young, line), onClick: () => this.change(setHelp(draft, line, false)) },
+      ]);
+      if (line === 'stage' && young) this.choiceBoxes(right, x, y, YOUNG_STAGES.map((stage) => ({ label: t(`teacher.young.stage.${stage}`), chosen: youngStage(young) === stage, onClick: () => this.change(setStage(draft, stage)) })));
+      if (line === 'colours' && young) this.choiceBoxes(right, x, y, COLOUR_SETS.map((set) => ({ label: t(`teacher.young.colours.${set}`), chosen: (young.colours ?? 'classroom') === set, onClick: () => this.change(setColours(draft, set)) })));
       if (line === 'rowColours') {
         box('-', () => this.change(stepRowColours(draft, -1)), !canStepRowColours(draft, -1));
         box('+', () => this.change(stepRowColours(draft, 1)), !canStepRowColours(draft, 1));
@@ -166,23 +159,19 @@ export class TeacherYoungScene extends TeacherPage {
     const notes = first + lines.length * REGISTER.row;
     // the last line keeps clear of the pager
     const last = this.ruleToFoot(slice.paged ? { ...book, bottom: book.bottom - REGISTER.pager } : book, first);
-    // what the switch is for stays on the page; what the wait does sits under its steps; what is not saved on the last line
-    // what the switch is for gives its room to what is not saved, as the key-lights page does
-    const status = this.status !== '' || this.leaving || this.unsaved();
-    if (lines.includes('young') && !status) this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
+    // what the switch is for stays on the page, but for a failed save's words; what the wait does sits under its steps
+    if (lines.includes('young') && !this.status) this.label(left.x, notes, t('teacher.young.note'), C.umberDark, { maxWidth: left.w });
     // what the wait does, only where it fits above the pager (a short page with every light line has no room for it)
     const noteLight = t('teacher.young.noteLight');
     if (lines.includes('lightAfter') && notes + (this.textLines(noteLight, right.w).length - 1) * REGISTER.row <= last) this.ruledText(right, notes, noteLight, C.umberDark);
     if (slice.paged) this.pager(slice, (next) => { this.page = next; this.redraw(); });
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
-    else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: left.w + right.w });
-    else if (this.unsaved()) this.label(left.x, last, t('teacher.cast.unsaved'), C.umberDark, { maxWidth: left.w });
   }
 
   protected override toolbarItems(): ToolbarItem[] {
     if (this.draft === null) return [];
     // Save keeps the draft as it is when pressed
-    return [{ label: t('teacher.save'), disabled: !this.unsaved(), onClick: () => { if (this.draft) void this.save(this.draft); } }];
+    return [this.saveItem({ unsaved: this.unsaved(), leaving: this.leaving, saved: this.kept }, () => { if (this.draft) void this.save(this.draft); })];
   }
 
   /** Saves the player's curriculum; a player just marked young gets their key light switched on (rule 2). A failed save keeps the draft and says so. */
@@ -196,7 +185,7 @@ export class TeacherYoungScene extends TeacherPage {
     const ok = (!lightOn || await context.profiles.setKeyLightsOf(player, true)) && await context.profiles.saveCurriculum(player, next);
     this.saving = false;
     if (!this.scene.isActive() || this.player !== player) return;
-    if (ok) { this.saved = next; this.leaving = false; }
+    if (ok) { this.saved = next; this.leaving = false; this.kept = true; }
     this.status = ok ? '' : t('admin.failed');
     this.redraw();
   }

@@ -80,6 +80,14 @@ export function spellingsOf(step: number): number[] {
 }
 
 /**
+ * The keys the piece maker's circle has a tick for (rule 8): the chosen key in each spelling of its step, sharps first, so every
+ * one of the fifteen signatures can be set in either mode.
+ */
+export function tickKeys(chosen: { step: number; mode: CircleKey['mode'] }): CircleKey[] {
+  return spellingsOf(chosen.step).sort((a, b) => b - a).map((fifths) => ({ fifths, mode: chosen.mode }));
+}
+
+/**
  * The spellings a step shows: both on a two-spelling step, the one with fewer signs first and the sharps first at the bottom
  * (rule 2, AX-3 provisional), so the wheel says the step is two keys.
  */

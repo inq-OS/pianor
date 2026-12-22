@@ -99,6 +99,16 @@ describe('each slip of a Performance run is counted under the stage of its cause
     expect(c[8]).toBe('notes');
   });
 
+  it('ft_1_67.AC6 a swing piece is read against its swung beats: a step\'s note pressed while the swung one before it is due is no early key of it', () => {
+    // eighths at Q:1/4=40, swung: the second of a beat is heard at 1000 ms, written at 750
+    const swung: Chart = { ...chartFromAbc('C/D/ E/F/ G/A/ B/c/ |'), tempoMap: [{ tick: 0, bpm: 40 }], swing: true };
+    const steps = buildSteps(swung);
+    const { events, presses } = strict(swung, { at: (ms, i) => (i === 2 ? null : ms) });
+    // step 2 (beat 2, 1500 ms) is not played; its key sounds only at 800 ms, before step 1's swung place
+    const stray: Press = { midi: swung.notes[steps[2]!.noteIndices[0]!]!.midi, timeMs: 800, ms: 800 };
+    expect(slipCauses(swung, events, 100, [...presses, stray])[2]).toBe('notes');
+  });
+
   it('ft_1_67.AC6 a steady player collects no mistakes', () => {
     expect(causes(melody, strict(melody, { at: (ms) => ms + 30 })).every((c) => c === null)).toBe(true);
     expect(causes(fast, strict(fast, { at: (ms) => ms + 30 })).every((c) => c === null)).toBe(true);

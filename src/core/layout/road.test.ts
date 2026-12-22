@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkPlan, type Plan, type PlanNode } from '../plans/plan.ts';
 import { road, type RoadProgress } from '../plans/road.ts';
-import { ROAD_COLUMN, roadLayout } from './road.ts';
+import { ROAD_COLUMN, ROAD_GATE, ROAD_NODE, roadLayout } from './road.ts';
 
 const lesson = (id: string, group?: string): PlanNode => ({ id, kind: 'lesson', ref: id, ...(group ? { group } : {}) });
 const needs = (from: string, to: string, test?: string) => ({ from, to, kind: 'needs' as const, ...(test ? { test } : {}) });
@@ -34,6 +34,12 @@ describe('the road\'s layout (ft_1_45)', () => {
     const layout = layoutOf(chain, { medals: { a: 'gold' } });
     expect(layout.links.map((l) => [l.from, l.to, l.kind, l.test ?? null])).toEqual([['a', 'b', 'needs', 'suggested'], ['b', 'm', 'needs', null], ['tune', 'b', 'suggests', null]]);
     expect(layoutOf(chain, { medals: { a: 'gold' }, tests: new Set(['steps-test']) }).links[0]!.test).toBe('passed');
+  });
+
+  it('ft_1_45.AC1 a test\'s gate takes a press at least as large as a node\'s and never over the nodes at its ends', () => {
+    const node = 2 * ROAD_NODE + 2;
+    expect(ROAD_GATE).toBeGreaterThanOrEqual(node);
+    expect(ROAD_GATE).toBeLessThanOrEqual(ROAD_COLUMN - node);
   });
 
   it('ft_1_45.AC1 an open group draws the nodes it holds, a closed group is one node with its count done', () => {

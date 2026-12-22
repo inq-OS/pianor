@@ -19,7 +19,7 @@ On the staff a note right at the first try turns green; one right only after a w
 One key, one press. A press of a key sooner than `DOUBLE_PRESS_MS` (80 ms) after its last press is that press sent twice
 (a bounce, a light second touch) and is ignored, in Wait and Tempo mode; where the music repeats the awaited key sooner
 than that (a repeated-note study, notes 70 ms apart), 40% of the written gap from the last note on the key, never below
-`BOUNCE_MS` (25 ms) (`doublePressMs`). AX-3 provisional: TODO(R2) fit both to the EZ-220's measured bounce. A key written in two voices or hands at once is
+`BOUNCE_MS` (25 ms) (`doublePressMs`). AX-3 provisional: TODO(R2): fit both to the EZ-220's measured bounce. A key written in two voices or hands at once is
 pressed once (`PlayStep.unisons`). A key the open step already has, pressed again later while another key of the step (often
 the other hand's) is still awaited, is no mistake: when the next step has that key it is kept and judged as the next step's
 note at its own time, once the open step is played, so a repeated note played before the other hand came in still counts.

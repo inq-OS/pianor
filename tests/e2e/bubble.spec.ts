@@ -531,6 +531,35 @@ test.describe('the bubble\'s pages (ft_1_20 rule 2)', () => {
   });
 });
 
+test.describe('an option\'s choices from the keyboard (ft_1_20.AC22)', () => {
+  test('ft_1_20.AC22 the focus starts on the choice in use, the arrows walk the choices and Esc goes back to the option', async ({ page }) => {
+    const errors = await openGame(page);
+    await startScene(page, 'beat-lanes', {});
+    await waitForScene(page, 'beat-lanes');
+    const focused = () => page.evaluate(() => (window.__game.scene.getScene('beat-lanes') as unknown as { focusedButton?: { labelText: string } }).focusedButton?.labelText ?? null);
+    await page.keyboard.press('Shift+F10');
+    await expect.poll(focused).toBe('Where the row runs');
+    await page.keyboard.press('Enter');
+    const inUse = await page.evaluate(() => (window.__game.scene.getScene('beat-lanes') as unknown as { lanes: { place: string }[] }).lanes[0]!.place);
+    await expect.poll(focused).toBe(inUse === 'above' ? 'The row of dots above the staff' : 'The row of dots between the staves');
+    const names: (string | null)[] = [];
+    for (let i = 0; i < 3; i++) {
+      names.push(await focused());
+      await page.keyboard.press('ArrowRight');
+    }
+    // round the three choices and back to the first, never an option of the ring
+    expect(new Set(names).size).toBe(3);
+    expect(names).not.toContain('Where the row runs');
+    expect(await focused()).toBe(names[0]);
+    await page.keyboard.press('Escape');
+    expect(await bubbleOpen(page, 'beat-lanes')).toBe(true);
+    expect(await focused()).toBe('Where the row runs');
+    await page.keyboard.press('Escape');
+    expect(await bubbleOpen(page, 'beat-lanes')).toBe(false);
+    expectNoErrors(errors);
+  });
+});
+
 test.describe('the bubble on a phone (ft_1_20.AC22)', () => {
   // a phone held sideways: a small screen with touch only, as the browser reports a mobile device
   test.use({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });

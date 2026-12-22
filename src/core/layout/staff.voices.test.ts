@@ -210,4 +210,52 @@ describe('two voices on one staff (core_09.AC53)', () => {
     expect(layout.tuplets[0]!.above).toBe(false);
     expect(glyphsOf(chart, 2).slice(0, 3).map((g) => g.stem?.up)).toEqual([false, false, false]);
   });
+
+  it('core_09.AC53 voices that cross by a third or more with a whole note in one: no stem runs through the whole head', () => {
+    for (const body of ['F g3 & A4 |]', 'F4 & A g3 |]']) {
+      const chart = chartOf(body);
+      const layout = lay(chart);
+      const tick0 = layout.notes.filter((g) => chart.notes[g.index]!.tick === 0);
+      const whole = tick0.find((g) => g.value === 'whole')!;
+      const other = tick0.find((g) => g.value !== 'whole')!;
+      expect(Math.abs(other.stem!.x - whole.x), body).toBeGreaterThanOrEqual(whole.headRx);
+      expect(Math.abs(other.x - whole.x), body).toBeCloseTo(whole.headRx + other.headRx);
+      // voice 1 is the one that moves right
+      expect(tick0.find((g) => chart.notes[g.index]!.voice === 1)!.x).toBeGreaterThan(tick0.find((g) => chart.notes[g.index]!.voice === 2)!.x);
+    }
+    // voices that do not cross keep one column
+    const plain = lay(chartOf('A g3 & F4 |]')).notes.filter((g) => g.bar === 0);
+    expect(plain[0]!.x).toBe(plain[1]!.x);
+  });
+
+  it('core_09.AC53 a whole-bar rest stands clear of a head of the other voice in the middle of the bar', () => {
+    const chart = chartOf('Z & E2 f2 | E2 A,2 & Z |]');
+    const layout = lay(chart);
+    for (const r of layout.rests) {
+      const top = r.y, bottom = r.y + S / 2; // a whole rest hangs under its line
+      for (const g of layout.notes.filter((n) => n.bar === r.bar && Math.abs(n.x - r.x) < n.headRx + 0.7 * S)) {
+        expect(bottom <= g.y - g.headRy || top >= g.y + g.headRy, `bar ${r.bar}: rest ${r.y}, head ${g.y}`).toBe(true);
+      }
+    }
+    // a head at the bar's edge does not push the rest out
+    const far = chartOf('Z & a E3 |]');
+    expect(lay(far).rests[0]!.ledgerLines).toBeUndefined();
+  });
+
+  it('core_09.AC53 a rest of voice 2 moved below the staff keeps room on the paper for itself and the name under it', () => {
+    const auto = (body: string) => { const chart = chartOf(body); return { chart, layout: layoutStaff(chart, { viewport: { width: 1366, height: 260 } }) }; };
+    const { chart, layout } = auto('C2 c2 & z2 B2 |]');
+    const space = layout.staffSpace;
+    const rest = layout.rests[0]!;
+    const named = layout.notes.find((n) => chart.notes[n.index]!.tick === 0)!;
+    expect(rest.y).toBeGreaterThan(layout.systems[0]!.bottomLineY);
+    expect(named.labelY).toBeGreaterThan(rest.y);
+    // the cursor's arrow, the lowest thing of a line, is under both
+    expect(layout.systems[0]!.cursorTipY).toBeGreaterThan(named.labelY + 0.55 * space);
+  });
+
+  it('core_09.AC32 a grace before a note of voice 2 has its stem down, as the voice has', () => {
+    const chart = chartOf('c2 d2 & {g}E2 {A}G2 | {g}c4 |]');
+    expect(lay(chart).graces.map((g) => g.stem.up)).toEqual([false, false, true]);
+  });
 });

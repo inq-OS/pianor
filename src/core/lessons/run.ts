@@ -81,6 +81,17 @@ export type LessonPress =
   /** `pitfall`: the mistake has the reason of the lesson's pitfall, so its card comes back. */
   | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean };
 
+/** What is kept of a step left halfway (`LessonRun.replay`). */
+interface PausedStep {
+  items: LessonItem[];
+  itemIndex: number;
+  wrongOnItem: number;
+  finishedInStep: number;
+  run: number;
+  firstTry: number;
+  tally: AnswerTally;
+}
+
 export class LessonRun {
   private readonly steps: PlayedStep[];
   /** The step whose counted task gives the medal (the last one), or -1. */
@@ -88,6 +99,12 @@ export class LessonRun {
   /** The reason of the lesson's pitfall: a wrong key with it in an asked step brings the pitfall card back. */
   private readonly pitfallReason: WrongReason | null;
   private stepIndex = 0;
+  /** The furthest place reached: a done step played again goes back here when it ends. */
+  private reached = 0;
+  /** The step left halfway to play a done one again, kept to go on with. */
+  private paused: PausedStep | null = null;
+  /** Steps begun so far, so a step begun twice deals other items the second time. */
+  private begun = 0;
   private items: LessonItem[] = [];
   private itemIndex = 0;
   private played = 0;
@@ -95,6 +112,8 @@ export class LessonRun {
   private run = 0;
   private finishedInStep = 0;
   private firstTry = 0;
+  /** The first tries of the last check played to its end: a check begun again and left keeps them. */
+  private scored: number | null = null;
   private earned = 0;
   private result: Medal | null = null;
   private tryRound = 0;
@@ -142,7 +161,7 @@ export class LessonRun {
    * The finger marks to draw now (ft_1_44 rules 3 to 6): every step's marks as one chord of the progression, the number of
    * chords placed up to this step (the focus, shown as its index) and the mode of the last step that placed one; a step
    * with no marks of its own keeps that picture. Null before the first marks and when the lesson is done.
-   * `AX-3 provisional:` a step's marks fade the ones before by default (TODO(R3) in ft_1_44).
+   * `AX-3 provisional:` a step's marks fade the ones before by default.
    */
   fingers(): { chords: FingerMarkBlock[][]; focus: number; mode: MarksMode } | null {
     if (this.stepIndex >= this.steps.length) return null;
@@ -169,11 +188,54 @@ export class LessonRun {
 
   /** A step with nothing to play is watched: the student goes on (Kiur's show is over, or the step was read). */
   next(): void {
-    if (this.stepIndex < this.steps.length && !this.playing()!.task) this.enter(this.stepIndex + 1);
+    if (this.stepIndex < this.steps.length && !this.playing()!.task) this.onward();
+  }
+
+  /** The furthest place reached: the step after the last one done, or the number of steps when all are. */
+  furthest(): number {
+    return this.reached;
+  }
+
+  /** Plays the done step `index` again (ft_1_39.AC7); when it ends, or at `resume`, the lesson goes on where it was at the furthest place. False when the step is not done. */
+  replay(index: number): boolean {
+    if (index < 0 || index >= this.reached || index === this.stepIndex) return false;
+    if (this.stepIndex === this.reached && this.tally) {
+      this.paused = { items: this.items, itemIndex: this.itemIndex, wrongOnItem: this.wrongOnItem, finishedInStep: this.finishedInStep, run: this.run, firstTry: this.firstTry, tally: this.tally };
+    }
+    this.enter(index);
+    return true;
+  }
+
+  /** True while a done step is played again with a step still to finish at the furthest place. */
+  replaying(): boolean {
+    return this.stepIndex < this.reached && this.reached < this.steps.length;
+  }
+
+  /** Leaves the done step being played again for the furthest place, where that was left. False when none is played again. */
+  resume(): boolean {
+    if (!this.replaying()) return false;
+    this.goTo(this.reached);
+    return true;
+  }
+
+  /** The place after the step being played: the furthest when it was done before. */
+  private onward(): void {
+    this.goTo(Math.max(this.stepIndex + 1, this.reached));
+  }
+
+  /** Enters `index`, going on with it where it was left halfway, the item then asked from its start. */
+  private goTo(index: number): void {
+    const paused = index === this.reached ? this.paused : null;
+    this.enter(index);
+    if (!paused) return;
+    Object.assign(this, paused);
+    this.paused = null;
+    paused.tally.ask(this.clock());
   }
 
   /** Starts at `index` (Play this step, ft_1_43): the steps before it count as not played. */
   startAt(index: number): void {
+    this.paused = null;
     this.enter(Math.max(0, Math.min(index, this.steps.length - 1)));
   }
 
@@ -212,7 +274,7 @@ export class LessonRun {
    */
   awaited(): { key: number; id: string } | null {
     const key = this.playing()?.task === null ? undefined : this.items[this.itemIndex]?.answer[this.played];
-    return key === undefined ? null : { key, id: `${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
+    return key === undefined ? null : { key, id: `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
   }
 
   press(event: NoteEvent): LessonPress {
@@ -239,9 +301,9 @@ export class LessonRun {
     return this.run;
   }
 
-  /** The check's items right the first time, of all its items (0 of 0 in a lesson with no check). */
+  /** The check's items right the first time, so far while it is played, else in the last one ended, of all its items (0 of 0 in a lesson with no check). */
   checkScore(): { firstTry: number; of: number } {
-    return { firstTry: this.firstTry, of: this.steps[this.medalStep]?.task?.count ?? 0 };
+    return { firstTry: this.stepIndex === this.medalStep ? this.firstTry : this.scored ?? this.firstTry, of: this.steps[this.medalStep]?.task?.count ?? 0 };
   }
 
   /** The lesson's medal once the check is played (gold, silver or bronze by its items not right the first time), else null. */
@@ -275,8 +337,11 @@ export class LessonRun {
     const stepDone = untilRun ? this.run >= LESSON_RULES.tryRun : this.itemIndex + 1 >= this.items.length;
     if (stepDone) {
       if (this.tally) this.finished.push({ ref: this.playing()!.ref, tally: this.tally });
-      if (medal) this.result = medalOf(this.checkScore().of - this.firstTry);
-      this.enter(this.stepIndex + 1);
+      if (medal) {
+        this.scored = this.firstTry;
+        this.result = medalOf(this.checkScore().of - this.firstTry);
+      }
+      this.onward();
     } else {
       this.itemIndex += 1;
       if (untilRun && this.itemIndex >= this.items.length) this.moreItems();
@@ -294,7 +359,12 @@ export class LessonRun {
   }
 
   private enter(index: number): void {
+    // a check begun again counts its first tries from the start, on other items
+    const again = index < this.reached || this.begun > index;
+    this.begun += 1;
+    if (index === this.medalStep) this.firstTry = 0;
     this.stepIndex = index;
+    this.reached = Math.max(this.reached, index);
     this.itemIndex = 0;
     this.played = 0;
     this.wrongOnItem = 0;
@@ -306,7 +376,7 @@ export class LessonRun {
     this.tally = task ? new AnswerTally(this.clock()) : null;
     this.items = [];
     if (!step || !task) return;
-    if (task.items && task.count !== undefined) this.items = lessonItems(task.items, `${this.seed}#${step.ref}`, task.count);
+    if (task.items && task.count !== undefined) this.items = lessonItems(task.items, `${this.seed}#${step.ref}${again ? `#again${this.begun}` : ''}`, task.count);
     else if (task.items) this.moreItems();
     else {
       // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it

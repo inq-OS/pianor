@@ -22,6 +22,18 @@ export interface HeldPiece {
   readonly from: 'chosen' | 'week';
 }
 
+/** The teacher's week piece (the assigned piece due soonest, not past) read from the player's road; undefined with none, or when the road cannot be read. */
+async function readWeekPiece(context: Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>, now: Date): Promise<string | undefined> {
+  return loadRoad(context).then((road) => weekPiece({ due: pieceDues(dayString(now), road.roads), today: dayString(now) })).catch(() => undefined);
+}
+
+/** The week piece when the student holds another by their own choice (ft_1_62 rule 1): the swap is marked with it; null when there is nothing to swap to. */
+export async function readOtherWeekPiece(context: Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>, held: HeldPiece, now: Date = new Date()): Promise<Chart | null> {
+  if (held.from === 'week') return null;
+  const week = await readWeekPiece(context, now);
+  return week === undefined || week === held.chart.id ? null : context.pieces.find(week)?.chart ?? null;
+}
+
 /**
  * The active player's piece in hand (ft_1_62 rule 1): the one last chosen, else the teacher's week piece read from the
  * player's road (the assigned piece due soonest, not past), else null. A road that cannot be read gives no week piece.
@@ -31,9 +43,7 @@ export async function readPieceInHand(context: Pick<GameContext, 'profiles' | 'p
   const chosen = profiles.chosenInHand;
   const has = (id: string) => pieces.find(id) !== undefined;
   // the road is read only when the student has not chosen a piece that is still there
-  const week = chosen !== undefined && has(chosen) ? undefined : await loadRoad(context)
-    .then((road) => weekPiece({ due: pieceDues(dayString(now), road.roads), today: dayString(now) }))
-    .catch(() => undefined);
+  const week = chosen !== undefined && has(chosen) ? undefined : await readWeekPiece(context, now);
   const held = pieceInHand({ chosen, week, has });
   const chart = held ? pieces.find(held.piece)?.chart : undefined;
   return held && chart ? { chart, from: held.from } : null;

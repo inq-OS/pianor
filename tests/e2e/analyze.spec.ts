@@ -27,7 +27,18 @@ test.describe('practice analysis (core_10)', () => {
       const play = (bar: number, firstTry: number) => ({ at: new Date().toISOString(), pieceId, bar, notes: 4, firstTry, timing: null, mode: 'wait' as const, tempoPercent: 100, section: null, misses: [] });
       return window.__game.registry.get('context').profiles.recordBarPlays([play(0, 4), play(1, 1), play(1, 2), play(1, 1), play(2, 4), play(3, 3)]);
     }, id);
+    // practised in bars 1 and 2 at 70 percent: Back from Analyze opens it so again
+    await page.evaluate((chartId) => { (window.__game.scene.getScene('practice') as unknown as { scene: { restart(data: unknown): void } }).scene.restart({ chartId, section: { first: 0, last: 1 }, percent: 70 }); }, id);
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').startData.section as unknown)).toEqual({ first: 0, last: 1 });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/practice-strip.png` });
+    await press(page, 'Analyze');
+    await waitForScene(page, 'analyze');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => {
+      const { section, percent } = window.__game.scene.getScene('practice').startData as { section: unknown; percent: number };
+      return { section, percent };
+    })).toEqual({ section: { first: 0, last: 1 }, percent: 70 });
     await press(page, 'Analyze');
     await waitForScene(page, 'analyze');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/analyze.png` });
@@ -74,6 +85,18 @@ test.describe('practice analysis (core_10)', () => {
     await waitForScene(page, 'analyze');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/analyze-long.png` });
     expect(await sceneTexts(page, 'analyze')).toEqual(expect.arrayContaining(['<', '>']));
+    // it opens on the page of the weakest section, near the piece's end, and says which page it is
+    const count = (await sceneTexts(page, 'analyze')).find((x) => /^\d+\/\d+$/.test(x))!;
+    expect(Number(count.split('/')[0])).toBeGreaterThan(1);
+    // the next page's button stands clear of the gear, so a real press turns the page
+    const at = await page.evaluate(() => {
+      const next = (window.__game.scene.getScene('analyze').buttons as unknown as { options: { label: string }; screenCenter(): { x: number; y: number } }[]).find((b) => b.options.label === '>')!;
+      const c = next.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+      return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+    });
+    await page.mouse.click(at.x, at.y);
+    const [shown, of] = count.split('/').map(Number) as [number, number];
+    await expect.poll(() => sceneTexts(page, 'analyze')).toContain(`${shown + 1}/${of}`);
     expectNoErrors(errors);
   });
 

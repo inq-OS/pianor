@@ -59,7 +59,7 @@ export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 
  */
 export const OFF_TO_START: readonly YoungSwitch[] = ['holds', 'marks'];
 
-/** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. */
 export const ROW_COLOURS: readonly number[] = [2, 3, 4, 5, 6, 7];
 export const ROW_COLOURS_DEFAULT = 3;
 export const rowColoursOf = (young: YoungPlayer | undefined): number => young?.rowColours ?? ROW_COLOURS_DEFAULT;
@@ -67,7 +67,7 @@ export const rowColoursOf = (young: YoungPlayer | undefined): number => young?.r
 /** Whether a help is on for this young player (absent reads as on, except the helps that start off, `OFF_TO_START`). */
 export const youngHelpOn = (young: YoungPlayer, help: YoungSwitch): boolean => (OFF_TO_START.includes(help) ? young[help] === true : young[help] !== false);
 
-/** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. TODO(R2) in ft_1_61. */
+/** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. */
 export const YOUNG_DEFAULTS: YoungPlayer = { lightAfterS: 5 };
 
 /** The waits the teacher's page steps through, in seconds. */

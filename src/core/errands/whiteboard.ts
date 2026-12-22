@@ -4,7 +4,7 @@
  * then gone from the board for the others. A claim comes into the backpack at once (as a deliverer's list, ft_Y_17.AC25); one
  * open list a player still holds, so a claim waits until that one is finished. Pure.
  * AX-3 provisional: a claim cannot be given back by the student, only the parent takes it back (it then goes back on the
- * board); an open task never lapses; at most `MAX_BOARD` tasks (TODO(R3) in ft_Y_17).
+ * board); an open task never lapses; at most `MAX_BOARD` tasks.
  */
 import {
   BOARD_COLOUR, MAX_BOARD, boardTaskSchema, deliverList, done, errandListSchema, openListOf, refuse, sendList,

@@ -37,7 +37,7 @@ function laptop() {
   let pumped = 0;
   const queue = new SheetQueue({
     load: () => null, save: () => undefined, setAside: () => undefined, exists: () => false, writeFile: (p, b) => void files.set(slash(p), b),
-    read: () => Promise.resolve({ ok: false, reason: 'not here' }), free: () => false, inDir: 'in', outDir: 'out',
+    read: () => Promise.resolve({ ok: false, code: 'unread', reason: 'not here' }), free: () => false, inDir: 'in', outDir: 'out',
   });
   const server: ManagerServer = {
     queue, available: () => ({ ok: true }), readFile: (p) => (files.has(slash(p)) ? Buffer.from(files.get(slash(p))!) : null), pump: () => {

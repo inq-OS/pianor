@@ -1,9 +1,10 @@
 import type { Focus, Measure } from '../learn/stats';
 import { TEMPO_RULES } from '../learn/tempo';
+import { beatTempo } from './marks';
 import { t, type StringKey } from './strings';
 
-/** One thing to work on as a sentence (ft_1_32.AC10); `printed` gives the printed number of a piece's bar. */
-export function focusLine(focus: Focus, printed: (bar: number) => number): string {
+/** One thing to work on as a sentence (ft_1_32.AC10); `printed` gives the printed number of a piece's bar; tempos in beats of `beatQuarters` quarters. */
+export function focusLine(focus: Focus, printed: (bar: number) => number, beatQuarters = 1): string {
   switch (focus.kind) {
     case 'stops':
       return focus.bar === null ? t('learnStats.focus.stops', { halts: focus.halts }) : t('learnStats.focus.stopsBar', { halts: focus.halts, bar: printed(focus.bar) });
@@ -18,9 +19,11 @@ export function focusLine(focus: Focus, printed: (bar: number) => number): strin
     case 'uneven':
       return t('learnStats.focus.uneven', { spread: focus.spread });
     case 'tempoVaries':
-      return t('learnStats.focus.tempoVaries', { from: focus.from, to: focus.to });
+      return t('learnStats.focus.tempoVaries', { from: beatTempo(focus.from, beatQuarters), to: beatTempo(focus.to, beatQuarters) });
     case 'steady':
-      return t('learnStats.focus.steady', { bpm: focus.bpm });
+      return t('learnStats.focus.steady', { bpm: beatTempo(focus.bpm, beatQuarters) });
+    case 'again':
+      return t('learnStats.focus.again');
   }
 }
 

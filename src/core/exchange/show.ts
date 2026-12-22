@@ -4,6 +4,8 @@
  * of its next notes until the token is lost, played on to its end. That shows rule 1 (it plays, I answer from the staff) and
  * rule 2 (the first wrong key cracks the token, the second sends it to the visitor). `AX-3 provisional:` rule 3 (first to
  * three) is shown by the tally's three rings, not played; one showing for every visitor, marked by one world flag.
+ * `AX-3 provisional:` a key or a press ends the showing only once it has run `SHOW_GUARD_MS`, and only a showing played to its
+ * end is marked shown, so a stray key never takes the rules away for good.
  * TODO(R2) in ft_1_21: a later rule is shown once when its character first brings it.
  */
 import { wrongKey } from '../autoplay/wrongKey';
@@ -11,6 +13,14 @@ import type { ExchangeRules } from './answer';
 
 /** The world flag set once Kiur has shown the exchange. */
 export const SHOWN_FLAG = 'exchange-shown';
+
+/** How long the showing runs before a key or a press ends it (ms). */
+export const SHOW_GUARD_MS = 1000;
+
+/** Whether a key or a press ends the showing `sinceMs` after it began. */
+export function showEndable(sinceMs: number): boolean {
+  return sinceMs >= SHOW_GUARD_MS;
+}
 
 /** The notes struck together at one moment of the answer: their keys and their notes in the answer chart. */
 export interface ShowOnset {

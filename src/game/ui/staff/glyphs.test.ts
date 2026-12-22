@@ -17,4 +17,15 @@ describe('accidental shapes (core_09.AC5)', () => {
       }
     });
   }
+
+  it('a natural\'s bars end at its stems, so it never reads as a sharp, whose bars reach past them', () => {
+    const reach = (kind: 'natural' | 'sharp') => {
+      const upright = ACCIDENTAL_STROKES[kind].filter((st) => st.points[0]!.x === st.points[1]!.x);
+      const bars = ACCIDENTAL_STROKES[kind].filter((st) => st.points[0]!.x !== st.points[1]!.x);
+      const stems = Math.max(...upright.map((st) => Math.abs(st.points[0]!.x) + st.width / 2));
+      return Math.max(...bars.flatMap((st) => st.points.map((pt) => Math.abs(pt.x)))) - stems;
+    };
+    expect(reach('natural')).toBeLessThanOrEqual(0.001);
+    expect(reach('sharp')).toBeGreaterThan(0.15);
+  });
 });

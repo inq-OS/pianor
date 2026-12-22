@@ -78,7 +78,7 @@ export const ornamentSchema = z.object({
   lower: z.object({ midi, spelling: spellingSchema }).optional(),
 });
 
-/** The most grace notes before one note (core_09.AC60). AX-3 provisional: TODO(R2) in core_09. */
+/** The most grace notes before one note (core_09.AC60). AX-3 provisional. */
 export const MAX_GRACE_GROUP = 4;
 
 export const barSchema = z.object({ index: z.int().nonnegative(), startTick: tick, endTick: tick });
@@ -347,6 +347,8 @@ export const levelSchema = z.object({
   ornaments: z.boolean().default(false),
   /** Allowed number of bars in a whole piece. */
   bars: z.object({ min: z.int().positive(), max: z.int().positive() }).default({ min: 4, max: 16 }),
+  /** Allowed number of bars in one named part (a phrase the characters trade); a level of whole classics takes any length. */
+  phraseBars: z.object({ min: z.int().positive(), max: z.int().positive() }).default({ min: 2, max: 8 }),
   /** Finger for each note name, per hand, e.g. RH C position: C4 1, D4 2, E4 3, F4 4, G4 5. Notes not listed are unchecked. */
   fingerings: z.record(z.string(), z.record(z.string(), z.int().min(1).max(5))).default({}),
 });

@@ -158,7 +158,7 @@ test.describe('autoplay (ft_Y_09, dev only)', () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.worldOf(profiles.profile.id)) as { teacherVisits: unknown[] }).teacherVisits;
     });
-    expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed' }]);
+    expect(visits).toEqual([{ at: expect.any(String), day: expect.any(String), piece: 'little-steps', result: 'passed' }]);
     expect(await activeScenes(page)).toContain('profile');
     expectNoErrors(errors);
   });

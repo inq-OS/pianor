@@ -1,7 +1,11 @@
 // Covers core_17.AC2, core_17.AC3, core_17.AC4, core_17.AC5 (variants as overlays, resolution, stale texts, the short form).
 import { describe, expect, it } from 'vitest';
 import halfStep from '../../../content/lessons/half-step.json';
-import { lessonSourceSchema, type LessonSource } from './source';
+import majorScale from '../../../content/lessons/major-scale.json';
+import wholeStep from '../../../content/lessons/whole-step.json';
+import { stringsEt } from '../text/strings.et';
+import { strings } from '../text/strings';
+import { AUDIENCES, lessonSourceSchema, type LessonSource } from './source';
 import { checkVariant, resolveLesson, shortForm, staleTexts, textHash, type Variant } from './variant';
 
 const master: LessonSource = (() => {
@@ -65,5 +69,29 @@ describe('variants and resolution (core_17 slice 2)', () => {
     expect(shortForm(master)).toEqual(master.steps[0]!.blocks);
     const flagged = lessonSourceSchema.parse({ ...master, steps: master.steps.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.type === 'staff' && s.kind !== 'show' ? { ...b, short: true } : b)) })) });
     expect(shortForm(flagged).map((b) => (b.type === 'staff' ? b.notes[0] : null))).toEqual([64, 64]);
+  });
+});
+
+describe('the words a step says in a shipped lesson (d326)', () => {
+  const LIMIT = 12;
+  /** The words a student hears at each step of the lesson as resolved for them: what their conditions leave out is not counted. */
+  const wordsOf = (lesson: LessonSource, catalogue: Record<string, string>) => lesson.steps.map((s) => s.blocks
+    .flatMap((b) => (b.type === 'say' ? (catalogue[b.text] ?? b.text).split(/\s+/u).filter((w) => /[\p{L}\p{N}]/u.test(w)) : [])).length);
+
+  it('are at most twelve for every audience, in both languages', () => {
+    for (const shipped of [halfStep, wholeStep, majorScale]) {
+      const lesson = lessonSourceSchema.parse(shipped);
+      for (const audience of [undefined, ...AUDIENCES]) {
+        const resolved = resolveLesson(lesson, [], { role: 'student', ...(audience ? { audience } : {}) });
+        for (const catalogue of [strings, stringsEt]) expect(Math.max(...wordsOf(resolved, catalogue)), `${lesson.id} ${audience ?? 'anyone'}`).toBeLessThanOrEqual(LIMIT);
+      }
+    }
+  });
+
+  it('are counted on what the student is shown, not on the master: lines for two audiences are not added up', () => {
+    const line = (audience: 'child' | 'adult') => ({ type: 'say' as const, text: 'one two three four five six seven eight', when: { audience: [audience] } });
+    const lesson = lessonSourceSchema.parse({ ...halfStep, steps: [{ kind: 'explain', blocks: [line('child'), line('adult')] }] });
+    expect(wordsOf(lesson, {})).toEqual([16]);
+    expect(wordsOf(resolveLesson(lesson, [], { role: 'student', audience: 'child' }), {})).toEqual([8]);
   });
 });

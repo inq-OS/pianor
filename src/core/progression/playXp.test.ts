@@ -9,7 +9,7 @@ import { parseProgressionConfig } from './config';
 import { deriveProgress, emptyProfile, recordAttempt } from './profile';
 import { SHAPE_REWARD } from './trainerReward';
 import { computePassXp } from './xp';
-import { PLAY_REWARD, READING_BPM, backFromAway, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
+import { PLAY_REWARD, READING_BPM, backFromAway, followedPercent, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
 
 const quarters = chartWith(Array.from({ length: 16 }, (_, i) => ({ tick: i * PPQ, dur: PPQ, midi: 60 })), { tempoMap: [{ tick: 0, bpm: 90 }] });
 const STEPS = [60, 62, 64, 62, 60, 64, 67, 65, 64, 62, 60, 62, 64, 65, 67, 60, 62, 64];
@@ -194,5 +194,33 @@ describe('a lesson item, a question or a test item pays once by its line, never 
     expect(chart.notes.map((n) => [n.tick, n.midi])).toEqual([[0, 60], [PPQ, 64]]);
     expect(chart.tempoMap[0]!.bpm).toBe(READING_BPM);
     expect(lineXp({ notes: [], ms: [], misses: 0 })).toBe(0);
+  });
+});
+
+describe('the pace of a pass with the following clock (core_01.AC14)', () => {
+  it('core_01.AC14 names the pace really played, not the speed that was set', () => {
+    expect(followedPercent(quarters, played(quarters, 81), 100)).toBe(90);
+    expect(followedPercent(quarters, played(quarters, 99), 100)).toBe(110);
+  });
+
+  it('core_01.AC14 one long wait does not slow it, and it stays inside the band the clock runs in', () => {
+    expect(followedPercent(quarters, played(quarters, 81, (i) => (i > 7 ? 5000 : 0)), 100)).toBe(90);
+    expect(followedPercent(quarters, played(quarters, 45), 100)).toBe(85);
+    expect(followedPercent(quarters, played(quarters, 45).slice(0, 2), 100)).toBeNull();
+  });
+
+  it('core_01.AC14 the record keeps the speed set and grades the pass by the pace played', () => {
+    const config = parseProgressionConfig(progressionJson);
+    const result: PieceResult = {
+      chartId: 'p', contentVersion: 1, notes: 16, firstTryCorrect: 16, mistakes: 0, accuracy: 1, rhythmErrorMs: null,
+      hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 },
+      timing: { score: 100, perfect: 16, onTime: 0, early: 0, late: 0, missed: 0 },
+    } as unknown as PieceResult;
+    const attemptAt = (play: { tempoPercent: number; pacePercent?: number }) =>
+      recordAttempt(emptyProfile('p', 'P', new Date(0).toISOString()), result, config, new Date(0), { mode: 'tempo', ...play }).profile.attempts[0]!;
+    const followed = attemptAt({ tempoPercent: 100, pacePercent: 85 });
+    expect(followed.play).toEqual({ mode: 'tempo', tempoPercent: 100, pacePercent: 85 });
+    expect(followed.grade).toBe(attemptAt({ tempoPercent: 85 }).grade);
+    expect(followed.grade).not.toBe(attemptAt({ tempoPercent: 100 }).grade);
   });
 });

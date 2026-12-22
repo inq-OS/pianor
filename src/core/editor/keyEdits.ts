@@ -95,7 +95,7 @@ export function placeChordShape(piece: EditorPiece, root: NoteRef, shape: readon
  * One press of the chord key (ft_1_02d.AC18), read from the notes alone so undo and redo need no memory: the scale steps 1,
  * 3, 5 and 7 written at the root's place (the octave above it) name the shape there; a press takes away the steps of that
  * shape the next one does not have and adds the ones it lacks. The root and every note that stays keep their length,
- * accidental, finger, tie and slur; new notes take the chord's length. Matched by letter, so an author's C Eb G counts as the
+ * accidental, finger, tie and slur; new notes take the chord's length. `shape` is the steps that then stand there. Matched by letter, so an author's C Eb G counts as the
  * triad. Any other set (nothing yet, or notes of other steps, which stay) starts with the triad.
  */
 export function chordKeyPress(piece: EditorPiece, root: NoteRef, selected: EditorLength): { ok: true; piece: EditorPiece; shape: readonly number[] } | Refused {
@@ -104,7 +104,8 @@ export function chordKeyPress(piece: EditorPiece, root: NoteRef, selected: Edito
   const shape = CHORD_SHAPES[(index + 1) % CHORD_SHAPES.length]!;
   const previous = index < 0 ? [] : CHORD_SHAPES[index]!.filter((d) => d !== 1 && !shape.includes(d)).map((d) => ({ ...root, ...above(root, d) }));
   const made = placeChordShape(piece, root, shape, previous, selected);
-  return made.ok ? { ok: true, piece: made.piece, shape } : made;
+  // named by what now stands there: a seventh the author wrote stays and counts
+  return made.ok ? { ok: true, piece: made.piece, shape: [1, 3, 5, 7].filter((d) => findNote(made.piece, { ...root, ...above(root, d) })) } : made;
 }
 
 /** The note of the hand whose tie enters `note` in `piece`, or null. */

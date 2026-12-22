@@ -3,7 +3,7 @@
  * cross-validation with whole groups (composers) held out, so a model cannot pass by recognising a style. Pure maths,
  * no files; `train.ts` does the reading and writing.
  */
-import { linearPredict } from '../../src/core/piece/learnedModel';
+import { linearPredict } from '../../src/core/difficulty/learnedModel';
 
 export interface Sample {
   id: string;

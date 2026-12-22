@@ -143,6 +143,23 @@ export default tseslint.config(
     },
   },
   {
+    // Boundary: the painters run in Node at build time (tools/art, the keri plugin): no Phaser and no DOM, as src/core. A slip
+    // would only show as a failed build. The block repeats the game's own import rules, which it replaces for these files.
+    files: ['src/game/ui/pixel/paint/**/*.ts', 'src/game/ui/pixel/keri/**/*.ts'],
+    rules: {
+      'no-restricted-globals': ['error', ...domGlobals.map(({ name }) => ({ name, message: 'The painters run in Node at build time: no DOM.' })), { name: 'location', message: 'The painters run in Node at build time: no DOM.' }],
+      'no-restricted-imports': ['error', {
+        patterns: [
+          PRIVATE,
+          { group: ['phaser', 'phaser/*'], message: 'The painters run in Node at build time: no Phaser.' },
+          { group: ['**/io/**'], message: 'The painters run in Node at build time: no io.' },
+          { regex: String.raw`^(\.\./)+(dev|spike|timing|sysconfig)(/|$)`, message: 'src/game must not import the dev pages, the spike page, the timing lab or the System config page: they build on the game, not the other way.' },
+          { regex: String.raw`^(\.\./)+(appConfig|config|compose|profileSetup|main)$`, message: 'src/game gets page settings and pieces from GameContext, never from the composition root (src/*.ts).' },
+        ],
+      }],
+    },
+  },
+  {
     // Boundary: io wraps hardware and browser APIs behind interfaces; it knows nothing of the scenes, the dev pages or Phaser.
     files: ['src/io/**/*.ts'],
     rules: {

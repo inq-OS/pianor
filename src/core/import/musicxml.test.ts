@@ -708,6 +708,24 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(noPlace.rh).toEqual([[0, 480, 72, 1], [480, 960, 74, 1]]);
   });
 
+  it('ft_Y_04.AC68 a bar that does not fit and holds a quintuplet is left as read, the quintuplet kept (synthetic)', () => {
+    const nt = (step: string, staff: number, d: number, type: string, x: number, more = '') =>
+      `<note default-x="${x}"><pitch><step>${step}</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${d}</duration><voice>${staff === 1 ? 1 : 5}</voice><type>${type}</type>${more}<staff>${staff}</staff></note>`;
+    const back = (d: number) => `<backup><duration>${d}</duration></backup>`;
+    const head = '<attributes><divisions>20</divisions><time><beats>2</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const whole = nt('C', 1, 40, 'half', 20) + back(40) + nt('C', 2, 40, 'half', 20);
+    const read = (group: string) => {
+      // a sixteenth short: laid end to end with the five as plain sixteenths, the signs would fill the bar
+      const bar = group + nt('D', 1, 10, 'eighth', 64) + nt('E', 1, 5, '16th', 84) + back(35) + nt('C', 2, 40, 'half', 14);
+      const measures = [head + whole, whole, bar, whole, whole].map((b, i) => `<measure number="${i + 1}" width="94">${b}</measure>`).join('');
+      const result = musicXmlToChart(`<?xml version="1.0"?><score-partwise version="4.0"><part-list/><part id="P1">${measures}</part></score-partwise>`, 'placed');
+      if (!result.ok) throw new Error(result.reason);
+      return { tuplets: (result.chart.tuplets ?? []).map((t) => [t.actual, t.normal]), timed: result.warnings.some((w) => w.includes('bars timed again')) };
+    };
+    const five = '<time-modification><actual-notes>5</actual-notes><normal-notes>4</normal-notes></time-modification>';
+    expect(read(['C', 'D', 'E', 'F', 'G'].map((step, i) => nt(step, 1, 4, '16th', 14 + 10 * i, five)).join(''))).toEqual({ tuplets: [[5, 4]], timed: false });
+  });
+
   it('ft_Y_04.AC53 a dot on a closing rest is taken off only where the bar is too long by exactly that dot', () => {
     // the real cases are Beyer Op. 101 Nos 66 and 67 (tools/import/realCases.ts); these are the edges around them (synthetic)
     const nt = (step: string, staff: number, d: number) => `<note><pitch><step>${step}</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${d}</duration><staff>${staff}</staff></note>`;

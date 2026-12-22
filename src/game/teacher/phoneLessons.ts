@@ -93,7 +93,7 @@ export async function settlePhoneAsks(deps: PhoneLessonsDeps, book: ErrandBook):
           settled.push({ id: ask.id, refused: 'full' });
         }
       } else if (next) {
-        next = applyAsk(next, ask);
+        next = applyAsk(next, ask, deps.now.toISOString());
         applied.push({ id: ask.id });
       } else settled.push({ id: ask.id, refused: 'failed' });
     }

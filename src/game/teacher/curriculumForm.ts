@@ -1,5 +1,6 @@
 import type { DayString, PieceId } from '../../core/contracts';
 import type { Curriculum, CurriculumPiece } from '../../core/curriculum/curriculum';
+import { deadlineSetAt } from '../../core/errands/lessons';
 import { DEFAULT_EVALUATION_RULES, type EvaluationRules } from '../../core/curriculum/evaluate';
 
 /**
@@ -77,8 +78,16 @@ export function stepField(
   return Object.keys(overrides).length > 0 ? { ...rest, overrides } : rest;
 }
 
-/** The curriculum with `cp` in it: replacing the same piece where it was, or added at the end. */
-export function withPiece(curriculum: Curriculum, cp: CurriculumPiece): Curriculum {
+/**
+ * The curriculum with `cp` in it, saved at `now` (ISO time): replacing the same piece where it was, or added at the end. A
+ * piece new on it or with another deadline is set now, so an earlier check-up does not count for it (ft_1_27.AC2).
+ */
+export function withPiece(curriculum: Curriculum, given: CurriculumPiece, now: string): Curriculum {
+  const stored = curriculum.pieces.find((p) => p.piece === given.piece);
+  const setAt = deadlineSetAt(stored, given.deadline, now);
+  const cp: { -readonly [K in keyof CurriculumPiece]: CurriculumPiece[K] } = { ...given };
+  if (setAt === undefined) delete cp.setAt;
+  else cp.setAt = setAt;
   const at = curriculum.pieces.findIndex((p) => p.piece === cp.piece);
   const pieces = at < 0 ? [...curriculum.pieces, cp] : curriculum.pieces.map((p, i) => (i === at ? cp : p));
   return { ...curriculum, pieces };

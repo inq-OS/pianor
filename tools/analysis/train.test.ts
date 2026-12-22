@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseChart } from '../../src/core/chart/migrate';
 import { compilePiece } from '../../src/core/piece/compile';
-import { FEATURE_NAMES, parseLearnedModel, predictLevel } from '../../src/core/piece/learnedModel';
+import { FEATURE_NAMES, parseLearnedModel, predictLevel } from '../../src/core/difficulty/learnedModel';
 import { difficultyOf } from '../../src/core/difficulty';
 import { cipiManifest, CIPI_LICENCE } from './cipi';
 import { readManifest, readScore, type Manifest } from './labelledSet';

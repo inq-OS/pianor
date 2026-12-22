@@ -91,6 +91,12 @@ describe('pieceStats', () => {
     expect(pieceStats([attempt()], 'p', config).speed).toBeNull();
   });
 
+  it('core_01.AC14 speed counts the pace played where the clock followed the student, not the speed set', () => {
+    const followed = attempt({ mode: 'tempo', percent: 100 });
+    followed.play = { ...followed.play, pacePercent: 88 };
+    expect(pieceStats([followed], 'p', config).speed).toBe(88);
+  });
+
   it('speed looks at all history while proficiency only at the window', () => {
     const old = attempt({ mode: 'tempo', percent: 130 });
     const rest = Array(60).fill(0).map(() => attempt({ accuracy: 0.2 }));

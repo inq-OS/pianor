@@ -15,7 +15,7 @@ import Phaser from 'phaser';
 import { checkPiece, type PieceCheck } from '../core/piece/check.ts';
 import { difficultySummary } from '../core/difficulty/index.ts';
 import { createDifficultyPanel } from './difficultyPanel';
-import { parseModelFiles } from '../core/piece/learnedModel';
+import { parseModelFiles } from '../core/difficulty/learnedModel';
 import { formatDiagnostic, type Diagnostic } from '../core/piece/diagnostics.ts';
 import { parseLevels } from '../core/piece/levelsTable.ts';
 import { readStatus } from '../core/piece/status.ts';

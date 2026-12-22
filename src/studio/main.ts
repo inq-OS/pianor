@@ -13,7 +13,7 @@ import { lessonSourceSchema } from '../core/lessons/source';
 import catalogJson from '../../content/lessons/catalog.json';
 import { loadCatalog } from '../core/lessons/catalog';
 import type { LessonSource } from '../core/lessons/source';
-import { copyShippedLesson, draftLesson, newLesson, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
+import { copyShippedLesson, draftLesson, newLesson, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { drawDesk, type DeskState } from './desk';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
 import { setLanguage } from '../core/text/language';
@@ -64,7 +64,9 @@ async function start(): Promise<void> {
     page.replaceChildren(h('p', { class: 'trouble', role: 'alert' }, t('studio.damaged', { reason: read.errors.join('; ') })));
     return;
   }
-  const history = new History(read.studio);
+  // a lesson left open when the tab was closed gets its next version now (core_17 rule 5), before anything is shown
+  const started = saveDrafts(read.studio);
+  const history = new History(started);
   /** The lesson the last edit added, tinted so the teacher sees where it went. */
   let added: string | null = null;
   /** The lesson open on the desk, the step and block chosen there, and the lesson as it was when it was opened. */
@@ -103,8 +105,10 @@ async function start(): Promise<void> {
     const changed = held && open && JSON.stringify(held.source) !== JSON.stringify(open.opened);
     const at = open;
     open = null;
-    if (held && changed && at) keep(saveLesson(history.current, held.source)); else draw();
+    if (held && (changed || held.draft) && at) keep(saveLesson(history.current, held.source)); else draw();
   };
+  // the start's own version is kept as an edit is, so Saved shows only once it is in the store
+  const keepStart = () => { if (started !== read.studio) keep(null); else draw(); };
   const undo = () => { history.undo(); keep(null); };
   const redo = () => { history.redo(); keep(null); };
 
@@ -165,7 +169,7 @@ async function start(): Promise<void> {
           h('button', { onclick: () => keep(copyShippedLesson(history.current, SHIPPED.find((s) => s.id === row.id)!, (key) => (isStringKey(key) ? t(key) : key))) }, '⧉ ', t('studio.copy'))))),
     );
   }
-  draw();
+  keepStart();
 }
 
 void start();

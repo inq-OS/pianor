@@ -3,8 +3,8 @@ import { lampRow, type Lamp, type YoungRunNumbers } from '../core/young/lightWai
 import type { PieceResult } from '../core/judge';
 import type { XpAwarded } from '../core/progression';
 import { historyGraph, type GraphPoint, type HistoryGraph } from '../core/layout/historyGraph';
-import { rectRight, type Rect } from '../core/layout/rect';
-import { resultsLayout, scoreGraphPlot } from '../core/layout/resultsLayout';
+import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
+import { detailsTabPlace, graphDateXs, leftGraphPlot, resultsLayout, scoreGraphPlot, worksetAddPlace } from '../core/layout/resultsLayout';
 import { GRADE_STARS, passStarsFor } from '../core/scoring/stars';
 import { resultsTitleKey } from '../core/text/resultsTitle';
 import { scoreLines } from '../core/text/rundown';
@@ -14,6 +14,8 @@ import { contextOf } from './context';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { C } from './ui/pixel/palette';
+import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
+import { titleLines } from '../core/text/clip';
 import { Mascot, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
 import { drawPieceInfo } from './menu/PieceInfoCard';
 import { OutcomeScene } from './results/OutcomeScene';
@@ -21,19 +23,21 @@ import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { WORKSETS, type Workset } from '../core/progression/worksets';
+import { RIBBON_SLIDE, worksetAddIcon } from './menu/worksetIcons';
 import { sharePercent } from '../core/text/sharePercent';
-import { worksetAddIcon } from './menu/worksetIcons';
 import { ICONS } from './ui/pixel/iconArt';
 import { startScene } from './scenes';
+import { motionAllowed } from './motion';
 
 /** Kiur at twice the size (24 art pixels wide), centred in the left column, and the five grade stars at zoom 2 under it. */
 const MASCOT_WIDTH = 48;
 const MASCOT_Y = 30;
 const STARS_GAP = 2;
 const STARS_WIDTH = (GRADE_STARS * (STAR_FULL.width + STARS_GAP) - STARS_GAP) * 2;
+/** Between two rows of the workset button's ribbon sliding down. */
+const RIBBON_STEP_MS = 70;
 const STARS_Y = 76;
-/** The score screen's workset button (ft_1_65 rule 7): larger than the strip's icons, a child's first target after playing. */
-const ADD_SIZE = { w: 32, h: 22 };
+const STARS_BOTTOM = STARS_Y + STAR_FULL.height * 2;
 /** Between the stars and the auto-player's hand under them. */
 const AUTO_GAP = 6;
 /** The ribbon's face reaches this far past its title on each side (art pixels). */
@@ -160,22 +164,19 @@ export class ResultsScene extends OutcomeScene {
   }
 
   /**
-   * The details screen's tabs (ft_1_12 rule 7), side by side at the foot of the left column (under the title, the stars and
-   * the mascot, clear of the gear and the numbers): the piece's info (i) and its stats (the
-   * graph's picture), the open one lit. The info tab lays the piece's info card over the stats; closing it shows the stats.
+   * The details screen's tabs (ft_1_12 rule 7), one over the other between the mascot and the numbers they turn
+   * (`detailsTabPlace`): the piece's info (i) and its stats (the graph's picture), the open one lit. The info tab lays the piece's info card over the stats; closing it shows the stats.
    * AX-3 provisional: the info as a card over the stats, not a page of its own (TODO(R2) in ft_1_12).
    */
   private detailsTabs(column: Rect): void {
     this.tabButtons.clear();
-    const size = 22, gap = 6;
     const tabs: { tab: DetailsTab; label: string; icon?: Bitmap }[] = [
       { tab: 'info', label: t('results.tab.info') },
       { tab: 'stats', label: t('results.tab.stats'), icon: TOOL_ICONS.statsPane },
     ];
     tabs.forEach(({ tab, label, icon }, i) => {
-      const x = Math.round(column.x + (column.w - tabs.length * size - (tabs.length - 1) * gap) / 2 + i * (size + gap) + size / 2);
       const button = this.own(new PixelButton(this, this.root, {
-        x, y: column.y + column.h - size / 2 - 2, width: size, height: size, label: icon ? label : t('info.button'), tooltip: label, look: 'ink', inkBox: true,
+        ...rectCentre(detailsTabPlace(column, i)), label: icon ? label : t('info.button'), tooltip: label, look: 'ink', inkBox: true,
         ...(icon ? { icon, iconOnly: true } : {}),
         onClick: () => { if (this.tab !== tab) this.showTab(tab); },
       }));
@@ -200,8 +201,10 @@ export class ResultsScene extends OutcomeScene {
     // the ribbon's face starts right of the door in the top left corner, so the door never covers the title's first letter
     const from = this.bandShown ? Math.max(left.x, this.cornerStrip.left + RIBBON_FACE) : left.x;
     const room = rectRight(left) - RIBBON_FACE - from;
-    let title = session ? this.label(left.x, left.y, t(resultsTitleKey(milestone)), C.gold, { big: true, maxWidth: left.w / 2 }) : this.label(left.x, left.y, this.pieceTitle(this.chartId), C.gold, { maxWidth: left.w });
-    let scale = session ? 2 : 1;
+    // a piece's title too long for the ribbon is written smaller on two lines, as on its card (ft_1_12.AC14), never into the numbers
+    const fitted = session ? null : titleLines(this.pieceTitle(this.chartId), room, (text) => this.textWidth(text), { height: 2 * LINE_HEIGHT, cap: CAP_HEIGHT, line: LINE_HEIGHT });
+    let title = fitted ? this.label(left.x, left.y, fitted.lines.join('\n'), C.gold).setScale(fitted.scale) : this.label(left.x, left.y, t(resultsTitleKey(milestone)), C.gold, { big: true, maxWidth: left.w / 2 });
+    let scale = fitted?.scale ?? 2;
     if (scale === 2 && title.width * 2 > room) {
       // a long title is written at the usual size rather than under the door or into the numbers
       title.destroy();
@@ -223,18 +226,18 @@ export class ResultsScene extends OutcomeScene {
     if (played) pixelStars(this, this.root, Math.round(left.x + (left.w - STARS_WIDTH) / 2), STARS_Y, stars, { gap: STARS_GAP, zoom: 2, ink: true });
     this.starsShown = played;
     // played by the power user's auto-player (ft_1_57): its hand under the stars, a mark and no words (d312)
-    if (this.autoShown) this.iconImage(Math.round(left.x + (left.w - ICONS.autoplay.width) / 2), STARS_Y + STAR_FULL.height * 2 + AUTO_GAP, ICONS.autoplay);
+    if (this.autoShown) this.iconImage(Math.round(rectCentre(worksetAddPlace(left)).x - ICONS.autoplay.width / 2), STARS_BOTTOM + AUTO_GAP, ICONS.autoplay);
     // a piece learned bar by bar: a third button opens what its measured runs showed (ft_1_32.AC9)
     const measured = !session && (profiles.learnProgressOf(this.chartId).tests ?? []).length > 0;
     this.againAndBack(again, back, t(session ? 'results.again' : 'results.play'), () => startScene(this, 'practice', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) }), measured ? {
       at: more, label: t('stats.toLearning'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'learn-stats', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) }),
     } : undefined);
-    this.playsColumn(numbers, session, mascotX);
+    this.playsColumn(numbers, session, mascotX, session ? left : null);
     this.infoClose = null;
     this.addButton = null;
     if (session) {
-      // under the stars, in the middle of the left column (the strip holds again and the pieces)
-      if (this.addTo !== null) this.worksetAdd({ x: Math.round(left.x + (left.w - ADD_SIZE.w) / 2), y: more.y + more.h - ADD_SIZE.h, ...ADD_SIZE }, this.addTo);
+      // at the left column's foot, beside the graph when it stands there (the strip holds again and the pieces)
+      if (this.addTo !== null) this.worksetAdd(worksetAddPlace(left), this.addTo);
       return;
     }
     this.detailsTabs(left);
@@ -255,8 +258,11 @@ export class ResultsScene extends OutcomeScene {
       icon: worksetAddIcon(n, inside), label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }),
       onClick: () => {
         // read again at the press: a press before the screen redrew must not repeat the last one
-        void profiles.setInWorkset(n, this.chartId, !profiles.worksetIds(n).includes(this.chartId)).then(() => {
-          if (this.scene.isActive()) this.redraw();
+        const putIn = !profiles.worksetIds(n).includes(this.chartId);
+        void profiles.setInWorkset(n, this.chartId, putIn).then(() => {
+          if (!this.scene.isActive()) return;
+          this.redraw();
+          if (putIn) this.slideRibbon(n);
         });
       },
     }));
@@ -264,13 +270,26 @@ export class ResultsScene extends OutcomeScene {
     this.addButton = button;
   }
 
-  /** Right: the session (or the piece's numbers), what it earned, then the piece's development graph to the bottom. */
-  private playsColumn(numbers: Rect, session: boolean, mascotX: number): void {
+  /** The ribbon slides down into its place after the press that put the piece in; still scenery shows it there at once. */
+  private slideRibbon(n: Workset): void {
+    const button = this.addButton;
+    if (!button || !motionAllowed()) return;
+    let slide = 0;
+    button.setIcon(worksetAddIcon(n, true, slide));
+    // a screen drawn again has a new button, already in its place
+    this.time.addEvent({ delay: RIBBON_STEP_MS, repeat: RIBBON_SLIDE - 1, callback: () => { if (this.addButton === button) button.setIcon(worksetAddIcon(n, true, ++slide)); } });
+  }
+
+  /**
+   * Right: the session (or the piece's numbers), what it earned, then the piece's development graph to the bottom; a session
+   * whose lines leave it no room there has its graph in the `left` column, under the stars.
+   */
+  private playsColumn(numbers: Rect, session: boolean, mascotX: number, left: Rect | null): void {
     let y = session ? this.sessionLines(numbers) : this.statsLines(numbers);
     if (this.outcome) y = this.earnedLines(numbers, y, mascotX);
     // a graph with no dot yet is only empty guides: it is left out until the piece was played to the end once
     const history = contextOf(this).profiles.historyFor(this.chartId);
-    const plot = history.length > 0 ? scoreGraphPlot(numbers, y + GRAPH_GAP) : null;
+    const plot = history.length > 0 ? scoreGraphPlot(numbers, y + GRAPH_GAP) ?? (left && leftGraphPlot(left, STARS_BOTTOM)) : null;
     this.graph = plot ? historyGraph(history, plot) : null;
     if (plot && this.graph) this.drawGraph(plot, this.graph);
   }
@@ -289,11 +308,11 @@ export class ResultsScene extends OutcomeScene {
   /** The first and the last date under a graph. */
   private graphDates(plot: Rect, first: string | undefined, last: string | undefined): void {
     const dateY = plot.y + plot.h + 3;
-    if (first) this.label(plot.x, dateY, dateLabel(first), C.dim);
-    if (last) {
-      const text = dateLabel(last);
-      this.label(rectRight(plot) - this.textWidth(text), dateY, text, C.dim);
-    }
+    const from = first ? dateLabel(first) : '', to = last ? dateLabel(last) : '';
+    const at = graphDateXs(plot, this.textWidth(from), this.textWidth(to));
+    // a single play's date stands at the plot's start
+    if (first && (at.first !== null || !last)) this.label(last ? at.first! : plot.x, dateY, from, C.dim);
+    if (last) this.label(at.last, dateY, to, C.dim);
   }
 
   /** A text line of the numbers column at `y`; returns the y under it. */
@@ -428,7 +447,7 @@ export class ResultsScene extends OutcomeScene {
 /** A lamp of the row (ft_1_61 rule 6): its size and the room after it. */
 const LAMP = { size: 9, gap: 4 } as const;
 
-/** A round lamp: gold with a pale spark when lit, a dim glass when not (AX-3 provisional, TODO(painter, R2) in ft_1_61). */
+/** A round lamp: gold with a pale spark when lit, a dim glass when not (AX-3 provisional). */
 function lampBitmap(lit: boolean): Bitmap {
   const out = createBitmap(LAMP.size, LAMP.size);
   const r = (LAMP.size - 1) / 2;

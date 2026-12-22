@@ -59,6 +59,11 @@ export interface Curriculum {
 export interface CurriculumPiece {
   readonly piece: PieceId;
   readonly deadline: DayString;
+  /**
+   * When the teacher set this deadline (ISO time, ft_1_27): a check-up passed before it does not count for it. Absent in older
+   * saves: every check-up passed counts.
+   */
+  readonly setAt?: string;
   /** 1 to 10. */
   readonly priority: number;
   readonly overrides?: {

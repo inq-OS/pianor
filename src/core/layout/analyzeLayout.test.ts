@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeLayout, heatColour, MIN_HEAT } from './analyzeLayout';
+import { analyzeLayout, heatColour, MIN_HEAT, pageOfBar } from './analyzeLayout';
 import { rectBottom } from './rect';
 
 describe('analyzeLayout', () => {
+  it('core_10.AC8: a long piece opens on the page that holds the chosen section, the first when no line does', () => {
+    const systems = [{ page: 0, firstBar: 0, barCount: 4 }, { page: 1, firstBar: 4, barCount: 3 }, { page: 2, firstBar: 7, barCount: 4 }];
+    expect([0, 3, 4, 6, 7, 10, 99].map((bar) => pageOfBar(systems, bar))).toEqual([0, 0, 1, 1, 2, 2, 0]);
+  });
+
   it('core_10.AC8: the staff, the graph and three cards fit the screen without overlap', () => {
     const l = analyzeLayout(320, 180);
     expect(l.cards).toHaveLength(3);

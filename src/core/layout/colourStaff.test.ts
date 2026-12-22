@@ -50,4 +50,13 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
     expect(place.y).toBeGreaterThan(staff.bottomLineY);
     expect(markPlace(tune, 99)).toBeNull();
   });
+
+  it('ft_1_61.AC10 keeps the bubbles of a chord apart, seconds and thirds, and a single note\'s at its full size', () => {
+    const S = 20;
+    // C E G, then C D E (a second on each side of the stem), then a lone C
+    const chords = layoutStaff(chartWith([[0, 60], [0, 64], [0, 67], [960, 60], [960, 62], [960, 64], [1920, 60]].map(([tick, midi]) => ({ tick: tick!, dur: 960, midi: midi! }))), { ...view, staffSpace: S });
+    const bubbles = noteBubbles(chords);
+    for (const a of bubbles) for (const b of bubbles) if (a.slot < b.slot) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.letter} ${b.letter}`).toBeGreaterThanOrEqual(a.r + b.r - 1e-6);
+    expect(bubbles.at(-1)!.r).toBeCloseTo(COLOUR_STAFF.bubble * S);
+  });
 });

@@ -43,7 +43,9 @@ export const rowSchema = z.strictObject({
   title: z.string().min(1).max(200),
   kind: z.enum(['image', 'score']),
   state: z.enum(['waiting', 'reading', 'read', 'failed']),
+  /** Why it was not read: the reading's own words, and the kind of trouble, which the page words in its language. */
   reason: z.string().max(2000).optional(),
+  code: z.enum(['unread', 'untaken', 'several']).optional(),
   read: readSchema.optional(),
   /** Where its piece went (ft_Y_19.AC5): the own piece it was opened as in the piece maker. */
   out: z.strictObject({ kind: z.literal('own'), id: z.string().regex(/^own-[a-z0-9-]+$/u) }).optional(),
@@ -179,6 +181,7 @@ export class SheetQueue {
     const row = this.file.rows.find((r) => r.id === id);
     if (!row || row.state !== 'failed') return false;
     delete row.reason;
+    delete row.code;
     row.state = 'waiting';
     this.store();
     return true;
@@ -195,16 +198,16 @@ export class SheetQueue {
         if (!row) return;
         row.state = 'reading';
         this.store();
-        let result: SheetResult;
+        let result: SheetResult | { ok: false; code: 'several'; reason: string };
         try {
           result = await this.io.read(this.fileOf(row), row.title, join(this.io.outDir, row.id));
         } catch (e) {
-          result = { ok: false, reason: e instanceof Error ? e.message : String(e) };
+          result = { ok: false, code: 'unread', reason: e instanceof Error ? e.message : String(e) };
         }
         // thrown away while it was read: nothing to keep
         if (!this.file.rows.includes(row)) continue;
         // AX-3 provisional (ft_Y_04.AC37): a sheet of several numbers is cut into a song in the piece maker, not in the queue
-        if (result.ok && 'several' in result) result = { ok: false, reason: 'several numbers on one sheet (or a change of meter or key): open it in the piece maker\'s photo import, which cuts it into the parts of a song' };
+        if (result.ok && 'several' in result) result = { ok: false, code: 'several', reason: 'several numbers on one sheet (or a change of meter or key): open it in the piece maker\'s photo import, which cuts it into the parts of a song' };
         if (result.ok) {
           const { id, piece, problems } = result.imported;
           row.state = 'read';
@@ -215,6 +218,7 @@ export class SheetQueue {
         } else {
           row.state = 'failed';
           row.reason = result.reason.slice(0, 2000);
+          row.code = result.code;
         }
         this.store();
       }

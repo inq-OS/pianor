@@ -7,7 +7,7 @@ import { ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart 
 /**
  * The grind of the mistakes in the application's look (ft_1_67 rules 10 and 11, d338): each stage by its prize's symbol and
  * its pin's colour, the chips of the row under the staff, the rings of the laps held, and the two choices a gate with mistakes
- * offers. TODO(painter, R2) in ft_1_67: their look.
+ * offers.
  */
 
 /** Each stage's colour, as its pin's on the map: Notes red, Pulse blue, Tempo amber. */

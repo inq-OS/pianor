@@ -26,9 +26,9 @@ const preview = (page: Page) => page.evaluate(() => (window.__game.scene.getScen
 test.describe('the teacher gives a plan (core_16)', () => {
   test('core_16.AC4 the teacher gives the theory book with a due day, sees its road first, and the player\'s road shows its lessons', async ({ page }) => {
     const errors = await toPlans(page);
-    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book  3 steps')) >= 0).toBe(true);
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book')) >= 0).toBe(true);
     expect(await given(page)).toEqual([]);
-    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  3 steps'));
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book'));
     // the road the player will see, drawn before anything is kept (d286): the three lessons, the first suggested
     await expect.poll(async () => (await preview(page))?.nodes.map((n) => n.id)).toEqual(['half-step', 'whole-step', 'major-scale']);
     expect((await preview(page))!.nodes[0]!.state).toBe('suggested');
@@ -45,7 +45,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     expect(kept.due).toBeDefined();
 
     // the opening day was stepped a week ahead, so the road shows it from then; give it again opening today to see it now
-    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  3 steps'));
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book'));
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
     await expect.poll(async () => (await given(page))[0]?.due).toBeUndefined();
     expect(await given(page)).toHaveLength(1);
@@ -65,8 +65,8 @@ test.describe('the teacher gives a plan (core_16)', () => {
 
   test('core_16.AC4 taking a plan back asks first, shows its road, and leaves the player with none', async ({ page }) => {
     const errors = await toPlans(page);
-    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book  3 steps')) >= 0).toBe(true);
-    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  3 steps'));
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book'));
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
     await expect.poll(async () => (await given(page)).length).toBe(1);
     // the given plan's row asks to take it back, with its road on the left page
@@ -139,7 +139,7 @@ test('preview: the Plans page, its form and its ask', async ({ page }) => {
   await waitForScene(page, 'teacher');
   await clickButton(page, 'teacher', await sceneButton(page, 'teacher', et ? 'Plaanid' : 'Plans'));
   await waitForScene(page, 'teacherPlans');
-  const plan = et ? 'Teooriaraamat  3 sammu' : 'Theory book  3 steps';
+  const plan = et ? 'Teooriaraamat' : 'Theory book';
   await expect.poll(async () => (await sceneButton(page, 'teacherPlans', plan)) >= 0).toBe(true);
   await page.screenshot({ path: `${process.env.PLANS_PREVIEW}/1-list.png` });
   await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', plan));

@@ -1,6 +1,7 @@
 // Covers ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC21, ft_1_32.AC24.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
+import type { BarPlay } from '../progression/practiceLog';
 import { learnPlan } from './plan';
 import { DEFAULT_LEARN_SETTINGS, relearn, START_PROGRESS } from './progress';
 import { learnsOnOpen, pieceClef, pieceLearned } from './route';
@@ -32,6 +33,17 @@ describe('where a piece is learned bar by bar', () => {
     expect(pieceClef(piece, START_PROGRESS, DEFAULT_LEARN_SETTINGS, [])).toBeNull();
     const learned = { ...START_PROGRESS, step: plan.length, lastDay: '1998-11-22', stepBars: 1 as const, medals: plan.map(() => 'silver' as const) };
     expect(pieceClef(piece, learned, DEFAULT_LEARN_SETTINGS, [])).toBe('silver');
+  });
+
+  it('ft_1_32.AC21 a piece learned before the moment was kept is raised to gold by perfect plays after the day of its last run', () => {
+    const piece = bars(4);
+    const plan = learnPlan(piece);
+    const learned = { ...START_PROGRESS, step: plan.length, lastDay: '1998-11-22', stepBars: 1 as const, medals: plan.map(() => 'silver' as const) };
+    const plays = (day: string) => [0, 1, 2].flatMap((n) => piece.bars.map((_, bar) => ({ pieceId: piece.id, bar, at: `${day}T10:0${n}:00`, notes: 4, firstTry: 4 }) as unknown as BarPlay));
+    expect(pieceClef(piece, learned, DEFAULT_LEARN_SETTINGS, plays('1998-11-23'))).toBe('gold');
+    // the plays of the day itself may be the learning runs, which never count
+    expect(pieceClef(piece, learned, DEFAULT_LEARN_SETTINGS, plays('1998-11-22'))).toBe('silver');
+    expect(pieceClef(piece, { ...learned, step: plan.length - 1 }, DEFAULT_LEARN_SETTINGS, plays('1998-11-23'))).toBeNull();
   });
 
   it('ft_1_32.AC24 a piece learned again stays learned for the tug, its clef never lower than before', () => {

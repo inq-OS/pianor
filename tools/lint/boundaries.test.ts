@@ -15,6 +15,14 @@ describe('the lint boundary of src/core', () => {
     expect(await rules('src/game/boundaryProbe.ts', code)).not.toContain('no-restricted-imports');
   }, 60_000);
 
+  it('keeps the painters free of Phaser, the DOM and io: the build runs them in Node', async () => {
+    for (const folder of ['src/game/ui/pixel/paint', 'src/game/ui/pixel/keri', 'src/game/ui/pixel/keri/kit', 'src/core/layout']) {
+      expect(await rules(`${folder}/boundaryProbe.ts`, "import Phaser from 'phaser';\nexport const scene = Phaser;\n"), folder).toContain('no-restricted-imports');
+      expect(await rules(`${folder}/boundaryProbe.ts`, 'export const w = document.title;\n'), folder).toContain('no-restricted-globals');
+    }
+    expect(await rules('src/game/ui/pixel/keri/boundaryProbe.ts', "import { x } from '../paint/painter';\nexport const y = x;\n")).toEqual([]);
+  }, 60_000);
+
   it('ft_0_02.AC1 keeps the chart model free of the DOM', async () => {
     expect(await rules('src/core/chart/boundaryProbe.ts', 'export const w = document.title;\n')).toContain('no-restricted-globals');
   }, 60_000);

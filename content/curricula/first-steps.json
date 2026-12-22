@@ -17,6 +17,8 @@
   "links": [
     { "from": "pebble-hop", "to": "chord-steps", "kind": "needs" },
     { "from": "stage-1", "to": "stage-2", "kind": "needs" },
+    { "from": "half-step", "to": "steps-review", "kind": "needs" },
+    { "from": "whole-step", "to": "steps-review", "kind": "needs" },
     { "from": "whole-step", "to": "cave-rumble", "kind": "needs", "test": "steps-test" },
     { "from": "stage-2", "to": "first-month", "kind": "needs" }
   ]

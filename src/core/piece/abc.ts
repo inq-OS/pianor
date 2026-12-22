@@ -145,6 +145,14 @@ interface Layer {
 
 const newLayer = (): Layer => ({ tick: 0, barErrored: false, pendingTie: null, openSlur: null, openTuplet: null, accidentals: new Map() });
 
+/**
+ * The printed number of the voice's bar `index` (core_09.AC25), for a message: a short first bar with music after it is
+ * bar 0. `printedBar` says the same of a finished chart; here the piece is still being read.
+ */
+function printedIn(voice: { shortBars: readonly { bar: number }[]; bars: number }, index: number): number {
+  return voice.bars > 0 && voice.shortBars[0]?.bar === 0 && (index > 0 || voice.bars > 1) ? index : index + 1;
+}
+
 /** Keep the accidentals of the pitches a tie carries into the next bar (core_09.AC11), forget the rest. */
 function carryAccidentals(layer: Layer): void {
   const carried = new Map<string, number>();
@@ -558,6 +566,15 @@ class MusicLine {
     this.flushFinger('put fingerings inside the chord brackets, before each note');
     let close = this.i + 1;
     while (close < s.length && s[close] !== ']' && s[close] !== '|') close++; // a chord never holds a bar line
+    const inlineField = /^\[([A-Za-z]):([^\]|]*)\]/.exec(s.slice(this.i));
+    if (inlineField) {
+      const [text, letter, value] = inlineField;
+      this.error(column, letter === 'K' || letter === 'M'
+        ? `write the ${letter === 'K' ? 'key' : 'meter'} change on a line of its own after the bar line, "${letter}:${value!.trim()}", not as "${text}"`
+        : `an inline field "${text}" is not supported`);
+      this.i += text.length;
+      return true;
+    }
     if (s[close] !== ']') {
       this.error(column, 'a chord must end with "]"');
       this.voice.barErrored = true;
@@ -1088,7 +1105,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const endOverlay = (voice: VoiceState, line: number, column: number): void => {
     const filled = voice.tick - voice.barStart;
     if (filled !== voice.mainFilled && !voice.barErrored && voice.mainFilled > 0) {
-      error(line, column, `voice 2 of bar ${voice.bars + 1} has ${filled / PPQ} beats but voice 1 has ${voice.mainFilled / PPQ} (after & write as much as before it, with rests z)`);
+      error(line, column, `voice 2 of bar ${printedIn(voice, voice.bars)} has ${filled / PPQ} beats but voice 1 has ${voice.mainFilled / PPQ} (after & write as much as before it, with rests z)`);
     }
     carryAccidentals(voice);
     swapLayers(voice);
@@ -1188,8 +1205,8 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     const two = voice.layer === 2;
     if (voice.tick + item.dur > voice.barStart + (two ? voice.mainFilled : barTicksOf(voice)) && !voice.barErrored) {
       voice.barErrored = true;
-      if (two) error(line, column, `this ${item.kind === 'rest' ? 'rest' : 'note'} in voice 2 runs past the end of bar ${voice.bars + 1} (voice 2 ends at the bar line)`);
-      else error(line, column, `this ${item.kind === 'rest' ? 'rest' : 'note'} runs past the end of bar ${voice.bars + 1} (split it with a tie)`);
+      if (two) error(line, column, `this ${item.kind === 'rest' ? 'rest' : 'note'} in voice 2 runs past the end of bar ${printedIn(voice, voice.bars)} (voice 2 ends at the bar line)`);
+      else error(line, column, `this ${item.kind === 'rest' ? 'rest' : 'note'} runs past the end of bar ${printedIn(voice, voice.bars)} (split it with a tie)`);
     }
     if (two) item.voice = 2;
     if (voice.pendingTie) {
@@ -1247,7 +1264,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       checkTupletBeats(voice, ticksPerBar(meter), error); // the header's meter: it counts only bar 0's pick-up, before any change
     }
     if (voice.pendingTie) error(voice.pendingTie.line, voice.pendingTie.column, 'a tie must join two notes of the same pitch');
-    if (voice.repeatOpen !== null) error(lastLine, 1, `the repeat that starts at bar ${voice.repeatOpen + 1} needs a :| where it ends`);
+    if (voice.repeatOpen !== null) error(lastLine, 1, `the repeat that starts at bar ${printedIn(voice, voice.repeatOpen)} needs a :| where it ends`);
     if (voice.awaitSecond) error(voice.awaitSecond.line, voice.awaitSecond.column, 'a first ending needs a second ending (:|2) right after its :|');
     if (voice.ending?.n === 1) error(voice.ending.line, voice.ending.column, 'a first ending needs a :| where it ends');
     // a second ending nothing closed holds one bar (core_09.AC45)
@@ -1293,7 +1310,7 @@ function checkKeyChanges(written: readonly VoiceState[], error: (line: number, c
       if (own && own.fifths === change.fifths && own.mode === change.mode) continue;
       agree = false;
       const where = own ?? change;
-      error(where.line, where.column, `every voice changes key at the same bar: voice ${voice.id} has no K:${change.name} at bar ${change.bar + 1}`);
+      error(where.line, where.column, `every voice changes key at the same bar: voice ${voice.id} has no K:${change.name} at bar ${printedIn(voice, change.bar)}`);
     }
   }
   if (!agree || all.size === 0) return {};
@@ -1318,7 +1335,7 @@ function checkMeterChanges(written: readonly VoiceState[], error: (line: number,
       if (own && own.num === change.num && own.den === change.den) continue;
       agree = false;
       const where = own ?? change;
-      error(where.line, where.column, `every voice changes meter at the same bar: voice ${voice.id} has no M:${meterName(change)} at bar ${change.bar + 1}`);
+      error(where.line, where.column, `every voice changes meter at the same bar: voice ${voice.id} has no M:${meterName(change)} at bar ${printedIn(voice, change.bar)}`);
     }
   }
   if (!agree || all.size === 0) return {};
@@ -1354,7 +1371,7 @@ function checkBarLengths(voice: VoiceState, first: Meter, error: (line: number, 
   // counted in the time signature's own note: beats (quarters) in x/4, eighths in x/8, halves in 2/2 (core_09.AC67), each bar in its own meter (core_09.AC78)
   for (const sb of voice.shortBars) {
     if (sb === pickupBar || (sb.bar === lastIndex && voice.pickup > 0)) continue;
-    error(sb.line, sb.column, `bar ${sb.bar + 1} has ${inMeterNotes(sb.filled, sb.meter)} but ${meterName(sb.meter)} needs ${meterNotes(ticksPerBar(sb.meter), sb.meter)}`);
+    error(sb.line, sb.column, `bar ${printedIn(voice, sb.bar)} has ${inMeterNotes(sb.filled, sb.meter)} but ${meterName(sb.meter)} needs ${meterNotes(ticksPerBar(sb.meter), sb.meter)}`);
   }
   const last = voice.lastBar;
   // AX-3 provisional (core_09.AC78): after a meter change the last bar makes up a whole bar of its own meter with the pick-up

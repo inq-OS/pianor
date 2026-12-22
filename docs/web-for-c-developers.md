@@ -71,9 +71,11 @@ is why every layer above `io` can be tested on any PC (`docs/testing.md` section
 2. `npm run demo` watches the game play itself; `npm run check` is the one command that must pass before a change is done.
 3. Press F12 in Chrome for the developer tools: the Console tab shows errors and logs (like a UART), the Sources tab sets
    breakpoints in the TypeScript files.
+4. Before `git pull` or an install, stop every running dev server (Ctrl+C in its window). On Windows it holds a native file
+   in `node_modules/` open, like a locked DLL, so the pull or install stops half way. If that happened (`tsc` not found,
+   a file "in use"), stop the servers and run `npm ci`: it builds `node_modules/` anew.
 
 ## TODO
 
 Work tags ([how-we-work.md](how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(R2): on Windows a running dev server holds a native file in `node_modules/` open, so `git pull` stops half-applied and leaves `node_modules/` incomplete (no `tsc`). Say in the first-hour steps to stop dev servers before pulling or installing, and how to recover (`npm ci`).

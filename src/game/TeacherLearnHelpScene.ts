@@ -50,6 +50,8 @@ export class TeacherLearnHelpScene extends TeacherPage {
   private status = '';
   private saving = false;
   private leaving = false;
+  /** The last save was kept and nothing changed since: Saved stands beside Save. */
+  private kept = false;
   /** The page of lines shown. */
   private page = 0;
 
@@ -64,6 +66,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     this.status = '';
     this.saving = false;
     this.leaving = false;
+    this.kept = false;
     this.page = 0;
   }
 
@@ -95,6 +98,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
 
   private change(next: LearnSettings): void {
     this.draft = next;
+    this.kept = false;
     this.status = '';
     this.leaving = false;
     this.redraw();
@@ -149,7 +153,6 @@ export class TeacherLearnHelpScene extends TeacherPage {
     }
     this.turner(book, index, pages.length);
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
-    else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: left.w + right.w });
   }
 
   /** The pager: Previous and Next in boxes at the pages' foot, the page's number between them on their line. */
@@ -229,13 +232,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
 
   protected override toolbarItems(): ToolbarItem[] {
     if (this.draft === null) return [];
-    // what is not saved is written beside the Save button, on the bar, where the eye is when it matters
-    const beside = ({ rect }: { rect: { x: number; y: number; width: number; height: number } }) => {
-      if (!this.unsaved() || this.leaving || this.status) return;
-      const text = t('teacher.cast.unsaved');
-      this.label(0, rect.y + rect.height / 2 - 4, text, C.cream).setX(Math.floor(rect.x - 6 - this.textWidth(text)));
-    };
-    return [{ label: t('teacher.save'), disabled: !this.unsaved(), ref: beside, onClick: () => { if (this.draft) void this.save(this.draft); } }];
+    return [this.saveItem({ unsaved: this.unsaved(), leaving: this.leaving, saved: this.kept }, () => { if (this.draft) void this.save(this.draft); })];
   }
 
   /** Saves the player's learning settings; a failed save keeps the draft and says so. */
@@ -246,7 +243,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const ok = await contextOf(this).profiles.setLearnSettingsOf(player, next);
     this.saving = false;
     if (!this.scene.isActive() || this.player !== player) return;
-    if (ok) { this.saved = next; this.leaving = false; }
+    if (ok) { this.saved = next; this.leaving = false; this.kept = true; }
     this.status = ok ? '' : t('admin.failed');
     this.redraw();
   }

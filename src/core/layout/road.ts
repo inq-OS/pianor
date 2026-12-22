@@ -13,6 +13,8 @@ export const ROAD_COLUMN = 44;
 export const ROAD_ROW = 30;
 /** A node's radius. */
 export const ROAD_NODE = 9;
+/** The side of the square a press on a link's test gate may land in: the widest that stays clear of the nodes at its ends. */
+export const ROAD_GATE = 22;
 /** The room kept free at each side of the box. */
 const MARGIN = 14;
 

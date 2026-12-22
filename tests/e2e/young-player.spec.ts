@@ -103,11 +103,15 @@ test.describe('young player (ft_1_61)', () => {
     await press('Save');
     const saved = { lightAfterS: 8, ring: false, stage: 'row', colours: 'blind', tint: false, letters: false, rowColours: 2 };
     await expect.poll(async () => (await curriculum(page))?.young).toEqual(saved);
+    // a save says it is kept, until the next change
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('✓ Saved');
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.keyLights.enabled)).toBe(true);
     // Back with something not saved says so first
     await press('No');
     await clickToolbar(page, 'back');
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved. Back again leaves without saving.');
+    expect(await sceneTexts(page, 'teacherYoung')).not.toContain('✓ Saved');
+    await page.screenshot({ path: 'test-results/teacher-young-leave.png' });
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacher');
     expect((await curriculum(page))?.young).toEqual(saved);

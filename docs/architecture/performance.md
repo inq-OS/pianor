@@ -25,6 +25,8 @@ and timestamped at the source, the main loop is idle, and the image is mostly th
 | `studio`, `manager`, `spike` | 41 kB | 15 kB | small pages of their own (the spike page is left out of the release zip) |
 | piano samples | 1.4 MB | (mp3) | 21 Salamander samples, fetched in parallel after start |
 
+While the scripts load the page shows its own splash (`#splash` in `index.html`: the game's sign and a running line, no words since neither the font nor the language is in yet, d288); the game's first picture takes its place.
+
 The dev demos and autoplay are `import.meta.env.DEV` only and are not in the production build.
 
 ## What runs as a separate program
@@ -81,5 +83,4 @@ session (a heap snapshot after an hour of play would show texture leaks if any).
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - NEEDS-HUMAN (maintainer): may PDF import require the separate helper? If yes, pdf.js (1.7 MB, two dependencies) can leave the game: Audiveris already reads the PDF, and the helper would draw the page pictures.
-- TODO(R5): a small static splash in `index.html`, a title and a "loading" line shown before Phaser parses (no Phaser, no dependency).
 - NEEDS-HUMAN: the cold time to the menu on a modest laptop at 1920x1080. A trimmed Phaser build is reconsidered only if it is over about 3 seconds. The painted pictures weigh far more than Phaser (6.6 MB of a 7.1 MB game file), so measure with them; they load per picture and hour (d143), and the game's own file is 0.63 MB.

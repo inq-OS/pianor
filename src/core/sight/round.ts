@@ -51,7 +51,7 @@ export function countPassage(log: SightLog, played: PlayedPassage, rules: SightR
   const day = localDay(played.at);
   const right = rightShare(measures);
   const pulse = pulseShare(measures);
-  const xp = sightXp({ level: frame.level, rightOnTime: right, pulse, day, ...(likePiece(played.focus) ? { worth: readLevel(played.chart, xpRules.levelScores) } : {}) }, log.passages, xpRules);
+  const xp = sightXp({ level: frame.level, bars: frame.bars, rightOnTime: right, pulse, day, ...(likePiece(played.focus) ? { worth: readLevel(played.chart, xpRules.levelScores) } : {}) }, log.passages, xpRules);
   const history = [...log.passages.map((r) => ({ frame: r.frame, rightOnTime: rightShare(r), pulse: pulseShare(r) })), { frame, rightOnTime: right, pulse }];
   const next = nextFrame(frame, history, rules, maxLevel, likePiece(played.focus) ? 'piece' : 'level');
   const record = sightRecord({

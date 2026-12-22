@@ -60,14 +60,40 @@ export function repeatGapTicks(chart: Chart, steps: readonly { tick: number; not
   return gaps;
 }
 
+/** The keys of an ornament sign still count as the ornament while they follow each other within this time (core_09.AC65). */
+export const ORNAMENT_PAUSE_MS = 400;
+
+/** The keys of the last ornament sign played. */
+export interface OpenOrnament {
+  keys: ReadonlySet<number>;
+  /** The last step a right key may take and leave the keys open however long the student waits. */
+  until: number;
+  /** When one of the keys was last pressed. */
+  lastMs: number;
+  /** The step `until` is past: only an ornament that still runs (`ORNAMENT_PAUSE_MS`) keeps the keys open. */
+  running: boolean;
+}
+export const NO_ORNAMENT: OpenOrnament = { keys: new Set(), until: -1, lastMs: -Infinity, running: true };
+
 /**
  * The keys of an ornament sign stay open after its note, so a sign played as written (main, neighbour, main) is never wrong
- * when its neighbour is also the next note (d306): a right key of an ornamented step opens its keys, a right key outside the
- * open keys closes them.
+ * when its neighbour is also the next note (d306). A right key of an ornamented step opens its keys (`stepKeys`), and they
+ * stay open until a right key of another pitch or of the step after the next. From then on they are open only while the
+ * ornament still runs, one of its keys within `ORNAMENT_PAUSE_MS` of the last: a long trill may take several notes on its
+ * own pitches, and the other hand may move under it, but a slip onto its keys bars later is wrong (core_09.AC65).
  */
-export function openOrnament(open: ReadonlySet<number>, stepKeys: ReadonlySet<number>, midi: number): ReadonlySet<number> {
-  if (stepKeys.size > 0) return stepKeys;
-  return open.has(midi) ? open : new Set();
+export function openOrnament(open: OpenOrnament, stepKeys: ReadonlySet<number>, midi: number, stepIndex: number, timeMs: number): OpenOrnament {
+  if (stepKeys.size > 0) return { keys: stepKeys, until: stepIndex + 1, lastMs: timeMs, running: false };
+  const own = open.keys.has(midi);
+  if (own && !open.running && stepIndex <= open.until) return { ...open, lastMs: timeMs };
+  if (timeMs - open.lastMs > ORNAMENT_PAUSE_MS) return NO_ORNAMENT;
+  return { ...open, running: true, lastMs: own ? timeMs : open.lastMs };
+}
+
+/** The open keys after a press the judge lets be as a part of the ornament, or null when the press is no part of it. */
+export function ornamentGoesOn(open: OpenOrnament, midi: number, timeMs: number): OpenOrnament | null {
+  if (!open.keys.has(midi) || (open.running && timeMs - open.lastMs > ORNAMENT_PAUSE_MS)) return null;
+  return { ...open, lastMs: timeMs };
 }
 
 /**
@@ -79,7 +105,7 @@ export function openOrnament(open: ReadonlySet<number>, stepKeys: ReadonlySet<nu
  * - Rhythm is measured (interval error against the chart tempo) but never decides a verdict.
  * - A grace note (d121, core_09.AC33) is never awaited: a press of its pitch while its main note is awaited is ignored.
  * - An ornament sign (d306, core_09.AC65) is optional: a press of a pitch it uses while its note is awaited, or after it
- *   until a key of the next step is right, is ignored.
+ *   until a key of the next step is right (of the step after the next when the next key is one of the sign's), is ignored.
  */
 export class WaitMode implements PlayMode {
   readonly id = 'wait';
@@ -114,8 +140,8 @@ export class WaitMode implements PlayMode {
   private pressedAt = new Map<number, number>();
   /** When each key was last pressed, for a key sent twice. */
   private readonly lastOn = new Map<number, number>();
-  /** The keys of the last ornament sign played, open until a right key outside them (d306): its return to the main note may come after its neighbour moved the cursor on. */
-  private ornamentOpen: ReadonlySet<number> = new Set();
+  /** The keys of the last ornament sign played, still open (`openOrnament`, d306): its return to the main note may come after its neighbour moved the cursor on. */
+  private ornamentOpen = NO_ORNAMENT;
   /** A repeat kept for the next step (`DOUBLE_PRESS_MS`), judged there once the open step is played. */
   private carried: NoteEvent | null = null;
 
@@ -179,6 +205,9 @@ export class WaitMode implements PlayMode {
     const base = { v: JUDGE_EVENT_VERSION, timeMs: event.timeMs, stepIndex: step.index, bar: step.bar, hints: { ...this.hints } } as const;
 
     if (match === undefined) {
+      // whatever lets the key be below, a key of the open ornament keeps it running
+      const ornament = ornamentGoesOn(this.ornamentOpen, event.midi, event.timeMs);
+      if (ornament) this.ornamentOpen = ornament;
       // A key the chord already has is a harmless repeat, not a mistake. Pressed again a moment later while the other hand's
       // key is still awaited, it is the next step's note when that step has the key: kept and judged there (ft_0_08).
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) {
@@ -194,7 +223,7 @@ export class WaitMode implements PlayMode {
       // An ornament is played or not, as the student likes (d306): its notes before the main note, and after it until the next step starts.
       if (this.ornaments[step.index]!.has(event.midi)) return [];
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
-      if (this.ornamentOpen.has(event.midi)) return [];
+      if (ornament) return [];
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
@@ -223,7 +252,7 @@ export class WaitMode implements PlayMode {
     this.stepLastPressMs = event.timeMs;
     this.pressed.add(match);
     this.pressedAt.set(event.midi, event.timeMs);
-    this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi);
+    this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi, step.index, event.timeMs);
     this.progress[match] = 'correct';
     this.retried[match] = !firstTry;
     this.tracker.recordCorrect(step.index, firstTry, intervalErrorMs, this.hints);

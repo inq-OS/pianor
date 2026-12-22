@@ -602,12 +602,21 @@ export function greyed(b: Bitmap): Bitmap {
   return out;
 }
 
-/** A tick box asking before it is ticked (ft_Y_17.AC37): a gold ring two fine pixels wide around its paint. */
-export function ringed(b: Bitmap): Bitmap {
+/**
+ * A tick box asking before it is ticked (ft_Y_17.AC37): a gold ring two fine pixels wide around its paint, whole while all
+ * of the asking's time is left (`left` 1) and shrinking clockwise from the top to nothing (0) as it runs out.
+ */
+export function ringed(b: Bitmap, left = 1): Bitmap {
   const out = createBitmap(b.width, b.height);
   out.pixels.set(b.pixels);
+  const cx = (b.width - 1) / 2, cy = (b.height - 1) / 2;
   for (let y = 0; y < b.height; y++) {
-    for (let x = 0; x < b.width; x++) if (x < 2 || y < 2 || x >= b.width - 2 || y >= b.height - 2) out.pixels[y * b.width + x] = C.gold;
+    for (let x = 0; x < b.width; x++) {
+      if (x >= 2 && y >= 2 && x < b.width - 2 && y < b.height - 2) continue;
+      // how far round from the top, clockwise, 0 to 1
+      const round = (Math.atan2(x - cx, cy - y) / (2 * Math.PI) + 1) % 1;
+      if (round >= 1 - left) out.pixels[y * b.width + x] = C.gold;
+    }
   }
   return out;
 }

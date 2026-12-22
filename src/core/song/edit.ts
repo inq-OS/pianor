@@ -95,6 +95,14 @@ export function addNode(song: Song, place: Place, node: SongNode): Song {
   return next;
 }
 
+/** The song with a new title, its name in every language from now on (an Estonian title of its old name goes). */
+export function retitle(song: Song, title: string): Song {
+  const next = copy(song);
+  next.title = title;
+  delete next.titles;
+  return next;
+}
+
 /** The song with the row renamed (a group's, a blank's or a part's shown name). */
 export function renameNode(song: Song, id: string, name: string): Song {
   const next = copy(song);

@@ -36,7 +36,4 @@ AX-0: the pairs are the student's own repertoire, so every question asks reading
 
 ## TODO
 
-- TODO(R2): the rest of slice 1.1: the maintainer's look at the sheets (AC8).
-- TODO(R2): the sheet cannot draw a phrase with a triplet yet (the ABC writer of the importer refuses tuplets); it shows the reason in its place.
-- TODO(R3): the concept map is the reflection of [program-difficulty.md](../architect/program-difficulty.md) section 4.6 (a bar matched to templates and arguments); slice 2.2 is planned on that repository, not beside it.
-- TODO(R3): slice 2.2, the concept map: finer concept rules per bar (a triad, a broken chord, a scale run, a sequence, the chord a melody implies) beside the facts core_14 already finds per bar (`PIECE_FACTS`), each with a confidence; the list from a concept to every bar that holds it; a plain page for grown-ups by piece and by concept; the list of concept packages a piece on the plan lacks, with the line to order each.
+- TODO(R3): slice 2.2, the concept map, built on the repository of templates and its reflection ([program-difficulty.md](../architect/program-difficulty.md) section 4.6), not beside it: finer concept rules per bar (a triad, a broken chord, a scale run, a sequence, the chord a melody implies) beside the facts core_14 already finds per bar (`PIECE_FACTS`), each with a confidence; the list from a concept to every bar that holds it; a plain page for grown-ups by piece and by concept; the list of concept packages a piece on the plan lacks, with the line to order each.

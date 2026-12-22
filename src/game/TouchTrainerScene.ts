@@ -27,6 +27,9 @@ const AGAIN_PAUSE_MS = 1000;
 const LEVEL_RIGHT = 8;
 const LEVEL_HALF = 10;
 
+/** The sign of each touch on its toolbar button, as practice draws it under three notes. */
+const TOUCH_SIGNS = { portato: TOOL_ICONS.touch, staccato: TOOL_ICONS.touchStaccato, legato: TOOL_ICONS.touchLegato } as const;
+
 /**
  * The touch trainer (ft_1_60 slice 1): a five-finger line marked with the touch asked (portato, staccato or legato), played
  * in Wait mode at the student's own pace. Under each note a bar shows how long its key was held against its time to the next
@@ -115,6 +118,7 @@ export class TouchTrainerScene extends PixelScene {
     // the hold bars over the notes (rule 3); the line is three bars, one page
     this.layoutNow = layout;
     this.drawMarks(this.help ? this.round.live(contextOf(this).audio.clock.nowMs()) : new Map());
+    this.staff.tintByTouch(this.staff.touchMarksShown);
   }
 
   /** Every frame: while a key is down its bar fills (rule 7), at the pace of the round so far. */
@@ -184,7 +188,7 @@ export class TouchTrainerScene extends PixelScene {
     const { choice } = this;
     const next = TRAINER_TOUCHES[(TRAINER_TOUCHES.indexOf(choice.touch) + 1) % TRAINER_TOUCHES.length]!;
     const items: ToolbarItem[] = [
-      { label: displayText(t(`touch.${choice.touch}`)), tooltip: t('touch.touchTip'), onClick: () => this.choose({ touch: next }) },
+      { label: displayText(t(`touch.${choice.touch}`)), value: displayText(t(`touch.${choice.touch}`)), icon: TOUCH_SIGNS[choice.touch], tooltip: t('touch.touchTip'), onClick: () => this.choose({ touch: next }) },
       { label: displayText(t(choice.hand === 'RH' ? 'shapes.rh' : 'shapes.lh')), value: displayText(t(choice.hand === 'RH' ? 'shapes.rh' : 'shapes.lh')), icon: choice.hand === 'RH' ? TOOL_ICONS.handRight : TOOL_ICONS.handLeft, tooltip: t('shapes.handTip'), onClick: () => this.choose({ hand: choice.hand === 'RH' ? 'LH' : 'RH' }) },
     ];
     items.push({ label: t('touch.helpTip'), icon: TOOL_ICONS.touchFill, iconOnly: true, active: this.help, tooltip: t('touch.helpTip'), onClick: () => {

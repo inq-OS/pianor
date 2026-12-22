@@ -227,25 +227,46 @@ export function pasteAt(
   return { edit, range: edit.ok ? { from, to: from + clip.bars - 1 } : null };
 }
 
+/** What an edit did to the bars' places: at bar `at` (from 0) `removed` bars went and `added` came in. */
+export interface BarShift {
+  at: number;
+  removed: number;
+  added: number;
+}
+
+/** Bar numbers (from 1, in order) after `shift`: the later ones move with their bars, one whose bar went or was pasted over is gone. */
+export function shiftedNumbers(numbers: readonly number[], { at, removed, added }: BarShift): number[] {
+  return numbers.filter((n) => n <= at || n > at + removed).map((n) => (n <= at ? n : n - removed + added));
+}
+
 /**
- * The bars a paste x1, x2 or x4 would take, first to last (d286, ft_1_02d.AC28): the pastes go one after another as the
- * paste menu makes them, each after the bars the one before put in. Null when the first is refused; a later refusal ends
- * the span where the pastes stop.
+ * A paste x1, x2 or x4 as one edit (ft_1_02d.AC28): the pastes go one after another, each after the bars the one before put
+ * in. `piece` is the piece with them (null when the first is refused), `span` all the bars they took, `last` the bars of the
+ * last one, `shift` what became of the bars' places, and `refused` why the pastes stopped early.
  */
-export function pasteSpan(piece: EditorPiece, selection: BarRange | null, fresh: boolean, lastClicked: number | null, clip: Clip, times: number): BarRange | null {
+export function pasteTimes(
+  piece: EditorPiece, selection: BarRange | null, fresh: boolean, lastClicked: number | null, clip: Clip, times: number,
+): { piece: EditorPiece | null; span: BarRange | null; last: BarRange | null; shift: BarShift | null; refused: Refusal | null } {
+  let made: EditorPiece | null = null;
   let span: BarRange | null = null;
-  let p = piece;
-  let sel = selection;
-  let isFresh = fresh;
-  for (let i = 0; i < times; i += 1) {
-    const { edit, range } = pasteAt(p, sel, isFresh, lastClicked, clip);
-    if (!edit.ok || !range) break;
-    span = span ? { from: span.from, to: range.to } : range;
-    p = edit.piece;
-    sel = range;
-    isFresh = true;
+  let last: BarRange | null = null;
+  let shift: BarShift | null = null;
+  for (let i = 0; i < times; i++) {
+    // copied empty bars at the piece's end are bars too: the next copy goes after them
+    const base: EditorPiece = made && last ? { ...made, bars: Math.max(made.bars, last.to + 1) } : piece;
+    const { edit, range } = pasteAt(base, last ?? selection, last ? true : fresh, lastClicked, clip);
+    if (!edit.ok) return { piece: made, span, last, shift, refused: edit.reason };
+    made = edit.piece;
+    last = range!;
+    span = { from: i === 0 || !span ? last.from : span.from, to: last.to };
+    shift = { at: span.from, removed: selection && !fresh ? selection.to - selection.from + 1 : 0, added: span.to - span.from + 1 };
   }
-  return span;
+  return { piece: made, span, last, shift, refused: null };
+}
+
+/** The bars a paste x1, x2 or x4 would take, first to last (d286, ft_1_02d.AC28). Null when the first is refused; a later refusal ends the span where the pastes stop. */
+export function pasteSpan(piece: EditorPiece, selection: BarRange | null, fresh: boolean, lastClicked: number | null, clip: Clip, times: number): BarRange | null {
+  return pasteTimes(piece, selection, fresh, lastClicked, clip, times).span;
 }
 
 /**
@@ -263,6 +284,22 @@ export function insertBlankBars(piece: EditorPiece, at: number, count: number): 
 export function pasteOverwrites(piece: EditorPiece, selection: BarRange | null, fresh: boolean): number {
   if (!selection || fresh) return 0;
   return piece.notes.filter((n) => inRange(n.bar, selection)).length;
+}
+
+/** A paste that warned it writes over notes: the piece and bars it was for, and when it was shown. */
+export interface PasteWarning extends BarRange {
+  piece: EditorPiece;
+  atMs: number;
+}
+
+/** How long the warning stands before the same paste is taken as a yes, so a habitual double press reads it first. */
+export const PASTE_CONFIRM_MS = 400;
+
+/** What a paste does (ft_1_02d.AC37): writes, warns that notes go, or waits because its warning has only just been shown. */
+export function pasteStep(warned: PasteWarning | null, piece: EditorPiece, selection: BarRange | null, fresh: boolean, nowMs: number): 'paste' | 'warn' | 'wait' {
+  if (!selection || pasteOverwrites(piece, selection, fresh) === 0) return 'paste';
+  if (!warned || warned.piece !== piece || warned.from !== selection.from || warned.to !== selection.to) return 'warn';
+  return nowMs - warned.atMs < PASTE_CONFIRM_MS ? 'wait' : 'paste';
 }
 
 /**

@@ -1,4 +1,4 @@
-import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
+import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, printedBar, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
@@ -217,7 +217,8 @@ function checkLengths({ chart, level, metaFile, error, warn }: LintContext): voi
   }
   for (const phrase of chart.phrases) {
     const length = phrase.endBar - phrase.startBar + 1;
-    if (length < 2 || length > 8) error('phrase-length', `phrase "${phrase.name}" has ${length} bar(s); a phrase needs 2 to 8`, null, metaFile);
+    const { min, max } = level.phraseBars;
+    if (length < min || length > max) error('phrase-length', `phrase "${phrase.name}" has ${length} bar(s); a phrase needs ${min} to ${max} at level ${level.level}`, null, metaFile);
   }
   if (chart.phrases.length === 0) warn('no-phrases', 'the piece has no phrases; phrases are what the characters trade', null, metaFile);
 }
@@ -342,11 +343,15 @@ export function lintPiece(input: LintInput): Diagnostic[] {
 
   const place = (where: Where): { text: string; bar?: number; loc?: SourceLocation } => {
     if (where === null) return { text: '' };
-    if ('bar' in where) return { text: `bar ${where.bar + 1}: `, bar: where.bar + 1 };
+    if ('bar' in where) {
+      const bar = printedBar(chart, where.bar);
+      return { text: `bar ${bar}: `, bar };
+    }
     const item = 'note' in where ? chart.notes[where.note]! : chart.rests[where.rest]!;
     const loc = 'note' in where ? sources?.notes[where.note] : sources?.rests[where.rest];
     const beat = (item.tick - chart.bars[item.bar]!.startTick) / PPQ + 1;
-    return { text: `bar ${item.bar + 1}, beat ${fmt(beat)}: `, bar: item.bar + 1, ...(loc ? { loc } : {}) };
+    const bar = printedBar(chart, item.bar);
+    return { text: `bar ${bar}, beat ${fmt(beat)}: `, bar, ...(loc ? { loc } : {}) };
   };
   const report = (severity: Diagnostic['severity']): Report => (rule, message, where = null, file = abcFile) => {
     const key = `${severity}:${rule}`;
