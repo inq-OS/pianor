@@ -9,7 +9,7 @@ import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
 import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
 import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor/keyEdits';
-import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteAt, pasteOverwrites, pasteSpan, replaceBars, type BarRange, type Clip } from '../core/editor/bars';
+import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, replaceBars, type BarRange, type Clip, type PasteWarning } from '../core/editor/bars';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
@@ -325,7 +325,7 @@ export class EditorScene extends PixelScene {
   /** The bar the open bubble was opened on by a right click on a free place, or null (More, a note, the keys). */
   private bubbleBar: number | null = null;
   /** The paste that warned it writes over notes (ft_1_02d.AC37): the same paste on the same piece and bars does it. */
-  private pasteWarn: { piece: EditorPiece; from: number; to: number } | null = null;
+  private pasteWarn: PasteWarning | null = null;
   /** The column (bar, start and keys) whose chord was last named (ft_1_29 slice D), so the name is said once for it. */
   private namedColumn: string | null = null;
   /** The ghost copies of a drag-repeat, over the bars they will take. */
@@ -1513,10 +1513,13 @@ export class EditorScene extends PixelScene {
     return true;
   }
 
+  /** The title field, a take running or a warned paste has the key, before any tool. */
+  private keyUsedUp(e: KeyboardEvent): boolean {
+    return this.titleKey(e) || this.keyEndsTake(e) || this.keyEndsPasteWarning(e);
+  }
+
   private key(e: KeyboardEvent): void {
-    if (!this.scene.isActive() || this.titleKey(e)) return;
-    if (this.keyEndsTake(e)) return;
-    this.keyEndsPasteWarning(e);
+    if (!this.scene.isActive() || this.keyUsedUp(e)) return;
     // the computer keyboard is no piano here (ft_1_02d.AC14): the piano's listener comes after this one and never hears its keys
     if (PIANO_KEYS.test(e.code)) e.stopPropagation();
     if (this.keyMenu && this.keyMenuKey(e)) return;
@@ -1560,13 +1563,19 @@ export class EditorScene extends PixelScene {
 
   /**
    * A paste that warned it writes over notes is done only by the same paste next (ft_1_02d.AC37): any other key in between
-   * (a lone modifier is none; V and the paste menu's digits are the paste) asks again.
+   * (a lone modifier is none; V, the paste menu's digits and vim's p over the bars are the paste) asks again.
+   * True for the paste's key held down, which is no second paste and is dropped.
    */
-  private keyEndsPasteWarning(e: KeyboardEvent): void {
-    if (!this.pasteWarn || ['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return;
+  private keyEndsPasteWarning(e: KeyboardEvent): boolean {
+    if (!this.pasteWarn || ['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return false;
     const ctrl = e.ctrlKey || e.metaKey;
-    if ((ctrl && e.code === 'KeyV') || this.keyMenu?.name === 'paste' || editorKeyOf(e) === 'paste') return;
+    const letter = this.vim ? this.vim.mode === 'visual' && !ctrl && e.key.toLowerCase() === 'p' : editorKeyOf(e) === 'paste';
+    if ((ctrl && e.code === 'KeyV') || this.keyMenu?.name === 'paste' || letter) {
+      if (e.repeat) e.preventDefault();
+      return e.repeat;
+    }
     this.forgetPasteWarning();
+    return false;
   }
 
   /** The warned paste forgotten, its red bars taken off the staff. */
@@ -2223,12 +2232,6 @@ export class EditorScene extends PixelScene {
     this.say(t('editor.copy.done'), MESSAGE_MS);
   }
 
-  /** PASTE x1, x2 or x4: the copied bar is added at the end of the piece, that many times. */
-  private pasteBar(times: 1 | 2 | 4): void {
-    if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
-    this.apply(insertBars(this.piece, this.piece.bars, this.barClip, times), null);
-  }
-
   /**
    * CUT: the selected bars go to the clip and are taken out, so the later bars move back. The
    * selection goes and the anchor stays on the cut bar, so Ctrl+V puts the bars back there instead of over the bars that moved in.
@@ -2246,35 +2249,37 @@ export class EditorScene extends PixelScene {
   }
 
   /**
-   * PASTE with Ctrl+V: after a fresh copy or paste, after the selection; over another selection; else before the last click.
-   * A paste that would write over notes warns first (ft_1_02d.AC37): the bars it would replace turn red and the message says
-   * how many notes go; the same paste again does it. False when nothing was pasted.
+   * PASTE with Ctrl+V, or from its menu `times` times as one undo step: after a fresh copy or paste, after the selection; over
+   * another selection; else before the last click. A paste that would write over notes warns first (`pasteMayGo`).
    */
-  private pasteSelection(): boolean {
-    if (!this.barClip) {
-      this.say(t('editor.paste.none'), MESSAGE_MS);
-      return false;
-    }
+  private pasteSelection(times: 1 | 2 | 4 = 1): void {
+    if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
     const sel = this.barSel;
     const fresh = !!sel && !!this.clipRange && sel.from === this.clipRange.from && sel.to === this.clipRange.to;
-    const over = pasteOverwrites(this.piece, sel, fresh);
-    const warned = this.pasteWarn;
-    if (over > 0 && sel && !(warned && warned.piece === this.piece && warned.from === sel.from && warned.to === sel.to)) {
-      this.pasteWarn = { piece: this.piece, from: sel.from, to: sel.to };
+    if (!this.pasteMayGo(sel, fresh)) return;
+    const made = pasteTimes(this.piece, sel, fresh, this.barAnchor, this.barClip, times);
+    if (made.piece) this.apply({ ok: true, piece: made.piece }, null);
+    if (made.refused) this.apply({ ok: false, reason: made.refused }, null);
+    if (!made.last) return;
+    this.barSel = made.last;
+    this.barAnchor = made.last.from;
+    this.clipRange = made.last;
+    this.refreshStaff();
+  }
+
+  /**
+   * Whether a paste over `sel` goes on (ft_1_02d.AC37): one that would write over notes warns first, the bars it would
+   * replace turn red and the message says how many notes go; the same paste again does it once the warning has been seen.
+   */
+  private pasteMayGo(sel: BarRange | null, fresh: boolean): boolean {
+    const step = pasteStep(this.pasteWarn, this.piece, sel, fresh, this.time.now);
+    if (step === 'warn' && sel) {
+      this.pasteWarn = { piece: this.piece, from: sel.from, to: sel.to, atMs: this.time.now };
       this.refreshStaff();
-      this.say(t('editor.paste.over', { n: over }), MESSAGE_MS * 4);
-      return false;
+      this.say(t('editor.paste.over', { n: pasteOverwrites(this.piece, sel, fresh) }), MESSAGE_MS * 4);
     }
-    this.pasteWarn = null;
-    const { edit, range } = pasteAt(this.piece, sel, fresh, this.barAnchor, this.barClip);
-    this.apply(edit, null);
-    if (edit.ok && range) {
-      this.barSel = range;
-      this.barAnchor = range.from;
-      this.clipRange = range;
-      this.refreshStaff();
-    }
-    return edit.ok;
+    if (step === 'paste') this.pasteWarn = null;
+    return step === 'paste';
   }
 
   /**
@@ -2904,6 +2909,11 @@ export class EditorScene extends PixelScene {
         return this.refreshStaff();
       case 'visualPaste': {
         const sel = this.barSel;
+        if (sel && this.barClip && !this.pasteMayGo(sel, false)) {
+          // the bars stay selected, so the same p answers the warning
+          this.vim = { ...this.vim!, mode: 'visual' };
+          return;
+        }
         this.barSel = null;
         if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
         if (sel) this.apply(replaceBars(this.piece, sel, this.barClip), null);
@@ -4208,13 +4218,10 @@ export class EditorScene extends PixelScene {
 
   /**
    * The paste menu: the copied bars once, twice or four times where Ctrl+V puts them (before the bar last pressed, or after
-   * a fresh copy). AX-3 provisional: x2 and x4 are that many pastes, each its own undo step.
+   * a fresh copy), one undo step however many (ft_1_02d.AC28).
    */
   private pasteItems(): MenuItem[] {
-    return ([1, 2, 4] as const).map((times) => ({ label: t(`editor.paste.${times}`), tooltip: t('editor.paste.tip'), keepCase: true, preview: this.pastePreview(times), onPick: () => {
-      // a paste that only warned (ft_1_02d.AC37) stops the rest: the same pick again does them all
-      for (let i = 0; i < times; i++) if (!this.pasteSelection()) break;
-    } }));
+    return ([1, 2, 4] as const).map((times) => ({ label: t(`editor.paste.${times}`), tooltip: t('editor.paste.tip'), keepCase: true, preview: this.pastePreview(times), onPick: () => this.pasteSelection(times) }));
   }
 
   /**

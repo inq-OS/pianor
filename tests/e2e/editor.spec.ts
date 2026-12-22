@@ -1923,6 +1923,10 @@ test.describe('slim tool row with menus', () => {
     expect(await menuOpen()).toBe(false);
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter', '2:0:E:quarter']);
     expect(await bars()).toBe(before);
+    // the two pastes are one undo step
+    await page.keyboard.press('Control+KeyZ');
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
+    await page.keyboard.press('Control+KeyY');
     // a press on the staff while the menu is open closes the menu and writes nothing
     const notesBefore = await notes(page);
     await clickButton(page, 'editor', await bubbleButton(page, 'Paste'));
@@ -2775,6 +2779,8 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
     expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
+    // the warning has to stand a moment before the same paste is taken as a yes
+    await page.waitForTimeout(500);
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
@@ -3087,7 +3093,23 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
+    await page.waitForTimeout(500);
     await page.keyboard.press('Control+KeyV');
+    expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02d.AC37 the vim paste over selected bars warns first too, and p again writes over them', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'E');
+    await clickNote(page, 1, 0, 'G');
+    await page.keyboard.press('Control+Shift+KeyV');
+    await page.keyboard.type('ggyyjwvp');
+    expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
+    expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
+    await page.waitForTimeout(500);
+    await page.keyboard.type('p');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
   });

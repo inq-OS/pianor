@@ -1,7 +1,7 @@
 // Covers ft_1_02d.AC28, ft_1_02d.AC37. Covers the bar editing of the piece editor: copy, cut, paste, drag-repeat, replace, clear and move by step or octave.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, isValidRange, moveBars, pasteAt, pasteOverwrites, pasteSpan, replaceBars, type BarRange } from './bars';
+import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, isValidRange, moveBars, pasteAt, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, PASTE_CONFIRM_MS, replaceBars, type BarRange } from './bars';
 import { MAX_BARS, emptyPiece, pieceProblem, type Edit, type EditorNote, type EditorPiece } from './model';
 
 const piece = (over: Partial<EditorPiece> = {}): EditorPiece => ({ ...emptyPiece({ title: 'Test', hands: 'RH', beats: 4, bars: 8 }), ...over });
@@ -331,6 +331,22 @@ describe('pasting bars', () => {
     expect(pasteSpan(p, null, false, 2, clip, 0)).toBeNull();
   });
 
+  it('ft_1_02d.AC28 pastes x2 and x4 as one edit: over a selection the first replaces it, the rest go in after it', () => {
+    const p = piece({ notes: [single(0), single(2, 'G'), single(3, 'A')] });
+    const clip = copyBars(p, range(0));
+    const made = pasteTimes(p, range(2), false, null, clip, 2);
+    expect(sorted(made.piece!.notes)).toEqual([single(0), single(2), single(3), single(4, 'A')]);
+    expect(made).toMatchObject({ span: { from: 2, to: 3 }, last: range(3), refused: null });
+    // a copied bar that ends in empty bars is put in as often as asked, also at the end of the piece
+    const gappy = copyBars(p, range(3, 6));
+    expect(pasteTimes(p, null, false, null, gappy, 2)).toMatchObject({ span: { from: 8, to: 15 }, refused: null });
+    // past the most bars a piece has, the ones that fit stay and the reason is told
+    const full = piece({ bars: MAX_BARS - 1, notes: Array.from({ length: MAX_BARS - 1 }, (_, bar) => single(bar)) });
+    const some = pasteTimes(full, range(0), true, null, clip, 4);
+    expect(some.piece!.bars).toBe(MAX_BARS);
+    expect(some.refused).toBe('bars-full');
+  });
+
   it('with another selection, replaces the selected bars by the clip', () => {
     const p = piece({ notes: [single(0), single(2, 'G')] });
     const clip = copyBars(p, range(0));
@@ -366,5 +382,25 @@ describe('the bar an undo or redo changes (ft_1_02a.AC11)', () => {
     expect(changedBar(a, { ...a, bars: 12 })).toBe(8);
     expect(changedBar(a, { ...a, title: 'Other', bpm: 90 })).toBeNull();
     expect(changedBar(a, a)).toBeNull();
+  });
+});
+
+describe('a paste that writes over notes warns first (ft_1_02d.AC37)', () => {
+  const p = piece({ notes: [note({ bar: 1 })] });
+  const warned = { piece: p, from: 1, to: 1, atMs: 1000 };
+
+  it('ft_1_02d.AC37 warns, takes the same paste only once the warning has been seen, and warns again for anything else', () => {
+    expect(pasteStep(null, p, range(1), false, 1000)).toBe('warn');
+    // a habitual double press comes too soon to be a yes
+    expect(pasteStep(warned, p, range(1), false, 1000 + PASTE_CONFIRM_MS - 1)).toBe('wait');
+    expect(pasteStep(warned, p, range(1), false, 1000 + PASTE_CONFIRM_MS)).toBe('paste');
+    expect(pasteStep(warned, p, range(0, 1), false, 5000)).toBe('warn');
+    expect(pasteStep(warned, { ...p }, range(1), false, 5000)).toBe('warn');
+  });
+
+  it('ft_1_02d.AC37 a paste that loses no note goes in at once', () => {
+    expect(pasteStep(null, p, range(2), false, 0)).toBe('paste');
+    expect(pasteStep(null, p, range(1), true, 0)).toBe('paste');
+    expect(pasteStep(null, p, null, false, 0)).toBe('paste');
   });
 });

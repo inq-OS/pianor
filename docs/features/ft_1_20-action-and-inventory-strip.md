@@ -102,7 +102,7 @@ A held mark is put on a note by clicking it (a tie: the first note, then the one
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R3): a place draws itself again about half a second after the student arrives, as its save is read, and closes a backpack opened before that (seen on a slow machine): keep the open panel over that redraw.
-- TODO(R2): the piece maker's bubble on a bar's number (today only the time signature opens the time panel), and paste x2 and x4 as one undo step.
+- TODO(R2): the piece maker's bubble on a bar's number (today only the time signature opens the time panel).
 - TODO(R2): the help cards of ft_1_33 show the bubble (a right click on a note and on an empty place).
 - TODO(R2): with an option's choices open on the outer ring, a press between radius 38 and the ring picks the nearest choice by its angle (or nothing), never an option's slice or a close, so a short miss toward the centre cannot fire Delete.
 - TODO(R2): with choices open, the keyboard focus starts on the choice in use and the arrows walk the outer ring in its order; Esc returns to the option.
