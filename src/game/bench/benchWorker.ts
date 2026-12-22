@@ -1,6 +1,7 @@
 /**
- * The generator's jobs off the game's main loop (ft_1_69 rule 4): the workbench's draw, the remakes that fit a pair and one
- * remake, and a concept character's made questions (ft_1_52). The content is read once per worker; the runs of eight notes to avoid come with the first ask.
+ * The generator's jobs off the game's main loop (ft_1_69 rule 4): the workbench's draw, the remakes that fit a pair and
+ * one remake, and a concept character's made questions (ft_1_52). The content is read once per worker; the runs of eight
+ * notes to avoid come with the first ask.
  */
 import type { PoolContext } from '../../core/templates';
 import { generatorContext } from '../generatorContent';

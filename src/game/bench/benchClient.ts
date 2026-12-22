@@ -1,7 +1,8 @@
 /**
- * Asks the generator's worker for a draw, the remakes that fit a pair, or one remake (the workbench, ft_1_69 rule 4, slice 3),
- * or for a concept character's made questions (ft_1_52); the worker answers its asks in turn. Where the browser has no module workers, or the worker fails to load, the job runs here,
- * holding the page for the second or two it takes.
+ * Asks the generator's worker for a draw, the remakes that fit a pair, or one remake (the workbench, ft_1_69 rule 4,
+ * slice 3), or for a concept character's made questions (ft_1_52); the worker answers its asks in turn. Where the browser
+ * has no module workers, or the worker fails to load, the job runs here, holding the page for the second or two it takes
+ * (unless the client was told not to).
  */
 import {
   BENCH_RULES, benchDraw, madeSource, remake, remakeChoices, switchedContext,

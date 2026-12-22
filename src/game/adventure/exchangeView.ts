@@ -5,7 +5,7 @@ import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import { showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
 import { isEcho } from '../../core/exchange/trial';
 import type { JudgeEvent, NoteJudged, NoteProgress, PlayState } from '../../core/judge';
-import { conceptPlate, madeMark } from '../../core/layout/conceptPlate';
+import { conceptPlate, madeMark, tallyRings } from '../../core/layout/exchangeStrip';
 import { playedMark } from '../../core/layout/playedMark';
 import { awaitedStep } from '../../core/autoplay';
 import type { Rect } from '../../core/layout/rect';
@@ -44,10 +44,10 @@ const VISITOR_BOX = 0xe8def5;
 /** The student's answer: the cursor's blue. */
 export const STUDENT_INK = DEFAULT_THEME.cursor;
 /** The concept's plate (ft_1_52 rule 8): a level not reached yet, and the oak leaf's brown with its rib. */
-const LEVEL_AHEAD = 0xc4b59a;
+const LEVEL_AHEAD = 0xa8966f;
 const OAK_LEAF = { blade: 0x96702a, rib: 0x5e4216 };
 
-/** A staff the scene made for a chart: the view, its layout and the screen rectangle it lies in. */
+/** A staff the scene made for a chart: the view, its layout and the screen rectangle of its parchment (the exchange's strip over the staff included). */
 export interface ExchangeStaff {
   readonly view: StaffView;
   readonly layout: StaffLayout;
@@ -86,7 +86,7 @@ export interface ExchangeConcept {
  * its ink on the note it plays; then the answer shows in blue and the student reads and plays it in Wait mode (Learn's judge:
  * the cursor waits on the right key, a wrong key shows faint red with its name). A token stands over the cursor: whole,
  * cracked at the first wrong key, gone to the visitor at the second; the answer is always played to its end. The tally in
- * the parchment's corner: three rings of the visitor's over three of the student's, a won token as a coin in its ring. After
+ * the strip over the staff, where it covers no note: three rings of the visitor's, then three of the student's, a won token a coin in its ring. After
  * each answer the count of notes right first try (`3/5`), never a sentence (d312). Esc or the corner Back leaves, with what
  * was played kept. A concept character's exchange also shows its level and marks the made questions (ft_1_52 rule 8).
  */
@@ -516,56 +516,55 @@ export class ExchangeView {
     this.tokenImage = this.add(new PixelImage(this.scene, at.x - Math.floor(bitmap.width / 2), at.y - bitmap.height, bitmap).setName('exchangeToken'));
   }
 
-  /** The tally in the parchment's bottom right corner: the visitor's rings over the student's, a won token a coin in its ring. */
+  /** Graphics in the screen's pixels from (x, y), inside the layer. */
+  private sharp(x: number, y: number, name: string): Phaser.GameObjects.Graphics {
+    const scale = this.layer.scaleX || 1;
+    return this.add(this.scene.add.graphics().setName(name)).setPosition((x - this.layer.x) / scale, (y - this.layer.y) / scale).setScale(1 / scale);
+  }
+
+  /** The tally at the right end of the strip over the staff: the visitor's rings, then the student's, a won token a coin in its ring. */
   private drawTally(): void {
     if (!this.staff) return;
     const { area } = this.staff;
-    const scale = this.layer.scaleX || 1;
-    const ring = 6;
-    const gap = 2;
-    const corner = this.cell(area.x + area.w, area.y + area.h);
-    const left = corner.x - 10 - this.rules.tokensToWin * (ring * 2 + gap);
-    const rows: [number, number, number][] = [[corner.y - 8 - ring * 4 - gap, VISITOR_INK, this.visitorTokens()], [corner.y - 6 - ring * 2, STUDENT_INK, this.state.student]];
-    const g = this.add(this.scene.add.graphics().setName('exchangeTally'));
-    for (const [y, ink, won] of rows) {
-      for (let i = 0; i < this.rules.tokensToWin; i++) {
-        const cx = left + i * (ring * 2 + gap) + ring;
-        g.lineStyle(Math.max(0.5, 3 / scale), ink, 1).strokeCircle(cx, y + ring, ring);
-        if (i < won) g.fillStyle(0xf2b630, 1).fillCircle(cx, y + ring, ring - 1).lineStyle(Math.max(0.5, 2 / scale), 0x9a5b13, 1).strokeCircle(cx, y + ring, ring - 1);
-      }
+    const g = this.sharp(area.x, area.y, 'exchangeTally');
+    const rings = tallyRings({ width: area.w, height: area.h }, this.rules.tokensToWin);
+    for (const [row, ink, won] of [[rings.visitor, VISITOR_INK, this.visitorTokens()], [rings.student, STUDENT_INK, this.state.student]] as const) {
+      row.forEach((ring, i) => {
+        g.lineStyle(3, ink, 1).strokeCircle(ring.x, ring.y, ring.r);
+        if (i < won) g.fillStyle(0xf2b630, 1).fillCircle(ring.x, ring.y, ring.r - 3).lineStyle(2, 0x9a5b13, 1).strokeCircle(ring.x, ring.y, ring.r - 3);
+      });
     }
   }
 
   /**
-   * The concept's level over the staff and the leaf on a made question (ft_1_52 rule 8), where `conceptPlate` puts them.
-   * TODO(painter, R2) in ft_1_52: the leaf is a plain outline.
+   * The concept's level at the left end of the strip, and the leaf on a made question (ft_1_52 rule 8), where
+   * `conceptPlate` and `madeMark` put them. TODO(painter, R2) in ft_1_52: the leaf is a plain outline.
    */
   private drawConcept(): void {
     if (!this.staff || !this.concept) return;
-    const { area, layout } = this.staff;
-    const scale = this.layer.scaleX || 1;
-    // drawn in the staff's own pixels, inside the layer
-    const at = { x: (area.x - this.layer.x) / scale, y: (area.y - this.layer.y) / scale };
-    const plate = conceptPlate(layout, area.h, this.concept.ladder, this.concept.level(), this.concept.top);
-    const g = this.add(this.scene.add.graphics().setName('conceptPlate')).setPosition(at.x, at.y).setScale(1 / scale);
+    const { area, layout, view } = this.staff;
+    const level = this.concept.level();
+    const plate = conceptPlate({ width: area.w, height: area.h }, this.concept.ladder, level, this.concept.top);
+    const g = this.sharp(area.x, area.y, 'conceptPlate');
     g.lineStyle(2, DEFAULT_THEME.ink, 1);
     for (const l of plate.lines) g.lineBetween(l.x1, l.y, l.x2, l.y);
     g.fillStyle(VISITOR_INK, 1);
     for (const h of plate.heads) g.fillEllipse(h.x, h.y, h.rx * 2, h.ry * 2);
     for (const d of plate.dots) {
-      if (d.state === 'next') g.lineStyle(Math.max(2, d.r / 4), VISITOR_INK, 1).strokeCircle(d.x, d.y, d.r * 0.9);
-      else g.fillStyle(d.state === 'reached' ? VISITOR_INK : LEVEL_AHEAD, 1).fillCircle(d.x, d.y, d.state === 'reached' ? d.r : d.r * 0.75);
+      if (d.state === 'next') g.lineStyle(Math.max(3, d.r * 0.4), VISITOR_INK, 1).strokeCircle(d.x, d.y, d.r * 0.9);
+      else g.fillStyle(d.state === 'reached' ? VISITOR_INK : LEVEL_AHEAD, 1).fillCircle(d.x, d.y, d.r * (d.state === 'reached' ? 1 : 0.85));
     }
     const { number } = plate;
-    this.add(this.scene.add.text(at.x + number.x / scale, at.y + number.y / scale, String(this.concept.level()), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${number.size}px`, color: hexCss(VISITOR_INK) }).setName('conceptLevel')).setOrigin(0, 0.5).setScale(1 / scale);
+    this.add(this.scene.add.text(g.x + number.x * g.scaleX, g.y + number.y * g.scaleY, String(level), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${number.size}px`, color: hexCss(VISITOR_INK) }).setName('conceptLevel')).setOrigin(0, 0.5).setScale(g.scaleX);
     const made = this.questions.get(this.shownPair() ?? '')?.made;
     if (!made) return;
-    const mark = madeMark(layout, area.h, made === 'next');
-    g.fillStyle(OAK_LEAF.blade, 1).beginPath();
-    mark.leaf.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
-    g.closePath().fillPath();
-    g.lineStyle(2, OAK_LEAF.rib, 1).lineBetween(mark.rib.x1, mark.rib.y1, mark.rib.x2, mark.rib.y2);
-    if (mark.up) g.fillStyle(VISITOR_INK, 1).fillTriangle(mark.up.x, mark.up.top, mark.up.x - mark.up.half, mark.up.bottom, mark.up.x + mark.up.half, mark.up.bottom);
+    const mark = madeMark(layout, { height: area.h }, made === 'next');
+    const m = this.sharp(view.origin.x, view.origin.y, 'madeMark');
+    m.fillStyle(OAK_LEAF.blade, 1).beginPath();
+    mark.leaf.forEach((p, i) => (i === 0 ? m.moveTo(p.x, p.y) : m.lineTo(p.x, p.y)));
+    m.closePath().fillPath();
+    m.lineStyle(2, OAK_LEAF.rib, 1).lineBetween(mark.rib.x1, mark.rib.y1, mark.rib.x2, mark.rib.y2);
+    if (mark.up) m.fillStyle(VISITOR_INK, 1).fillTriangle(mark.up.x, mark.up.top, mark.up.x - mark.up.half, mark.up.bottom, mark.up.x + mark.up.half, mark.up.bottom);
   }
 
   private draw(): void {

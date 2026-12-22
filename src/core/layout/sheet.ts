@@ -97,10 +97,13 @@ export function staffInk(layout: Pick<StaffLayout, 'staffSpace' | 'width' | 'hei
 /**
  * The sheet under a staff drawn at `fine` screen pixels to the fine art pixel. By default it covers the layout's own
  * area. A staff moved in from the sides of its area (`SHEET.staffInset`) names that wider area as `ground`: its width
- * and how far left of the layout it starts, in screen pixels.
+ * and how far left of the layout it starts, in screen pixels; with `above`, a strip of the sheet that high over the layout,
+ * whose own ink (the exchange's level and tally) starts a quarter down it.
  */
-export function sheetForStaff(layout: Parameters<typeof staffInk>[0], fine: number, ground: { before: number; width: number } = { before: 0, width: layout.width }): SheetPlan {
+export function sheetForStaff(layout: Parameters<typeof staffInk>[0], fine: number, ground: { before: number; width: number; above?: number } = { before: 0, width: layout.width }): SheetPlan {
   const ink = staffInk(layout);
   const left = (ink.left + ground.before) / fine, right = (ink.right + ground.before) / fine;
-  return sheetPlan(Math.ceil(ground.width / fine), Math.ceil(layout.height / fine), { left, right, top: ink.top / fine, bottom: ink.bottom / fine });
+  const above = ground.above ?? 0;
+  const top = above > 0 ? above / 4 : ink.top;
+  return sheetPlan(Math.ceil(ground.width / fine), Math.ceil((layout.height + above) / fine), { left, right, top: top / fine, bottom: (ink.bottom + above) / fine });
 }

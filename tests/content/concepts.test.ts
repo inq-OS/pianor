@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { maxTurns, EXCHANGE_RULES } from '../../src/core/exchange/answer';
-import { CONCEPT_MARKS } from '../../src/core/layout/conceptPlate';
+import { CONCEPT_MARKS } from '../../src/core/layout/exchangeStrip';
 import { parseConcept } from '../../src/core/exchange/concept';
 
 const root = join(import.meta.dirname, '../..');

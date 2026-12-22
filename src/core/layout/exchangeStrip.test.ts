@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { chartWith } from '../../../tests/helpers/charts';
+import { conceptPlate, exchangeStrip, madeMark, tallyRings } from './exchangeStrip';
+import { layoutStaff } from './staff';
+
+const PARCHMENT = { width: 1920, height: 540 };
+const STRIP = exchangeStrip(PARCHMENT.height);
+/** A staff laid out under the strip, as the exchange does. */
+const lay = (midis: readonly number[], left = false, barsPerLine = 4) => layoutStaff(chartWith([
+  ...midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi })),
+  ...(left ? [{ tick: 0, dur: 1920, midi: 48, track: 'lh' as const }] : []),
+]), { viewport: { width: PARCHMENT.width, height: PARCHMENT.height - STRIP }, barsPerLine });
+const low = [60, 60, 62, 64, 65, 64, 62, 62, 60, 62, 64, 62, 60, 60, 60, 60];
+/** The first bar up on the ledger lines over the staff. */
+const high = [84, 83, 81, 79, ...low.slice(4)];
+const plateAt = (level: number) => conceptPlate(PARCHMENT, 'intervals', level, 15);
+
+describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
+  it('ft_1_52 rule 8 a dot a level: the reached ones, the next one, the ones ahead; at nothing reached the first is next, at the top none is', () => {
+    const states = (level: number) => plateAt(level).dots.map((d) => d.state).map((s) => ({ reached: '●', next: '○', ahead: '·' })[s]).join('');
+    expect(states(4)).toBe('●●●●○··········');
+    expect(states(0)).toBe('○··············');
+    expect(states(15)).toBe('●●●●●●●●●●●●●●●');
+  });
+
+  it('ft_1_52 rule 8 the dots stand still from one digit to two, and the mark is a note, a step up and a leap up', () => {
+    expect(plateAt(10).dots.map((d) => d.x)).toEqual(plateAt(9).dots.map((d) => d.x));
+    const { heads, lines } = plateAt(4);
+    const space = lines[1]!.y - lines[0]!.y;
+    expect(heads.slice(1).map((h, i) => Math.round((2 * (heads[i]!.y - h.y)) / space))).toEqual([1, 3]);
+  });
+
+  it.each([1, 3, 5])('ft_1_21.AC26 the level and the tally (%i tokens a side) lie inside the strip, apart, so the tally never covers a note of the staff under it', (count) => {
+    const { visitor, student } = tallyRings(PARCHMENT, count);
+    const plate = plateAt(4);
+    expect([visitor.length, student.length]).toEqual([count, count]);
+    const rings = [...visitor, ...student];
+    rings.slice(1).forEach((ring, i) => expect(ring.x - ring.r).toBeGreaterThan(rings[i]!.x + rings[i]!.r));
+    expect(rings[0]!.x - rings[0]!.r).toBeGreaterThan(plate.right);
+    expect(rings.at(-1)!.x + rings.at(-1)!.r).toBeLessThan(PARCHMENT.width);
+    const { number, lines } = plate;
+    for (const [top, bottom] of [...rings.map((r) => [r.y - r.r, r.y + r.r] as const), [number.y - number.size / 2, number.y + number.size / 2] as const, [lines[0]!.y, lines[4]!.y] as const]) {
+      expect(top).toBeGreaterThan(0);
+      expect(bottom).toBeLessThanOrEqual(STRIP);
+    }
+  });
+
+  it.each([['low notes', lay(low)], ['notes high over the staff', lay(high)], ['two staves', lay(high, true)], ['two lines', lay(low, false, 2)], ['two lines of two staves', lay(high, true, 2)]])('ft_1_52 rule 8 over %s the leaf keeps under the strip and clear of the notes', (_, layout) => {
+    for (const up of [false, true]) {
+      const { box, leaf, up: arrow } = madeMark(layout, PARCHMENT, up);
+      const under = layout.notes.filter((n) => n.system === 0 && n.x + n.headRx >= box.x && n.x - n.headRx <= box.x + box.w);
+      expect(under.length).toBeGreaterThan(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.h).toBeLessThan(Math.min(...under.map((n) => Math.min(n.y - n.headRy, n.stem?.y1 ?? n.y, n.stem?.y2 ?? n.y))));
+      expect(box.x).toBeGreaterThan(layout.clefs[0]!.x);
+      for (const p of leaf) expect([p.x >= box.x, p.x <= box.x + box.w, p.y >= box.y, p.y <= box.y + box.h]).toEqual([true, true, true, true]);
+      expect(arrow !== null).toBe(up);
+    }
+  });
+});

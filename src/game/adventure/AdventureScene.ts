@@ -57,6 +57,7 @@ import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { backpackOf, keptEntries } from './backpack';
 import { TeachView } from './teachView';
+import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
 import { GENERATOR_LADDERS } from '../generatorContent';
@@ -1531,7 +1532,8 @@ export class AdventureScene extends PixelScene {
       rules: EXCHANGE_RULES,
       place: { area: { w: this.px.width, h: this.mainRows }, head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming },
-      staff: (c) => this.exchangeStaff(c),
+      // the staff under the strip that holds the level and the tally
+      staff: (c) => this.exchangeStaff(c, exchangeStrip),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
       ...(asked.concept ? { concept: this.conceptShown(asked.concept) } : {}),
       // Kiur shows the exchange the first time (ft_1_21.AC27)
@@ -1564,15 +1566,16 @@ export class AdventureScene extends PixelScene {
     return { ladder: concept.ladder, level: () => profiles.ladderLevel(concept.ladder), top };
   }
 
-  /** The exchange's staff: the teaching's, with its layout and the screen rectangle it lies in. */
-  private exchangeStaff(chart: Chart): ExchangeStaff {
+  /** The exchange's staff: the teaching's, with its layout and its parchment's rectangle; `stripOf` its height is kept free over the staff. */
+  private exchangeStaff(chart: Chart, stripOf: (height: number) => number = () => 0): ExchangeStaff {
     const { profiles } = contextOf(this);
     const rows = Math.floor(this.mainRows / 2);
     const height = Math.max(1, Math.round((this.mainRows - rows) * this.px.scale));
-    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const strip = stripOf(height);
+    const options = { viewport: { width: this.scale.width, height: height - strip }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
-    const origin = { x: 0, y: this.mainTop + rows * this.px.scale };
-    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, origin), layout, area: { x: origin.x, y: origin.y, w: this.scale.width, h: height } };
+    const y = this.mainTop + rows * this.px.scale;
+    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: y + strip }, [], { x: 0, width: this.scale.width, above: strip }), layout, area: { x: 0, y, w: this.scale.width, h: height } };
   }
 
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */

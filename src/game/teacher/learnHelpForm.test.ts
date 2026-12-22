@@ -32,7 +32,7 @@ describe('the teacher\'s Learn help page', () => {
     PULSE_RULES.helpAfter = 5;
     expect(learnHelpNote('pulseClick')).toContain('After 5 uneven runs');
     PULSE_RULES.helpAfter = 1;
-    expect(learnHelpNote('pulseClick')).toContain('After 1 uneven run of');
+    expect(learnHelpNote('pulseClick')).toContain('After 1 uneven run,');
     setLanguage('et');
     PULSE_RULES.helpAfter = 4;
     expect(learnHelpNote('pulseClick')).toContain('Pärast 4 ebaühtlast katset');

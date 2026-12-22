@@ -1,10 +1,17 @@
 /**
- * Where a concept character's level shows over its exchange (ft_1_52 rule 8): a plate at the parchment's top left (the
- * concept's mark on a small staff, the student's level as a number, a dot a level of the ladder), and the oak leaf over the
- * first bar of a made question, with ▲ beside it for one of the next level's. Everything keeps clear of the first line's
- * clef and notes: where they reach high both shrink. Pure; layout pixels of the staff it stands over.
+ * The strip along the top of an exchange's parchment (ft_1_21.AC26, ft_1_52 rule 8), kept free of the staff: the concept
+ * character's level on the left (its mark on a small staff, the student's level as a number, a dot a level of the ladder), the
+ * tally of tokens on the right, so neither ever stands over a note. Under it, the oak leaf over the first bar of a made
+ * question, with ▲ beside it for one of the next level's. Pure; pixels from the parchment's top left corner, the leaf's from
+ * the staff's.
  */
 import type { StaffLayout } from './staffTypes.ts';
+
+/** The parchment's size. */
+export interface Parchment {
+  readonly width: number;
+  readonly height: number;
+}
 
 export interface PlateDot {
   readonly x: number;
@@ -15,14 +22,21 @@ export interface PlateDot {
 }
 
 export interface ConceptPlate {
-  /** The room the whole plate takes. */
-  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  /** Where the whole plate ends. */
+  readonly right: number;
   /** The small staff's lines and the mark's heads on it. */
   readonly lines: readonly { readonly x1: number; readonly x2: number; readonly y: number }[];
   readonly heads: readonly { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }[];
   /** The level's number: its left edge, its middle and its font size. */
   readonly number: { readonly x: number; readonly y: number; readonly size: number };
   readonly dots: readonly PlateDot[];
+}
+
+/** A token's place in the tally. */
+export interface Ring {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
 }
 
 export interface MadeMark {
@@ -34,10 +48,16 @@ export interface MadeMark {
   readonly up: { readonly x: number; readonly top: number; readonly bottom: number; readonly half: number } | null;
 }
 
-/** Sizes in the plate's unit, a share of the parchment's height, so the plate is the same whatever pair is asked: the plate's height, the leaf's, and the gaps between the edge, the plate, the leaf and the notes. */
-const PLATE = { height: 1.3, leaf: 1.4, gap: 0.45, edge: 1.4, unit: 1 / 19 } as const;
-/** How far the plate and the leaf may shrink together where the notes reach high. */
-const SMALLEST = 0.55;
+/** Sizes in the strip's unit, a share of the parchment's height, so the strip is the same whatever pair is asked. */
+const STRIP = { unit: 1 / 20, height: 2.5, middle: 1.5, side: 2.2, staff: 1.3, ring: 0.85, pitch: 1.95, between: 1.4 } as const;
+/** The leaf's size, its gap to the notes under it, and how far it may shrink where they reach high. */
+const LEAF = { size: 1.65, gap: 0.35, smallest: 0.55 } as const;
+
+const unitOf = (parchment: Pick<Parchment, 'height'>): number => parchment.height * STRIP.unit;
+
+/** The strip's height: the staff is laid out under it. */
+export const exchangeStrip = (height: number): number => Math.round(STRIP.height * unitOf({ height }));
+
 /** A concept's mark by its ladder: heads on the small staff, by their place on it (0 the bottom line, 1 the space over it). */
 export const CONCEPT_MARKS: Readonly<Record<string, readonly number[]>> = { intervals: [0, 1, 4] };
 
@@ -49,26 +69,15 @@ function inkTop(layout: StaffLayout, from = -Infinity, to = Infinity): number {
   return Math.min(line.topLineY, ...tops);
 }
 
-const clefTop = (layout: StaffLayout): number => Math.min(...layout.clefs.filter((c) => c.system === 0 && c.staff === 0).map((c) => c.y));
-
-/** The unit both are drawn in, less where the room over the clef and the first line's notes is too low. */
-function unitOf(layout: StaffLayout, height: number): number {
-  const full = height * PLATE.unit;
-  const plate = PLATE.edge + PLATE.height + PLATE.gap;
-  return Math.max(SMALLEST * full, Math.min(full, clefTop(layout) / plate, inkTop(layout) / (plate + PLATE.leaf + PLATE.gap)));
-}
-
-/** The plate over `layout`, a staff in a parchment `height` tall, for `level` of a ladder of `top` levels. */
-export function conceptPlate(layout: StaffLayout, height: number, ladder: string, level: number, top: number): ConceptPlate {
-  const u = unitOf(layout, height);
-  const left = layout.staffLines[0]!.x1;
-  const h = PLATE.height * u;
-  // two lines of two staves leave the least room: there the plate moves up to the parchment's edge
-  const y = Math.max(0, Math.min(PLATE.edge * u, clefTop(layout) - h - PLATE.gap * u, inkTop(layout) - h - (PLATE.leaf + 2 * PLATE.gap) * u));
+/** The plate for `level` of a ladder of `top` levels, its mark by the ladder's id. */
+export function conceptPlate(parchment: Parchment, ladder: string, level: number, top: number): ConceptPlate {
+  const u = unitOf(parchment);
+  const left = STRIP.side * u;
+  const middle = STRIP.middle * u;
+  const h = STRIP.staff * u;
   const step = h / 8;
   const heads = CONCEPT_MARKS[ladder] ?? [];
-  const w = heads.length * 0.85 * u + 0.4 * u;
-  const middle = y + h / 2;
+  const w = (heads.length * 0.85 + 0.4) * u;
   const number = { x: left + w + 0.6 * u, y: middle, size: Math.round(1.7 * u) };
   // room for two digits, so the dots stand still from level 9 to 10
   const dotsFrom = number.x + 2.7 * u;
@@ -77,25 +86,35 @@ export function conceptPlate(layout: StaffLayout, height: number, ladder: string
     x: dotsFrom + i * pitch, y: middle, r: 0.3 * u, state: i < level ? 'reached' : i === Math.max(0, Math.floor(level)) ? 'next' : 'ahead',
   }));
   return {
-    box: { x: left, y, w: dotsFrom + (top - 1) * pitch + 0.3 * u - left, h },
-    lines: Array.from({ length: 5 }, (_, i) => ({ x1: left, x2: left + w, y: y + (i * h) / 4 })),
-    heads: heads.map((at, i) => ({ x: left + 0.6 * u + i * 0.85 * u, y: y + h - at * step, rx: step * 1.6, ry: step * 1.05 })),
+    right: dotsFrom + (top - 1) * pitch + 0.3 * u,
+    lines: Array.from({ length: 5 }, (_, i) => ({ x1: left, x2: left + w, y: middle - h / 2 + (i * h) / 4 })),
+    heads: heads.map((at, i) => ({ x: left + (0.6 + i * 0.85) * u, y: middle + h / 2 - at * step, rx: step * 1.6, ry: step * 1.05 })),
     number,
     dots,
   };
 }
 
+/** The tally's rings at the strip's right end, `count` a side: the visitor's, then the student's. */
+export function tallyRings(parchment: Parchment, count: number): { readonly visitor: readonly Ring[]; readonly student: readonly Ring[] } {
+  const u = unitOf(parchment);
+  const pitch = STRIP.pitch * u;
+  const last = parchment.width - (STRIP.side + STRIP.ring) * u;
+  const row = (end: number): Ring[] => Array.from({ length: count }, (_, i) => ({ x: end - (count - 1 - i) * pitch, y: STRIP.middle * u, r: STRIP.ring * u }));
+  return { visitor: row(last - count * pitch - STRIP.between * u), student: row(last) };
+}
+
 /** Half an oak leaf's outline, foot to tip: how far along the rib and how far out from it, in shares of its length. */
 const LOBES: readonly (readonly [number, number])[] = [[0.14, 0.05], [0.24, 0.2], [0.36, 0.22], [0.42, 0.12], [0.52, 0.29], [0.66, 0.28], [0.7, 0.15], [0.8, 0.22], [0.92, 0.1]];
 
-/** The leaf over the question's first note, clear of the notes under it. */
-export function madeMark(layout: StaffLayout, height: number, up: boolean): MadeMark {
-  const u = unitOf(layout, height);
-  const size = PLATE.leaf * u;
+/** The leaf over the question's first note on `layout`, a staff laid out under the strip: clear of the notes under it. */
+export function madeMark(layout: StaffLayout, parchment: Pick<Parchment, 'height'>, up: boolean): MadeMark {
+  const u = unitOf(parchment);
   const first = layout.notes.filter((n) => n.system === 0 && n.staff === 0).reduce((x, n) => Math.min(x, n.x), layout.bars[0]!.x + layout.bars[0]!.width);
+  const room = inkTop(layout, first - LEAF.size * u, first + LEAF.size * u) - LEAF.gap * u;
+  const size = Math.max(LEAF.smallest * LEAF.size * u, Math.min(LEAF.size * u, room));
   const x = first - size;
   const width = size * (up ? 1.9 : 1);
-  const y = inkTop(layout, x, x + width) - PLATE.gap * u - size;
+  const y = room - size;
   const foot = { x: x + 0.08 * size, y: y + 0.94 * size };
   const tip = { x: x + 0.9 * size, y: y + 0.08 * size };
   const along = { x: tip.x - foot.x, y: tip.y - foot.y };
