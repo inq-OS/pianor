@@ -313,7 +313,7 @@ export class ProfileRepository {
   /** One document of a player alone (the world, the curriculum, the knowledge); a missing one is its empty value. */
   async loadDocument<N extends OwnDocument>(id: string, name: N): Promise<{ ok: true; value: PlayerDocuments[N] } | { ok: false; errors: string[] }> {
     const text = await this.store.get(documentKey(id, name));
-    return text === null ? { ok: true, value: this.docs[name].empty() as PlayerDocuments[N] } : this.readMended(name, id, text);
+    return text === null ? { ok: true, value: this.docs[name].empty() } : this.readMended(name, id, text);
   }
 
   /** Writes one document alone; the others stay byte for byte as they were (core_11.AC4). */
