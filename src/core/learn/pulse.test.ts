@@ -304,6 +304,22 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     expect(pulseStartBpm(START_PULSE, [70, 80, 90])).toBe(80);
     expect(pulseStartBpm({ ...START_PULSE, bpm: 104 }, [70, 80, 90])).toBe(104);
   });
+
+  it.each([['faster', 300], ['slower', 2200]])('ft_1_64.AC6 a student who now plays far %s than the kept pace is met there by the next run, never held at the step', (_, quarterMs) => {
+    const piece = quarters(4);
+    const plan = pulsePlan(piece);
+    const notes = [75]; // learned at 800 ms a quarter
+    const evenRun = (progress: PulseProgress) => afterPulseRun(plan, progress, pulseRun(piece, played(piece, steady(piece, quarterMs)), pulseStartBpm(progress, notes)), '2000-01-03');
+    const first = evenRun(START_PULSE);
+    expect(first).toMatchObject({ streak: 0, uneven: 1 }); // out of the lock-on's reach
+    expect(evenRun(first)).toMatchObject({ streak: 1 });
+  });
+
+  it('ft_1_64.AC6 a run a little off the kept pace moves no start: the lock-on reaches it', () => {
+    const at = (bpm: number) => pulseStartBpm({ ...START_PULSE, bpm: 100, tests: [{ day: '2000-01-03', step: 0, kind: 'whole', firstBar: 0, bpm, spread: 30, drift: 0, stops: 0, counts: false, bars: [] }] }, []);
+    expect([60, 100, 145].map(at)).toEqual([100, 100, 100]);
+    expect([40, 160].map(at)).toEqual([40, 160]);
+  });
 });
 
 describe('what is kept (ft_1_64 rule 13)', () => {

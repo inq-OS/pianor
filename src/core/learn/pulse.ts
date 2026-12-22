@@ -450,9 +450,15 @@ export function pulseSitDown(plan: readonly LearnStep[], progress: PulseProgress
   return later && progress.step > 0 && !pulseWon(plan, progress) ? { ...progress, recall: true } : progress;
 }
 
-/** The pace the clock starts at (rule 4): the last counted Pulse run's, else the Notes baseline (`bpm` of the Notes runs), else none. */
+/**
+ * The pace the clock starts at (rule 4): the last counted Pulse run's, else the Notes baseline (`bpm` of the Notes runs), else
+ * none. When the last run played was so far from it that the lock-on cannot reach it (`lockBand`), the clock starts at that
+ * run's pace: from the old one no run at the student's pace of now would ever count.
+ */
 export function pulseStartBpm(progress: PulseProgress, notesBpm: readonly number[]): number | null {
-  return progress.bpm ?? baselineBpm(notesBpm);
+  const kept = progress.bpm ?? baselineBpm(notesBpm);
+  const last = progress.tests?.at(-1)?.bpm;
+  return kept !== null && last !== undefined && Math.abs(last / kept - 1) >= PULSE_FOLLOW.lockBand ? last : kept;
 }
 
 /** The click helps the next run (rule 10): the step did not count `helpAfter` times, and the teacher has not switched it off. */
