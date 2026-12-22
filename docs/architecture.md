@@ -50,7 +50,7 @@ src/
     properties/          What a piece asks of the player (note values, range, hands), for the piece card and difficulty
     errands/             Errands from home (ft_Y_17): the list, errand states, carrier, prize, cash-in and coin history
                          (errands.ts), and the home state file the local servers keep (homeFile.ts)
-    generate/            The seeded piece generators (ft_0_12; the CLI in tools/generate/ wraps them) and First sight's lines
+    generate/            The seeded piece generators (ft_0_12; the CLI in tools/generate/ wraps them)
     sight/               First sight (ft_1_49): composing a passage, its measures, the staircase, its XP, the per-player log and counting a round
     random.ts, issues.ts Seeded random numbers; schema problems as readable lines
     upgrade.ts, median.ts The schemaVersion loop every saved format shares (charts, profiles); the median

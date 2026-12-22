@@ -633,7 +633,7 @@ Check: untestable: until the first anchors are in content (core_08, the anchor t
 
 **The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level.** Features: core_22, ft_0_10.
 
-A level passes when the latest forty answers on what it allows, over at least two days, are 95 in 100 right at the first try and seven of them on what it adds; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A reward above the student's level pays a tenth more for each level up to ten; more than five levels below, half for each further five. A trainer note weighs both ways; a practice pass takes only the bonus until its other ladders have student levels.
+A level passes when the latest forty answers on what it allows, over at least two days, are 95 in 100 right at the first try and seven of them on what it adds, nine in ten of those right too; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A reward above the student's level pays a tenth more for each level up to ten; more than five levels below, half for each further five. A trainer note weighs both ways; a practice pass takes only the bonus until its other ladders have student levels.
 
 Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 forty answers on the keys of level 1 over two days, 95 in 100 right, raise the level from 0 to 1"; `src/core/concepts/studentLevel.test.ts` "ft_0_10.AC12 an item far below the level of the student pays less, one above it pays a bonus, capped"
 
@@ -693,3 +693,37 @@ Check: `src/core/progression/worksets.test.ts` "ft_1_65.AC1 a piece is put into 
 The room shows without words that somebody can be met. Which characters count: any a presence draw places in an open scene inside its hours, any wanderer sent for today and the teacher's helper (`AX-3 provisional`). The window is the lighthouse window, the leftmost (the sea window over the desk stays shut: the desk and its mug stand under it), painted open as a second look over the shut room (like the desk at work), and the curtains follow the room's wind.
 
 Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today"
+
+## d372
+
+**Learn's Tempo layer (the autotrainer) comes right after Pulse: the click runs through every pass and the final pass shows the tempo alone after a one-bar count-in; its medal is the lower of the share of the target tempo every bar holds and the final pass's steadiness; the teacher configures every aid and number of it per player, and the target tempo per piece.** Features: ft_1_35, ft_1_62.
+
+Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's own challenge move asks for (d351). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
+
+The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts.
+
+Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrain/medal.test.ts, "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
+
+## d373
+
+**Learn has four stages every piece has (notes, pulse, tempo, performance) and side quests shown only on pieces they fit; Performance plays the whole piece on the strict clock with nothing waiting, counts a run at the medal the player counts from (gold, silver or bronze by accuracy lines that grow with the piece's length, default silver, the teacher's choice over the student's), and counts every stage's slips back to the earlier stage of their cause, where the student can grind them on a screen of proposed loops.** Features: ft_1_67, ft_1_68, ft_1_62.
+
+A stage puts a new measured demand on every piece; anything else is a side quest, never the lit next gate and never needed to win (first sight and touch first; touch asks only marked notes, or every note the touch chosen for that piece). Sight reading is the First sight quest on fresh passages, never a cover in Performance. A run's medal is the tightest accuracy line its slips are within (`src/core/learn/accuracy.ts`, for every Learn gate: a 25-step piece allows 0, 1, 3 slips for gold, silver, bronze, a 200-step piece 2, 3, 5); the stage needs silver runs on two days and gold runs on three for silver and gold. Grinding is offered, never started for the student.
+
+Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/performance.test.ts, "ft_1_67.AC2 a run counts only when it ended, with no breakdown, at the chosen medal or better"
+
+## d374
+
+**The reading ladder grows as branches: a short ladder per five-key hand position from a middle-C trunk, with a passage's reading demand and the student's reading level kept per branch.** Features: core_22.
+
+A branch adds the white keys of one position (middle C, C5, G, F, the bass C and the others the pieces need), then its black keys and ledger notes, so one high note raises only its own branch and a position learned out of order counts. The player's card shows a row per branch (d361). Why: beginners read and play by position, and the old books open in a position far from middle C.
+
+Check: untestable: until core_22's branch slice; then a test in src/core/concepts/ladder.test.ts, "core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line"
+
+## d375
+
+**A character has a voice: the musical traits of a set of pieces (its own tunes and pieces that fit it), drawn by the phrase generator; its phrases now and then quote one of those pieces, and the character tells its traits and the history and artists of its pieces when asked.** Features: ft_1_70, ft_1_22, core_21.
+
+The first sets are the fisherman's sea songs and regilaul lines, the oak spirit's old folk tunes and the border guard's public-domain jazz tunes with the manouche figures. A quote is welcome at a small share so the student meets the real tune, and the character names it; outside a quote no phrase copies its set. One real player's style is the same engine on that player's pieces and comes second. Why: characters should sound like the music they stand for and connect the student to real music, and they teach music history and its artists.
+
+Check: untestable: until ft_1_70 slice 4; then ft_1_70.AC1 and AC4 in src/core/voices/

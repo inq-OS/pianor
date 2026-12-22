@@ -124,21 +124,13 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 
 1. **A ladder per concept.** Each concept has its own levels, ten to fifty or more, and each level adds exactly one new thing: a note, a key, an interval, a rhythm cell, a hand. Steps this small make a rise come often, so the game feels like steady small wins.
 2. **One ladder, every pillar.** The concept's trainer asks at the student's level, its concept character asks phrases at it, the teacher's plan may set a target level, and a close-up's job starts at it. Today's trainer steps become the first levels of their concept (note names, ear).
-3. **A level rises by what was played, never by XP.** AX-3 provisional: at least 20 answers on the level's items, at least a third of them on its new item, 90 per cent right first try (AX-1's calibration line); every fifth level also needs a second day, so it holds overnight. A level is never lowered (core_14).
+3. **A level rises by what was played, never by XP.** AX-3 provisional: at least 20 answers on the level's items, at least a third of them on its new item, 90 per cent right first try (AX-1's calibration line), on the new item's own answers too; every fifth level also needs a second day, so it holds overnight. A level is never lowered (core_14).
 4. **Each level mixes the old in.** The newest item is asked at least a third of the time, the rest are earlier items, so nothing learned is dropped.
 5. **Nothing locks.** The student may play any level of any concept; the level reached is only where the game starts and what a character asks (d113, d305).
 6. **Bands of ten.** A level up is a small mark (the number ticks up by the concept's symbol, d312); every tenth level closes a band with its own symbol, the bigger moment for a real milestone (AX-2.1).
 7. **Where it shows.** The skill chart's six axes (ft_1_47) group the concepts; pressing an axis shows its concepts and their levels. The player level and the rank shield stay as they are.
 
-**Example: reading notes on the staff** (`content/ladders/reading.json`, 54 levels, drafted)
-
-| Level | Adds | Level | Adds |
-|---|---|---|---|
-| 1 | C4 and D4, treble clef | 15 | both staves at once |
-| 2 to 7 | E4, F4, G4 (the C position), A4, B4, C5 | 16 to 19 | the black keys from C3 to C5, sharps then flats, treble then bass (contested: the note trainer's order) |
-| 8 | C4 and B3 in the bass clef | 20 to 27 | across middle C: each staff's notes and black keys down to C3 on the treble staff and up to C5 on the bass staff, as the pieces write them |
-| 9 to 14 | A3, G3, F3, E3, D3, C3, one a level | 28 to 48 | one a level: D5 to F5 at the top of the treble staff and G5, A5 above it; B2 to G2 at the bottom of the bass staff and F2 down to C2 below it; B5 up to C7 |
-| | | 49 to 54 | the black keys from C5 to C6, C2 to C3 and C6 to C7, by region |
+**Example: reading notes on the staff** (`content/ladders/reading-*.json`, 58 levels on eight branches, drafted): one short ladder a hand position, so a student who learns the position from C5 first climbs there and nowhere else. The table of the branches, what each holds and grows from: [core_22](../features/core_22-concept-ladders.md) rule 19.
 
 **Other ladders, estimated sizes:** note values and rests about 25; meters about 12; register about 15; steps, skips and intervals about 25; keys and scales about 40; chords about 40; ear about 30; rhythm cells (dotted, syncopation, triplets) about 20; hands together about 15.
 

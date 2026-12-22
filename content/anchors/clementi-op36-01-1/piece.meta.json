@@ -1,0 +1,97 @@
+{
+  "id": "clementi-op36-01-1",
+  "title": "Clementi, Sonatina in C, Op. 36 No. 1, first movement",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-38",
+      "bars": [
+        37,
+        38
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "imported"
+  ],
+  "source": "Muzio Clementi, Sonatina in C major Op. 36 No. 1, first movement, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 804, edition: Sonatina Album, Schirmer 1893, public domain); converted to MusicXML by our own script and checked note for note against its MIDI file, then read by the game's reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "clementi-op36-01-1.xml"
+    }
+  }
+}

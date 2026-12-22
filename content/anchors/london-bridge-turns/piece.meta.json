@@ -1,0 +1,40 @@
+{
+  "id": "london-bridge-turns",
+  "title": "London Bridge, hands in turn",
+  "level": 3,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Right hand",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Left hand",
+      "bars": [
+        3,
+        4
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "eighths",
+    "hands-in-turn",
+    "rest",
+    "bass-clef"
+  ],
+  "source": "Traditional nursery tune \"London Bridge Is Falling Down\" (17th century), public domain; the first line in the right hand, the answer in the left an octave lower, the dotted rhythm made even; our arrangement",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

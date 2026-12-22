@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import earJson from '../../../content/ladders/ear.json';
-import readingJson from '../../../content/ladders/reading.json';
 import type { PracticeRecord } from '../trainer/noteBook';
-import { parseLadder } from './ladder';
 import { GAP_RULE, LEVEL_RISE, gapFactor, itemDemand, levelItems, passesLevel, riseLevel } from './studentLevel';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 
-const reading = parseLadder(readingJson);
-const ear = parseLadder(earJson);
+const reading = shippedLadders('reading-c4')[0]!;
+const ear = shippedLadders('ear')[0]!;
 const C4 = 60, D4 = 62, E4 = 64, F4 = 65;
 
 /** A record from `[midi or item, day, asked, missed]` rows; a number is a reading note (`note:<midi>`). */
@@ -44,6 +42,13 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(passesLevel(reading, withE, 2)).toBe(true);
   });
 
+  it('core_22.AC14 misses on the new key are not hidden by known keys played right: nine in ten of its own answers are right too', () => {
+    const known: [number, string, number, number][] = [[C4, '1998-10-01', 60, 0], [D4, '1998-10-01', 60, 0]];
+    // three in ten missed on E4 is 2 in 100 over all the answers
+    expect(passesLevel(reading, steady([...known, [E4, '1998-10-01', 10, 3]]), 2)).toBe(false);
+    expect(passesLevel(reading, steady([...known, [E4, '1998-10-01', 10, 1]]), 2)).toBe(true);
+  });
+
   it('core_22.AC14 the latest answers count: old mistakes do not hold a student back', () => {
     const r = record([[C4, '1998-08-01', 20, 15], [C4, '1998-10-02', 10, 0], [D4, '1998-10-02', 10, 0], [C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0]]);
     expect(passesLevel(reading, r, 1)).toBe(true);
@@ -59,12 +64,13 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
   });
 
   it('core_22.AC14 every fifth level needs its new keys on a second day', () => {
-    const A4 = 69;
-    const others = [...levelItems(reading, 5)].map((i) => Number(i.slice(5))).filter((k) => k !== A4);
+    // level 5 adds C4 and B3 on the bass staff: B3 is the key not met before
+    const B3 = 59;
+    const others = [...levelItems(reading, 4)].map((i) => Number(i.slice(5))).filter((k) => k !== C4);
     const rows = others.flatMap((k) => ['1998-10-01', '1998-09-30'].map((d) => [k, d, 8, 0] as [number, string, number, number]));
     // the new key only on one of the two days: the bar is held, the key is not met on a second day
-    expect(passesLevel(reading, record([...rows, [A4, '1998-10-01', 10, 0]]), 5)).toBe(false);
-    const twoDays = record([...rows, [A4, '1998-10-01', 10, 0], [A4, '1998-09-30', 1, 0]]);
+    expect(passesLevel(reading, record([...rows, [B3, '1998-10-01', 10, 0]]), 5)).toBe(false);
+    const twoDays = record([...rows, [B3, '1998-10-01', 10, 0], [B3, '1998-09-30', 1, 0]]);
     expect(passesLevel(reading, twoDays, 5)).toBe(true);
   });
 
@@ -72,6 +78,58 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(riseLevel(reading, record([]), 7)).toBe(7);
     const climb = steady([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0], [F4, '1998-10-01', 20, 0]]);
     expect(riseLevel(reading, climb, 0)).toBe(3);
+  });
+});
+
+describe('a reading level also needs its new keys read without long hesitation (core_22.AC21)', () => {
+  /** Level 3 (F4) passed by its answers; `times` are the ms of the kept right answers per item. */
+  const answered = (times: Readonly<Record<string, readonly number[]>>): PracticeRecord => {
+    const plain = steady([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0], [F4, '1998-10-01', 10, 0]]);
+    const items = { ...plain.items };
+    for (const [item, ms] of Object.entries(times)) items[item] = { days: {}, lates: [], ...items[item], times: ms.map((t) => ['1998-10-01', t] as const) };
+    return { ...plain, items };
+  };
+  const nine = (ms: number) => Array.from({ length: 9 }, (_, i) => ms + i);
+
+  it('core_22.AC21 new keys answered far slower than the keys two levels below hold the level back, as slow for a child as for an adult', () => {
+    for (const own of [600, 3000]) {
+      const known = { 'note:60': nine(own), 'note:62': nine(own) };
+      expect(passesLevel(reading, answered({ ...known, 'note:65': nine(own * 1.4) }), 3), `own ${own}`).toBe(true);
+      expect(passesLevel(reading, answered({ ...known, 'note:65': nine(own * 1.7) }), 3), `own ${own}`).toBe(false);
+    }
+  });
+
+  it('core_22.AC21 the time to the key in pieces is held apart from the trainer\'s answer times, and either one can hold the level back', () => {
+    const pieces = { 'reach:60': nine(500), 'reach:62': nine(500) };
+    expect(passesLevel(reading, answered({ ...pieces, 'reach:65': nine(1200) }), 3)).toBe(false);
+    // a trainer time is never set against a piece's
+    expect(passesLevel(reading, answered({ ...pieces, 'note:65': nine(1200) }), 3)).toBe(true);
+    expect(passesLevel(reading, answered({ ...pieces, 'reach:65': nine(600), 'note:60': nine(500), 'note:65': nine(1200) }), 3)).toBe(false);
+  });
+
+  it('core_22.AC21 with too few times, or no keys two levels below, speed says nothing', () => {
+    expect(passesLevel(reading, answered({ 'note:60': nine(500), 'note:65': [9000, 9000] }), 3)).toBe(true);
+    expect(passesLevel(reading, answered({ 'note:60': nine(500), 'note:64': nine(9000) }), 2)).toBe(true);
+  });
+
+  it('core_22.AC21 the first level of a branch is held against the keys of the branches it grew from', () => {
+    const [c5, ...grown] = shippedLadders('reading-c5', 'reading-c4', 'reading-g4');
+    const C5 = 72;
+    const plain = steady([[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0], [E4, '1998-10-01', 10, 0], [C5, '1998-10-01', 10, 0]]);
+    const at = (ms: number): PracticeRecord => ({
+      ...plain,
+      items: Object.fromEntries(Object.entries(plain.items).map(([item, stat]) => [item, { ...stat, times: nine(item === 'note:72' ? ms : 800).map((t) => ['1998-10-01', t] as const) }])),
+    });
+    expect(passesLevel(c5!, at(1000), 1, grown)).toBe(true);
+    expect(passesLevel(c5!, at(1600), 1, grown)).toBe(false);
+  });
+
+  it('core_22.AC21 one key the student hesitates on does not hold back a level of several', () => {
+    const sharps = 8; // four black keys
+    const below = [...levelItems(reading, sharps)];
+    const plain = steady(below.map((item) => [item, '1998-10-01', 6, 0]));
+    const items = Object.fromEntries(Object.entries(plain.items).map(([item, stat]) => [item, { ...stat, times: nine(item === 'note:61' ? 5000 : 800).map((t) => ['1998-10-01', t] as const) }]));
+    expect(passesLevel(reading, { ...plain, items }, sharps)).toBe(true);
   });
 });
 
@@ -94,7 +152,7 @@ describe('a key\'s reading demand and the gap rule (ft_0_10.AC12, d356)', () => 
   it('a key needs the lowest level that adds it, on either staff; a key no level holds needs none', () => {
     expect(itemDemand(reading, `note:${C4}`)).toBe(1);
     expect(itemDemand(reading, `note:${E4}`)).toBe(2);
-    expect(itemDemand(reading, `note:${59}`)).toBe(8); // B3, first on the bass staff
+    expect(itemDemand(reading, `note:${59}`)).toBe(5); // B3, on the bass staff
     expect(itemDemand(reading, `note:${20}`)).toBeNull();
     expect(LEVEL_RISE.answers).toBe(40);
   });

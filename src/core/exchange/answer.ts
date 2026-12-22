@@ -4,18 +4,23 @@
  * played to its end (AX-1: a wrong key cracks a token, never ends a phrase). Pure; the screen counts the keys with Learn's
  * judge and hands each finished answer in here.
  */
-import { z } from 'zod';
+/** The exchange's numbers (program-concepts section 8, choice 2). */
+export interface ExchangeRules {
+  /** First to this many tokens wins. */
+  tokensToWin: number;
+  /** The answer's wrong key that sends the token to the visitor. */
+  wrongToLose: number;
+  /** At least this share of the questions come from the piece in hand (the week's piece). */
+  weekShare: number;
+  /** A visitor offers the exchange from this many askable pairs. */
+  minPairs: number;
+}
 
-/** `content/exchange/rules.json`. AX-3 provisional numbers (program-concepts section 8, choice 2). */
-export const exchangeRulesSchema = z.object({
-  schemaVersion: z.literal(1),
-  note: z.string().optional(),
-  tokensToWin: z.int().positive(),
-  wrongToLose: z.int().positive(),
-  weekShare: z.number().min(0).max(1),
-  minPairs: z.int().positive(),
-}).transform((r) => ({ schemaVersion: r.schemaVersion, tokensToWin: r.tokensToWin, wrongToLose: r.wrongToLose, weekShare: r.weekShare, minPairs: r.minPairs }));
-export type ExchangeRules = z.output<typeof exchangeRulesSchema>;
+/**
+ * The numbers in force: tunables on the System config page (ft_1_63, the exchange group), so they can be tried at the home
+ * trial with no build; read at call time, never copied. `AX-3 provisional:` all four (d362 set `minPairs`).
+ */
+export const EXCHANGE_RULES: ExchangeRules = { tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 };
 
 export type Token = 'whole' | 'cracked';
 
@@ -27,6 +32,18 @@ export interface ExchangeTurn {
   readonly notes: number;
   readonly token: 'student' | 'visitor';
   readonly cracked: boolean;
+  /** Keys pressed while the visitor played this question (ft_1_21.AC36); absent in older records. */
+  readonly outOfTurn?: number;
+  /** Wrong keys that played the question's key at the awaited place (an echo, ft_1_21.AC36); absent in older records. */
+  readonly echoes?: number;
+  /** A question made for the student (ft_1_52 rule 2), by the ladder and level it was made at (core_22 rule 22); absent for a pair of the book. */
+  readonly made?: MadeAt;
+}
+
+/** What a made question was made for: a level of a concept ladder. */
+export interface MadeAt {
+  readonly ladder: string;
+  readonly level: number;
 }
 
 export interface ExchangeState {
@@ -44,7 +61,8 @@ export interface ExchangeRecord {
   /** ISO time the exchange ended. */
   readonly at: string;
   readonly visitor: string;
-  readonly outcome: 'won' | 'lost';
+  /** Left: Esc or Back before the end (ft_1_21.AC36). */
+  readonly outcome: 'won' | 'lost' | 'left';
   readonly turns: readonly ExchangeTurn[];
   readonly xp: number;
 }
@@ -74,11 +92,15 @@ export function tokenNow(wrong: number, rules: ExchangeRules): Token | 'visitor'
 }
 
 /** The current turn's answer, played to its end: the token goes, and the exchange ends at `tokensToWin`. */
-export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number }, rules: ExchangeRules): ExchangeState {
+export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number; outOfTurn?: number; echoes?: number }, rules: ExchangeRules): ExchangeState {
   const pair = currentQuestion(state);
   if (pair === null) throw new Error('the exchange is over');
   const toVisitor = played.wrong >= rules.wrongToLose;
-  const turn: ExchangeTurn = { pair, ...played, token: toVisitor ? 'visitor' : 'student', cracked: played.wrong > 0 };
+  const { outOfTurn, echoes, ...counts } = played;
+  const turn: ExchangeTurn = {
+    pair, ...counts, token: toVisitor ? 'visitor' : 'student', cracked: played.wrong > 0,
+    ...(outOfTurn ? { outOfTurn } : {}), ...(echoes ? { echoes } : {}),
+  };
   const student = state.student + (toVisitor ? 0 : 1);
   const visitorTokens = state.visitorTokens + (toVisitor ? 1 : 0);
   const done = student >= rules.tokensToWin ? 'won' : visitorTokens >= rules.tokensToWin ? 'lost' : undefined;
@@ -91,10 +113,10 @@ export const leave = (state: ExchangeState): ExchangeState => (state.done ? stat
 /** 1 XP a note right first try, win, lose or left (ft_1_21.AC28, the lesson rule ft_0_10.AC10). */
 export const exchangeXp = (state: Pick<ExchangeState, 'turns'>): number => state.turns.reduce((sum, t) => sum + t.firstTry, 0);
 
-/** The profile's record of a finished exchange; a left one keeps its XP and evidence but no record. */
-export function exchangeRecord(state: ExchangeState, at: string): ExchangeRecord | null {
-  if (state.done !== 'won' && state.done !== 'lost') return null;
-  return { at, visitor: state.visitor, outcome: state.done, turns: state.turns, xp: exchangeXp(state) };
+/** The profile's record of a finished exchange, a left one too (the trial reads it, ft_1_21.AC36); null while it runs. `made` says which pairs were made, and for what level. */
+export function exchangeRecord(state: ExchangeState, at: string, made: ReadonlyMap<string, MadeAt> = new Map()): ExchangeRecord | null {
+  if (state.done === undefined) return null;
+  return { at, visitor: state.visitor, outcome: state.done, turns: state.turns.map((turn) => ({ ...turn, ...(made.has(turn.pair) ? { made: made.get(turn.pair)! } : {}) })), xp: exchangeXp(state) };
 }
 
 /** An answer's count from the judge's events (Learn's Wait judge): wrong keys, notes right at the first key, notes. */

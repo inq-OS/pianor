@@ -1,6 +1,6 @@
-// Covers ft_1_62.AC5.
+// Covers ft_1_62.AC5, ft_1_68.AC1, ft_1_67.AC6 (the pins' places).
 import { describe, expect, it } from 'vitest';
-import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TUCKED, tuckedLayout } from './pieceMap';
+import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
 import type { Rect } from './rect';
 import { offTable, onTable, paperOnTable, tableOf } from './table';
 import { roomPlan, roomView } from './room';
@@ -186,5 +186,71 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
     expect(ys[0]! - ys[1]!).toBe(ROOM_MAP.swing);
     expect(ys[2]).toBe(ys[0]);
     m.gates.forEach(({ gate }, i) => { if (i > 0) expect(gate.x).toBeGreaterThan(m.gates[i - 1]!.gate.x); });
+  });
+});
+
+describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
+  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under or beside it, clear of every stage, the words under them and the title', () => {
+    const paper = roomMapPaper(SCREEN);
+    const layout = roomMapLayout(paper, 4);
+    expect(QUEST.size).toBeLessThan(MAP.gate);
+    layout.gates.forEach((stage, i) => {
+      const { mark, count } = questPlace(stage, i % 2 === 0, 0);
+      for (const box of [mark, count]) {
+        expect(inside(box, paper)).toBe(true);
+        // clear of the title's letters down to their tails, however long the title is
+        expect(overlap(box, { ...layout.title, h: ROOM_MAP.title.foot })).toBe(false);
+        for (const [j, other] of layout.gates.entries()) {
+          expect(overlap(box, other.gate)).toBe(false);
+          // another stage's gate keeps its distance, so the count is never read as that stage's (ergonomics review)
+          if (j !== i) expect(overlap(box, { x: other.gate.x - QUEST.clear, y: other.gate.y - QUEST.clear, w: other.gate.w + 2 * QUEST.clear, h: other.gate.h + 2 * QUEST.clear })).toBe(false);
+          // the words under the stage it stands beside are its own neighbours; under a high stage it starts where they end
+          expect(overlap(box, other.under)).toBe(false);
+        }
+      }
+    });
+    // two quests beside one stage stand side by side
+    const [one, two] = [0, 1].map((k) => questPlace(layout.gates[0]!, true, k));
+    expect(overlap(one!.mark, two!.mark) || overlap(one!.count, two!.count)).toBe(false);
+    // the count sits under its own seal, as wide as the seal or wider
+    expect(one!.count.y).toBeGreaterThan(one!.mark.y + one!.mark.h - 1);
+    expect(one!.count.x).toBeLessThanOrEqual(one!.mark.x);
+    // at a high stage it stands right beside the seal
+    const high = questPlace(layout.gates[1]!, false, 0);
+    expect(high.count.x).toBe(high.mark.x + high.mark.w);
+    expect(overlap({ ...high.count, x: high.mark.x }, high.mark)).toBe(true);
+  });
+});
+
+describe('the pins with the counted mistakes (ft_1_67 rule 10)', () => {
+  it('ft_1_67.AC6 a stage\'s pin and its count stand beside its own gate, clear of the quests, the totem, the other stages and their names', () => {
+    const paper = roomMapPaper(SCREEN);
+    const layout = roomMapLayout(paper, 4);
+    layout.gates.forEach((stage, i) => {
+      const { pin, count } = pinPlace(stage);
+      const quests = layout.gates.flatMap((g, j) => Object.values(questPlace(g, j % 2 === 0, 0)));
+      for (const box of [pin, count]) {
+        expect(inside(box, paper)).toBe(true);
+        for (const quest of quests) expect(overlap(box, quest)).toBe(false);
+        for (const [j, other] of layout.gates.entries()) {
+          if (j !== i) expect(overlap(box, other.gate)).toBe(false);
+          // the first line under a gate is its name, as wide as the box under it
+          expect(overlap(box, { ...other.under, h: MISTAKE_PIN.line })).toBe(false);
+        }
+      }
+      // beside its own gate, nearer to it than to the next one
+      const next = layout.gates[i + 1]?.gate.x ?? Infinity;
+      expect(pin.x - (stage.gate.x + stage.gate.w)).toBeLessThan(next - (pin.x + pin.w));
+      // the totem stands left of the gate's middle, the pin right of it
+      expect(pin.x).toBeGreaterThan(stage.gate.x + stage.gate.w / 2);
+    });
+  });
+
+  it('ft_1_67.AC6 on the tucked map a small pin stands on each stage\'s own mark, apart from the others', () => {
+    const { gates } = tuckedLayout(SCREEN, 4);
+    gates.forEach((mark, i) => {
+      const tip = tuckedPin(mark);
+      gates.forEach((other, j) => expect(tip.x >= other.x && tip.x <= other.x + other.w + 2 && tip.y >= other.y && tip.y <= other.y + other.h).toBe(i === j));
+    });
   });
 });

@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "id": "hands",
+  "kind": "hands",
+  "title": "Hands",
+  "status": "drafted",
+  "sources": [
+    {
+      "id": "curriculum",
+      "name": "the starter level table, content/curriculum/levels.json",
+      "what": "the right hand alone first, then the left hand alone, then both hands"
+    },
+    {
+      "id": "exam",
+      "name": "docs/architect/program-difficulty.md section 3.3, one exam board's sight-reading",
+      "what": "a tune per hand, then a tune shared between the hands, hands together only at its third level"
+    },
+    {
+      "id": "graded",
+      "name": "docs/architect/program-difficulty.md section 3.3, the graded collection of its section 2",
+      "what": "both hands in unison as the first music with two hands"
+    },
+    {
+      "id": "motion",
+      "name": "core_08 rule 2 and program-difficulty.md section 4.4",
+      "what": "how the hands move, in the order the fit on the books kept: together in one direction, over a held note, in different directions, two rhythms"
+    },
+    {
+      "id": "estimator",
+      "name": "core_08's chord notes and voices in one hand",
+      "what": "the keys one hand presses at once and a second voice in one hand, both counted as load"
+    },
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "hands together as one ladder of about fifteen small levels"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "a tune in the right hand",
+      "sources": [
+        "curriculum",
+        "exam"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "right hand"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "a tune in the left hand",
+      "sources": [
+        "curriculum",
+        "exam"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "left hand"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "the hands by turns: a tune shared between them, one silent while the other plays",
+      "sources": [
+        "exam"
+      ],
+      "contested": "the graded collection starts both hands together in unison, with no turns first",
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "hands by turns"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "both hands start together and move the same way: in unison, an octave apart or in parallel",
+      "sources": [
+        "graded",
+        "motion"
+      ],
+      "contested": "piano methods that start the hands together over a held note put level 5 before this one",
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "hands parallel"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "one hand moves while the other holds its note or strikes it again",
+      "sources": [
+        "motion",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "hands over held"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "two notes at once in one hand",
+      "sources": [
+        "estimator",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "two at once"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "both hands start together and move different ways: in contrary motion",
+      "sources": [
+        "motion"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "hands contrary"
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "three notes at once in one hand: a chord",
+      "sources": [
+        "estimator",
+        "pillars"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "three at once"
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "two rhythms: in one bar each hand starts a note while the other holds one",
+      "sources": [
+        "motion"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "hands two rhythms"
+        ]
+      }
+    },
+    {
+      "level": 10,
+      "adds": "four notes or more at once in one hand",
+      "sources": [
+        "estimator"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "four at once"
+        ]
+      }
+    },
+    {
+      "level": 11,
+      "adds": "two voices in one hand",
+      "sources": [
+        "estimator"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "two voices"
+        ]
+      }
+    }
+  ]
+}

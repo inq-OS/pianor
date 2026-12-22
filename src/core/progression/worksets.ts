@@ -27,12 +27,25 @@ export function isInWorkset(settings: PiecesSettings, n: Workset, pieceId: strin
   return worksetIds(settings, n).includes(pieceId);
 }
 
-/** The settings with a piece put into workset `n` (at its end) or taken out of it; the other worksets keep theirs. */
-export function withInWorkset(settings: PiecesSettings, n: Workset, pieceId: string, inside: boolean): PiecesSettings {
+/**
+ * The settings with a piece put into workset `n` (at its end) or taken out of it; the other worksets keep theirs. `at` (ISO)
+ * is kept as when it was put in (`worksetAdded`, the tidy card's clock), and dropped once the piece is in no workset.
+ */
+export function withInWorkset(settings: PiecesSettings, n: Workset, pieceId: string, inside: boolean, at?: string): PiecesSettings {
   const sets = (settings.worksets ?? EMPTY).map((ids) => [...ids]) as [string[], string[], string[]];
   const rest = sets[n - 1]!.filter((id) => id !== pieceId);
   sets[n - 1] = inside ? [...rest, pieceId] : rest;
-  return { ...settings, worksets: sets };
+  const added = { ...settings.worksetAdded };
+  if (inside && at !== undefined && added[pieceId] === undefined) added[pieceId] = at;
+  if (!sets.some((ids) => ids.includes(pieceId))) delete added[pieceId];
+  const next: PiecesSettings = { ...settings, worksets: sets, worksetAdded: added };
+  if (Object.keys(added).length === 0) delete next.worksetAdded;
+  return next;
+}
+
+/** The settings with every piece of `ids` taken out of workset `n` at once (the tidy card's "all", ft_1_65 rule 8). */
+export function withOutOfWorkset(settings: PiecesSettings, n: Workset, ids: readonly string[]): PiecesSettings {
+  return ids.reduce((s, id) => withInWorkset(s, n, id, false), settings);
 }
 
 /** The workset the book opens at: the one opened last, or null (All) when none was. */
@@ -66,8 +79,75 @@ export function firstFill(from: FirstFillFrom): string[] {
   return [...new Set([...from.pinned, ...from.assigned, ...recent])];
 }
 
-/** The settings with the worksets made: `ids` in workset 1, which the book then opens at when it holds any. */
-export function withFirstFill(settings: PiecesSettings, ids: readonly string[]): PiecesSettings {
-  const made: PiecesSettings = { ...settings, worksets: [[...new Set(ids)], [], []] };
+/** The settings with the worksets made: `ids` in workset 1 (put in `at`, when given), which the book then opens at when it holds any. */
+export function withFirstFill(settings: PiecesSettings, ids: readonly string[], at?: string): PiecesSettings {
+  const unique = [...new Set(ids)];
+  const made: PiecesSettings = { ...settings, worksets: [unique, [], []], ...(at !== undefined && unique.length > 0 ? { worksetAdded: Object.fromEntries(unique.map((id) => [id, at])) } : {}) };
   return ids.length > 0 ? { ...made, workset: 1 } : made;
+}
+
+/**
+ * The tidy card's numbers (ft_1_65 rule 8), on Admin > System config. AX-3 provisional (TODO(R2) in ft_1_65): a workset
+ * longer than two spreads (20 pieces) is offered for tidying; a mastered piece is a candidate after 7 days unplayed, any
+ * piece after 14, a piece never played after 14 days in the workset; at most 6 candidates a card, the longest idle first.
+ */
+export const TIDY_RULES = { overPieces: 20, masteredDays: 7, idleDays: 14, unplayedDays: 14, rows: 6 };
+
+/** Why a piece is offered for taking out, with its days: mastered (gold clef) and unplayed, unplayed, or never played since put in. */
+export type TidyReason = 'mastered' | 'idle' | 'unplayed';
+export interface TidyCandidate {
+  id: string;
+  reason: TidyReason;
+  days: number;
+}
+
+/** What the tidy card reads about each piece of the open workset. */
+export interface TidyFrom {
+  /** The workset's pieces, in the order put in. */
+  ids: readonly string[];
+  /** Each piece's last play (ISO), absent when never played. */
+  lastPlayed: (id: string) => string | undefined;
+  /** When each piece was put in (`worksetAdded`). */
+  added: Readonly<Record<string, string>>;
+  /** Pieces with a gold clef. */
+  mastered: ReadonlySet<string>;
+  /** Never candidates: the teacher's pieces (curriculum is the teacher's job) and pieces half learned (their recall check is due, AX-0). */
+  kept: ReadonlySet<string>;
+  now: Date;
+}
+
+const DAY_MS = 24 * 3600 * 1000;
+const daysSince = (iso: string, now: Date): number => Math.floor((now.getTime() - Date.parse(iso)) / DAY_MS);
+
+/**
+ * The tidy card's candidates (ft_1_65 rule 8): pieces of the workset that rest, each with its reason and days, the longest
+ * idle first, at most `TIDY_RULES.rows`; none when the workset is not longer than `TIDY_RULES.overPieces`.
+ */
+export function tidyCandidates(from: TidyFrom): TidyCandidate[] {
+  if (from.ids.length <= TIDY_RULES.overPieces) return [];
+  const out: TidyCandidate[] = [];
+  for (const id of from.ids) {
+    if (from.kept.has(id)) continue;
+    const last = from.lastPlayed(id);
+    if (last === undefined) {
+      const added = from.added[id];
+      const days = added === undefined ? 0 : daysSince(added, from.now);
+      if (added !== undefined && days >= TIDY_RULES.unplayedDays) out.push({ id, reason: 'unplayed', days });
+      continue;
+    }
+    const days = daysSince(last, from.now);
+    if (from.mastered.has(id) && days >= TIDY_RULES.masteredDays) out.push({ id, reason: 'mastered', days });
+    else if (days >= TIDY_RULES.idleDays) out.push({ id, reason: 'idle', days });
+  }
+  return out.sort((a, b) => b.days - a.days).slice(0, TIDY_RULES.rows);
+}
+
+/** Whether the tidy card may show today (at most once a day, ft_1_65 rule 8): `today` is the player's day. */
+export function tidyDueToday(settings: PiecesSettings, today: string): boolean {
+  return settings.tidyShownOn !== today;
+}
+
+/** The settings with the tidy card kept as shown on `today`. */
+export function withTidyShown(settings: PiecesSettings, today: string): PiecesSettings {
+  return { ...settings, tidyShownOn: today };
 }

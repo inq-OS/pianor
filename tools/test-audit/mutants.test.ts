@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyseMutants, type StrykerReport } from './mutants.ts';
+import { analyseMutants, mutantProcesses, type StrykerReport } from './mutants.ts';
 
 const at = (line: number) => ({ start: { line, column: 1 }, end: { line, column: 9 } });
 const report: StrykerReport = {
@@ -56,5 +56,18 @@ describe('the mutation report read for the weekly audit (docs/testing.md section
     const both = analyseMutants([{ area: 'progression-piece', report }, { area: 'io', report: other }], '/repo/');
     expect(both.catchNothing).toEqual([]);
     expect(both.areas.map((a) => a.area)).toEqual(['progression-piece', 'io']);
+  });
+});
+
+describe('how many test processes StrykerJS runs at once', () => {
+  const GB = 1024 ** 3;
+  it('leaves a core for StrykerJS itself', () => {
+    expect(mutantProcesses(4, 64 * GB)).toBe(3);
+    expect(mutantProcesses(1, 64 * GB)).toBe(1);
+  });
+  it('never lets the processes at full size outgrow the memory, which ends the runner and loses the report', () => {
+    expect(mutantProcesses(4, 15.6 * GB)).toBe(3); // GitHub's runner
+    expect(mutantProcesses(4, 8 * GB)).toBe(2);
+    expect(mutantProcesses(4, 2 * GB)).toBe(1);
   });
 });

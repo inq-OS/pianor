@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC5 (the markers the practice screen draws), ft_1_32.AC7 (the confirmation play is measured), core_13.AC5 (the pace carried between runs).
+// Covers ft_1_67.AC6 (a Notes run clears the mistakes played right), ft_1_32.AC5 (the markers the practice screen draws), ft_1_32.AC7 (the confirmation play is measured), core_13.AC5 (the pace carried between runs).
 import { TEMPO_RULES } from '../../core/learn/tempo';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
@@ -95,6 +95,24 @@ describe('LearnSession', () => {
     }
     expect(kept.progress).toMatchObject({ step: 2, bpm: [60, 60, 60] });
     expect(session()).toBeNull();
+  });
+
+  it('ft_1_67.AC6 a run played right clears the Notes mistakes of its notes, one stopped at a wrong key only those before it', async () => {
+    const spots = [0, 480, 960].map((tick) => ({ bar: 0, tick, stage: 'notes' as const, count: 2 }));
+    const { kept, session } = open({ ...START_PROGRESS, spots });
+    const stopped = session();
+    const mode = new WaitMode(stopped.chart);
+    [60, 100].forEach((midi, i) => stopped.push(mode.handle({ kind: 'on', midi, velocity: 80, timeMs: i * 500, source: 'test' }), stopped.chart));
+    await stopped.finish('stopped');
+    expect(kept.progress.spots).toEqual(spots.slice(1));
+    const named = session();
+    named.namesShown();
+    playRun(named, [0, 500, 1000, 1500]);
+    await named.finish('hinted');
+    expect(kept.progress.spots).toEqual(spots.slice(1));
+    const right = session();
+    await right.finish(playRun(right, [0, 500, 1000, 1500]).outcome);
+    expect(kept.progress.spots).toBeUndefined();
   });
 
   it('keeps the pace of the run that learned the piece', async () => {

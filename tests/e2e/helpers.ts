@@ -318,9 +318,20 @@ export async function closeBubble(page: Page, sceneKey: string): Promise<void> {
  * ("Note names", "Ear training"), which opens its trainer.
  */
 export async function openFromStand(page: Page, name: string): Promise<void> {
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-  await expect.poll(() => sceneButton(page, 'profile', name)).toBeGreaterThanOrEqual(0);
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', name));
+  await pressInPanel(page, 'profile', 'Exercises', name);
+}
+
+/**
+ * Press `opener`, which opens a panel of choices (the stand, the backpack), then the choice named `name`. A screen draws itself
+ * again as its save is read, which closes a panel opened just before, and a line of Kiur's can take the first press: the opener
+ * is pressed again until its panel stays open.
+ */
+export async function pressInPanel(page: Page, sceneKey: string, opener: string, name: string): Promise<void> {
+  await expect(async () => {
+    if ((await sceneButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
+    await expect.poll(() => sceneButton(page, sceneKey, name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
+  }).toPass();
+  await clickButton(page, sceneKey, await sceneButton(page, sceneKey, name));
 }
 
 /** From the piece list: the toolbar's Back goes to the player's room, and the room's Back to the main menu (d088). */
@@ -813,7 +824,7 @@ export async function becomePowerUser(page: Page): Promise<void> {
 
 /**
  * A book card's stars pressed with the real mouse (ft_1_12 rule 7): the piece's details screen opens at its info tab;
- * with `tab` 'stats', Escape then closes the info card to the stats.
+ * with `tab` 'stats', its stats tab is then pressed (Escape would go back to the book).
  */
 export async function openDetails(page: Page, chartId: string, tab: 'info' | 'stats' = 'info'): Promise<void> {
   const point = await page.evaluate((id) => {
@@ -828,6 +839,6 @@ export async function openDetails(page: Page, chartId: string, tab: 'info' | 'st
   await waitForScene(page, 'results');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab)).toBe('info');
   if (tab === 'info') return;
-  await page.keyboard.press('Escape');
+  await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tabButtons: Map<string, { press(): void }> }).tabButtons.get('stats')!.press());
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab)).toBe('stats');
 }

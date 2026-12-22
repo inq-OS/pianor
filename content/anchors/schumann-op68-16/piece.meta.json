@@ -1,0 +1,88 @@
+{
+  "id": "schumann-op68-16",
+  "title": "Schumann, Op. 68 No. 16",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-33",
+      "bars": [
+        29,
+        33
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "open-file"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 16; an open score file from the PDMX dataset (QmQ91CoSnRCiMV4oVgLTJruJcnLjXPS4Myxj5P5o7Rr3ug.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 16,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmQ91CoSnRCiMV4oVgLTJruJcnLjXPS4Myxj5P5o7Rr3ug.mxl",
+      "repeats": "17-33"
+    }
+  }
+}

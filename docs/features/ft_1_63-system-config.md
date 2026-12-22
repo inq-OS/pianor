@@ -21,7 +21,7 @@ the game runs on.
    the first sentences of its doc comment, its file and its area (`core/judge`, `io/midi`), read-only. Screen geometry
    (`core/layout`), text, the mock keyboards, format versions, storage keys and units are left out. A new rule's numbers show up
    with no list to keep. A filter finds a name, file or word.
-2. **Changed values** (`src/core/system/tunables.ts`): the tunables, in groups (input, tempo, touch, playback, learn, young), each with its value, unit,
+2. **Changed values** (`src/core/system/tunables.ts`): the tunables, in groups (input, tempo, touch, playback, learn, young, book, exchange), each with its value, unit,
    the code's value, bounds, what it does and its feature. Beside each rules object stand read-only parameters it works with
    (the context, for example Tempo mode's windows beside the keyboard's delay) and what was measured on this computer (the
    timing lab's proposed delay, the velocities the attached keyboard sent on the page). A typed value outside its bounds is not

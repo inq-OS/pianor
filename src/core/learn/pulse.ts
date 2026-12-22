@@ -62,6 +62,18 @@ export interface PulseBar {
   /** A wrong key was played in the bar (told apart from a bar lost to the beat, ft_1_64 rule 12). */
   wrong: boolean;
   medal: Medal | null;
+  /** A stop was made in the bar (a gap of `TEMPO_RULES.haltFactor` times its length), as the Autotrainer's struggle reads it (ft_1_35 rule 8). */
+  stopped: boolean;
+  /**
+   * The bar's own pace (ft_1_35 rule 4): its played gaps against their written lengths, as quarter notes a minute at the chart's
+   * first tempo mark; a stop and a gap under a fermata left out. null with no such gap.
+   */
+  paceBpm: number | null;
+}
+
+/** How a run's clock runs: by default it locks on and follows (rule 4); `fixedBpm` fixes it at that pace, as under a click (ft_1_35 rule 4). */
+export interface PulseOptions {
+  fixedBpm?: number;
 }
 
 export interface PulseRun {
@@ -72,6 +84,8 @@ export interface PulseRun {
   complete: boolean;
   /** Every note was right the first time. */
   clean: boolean;
+  /** Each step with a wrong key played at it, once, with its bar (the Tempo layer's final pass counts them, ft_1_35 rule 5). */
+  wrongSteps: readonly { step: number; bar: number }[];
   /** The tempo's change from the run's first gap to its last (Theil-Sen, as `RunTempo.drift`): above 0 the student sped up. */
   drift: number;
   /** The root mean square of the judged deviations, shares of a beat. */
@@ -123,6 +137,11 @@ export function bandOf(deviation: number, beatMs: number): Medal | 'out' {
   return within(PULSE_RULES.bandBronze) ? 'bronze' : 'out';
 }
 
+/** The written time (ms) from note `a` to note `b` at the chart's tempo, the nearer of as heard and as written to `played`. */
+function writtenGapMs(chart: Chart, a: PulseNote, b: PulseNote, played: number): number {
+  return nearerGapMs(heardMs(chart, b.tick) - heardMs(chart, a.tick), tickToMs(chart.tempoMap, b.tick, chart.ppq) - tickToMs(chart.tempoMap, a.tick, chart.ppq), played);
+}
+
 /** The written beat (ms) at `tick`: the meter's pulse there (d332) at the chart's tempo. */
 function writtenBeatMs(chart: Chart, tick: number): number {
   const pulse = pulseTicks(meterAt(chart.meterMap, tick), chart.ppq);
@@ -139,37 +158,42 @@ interface Pending {
 
 /**
  * A Pulse run from the judge's events (`chart` the chart played, in Wait mode); `startBpm` the pace the clock starts at
- * (`pulseStartBpm`), or null: the first gap played sets it. Read again after every event, it gives the run so far.
+ * (`pulseStartBpm`), or null: the first gap played sets it. Read again after every event, it gives the run so far. With
+ * `fixedBpm` (the Autotrainer's click, ft_1_35 rule 4) the clock neither locks on nor follows: every note is judged against
+ * that pace's beat.
  */
-export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: number | null): PulseRun {
+export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: number | null, options: PulseOptions = {}): PulseRun {
   const steps = buildSteps(chart);
-  const { times, wrongBars } = stepTimes(chart, events);
+  const { times, wrongBars, wrongSteps } = stepTimes(chart, events);
   const notes: PulseNote[] = [...times].sort(([a], [b]) => a - b)
     .map(([index, timeMs]) => ({ step: index, tick: steps[index]!.tick, bar: steps[index]!.bar, timeMs, deviation: null, band: null }));
   const fermata = (index: number) => [...steps[index]!.noteIndices, ...steps[index]!.tiedNoteIndices].some((i) => chart.notes[i]!.articulations?.includes('fermata'));
   const complete = steps.length > 0 && times.size === steps.length;
-  const clock = new PulseClock(chart, startBpm, notes[0]?.bar ?? 0);
+  const clock = new PulseClock(chart, options.fixedBpm ?? startBpm, notes[0]?.bar ?? 0, options.fixedBpm !== undefined);
   for (let k = 1; k < notes.length; k++) {
     // a gap under a fermata is the student's to hold: not judged, not followed
     if (!fermata(notes[k - 1]!.step)) clock.gap(notes[k - 1]!, notes[k]!, k);
   }
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
-  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
+  const wrong = [...wrongSteps].map(([step, bar]) => ({ step, bar })).sort((a, b) => a.step - b.step);
+  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { complete, clean: wrongBars.size === 0, wrongSteps: wrong, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
 }
 
 /**
  * Each step's time from the judge's events: the middle of each hand's first right key, so two hands a little apart do not
  * make every change between a one-hand step and a two-hand step uneven; and the bars with a wrong key.
  */
-function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<number, number>; wrongBars: Set<number> } {
+function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<number, number>; wrongBars: Set<number>; wrongSteps: Map<number, number> } {
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand ?? 'RH']));
   const firstByHand = new Map<number, Map<string, number>>();
   const wrongBars = new Set<number>();
+  const wrongSteps = new Map<number, number>();
   for (const e of events) {
     if (e.type !== 'NoteJudged') continue;
     if (e.verdict === 'wrong') {
       wrongBars.add(e.bar);
+      if (!wrongSteps.has(e.stepIndex)) wrongSteps.set(e.stepIndex, e.bar);
       continue;
     }
     const hands = firstByHand.get(e.stepIndex) ?? new Map<string, number>();
@@ -178,7 +202,7 @@ function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<nu
     firstByHand.set(e.stepIndex, hands);
   }
   const times = new Map([...firstByHand].map(([step, hands]) => [step, [...hands.values()].reduce((a, b) => a + b, 0) / hands.size]));
-  return { times, wrongBars };
+  return { times, wrongBars, wrongSteps };
 }
 
 /** The Pulse clock over one run's gaps (rule 4): it locks on, then holds, and judges each gap as it comes. */
@@ -193,14 +217,16 @@ class PulseClock {
   /** Each gap followed: played ms per written ms. */
   readonly paces: { x: number; pace: number }[] = [];
 
-  constructor(private readonly chart: Chart, startBpm: number | null, private readonly firstBar: number) {
+  constructor(private readonly chart: Chart, startBpm: number | null, private readonly firstBar: number, private readonly fixed = false) {
     this.scale = startBpm !== null && startBpm > 0 ? chart.tempoMap[0]!.bpm / startBpm : null;
+    // a fixed clock is locked on from its first note at the pace it was given
+    if (fixed && this.scale !== null) this.locked = 1;
   }
 
   gap(a: PulseNote, b: PulseNote, k: number): void {
     const { chart } = this;
     const played = b.timeMs - a.timeMs;
-    const written = nearerGapMs(heardMs(chart, b.tick) - heardMs(chart, a.tick), tickToMs(chart.tempoMap, b.tick, chart.ppq) - tickToMs(chart.tempoMap, a.tick, chart.ppq), played);
+    const written = writtenGapMs(chart, a, b, played);
     if (!(played > 0) || !(written > 0)) return;
     this.scale ??= played / written;
     const scale = this.scale;
@@ -212,6 +238,10 @@ class PulseClock {
       return;
     }
     this.paces.push({ x: k, pace: played / written });
+    if (this.fixed) {
+      this.judge({ note: b, played, written, beat }, 1);
+      return;
+    }
     const speed = (scale * written) / played;
     if (this.locked === null && b.bar >= this.firstBar + PULSE_FOLLOW.lockBars && this.lockSpeeds.length >= PULSE_FOLLOW.lockGaps) this.finish();
     if (this.locked === null) {
@@ -248,7 +278,7 @@ class PulseClock {
 }
 
 /** The run's verdict from its notes and bars (rule 8). */
-function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; paces: readonly { x: number; pace: number }[]; quarterMs: number | null }): PulseRun {
+function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; wrongSteps: PulseRun['wrongSteps']; paces: readonly { x: number; pace: number }[]; quarterMs: number | null }): PulseRun {
   const { paces } = run;
   const judged = notes.filter((n) => isMedal(n.band) || n.band === 'out');
   const trend = theilSen(paces.map(({ x, pace }) => ({ x, y: Math.log(pace) })));
@@ -257,7 +287,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
   const drift = Number.isFinite(raw) ? raw : 0;
   const counts = run.complete && run.clean && bars.some((b) => b !== null) && bars.every((b) => b === null || b.even) && Math.abs(drift) < PULSE_RULES.driftMax;
   return {
-    notes, bars, complete: run.complete, clean: run.clean, drift,
+    notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop').length,
     quarterMs: run.quarterMs,
@@ -272,18 +302,33 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
  * bar is even when every note counted for it is in time (a medal's band), none stopped and no wrong key was played in it.
  */
 export function pulseBars(chart: Chart, notes: readonly PulseNote[], wrongBars: ReadonlySet<number>): (PulseBar | null)[] {
-  const bands: PulseNote['band'][][] = chart.bars.map(() => []);
+  /** What counts for a bar: a judged note's band, and its gap played and as written for the pace (none for a stop). */
+  type Counted = { band: PulseNote['band']; played: number; written: number };
+  const counted: Counted[][] = chart.bars.map(() => []);
+  const gapOf = (k: number): Counted => {
+    const n = notes[k]!;
+    const played = n.timeMs - notes[k - 1]!.timeMs;
+    return { band: n.band, played, written: n.band === 'stop' ? 0 : writtenGapMs(chart, notes[k - 1]!, n, played) };
+  };
   notes.forEach((n, k) => {
-    if (k > 0 && n.band !== null) bands[n.bar]!.push(n.band);
+    if (k > 0 && n.band !== null) counted[n.bar]!.push(gapOf(k));
   });
   notes.forEach((n, k) => {
     if (k === 0 || n.band === null) return;
-    for (let bar = notes[k - 1]!.bar; bar < n.bar; bar++) if (bands[bar]!.length === 0) bands[bar]!.push(n.band);
+    for (let bar = notes[k - 1]!.bar; bar < n.bar; bar++) if (counted[bar]!.length === 0) counted[bar]!.push(gapOf(k));
   });
-  return bands.map((list, bar) => {
+  const bpm = chart.tempoMap[0]!.bpm;
+  return counted.map((list, bar) => {
     if (list.length === 0) return null;
-    const even = list.every(isMedal) && !wrongBars.has(bar);
-    return { even, wrong: wrongBars.has(bar), medal: even ? lowest(list.filter(isMedal)) : null };
+    const bands = list.map((c) => c.band);
+    const even = bands.every(isMedal) && !wrongBars.has(bar);
+    const paced = list.filter((c) => c.written > 0 && c.played > 0);
+    const written = paced.reduce((sum, c) => sum + c.written, 0);
+    const played = paced.reduce((sum, c) => sum + c.played, 0);
+    return {
+      even, wrong: wrongBars.has(bar), medal: even ? lowest(bands.filter(isMedal)) : null, stopped: bands.includes('stop'),
+      paceBpm: paced.length === 0 ? null : (bpm * written) / played,
+    };
   });
 }
 

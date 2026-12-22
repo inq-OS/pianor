@@ -1,6 +1,6 @@
 // The auto-player's sweep (ft_1_57 rule 9): many headless runs of every bundled piece by players of every grade, and
 // the places where they go wrong in a way no player explains. Usage:
-//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--json grades.json] [--sections | --trainers | --laps 6 | --levels 14]
+//   npx tsx tools/analysis/autoplay-sweep-cli.ts [--runs 10] [--seed 1] [--pieces content/pieces] [--json grades.json] [--sections | --trainers | --laps 6 | --levels 14 | --served 30]
 //   npx tsx tools/analysis/autoplay-sweep-cli.ts --check [--runs 2] [--jobs N] [--sections] [--laps N] [--pool N] [--made] <piece folders, corpus folders, .mxl/.musicxml/.ly files ...> | --changed
 // --check plays every chart the game makes of each piece (the whole, each hand alone, every learning step in every hands
 // mode, every exchange answer and tug phrase) after importing it as the game would; with --sections every one- and two-bar
@@ -8,16 +8,18 @@
 // ladder level), with --made short pieces written for each element and pair of elements; its pieces shared among --jobs processes (one a core by default), and holds the Tempo judge's timing verdicts against exact presses (timing truth); run it on any new musical element or imported piece (the check-musical-element skill).
 // --sections plays every one- and two-bar A to B section instead of the whole pieces; --laps N loops each such section N
 // laps on a tempo ramp (from 60%, +10% a clean lap); --levels N lets
-// simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --trainers plays rounds of the note,
+// simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --served N
+// serves made phrases for N days to students who truly read a set level and reports where their levels settle and what the
+// easiest phrase earns against what is served; --trainers plays rounds of the note,
 // chord, scales and chords, and ear trainers on every step instead.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, type ServedReport, sweepServed, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
-import { parseLadder } from '../../src/core/concepts';
+import { readingBranches } from '../../src/core/concepts';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { playedCharts } from '../../src/core/autoplay/views';
@@ -31,6 +33,7 @@ import { loadLevelsFile } from '../piece/levels';
 import { loadLadders } from '../piece/ladders';
 import { loadFoundLoads, loadRepository } from './madePairSheet';
 import { compileMade, madePieces } from './madePieces';
+import { pooledSource } from './pooledSource';
 
 const args = process.argv.slice(2);
 const arg = (name: string, fallback: string) => {
@@ -110,11 +113,21 @@ if (check) {
   process.exitCode = trainers.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--levels')) {
   const days = Number(arg('levels', '14'));
-  const ladders = ['reading', 'values', 'intervals'].map((name) => parseLadder(JSON.parse(readFileSync(`content/ladders/${name}.json`, 'utf-8'))));
+  const all = loadLadders('content/ladders');
+  const ladders = [...readingBranches(all), ...all.filter((l) => l.kind === 'values' || l.kind === 'intervals')];
   const ranks = (JSON.parse(readFileSync('content/curriculum/progression.json', 'utf-8')) as { levels: number[] }).levels;
   const started = Date.now();
   const report = sweepLevels(pieces, ladders, { runs, seed, days, perDay: 5, ranks });
   process.stdout.write(renderLevels(report, ladders.map((l) => l.id), days, (Date.now() - started) / 1000));
+  process.exitCode = report.findings.length > 0 ? 1 : 0;
+} else if (args.includes('--served')) {
+  const days = Number(arg('served', '30'));
+  const ladders = loadLadders('content/ladders');
+  const only = arg('ladder', '');
+  const asked = ladders.filter((l) => (only ? l.id === only : l.kind === 'reading' || l.kind === 'values' || l.kind === 'intervals'));
+  const started = Date.now();
+  const report = sweepServed(pooledSource(ladders, seed), asked, { runs, seed, days, atLevel: 4, above: 2, minutes: 10 });
+  process.stdout.write(renderServed(report, days, (Date.now() - started) / 1000));
   process.exitCode = report.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--laps')) {
   const laps = Number(arg('laps', '6'));
@@ -173,7 +186,7 @@ function madePairs(count: number, shard: Shard): { id: string; chart: Chart }[] 
   const found = loadFoundLoads();
   const asks = ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind)).flatMap((l) => l.levels.map((at) => ({ ladder: l.id, level: at.level })));
   return asks.filter((_, i) => i % shard.count === shard.index).flatMap((ask) =>
-    poolFor({ ...ask, count, seed: `check-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200, ...(found ? { found } : {}) }).pairs.map((p, k) => ({ id: `made ${ask.ladder} ${ask.level} #${k + 1}`, chart: p.chart })));
+    poolFor({ ...ask, count, seed: `check-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200, selfBand: false, ...(found ? { found } : {}) }).pairs.map((p, k) => ({ id: `made ${ask.ladder} ${ask.level} #${k + 1}`, chart: p.chart })));
 }
 
 /** One worker's share of the check (ft_1_57.AC15): its pieces' charts swept, played the likely ways and held to timing truth. */
@@ -292,6 +305,24 @@ function renderLaps(r: LapsReport, sectionCount: number, laps: number, seconds: 
     r.findings.length === 0 ? 'No findings: no lap stalled, every lap of the clean grade was clean and its ramp reached the written tempo, and the tempo reached rises with the grade.' : `## ${r.findings.length} findings`,
     '',
     ...r.findings.slice(0, 200).map((f) => `- ${f.kind} in ${f.piece} (${f.mode}), grades ${f.grades.join(' ')}: ${f.detail}`),
+    '',
+  ].join('\n');
+}
+
+function renderServed(r: ServedReport, days: number, seconds: number): string {
+  const n = (v: number) => v.toFixed(1);
+  return [
+    '# Auto-player sweep: students served made phrases',
+    '',
+    `${runs} students a row, 4 phrases a day at their level and 2 at the next for ${days} days, none of them learning, seed ${seed}, ${seconds.toFixed(1)} s. Held: the level the game ended on. XP a minute: the easiest phrase again and again, new phrases of the easiest level, what is served.`,
+    '',
+    '| ladder | truly reads | held | furthest over | same | easy | served |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...r.settle.map((row, i) => `| ${row.ladder} | ${n(row.truth)} | ${n(row.held)} | ${row.over} | ${n(r.pay[i]!.same)} | ${n(r.pay[i]!.easy)} | ${n(r.pay[i]!.served)} |`),
+    '',
+    r.findings.length === 0 ? 'No findings: no set of students is held more than one level above what they read, and no easiest phrase again and again pays as much as what is served.' : `## ${r.findings.length} findings`,
+    '',
+    ...r.findings.map((f) => `- ${f.kind} in ${f.piece}: ${f.detail}`),
     '',
   ].join('\n');
 }

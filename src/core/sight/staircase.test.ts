@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import rulesJson from '../../../content/trainer/sight.json';
 import { parseSightRules } from './rules';
-import { nextFrame, startFrame, type Frame, type FrameResult } from './staircase';
+import { heldFrame, nextFrame, startFrame, type Frame, type FrameResult } from './staircase';
 
 const rules = parseSightRules(rulesJson);
 const MAX_LEVEL = 7;
@@ -15,13 +15,19 @@ describe('the First sight staircase', () => {
     expect(start).toEqual({ level: 1, bars: 4, bpm: 60, climb: 0 });
   });
 
-  it('steps up after 3 of the latest 5 at the line: the tempo, then a bar, then the next level', () => {
+  it('steps up after 3 of the latest 5 at the line: the tempo, then the longer passage, then the next level', () => {
     const one = nextFrame(start, at(start, [0.95, 0.5, 0.92, 1]), rules, MAX_LEVEL);
     expect(one).toEqual({ frame: { level: 1, bars: 4, bpm: 65, climb: 1 }, step: 'up' });
     const two = nextFrame(one.frame, at(one.frame, [1, 1, 1]), rules, MAX_LEVEL);
-    expect(two).toEqual({ frame: { level: 1, bars: 5, bpm: 65, climb: 2 }, step: 'up' });
+    expect(two).toEqual({ frame: { level: 1, bars: 8, bpm: 65, climb: 2 }, step: 'up' });
     const three = nextFrame(two.frame, at(two.frame, [1, 1, 1]), rules, MAX_LEVEL);
     expect(three).toEqual({ frame: { level: 2, bars: 4, bpm: 60, climb: 0 }, step: 'up' });
+  });
+
+  it('goes on from a kept frame of a length no passage has any more with the longer one, and from the start with none kept', () => {
+    expect(heldFrame({ level: 2, bars: 5, bpm: 65, climb: 2 }, rules)).toEqual({ level: 2, bars: 8, bpm: 65, climb: 2 });
+    expect(heldFrame({ level: 2, bars: 4, bpm: 65, climb: 1 }, rules)).toEqual({ level: 2, bars: 4, bpm: 65, climb: 1 });
+    expect(heldFrame(undefined, rules)).toEqual(start);
   });
 
   it('needs the pulse kept too', () => {
@@ -38,7 +44,7 @@ describe('the First sight staircase', () => {
   it('steps down after 3 of the latest 5 under 60 %, the exact way back', () => {
     const up = { level: 2, bars: 4, bpm: 60, climb: 0 as const };
     const down = nextFrame(up, at(up, [0.5, 0.9, 0.3, 0.59]), rules, MAX_LEVEL);
-    expect(down).toEqual({ frame: { level: 1, bars: 5, bpm: 65, climb: 2 }, step: 'down' });
+    expect(down).toEqual({ frame: { level: 1, bars: 8, bpm: 65, climb: 2 }, step: 'down' });
     expect(nextFrame(down.frame, at(down.frame, [0.1, 0.1, 0.1]), rules, MAX_LEVEL).frame).toEqual({ level: 1, bars: 4, bpm: 65, climb: 1 });
   });
 
@@ -48,10 +54,10 @@ describe('the First sight staircase', () => {
     expect(up.frame.bpm).toBeLessThanOrEqual(rules.bpm.max);
     expect(up.frame.bars).toBeLessThanOrEqual(rules.bars.max);
     expect(up.frame.level).toBe(7);
-    // at the fastest tempo the tempo step is skipped: a bar more, and the next level stays inside the limits
+    // at the fastest tempo the tempo step is skipped: the longer passage, and the next level stays inside the limits
     const fastest: Frame = { level: 2, bars: 4, bpm: rules.bpm.max, climb: 0 };
     const bar = nextFrame(fastest, at(fastest, [1, 1, 1]), rules, MAX_LEVEL);
-    expect(bar.frame).toEqual({ level: 2, bars: 5, bpm: rules.bpm.max, climb: 2 });
+    expect(bar.frame).toEqual({ level: 2, bars: 8, bpm: rules.bpm.max, climb: 2 });
     const level = nextFrame(bar.frame, at(bar.frame, [1, 1, 1]), rules, MAX_LEVEL).frame;
     expect(level.level).toBe(3);
     expect(level.bpm).toBeGreaterThanOrEqual(rules.bpm.min);

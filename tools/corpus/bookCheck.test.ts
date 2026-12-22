@@ -37,7 +37,7 @@ describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
   it('ft_1_59.AC2 plays a number right whole and hand by hand, and keeps its profile and place in the book', () => {
     const checked = checkBookNumber(number('t-01'), ctx);
     expect(checked).toMatchObject({ id: 't-01', book: 't-book', number: 7, verdict: 'plays', reasons: [], fit: { octaves: 0, folded: 0 } });
-    expect(checked.profile!.demand['reading']).toBeGreaterThan(0);
+    expect(checked.profile!.demand['reading-c4']).toBeGreaterThan(0);
     expect(checked.profile!.halfStars).toBeGreaterThanOrEqual(1);
   });
 

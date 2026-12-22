@@ -3,11 +3,14 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import rulesJson from '../../content/exchange/rules.json';
 import { sliceChart, type Chart } from '../../src/core/chart';
-import { answer, countAnswer, exchangeRulesSchema, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
+import { answer, countAnswer, EXCHANGE_RULES, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
+import { conceptQuestions, type ConceptDef } from '../../src/core/exchange/concept';
+import { referenceWindows } from '../../src/core/generate/similarity';
+import { madeSource, type MadeQuestion, type MadeSource } from '../../src/core/templates';
+import { generatorContext } from '../../src/game/generatorContent';
 import { abilityGrade, playPiece, wrongKey } from '../../src/core/autoplay';
 import { buildSteps, WaitMode, type JudgeEvent, type NoteEvent } from '../../src/core/judge';
 import { pairsForPlay, type Pair } from '../../src/core/phrases';
@@ -18,7 +21,7 @@ import { checkPieceFolder } from '../../tools/piece/folder';
 const root = join(import.meta.dirname, '../..');
 const folder = join(root, 'content/pieces');
 const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
-const rules = exchangeRulesSchema.parse(rulesJson);
+const rules = { ...EXCHANGE_RULES };
 const charts = new Map<string, Chart>();
 const pairs: Pair[] = [];
 for (const d of readdirSync(folder, { withFileTypes: true }).filter((e) => e.isDirectory())) {
@@ -53,15 +56,17 @@ function play(answerChart: Chart, keys: number[]): JudgeEvent[] {
   return events;
 }
 
-function run(player: Player, week: string): { state: ExchangeState; finished: boolean[]; rightFirst: number } {
-  const questions = pickQuestions({ askable: pairs, weekPiece: week, rules, seed: `sim|wanderer|${week}` })!;
+function run(player: Player, week: string, asked?: readonly string[]): { state: ExchangeState; finished: boolean[]; rightFirst: number } {
+  const questions = asked ?? pickQuestions({ askable: pairs, weekPiece: week, rules, seed: `sim|wanderer|${week}` })!;
   let state = startExchange({ visitor: 'wanderer', seed: week, questions }, rules);
   const finished: boolean[] = [];
   let rightFirst = 0;
   const random = new Random(`random#${week}`);
   while (!state.done) {
-    const pair = byId.get(state.questions[state.turns.length]!)!;
-    const chart = charts.get(pair.piece)!;
+    const id = state.questions[state.turns.length]!;
+    const made = madeById.get(id);
+    const pair = made?.pair ?? byId.get(id)!;
+    const chart = made?.chart ?? charts.get(pair.piece)!;
     const a = sliceChart(chart, pair.answer.bars.from, pair.answer.bars.to);
     const q = sliceChart(chart, pair.question.bars.from, pair.question.bars.to);
     const events = player(a, q, random);
@@ -71,6 +76,44 @@ function run(player: Player, week: string): { state: ExchangeState; finished: bo
   }
   return { state, finished, rightFirst };
 }
+
+/** The phrase generator as the game asks it (core_21 rule 27), each request made once for every run below. */
+const madeById = new Map<string, MadeQuestion>();
+const generator = madeSource(generatorContext(referenceWindows([...charts.values()])));
+const kept = new Map<string, readonly MadeQuestion[]>();
+const made: MadeSource = (request) => {
+  const key = `${request.level}|${request.count}|${request.seed.split('|').at(-1)}`;
+  const questions = kept.get(key) ?? generator({ ...request, seed: `sim|${key}` });
+  kept.set(key, questions);
+  for (const q of questions) madeById.set(q.id, q);
+  return questions;
+};
+const stepsAndLeaps: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2 };
+const conceptRun = (player: Player, week: string) => {
+  // a level from the ladder's first steps to its octave, two days' music at each
+  const at = weekPieces.indexOf(week);
+  const questions = conceptQuestions({ concept: stepsAndLeaps, level: 2 + (at % 6), top: 15, askable: pairs, weekPiece: week, rules, seed: `sim|puuvaim|${week}|${Math.floor(at / 6) % 2}`, made })!;
+  expect(questions.filter((q) => q.kind === 'made')).toHaveLength(2);
+  return run(player, week, questions.map((q) => (q.kind === 'book' ? q.id : q.made.id)));
+};
+
+describe('the four simulated players over the concept exchange (ft_1_52.AC3)', () => {
+  it.each(weekPieces)('ft_1_52.AC3 the perfect player wins, the slipper cracks and finishes, the echo is never stuck, every grade ends (%s)', (week) => {
+    const best = conceptRun(perfect, week).state;
+    expect([best.done, best.student, best.visitorTokens]).toEqual(['won', 3, 0]);
+    const slipped = conceptRun(slipper, week);
+    expect(slipped.finished.every(Boolean)).toBe(true);
+    expect(slipped.state.turns.every((t) => t.cracked && t.token === 'student')).toBe(true);
+    const echoed = conceptRun(echo, week);
+    expect(echoed.finished.every(Boolean)).toBe(true);
+    expect(exchangeXp(echoed.state)).toBe(echoed.rightFirst);
+    for (const grade of [1, 2, 3, 4]) {
+      const { state, finished } = conceptRun(graded(grade), week);
+      expect(finished.every(Boolean)).toBe(true);
+      expect(['won', 'lost']).toContain(state.done);
+    }
+  });
+});
 
 describe('the four simulated players over every shipped piece (ft_1_21.AC25)', () => {
   it('the shipped pieces give enough sure pairs for an exchange', () => {

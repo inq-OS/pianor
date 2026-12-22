@@ -4,37 +4,58 @@ import { learnPlan, learnUnits } from './plan';
 import { goldenBars, learnHands, learnRewards, learnStepBars, type LearnProgress, type LearnSettings, type Medal } from './progress';
 import { pieceClef } from './route';
 import { baselineBpm } from './tempo';
+import { touchQuestFits } from './touchQuest';
 
 /**
  * The piece map (ft_1_62): the Learn layers of one piece as gates, and which piece is in hand. Pure: the room's strip and
  * the map screen only draw what this gives.
  */
 
-/** A Learn layer: one skill of the piece trained on its own, with its prize (ft_1_32's TODO on layers, ft_1_62 rule 2). */
+/**
+ * A Learn layer: one skill of the piece trained on its own, with its prize (ft_1_32's TODO on layers, ft_1_62 rule 2). A stage
+ * puts a new measured demand on every piece and is a gate on the map's path; a side quest (ft_1_68 rule 1) trains one skill
+ * around the piece, drawn off the path beside its stage, only on a piece it fits, never a gate and never needed to win.
+ */
 export interface LearnLayer {
   readonly id: LayerId;
-  /** What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369); the later ones are to come. */
-  readonly prize: 'clef' | 'timeSignature' | null;
+  readonly kind: 'stage' | 'sideQuest';
+  /** A side quest's stage, which it is drawn beside. */
+  readonly beside?: LayerId;
+  /**
+   * What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369), its metronome
+   * mark for Tempo (ft_1_35 rule 13), its final double barline for Performance (ft_1_67 rule 8), an eye sign for the First
+   * sight quest (ft_1_68 rule 2), the touch mark for the Touch quest (rule 3); the later ones are to come.
+   */
+  readonly prize: 'clef' | 'timeSignature' | 'metronomeMark' | 'finalBarline' | 'eye' | 'touch' | null;
   /** Whether the game has the layer yet: only a built layer gives a gate, so the map never shows a dead gate. */
   readonly built: boolean;
 }
 
-export type LayerId = 'notes' | 'pulse' | 'touch' | 'home' | 'ear' | 'readAhead' | 'hands';
+export type LayerId = 'notes' | 'pulse' | 'tempo' | 'performance' | 'firstSight' | 'touch' | 'ear' | 'home';
 
-/** The layers in the order a piece is mastered (ft_1_62 rule 2). Built now: Notes and Pulse (ft_1_64). */
+/**
+ * The stages in the order a piece is mastered (ft_1_62 rule 2, d373), then the side quests beside them (ft_1_68). Built now:
+ * Notes, Pulse (ft_1_64), Tempo (ft_1_35) and Performance (ft_1_67), and the First sight and Touch quests.
+ */
 export const LEARN_LAYERS: readonly LearnLayer[] = [
-  { id: 'notes', prize: 'clef', built: true },
-  { id: 'pulse', prize: 'timeSignature', built: true },
-  { id: 'touch', prize: null, built: false },
-  { id: 'home', prize: null, built: false },
-  { id: 'ear', prize: null, built: false },
-  { id: 'readAhead', prize: null, built: false },
-  { id: 'hands', prize: null, built: false },
+  { id: 'notes', kind: 'stage', prize: 'clef', built: true },
+  { id: 'pulse', kind: 'stage', prize: 'timeSignature', built: true },
+  { id: 'tempo', kind: 'stage', prize: 'metronomeMark', built: true },
+  { id: 'performance', kind: 'stage', prize: 'finalBarline', built: true },
+  { id: 'firstSight', kind: 'sideQuest', beside: 'notes', prize: 'eye', built: true },
+  { id: 'touch', kind: 'sideQuest', beside: 'pulse', prize: 'touch', built: true },
+  { id: 'ear', kind: 'sideQuest', beside: 'notes', prize: null, built: false },
+  { id: 'home', kind: 'sideQuest', beside: 'tempo', prize: null, built: false },
 ];
 
-/** The layers that give gates, in order. */
+/** The stages, built or not: the places the map's path has. */
+export function stageLayers(layers: readonly LearnLayer[] = LEARN_LAYERS): LearnLayer[] {
+  return layers.filter((l) => l.kind === 'stage');
+}
+
+/** The stages that give gates, in order. */
 export function builtLayers(layers: readonly LearnLayer[] = LEARN_LAYERS): LearnLayer[] {
-  return layers.filter((l) => l.built);
+  return stageLayers(layers).filter((l) => l.built);
 }
 
 /** One of a layer's own measured numbers (rule 4): bars secured of the piece's bars, the student's own tempo, or the spread. */
@@ -42,13 +63,21 @@ export type GateNumber =
   | { readonly kind: 'bars'; readonly done: number; readonly of: number }
   | { readonly kind: 'tempo'; readonly bpm: number }
   /** Pulse (ft_1_64 rule 14): the spread of the latest counted run, percent of a beat. */
-  | { readonly kind: 'spread'; readonly percent: number };
+  | { readonly kind: 'spread'; readonly percent: number }
+  /** Tempo (ft_1_35 rule 15): the pass tempo, quarter notes a minute at the piece's first tempo mark. */
+  | { readonly kind: 'passTempo'; readonly bpm: number }
+  /** Performance (ft_1_67 rule 8): the days with a clean run, of the days that win gold. */
+  | { readonly kind: 'days'; readonly done: number; readonly of: number }
+  /** A side quest's count (ft_1_68): First sight's counted passages of the piece, of those that can win it. */
+  | { readonly kind: 'count'; readonly done: number; readonly of: number };
 
 /** Where a piece stands in one layer: its medal once won, whether it was begun, its numbers. */
 export interface LayerStatus {
   readonly medal: Medal | null;
   readonly started: boolean;
   readonly numbers: readonly GateNumber[];
+  /** The piece's mistakes counted under this stage (ft_1_67 rule 10, `spotCounts`): the gate's pin. Absent: none. */
+  readonly mistakes?: number;
 }
 
 export type GateState = 'won' | 'started' | 'ahead';
@@ -64,6 +93,8 @@ export interface Gate {
   /** The suggested gate: the first in order not won (`AX-3 provisional`, ft_1_62 rule 3); none once all are won. */
   readonly next: boolean;
   readonly numbers: readonly GateNumber[];
+  /** The mistakes counted under the stage (ft_1_67 rule 10): a pin with the count on the gate when above 0. */
+  readonly mistakes: number;
 }
 
 /** The gates of a piece from each layer's status (rule 3): never a lock, only a state and the next one lit. */
@@ -71,9 +102,42 @@ export function pieceGates(status: (layer: LayerId) => LayerStatus, layers: read
   const built = builtLayers(layers).map((layer) => ({ layer, s: status(layer.id) }));
   const next = built.findIndex(({ s }) => s.medal === null);
   return built.map(({ layer, s }, i) => ({
-    layer: layer.id, prize: layer.prize, n: i + 1, medal: s.medal, numbers: s.numbers, next: i === next,
+    layer: layer.id, prize: layer.prize, n: i + 1, medal: s.medal, numbers: s.numbers, next: i === next, mistakes: s.mistakes ?? 0,
     state: s.medal !== null ? 'won' : s.started ? 'started' : 'ahead',
   }));
+}
+
+/** Where a piece stands in a side quest: won (kept once won), and its count. */
+export interface QuestStatus {
+  readonly won: boolean;
+  readonly numbers: readonly GateNumber[];
+}
+
+/** A side quest on the map (ft_1_68 rule 1): its layer, the stage it is drawn beside, its prize, whether won, its count. */
+export interface SideQuest extends QuestStatus {
+  readonly layer: LayerId;
+  readonly beside: LayerId;
+  readonly prize: LearnLayer['prize'];
+}
+
+/**
+ * Whether the side quest `layer` fits `piece` (ft_1_68 rules 1 to 3): First sight every piece with notes to read; Touch a piece
+ * with enough marked notes or a touch chosen for it (`kept`, the piece's learning progress).
+ */
+export function sideQuestFits(layer: LayerId, piece: Chart, kept?: Pick<LearnProgress, 'touch'>): boolean {
+  if (layer === 'touch') return touchQuestFits(piece, kept?.touch);
+  return layer === 'firstSight' && piece.notes.length > 0;
+}
+
+/**
+ * The side quests of a piece (ft_1_68 rule 1): each built one that `fits` the piece and whose stage has a gate, in order. They
+ * stand apart from `pieceGates`, so a side quest is never the lit next gate and never counts toward the piece's medals.
+ */
+export function pieceQuests(status: (layer: LayerId) => QuestStatus, fits: (layer: LayerId) => boolean, layers: readonly LearnLayer[] = LEARN_LAYERS): SideQuest[] {
+  const gates = new Set(builtLayers(layers).map((l) => l.id));
+  return layers
+    .filter((l) => l.kind === 'sideQuest' && l.built && l.beside !== undefined && gates.has(l.beside) && fits(l.id))
+    .map((l) => ({ layer: l.id, beside: l.beside!, prize: l.prize, ...status(l.id) }));
 }
 
 /**

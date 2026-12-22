@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "id": "reading-c6",
+  "kind": "reading",
+  "title": "Reading notes: the highest keys, high above the treble staff",
+  "status": "drafted",
+  "branch": {
+    "mark": "C6",
+    "order": 7,
+    "after": {
+      "reading-c4": 4,
+      "reading-g4": 2,
+      "reading-c5": 8
+    }
+  },
+  "sources": [
+    {
+      "id": "pillars",
+      "name": "docs/architect/pillars.md section 5.2",
+      "what": "the example ladder: middle C outward, treble first, then bass, both staves, ledger notes, black keys by region"
+    },
+    {
+      "id": "note-trainer",
+      "name": "the note trainer steps, content/trainer/steps.json (ft_0_17)",
+      "what": "white keys around middle C first, then the black keys from C3 to C5, then the whole keyboard (C2 to C7)"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "adds": "D6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "D6"
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "adds": "E6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "E6"
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "adds": "F6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "F6"
+        ]
+      }
+    },
+    {
+      "level": 4,
+      "adds": "G6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "G6"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "adds": "A6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "A6"
+        ]
+      }
+    },
+    {
+      "level": 6,
+      "adds": "B6 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "B6"
+        ]
+      }
+    },
+    {
+      "level": 7,
+      "adds": "C7 high above the treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C7"
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "adds": "the black keys from C6 to C7 as sharps, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "C#6",
+          "D#6",
+          "F#6",
+          "G#6",
+          "A#6"
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "adds": "the black keys from C6 to C7 as flats, treble staff",
+      "sources": [
+        "pillars",
+        "note-trainer"
+      ],
+      "rule": {
+        "kind": "reading",
+        "clef": "treble",
+        "notes": [
+          "Db6",
+          "Eb6",
+          "Gb6",
+          "Ab6",
+          "Bb6"
+        ]
+      }
+    }
+  ]
+}

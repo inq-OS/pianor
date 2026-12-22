@@ -1,25 +1,27 @@
 import type Phaser from 'phaser';
 import levelsJson from '../../content/curriculum/levels.json';
 import progressionJson from '../../content/curriculum/progression.json';
-import stylesJson from '../../content/pieces/styles.json';
 import sightJson from '../../content/trainer/sight.json';
 import { keyName } from '../core/editor/key';
 import { levelsFileSchema, type Chart } from '../core/chart';
 import type { JudgeEvent } from '../core/judge';
 import { coverSpans, type CoverMode } from '../core/layout/sightCover';
 import { parseProgressionConfig } from '../core/progression/config';
-import { parseStyleList } from '../core/properties/styles';
 import { referenceWindows } from '../core/generate/similarity';
 import { baselineDue, pulseShare } from '../core/sight/log';
 import { sightMeasures, type SightMeasures } from '../core/sight/measures';
 import { composePassage, focusId, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
 import { barMarks, chosenFrame, countPassage, learnedPiece, type BarMark, type CountedPassage } from '../core/sight/round';
+import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
+import type { SightLog } from '../core/sight/log';
 import { parseSightRules } from '../core/sight/rules';
-import { startFrame, type Frame } from '../core/sight/staircase';
+import { heldFrame, type Frame } from '../core/sight/staircase';
 import { levelReached } from '../core/trainer/trainerResult';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
+import type { PoolContext } from '../core/templates';
 import { contextOf } from './context';
+import { GENERATOR_LADDERS, generatorContext } from './generatorContent';
 import { PlaySession } from './practice/PlaySession';
 import { watchKeyBash } from './practice/bashDoor';
 import { CANCELLED, openOverlay, startScene } from './scenes';
@@ -33,7 +35,6 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 const LEVELS = levelsFileSchema.parse(levelsJson).levels;
 const MAX_LEVEL = Math.max(...LEVELS.map((l) => l.level));
-const STYLES = parseStyleList(stylesJson);
 const RULES = parseSightRules(sightJson);
 const XP_RULES = parseProgressionConfig(progressionJson).sight;
 
@@ -54,6 +55,15 @@ const LEVEL_RIGHT = 18;
 const WIDEST = [1, 2, 3, 4, 7] as const;
 const MENU_CELL = { w: 16, h: 16 };
 
+/**
+ * Opened from a piece's First sight quest (ft_1_68 rule 2): the passages take their focus from `piece`, and Back returns to
+ * `from`, the piece map or the room.
+ */
+export interface FirstSightData {
+  piece?: string;
+  from?: 'pieceMap' | 'profile';
+}
+
 /** What the focus menu chose, kept apart from the passage's focus so a key or a width is remembered when the kind changes. */
 interface FocusChoice {
   kind: SightFocus['kind'];
@@ -69,11 +79,11 @@ interface PlayResult {
   levelUp: number | null;
 }
 
-/** The runs of eight notes of the hand-written pieces, built once a page load (`referenceWindows`). */
-let avoidCache: { charts: readonly Chart[]; windows: Set<string> } | null = null;
-function avoidWindows(charts: readonly Chart[]): Set<string> {
-  if (avoidCache?.charts.length !== charts.length || avoidCache.charts.some((c, i) => c !== charts[i])) avoidCache = { charts, windows: referenceWindows(charts) };
-  return avoidCache.windows;
+/** The phrase generator's content with the runs of eight notes of the hand-written pieces (`referenceWindows`), read once a page load. */
+let cache: { charts: readonly Chart[]; context: PoolContext } | null = null;
+function contentAvoiding(charts: readonly Chart[]): PoolContext {
+  if (cache?.charts.length !== charts.length || cache.charts.some((c, i) => c !== charts[i])) cache = { charts, context: generatorContext(referenceWindows(charts)) };
+  return cache.context;
 }
 
 /**
@@ -113,14 +123,22 @@ export class FirstSightScene extends PixelScene {
   private seeds = 0;
   private unsubscribe: (() => void) | null = null;
   private settle: Phaser.Time.TimerEvent | null = null;
+  /** The piece of the quest this was opened from, else null: the piece being learned gives the piece focus (d335). */
+  private questPiece: string | null = null;
+  private backTo: 'pieceMap' | 'profile' = 'profile';
 
   constructor() {
     super('firstSight');
   }
 
+  init(data?: FirstSightData): void {
+    this.questPiece = data?.piece ?? null;
+    this.backTo = data?.from ?? 'profile';
+  }
+
   override create(): void {
     const { profiles } = contextOf(this);
-    this.frame = profiles.sightLog.frame ?? startFrame(RULES);
+    this.frame = heldFrame(profiles.sightLog.frame, RULES);
     // while a piece is being learned, passages like it come first (d335)
     if (this.learnedTraits()) this.focus = { ...this.focus, kind: 'piece' };
     this.result = null;
@@ -161,7 +179,9 @@ export class FirstSightScene extends PixelScene {
     if (!this.session) return;
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
-    this.session.drawStaff({ top, width: this.scale.width, height }, profiles);
+    // the whole passage in view, to look through before the first key (rule 3)
+    const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = profiles;
+    this.session.drawStaff({ top, width: this.scale.width, height }, { staffSettings: { ...profiles.staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels });
     if (!this.session.transport?.started) this.session.breatheCursor(true);
     this.coverNow();
   }
@@ -185,12 +205,12 @@ export class FirstSightScene extends PixelScene {
     this.root.add(new PixelImage(this, Math.floor((width - stripWidth) / 2), STRIP_Y, strip));
   }
 
-  /** The traits of the piece being learned, when there is one and it is in the catalogue (d335). */
+  /** The traits of the quest's piece, else of the piece being learned, when there is one and it is in the catalogue (d335). */
   private learnedTraits() {
     const { profiles, pieces } = contextOf(this);
-    const id = learnedPiece(profiles.learningRecords);
+    const id = this.questPiece ?? learnedPiece(profiles.learningRecords);
     const chart = id ? pieces.find(id)?.chart : undefined;
-    return chart ? pieceTraits(chart, LEVELS) : null;
+    return chart ? pieceTraits(chart, GENERATOR_LADDERS) : null;
   }
 
   /** The passage's focus from the choice; the piece's when it is still being learned, else any music. */
@@ -219,11 +239,10 @@ export class FirstSightScene extends PixelScene {
     this.settle?.remove();
     this.settle = null;
     const { pieces } = contextOf(this);
-    const avoid = avoidWindows(pieces.handWrittenCharts());
     const focus = this.baseline ? { kind: 'any' as const } : this.passageFocus();
     this.seeds += 1;
     const seed = `${Date.now().toString(36)}-${this.seeds}`;
-    this.passage = composePassage({ seed, frame: this.playFrame, focus }, { levels: LEVELS, styles: STYLES, avoid });
+    this.passage = composePassage({ seed, frame: this.playFrame, focus }, contentAvoiding(pieces.handWrittenCharts()));
     this.again = false;
     this.play(draw);
   }
@@ -282,7 +301,7 @@ export class FirstSightScene extends PixelScene {
       this.frame = counted.next;
       if (set) this.baseline = set.done + 1 >= RULES.baseline.passages ? null : { ...set, done: set.done + 1 };
       const before = profiles.progress.level.level;
-      void profiles.saveSight(counted.log, counted.xp.total).then(() => {
+      void profiles.saveSight(counted.log, counted.xp.total).then(() => this.keepQuest(counted.log)).then(() => {
         const reached = levelReached(before, profiles.progress.level.level);
         if (reached !== null && this.result && this.scene.isActive()) {
           this.result = { ...this.result, levelUp: reached };
@@ -434,7 +453,7 @@ export class FirstSightScene extends PixelScene {
   private items() {
     const frame = this.playFrame;
     const levels = LEVELS.map((l) => l.level).sort((a, b) => a - b);
-    const bars = Array.from({ length: RULES.bars.max - RULES.bars.min + 1 }, (_, i) => RULES.bars.min + i);
+    const bars = Array.from({ length: (RULES.bars.max - RULES.bars.min) / RULES.bars.step + 1 }, (_, i) => RULES.bars.min + i * RULES.bars.step);
     const tempi = Array.from({ length: Math.floor((RULES.bpm.max - RULES.bpm.min) / RULES.bpm.step) + 1 }, (_, i) => RULES.bpm.min + i * RULES.bpm.step);
     const due = baselineDue(contextOf(this).profiles.sightLog, RULES, new Date());
     const { kind, widest, fifths } = this.focus;
@@ -510,8 +529,22 @@ export class FirstSightScene extends PixelScene {
     this.redraw();
   }
 
+  /**
+   * A counted passage with a piece's focus (ft_1_68 rule 2): the piece's First sight quest, won once its latest passages reach
+   * the player's own median, is kept in the piece's learning progress from that day on.
+   */
+  private async keepQuest(log: SightLog): Promise<void> {
+    const latest = log.passages.at(-1);
+    const id = latest?.focus.startsWith('piece-') ? latest.focus.slice('piece-'.length) : null;
+    if (!latest || id === null) return;
+    const { profiles } = contextOf(this);
+    const kept = profiles.learnProgressOf(id);
+    const next = afterFirstSight(kept, firstSightQuest(log, id, RULES), latest.day);
+    if (next !== kept) await profiles.saveLearnProgress(id, next);
+  }
+
   private leave(): void {
-    startScene(this, 'profile');
+    startScene(this, this.backTo);
   }
 }
 

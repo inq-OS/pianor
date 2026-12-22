@@ -373,12 +373,15 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
 test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
   test.use({ hasTouch: true });
 
-  /** Two fingers land on the page (the second `gapMs` after the first) and, unless `slide`, lift where they landed. */
-  async function twoFingers(page: Page, a: { x: number; y: number }, b: { x: number; y: number }, options: { slide?: number; slideOne?: boolean } = {}): Promise<void> {
+  /** Two fingers land on the page 30 ms apart (the second reaches the page `lateMs` later still, on a busy machine) and, unless `slide`, lift where they landed. */
+  async function twoFingers(page: Page, a: { x: number; y: number }, b: { x: number; y: number }, options: { slide?: number; slideOne?: boolean; lateMs?: number } = {}): Promise<void> {
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', points: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    await touch('touchStart', [{ ...a, id: 0 }]);
-    await touch('touchStart', [{ ...a, id: 0 }, { ...b, id: 1 }]);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', points: { x: number; y: number; id: number }[], at?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points, ...(at === undefined ? {} : { timestamp: at }) });
+    // the times the fingers landed, in seconds, so a slow machine's own delays between the two calls are not part of the gesture
+    const landed = Date.now() / 1000;
+    await touch('touchStart', [{ ...a, id: 0 }], landed);
+    if (options.lateMs) await letGameRun(page, 1, options.lateMs);
+    await touch('touchStart', [{ ...a, id: 0 }, { ...b, id: 1 }], landed + 0.03);
     // the game reads touches once a frame: on a slow machine 100 ms can be less than a frame, so each step waits for frames too
     await letGameRun(page, 2, 100);
     if (options.slide) {
@@ -402,6 +405,15 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     expect(Math.abs(centre.x - 160)).toBeLessThanOrEqual(1);
     expect(Math.abs(centre.y - 80)).toBeLessThanOrEqual(1);
     expect(await hints()).toEqual(before);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_20.AC25 two fingers that land together open the bubble also when the game draws slowly and hears of the second one late', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await startScene(page, 'practice', { chartId: 'little-steps' });
+    await waitForScene(page, 'practice');
+    await twoFingers(page, await artPoint(page, 'practice', 140, 80), await artPoint(page, 'practice', 180, 80), { lateMs: 280 });
+    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
     expectNoErrors(errors);
   });
 

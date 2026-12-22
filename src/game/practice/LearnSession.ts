@@ -8,6 +8,7 @@ import {
   afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnHands, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
+import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
 import { prizeFocus, shownWithPiece, type PrizeFocus } from '../../core/learn/view';
 import { baselineBpm, runTempo, TEMPO_RULES, type RunTempo } from '../../core/learn/tempo';
 import { learnPace, type LearnPace } from '../../core/learn/livePace';
@@ -230,6 +231,12 @@ export class LearnSession {
 
   /** The run ended: keep where the student is now, and save it (a failed save resolves false; the screen puts up the lost-save sign). */
   finish(outcome: RunOutcome, bpm?: number): Promise<boolean> {
+    // a spot played right with both hands clears its Notes mistakes, also in a run a wrong key stopped (ft_1_67 rule 9); a run
+    // with note names shown, or of one hand, clears none
+    const { step, firstBar, lastBar } = this.run;
+    if (this.progress.spots && outcome !== 'hinted' && !this.namesWereShown && step.hand === undefined) {
+      this.progress = withSpots(this.progress, clearedSpots(this.progress.spots, 'notes', keyOutcomes(this.piece, sliceChart(this.piece, firstBar, lastBar), firstBar, this.events)));
+    }
     const kept = this.measured ? withTest(this.progress, this.measured, this.today, { kind: this.run.step.kind, firstBar: this.run.firstBar }) : this.progress;
     this.progress = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());
     this.measured = null;

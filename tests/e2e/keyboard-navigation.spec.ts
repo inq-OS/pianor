@@ -140,11 +140,11 @@ test.describe('keyboard navigation', () => {
 
     await page.keyboard.press('ArrowDown'); // shows the focus
     await page.keyboard.press('ArrowDown'); // nothing else to reach behind the card
-    await page.keyboard.press('Enter'); // presses Close, never a button behind the card
-    await expect.poll(async () => (await sceneTexts(page, 'results')).includes('How hard: Beginner')).toBe(false);
-    expect(await activeScenes(page)).toEqual(['results']);
+    await page.keyboard.press('Enter'); // presses Close, never a button behind the card: opened from the card, back to the book
+    await waitForScene(page, 'menu');
 
-    // the info tab again, closed with Escape to the stats; a second Escape goes back to the book
+    // the info tab turned to from the stats, closed with Escape to the stats
+    await openDetails(page, 'au-clair-de-la-lune', 'stats');
     await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tabButtons: Map<string, { press(): void }> }).tabButtons.get('info')!.press());
     await expect.poll(async () => (await sceneTexts(page, 'results')).includes('How hard: Beginner')).toBe(true);
     await page.keyboard.press('Escape');

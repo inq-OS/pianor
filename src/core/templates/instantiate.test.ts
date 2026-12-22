@@ -2,10 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
-import readingJson from '../../../content/ladders/reading.json';
-import valuesJson from '../../../content/ladders/values.json';
-import intervalsJson from '../../../content/ladders/intervals.json';
-import earJson from '../../../content/ladders/ear.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import figuresJson from '../../../content/templates/figures.json';
 import beatJson from '../../../content/templates/beat-figures.json';
@@ -14,29 +10,33 @@ import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import styleFiguresJson from '../../../content/templates/style-figures.json';
 import { levelsFileSchema } from '../chart';
-import { parseLadder } from '../concepts';
 import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { levelsFor, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 
+// Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
+// leave that room (a test near its limit there failed other pull requests).
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
-const ladders = [readingJson, valuesJson, intervalsJson, earJson].map(parseLadder);
+const ladders = shippedLadders('reading', 'values', 'intervals', 'ear');
 const t = <T>(json: unknown) => parseTemplates(json).templates as unknown as T[];
 const repo = { cells: t<RhythmCell>(cellsJson), figures: t<Figure>(figuresJson), beatFigures: t<Figure>(beatJson), forms: t<Form>(formsJson), cadences: t<Cadence>(cadencesJson), handCells: t<HandCell>(handCellsJson) };
 const context: PoolContext = { ladders, repo, levels, styles };
 
 /** The levels the repository mined from the pieces and the corpus does not fill, or fills seldom; the others must give a pair at once. */
 const UNSERVED: Readonly<Record<string, readonly number[]>> = {
-  reading: [],
   values: [],
   intervals: [1], // the same note again: a pair of one repeated note cannot end its question away from home
 };
 const SERVED = Object.fromEntries(
-  ladders.filter((l) => l.kind !== 'ear').map((l) => [l.id, l.levels.map((x) => x.level).filter((n) => !UNSERVED[l.id]!.includes(n))]),
+  ladders.filter((l) => l.kind !== 'ear').map((l) => [l.id, l.levels.map((x) => x.level).filter((n) => !UNSERVED[l.id]?.includes(n))]),
 ) as Record<string, number[]>;
+
+/** The reading branches among levels: the company raises them where the asked thing needs more notes. */
+const readingOf = (at: Readonly<Record<string, number>>) => Object.fromEntries(Object.entries(at).filter(([id]) => id.startsWith('reading-')));
 
 describe('made pairs (core_21.AC9 to AC12)', () => {
   it('core_21.AC9 a made pair needs exactly the asked level on its ladder, nothing above the company on the others, and passes the check every piece passes', () => {
@@ -47,7 +47,9 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
         for (const made of pairs) {
           expect(made.profile.demand[ladder], `${made.id}\n${made.abc}`).toBe(level);
           for (const [other, d] of Object.entries(made.profile.demand)) if (other !== ladder) expect(d, `${made.id} on ${other}`).toBeLessThanOrEqual(made.derivation.levels[other] ?? 0);
-          expect(made.derivation.levels).toMatchObject({ ...levelsFor({ ladder, level, count: 1, seed: 'ac9' }), reading: made.derivation.levels.reading });
+          expect(made.derivation.levels).toMatchObject({ ...levelsFor({ ladder, level, count: 1, seed: 'ac9' }, ladders), ...readingOf(made.derivation.levels) });
+          // raising the company never raises the level asked for: draws above it would only be refused
+          expect(made.derivation.levels[ladder], made.id).toBe(level);
           expect(made.profile.beyond).toEqual([]);
           expect([made.pair.question.endsHome, made.pair.answer.endsHome, made.pair.confidence]).toEqual([false, true, 'sure']);
           const meta = JSON.stringify({ id: made.id, title: 'x', level: 7, status: 'draft', hands: [made.derivation.hand], phrases: [], styles: ['exercise'], tags: [], source: 's', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -55,16 +57,71 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
         }
       }
     }
-  }, 60_000);
+  }, 180_000);
+
+  it('core_21.AC29 a made pair holds what its templates state: its note values are its cells\' stated demand, and its steps reach every figure\'s', () => {
+    const cells = new Map([...repo.cells, ...repo.handCells].map((c) => [c.id, c]));
+    const figures = new Map([...repo.figures, ...repo.beatFigures].map((f) => [f.id, f]));
+    let checked = 0;
+    for (const [ladder, served] of Object.entries(SERVED)) {
+      for (const level of served) {
+        for (const made of poolFor({ ladder, level, count: 2, seed: 'ac29' }, { ...context, selfBand: false }).pairs) {
+          const used = made.derivation.bars.map((b) => cells.get(b.cell)!);
+          const shown = made.derivation.bars.flatMap((b) => b.figures.flatMap((id) => figures.get(id) ?? []));
+          const values = Math.max(0, ...used.map((c) => statedDemand(c, ladders).values ?? 0));
+          if (made.derivation.texture === null) expect(made.profile.demand.values, `${made.id}\n${made.abc}`).toBe(values);
+          else expect(made.profile.demand.values, made.id).toBeGreaterThanOrEqual(values);
+          for (const f of shown) expect(made.profile.demand.intervals, `${made.id} ${f.id}`).toBeGreaterThanOrEqual(statedDemand(f, ladders).intervals ?? 0);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  }, 240_000);
+
+  it('core_21.AC30 a level with no band from the books holds its pairs\' load by their own: three drawn for each asked, the nearest the median kept', () => {
+    const request = { ladder: 'reading-across', level: 5, count: 6, seed: 'ac30' };
+    const plain = poolFor(request, { ...context, selfBand: false });
+    const all = poolFor({ ...request, count: 18 }, { ...context, selfBand: false });
+    const held = poolFor(request, context);
+    expect([plain.held, held.held]).toEqual(['none', 'self']);
+    expect(held.pairs.map((p) => p.id)).toEqual(nearestMedian(all.pairs, 6).map((p) => p.id));
+    const spread = (pairs: readonly { load: { value: number } }[]) => Math.max(...pairs.map((p) => p.load.value)) - Math.min(...pairs.map((p) => p.load.value));
+    expect(spread(held.pairs)).toBeLessThanOrEqual(spread(all.pairs));
+    expect(poolFor(request, context).pairs.map((p) => p.abc)).toEqual(held.pairs.map((p) => p.abc));
+    expect(poolFor({ ...request, count: 1 }, context).held).toBe('self');
+    expect(poolFor(request, { ...context, band: { low: 0, high: 99 } }).held).toBe('given');
+  }, 180_000);
+
+  it('core_21.AC30 each way the hands play keeps its share and its own median, and a thin level says its load was not held', () => {
+    const base = poolFor({ ladder: 'intervals', level: 3, count: 1, seed: 'ac30-share' }, { ...context, selfBand: false }).pairs[0]!;
+    const pair = (load: number, texture: 'held-home' | null) => ({ ...base, load: { ...base.load, value: load }, derivation: { ...base.derivation, texture } });
+    const pairs = [pair(1, null), pair(5, null), pair(6, null), pair(9, null), pair(20, 'held-home'), pair(12, 'held-home')];
+    expect(nearestMedian(pairs, 3).map((p) => p.load.value)).toEqual([5, 6, 12]);
+    expect(nearestMedian(pairs, 1).map((p) => p.load.value)).toEqual([5]);
+    expect(poolFor({ ladder: 'intervals', level: 1, count: 2, seed: 'ac30' }, context).held).toBe('none');
+  });
+
+  it('core_21.AC30 the made-question source gives the exchange checked pairs at the asked level, held when their load is, the same for the same seed', () => {
+    const source = madeSource(context);
+    const asked = { ladder: 'intervals', level: 3, count: 2, seed: 'ac30' };
+    const questions = source(asked);
+    expect(questions).toHaveLength(2);
+    for (const q of questions) expect([q.level, q.held, q.pair.confidence, q.id.startsWith('made-')]).toEqual([3, true, 'sure', true]);
+    expect(source(asked).map((q) => q.id)).toEqual(questions.map((q) => q.id));
+    expect(source({ ...asked, ladder: 'ear' })).toEqual([]);
+    expect(madeSource({ ...context, selfBand: false })(asked).every((q) => !q.held)).toBe(true);
+  }, 180_000);
 
   it('core_21.AC9 the student\'s own levels widen the company: more readable notes are used, and never more than given', () => {
-    const { pairs } = poolFor({ ladder: 'values', level: 2, levels: { reading: 7, intervals: 4 }, count: 6, seed: 'wide' }, context);
+    const { pairs } = poolFor({ ladder: 'values', level: 2, levels: { 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1, intervals: 4 }, count: 6, seed: 'wide' }, context);
     for (const made of pairs) {
-      expect(made.profile.demand.reading).toBeLessThanOrEqual(7);
+      expect(made.profile.demand).toMatchObject({ 'reading-c3': 0, 'reading-c6': 0, 'reading-across': 0 });
+      expect([made.profile.demand['reading-c4']! <= 4, made.profile.demand['reading-g4']! <= 2, made.profile.demand['reading-c5']! <= 1]).toEqual([true, true, true]);
       expect(made.profile.demand.intervals).toBeLessThanOrEqual(4);
     }
-    expect(Math.max(...pairs.map((p) => p.profile.demand.reading ?? 0))).toBeGreaterThan(4);
-  }, 30_000);
+    expect(Math.max(...pairs.map((p) => p.profile.demand['reading-g4'] ?? 0))).toBeGreaterThan(0);
+  }, 90_000);
 
   it('core_21.AC10 the phrase rules read each made pair back as exactly one sure question and answer, the same pair the pool gives', () => {
     const { pairs } = poolFor({ ladder: 'intervals', level: 3, count: 6, seed: 'ac10' }, context);
@@ -77,12 +134,12 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(made.pair.answer.endsHome).toBe(true);
       expect(made.id.startsWith('made-')).toBe(true);
     }
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC10 the same request gives the same pairs byte for byte, another seed others, and each pair says what it is made of', () => {
-    const a = poolFor({ ladder: 'reading', level: 5, count: 3, seed: 'same' }, context).pairs;
-    const b = poolFor({ ladder: 'reading', level: 5, count: 3, seed: 'same' }, context).pairs;
-    const c = poolFor({ ladder: 'reading', level: 5, count: 3, seed: 'other' }, context).pairs;
+    const a = poolFor({ ladder: 'reading-g4', level: 1, count: 3, seed: 'same' }, context).pairs;
+    const b = poolFor({ ladder: 'reading-g4', level: 1, count: 3, seed: 'same' }, context).pairs;
+    const c = poolFor({ ladder: 'reading-g4', level: 1, count: 3, seed: 'other' }, context).pairs;
     expect(a.map((p) => p.abc)).toEqual(b.map((p) => p.abc));
     expect(a.map((p) => p.abc)).not.toEqual(c.map((p) => p.abc));
     const cells = new Set(repo.cells.map((x) => x.id));
@@ -94,14 +151,14 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
         for (const f of bar.figures) expect(figures.has(f)).toBe(true);
       }
     }
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC19 a tie is written across the bar line between two notes of one pitch and a triplet under (3; the pair then shows that mark', () => {
     const bar = (lengths: { ticks: number; rest: boolean; tie?: true }[]) => ({ id: 't', meter: { num: 4, den: 4 }, lengths, for: { ladder: 'values', level: 9 } });
     expect([...marksOf(bar([{ ticks: 960, rest: false, tie: true }, { ticks: 480, rest: false }, { ticks: 480, rest: false }]))]).toEqual(['tie']);
     expect([...marksOf(bar([{ ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 160, rest: false }, { ticks: 1440, rest: false }]))]).toEqual(['triplet']);
     expect([...marksOf(bar([{ ticks: 240, rest: false }, { ticks: 480, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }]))]).toEqual(['syncopation']);
-    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-ht-hr', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: true }], for: { ladder: 'values', level: 9 } }] };
+    const loose = { schemaVersion: 1, kind: 'rhythm-cells-by-hand', templates: [{ id: '4-4-ht-hr', meter: { num: 4, den: 4 }, lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: true }], adds: ['note half', 'rest half', 'tie'], for: { ladder: 'values', level: 9 } }] };
     expect(templateProblems(parseTemplates(loose))).toEqual(['4-4-ht-hr: a tie with no note after it']);
     for (const made of poolFor({ ladder: 'values', level: 9, count: 4, seed: 'ac28' }, context).pairs) {
       // the tie crosses the bar line: inside one bar it would only be a dotted note
@@ -111,7 +168,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       for (const n of tied) expect(made.chart.notes.some((m) => m.midi === n.midi && m.tick === n.tick + n.dur && m.bar !== n.bar), made.abc).toBe(true);
     }
     for (const made of poolFor({ ladder: 'values', level: 15, count: 4, seed: 'ac28' }, context).pairs) expect(made.abc, made.abc).toContain('(3');
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC22 a dull tune is refused: more than one bar in four on one pitch, too few different notes, a minor question ending on the major home note', () => {
     expect(dullProblem([[1], [1, 2], [1], [1, 0]], 7)).toBe('too many bars on one pitch'); // the second board's intervals 2
@@ -121,7 +178,11 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(dullProblem([[1, 2, 3], [4], [3, 2], [1, 0]], 7)).toBeNull();
     expect(dullProblem([[5, 7, 5, 7], [8], [5, 7, 5, 7], [6, 7, 8, 9]], 7)).toBe('a tune that rocks on two notes'); // the third board's reading 27
     expect(dullProblem([[1, 2, 3], [4, 3, 1], [-1, 0, -1, 0], [-1, 0, -1, 0]], 7)).toBe('a bar played twice in a row'); // the fourth board's reading 8
-    for (const [ladder, level, levels] of [['intervals', 2, {}], ['values', 9, {}], ['reading', 51, {}], ['values', 2, { reading: 17 }]] as const) {
+    // one bar in eight may play the bar before again, as the books do (rule 29)
+    const eight = [[1, 2, 3], [1, 2, 3], [4, 3, 1], [5, 4, 3], [2, 3, 4], [6, 5, 4], [3, 2, 1], [0, 1, 0]];
+    expect(dullProblem(eight, 7)).toBeNull();
+    expect(dullProblem([...eight.slice(0, 3), [4, 3, 1], ...eight.slice(4)], 7)).toBe('a bar played twice in a row');
+    for (const [ladder, level, levels] of [['intervals', 2, {}], ['values', 9, {}], ['reading-c2', 5, {}], ['values', 2, { 'reading-c4': 9, 'reading-c3': 5, 'reading-g4': 3, 'reading-c5': 1 }]] as const) {
       for (const made of poolFor({ ladder, level, levels, count: 6, seed: 'ac22' }, context).pairs) {
         const rh = made.chart.tracks[0]!.id;
         const bars = made.chart.bars.map((_, b) => made.chart.notes.filter((n) => n.track === rh && n.bar === made.chart.bars[b]!.index).map((n) => n.midi));
@@ -133,7 +194,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
         }
       }
     }
-  }, 60_000);
+  }, 180_000);
 
   it('core_21.AC26 a note held across three bars is refused, and so is a tune whose bars keep to the same two notes', () => {
     // the fifth board's reading 16 and reading 33: one pitch ends a bar, fills the next and opens the third
@@ -143,18 +204,23 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     // the fifth board's reading 8: two-note bars on the same two pitches
     expect(dullProblem([[-1, 0], [0, -1], [2, 1, 3], [-1, 0]], 7)).toBe('a tune that rocks on two notes');
     expect(dullProblem([[-1, 0], [0, 1], [2, 1, 3], [-1, 0]], 7)).toBeNull();
-    for (const [ladder, level] of [['reading', 8], ['reading', 16], ['reading', 33], ['values', 9]] as const) {
+    // in a longer pair: three bars in a row on two notes, or a rocking bar played twice
+    const long = [[1, 2, 3], [4, 3], [2, 3, 4], [5, 2]];
+    expect(dullProblem([...long, [1, 0, 1, 0], [1, 0], [0, 1], [3, 1, 0]], 7)).toBe('a tune that rocks on two notes');
+    expect(dullProblem([...long, [1, 0, 1, 0], [1, 0], [0, 2], [3, 1, 0]], 7)).toBeNull();
+    expect(dullProblem([[0, 4], [3, 4, 3, 4], [3, 4, 3, 4], [2, 3], ...long.slice(0, 3), [1, 0]], 7)).toBe('a tune that rocks on two notes');
+    for (const [ladder, level] of [['reading-c4', 5], ['reading-c4', 8], ['reading-g2', 1], ['values', 9]] as const) {
       const { pairs } = poolFor({ ladder, level, count: 6, seed: 'ac26' }, context);
       expect(pairs.length, `${ladder} ${level}`).toBe(6);
     }
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC18 a tune that stands still is refused: two bars in a row with one note or none', () => {
     expect(standsStill([1, 1, 1, 1])).toBe(true);
     expect(standsStill([3, 1, 1, 2])).toBe(true);
     expect(standsStill([4, 0, 1, 2])).toBe(true);
     expect(standsStill([2, 1, 3, 1])).toBe(false);
-    for (const [ladder, level] of [['reading', 1], ['reading', 29], ['values', 3], ['values', 5]] as const) {
+    for (const [ladder, level] of [['reading-c4', 1], ['reading-c5', 3], ['values', 3], ['values', 5]] as const) {
       const { pairs } = poolFor({ ladder, level, count: 6, seed: 'ac18' }, context);
       expect(pairs.length, `${ladder} ${level}`).toBe(6);
       for (const made of pairs) {
@@ -162,15 +228,22 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
         expect(standsStill(perBar), `${made.id} ${made.abc}`).toBe(false);
       }
     }
-  }, 30_000);
+  }, 90_000);
 
-  it('core_21.AC11 the tune checks hold: a leap is followed by a step back, no note four times in a row, no double, no eight notes of an avoided tune', () => {
+  it('core_21.AC11 the tune checks hold: no leap after a leap the same way, no note four times in a row, no double, no eight notes of an avoided tune', () => {
     expect(tuneProblems([0, 4, 3])).toBeNull();
-    expect(tuneProblems([0, 4, 5])).toBe('a leap not followed by a step back');
+    expect(tuneProblems([0, 4, 5])).toBeNull(); // a step on after a leap, as the books often go
+    expect(tuneProblems([0, 4, 0])).toBeNull();
+    expect(tuneProblems([0, 4, 8])).toBe('a leap followed by another the same way');
+    expect(tuneProblems([8, 4, 1])).toBe('a leap followed by another the same way');
     expect(tuneProblems([2, 2, 2, 2])).toBe('a note four times in a row');
     const { pairs } = poolFor({ ladder: 'intervals', level: 5, count: 8, seed: 'ac11' }, context);
     const diatonic = (midi: number) => Math.floor(midi / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][midi % 12]!;
     for (const made of pairs) expect(tuneProblems(made.chart.notes.map((n) => diatonic(n.midi)))).toBeNull();
+    // the chain itself lets a leap go on by a step or a third the same way (rule 29), which the old rule refused
+    const goesOn = (notes: readonly number[]) => notes.some((n, i) => i >= 2 && Math.abs(notes[i - 1]! - notes[i - 2]!) >= 3 && Math.abs(n - notes[i - 1]!) <= 2 && n !== notes[i - 1] && Math.sign(n - notes[i - 1]!) === Math.sign(notes[i - 1]! - notes[i - 2]!));
+    const wide = poolFor({ ladder: 'intervals', level: 10, count: 12, seed: 'ac11' }, { ...context, selfBand: false }).pairs;
+    expect(wide.some((made) => goesOn(made.chart.notes.map((n) => diatonic(n.midi))))).toBe(true);
     expect(new Set(pairs.map((p) => p.abc.split('\n').slice(2).join('\n'))).size).toBe(pairs.length);
     // a pool that must avoid a made pair's own tune (one long enough to hold eight notes) never makes it again
     const source = pairs.find((p) => melodiesOf(p.chart).some((m) => windowKeys(m).size > 0))!;
@@ -178,61 +251,61 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const again = poolFor({ ladder: 'intervals', level: 5, count: 8, seed: 'ac11' }, { ...context, avoid });
     expect(again.pairs.map((p) => p.abc)).not.toContain(source.abc);
     expect(again.refused.map((r) => r.reason)).toContain('copies eight notes of a written piece');
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC12 the load is read through a swappable scorer, and a band keeps only pairs inside it', () => {
     const scorer = { id: 'notes', fitted: false, load: (chart: { notes: readonly unknown[] }) => chart.notes.length };
-    const { pairs } = poolFor({ ladder: 'reading', level: 3, count: 4, seed: 'ac12' }, { ...context, scorer, band: { low: 0, high: 10 } });
+    const { pairs } = poolFor({ ladder: 'reading-c4', level: 3, count: 4, seed: 'ac12' }, { ...context, scorer, band: { low: 0, high: 10 } });
     expect(pairs.length).toBeGreaterThan(0);
     for (const made of pairs) {
       expect(made.load).toEqual({ scorer: 'notes', fitted: false, value: made.chart.notes.length });
       expect(made.load.value).toBeLessThanOrEqual(10);
     }
-    expect(poolFor({ ladder: 'reading', level: 3, count: 1, seed: 'ac12' }, context).pairs[0]!.load.scorer).toBe('estimator');
-  }, 30_000);
+    expect(poolFor({ ladder: 'reading-c4', level: 3, count: 1, seed: 'ac12' }, context).pairs[0]!.load.scorer).toBe('estimator');
+  }, 90_000);
 
   it('core_21.AC28 holds a made pair to the band of the books\' phrases at its level and company, read with the same scorer', () => {
     const scorer = { id: 'notes', fitted: false, load: (chart: { notes: readonly unknown[] }) => chart.notes.length };
     // twenty phrases at reading 3 within the default company, and twenty that ask more of values than it allows
-    const found = (loads: number[]) => ({ schemaVersion: 1 as const, scorer: 'notes', phrases: [...loads.map((load) => ({ demand: { reading: 3, values: 3, intervals: 3 }, load })), ...loads.map(() => ({ demand: { reading: 3, values: 9, intervals: 3 }, load: 1 }))] });
-    const within = poolFor({ ladder: 'reading', level: 3, count: 3, seed: 'ac28' }, { ...context, scorer, found: found(Array.from({ length: 20 }, (_, i) => i)) });
+    const found = (loads: number[]) => ({ schemaVersion: 1 as const, scorer: 'notes', phrases: [...loads.map((load) => ({ demand: { 'reading-c4': 3, values: 3, intervals: 3 }, load })), ...loads.map(() => ({ demand: { 'reading-c4': 3, values: 9, intervals: 3 }, load: 1 }))] });
+    const within = poolFor({ ladder: 'reading-c4', level: 3, count: 3, seed: 'ac28' }, { ...context, scorer, found: found(Array.from({ length: 20 }, (_, i) => i)) });
     expect(within.pairs.length).toBeGreaterThan(0);
     for (const made of within.pairs) expect(made.load.value).toBeLessThanOrEqual(17);
-    const none = poolFor({ ladder: 'reading', level: 3, count: 1, seed: 'ac28' }, { ...context, scorer, found: found(Array.from({ length: 20 }, () => 1000)), maxAttempts: 20 });
+    const none = poolFor({ ladder: 'reading-c4', level: 3, count: 1, seed: 'ac28' }, { ...context, scorer, found: found(Array.from({ length: 20 }, () => 1000)), maxAttempts: 20 });
     expect(none.pairs).toEqual([]);
     expect(none.refused.map((r) => r.reason)).toContain('load outside the band');
     // loads read with another scorer hold nothing
-    expect(poolFor({ ladder: 'reading', level: 3, count: 1, seed: 'ac28' }, { ...context, found: found(Array.from({ length: 20 }, () => 1000)), maxAttempts: 20 }).pairs.length).toBe(1);
-  }, 30_000);
+    expect(poolFor({ ladder: 'reading-c4', level: 3, count: 1, seed: 'ac28' }, { ...context, found: found(Array.from({ length: 20 }, () => 1000)), maxAttempts: 20 }).pairs.length).toBe(1);
+  }, 90_000);
 
   it('core_21.AC12 refuses a ladder it cannot make pairs for, and names what is missing where a level cannot be served', () => {
     expect(() => poolFor({ ladder: 'ear', level: 1, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
-    expect(() => poolFor({ ladder: 'reading', level: 999, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
+    expect(() => poolFor({ ladder: 'reading-c4', level: 999, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
     expect(() => poolFor({ ladder: 'nope', level: 1, count: 1, seed: 'x' }, context)).toThrow(PoolRequestError);
     const unison = poolFor({ ladder: 'intervals', level: 1, count: 1, seed: 'x' }, { ...context, maxAttempts: 40 });
     expect(unison.pairs).toEqual([]);
     expect(unison.refused[0]!.count).toBeGreaterThan(0);
-    expect(poolFor({ ladder: 'reading', level: 2, count: 1, seed: 'A seed: "odd" |]' }, context).pairs[0]!.id).toBe('made-reading-2-a-seed-odd-1');
-  }, 30_000);
+    expect(poolFor({ ladder: 'reading-c4', level: 2, count: 1, seed: 'A seed: "odd" |]' }, context).pairs[0]!.id).toMatch(/^made-reading-c4-2-a-seed-odd-\d$/);
+  }, 90_000);
 
   it('core_21.AC15 a pair is made in another major key only where a note it alters is readable, and then plays such a note; a new sharp or flat is shown in a key that spells it', () => {
-    for (const made of poolFor({ ladder: 'reading', level: 7, count: 6, seed: 'keys' }, context).pairs) expect(['C major', 'A minor']).toContain(made.derivation.key);
-    const flats = poolFor({ ladder: 'reading', level: 17, count: 4, seed: 'keys' }, context).pairs;
+    for (const made of poolFor({ ladder: 'reading-c5', level: 1, count: 6, seed: 'keys' }, context).pairs) expect(['C major', 'A minor']).toContain(made.derivation.key);
+    const flats = poolFor({ ladder: 'reading-c4', level: 9, count: 4, seed: 'keys' }, context).pairs;
     expect(flats).toHaveLength(4);
     for (const made of flats) {
       expect(['F major', 'Bb major', 'D minor', 'G minor']).toContain(made.derivation.key);
       expect(made.chart.keyMap[0]!.fifths).toBeLessThan(0);
       expect(made.chart.notes.some((n) => n.spelling.alter === -1)).toBe(true);
-      expect(made.profile.demand.reading).toBe(17);
+      expect(made.profile.demand['reading-c4']).toBe(9);
       expect(made.pair.answer.endsHome).toBe(true);
     }
-    const company = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 12, seed: 'keys' }, context).pairs;
+    const company = poolFor({ ladder: 'values', level: 2, levels: { 'reading-c4': 9, 'reading-c3': 5, 'reading-g4': 3, 'reading-c5': 1 }, count: 12, seed: 'keys' }, context).pairs;
     for (const made of company.filter((p) => p.chart.keyMap[0]!.fifths !== 0)) expect(made.chart.notes.some((n) => n.spelling.alter !== 0)).toBe(true);
     expect(new Set(company.map((p) => p.derivation.key)).size).toBeGreaterThan(1);
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC21 a pair may be made in the natural minor on a readable signature: its answer ends on the minor home note', () => {
-    const pairs = poolFor({ ladder: 'values', level: 2, levels: { reading: 17 }, count: 16, seed: 'minor' }, context).pairs;
+    const pairs = poolFor({ ladder: 'values', level: 2, levels: { 'reading-c4': 9, 'reading-c3': 5, 'reading-g4': 3, 'reading-c5': 1 }, count: 16, seed: 'minor' }, context).pairs;
     const minor = pairs.filter((p) => p.derivation.key.endsWith('minor'));
     expect(minor.length).toBeGreaterThan(0);
     expect(minor.length).toBeLessThan(pairs.length);
@@ -242,11 +315,11 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(last.spelling.step).toBe(made.derivation.key[0]);
       expect(made.pair.answer.endsHome).toBe(true);
     }
-    for (const made of poolFor({ ladder: 'reading', level: 3, count: 6, seed: 'minor' }, context).pairs) expect(made.derivation.key).toBe('C major'); // A not readable yet
-  }, 30_000);
+    for (const made of poolFor({ ladder: 'reading-c4', level: 3, count: 6, seed: 'minor' }, context).pairs) expect(made.derivation.key).toBe('C major'); // A not readable yet
+  }, 90_000);
 
   it('core_21.AC23 where the company holds the fifth, some two-hand pairs break it in the left hand on every beat and hold the home note under the last bar', () => {
-    const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 16, seed: 'broken' }, context).pairs;
+    const pairs = poolFor({ ladder: 'reading-c4', level: 7, levels: { intervals: 5 }, count: 16, seed: 'broken' }, context).pairs;
     expect(pairs).toHaveLength(16);
     const broken = pairs.filter((p) => p.derivation.texture === 'broken-fifth');
     expect(broken.length).toBeGreaterThan(0);
@@ -261,10 +334,10 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(new Set(notes.filter((n) => n.bar === lastBar).map((n) => n.midi))).toEqual(new Set([moving[0]!.midi]));
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
     }
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC24 the hands may take turns: the right hand asks, the left hand answers an octave lower, and the pair reads back across the hands', () => {
-    const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 15 }, count: 24, seed: 'turns' }, context).pairs;
+    const pairs = poolFor({ ladder: 'values', level: 8, levels: { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 1 }, count: 24, seed: 'turns' }, context).pairs;
     const turns = pairs.filter((p) => p.derivation.texture === 'hands-by-turns');
     expect(turns.length).toBeGreaterThan(0);
     for (const made of turns) {
@@ -275,10 +348,10 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(made.pair.answer.endsHome).toBe(true);
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
     }
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC20 where the company holds the leap, the left hand may move to the fifth under the question\'s last bar and back home', () => {
-    const pairs = poolFor({ ladder: 'reading', level: 15, levels: { intervals: 5 }, count: 12, seed: 'fifth' }, context).pairs;
+    const pairs = poolFor({ ladder: 'reading-c4', level: 7, levels: { intervals: 5 }, count: 12, seed: 'fifth' }, context).pairs;
     expect(pairs).toHaveLength(12);
     const moved = pairs.filter((p) => p.derivation.texture === 'home-fifth');
     expect(moved.length).toBeGreaterThan(0);
@@ -292,10 +365,10 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(new Set(held.filter((n) => n.bar !== lastQuestionBar).map((n) => n.spelling.step))).toEqual(new Set([home]));
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
     }
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC16 both staves are shown with the left hand holding the home note under every bar, and a second hand joins only where both staves are readable', () => {
-    const both = poolFor({ ladder: 'reading', level: 15, count: 3, seed: 'hands' }, context).pairs;
+    const both = poolFor({ ladder: 'reading-c4', level: 7, count: 3, seed: 'hands' }, context).pairs;
     expect(both).toHaveLength(3);
     for (const made of both) {
       expect(made.derivation.texture).toBe('held-home'); // a fifth below the home note is a leap the company does not hold
@@ -304,26 +377,26 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       expect(new Set(held.map((n) => n.midi)).size).toBe(1);
       expect(held[0]!.spelling.step).toBe(made.derivation.key === 'A minor' ? 'A' : 'C'); // reading 15 reads no sharp or flat yet: C major or A minor
       expect(new Set(held.map((n) => n.bar)).size).toBe(made.chart.bars.length);
-      expect(made.profile.demand.reading).toBe(15);
+      expect(made.profile.demand['reading-c4']).toBe(7);
       expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
     }
     for (const made of poolFor({ ladder: 'intervals', level: 3, count: 6, seed: 'hands' }, context).pairs) expect(made.derivation.texture).toBeNull();
-    const company = poolFor({ ladder: 'values', level: 3, levels: { reading: 15 }, count: 12, seed: 'hands' }, context).pairs;
+    const company = poolFor({ ladder: 'values', level: 3, levels: { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 1 }, count: 12, seed: 'hands' }, context).pairs;
     expect(new Set(company.map((p) => p.derivation.texture))).toEqual(new Set(['held-home', null]));
-  }, 30_000);
+  }, 90_000);
 
   it('core_21.AC25 the checks the chain holds never refuse a draw, and the wide intervals are served in full', () => {
-    const compiled = ['no figure reaches the cadence', 'no figure fits the notes and steps', 'a leap not followed by a step back', 'a note four times in a row', 'a tune that stands still', 'a key signature with no note it alters', 'a minor question ending on the major home note'];
-    for (const [ladder, level] of [['intervals', 15], ['intervals', 12], ['reading', 39], ['values', 9], ['reading', 52]] as const) {
+    const compiled = ['no figure reaches the cadence', 'no figure fits the notes and steps', 'a leap followed by another the same way', 'a note four times in a row', 'a tune that stands still', 'a key signature with no note it alters', 'a minor question ending on the major home note'];
+    for (const [ladder, level] of [['intervals', 15], ['intervals', 12], ['reading-c2', 4], ['values', 9], ['reading-c2', 6]] as const) {
       const { pairs, refused } = poolFor({ ladder, level, count: 6, seed: 'ac25' }, context);
       expect(pairs, `${ladder} ${level}`).toHaveLength(6);
       expect(refused.map((r) => r.reason).filter((r) => compiled.includes(r)), `${ladder} ${level}`).toEqual([]);
     }
-  }, 60_000);
+  }, 180_000);
 
   it('core_21.AC27 the hands never cross: the melody of each bar stays above the notes of the left hand', () => {
-    for (const [ladder, level] of [['intervals', 14], ['reading', 25], ['reading', 42], ['values', 3]] as const) {
-      const { pairs } = poolFor({ ladder, level, levels: ladder === 'values' ? { reading: 17 } : {}, count: 12, seed: 'ac27' }, context);
+    for (const [ladder, level] of [['intervals', 14], ['reading-across', 6], ['reading-c6', 1], ['values', 3]] as const) {
+      const { pairs } = poolFor({ ladder, level, levels: ladder === 'values' ? { 'reading-c4': 9, 'reading-c3': 5, 'reading-g4': 3, 'reading-c5': 1 } : {}, count: 12, seed: 'ac27' }, context);
       expect(pairs.length, `${ladder} ${level}`).toBe(12);
       for (const made of pairs.filter((p) => p.derivation.texture !== null && p.derivation.texture !== 'hands-by-turns')) {
         const [right, left] = (['RH', 'LH'] as const).map((h) => made.chart.tracks.find((t) => t.hand === h)!.id);
@@ -334,12 +407,93 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
         }
       }
     }
-  }, 60_000);
+  }, 180_000);
+});
+
+describe('the motif of the made pairs (core_21 rule 29)', () => {
+  it('core_21.AC32 a tune\'s motif bars: the bars on the rhythm of the bar before, and those playing an earlier bar\'s figure', () => {
+    const bar = (cell: string, ...figures: string[]) => ({ cell: { id: cell }, figures });
+    expect(motifBarsOf([bar('q-q-h', 'fig-u1-u2'), bar('q-q-h', 'fig-d1-d2'), bar('w'), bar('q-q-h', 'fig-u1-u2')])).toEqual({ rhythm: 1, figure: 1 });
+    expect(motifBarsOf([bar('w'), bar('w'), bar('h-h', 'fig-u2')])).toEqual({ rhythm: 1, figure: 0 });
+  });
+
+  it('core_21.AC32 the drawn pairs keep a motif: more bars repeat an earlier figure than one tune drawn alone gives', () => {
+    expect(MOTIF_SAMPLES).toBeGreaterThan(1);
+    const kept = (pairs: readonly { chart: Parameters<typeof motifOf>[0] }[]) => motifSummary(pairs.map((p) => motifOf(p.chart)));
+    const request = { ladder: 'values', level: 3, count: 16, seed: 'ac32' } as const;
+    const motif = kept(poolFor(request, { ...context, selfBand: false }).pairs);
+    // at this seed the made pairs repeat about one shaped bar in four (one in ten before the motif was scored)
+    expect(motif.repeatedShape).toBeGreaterThanOrEqual(0.2);
+    expect(motif.sameRhythm).toBeGreaterThanOrEqual(0.2);
+  }, 90_000);
+});
+
+describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
+  const withHands: PoolContext = { ...context, ladders: [...ladders, ...shippedLadders('hands')], selfBand: false };
+  const shows: Record<number, readonly (string | null)[]> = { 1: [null], 2: [null], 3: ['hands-by-turns'], 4: ['unison'], 5: ['held-home', 'home-fifth'], 6: ['open-fifth'], 7: ['broken-fifth'], 8: ['chords'] };
+
+  it('core_21.AC31 each hands level up to three notes at once is shown by one hand alone or by its own texture, at exactly that level', () => {
+    for (const [level, textures] of Object.entries(shows)) {
+      const { pairs } = poolFor({ ladder: 'hands', level: Number(level), count: 2, seed: 'ac31' }, withHands);
+      expect(pairs, `hands ${level}`).toHaveLength(2);
+      for (const made of pairs) {
+        expect(textures, `hands ${level}\n${made.abc}`).toContain(made.derivation.texture);
+        expect(made.profile.demand.hands, made.abc).toBe(Number(level));
+        expect(made.derivation.hand).toBe(level === '2' ? 'LH' : 'RH');
+        expect(pairsForPlay(made.chart, made.id)).toEqual([made.pair]);
+      }
+    }
+    for (const level of [9, 10, 11]) {
+      const { pairs, refused } = poolFor({ ladder: 'hands', level, count: 2, seed: 'ac31' }, withHands);
+      expect(pairs).toEqual([]);
+      expect(refused[0]!.reason).toMatch(/^no texture shows /u);
+    }
+  }, 240_000);
+
+  it('core_21.AC31 a request whose hand or staff the student\'s levels leave out is refused at once with its reason, not drawn until the attempts run out', () => {
+    const refused = (ladder: string, level: number, own: Record<string, number>) => poolFor({ ladder, level, levels: own, count: 3, seed: 'never' }, withHands);
+    // a bass staff note needs the left hand
+    expect(refused('reading-c3', 5, { hands: 1 })).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the hands level plays no left hand', count: 1 }] });
+    // chords under the tune need both staves
+    expect(refused('hands', 8, { 'reading-c4': 6, 'reading-g4': 2, 'reading-c5': 1 })).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the reading level reads one staff at a time', count: 1 }] });
+    expect(refused('reading-c3', 5, { hands: 2 }).pairs.length).toBe(3);
+  }, 90_000);
+
+  it('core_21.AC36 a request may name its signature and tempo, and a student who reads only the bass staff is given a left hand tune', () => {
+    const own = { 'reading-c4': 0, 'reading-c3': 6 };
+    const { pairs } = poolFor({ ladder: 'intervals', level: 2, levels: own, count: 2, seed: 'ac36' }, { ...withHands, keys: [1], bpm: 72, ladders: withHands.ladders.map((l) => ({ ...l, levels: l.levels.map((x) => (x.rule.kind === 'reading' && x.rule.notes ? { ...x, rule: { ...x.rule, notes: x.rule.notes.map((n) => n.replace(/^F(?=\d)/u, 'F#')) } } : x)) })) });
+    expect(pairs).toHaveLength(2);
+    for (const made of pairs) {
+      expect(made.derivation.hand).toBe('LH');
+      expect(made.derivation.signature.fifths).toBe(1);
+      expect(made.chart.tempoMap[0]!.bpm).toBe(72);
+      expect(made.chart.tracks[0]).toMatchObject({ hand: 'LH', clef: 'bass' });
+    }
+  });
+
+  it('core_21.AC31 the hands level sets the textures drawn, and the chords hold three notes under every bar and end on the home chord', () => {
+    expect(texturesAllowed(withHands.ladders, { hands: 4 })).toEqual(new Set(['hands-by-turns', 'unison']));
+    expect(texturesAllowed(withHands.ladders, { hands: 8 }).has('chords')).toBe(true);
+    expect(texturesAllowed(ladders, {})).toEqual(new Set(['hands-by-turns', 'held-home', 'home-fifth', 'broken-fifth'])); // no hands ladder: as before it
+    const below = poolFor({ ladder: 'reading-c4', level: 7, levels: { hands: 4 }, count: 6, seed: 'ac31' }, withHands).pairs;
+    expect(below).toHaveLength(6);
+    for (const made of below) expect(made.derivation.texture).toBe('unison');
+    for (const made of poolFor({ ladder: 'hands', level: 8, count: 4, seed: 'chords' }, withHands).pairs) {
+      const left = made.chart.tracks.find((t) => t.hand === 'LH')!.id;
+      const notes = made.chart.notes.filter((n) => n.track === left);
+      const byTick = new Map<number, string[]>();
+      for (const n of notes) byTick.set(n.tick, [...(byTick.get(n.tick) ?? []), n.spelling.step]);
+      for (const chord of byTick.values()) expect(chord, made.abc).toHaveLength(3);
+      const last = Math.max(...byTick.keys());
+      const home = made.derivation.key === 'A minor' ? ['A', 'C', 'E'] : ['C', 'E', 'G'];
+      if (made.derivation.key === 'C major' || made.derivation.key === 'A minor') expect(new Set(byTick.get(last)), made.abc).toEqual(new Set(home));
+    }
+  }, 240_000);
 });
 
 describe('style figures (ft_1_58)', () => {
   const styled: PoolContext = { ...context, repo: { ...repo, styleFigures: t<StyleFigure>(styleFiguresJson) } };
-  const company = { reading: 17, intervals: 6 };
+  const company = { 'reading-c4': 9, 'reading-c3': 5, 'reading-g4': 3, 'reading-c5': 1, intervals: 6 };
   const KEY_ALTERS: Record<number, Record<string, number>> = {};
   const keyAlter = (fifths: number, step: string) => {
     const sharps = 'FCGDAEB';
@@ -357,14 +511,14 @@ describe('style figures (ft_1_58)', () => {
       expect(pairs.length, style).toBe(12);
       for (const made of pairs) {
         expect(made.derivation.style).toBe(style);
-        expect(made.profile.demand.reading ?? 0, made.abc).toBeLessThanOrEqual(company.reading);
+        expect(made.profile.demand['reading-c4'] ?? 0, made.abc).toBeLessThanOrEqual(company['reading-c4']);
         expect(made.profile.beyond).toEqual([]);
         for (const n of made.chart.notes) expect(Math.abs(n.spelling.alter), made.abc).toBeLessThanOrEqual(1);
       }
       // the figures leave the key in some pairs, and only by a half step from a note of the key
       expect(pairs.filter((p) => outside(p).length > 0).length, style).toBeGreaterThan(0);
     }
-  });
+  }, 90_000);
 
   it('ft_1_58.AC1 the minor-sixth arpeggio plays the raised sixth of a minor key', () => {
     const arpeggio = t<StyleFigure>(styleFiguresJson).filter((f) => f.id === 'sty-u2-u4-u5-a0-0-3-7-9');
@@ -378,7 +532,7 @@ describe('style figures (ft_1_58)', () => {
     // in A minor the arpeggio from the home note is A C E F#
     const inA = pairs.filter((p) => p.derivation.key === 'A minor' && p.derivation.bars.some((b) => b.figures.includes(arpeggio[0]!.id)));
     for (const made of inA) expect(made.abc.includes('^F') || made.chart.notes.every((n) => n.spelling.step !== 'F' || n.spelling.alter === 0)).toBe(true);
-  });
+  }, 90_000);
 
   it('ft_1_58.AC2 manouche plays a minor key as harmonic minor where its raised seventh is read: the seventh is raised wherever it sounds, and the answer ends on the minor home note', () => {
     const { pairs } = poolFor({ ladder: 'values', level: 8, levels: company, count: 16, seed: 'ac2', style: 'manouche' }, styled);
@@ -398,21 +552,24 @@ describe('style figures (ft_1_58)', () => {
       const last = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track).at(-1)!;
       expect(last.spelling.step, made.abc).toBe(LETTERS[home]);
     }
-  });
+  }, 90_000);
 
   it('ft_1_58.AC3 a request naming a style plays a figure of it in every pair; one without a style plays none, though the repository holds them', () => {
-    const withStyle = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3', style: 'cool' }, styled).pairs;
+    // drawn unheld (rule 27): the style is what is tested, and the held draw triples the time
+    const unheld: PoolContext = { ...styled, selfBand: false };
+    const withStyle = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3', style: 'cool' }, unheld).pairs;
     expect(withStyle.length).toBe(10);
     for (const made of withStyle) expect(made.derivation.bars.some((b) => b.figures.some((f) => f.startsWith('sty-'))), made.abc).toBe(true);
-    const without = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, styled).pairs;
+    const without = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, unheld).pairs;
     expect(without.length).toBe(10);
     for (const made of without) expect(made.derivation.bars.every((b) => b.figures.every((f) => !f.startsWith('sty-')))).toBe(true);
-    expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, context).pairs.map((p) => p.abc));
-  });
+    expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, { ...context, selfBand: false }).pairs.map((p) => p.abc));
+  }, 90_000);
 
   it('ft_1_58.AC7 the cool style\'s pairs keep their tune within an eleventh, ten letter steps', () => {
     for (const seed of ['ac7a', 'ac7b', 'ac7c']) {
-      const pairs = poolFor({ ladder: 'values', level: 8, levels: { reading: 20, intervals: 8 }, count: 10, seed, style: 'cool' }, styled).pairs;
+      // the style's span is checked, not the load: drawn unheld, a third of the work
+      const pairs = poolFor({ ladder: 'values', level: 8, levels: { 'reading-c4': 10, 'reading-c3': 7, 'reading-g4': 3, 'reading-c5': 1, 'reading-across': 1, intervals: 8 }, count: 10, seed, style: 'cool' }, { ...styled, selfBand: false }).pairs;
       expect(pairs.length).toBe(10);
       for (const made of pairs) {
         const tune = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track);
@@ -420,5 +577,5 @@ describe('style figures (ft_1_58)', () => {
         expect(Math.max(...steps) - Math.min(...steps), made.abc).toBeLessThanOrEqual(10);
       }
     }
-  });
+  }, 90_000);
 });

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { FirstSightData } from './FirstSightScene';
 import type { EditorData } from './EditorScene';
 import type { NameData } from './NameScene';
 import type { SongData } from './SongScene';
@@ -44,9 +45,11 @@ import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { ProfilesData } from './ProfilesScene';
+import type { GateChoiceData } from './GateChoiceScene';
 import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
 import type { AdminCastData } from './AdminCastScene';
+import type { GeneratorBenchData } from './GeneratorBenchScene';
 import type { PowerUserData } from './PowerUserGateScene';
 
 /**
@@ -65,7 +68,7 @@ export interface SceneData {
   'touchTrainer': undefined;
   'colourRow': undefined;
   'chordTrainer': undefined;
-  'firstSight': undefined;
+  'firstSight': FirstSightData | undefined;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;
@@ -74,6 +77,7 @@ export interface SceneData {
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;
   'adminCast': AdminCastData | undefined;
+  'generatorBench': GeneratorBenchData | undefined;
   'adminPlayer': AdminPlayerData;
   'adminPassword': undefined;
   'teacher': TeacherData | undefined;
@@ -115,6 +119,7 @@ export interface SceneData {
   'art-demo': undefined;
   'kiurDoor': undefined;
   'learnResume': undefined;
+  'gateChoice': GateChoiceData;
   'trainerSummary': TrainerSummaryData;
   'earSession': EarSessionData;
   'earStats': undefined;
@@ -173,6 +178,8 @@ export interface SceneResult {
   'kiurDoor': 'back' | 'door';
   /** Reopening a half-learned piece (ft_1_32.AC16): go on where it stopped, or start over from the first bar. */
   'learnResume': 'continue' | 'over';
+  /** A gate with counted mistakes pressed (ft_1_67 rule 10): play its stage again, or grind the mistakes. */
+  'gateChoice': 'play' | 'grind';
   /** The end-of-session summary of a trainer (ft_0_10 reward signals): read, and the trainer is left. */
   'trainerSummary': 'closed';
   /** The ear trainer's custom session box (ft_1_10.AC15): start the session it saved, go back to the steps, or cancel (nothing changed). */

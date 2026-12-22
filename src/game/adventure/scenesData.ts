@@ -5,8 +5,8 @@ import { characterDefSchema, phrasePieceCharacters, type CharacterDef } from '..
 import { conversationSchema, type Conversation } from '../../core/dialogue/conversation';
 import { parseTugRules, type TugRules } from '../../core/exchange/tug';
 import tugRulesJson from '../../../content/challenge/rules.json';
-import exchangeRulesJson from '../../../content/exchange/rules.json';
-import { exchangeRulesSchema, type ExchangeRules } from '../../core/exchange/answer';
+import { EXCHANGE_RULES } from '../../core/exchange/answer';
+import { parseConcept, type ConceptDef } from '../../core/exchange/concept';
 import itemsJson from '../../../content/items/items.json';
 import { parseItems, type ItemDef } from '../../core/item/item';
 import { parseWandererRules, type WandererRules } from '../../core/island/wanderer';
@@ -55,8 +55,16 @@ export const CONVERSATIONS: ReadonlyMap<string, Conversation> = new Map(Object.v
 
 /** The tug's numbers (ft_1_21.AC5, content/challenge/rules.json), validated once. */
 export const TUG_RULES: TugRules = parseTugRules(tugRulesJson);
-/** The exchange's numbers (ft_1_21.AC23, content/exchange/rules.json), validated once. */
-export const EXCHANGE_RULES: ExchangeRules = exchangeRulesSchema.parse(exchangeRulesJson);
+/** The exchange's numbers (ft_1_21.AC23): the System config tunables (ft_1_63), read when an exchange starts. */
+export { EXCHANGE_RULES };
+
+const conceptFiles = import.meta.glob<unknown>('../../../content/concepts/*.json', { eager: true, import: 'default' });
+
+/** Every concept of `content/concepts/` by the character that carries it, validated once (ft_1_52 rule 9). */
+export const CONCEPTS: ReadonlyMap<string, ConceptDef> = new Map(Object.values(conceptFiles).map((raw) => {
+  const concept = parseConcept(raw);
+  return [concept.carrier, concept];
+}));
 
 /** Every item of `content/items/items.json` by its id, validated once (ft_1_20 item model, ft_1_21.AC15). */
 export const ITEMS: ReadonlyMap<string, ItemDef> = parseItems(itemsJson);

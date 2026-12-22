@@ -5,11 +5,12 @@
  * read music: the checks say what is true of the notes, the ear says whether it is worth playing. Plain HTML; abcjs draws.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import type { LevelDefinition } from '../../src/core/chart';
+import type { Chart, LevelDefinition } from '../../src/core/chart';
 import type { Ladder } from '../../src/core/concepts';
 import type { StyleList } from '../../src/core/properties/styles';
-import { parseFoundLoads, parseTemplates, poolFor, type FoundLoads, type MadePair, type MakingRepository } from '../../src/core/templates';
+import { parseFoundLoads, parseTemplates, parseTonalModel, poolFor, type FoundLoads, type MadePair, type MakingRepository, type TonalModel } from '../../src/core/templates';
 import { ABCJS_SRI, ABCJS_URL, scriptJson } from '../board/board';
+import { boardAbc, boardId, type BoardEntry } from './boardControls';
 
 /** The repository as the files of content/templates hold it. */
 export function loadRepository(dir: string): MakingRepository {
@@ -85,6 +86,7 @@ export function sheetPair(made: MadePair, ladder: Ladder, level: number): SheetP
       `uses nothing above its company: ${others.join(', ')}`,
       `read back as one question (bars 1-${half}, ends away from home) and its answer (bars ${half + 1}-${2 * half}, ends home)`,
       'compiles and lints as a piece; tune checks hold',
+      `fits a key ${made.tonal.keyFit}${made.tonal.surprise === null ? '' : `, surprise ${made.tonal.surprise} bits a move`} (rule 31)`,
     ],
     madeOf: `${made.derivation.form}, ${made.derivation.meter}, ${made.derivation.hand}; cells ${made.derivation.bars.map((b) => b.cell).join(' ')}; figures ${made.derivation.bars.map((b) => b.figures.join('+') || '-').join(' ')}; cadences ${made.derivation.cadences.join(', ')}${made.derivation.texture ? `; left hand ${made.derivation.texture}` : ''}; ${made.derivation.key}`,
     load: `${made.load.value} points (${made.load.scorer}${made.load.fitted ? '' : ', not fitted yet'})`,
@@ -109,35 +111,66 @@ export function madePairSheetData(asking: readonly Ladder[], repo: MakingReposit
   );
 }
 
-/** One pair on the by-ear board, with the level it was made for. */
-export interface BoardPair extends SheetPair {
+/** One tune on the by-ear board as the page shows it: a name that says nothing of where it came from, the level it shows. */
+export interface BoardPair {
+  id: string;
+  abc: string;
+  notes: { t: number; d: number; midi: number }[];
   ladder: string;
   level: number;
   adds: string;
 }
 
-/** AX-3 provisional (program-difficulty 4.6): the board's size and the most it may refuse for made pairs to pass. */
+/** AX-3 provisional (program-difficulty 4.6): the board's size and the most made pairs it may refuse for them to pass. */
 export const BOARD_SIZE = 20;
 export const BOARD_MAX_REFUSED = 4;
+
+/** One made pair at every level the ladders serve, in ladder and level order, the same for the same seed. */
+export function madePairsAtEveryLevel(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads; tonal?: TonalModel; selfBand?: boolean }, ladders: readonly Ladder[] = asking): BoardEntry[] {
+  return asking.flatMap((ladder) =>
+    ladder.levels.flatMap((at) => {
+      const result = poolFor(
+        { ladder: ladder.id, level: at.level, count: 1, seed: options.seed },
+        { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}), ...(options.tonal ? { tonal: options.tonal } : {}), ...(options.selfBand === false ? { selfBand: false } : {}) },
+      );
+      return result.pairs.map((p): BoardEntry => ({ chart: p.chart, hand: p.derivation.hand, ladder: ladder.id, level: at.level, adds: at.adds, from: p.id, control: null }));
+    }),
+  );
+}
+
+/** `size` of the entries spread evenly over them, and the rest. */
+export function spreadOver<T>(all: readonly T[], size: number): { picked: T[]; rest: T[] } {
+  if (all.length <= size) return { picked: [...all], rest: [] };
+  const at = new Set(Array.from({ length: size }, (_, i) => Math.floor((i * all.length) / size)));
+  return { picked: all.filter((_, i) => at.has(i)), rest: all.filter((_, i) => !at.has(i)) };
+}
 
 /**
  * The by-ear board (core_21 rule 13): `size` pairs spread evenly over every level the ladders serve, one pair a level, so
  * the listener hears the whole range. The same seed gives the same board.
  */
-export function madePairBoardData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { size: number; seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads }, ladders: readonly Ladder[] = asking): BoardPair[] {
-  const made = asking.flatMap((ladder) =>
-    ladder.levels.flatMap((at) => {
-      const result = poolFor({ ladder: ladder.id, level: at.level, count: 1, seed: options.seed }, { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}) });
-      return result.pairs.map((p) => ({ ...sheetPair(p, ladder, at.level), ladder: ladder.id, level: at.level, adds: at.adds }));
-    }),
-  );
-  if (made.length <= options.size) return made;
-  return Array.from({ length: options.size }, (_, i) => made[Math.floor((i * made.length) / options.size)]!);
+export function madePairBoardData(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { size: number; seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads; tonal?: TonalModel; selfBand?: boolean }, ladders: readonly Ladder[] = asking): BoardPair[] {
+  return boardPairs(spreadOver(madePairsAtEveryLevel(asking, repo, levels, styles, options, ladders), options.size).picked);
 }
 
-export function renderMadePairBoard(pairs: readonly BoardPair[], seed: string, abcjsUrl = ABCJS_URL): string {
+/** The tune as heard, in seconds, for the page's own player. */
+function soundOf(chart: Chart): { t: number; d: number; midi: number }[] {
+  const secondsPerTick = 60 / (chart.tempoMap[0]?.bpm ?? 72) / chart.ppq;
+  return soundsOf(chart.notes).map((n) => ({ t: round(n.tick * secondsPerTick), d: round(n.dur * secondsPerTick), midi: n.midi }));
+}
+
+/** The board's tunes as the page shows them, named by their place (`p01`, ...), every one written the same way. */
+export function boardPairs(entries: readonly BoardEntry[]): BoardPair[] {
+  return entries.map((e, i) => {
+    const abc = boardAbc(e.chart);
+    if (abc === null) throw new Error(`${e.from}: the board cannot write it`);
+    return { id: boardId(i), abc, notes: soundOf(e.chart), ladder: e.ladder, level: e.level, adds: e.adds };
+  });
+}
+
+export function renderMadePairBoard(pairs: readonly BoardPair[], seed: string, abcjsUrl = ABCJS_URL, maxRefused = BOARD_MAX_REFUSED): string {
   const sri = abcjsUrl === ABCJS_URL ? ` integrity="${ABCJS_SRI}" crossorigin="anonymous"` : '';
-  const data = { seed, maxRefused: BOARD_MAX_REFUSED, pairs };
+  const data = { seed, maxRefused, pairs };
   return BOARD_HTML.replace(/__ABCJS__|__DATA__/g, (name) => (name === '__ABCJS__' ? `<script src="${abcjsUrl.replace(/"/g, '&quot;')}"${sri}></script>` : scriptJson(data)));
 }
 
@@ -259,7 +292,7 @@ textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;margin-top:
 __ABCJS__
 </head><body><main>
 <h1>Made pairs by ear</h1>
-<p class="sub">Twenty little tunes, each a question and its answer, made by the program across all its levels. You don't need to read the notes: press Play and ask only "does this sound like a little tune worth playing?" Mark each one. The made tunes pass if no more than <span id="max"></span> of twenty are refused. When done, press Copy picks and paste them in the thread.</p>
+<p class="sub"><span id="count"></span> little tunes, each a question and its answer, across all the levels. You don't need to read the notes: press Play and ask only "does this sound like a little tune worth playing?" Mark each one. The tunes pass if no more than <span id="max"></span> are refused. When done, press Copy picks and paste them in the thread.</p>
 <div class="bar"><span class="tally" id="tally"></span><button id="copy">Copy picks</button><span class="lvl" id="copied"></span></div>
 <div id="pairs"></div>
 <textarea id="out" readonly hidden></textarea>
@@ -274,6 +307,7 @@ __ABCJS__
   const save = () => { try { localStorage.setItem(key, JSON.stringify(picks)); } catch (e) {} };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   document.getElementById('max').textContent = String(data.maxRefused);
+  document.getElementById('count').textContent = String(data.pairs.length);
   let ctx = null, playing = null;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const stop = () => { if (!playing) return; playing.voices.forEach((o) => { try { o.stop(); } catch (e) {} }); clearTimeout(playing.timer); playing.button.textContent = 'Play'; playing = null; };
@@ -324,3 +358,12 @@ __ABCJS__
 </script>
 </body></html>
 `;
+
+/** The books' tonal model (core_21 rule 31, `tonal-cli.ts`), or none when the file is not there yet. */
+export const TONAL_MODEL_FILE = 'content/bank/tonal-model.json';
+export function loadTonalModel(path: string = TONAL_MODEL_FILE): TonalModel | undefined {
+  if (!existsSync(path)) return undefined;
+  const read = parseTonalModel(JSON.parse(readFileSync(path, 'utf8')));
+  if (!read.ok) throw new Error(`${path}: ${read.error}`);
+  return read.model;
+}

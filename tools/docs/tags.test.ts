@@ -14,6 +14,10 @@ describe('work tags (d116)', () => {
   });
 
   it('lets code only point at the doc that holds the tag', () => {
-    expect(run({ 'src/a.ts': '// first guesses (TODO(R3) in ft_1_30)\n// (`TODO(painter)` in ft_1_31)\n// TODO(R3): fit them' })).toEqual(['src/a.ts:3']);
+    expect(run({ 'docs/features/ft_1_30-a.md': '- TODO(R3): x', 'docs/features/ft_1_31-a.md': '- TODO(painter): x', 'src/a.ts': '// first guesses (TODO(R3) in ft_1_30)\n// (`TODO(painter)` in ft_1_31)\n// TODO(R3): fit them' })).toEqual(['src/a.ts:3']);
+  });
+
+  it('fails a comment that points at a feature whose file holds no tag any more', () => {
+    expect(run({ 'docs/features/ft_1_30-a.md': '- NEEDS-HUMAN: x', 'src/a.ts': '// TODO(R3) in ft_1_30' })).toEqual(['src/a.ts:1']);
   });
 });

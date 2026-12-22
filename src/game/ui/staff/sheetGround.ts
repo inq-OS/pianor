@@ -28,11 +28,12 @@ function tidy(textures: Phaser.Textures.TextureManager): void {
 
 /**
  * The picture of the sheet for `layout`, whose top-left corner is at `origin` (screen pixels). The sheet covers the
- * layout's area, or from `ground.x` over `ground.width` for a staff moved in from the sides. `release` it with its staff.
+ * layout's area, or from `ground.x` over `ground.width` for a staff moved in from the sides, and from
+ * `ground.above` over the layout's top where a strip over the staff is the sheet's too. `release` it with its staff.
  */
-export function addSheet(scene: Phaser.Scene, layout: StaffLayout, origin: { x: number; y: number }, ground: { x: number; width: number } = { x: origin.x, width: layout.width }): { image: Phaser.GameObjects.Image; release: () => void; edges: { top: number; bottom: number } } {
+export function addSheet(scene: Phaser.Scene, layout: StaffLayout, origin: { x: number; y: number }, ground: { x: number; width: number; above?: number } = { x: origin.x, width: layout.width }): { image: Phaser.GameObjects.Image; release: () => void; edges: { top: number; bottom: number } } {
   const fine = frameView(scene.scale.width, scene.scale.height).fine;
-  const plan = sheetForStaff(layout, fine, { before: origin.x - ground.x, width: ground.width });
+  const plan = sheetForStaff(layout, fine, { before: origin.x - ground.x, width: ground.width, above: ground.above ?? 0 });
   const key = keyOf(plan);
   if (!scene.textures.exists(key)) {
     const rgba = toRgba(paintParchment(plan), PARCHMENT_PALETTE);
@@ -41,7 +42,7 @@ export function addSheet(scene: Phaser.Scene, layout: StaffLayout, origin: { x: 
   }
   users.set(key, (users.get(key) ?? 0) + 1);
   tidy(scene.textures);
-  const image = scene.add.image(ground.x, origin.y, key).setOrigin(0, 0).setScale(fine);
+  const image = scene.add.image(ground.x, origin.y - (ground.above ?? 0), key).setOrigin(0, 0).setScale(fine);
   const textures = scene.textures;
   let released = false;
   return {

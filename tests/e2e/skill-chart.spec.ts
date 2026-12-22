@@ -132,11 +132,11 @@ test.describe('the player level and the concept rows on the card (ft_0_10.AC13, 
     const errors = await openCard(page);
     await page.evaluate(() => {
       const scene = window.__game.scene.getScene('profile') as unknown as { registry: { get(k: string): { profiles: { active: Record<string, unknown> } } } };
-      scene.registry.get('context').profiles.active.ladderLevels = { reading: 3, values: 1, ear: 2 };
+      scene.registry.get('context').profiles.active.ladderLevels = { reading: 3, values: 1, ear: 2 }; // the one reading level of a save from before the branches
     });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
     await expect.poll(() => sceneTexts(page, 'profile')).toContain('Level 6');
-    expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Rank 1', '3', '1', '0', '2']));
+    expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Rank 1', '3', '1', '0', '2', 'C4', 'C3', 'G4', 'C5', 'G2', 'C2', 'C6', 'C4±']));
     await page.screenshot({ path: 'test-results/concept-rows-card.png' });
     expectNoErrors(errors);
   });
