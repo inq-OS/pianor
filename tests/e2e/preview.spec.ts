@@ -51,8 +51,8 @@ test.describe('piece preview page', () => {
     await expect(page.locator('body')).toContainText('fits levels 1');
     await expect(page.locator('body')).toContainText(/difficulty \d+\/100, \w+ [\d.]+ stars, proposed \(not confirmed, score [\d.]+/); // core_08.AC3
     // what the piece needs of each ladder, with the thing and the bar that set it (core_22)
-    await expect(page.getByTestId('demand')).toContainText(/reading-\S+ +level +\d+  .+, bar \d+/);
-    await expect(page.getByTestId('demand')).toContainText(/values +level +\d+  .+, bar \d+/);
+    await expect(page.getByTestId('demand')).toContainText(/reading-\S+ +level +\d+ {2}.+, bar \d+/);
+    await expect(page.getByTestId('demand')).toContainText(/values +level +\d+ {2}.+, bar \d+/);
     await page.getByTestId('difficulty').screenshot({ path: 'test-results/preview-demand.png' });
     await expect(page.locator('body')).toContainText(/Parts: .+ \d+\/100/); // core_08.AC7
     expect(await staff(page)).toMatchObject({ notes: 23, fits: true });
