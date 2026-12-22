@@ -19,10 +19,12 @@ const number = (min: number, max: number) => z.strictObject({ value: z.number().
 const share = number(0, 1);
 const days = number(0.01, 10_000);
 
+/** A theory fitted to a player has its own start and slips, as each explains the same play in its own way; without them those of `numbers` hold. */
+const own = { startRight: share.optional(), slipShare: share.optional() };
 const memoriesSchema = z.strictObject({
-  fading: z.strictObject({ gain: number(0, 5), decay: number(0, 3) }),
-  'two-store': z.strictObject({ fastGain: share, slowGain: share, fastHalfLifeDays: days, slowHalfLifeDays: days, crowding: share }),
-  'known-or-not': z.strictObject({ learnChance: share, firstLifeDays: days, lifeGrowth: number(1, 10) }),
+  fading: z.strictObject({ ...own, gain: number(0, 5), decay: number(0, 3) }),
+  'two-store': z.strictObject({ ...own, fastGain: share, slowGain: share, fastHalfLifeDays: days, slowHalfLifeDays: days, crowding: share }),
+  'known-or-not': z.strictObject({ ...own, learnChance: share, firstLifeDays: days, lifeGrowth: number(1, 10) }),
 });
 
 export const learnerNumbersSchema = z.strictObject({
@@ -133,13 +135,13 @@ export interface LearnerTraits {
   readonly speed: number;
 }
 
-/** The learner number `seed` of the crowd the numbers describe: the same seed is the same learner under every theory. */
-export function drawTraits({ numbers }: LearnerNumbers, seed: number): LearnerTraits {
+/** The learner number `seed` of the crowd the numbers describe: the same seed is the same learner under every theory that has no start or slips of its own. */
+export function drawTraits({ numbers }: LearnerNumbers, seed: number, { startRight = numbers.startRight, slipShare = numbers.slipShare }: Partial<Pick<LearnerNumbers['numbers'], 'startRight' | 'slipShare'>> = {}): LearnerTraits {
   const random = mulberry32(seed);
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
-  const top = 1 - numbers.slipShare.value;
+  const top = 1 - slipShare.value;
   return {
-    startRight: Math.min(top, Math.max(0, numbers.startRight.value + normal() * numbers.startSpread.value)),
+    startRight: Math.min(top, Math.max(0, startRight.value + normal() * numbers.startSpread.value)),
     speed: Math.exp(normal() * numbers.speedSpread.value),
   };
 }
@@ -159,6 +161,8 @@ export const KNOWN_SHARE = 0.9;
 
 export class Learner {
   readonly traits: LearnerTraits;
+  /** The share of first presses that go wrong however well a thing is known. */
+  readonly slips: number;
   private readonly correct: Memory;
   private readonly steady: Memory;
   private readonly random: () => number;
@@ -166,7 +170,9 @@ export class Learner {
 
   constructor(private readonly n: LearnerNumbers, { theory, seed, skill = 'facts', traits, harder }: LearnerOptions) {
     this.harder = harder ?? (() => 0);
-    this.traits = traits ?? drawTraits(n, seed);
+    const { startRight = n.numbers.startRight, slipShare = n.numbers.slipShare } = n.memories[skill][theory];
+    this.slips = slipShare.value;
+    this.traits = traits ?? drawTraits(n, seed, { startRight, slipShare });
     this.random = mulberry32(seed * 7919 + 13);
     this.correct = memoryOf(theory, n.memories[skill], this.traits.speed, this.random);
     // steadiness always grows bit by bit, so an all-or-none learner's hands do not turn steady in one go
@@ -175,7 +181,7 @@ export class Learner {
 
   /** The chance that `item` comes right at the first try on `day`; slips stay however well it is known. */
   right(item: string, day: number): number {
-    const top = 1 - this.n.numbers.slipShare.value;
+    const top = 1 - this.slips;
     const start = Math.min(top, Math.max(0, this.traits.startRight - this.harder(item)));
     return start + (top - start) * this.correct.strength(item, day);
   }
@@ -200,7 +206,7 @@ export class Learner {
     const between = (fresh: number, known: number) => fresh + (known - fresh) * steady;
     return {
       ...abilityGrade(4), slipShare: 0, earlyReleaseShare: 0,
-      rightShare: Math.min(1 - numbers.slipShare.value, ...items.map((item) => this.right(item, day))),
+      rightShare: Math.min(1 - this.slips, ...items.map((item) => this.right(item, day))),
       spreadMs: between(numbers.spreadMsNew.value, numbers.spreadMsKnown.value),
       hesitateShare: between(numbers.thinkShareNew.value, numbers.thinkShareKnown.value),
       hesitateMs: [Math.round(between(1200, 200)), Math.round(between(3000, 500))],

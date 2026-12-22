@@ -6,7 +6,7 @@ import { Learner, LEARNER_THEORIES, loadLearnerNumbers, type LearnerNumbers, typ
 import { Random } from '../../src/core/random';
 import { emptyRecord, keepAnswers } from '../../src/core/trainer/practiceRecord';
 import { isPrivatePath, numbersFile } from './learnerFiles';
-import { barsOf, chancesOf, factsOf, fitLearner, fittedMemory, fitReport, fitTheories, unfitted, withFits, worthUsing, type DayOfThing, type LearnerFit, type TheoryFits, type Things } from './learnerFit';
+import { barsOf, chancesOf, factsOf, fitLearner, fittedMemory, fitReport, fitTheories, unfitted, withFits, type DayOfThing, type LearnerFit, type TheoryFits, type Things } from './learnerFit';
 
 const numbers = loadLearnerNumbers(numbersJson);
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -37,7 +37,7 @@ function play(theory: LearnerTheory, fit: LearnerFit, seed: number, { skill = 'f
 }
 
 const meanFit = (theory: LearnerTheory, truth: LearnerFit, skill: SkillKind = 'facts') => {
-  const fits = [1, 2, 3, 4].map((seed) => fitLearner(theory, numbers, skill, play(theory, truth, seed, { skill })).fit);
+  const fits = [1, 2, 3, 4].map((seed) => fitLearner(theory, numbers, skill, play(theory, truth, seed, { skill })));
   return (name: keyof LearnerFit) => fits.reduce((all, fit) => all + fit[name], 0) / fits.length;
 };
 
@@ -64,6 +64,10 @@ describe('the learner fitted to play (ft_1_71.AC10)', () => {
     expect(quick!('speed')).toBeGreaterThan(1.5 * slow!('speed'));
     expect(quick!('start')).toBeLessThan(0.45);
     expect(slow!('start')).toBeGreaterThan(0.7);
+    // one who slips often is not taken for a slow learner
+    const slips = meanFit(theory, SLIPS, 'fingers');
+    expect(slips('slip')).toBeGreaterThan(0.1);
+    expect(slips('speed')).toBeGreaterThan(1.5 * slow!('speed'));
   });
 
   it.each(['facts', 'fingers'] as const)('ft_1_71.AC10 %s: a learner unlike the file takes its place', (skill) => {
@@ -71,8 +75,9 @@ describe('the learner fitted to play (ft_1_71.AC10)', () => {
     expect(withFits(numbers, skill, fits)).not.toBe(numbers);
   });
 
-  it.each([['who never learns', 0.7], ['who is as the file says', undefined]] as const)('ft_1_71.AC10 a learner %s leaves the file\'s numbers', (_, flat) => {
-    expect(withFits(numbers, 'facts', fitTheories(numbers, 'facts', play('fading', unfitted(numbers), 1, { flat })))).toBe(numbers);
+  it('ft_1_71.AC10 a learner who never learns, or who is as the file says, leaves the file\'s numbers', () => {
+    const things = [play('fading', unfitted(numbers), 2, { flat: 0.7 }), play('fading', unfitted(numbers), 2)];
+    for (const all of things) expect(withFits(numbers, 'facts', fitTheories(numbers, 'facts', all))).toBe(numbers);
   });
 
   it('ft_1_71.AC10 the all-or-none theory\'s chance is what its learners do on average', () => {
@@ -97,32 +102,18 @@ describe('the learner fitted to play (ft_1_71.AC10)', () => {
     expect(fitReport('x', null)[0]).toMatch(/too little play/);
   });
 
-  it('ft_1_71.AC10 only fits ahead of every rival in every week take the place of the file\'s numbers', () => {
+  it('ft_1_71.AC10 only a fit ahead of every rival in every week takes the place of the file\'s numbers, with its own start and slips', () => {
     const fits = (...ahead: [number, number, number]) => Object.fromEntries(LEARNER_THEORIES.map((t, i) => [t, { fit: QUICK, foretold: { answers: 90, fit: 0.1, rivals: [0.2, 0.2, 0.2], weeks: 3, ahead: ahead[i]! } }])) as unknown as TheoryFits;
-    expect(worthUsing(fits(3, 2, 3).fading.foretold)).toBe(true);
-    expect(worthUsing(fits(3, 2, 3)['two-store'].foretold)).toBe(false);
-    // what is read shares its start and slips, so it is taken whole or not at all
-    expect(withFits(numbers, 'facts', fits(3, 2, 3))).toBe(numbers);
+    expect(withFits(numbers, 'facts', fits(2, 2, 0))).toBe(numbers);
     expect(withFits(numbers, 'facts', null)).toBe(numbers);
-    const own = loadLearnerNumbers(JSON.parse(JSON.stringify(withFits(numbers, 'facts', fits(3, 3, 3)))));
-    expect(own.numbers.startRight).toMatchObject({ value: 0.3, from: 'fitted' });
-    expect(own.numbers.slipShare).toMatchObject({ value: 0.02, from: 'fitted' });
-    expect(own.memories.facts.fading.gain).toMatchObject({ value: 2.5 * numbers.memories.facts.fading.gain.value, from: 'fitted' });
-    expect(own.memories.fingers).toEqual(numbers.memories.fingers);
-    const bars = withFits(numbers, 'fingers', fits(3, 2, 3));
-    expect(bars.numbers).toEqual(numbers.numbers);
-    expect(bars.memories.fingers.fading.gain.from).toBe('fitted');
-    expect(bars.memories.fingers['two-store']).toEqual(numbers.memories.fingers['two-store']);
-  });
-
-  it('ft_1_71.AC10 the numbers foretold with are the numbers written: one start and one share of slips for what is read, the file\'s slips for bars', () => {
-    const { fading, 'two-store': two, 'known-or-not': one } = fitTheories(numbers, 'facts', play('two-store', SLIPS, 2))!;
-    for (const other of [two, one]) {
-      expect(other.fit.start).toBeCloseTo(fading.fit.start, 9);
-      expect(other.fit.slip).toBeCloseTo(fading.fit.slip, 9);
-    }
-    const bars = fitTheories(numbers, 'fingers', play('two-store', SLIPS, 2, { skill: 'fingers' }))!;
-    for (const theory of LEARNER_THEORIES) expect(bars[theory].fit.slip).toBeCloseTo(numbers.numbers.slipShare.value, 9);
+    const own = loadLearnerNumbers(JSON.parse(JSON.stringify(withFits(withFits(numbers, 'facts', fits(3, 2, 3)), 'fingers', fits(2, 3, 2)))));
+    expect(own.numbers).toEqual(numbers.numbers);
+    expect(own.memories.facts.fading).toMatchObject({ gain: { value: 2.5 * numbers.memories.facts.fading.gain.value, from: 'fitted' }, startRight: { value: 0.3, from: 'fitted' }, slipShare: { value: 0.02, from: 'fitted' } });
+    expect(own.memories.facts['two-store']).toEqual(numbers.memories.facts['two-store']);
+    expect(own.memories.fingers.fading).toEqual(numbers.memories.fingers.fading);
+    // how much of a piece is right at first sight is set by the trial, so the start of bars is not written
+    expect(own.memories.fingers['two-store'].slipShare?.value).toBe(0.02);
+    expect(own.memories.fingers['two-store'].startRight).toBeUndefined();
   });
 
   it('ft_1_71.AC10 what is made from a player\'s data goes under private/ only, and --numbers needs a file', () => {

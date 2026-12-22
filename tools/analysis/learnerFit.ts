@@ -156,18 +156,11 @@ const middleOf = ({ numbers: { startRight, slipShare } }: LearnerNumbers) => [lo
 const SPREAD = [0.7, 0.8, 1, 1.2, 1.2];
 const fitOf = (x: readonly number[]): LearnerFit => ({ start: share(x[0]!), speed: Math.exp(x[1]!), keep: Math.exp(x[2]!), slip: Math.min(0.5, Math.exp(x[3]!)), known: clamp(share(x[4]!), 0.001, 0.999) });
 const pointOf = (f: LearnerFit) => [logit(clamp(f.start, 0.001, 0.999)), Math.log(f.speed), Math.log(f.keep), Math.log(f.slip), logit(f.known)];
-const NAMES: readonly (keyof LearnerFit)[] = ['start', 'speed', 'keep', 'slip', 'known'];
-
 /** The file's own numbers as a fit. */
 export const unfitted = (numbers: LearnerNumbers): LearnerFit => fitOf(middleOf(numbers));
 
-interface Found {
-  readonly fit: LearnerFit;
-  readonly cost: number;
-}
-
-/** Fits one theory to the days before `until`: the likeliest numbers, held near the file's where play says little. The search begins at `from`; the numbers named in `held` stay as they are there. */
-export function fitLearner(theory: LearnerTheory, numbers: LearnerNumbers, skill: SkillKind, things: Things, { until = Infinity, from = unfitted(numbers), held = [] }: { until?: number; from?: LearnerFit; held?: readonly (keyof LearnerFit)[] } = {}): Found {
+/** Fits one theory to the days before `until`: the likeliest numbers, held near the file's where play says little. The search begins at `from`. */
+export function fitLearner(theory: LearnerTheory, numbers: LearnerNumbers, skill: SkillKind, things: Things, { until = Infinity, from = unfitted(numbers) }: { until?: number; from?: LearnerFit } = {}): LearnerFit {
   const seen = (d: DayOfThing) => d.day < until;
   const past = [...things.values()].map((days) => days.filter(seen)).filter((days) => days.length > 0);
   const middle = middleOf(numbers);
@@ -185,7 +178,6 @@ export function fitLearner(theory: LearnerTheory, numbers: LearnerNumbers, skill
   for (let step = 1; step > 0.06;) {
     let moved = false;
     for (let i = 0; i < best.length; i++) {
-      if (held.includes(NAMES[i]!)) continue;
       for (const way of [1, -1]) {
         const tried = best.map((v, j) => (j === i ? v + way * step * SPREAD[i]! : v)), costs = costOf(tried);
         if (costs < cost - 1e-6) [best, cost, moved] = [tried, costs, true];
@@ -193,23 +185,7 @@ export function fitLearner(theory: LearnerTheory, numbers: LearnerNumbers, skill
     }
     if (!moved) step /= 2;
   }
-  return { fit: fitOf(best), cost };
-}
-
-type Fits = Readonly<Record<LearnerTheory, LearnerFit>>;
-const forEachTheory = <T>(of: (theory: LearnerTheory) => T): Record<LearnerTheory, T> => ({ fading: of('fading'), 'two-store': of('two-store'), 'known-or-not': of('known-or-not') });
-
-/**
- * The three theories fitted as the file holds them. On what is read they share one start and one share of slips: those of the
- * theory that finds the play likeliest, the others fitted again with them. On bars the slips are the file's, and the start is
- * each theory's own: it is not written, as a trial sets how much of a piece is right at first sight.
- */
-function fitTogether(numbers: LearnerNumbers, skill: SkillKind, things: Things, until: number, from: Fits): Fits {
-  const slip = numbers.numbers.slipShare.value;
-  const own = forEachTheory((t) => fitLearner(t, numbers, skill, things, { until, ...(skill === 'fingers' ? { from: { ...from[t], slip }, held: ['slip'] } : { from: from[t] }) }));
-  if (skill === 'fingers') return forEachTheory((t) => own[t].fit);
-  const likeliest = [...LEARNER_THEORIES].sort((a, b) => own[a].cost - own[b].cost)[0]!, shared = own[likeliest].fit;
-  return forEachTheory((t) => (t === likeliest ? shared : fitLearner(t, numbers, skill, things, { until, from: { ...own[t].fit, start: shared.start, slip: shared.slip }, held: ['start', 'slip'] }).fit));
+  return fitOf(best);
 }
 
 /** The chance of right at each day of a thing from `until` on, from what was seen before it and the practice since. */
@@ -254,16 +230,18 @@ export type TheoryFits = Readonly<Record<LearnerTheory, { fit: LearnerFit; foret
 const worthOf = (fits: TheoryFits) => LEARNER_THEORIES.filter((t) => worthUsing(fits[t].foretold));
 
 /**
- * The learner's numbers with the fits worth using in place of the guesses. The start and the slips are shared by the theories,
- * so what is read is taken only when all three are worth using: a file half fitted would hold a pair no week was foretold with.
+ * The learner's numbers with the fits worth using in place of the guesses, each theory on its own: its memory, its slips and, for
+ * what is read, its start. A trial sets how much of a piece is right at first sight, so the start of bars is only told.
  */
 export function withFits(numbers: LearnerNumbers, skill: SkillKind, fits: TheoryFits | null): LearnerNumbers {
-  if (!fits || worthOf(fits).length === 0 || (skill === 'facts' && worthOf(fits).length < LEARNER_THEORIES.length)) return numbers;
-  const file = numbers.memories[skill], of = <T extends LearnerTheory>(t: T) => (worthUsing(fits[t].foretold) ? fittedMemory(file, fits[t].fit)[t] : file[t]);
-  const memories = { ...numbers.memories, [skill]: { fading: of('fading'), 'two-store': of('two-store'), 'known-or-not': of('known-or-not') } };
-  if (skill === 'fingers') return { ...numbers, memories };
-  const { start, slip } = fits.fading.fit;
-  return { ...numbers, memories, numbers: { ...numbers.numbers, startRight: { ...numbers.numbers.startRight, value: start, from: 'fitted' }, slipShare: { ...numbers.numbers.slipShare, value: slip, from: 'fitted' } } };
+  if (!fits || worthOf(fits).length === 0) return numbers;
+  const file = numbers.memories[skill], { startRight, slipShare } = numbers.numbers;
+  const of = <T extends LearnerTheory>(t: T) => {
+    if (!worthUsing(fits[t].foretold)) return file[t];
+    const { fit } = fits[t], start = { startRight: { ...startRight, value: fit.start, from: 'fitted' as const } };
+    return { ...fittedMemory(file, fit)[t], ...(skill === 'facts' ? start : {}), slipShare: { ...slipShare, value: fit.slip, from: 'fitted' as const } };
+  };
+  return { ...numbers, memories: { ...numbers.memories, [skill]: { fading: of('fading'), 'two-store': of('two-store'), 'known-or-not': of('known-or-not') } } };
 }
 
 const share2 = (v: number) => `${Math.round(100 * v)}%`;
@@ -291,33 +269,32 @@ function weeksOf(things: Things): number[] {
 }
 
 /**
- * The three theories fitted to the whole record, and how fits made the same way from the days before each of the last weeks
- * foretell it; null with too little play. How often a thing was practised in the week foretold is known to the fits and to the
- * file's numbers alike, its answers to none.
+ * Each theory fitted to the whole record, and how fits made the same way from the days before each of the last weeks foretell it;
+ * null with too little play. How often a thing was practised in the week foretold is known to the fits and to the file's numbers
+ * alike, its answers to none.
  */
 export function fitTheories(numbers: LearnerNumbers, skill: SkillKind, things: Things): TheoryFits | null {
   const weeks = weeksOf(things);
   if (weeks.length === 0) return null;
-  const file = unfitted(numbers);
-  let fits: Fits = forEachTheory(() => file);
-  const misses: Record<LearnerTheory, { own: number; rivals: number[] }[][]> = { fading: [], 'two-store': [], 'known-or-not': [] };
-  for (const until of weeks) {
+  const file = unfitted(numbers), mean = (values: readonly number[]) => sum(values) / values.length;
+  const fitted = (theory: LearnerTheory) => {
     // each week's search begins where the week before ended, never where a later one did
-    fits = fitTogether(numbers, skill, things, until, fits);
-    const plain = plainRivals(things, until);
-    for (const theory of LEARNER_THEORIES) {
-      misses[theory].push([...things].flatMap(([item, days]) => {
+    let fit = file;
+    const misses = weeks.map((until) => {
+      fit = fitLearner(theory, numbers, skill, things, { until, from: fit });
+      const plain = plainRivals(things, until);
+      return [...things].flatMap(([item, days]) => {
         const upTo = days.filter((d) => d.day < until + 7);
-        const [own, unchanged] = [fits[theory], file].map((fit) => foretell(theory, numbers, skill, fit, upTo, until));
+        const [own, unchanged] = [fit, file].map((f) => foretell(theory, numbers, skill, f, upTo, until));
         return upTo.filter((d) => d.day >= until).flatMap((d, i) => (d.of === 0 ? [] : [{ own: (d.right / d.of - own![i]!) ** 2, rivals: [...plain.map((rival) => rival(item)), unchanged![i]!].map((chance) => (d.right / d.of - chance) ** 2) }]));
-      }));
-    }
-  }
-  fits = fitTogether(numbers, skill, things, Infinity, fits);
-  const mean = (values: readonly number[]) => sum(values) / values.length;
-  return forEachTheory((theory) => {
-    const all = misses[theory].flat();
-    const ahead = misses[theory].filter((week) => RIVALS.every((_, r) => mean(week.map((m) => m.own)) < mean(week.map((m) => m.rivals[r]!)))).length;
-    return { fit: fits[theory], foretold: { answers: all.length, fit: mean(all.map((m) => m.own)), rivals: RIVALS.map((_, r) => mean(all.map((m) => m.rivals[r]!))), weeks: weeks.length, ahead } };
-  });
+      });
+    });
+    const all = misses.flat();
+    const ahead = misses.filter((week) => RIVALS.every((_, r) => mean(week.map((m) => m.own)) < mean(week.map((m) => m.rivals[r]!)))).length;
+    return {
+      fit: fitLearner(theory, numbers, skill, things, { from: fit }),
+      foretold: { answers: all.length, fit: mean(all.map((m) => m.own)), rivals: RIVALS.map((_, r) => mean(all.map((m) => m.rivals[r]!))), weeks: weeks.length, ahead },
+    };
+  };
+  return { fading: fitted('fading'), 'two-store': fitted('two-store'), 'known-or-not': fitted('known-or-not') };
 }

@@ -112,6 +112,18 @@ describe('the crowd and its numbers (ft_1_71)', () => {
     expect(crowd.reduce((a, b) => a + b, 0) / 200).toBeCloseTo(0.8, 1);
   });
 
+  it('ft_1_71.AC3 a theory with its own start and slips goes by them, on that skill alone', () => {
+    const own = structuredClone(numbers);
+    Object.assign(own.memories.facts.fading, { startRight: { value: 0.3, from: 'fitted', about: 'synthetic' }, slipShare: { value: 0.2, from: 'fitted', about: 'synthetic' } });
+    const loaded = loadLearnerNumbers(own), learner = (theory: LearnerTheory, skill: SkillKind) => new Learner(loaded, { theory, skill, seed: 5 });
+    const fitted = learner('fading', 'facts'), plain = new Learner(numbers, { theory: 'fading', seed: 5 });
+    expect(fitted.right('x', 0)).toBeCloseTo(plain.right('x', 0) - (numbers.numbers.startRight.value - 0.3), 9);
+    for (let i = 0; i < 200; i++) fitted.practise(['x'], 0);
+    expect(fitted.right('x', 0)).toBeCloseTo(0.8, 3);
+    expect(fitted.player(['x'], 0).rightShare).toBeCloseTo(0.8, 3);
+    for (const other of [learner('fading', 'fingers'), learner('two-store', 'facts')]) expect([other.slips, other.traits]).toEqual([plain.slips, plain.traits]);
+  });
+
   it('ft_1_71.AC3 a number that does not say where it is from, or is no share, is refused', () => {
     const broken = structuredClone(numbersJson) as { numbers: { slipShare: { value: number; from: string } } };
     broken.numbers.slipShare.from = 'somewhere';

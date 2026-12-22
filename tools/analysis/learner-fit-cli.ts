@@ -23,12 +23,11 @@ if (!file || file.startsWith('--') || (flag !== undefined && (flag !== '--write'
   const play = realPlayOf(JSON.parse(readFileSync(file, 'utf8')), (iso) => dayString(new Date(iso)));
   if (target) mkdirSync(dirname(target), { recursive: true });
   if (play.autoBars > 0) console.log('The auto-player played on this profile: what it answered is counted in what is read, so the fit is part its own.\n');
-  const facts = fitTheories(numbers, 'facts', factsOf(play.knowledge.record ?? emptyRecord()));
-  // the bars are fitted with the slips that will be written beside them
-  const read = withFits(numbers, 'facts', facts), fingers = fitTheories(read, 'fingers', barsOf(play)), fitted = withFits(read, 'fingers', fingers);
+  const facts = fitTheories(numbers, 'facts', factsOf(play.knowledge.record ?? emptyRecord())), fingers = fitTheories(numbers, 'fingers', barsOf(play));
+  const fitted = withFits(withFits(numbers, 'facts', facts), 'fingers', fingers);
   for (const line of [...fitReport('What is read (notes, lengths, intervals)', facts), '', ...fitReport('What the fingers learn (bars of pieces)', fingers)]) console.log(line);
   if (target) {
     if (fitted !== numbers) writeFileSync(target, `${JSON.stringify(fitted, null, 2)}\n`);
-    console.log(fitted !== numbers ? `\nwritten: ${target}; try it with --numbers ${target}` : '\nnothing written: no fit is worth using yet (what is read needs all three theories)');
+    console.log(fitted !== numbers ? `\nwritten: ${target} (a theory whose fit is not worth using keeps the file's numbers); try it with --numbers ${target}` : '\nnothing written: no fit is worth using yet');
   }
 }
