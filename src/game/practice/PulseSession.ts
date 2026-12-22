@@ -101,7 +101,7 @@ export class PulseSession {
 
   /** The prizes the run on the staff is for. */
   pulseFocus(rewards: PulseRewards): PulseFocus {
-    return pulsePrizeFocus(currentPulseRun(this.plan, this.progress).step, rewards);
+    return pulsePrizeFocus(this.plan, currentPulseRun(this.plan, this.progress).step, rewards);
   }
 
   rewards(): LearnRewards {
