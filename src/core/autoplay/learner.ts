@@ -19,8 +19,8 @@ const number = (min: number, max: number) => z.strictObject({ value: z.number().
 const share = number(0, 1);
 const days = number(0.01, 10_000);
 
-/** A theory fitted to a player has its own start and slips, as each explains the same play in its own way; without them those of `numbers` hold. */
-const own = { startRight: share.optional(), slipShare: share.optional() };
+/** What a theory fitted to a player may hold of its own, as each explains the same play in its own way (`numbersOf`); without them those of `numbers` hold. */
+const own = { startRight: share.optional(), slipShare: share.optional(), steadyRate: number(0, 5).optional(), spreadMsKnown: number(0, 1000).optional(), thinkShareKnown: share.optional() };
 const memoriesSchema = z.strictObject({
   fading: z.strictObject({ ...own, gain: number(0, 5), decay: number(0, 3) }),
   'two-store': z.strictObject({ ...own, fastGain: share, slowGain: share, fastHalfLifeDays: days, slowHalfLifeDays: days, crowding: share }),
@@ -41,6 +41,25 @@ export type LearnerNumbers = z.infer<typeof learnerNumbersSchema>;
 
 /** The numbers of `content/dev/learners.json`, checked. */
 export const loadLearnerNumbers = (json: unknown): LearnerNumbers => learnerNumbersSchema.parse(json);
+
+/** The numbers a learner of a theory goes by in a skill: the file's, with the theory's own in their place. */
+export function numbersOf(n: LearnerNumbers, skill: SkillKind, theory: LearnerTheory): LearnerNumbers['numbers'] {
+  const { numbers } = n, { startRight = numbers.startRight, slipShare = numbers.slipShare, steadyRate = numbers.steadyRate, spreadMsKnown = numbers.spreadMsKnown, thinkShareKnown = numbers.thinkShareKnown } = n.memories[skill][theory];
+  return { ...numbers, startRight, slipShare, steadyRate, spreadMsKnown, thinkShareKnown };
+}
+
+/** How the hands play a thing as steady as `steady` (0 just met, 1 known well): the scatter, the share of steps they stop to think before, and for how long. */
+export function handsAt(numbers: Pick<LearnerNumbers['numbers'], 'spreadMsNew' | 'spreadMsKnown' | 'thinkShareNew' | 'thinkShareKnown'>, steady: number): Pick<AbilityGrade, 'spreadMs' | 'hesitateShare'> & { hesitateMs: [number, number] } {
+  const between = (fresh: number, known: number) => fresh + (known - fresh) * steady;
+  return {
+    spreadMs: between(numbers.spreadMsNew.value, numbers.spreadMsKnown.value),
+    hesitateShare: between(numbers.thinkShareNew.value, numbers.thinkShareKnown.value),
+    hesitateMs: [Math.round(between(1200, 200)), Math.round(between(3000, 500))],
+  };
+}
+
+/** The memory steadiness grows by: always bit by bit, so an all-or-none learner's hands do not turn steady in one go. */
+export const steadyMemoryOf = (theory: LearnerTheory, n: LearnerNumbers['memories'][SkillKind], speed: number, random: () => number): Memory => memoryOf(theory === 'known-or-not' ? 'fading' : theory, n, speed, random);
 
 /** The numbers with some set otherwise (`spreadMsKnown=30`), to see whether an answer hangs on an invented one; a start or slips set so hold for every theory, its own from a fit too. */
 export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly string[]): LearnerNumbers {
@@ -137,13 +156,13 @@ export interface LearnerTraits {
   readonly speed: number;
 }
 
-/** The learner number `seed` of the crowd the numbers describe: the same seed is the same learner under every theory that has no start or slips of its own. */
-export function drawTraits({ numbers }: LearnerNumbers, seed: number, { startRight = numbers.startRight, slipShare = numbers.slipShare }: Partial<Pick<LearnerNumbers['numbers'], 'startRight' | 'slipShare'>> = {}): LearnerTraits {
+/** The learner number `seed` of the crowd the numbers describe: the same seed is the same learner under every theory that has no numbers of its own. */
+export function drawTraits({ numbers }: Pick<LearnerNumbers, 'numbers'>, seed: number): LearnerTraits {
   const random = mulberry32(seed);
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
-  const top = 1 - slipShare.value;
+  const top = 1 - numbers.slipShare.value;
   return {
-    startRight: Math.min(top, Math.max(0, startRight.value + normal() * numbers.startSpread.value)),
+    startRight: Math.min(top, Math.max(0, numbers.startRight.value + normal() * numbers.startSpread.value)),
     speed: Math.exp(normal() * numbers.speedSpread.value),
   };
 }
@@ -165,6 +184,7 @@ export class Learner {
   readonly traits: LearnerTraits;
   /** The share of first presses that go wrong however well a thing is known. */
   readonly slips: number;
+  private readonly numbers: LearnerNumbers['numbers'];
   private readonly correct: Memory;
   private readonly steady: Memory;
   private readonly random: () => number;
@@ -172,13 +192,12 @@ export class Learner {
 
   constructor(private readonly n: LearnerNumbers, { theory, seed, skill = 'facts', traits, harder }: LearnerOptions) {
     this.harder = harder ?? (() => 0);
-    const { startRight = n.numbers.startRight, slipShare = n.numbers.slipShare } = n.memories[skill][theory];
-    this.slips = slipShare.value;
-    this.traits = traits ?? drawTraits(n, seed, { startRight, slipShare });
+    this.numbers = numbersOf(n, skill, theory);
+    this.slips = this.numbers.slipShare.value;
+    this.traits = traits ?? drawTraits({ numbers: this.numbers }, seed);
     this.random = mulberry32(seed * 7919 + 13);
     this.correct = memoryOf(theory, n.memories[skill], this.traits.speed, this.random);
-    // steadiness always grows bit by bit, so an all-or-none learner's hands do not turn steady in one go
-    this.steady = memoryOf(theory === 'known-or-not' ? 'fading' : theory, n.memories[skill], this.traits.speed * n.numbers.steadyRate.value, this.random);
+    this.steady = steadyMemoryOf(theory, n.memories[skill], this.traits.speed * this.numbers.steadyRate.value, this.random);
   }
 
   /** The chance that `item` comes right at the first try on `day`; slips stay however well it is known. */
@@ -203,15 +222,11 @@ export class Learner {
    * often as `right` says, scattered and stopping to think as its steadiness says.
    */
   player(items: readonly string[], day: number): AbilityGrade {
-    const { numbers } = this.n;
     const steady = Math.min(1, ...items.map((item) => this.steadiness(item, day)));
-    const between = (fresh: number, known: number) => fresh + (known - fresh) * steady;
     return {
       ...abilityGrade(4), slipShare: 0, earlyReleaseShare: 0,
       rightShare: Math.min(1 - this.slips, ...items.map((item) => this.right(item, day))),
-      spreadMs: between(numbers.spreadMsNew.value, numbers.spreadMsKnown.value),
-      hesitateShare: between(numbers.thinkShareNew.value, numbers.thinkShareKnown.value),
-      hesitateMs: [Math.round(between(1200, 200)), Math.round(between(3000, 500))],
+      ...handsAt(this.numbers, steady),
     };
   }
 

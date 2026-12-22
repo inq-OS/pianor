@@ -9,9 +9,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { emptyRecord } from '../../src/core/trainer/practiceRecord';
 import { dayString } from '../../src/io/teacher/teacherDesk';
+import { pieceChart } from './labelledSet';
 import { isPrivatePath, NUMBERS_HOME, readNumbers } from './learnerFiles';
 import { barsOf, factsOf, fitReport, fitTheories, withFits } from './learnerFit';
 import { realPlayOf } from './realPlay';
+import { fitSteady, steadyReport, steadyRuns, withSteadiness, wrongShare } from './steadinessFit';
 
 const [file, flag, target] = process.argv.slice(2);
 
@@ -24,8 +26,11 @@ if (!file || file.startsWith('--') || (flag !== undefined && (flag !== '--write'
   if (target) mkdirSync(dirname(target), { recursive: true });
   if (play.autoBars > 0) console.log('The auto-player played on this profile: what it answered is counted in what is read, so the fit is part its own.\n');
   const facts = fitTheories(numbers, 'facts', factsOf(play.knowledge.record ?? emptyRecord())), fingers = fitTheories(numbers, 'fingers', barsOf(play));
-  const fitted = withFits(withFits(numbers, 'facts', facts), 'fingers', fingers);
-  for (const line of [...fitReport('What is read (notes, lengths, intervals)', facts), '', ...fitReport('What the fingers learn (bars of pieces)', fingers)]) console.log(line);
+  const remembers = withFits(withFits(numbers, 'facts', facts), 'fingers', fingers);
+  // steadiness grows by the memory that will be written beside it
+  const pulse = Object.fromEntries(Object.entries(play.profile.learning ?? {}).map(([piece, { pulse: at }]) => [piece, at?.tests ?? []]));
+  const steady = fitSteady(remembers, steadyRuns(pulse, barsOf(play), pieceChart), wrongShare(play.log.bars)), fitted = withSteadiness(remembers, steady);
+  for (const line of [...fitReport('What is read (notes, lengths, intervals)', facts), '', ...fitReport('What the fingers learn (bars of pieces)', fingers), '', ...steadyReport(numbers, steady)]) console.log(line);
   if (target) {
     if (fitted !== numbers) writeFileSync(target, `${JSON.stringify(fitted, null, 2)}\n`);
     console.log(fitted !== numbers ? `\nwritten: ${target} (a theory whose fit is not worth using keeps the file's numbers); try it with --numbers ${target}` : '\nnothing written: no fit is worth using yet');
