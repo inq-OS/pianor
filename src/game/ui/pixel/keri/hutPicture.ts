@@ -3,7 +3,8 @@ import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mix, mul, norm, seen, rayOf, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
-import { BOAT, of, LIGHT, paintBoat, paintClouds, paintHalo, paintLantern, paintLighthouse, paintSea, paintShore, paintSky, seaOf, SHARED, warmed, type Lens } from './hutScene.ts';
+import { FIRE, paintFairy, paintPan } from './hutFairy.ts';
+import { BOAT, of, paintBoat, paintClouds, paintHalo, paintLighthouse, paintSauna, paintSea, paintShallows, paintShore, paintSkerries, paintSky, seaOf, SHARED, skerryStands, warmed, type Lens } from './hutScene.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
 import type { SeaStand } from './kit/water.ts';
@@ -11,7 +12,7 @@ import type { SeaStand } from './kit/water.ts';
 /**
  * The docks hut from the sea (`docs/keri/scene-docks.md`, "The hut's own scenes"): the round thatched hut on its boulder,
  * the stair hacked into the rock, the rock hollowed out under the hut on the left, the walk that hugs it. What
- * lies round it (sky, shore, lighthouse, sea, boat, lantern) is painted by `hutScene.ts`.
+ * lies round it (sky, shore, lighthouse, sea, boat) is painted by `hutScene.ts`, the stone fairy with the firepan by `hutFairy.ts`.
  *
  * Metres: the hut's middle is the origin, `y` up from the sea, `z` away from the shore. After the 1991 game: the rock's
  * slabs and seams from its grey cliff (mi2-bg-1-058), the thatch from its treehouse (mi2-bg-1-061), the wood from its dock
@@ -193,7 +194,7 @@ const torn = (made: number, u: number, v: number): boolean => made === MADE.that
 
 // ---- the walk
 
-const WAY: readonly V3[] = [[1, 0, -26.7], [0, 0, -18.9], [-1.6, 0, -12.6], [-3.7, 0, -7.6], ...([[212, 5.35], [190, 5.05], [165, 5.05], [143, 5.15], [127, 5], [113, 4.45], [99, 3.7], [85, 3], [68, 2.5]] as const).map(([a, r]) => polar(a, r, 0))];
+const WAY: readonly V3[] = [[-22, 0, -11.5], [-16.5, 0, -7.6], [-11.4, 0, -4.4], [-7.3, 0, -1.8], ...([[180, 5.3], [165, 5.05], [143, 5.15], [127, 5], [113, 4.45], [99, 3.7], [85, 3], [68, 2.5]] as const).map(([a, r]) => polar(a, r, 0))];
 function way(t: number): V3 {
   const i = Math.max(0, Math.min(WAY.length - 2, Math.floor(t))), f = t - i, q = (k: number): V3 => WAY[Math.max(0, Math.min(WAY.length - 1, k))]!;
   const [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
@@ -230,17 +231,21 @@ function walk(b: Build): V3[] {
   const feet: V3[] = [];
   landing(b, feet);
   const edge: V3[] = [];
-  let since = 0.3, leg = 0.1, k = 0;
-  let before = way(0);
+  let since = 0.3, leg = 0.6, k = 0;
+  let before = way(0), sides: readonly V3[] = [];
   for (let t = 0; t < WAY.length - 1; t += 0.004) {
     const p = way(t), gone = Math.hypot(...sub(p, before));
-    before = p; since += gone; leg += gone;
     const dir = norm(sub(way(t + 0.01), way(t - 0.01))), side = cross([0, 1, 0], dir);
+    // the boards lie as close as the outer edge of a bend asks, so a bend has no wedge of water in it
+    const rims = [add(p, mul(side, -0.8)), add(p, mul(side, 0.8))];
+    before = p; leg += gone;
+    since += Math.max(gone, ...sides.map((q, i) => Math.hypot(...sub(rims[i]!, q))));
+    sides = rims;
     const broad = Math.hypot(p[0] - EYE[0], p[2] - EYE[2]) > 14 ? 1.7 : 1.2;
     if (since > 0.5 * broad) {
       since = 0; k++;
       const h = (n: number): number => hash2(k, n, 51) - 0.5;
-      if (k % 23 !== 9) b.box(add(p, add(mul(side, 0.16 * h(1)), [0, 0.93 + 0.05 * h(2) + 0.03 * Math.sin(k * 0.7), 0])), mul(norm(add(dir, mul(side, 0.16 * h(3)))), broad * (0.225 + 0.03 * h(4))), [0.03 * h(5), 0.05, 0], add(mul(side, 0.86 + 0.2 * h(6)), [0, 0.06 * h(7), 0]), MADE.plank);
+      if (k !== 5) b.box(add(p, add(mul(side, 0.16 * h(1)), [0, 0.93 + 0.05 * h(2) + 0.03 * Math.sin(k * 0.7), 0])), mul(norm(add(dir, mul(side, 0.16 * h(3)))), broad * (0.225 + 0.03 * h(4))), [0.03 * h(5), 0.05, 0], add(mul(side, 0.86 + 0.2 * h(6)), [0, 0.06 * h(7), 0]), MADE.plank);
     }
     if (k > 0 && gone > 0) edge.push(add(p, mul(side, -0.74)));
     if (leg > 2.75) {
@@ -304,29 +309,41 @@ export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
   }
   outline(stage, out);
   washed(stage, out);
+  paintFairy(put, lampLit(brush), (x, y) => stage.made[y * w + x] === MADE.rock);
   // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: brush.hour.night ? 0.14 : 0.3 });
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
   grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
   if (lampLit(brush)) warm(out, stage, view);
   gull(out, view);
-  paintLantern(put, lampLit(brush));
-  paintHalo(brush);
+  paintHalo(brush, FIRE);
+  paintPan(put);
   return out;
 }
 
-/** The lantern's light on the hut and the rock: whole planes that face the flame, in three flat steps, stopping at their corners; the seams keep the night. */
+/** The fire's light on the hut, the rock and the path under it: whole planes that face the flame, in three flat steps, stopping at their corners; the seams keep the night. */
 function warm(out: Uint8Array, stage: Stage, view: View): void {
   const own = new Map<number, number>();
   for (const run of [F.crag, F.wood, F.thatch, F.bush, F.far, F.rust]) run.forEach((c, k) => own.set(c, k / (run.length - 1)));
-  // the flame hangs over the rock its pole stands on
-  const flame = add(view.eye, mul(rayOf(view, LIGHT.x, LIGHT.y), stage.far[190 * HUT_W + 496]!)), reachOut = 3.4;
+  // the flame hangs over the path, a little nearer the viewer than the rock's shoulder
+  const flame = add(view.eye, mul(rayOf(view, FIRE.x, FIRE.y), stage.far[190 * HUT_W + 496]!)), reachOut = 4.6;
   for (let i = 0; i < out.length; i++) {
     const t = stage.made[i] ? own.get(out[i]!) : undefined;
     if (t === undefined || t < 0.2) continue;
-    const to = sub(flame, [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!]), d = Math.hypot(...to);
+    const made = stage.made[i]!, p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], to = sub(flame, p), d = Math.hypot(...to);
     if (d > reachOut) continue;
-    const a = (dot([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], to) / d) * (1 - d / reachOut), level = a > 0.42 ? 3 : a > 0.25 ? 2 : a > 0.12 ? 1 : 0;
+    let n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], dim = 0;
+    if (made === MADE.thatch) {
+      // only the straw's hanging ends, broken along the strands
+      const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
+      dim = v < 0.97 ? 1 : 0.1 + 0.34 * noise2(u / 1.3, v * 2, 134);
+    } else if (made === MADE.rock) {
+      // each slab of the rock takes the light as one plane, so its border is a seam
+      const s = slab(Math.atan2(p[2], p[0]) / DEG, rockY(p[1]));
+      n = norm(add(n, [0.9 * (hash2(s.id, 1, 61) - 0.5), 0.7 * (hash2(s.id, 2, 61) - 0.5), 0.9 * (hash2(s.id, 3, 61) - 0.5)]));
+      dim = 0.12 * hash2(s.id, 5, 61);
+    }
+    const a = (dot(n, to) / d) * (1 - d / reachOut) - dim, level = a > 0.42 ? 3 : a > 0.25 ? 2 : a > 0.12 ? 1 : 0;
     if (level) out[i] = warmed(level, t);
   }
 }
@@ -338,11 +355,16 @@ function scenery(put: (x: number, y: number, c: number) => void, brush: ReturnTy
   const stands: SeaStand[] = feet.map((f) => { const [x, y, far] = seen(view, f); return { x, y, r: Math.max(1, (0.15 * view.k) / far), leg: true }; });
   // the rock's own foot at its two ends, and the boat
   stands.push({ x: 330, y: 344, r: 9, leg: false }, { x: 545, y: 326, r: 8, leg: false }, { x: BOAT.x + 16, y: BOAT.y, r: 8, leg: false }, { x: BOAT.x + BOAT.long - 26, y: BOAT.y, r: 8, leg: false });
+  stands.push(...skerryStands());
   paintSky(put, HUT_W, horizon, phase);
   paintClouds(put);
-  paintLighthouse(put, 200, horizon - 3, 122, lampLit(brush));
+  
   paintSea(brush, seaOf(lens, HUT_W, HUT_H, stands));
-  paintShore(put, HUT_W, lens);
+  paintShallows(put, HUT_W);
+  paintLighthouse(put, 90, 194, 112, -9, lampLit(brush));
+  paintShore(put, HUT_W);
+  paintSauna(put, lampLit(brush));
+  paintSkerries(put);
   paintBoat(put);
 }
 
