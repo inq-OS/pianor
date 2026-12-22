@@ -20,3 +20,21 @@ export const itemsSchema = z.discriminatedUnion('kind', [
 
 /** Why the pitfall's notes are the classic mistake (a wrong note's reason, CLAUDE.md's music conventions). */
 export const PITFALL_REASONS = ['wrong-octave', 'neighbour-key', 'wrong-letter'] as const;
+
+const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).min(1), marks: z.array(markSchema) });
+
+/** A lesson in format 1 (`lesson.ts` says what each step is). */
+export const lessonSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    topic: z.string().min(1),
+    needs: z.array(z.string().min(1)),
+    encompasses: z.array(encompassesSchema).optional(),
+    show: notesStep.extend({ line: z.string().min(1).optional() }),
+    pitfall: notesStep.extend({ reason: z.enum(PITFALL_REASONS) }),
+    try: z.object({ line: z.string().min(1), items: itemsSchema }),
+    playAlong: notesStep,
+    check: z.object({ line: z.string().min(1), items: itemsSchema, count: z.number().int().min(1).max(20) }),
+  })
+  .strict();

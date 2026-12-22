@@ -17,7 +17,7 @@ import { readRoadInput, roadsOf, type RoadInput } from './road/roadData';
 import { SHIPPED_PLANS } from './road/shippedPlans';
 import { startScene } from './scenes';
 import { newStarterDraft, starterWish, stepStarter, STARTER_STEPS, type StarterDraft, type StarterField } from './teacher/starterForm';
-import { DAY_STEPS, PRIORITY_STEPS, giveDraft, newLessonDraft, newPlanDraft, stepPlanDraft, type PlanDraft, type PlanField } from './teacher/plansForm';
+import { listPage, DAY_STEPS, PRIORITY_STEPS, giveDraft, newLessonDraft, newPlanDraft, stepPlanDraft, type PlanDraft, type PlanField } from './teacher/plansForm';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
@@ -255,10 +255,9 @@ export class TeacherPlansScene extends TeacherPage {
       ...own.map((p) => ({ label: planName(p.plan, curriculum), asked: { plan: p.plan, assignment: null } })),
     ];
     // as many rows as the page holds, a page at a time, so every plan given can be taken back
-    const fits = Math.max(1, Math.floor((book.bottom - y - 2 * REGISTER.row) / REGISTER.row));
-    const pages = Math.max(1, Math.ceil(rows.length / fits));
-    this.listPage = Math.min(this.listPage, pages - 1);
-    for (const { label, asked } of rows.slice(this.listPage * fits, (this.listPage + 1) * fits)) {
+    const { rows: shown, page, pages } = listPage(rows, this.listPage, (book.bottom - y - 2 * REGISTER.row) / REGISTER.row);
+    this.listPage = page;
+    for (const { label, asked } of shown) {
       y += REGISTER.row;
       this.button({ x: left.x + left.w / 2, y: y + 4, width: left.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: left.w - 6, onClick: () => { this.asked = asked; this.go('takeBack'); } });
     }
@@ -299,13 +298,12 @@ export class TeacherPlansScene extends TeacherPage {
       return;
     }
     // the status line keeps the foot's last two rows
-    const fits = Math.max(1, Math.floor((book.bottom - top - 3 * REGISTER.row) / REGISTER.row));
-    const pages = Math.max(1, Math.ceil(this.lessons.length / fits));
-    this.lessonPage = Math.min(this.lessonPage, pages - 1);
+    const { rows, page, pages } = listPage(this.lessons, this.lessonPage, (book.bottom - top - 3 * REGISTER.row) / REGISTER.row);
+    this.lessonPage = page;
     // a lesson given to the player already is ticked, as the grading chosen is (giving it again changes its dates)
     const given = new Set(ownLessonsGiven(this.roadIn?.curriculum ?? {}, this.player).map((a) => a.node));
     let y = top;
-    for (const lesson of this.lessons.slice(this.lessonPage * fits, (this.lessonPage + 1) * fits)) {
+    for (const lesson of rows) {
       y += REGISTER.row;
       const label = `${given.has(lesson.id) ? '✓ ' : ''}${ownLessonName(this.lessons, lesson.id)}  ${t('teacher.plans.steps', { n: lesson.steps.length })}`;
       this.button({ x: right.x + right.w / 2, y: y + 4, width: right.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, labelWidth: right.w - 6, onClick: () => this.writeLesson(lesson.id) });

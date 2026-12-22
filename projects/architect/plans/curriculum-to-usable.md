@@ -45,8 +45,6 @@ The studio page (ft_1_43, d328: a plain DOM and SVG page), the studio document a
 
 Pieces 1 to 11 are merged, each reached from the menu in its end-to-end test (11, Kiur's second visit in a scene, by the door and the map).
 
-- TODO(R3): left from the reviews, none blocking: the road's test gate button is 12 by 14 art pixels; `migrateLesson` casts a format 1 lesson without parsing it; `roadsOf` on a day other than today has no unit test; the paging of the Plans page's given list has no test; the first steps' review has no link into it, so it asks every lesson's topic and the compass waits on both lessons' cards.
-
 ## Not here
 
 - The base course's year 1 as a plan waits on the mapping of its strands to topic ids ([base-curriculum.md](../../../docs/architect/base-curriculum.md) section 3).

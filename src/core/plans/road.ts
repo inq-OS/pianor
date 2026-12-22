@@ -14,8 +14,10 @@ export type RoadState = (typeof ROAD_STATES)[number];
 
 /** What the player has done, as the caller reads it. Every field may be left out. */
 export interface RoadProgress {
-  /** Each lesson's medal by lesson id (the knowledge document's `medals`); any medal makes a lesson node done. */
+  /** Each lesson's medal by lesson id (the knowledge document's `medals`); any medal makes a lesson node done, unless the teacher grades it. */
   readonly medals?: Readonly<Record<string, unknown>>;
+  /** The lesson nodes the teacher grades, by node id: whether the teacher's mark has passed them. For these the medal does not count. */
+  readonly teacher?: Readonly<Record<string, boolean>>;
   /** The ids of the piece, test and review nodes the caller found done (a piece retained at its level, a test passed, a review answered). */
   readonly done?: ReadonlySet<string>;
   /** Due days by node id, as ISO days (`YYYY-MM-DD`), from assignments and recall. */
@@ -71,7 +73,7 @@ export function road(plan: Plan, progress: RoadProgress = {}): Road {
     const node = byId.get(id)!;
     switch (node.kind) {
       case 'lesson':
-        return node.ref !== undefined && progress.medals?.[node.ref] !== undefined;
+        return progress.teacher?.[id] ?? (node.ref !== undefined && progress.medals?.[node.ref] !== undefined);
       case 'test':
         return (progress.done?.has(id) ?? false) || (node.ref !== undefined && (progress.tests?.has(node.ref) ?? false));
       case 'piece':
