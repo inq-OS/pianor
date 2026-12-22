@@ -59,15 +59,25 @@ describe('a round of the Ear quest (ft_1_68 rule 4)', () => {
     for (const chart of [odd, rest]) {
       const rounds = SLIP_STEPS.flatMap((step) => seeds.flatMap((seed) => slipRound(chart, step, seed) ?? []));
       expect(rounds.length).toBeGreaterThan(0);
-      for (const { bars, heard, note, places, written } of rounds) {
+      for (const { bars, heard, note, places, step, written } of rounds) {
         expect(places.every((p) => heard.notes.some((n) => n.bar >= p.from && n.bar <= p.to))).toBe(true);
-        if (chart === odd) expect(bars.from > bar || written.notes[note]!.bar + bars.from === bar).toBe(true);
+        // the swapped leap is told by the page alone, so there the F# is no second answer
+        if (chart === odd && step !== 'swapped') expect(bars.from > bar || written.notes[note]!.bar + bars.from === bar).toBe(true);
       }
     }
     // the raised seventh of a minor key is the key's own
     const minor = chartFromAbc('A2 c2 | e2 ^G2 | c2 A2 | e2 c2 |]', { key: 'Am' });
     expect(seeds.some((seed) => slipRound(minor, 'outside', seed) !== null)).toBe(true);
     expect(seeds.some((seed) => slipRound(chartFromAbc('A2 c2 | e2 ^F2 | c2 A2 | e2 c2 |]'), 'outside', seed)?.place === 2)).toBe(false);
+  });
+
+  it('ft_1_68.AC5 the last step swaps a leap for another that fits, every hand sounding', () => {
+    expect(slipSteps(two).at(-1)).toBe('swapped');
+    for (const seed of seeds) {
+      const { bars, hand, midi, written, note } = slipRound(two, 'swapped', seed)!;
+      expect(hand).toBeUndefined();
+      expect(slipChoices({ chart: two, bars }, 'leap').some((c) => c.note.midi === written.notes[note]!.midi && Math.abs(midi - c.note.midi) >= 3)).toBe(true);
+    }
   });
 
   it('ft_1_68.AC5 a hand alone sounds by itself also when the other hand leaves no slip for both', () => {
