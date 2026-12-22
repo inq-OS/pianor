@@ -1,10 +1,12 @@
 import { posix } from 'node:path';
 import { lintPlainDocs } from './plainDocs.ts';
-import { lintCriteria } from './criteria.ts';
+import { coverage, lintCriteria } from './criteria.ts';
 import { lintCompleteness } from './completeness.ts';
 import { lintLocalLinks } from './remarkLinks.ts';
 import { lintPrivacy } from './privacy.ts';
 import { lintTags } from './tags.ts';
+import { itemsIn } from './todo.ts';
+import { lintIdle, lintWaits } from './waits.ts';
 import { lintLedgerChecks } from './ledgerChecks.ts';
 import { lintOldWords } from './oldWords.ts';
 import { missingBlocks, expandAll, readItems } from './generate.ts';
@@ -179,6 +181,7 @@ export function lintGenerated(repo: Repo): Issue[] {
 
 export async function lintDocs(repo: Repo): Promise<Issue[]> {
   const items = readItems(repo);
+  const work = [...repo.docs].flatMap(([file, text]) => itemsIn(file, text));
   return [
     ...lintItems(items),
     ...lintPlainDocs(repo),
@@ -194,6 +197,8 @@ export async function lintDocs(repo: Repo): Promise<Issue[]> {
     ...lintLedgerChecks(repo),
     ...lintOldWords(repo),
     ...lintTags(repo),
+    ...lintWaits(work, coverage(repo, items)),
+    ...lintIdle(work),
   ];
 }
 

@@ -24,6 +24,7 @@ import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { WORKSETS, type Workset } from '../core/progression/worksets';
 import { RIBBON_SLIDE, worksetAddIcon } from './menu/worksetIcons';
+import { sharePercent } from '../core/text/sharePercent';
 import { ICONS } from './ui/pixel/iconArt';
 import { startScene } from './scenes';
 import { motionAllowed } from './motion';
@@ -368,7 +369,7 @@ export class ResultsScene extends OutcomeScene {
     if (stats.plays === 0) return this.line(numbers, y, t('stats.notYet'), C.white) + 4;
     y = this.line(numbers, y, stats.plays === 1 ? t('stats.playsOne') : t('stats.plays', { count: stats.plays }), C.white);
     y = this.line(numbers, y, t('results.proficiency', { percent: stats.proficiency }), C.white);
-    if (stats.accuracy !== null) y = this.line(numbers, y, t('stats.accuracy', { percent: Math.round(100 * stats.accuracy) }), C.white);
+    if (stats.accuracy !== null) y = this.line(numbers, y, t('stats.accuracy', { percent: sharePercent(stats.accuracy) }), C.white);
     if (stats.speed !== null) y = this.line(numbers, y, t('results.speed', { percent: stats.speed }), C.white);
     return y + 4;
   }

@@ -41,4 +41,4 @@ AX-0: a power user is an adult or a tester; nothing here reaches the student's p
 ## TODO
 
 - AX-3 provisional: in-development parts are the closed scenes, every character and draft teaching; draft pieces ride in every build, the release too, and show only to a power user ([release.md](../release.md)).
-- TODO(R2): AX-3 provisional: a power user's desk always opens the errand manager, so lists sent to a power user show on no board of theirs. Decide whether a power user who is also a student needs a way to their own board.
+- NEEDS-HUMAN: a power user's desk always opens the errand manager, so lists sent to a power user show on no board of theirs. Decide whether a power user who is also a student needs a way to their own board.

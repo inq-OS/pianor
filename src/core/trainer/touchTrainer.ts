@@ -11,7 +11,7 @@ import { spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
-import { difficultyOf } from '../difficulty/index.ts';
+import { payScore } from '../progression/payRuler.ts';
 import { flatRunPay, shapeRunBase, type RunPay } from '../progression/trainerReward.ts';
 import { beatSpread, evenPercent, type Onset } from './evenness.ts';
 import { beatMs, lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
@@ -115,7 +115,7 @@ export class TouchRound {
     this.chart = touchChart(choice);
     this.wait = new WaitMode(this.chart);
     this.played = this.chart.notes.map(() => null);
-    this.score = difficultyOf(this.chart).score;
+    this.score = payScore(this.chart);
   }
 
   /** The round's item: the touch and the hand (`touch:portato:RH`). */

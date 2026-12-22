@@ -41,7 +41,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
   - Knoll: the bottom right corner leads back to the house (the room); the bottom a little left of the middle leads to the crossroads.
   - Crossroads: the path back toward the viewer leads to the house (the room); the far left leads to the docks (hidden while the docks are closed); the road ahead leads to the foot of the lighthouse and the road to the left to the sauna, both once painted (TODO(painter, R3): waits on the maintainer's word for each scene: the lighthouse's foot and the sauna as scenes). AX-3 provisional: the right edge leads back to the knoll, the way the knoll's lower left comes in.
   - KERI-TODO: where the docks' paths leave its picture.
-  - TODO(painter, R3): waits on the walkers on the map (R4, below): the template's small map version (a walker on the map of Keri).
+  - TODO(painter, R3): waits on ft_1_24 "characters walking the map": the template's small map version (a walker on the map of Keri).
 - IDEA(Later): characters walking the map (it teaches nothing, AX-0): path graph from the world model, A*, walkers on the map, the overlay; the painter's small walking figures; who walks from `Presence`.
   - A walker is a dot on the map only while it goes between scenes, never while it stands in one; most walk the map's paths and pavement (`paths` in `content/world/keri.json`), some, like the fisherman, may walk along the coast (`coast`): a walker's way over the paths graph plus, for those, the coastline as more edges.
 - The script interpreter and the boat arriving with a placeholder boat [CT-R4]: built, see Built.

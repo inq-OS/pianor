@@ -30,7 +30,19 @@ describe('the fit on page order (core_08.AC22)', () => {
     const w = fitPairs(orderedPairs(items, 1), [1, 1], { pull: 0.01 });
     expect(w.every((v) => v >= 0)).toBe(true);
     expect(w[0]).toBeGreaterThan(1);
-    expect(w[1]).toBe(0);
+    expect(w[1]).toBeLessThan(0.05 * w[0]!);
+  });
+
+  it('core_08.AC22 counts every book the same and does not care in which unit a feature is counted', () => {
+    // a long book that goes by feature 0 and a short one that goes by feature 1
+    const long = Array.from({ length: 30 }, (_, i) => ({ book: 'long', label: i, x: [i, 0] }));
+    const short = Array.from({ length: 6 }, (_, i) => ({ book: 'short', label: i, x: [0, i * 6] }));
+    const both = fitPairs(orderedPairs([...long, ...short], 1), [1, 1], { pull: 0.01 });
+    expect(both[1]! / both[0]!).toBeGreaterThan(0.5);
+    const inTenths = [...long, ...short].map((it) => ({ ...it, x: [it.x[0]!, it.x[1]! / 10] }));
+    const tenths = fitPairs(orderedPairs(inTenths, 1), [1, 10], { pull: 0.01 });
+    expect(tenths[0]).toBeCloseTo(both[0]!, 6);
+    expect(tenths[1]! / 10).toBeCloseTo(both[1]!, 6);
   });
 
   it('core_08.AC22 stays at the prior when there is no pair to learn from', () => {

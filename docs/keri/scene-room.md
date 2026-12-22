@@ -116,7 +116,7 @@ A change to one thing changes only its own corner of the picture (and the shadow
 
 Art review 2 of the repaint (on pass 3, advisory): needs a pass; the calm and the leg confirmed (it measured the same shares). Answered in that pass: the firewood's cut ends are warm tan and keep their colour in the dark foreground (`END_GLOW`; they read as grey drums), a pool's border on a wall is moved far less than on a floor (`POOL.ragWall`; the lobes read as stains), less even dither (`GRIT`; checker patches on the piano), the door's lantern weaker and the door darker (at night the door was the biggest warm plane), the rug lower (the palest large shape at night). Left:
 
-- TODO(painter, R2): review 2's open points: the piano is still the plainest thing in the room (its turned legs hardly show under the key shelf); the left third is crowded (bed, tea table, chair and desk overlap); at dusk the right third (bricks, door, lit floor) is the loudest part.
+- TODO(painter, R2): what art review 2 left open: the piano is still the plainest thing in the room (its turned legs hardly show under the key shelf); the left third is crowded (bed, tea table, chair and desk overlap); at dusk the right third (bricks, door, lit floor) is the loudest part.
 
 The measure is a scratch script of the pass, not yet in the gauge:
 
