@@ -616,7 +616,7 @@ function fillBar(barTicks: number, allowed: Allowed): number[] | null {
 /** AX-3 provisional (TODO(R2) in core_21): the share of pairs with a held left hand where both staves are readable and not asked. */
 export const TWO_HANDS_SHARE = 1 / 3;
 /** The held note sits at or below G3 where it can (diatonic index of G3). */
-const HELD_TOP = 3 * 7 + 4;
+export const HELD_TOP = 3 * 7 + 4;
 
 /** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs whose left hand moves to the fifth where it can. */
 export const HOME_FIFTH_SHARE = 1 / 2;
