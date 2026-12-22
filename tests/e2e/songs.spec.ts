@@ -655,6 +655,13 @@ test.describe('songs made of pieces', () => {
     await pressInBubble(page, 'song', 'Remove');
     await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Part 1', '2 Group 1', '2.1 Bells']);
     expect(await inSongs()).toBe(1);
+    // the notice of the removal goes after three seconds: the choices opened meanwhile stay open
+    await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
+    await pressInBubble(page, 'song', 'Add');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { notice: string | null }).notice)).toBeNull();
+    await expect.poll(() => lastButton(page, 'song', 'New piece')).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => lastButton(page, 'song', 'New piece')).toBe(-1);
     // a new piece from the song page's Add is saved straight to its place, with no question
     await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
     await pressInBubble(page, 'song', 'Add');
