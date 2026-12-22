@@ -9,7 +9,8 @@ export interface RundownLine {
   style: 'headline' | 'line' | 'detail';
 }
 
-const percent = (accuracy: number) => Math.round(accuracy * 100);
+/** A share as the whole percent shown: 100 only when it is all of it, so a missed note never reads as 100. */
+const percent = (accuracy: number) => (accuracy < 1 ? Math.min(99, Math.round(accuracy * 100)) : 100);
 
 /**
  * The session lines of the score screen (ft_1_12), in order: how often the
