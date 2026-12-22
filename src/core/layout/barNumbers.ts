@@ -5,6 +5,7 @@
  * save holds still means what it meant.
  */
 import { z } from 'zod';
+import type { StaffLayout } from './staff';
 
 export const BAR_NUMBER_MODES = ['off', 'first', 'every', 'every2', 'every4'] as const;
 export type BarNumberMode = (typeof BAR_NUMBER_MODES)[number];
@@ -41,4 +42,27 @@ export function barNumbersToShow(mode: BarNumberMode, barCount: number, firstBar
     if (index === 0 || (every !== Infinity && number >= 1 && (number - 1) % every === 0)) out.push({ index, number });
   }
   return out;
+}
+
+/** Where a bar's number is drawn, on the layout: just right of its bar line, above the top line and the cursor box. Null for a bar that is not there. */
+export function barNumberBox(layout: StaffLayout, { index, number }: BarNumber): { x: number; y: number; w: number; h: number } | null {
+  const bar = layout.bars[index];
+  const system = bar && layout.systems[bar.system];
+  if (!system) return null;
+  const S = layout.staffSpace;
+  const h = 0.8 * S;
+  const digits = String(number).length;
+  // a digit is three cells wide and five high, one cell between two
+  return { x: bar.x + 0.25 * S, y: system.topLineY - 2.35 * S, w: ((digits * 4 - 1) * h) / 5, h };
+}
+
+/** The bar whose number is at `point` on `page`, with half a space round the small digits so a pointer finds them, or null. */
+export function barOfNumberAt(layout: StaffLayout, numbers: readonly BarNumber[], point: { x: number; y: number }, page: number): number | null {
+  const reach = layout.staffSpace / 2;
+  for (const n of numbers) {
+    const box = barNumberBox(layout, n);
+    if (!box || layout.systems[layout.bars[n.index]!.system]!.page !== page) continue;
+    if (point.x >= box.x - reach && point.x <= box.x + box.w + reach && point.y >= box.y - reach && point.y <= box.y + box.h + reach) return n.index;
+  }
+  return null;
 }

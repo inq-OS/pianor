@@ -1,6 +1,9 @@
-// Covers ft_0_16.AC7 (bar numbers setting).
+// Covers ft_0_16.AC7 (bar numbers setting), ft_1_20.AC19 (the bubble on a bar's number).
 import { describe, expect, it } from 'vitest';
-import { BAR_NUMBER_MODES, DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema, barNumbersToShow } from './barNumbers';
+import { BAR_NUMBER_MODES, DEFAULT_BAR_NUMBER_SETTINGS, barNumberBox, barNumberSettingsSchema, barNumbersToShow, barOfNumberAt } from './barNumbers';
+import { toChart } from '../editor/chart';
+import { emptyPiece } from '../editor/model';
+import { editorStaff } from '../editor/staff';
 
 const numbers = (mode: Parameters<typeof barNumbersToShow>[0], barCount: number, firstBar = 0, firstPrinted: 0 | 1 = 1) => barNumbersToShow(mode, barCount, firstBar, firstPrinted).map((b) => b.number);
 
@@ -48,5 +51,23 @@ describe('bar numbers', () => {
     expect(numbers('every2', 6, 0, 0)).toEqual([0, 1, 3, 5]);
     // a section from the piece's bar index 3 is printed bar 3
     expect(barNumbersToShow('first', 2, 3, 0)).toEqual([{ index: 0, number: 3 }]);
+  });
+});
+
+describe('the bar whose number is under the pointer (ft_1_20.AC19)', () => {
+  const piece = emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 12 });
+  const chart = toChart(piece, { id: 'draft' });
+  const layout = editorStaff(piece, chart, { width: 1536, height: 620 });
+  const all = barNumbersToShow('every', 12);
+
+  it('ft_1_20.AC19 finds every number on its page and nothing on the staff under it', () => {
+    for (const n of all) {
+      const box = barNumberBox(layout, n)!;
+      const system = layout.systems[layout.bars[n.index]!.system]!;
+      expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, system.page)).toBe(n.index);
+      expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, 99)).toBeNull();
+      expect(barOfNumberAt(layout, all, { x: box.x, y: system.topLineY }, system.page)).toBeNull();
+    }
+    expect(barNumberBox(layout, { index: 99, number: 100 })).toBeNull();
   });
 });

@@ -27,6 +27,8 @@ export interface StaffSketch {
   readonly notes: readonly SketchNote[];
   readonly pointer?: { readonly bar: 0 | 1; readonly place: number };
   readonly boxed?: boolean;
+  /** Not a staff but a cell of the strip with this note on it, the pointer over it. */
+  readonly cell?: 'quarter' | 'dottedQuarter';
 }
 
 export interface HelpCard {
@@ -61,6 +63,8 @@ export const HELP_CARDS: readonly HelpCard[] = [
     after: { notes: [quarter(), { bar: 1, place: B + 2, length: 'quarter' }], boxed: true },
     press: press(0, 'place', 'select'),
   },
+  // the wheel over a strip cell with choices takes the next one up its list (ft_1_20.AC16)
+  { gesture: 'wheelUp', before: { notes: [], cell: 'quarter' }, after: { notes: [], cell: 'dottedQuarter' } },
 ];
 
 /** The words on a held key's cap. */

@@ -2317,7 +2317,7 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     await page.keyboard.press('F1');
     // the keys on the tools (the lengths show their number keys), and the mouse picture over the staff (ft_1_33.AC1); the
     // bubble's options show theirs too while the help is up: on the note and on an empty place (ft_1_20, d282)
-    expect(await helpCards(page)).toBe(7);
+    expect(await helpCards(page)).toBe(8);
     expect(await texts()).toContain('Keys');
     expect((await texts()).join(' ')).not.toContain('Ctrl + Enter');
     const seen = new Set(await texts());
@@ -2362,12 +2362,12 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     expect(spots[4]!.w).toBeGreaterThan(spots[3]!.w);
     await expect.poll(() => activeScenes(page)).not.toContain('intro');
     // back on the help, and Esc in the tour also ends it there
-    expect(await helpCards(page)).toBe(7);
+    expect(await helpCards(page)).toBe(8);
     await page.keyboard.press('Enter');
     await expect.poll(() => activeScenes(page)).toContain('intro');
     await page.keyboard.press('Escape');
     await expect.poll(() => activeScenes(page)).not.toContain('intro');
-    expect(await helpCards(page)).toBe(7);
+    expect(await helpCards(page)).toBe(8);
     const after = await page.evaluate(() => JSON.stringify((window.__game.scene.getScene('editor') as unknown as { history: { present: unknown } }).history.present));
     expect(after).toBe(before);
     await page.keyboard.press('Escape');
@@ -3096,6 +3096,26 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.waitForTimeout(500);
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_20.AC19 a right click on a bar\'s number offers the time panel', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    const at = await page.evaluate(() => {
+      type Layout = { staffSpace: number; systems: { topLineY: number }[]; bars: { x: number; system: number }[] };
+      const { layout, staffLeft, staffTop } = window.__game.scene.getScene('editor') as unknown as { layout: Layout; staffLeft: number; staffTop: number };
+      const bar = layout.bars[1]!;
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      const S = layout.staffSpace;
+      return { x: rect.left + ((staffLeft + bar.x + 0.5 * S) / canvas.width) * rect.width, y: rect.top + ((staffTop + layout.systems[bar.system]!.topLineY - 1.95 * S) / canvas.height) * rect.height };
+    });
+    await page.keyboard.press('Escape');
+    if ((await panelOf(page)) === 'time') await pressSignature(page, 'time');
+    await page.mouse.click(at.x, at.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Time and tempo'));
+    await expect.poll(() => panelOf(page)).toBe('time');
     expectNoErrors(errors);
   });
 

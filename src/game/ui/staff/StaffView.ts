@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
 import type { NoteProgress, NoteTiming } from '../../../core/judge/types';
 import type { PlaySettings } from '../../../core/judge/playSettings';
-import type { BarNumber } from '../../../core/layout/barNumbers';
+import { barNumberBox, type BarNumber } from '../../../core/layout/barNumbers';
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
@@ -1645,15 +1645,9 @@ export class StaffView {
    * (which reaches 1.2 staff spaces above the top line) and beside the clef and time signature, which end before the first bar.
    */
   private drawBarNumbers(g: Phaser.GameObjects.Graphics): void {
-    const S = this.layout.staffSpace;
-    const height = 0.8 * S;
-    const cell = height / 5;
-    for (const { index, number } of this.barNumbers) {
-      const bar = this.layout.bars[index];
-      if (!bar || !this.onPage(bar.system)) continue;
-      const digits = String(number).length;
-      const total = digits * 3 * cell + (digits - 1) * cell;
-      this.drawNumber(g, number, bar.x + 0.25 * S + total / 2, this.layout.systems[bar.system]!.topLineY - 1.95 * S, height);
+    for (const number of this.barNumbers) {
+      const box = barNumberBox(this.layout, number);
+      if (box && this.onPage(this.layout.bars[number.index]!.system)) this.drawNumber(g, number.number, box.x + box.w / 2, box.y + box.h / 2, box.h);
     }
   }
 

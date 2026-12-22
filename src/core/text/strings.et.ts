@@ -1068,7 +1068,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.tour.enter': 'Enter kirjutab siia noodi. Ctrl + Enter kirjutab ja liigub edasi. Shift + Enter: sama noot uuesti, seotud.',
   'editor.tour.shift': 'Shift + üles või alla: noodi kõrgus. Shift + vasak või parem: pikkus. C: akord, uuesti järgmine.',
   'editor.tour.bars': 'Ctrl + Shift + vasak või parem valib takte. Ctrl + C, X, V: kopeeri, lõika, kleebi. Insert: tühi takt.',
-  'editor.tour.band': 'Iga nupp näitab oma klahvi. Valikutega klahv, näiteks N: siis number. Esc sulgeb.',
+  'editor.tour.band': 'Iga nupp näitab oma klahvi. Valikutega klahv, näiteks N: siis number, või hiireratas nupu kohal. Esc sulgeb.',
   'editor.paste': 'Kleebi',
   'editor.paste.tip': 'Lisab kopeeritud takti pala lõppu',
   'editor.paste.1': 'x1',

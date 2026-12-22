@@ -442,6 +442,17 @@ describe('the settings bar (ft_1_20, d282)', () => {
     }
   });
 
+  it('ft_1_20.AC31 a choice\'s own settings stand in a column of their own beside the choices, from the foot up', () => {
+    const anchor = { x: 200, y: 165, w: 18, h: 15 };
+    const screen = { x: 0, y: 17, w: 320, h: 148 };
+    const column = settingsColumn({ anchor, count: 7, screen, apart: 3 });
+    expect(new Set(column.slice(0, 3).map((r) => r.x)).size).toBe(1);
+    expect(new Set(column.slice(3).map((r) => r.x)).size).toBe(1);
+    expect(Math.abs(column[3]!.x - column[0]!.x)).toBeGreaterThan(column[0]!.w + 2 * PLATE_REACH);
+    expect(column[3]!.y).toBe(column[0]!.y);
+    for (const r of column) expect(inside({ x: r.x - PLATE_REACH, y: r.y - PLATE_REACH, w: r.w + 2 * PLATE_REACH, h: r.h + 2 * PLATE_REACH })).toBe(true);
+  });
+
   it('ft_1_20.AC31 pressing the button of a setting again picks its next choice that can be picked, round to the first', () => {
     const choices = [{ active: false }, { active: true }, { disabled: true }, { active: false }];
     expect(nextChoice(choices)).toBe(3);
