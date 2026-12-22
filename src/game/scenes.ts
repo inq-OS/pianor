@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { FirstSightData } from './FirstSightScene';
-import type { SpotTheSlipData } from './SpotTheSlipScene';
+import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
 import type { NameData } from './NameScene';
 import type { SongData } from './SongScene';
@@ -70,7 +70,8 @@ export interface SceneData {
   'colourRow': undefined;
   'chordTrainer': undefined;
   'firstSight': FirstSightData | undefined;
-  'spotTheSlip': SpotTheSlipData;
+  'spotTheSlip': QuestSceneData;
+  'mend': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;

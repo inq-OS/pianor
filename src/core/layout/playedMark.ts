@@ -39,8 +39,12 @@ const ACCIDENTAL_CLEAR = 0.2;
 /** A mark goes at most this many ledger lines off its staff (positions 0 to 8 are the lines), or one step past the awaited note. */
 const MAX_LEDGERS = 2;
 
-/** Where `midi` goes next to the awaited notes (`awaited`, indexes into `chart.notes`): on the staff of the nearest one in pitch. Null when none of them is laid out. */
-export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly number[], midi: number): PlayedMark | null {
+/**
+ * Where `midi` goes next to the awaited notes (`awaited`, indexes into `chart.notes`): on the staff of the nearest one in pitch. Null when none of them is laid out.
+ * `inGap`: the awaited note is missing on the staff (ft_1_68 rule 6), so the mark stands in its empty column, its accidental on
+ * its left as on a written note.
+ */
+export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly number[], midi: number, inGap = false): PlayedMark | null {
   const glyphs = layout.notes.filter((g) => awaited.includes(g.index));
   const nearest = glyphs.reduce<(typeof glyphs)[number] | null>((best, g) => {
     if (!best) return g;
@@ -63,9 +67,11 @@ export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly 
   const ledgers = ledgerLinePositions(position);
   // a printed accidental stands right of the awaited head and pushes the mark right by its width, so it covers neither
   const signWidth = accidental === null ? 0 : ACCIDENTAL_BOX[accidentalKind(accidental)].width * S;
-  const accidentalX = nearest.column + nearest.headRx + ACCIDENTAL_CLEAR * S + signWidth / 2;
   const leftReach = ledgers.length > 0 ? reach : nearest.headRx;
-  const x = accidental === null
+  const accidentalX = inGap
+    ? nearest.column - leftReach - ACCIDENTAL_CLEAR * S - signWidth / 2
+    : nearest.column + nearest.headRx + ACCIDENTAL_CLEAR * S + signWidth / 2;
+  const x = inGap ? nearest.column : accidental === null
     ? nearest.column + nearest.headRx * PLAYED_OFFSET
     : Math.max(nearest.column + nearest.headRx * PLAYED_OFFSET, accidentalX + signWidth / 2 + ACCIDENTAL_CLEAR * S + leftReach);
   return {

@@ -29,7 +29,7 @@ const snap = (page: Page) => page.evaluate((key) => {
     phase: v.phase, step: round.step, place: round.place, missed: [...v.missed], playing: v.listenAlong?.isPlaying ?? false,
     sounded: (v.listenAlong?.notes ?? []).map((n) => n.midi), written: round.written.notes.map((n) => n.midi), slip: { note: round.note, midi: round.midi },
     bar: round.written.notes.filter((n) => n.bar >= place.from && n.bar <= place.to).map((n) => n.midi), ended: v.ended,
-    marks: v.children.getByName('slipMarks')?.list.map((o) => o.name).filter((n) => n.startsWith('slipMark:')) ?? [],
+    marks: v.children.getByName('questMarks')?.list.map((o) => o.name).filter((n) => n.startsWith('slipMark:')) ?? [],
   };
 }, SCENE);
 const kept = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.learnProgressOf(id), PIECE);

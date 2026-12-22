@@ -99,7 +99,8 @@ export function atHome(chart: Chart, note: ChartNote): boolean {
   return ownKeys(keyAt(chart.keyMap, note.tick)).has(pitchClass(note.midi));
 }
 
-function tooShort(chart: Chart, note: ChartNote): boolean {
+/** Whether a note is too short to be heard on its own as right or wrong. */
+export function tooShort(chart: Chart, note: ChartNote): boolean {
   const bpm = chart.tempoMap.filter((t) => t.tick <= note.tick).at(-1)?.bpm ?? chart.tempoMap[0]!.bpm;
   return note.dur < SLIP_SHORTEST || (note.dur / PPQ) * (MS_PER_MINUTE / bpm) < SLIP_SHORTEST_MS;
 }
