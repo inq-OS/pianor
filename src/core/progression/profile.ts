@@ -19,6 +19,7 @@ import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
 import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
+import { answersToday, exchangeXp } from '../exchange/answer';
 import { familiarity, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
 import { riseLevel, type Ladder } from '../concepts';
 import type { PracticeRecord } from '../trainer/noteBook';
@@ -632,10 +633,14 @@ function levelEvents(before: ProgressSummary, after: ProgressSummary): ProgressE
   return [{ type: 'LevelUp', v: EVENT_VERSION, from: before.level.level, to: after.level.level }];
 }
 
-/** Add a finished exchange (ft_1_21.AC28): its XP counts towards levels; earlier records are never changed. Level-ups are reported. */
-export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordData, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; events: ProgressEvent[] } {
+/**
+ * Add a finished exchange (ft_1_21.AC28): its XP counts towards levels; earlier records are never changed. Its XP is priced
+ * here, where the day's earlier exchanges are known: a question answered twice that day pays less from then on. Level-ups are
+ * reported.
+ */
+export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordData, config: ProgressionConfig, dayOf: (iso: string) => DayString = (iso) => iso.slice(0, 10)): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; events: ProgressEvent[] } {
   const before = deriveProgress(profile, config);
-  const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), record] };
+  const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), { ...record, xp: exchangeXp(record, answersToday(profile.exchanges, dayOf(record.at), dayOf)) }] };
   const after = deriveProgress(next, config);
   return { profile: next, before, after, events: levelEvents(before, after) };
 }
