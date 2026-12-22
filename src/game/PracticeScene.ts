@@ -276,6 +276,8 @@ export interface PracticeData {
   learnWrong?: { key: WrongKey; firstBar: number; lastBar: number; loop?: number };
   /** The sitting went over from Notes to Pulse or back (ft_1_64 rule 17): the new layer's sign arrives on the sheet. */
   layerChanged?: true;
+  /** The Pulse run that ended had note names shown: this one hides them (ft_1_64 rule 17). */
+  pulseNamesOff?: true;
   /** The uneven bars of the Pulse run that ended (ft_1_64 rule 12): marked until the first key of this run. */
   pulseUneven?: number[];
   /** Learning bar by bar: the student's pace so far in this sitting (BPM a quarter), so the beat lane's wave runs from the next run's first key (core_13 rule 9). */
@@ -792,7 +794,11 @@ export class PracticeScene extends PixelScene {
     // one-off from Kiur's board leaves the piece in hand as it is, and a character's piece taught on Keri stays with the character
     if (asked && takesInHand(data.teacher ? 'character' : data.oneOff ? 'oneOff' : 'inHand')) void this.watchSave(`profile:${context.profiles.profile.id}`, context.profiles.holdPiece(this.fullChart.id));
     // the Pulse gate opens Learn's second layer on any piece (ft_1_64 rule 1)
-    if (asked && data.layer === 'pulse') return PulseSession.open(context.profiles, this.fullChart, dayString(new Date()));
+    if (asked && data.layer === 'pulse') {
+      const pulse = PulseSession.open(context.profiles, this.fullChart, dayString(new Date()));
+      if (pulse) pulse.namesHidden = data.pulseNamesOff === true;
+      return pulse;
+    }
     // the Performance gate plays the whole piece on the strict clock (ft_1_67 rule 1)
     if (asked && data.layer === 'performance') return PerformanceSession.open(context.profiles, this.fullChart, dayString(new Date()));
     // the grind of the counted mistakes, from a gate with some (ft_1_67 rule 11)
@@ -803,7 +809,10 @@ export class PracticeScene extends PixelScene {
     if (asked && data.layer === 'tempo') {
       return AutotrainSession.open(context.profiles, this.fullChart, dayString(new Date()), { lastPercent: context.profiles.startPercent(this.fullChart.id), sitDown: AutotrainSession.sitsDown(data) });
     }
-    return LearnSession.open(context.profiles, this.fullChart, dayString(new Date()), undefined, asked);
+    const notes = LearnSession.open(context.profiles, this.fullChart, dayString(new Date()), undefined, asked);
+    // a one-off or a character's piece is learned in Notes alone (ft_1_64 rule 17)
+    if (notes) notes.takesTurns = asked && !data.teacher && !data.oneOff;
+    return notes;
   }
 
   /**
@@ -1849,9 +1858,10 @@ export class PracticeScene extends PixelScene {
           const ramp = learn instanceof LapSession && learn.rampsUp ? { rampedUp: true as const } : {};
           const grind = learn instanceof GrindSession ? { grind: learn.next } : {};
           const next = this.layerAfter(learn);
+          const names = { pulseNamesOff: learn instanceof PulseSession && learn.hidesNamesNext ? true as const : undefined };
           // over to the other layer (ft_1_64 rule 17): its run is a new one, with no bars marked from the run that ended
-          if (next) this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, layerChanged: true, layer: next === 'pulse' ? next : undefined });
-          else this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven, ...ramp, ...numbers, ...grind });
+          if (next) this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: true, layer: next === 'pulse' ? next : undefined });
+          else this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
@@ -1865,11 +1875,9 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The other layer the sitting goes on in after a run of `learn`, Notes and Pulse in turn chunk by chunk (ft_1_64 rule 17), or
-   * null to stay. Only for the piece in hand, whose map has both gates: a one-off or a character's piece is learned in Notes.
+   * null to stay.
    */
   private layerAfter(learn: LearnLayerSession): 'notes' | 'pulse' | null {
-    const { teacher, oneOff, learn: asked } = this.startData;
-    if (this.intro || asked !== true || teacher || oneOff) return null;
     if (learn instanceof LearnSession) return learn.nextLayer === 'pulse' ? 'pulse' : null;
     return learn instanceof PulseSession && learn.nextLayer === 'notes' ? 'notes' : null;
   }

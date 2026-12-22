@@ -265,10 +265,13 @@ export class LearnSession {
     const after = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());
     this.progress = learnNoteLoop(this.profile.learnSettings) ? afterMisses(this.piece, this.run, kept, after, outcomes) : withoutLoop(after);
     this.measured = null;
-    this.nextLayer = layerAfterRun('notes', this.piece, before, this.progress, this.profile.learnSettings, this.today);
+    if (this.takesTurns) this.nextLayer = layerAfterRun('notes', this.piece, before, this.progress, this.profile.learnSettings, this.today);
     if (this.nextLayer === 'pulse') this.confirmed = step;
     return this.save();
   }
+
+  /** Notes and Pulse take turns, chunk by chunk: only for the piece in hand, whose map has both gates (ft_1_64 rule 17). */
+  takesTurns = false;
 
   /** The step that ended the Notes run before Pulse comes; null while Notes goes on. */
   private confirmed: LearnStep | null = null;

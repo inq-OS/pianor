@@ -61,6 +61,19 @@ describe('PulseSession', () => {
       layers.push(s.nextLayer);
     }
     expect(layers).toEqual([...Array<string>(PULSE_RULES.chunkTries - 1).fill('pulse'), 'notes']);
+    // names shown in every run they can be: each such run hides them in the next, which is a try, so the student is never held
+    const named = open(due);
+    let hidden = false, runs = 0, last = 'pulse';
+    while (last === 'pulse' && runs < 50) {
+      const s = named.session();
+      s.namesHidden = hidden;
+      if (!s.namesHidden) s.namesShown();
+      await s.finish(playRun(s, 500, { 5: 200 }).outcome);
+      hidden = s.hidesNamesNext;
+      last = s.nextLayer;
+      runs++;
+    }
+    expect(runs).toBe(2 * PULSE_RULES.chunkTries);
     const ahead = open().session();
     await ahead.finish(playRun(ahead, 500).outcome);
     expect(ahead.nextLayer).toBe('pulse');

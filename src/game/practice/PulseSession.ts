@@ -119,9 +119,14 @@ export class PulseSession {
     return [];
   }
 
-  get namesHidden(): boolean {
-    return false;
-  }
+  /**
+   * The note names stay off for this run: the one before had them shown, as in Notes (rule 17), so a student who puts them on
+   * every time still plays runs that count as tries and is never held here.
+   */
+  namesHidden = false;
+
+  /** The run just ended had note names shown: the next is played without. */
+  hidesNamesNext = false;
 
   namesShown(): void {
     this.namesWereShown = true;
@@ -241,6 +246,7 @@ export class PulseSession {
   finish(outcome: RunOutcome): Promise<boolean> {
     const run = this.ended;
     this.ended = outcome === 'hinted' ? null : run;
+    this.hidesNamesNext = outcome === 'hinted';
     if (!run || outcome === 'hinted') return Promise.resolve(true);
     // the bars played, before the run moves the progress on
     const section = this.chart, firstBar = this.endedFrom, { step } = this.run;

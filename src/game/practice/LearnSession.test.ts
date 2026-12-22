@@ -113,9 +113,15 @@ describe('LearnSession', () => {
       learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
       saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
     };
+    // a piece that is not the piece in hand is learned in Notes alone, its next prize lit as ever
+    const alone = LearnSession.open({ ...profileOf, learnProgressOf: () => ({ ...kept.progress, step: 4 }), saveLearnProgress: () => Promise.resolve(true) }, two, '1998-11-22')!;
+    await alone.finish('perfect', 100);
+    expect(alone.nextLayer).toBe('notes');
+    expect(alone.prizeFocus(alone.rewards()).bars).not.toEqual([]);
     const next: string[] = [];
     for (let i = 0; i < 2; i++) {
       const s = LearnSession.open(profileOf, two, '1998-11-22')!;
+      s.takesTurns = true;
       await s.finish('perfect', 100);
       next.push(`${s.nextLayer} ${kept.progress.step}`);
       // the confirmed chunk stays in view and nothing of Notes is lit while the screen goes over to Pulse
