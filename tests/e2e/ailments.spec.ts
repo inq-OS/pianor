@@ -156,7 +156,8 @@ test.describe('A homesick wanderer (ft_1_73, ft_1_75)', () => {
     throw new Error('the traveller stands nowhere');
   };
   const here = (page: Page, key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { wanderersHere: Traveller }).wanderersHere, key);
-  const longing = (page: Page, key: string) => page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as { root: Phaser.GameObjects.Container }).root.getByName('ailment:traveller') as unknown as { visible: boolean } | null)?.visible ?? false, key);
+  const thinks = (page: Page, key: string, of: 'ailment' | 'well') => page.evaluate(([k, name]) => ((window.__game.scene.getScene(k!) as unknown as { root: Phaser.GameObjects.Container }).root.getByName(name!) as unknown as { visible: boolean } | null)?.visible ?? false, [key, `${of}:traveller`]);
+  const longing = (page: Page, key: string) => thinks(page, key, 'ailment');
   const round = (page: Page) => page.evaluate(() => {
     const v = window.__game.scene.getScene('ending') as unknown as { phase: string; ask: { rounds: number; well: boolean } | null; round: { missing: number[]; written: { notes: { midi: number }[] } } };
     return { phase: v.phase, rounds: v.ask?.rounds, well: v.ask?.well, missing: v.round.missing.map((i) => v.round.written.notes[i]!.midi) };
@@ -199,6 +200,9 @@ test.describe('A homesick wanderer (ft_1_73, ft_1_75)', () => {
     await expect.poll(async () => (await here(page, key)).saying).toBe('The songs came home, and I came with them. Thank you!');
     expect(await longing(page, key)).toBe(false);
     await shot(page, 'home-5-thanks');
+    // its words run out, and it thinks of the home it is near again
+    await expect.poll(() => thinks(page, key, 'well'), { timeout: 15_000 }).toBe(true);
+    await shot(page, 'home-6-near');
     await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
     await expect.poll(async () => (await here(page, key)).saying).toMatch(/^Would you play me /);
     expectNoErrors(errors);

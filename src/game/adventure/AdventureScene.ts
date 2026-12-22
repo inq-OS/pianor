@@ -927,11 +927,10 @@ export class AdventureScene extends PixelScene {
       const box: Rect = { x: (origin.x + at.x) / ART_DETAIL, y: (origin.y + at.y) / ART_DETAIL, w: (actor.size.w * at.scale) / ART_DETAIL, h: (actor.size.h * at.scale) / ART_DETAIL };
       const head = { x: Math.round((origin.x + place.x) / ART_DETAIL), y: Math.round(box.y) };
       // what it is unwell with stands over its head as a thought, but where its words stand while it speaks (ft_1_73)
-      const thought = this.unwell === def.id && own.ailment ? this.thoughtOver(def.id, own.ailment, head.x, box, () => shown === 'idle') : null;
+      const press = this.thoughtOver(def.id, own.ailment, head.x, box, () => shown === 'idle');
       // "???" until the student has asked who it is (ft_1_22.AC10); the world is read on the first talk of a visit
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const name = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
-      const press = thought ?? box;
       this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
       this.characterSpots.set(def.id, { head });
     }
@@ -1022,11 +1021,14 @@ export class AdventureScene extends PixelScene {
 
   /**
    * What `id` is unwell with as a thought over its head (ft_1_73), shown while `shows`; it rises and sinks a little, so the eye finds
-   * it. Gives the box to press: the figure's with the thought's.
+   * it. Once the student has made it well it thinks of that for the rest of the visit. Gives the box to press: the figure's with the
+   * thought's, or the figure's alone when it thinks of neither.
    */
-  private thoughtOver(id: string, ailment: Ailment, headX: number, box: Rect, shows: () => boolean): Rect {
-    const picture = ailmentThought(ailment.picture), top = Math.round(box.y * ART_DETAIL) - picture.height;
-    const image = this.fineImage(headX * ART_DETAIL - Math.round(picture.width / 2), top, picture).setName(`ailment:${id}`);
+  private thoughtOver(id: string, ailment: Ailment | undefined, headX: number, box: Rect, shows: () => boolean): Rect {
+    const well = this.stays === id;
+    if (!ailment || !(well || this.unwell === id)) return box;
+    const picture = ailmentThought(ailment.picture, well), top = Math.round(box.y * ART_DETAIL) - picture.height;
+    const image = this.fineImage(headX * ART_DETAIL - Math.round(picture.width / 2), top, picture).setName(`${well ? 'well' : 'ailment'}:${id}`);
     const { y } = image;
     const step = (time: number): void => void image.setVisible(shows()).setY(y - (motionAllowed() && Math.floor(time / THOUGHT_BOB_MS) % 2 === 1 ? 1 : 0));
     step(this.time.now);
@@ -1177,7 +1179,7 @@ export class AdventureScene extends PixelScene {
       this.animators.push(step);
       const box: Rect = { x: (origin.x + spot.x) / ART_DETAIL, y: (origin.y + spot.y) / ART_DETAIL, w: (actor.size.w * spot.scale) / ART_DETAIL, h: (actor.size.h * spot.scale) / ART_DETAIL };
       const headX = Math.round((origin.x + place.x) / ART_DETAIL), ill = this.unwell === id ? def.unwell?.ailment : undefined;
-      const press = ill ? this.thoughtOver(id, ill, headX, box, () => this.wandererLine?.id !== id) : box;
+      const press = this.thoughtOver(id, def.unwell?.ailment, headX, box, () => this.wandererLine?.id !== id);
       this.button({ ...rectCentre(press), label: lineText(def.name), picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => this.pressWanderer(id) });
       const line = this.wandererLine;
       if (line?.id === id) {
