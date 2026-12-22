@@ -2,7 +2,8 @@ import type { DayString } from '../contracts';
 import type { BarPlay } from '../progression/practiceLog';
 import { z } from 'zod';
 import type { Chart } from '../chart';
-import { LEARN_HANDS, LEARN_RULES, learnUnits, oneHandOnly, type LearnHands, type LearnStep, type LearnStepKind, type LearnStepSize } from './plan';
+import { slipLines } from './accuracy';
+import { isLongStep, LEARN_HANDS, LEARN_RULES, learnUnits, oneHandOnly, type LearnHands, type LearnStep, type LearnStepKind, type LearnStepSize } from './plan';
 import { TEMPO_RULES, type RunTempo } from './tempo';
 import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane';
 import { pulseProgressSchema, type PulseProgress } from './pulse';
@@ -19,13 +20,13 @@ import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autot
 export interface LearnProgress {
   /** Index of the current step of the plan; the plan's length once the piece is learned. */
   step: number;
-  /** Perfect runs in a row of the current step (only a step needing more than one run counts them). */
+  /** Runs of the current step that counted (only a step needing more than one run counts them). */
   wholeStreak: number;
   /** The recall check is due: the step before is played once, perfectly, before the current one. */
   recall: boolean;
   /** The last run had note names shown: the next one is played with them hidden. */
   confirm: boolean;
-  /** Runs of the current step that did not count (stopped, or with note names): they set its medal. */
+  /** Runs of the current step that did not count, or counted with wrong keys (d300): they set its medal. */
   misses: number;
   /** The medal of every finished step, by step index. */
   medals: Medal[];
@@ -41,10 +42,10 @@ export interface LearnProgress {
    * (`runTempo`). Their median is the piece's baseline tempo (`baselineBpm`). Absent before the first.
    */
   bpm?: number[];
-  /** Measured runs of the current step that had every note right but an uneven pace, asked again (`TEMPO_RULES.asks`). Absent: none. */
+  /** Measured runs of the current step whose notes were right enough but the pace uneven, asked again (`TEMPO_RULES.asks`). Absent: none. */
   unsteady?: number;
   /**
-   * What every measured run with all notes right showed (ft_1_32.AC8), oldest first, the latest `MAX_LEARN_TESTS`: also the
+   * What every measured run with its notes right enough showed (ft_1_32.AC8), oldest first, the latest `MAX_LEARN_TESTS`: also the
    * uneven ones that were asked again, so the stats show the way to an even pace. Absent before the first.
    */
   tests?: LearnTest[];
@@ -310,17 +311,28 @@ export function settingHands(settings: LearnSettings): LearnHands {
 export const START_PROGRESS: LearnProgress = { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: null };
 
 /**
- * How a run ended: perfect, perfect with note names shown, perfect but a measured run (a confirmation play or a whole run)
- * not kept evenly enough to give a tempo, stopped by a wrong key, or played to its end with wrong keys (`flawed`: a play of
- * a step asked several times, d300).
+ * How a run ended: perfect; played to its end with no more slips than a long run may have (`slipped`: it counts, d300); one of
+ * these but with note names shown (`hinted`), or measured (a confirmation play, a join, a whole run) and not kept evenly enough
+ * to give a tempo (`unsteady`); stopped by a wrong key, or a long run with more slips than it may have (`stopped`); or an early play of a step asked several times, played to its end with
+ * wrong keys (`flawed`, d300).
  */
-export type RunOutcome = 'perfect' | 'hinted' | 'unsteady' | 'stopped' | 'flawed';
+export type RunOutcome = 'perfect' | 'slipped' | 'hinted' | 'unsteady' | 'stopped' | 'flawed';
 
 /**
- * Whether the next run of `step` goes on past a wrong key to the end (d300): every play but the last of a step asked
- * several times (the whole piece). The last play must be perfect; a wrong key starts it again, still the last play.
+ * Whether the next run of `step` goes on past every wrong key to the end (d300): every play but the last of a step asked
+ * several times (the whole piece).
  */
 export const playsOn = (step: LearnStep, progress: LearnProgress): boolean => step.runs > 1 && progress.wholeStreak < step.runs - 1;
+
+/**
+ * How many slips (steps with a wrong key) this run of `steps` steps may have and count (d300): none in a chunk's own step and
+ * in the recall check, which end at the first; those of the silver accuracy line in a join and in the last play of the whole
+ * piece, any number in the plays before that one: these are played to their end whatever is played.
+ */
+export function slipsAllowed(run: Pick<LearnRun, 'kind' | 'step'>, progress: LearnProgress, steps: number): number {
+  if (run.kind === 'recall' || !isLongStep(run.step)) return 0;
+  return playsOn(run.step, progress) ? Infinity : slipLines(steps).silver;
+}
 
 /** Whether a run of `step` is measured: its tempo is kept, and it must be played evenly to count. */
 // a hand step is never measured: the pace of one hand is not the piece's (rule 13, `AX-3 provisional`)
@@ -330,19 +342,20 @@ export const isMeasured = (run: LearnRun): boolean => run.kind === 'step' && run
 export type LearnRun = { kind: 'step' | 'recall'; firstBar: number; lastBar: number; step: LearnStep; noteNames: 'allowed' | 'hidden' };
 
 /**
- * How a run played to its end with every note right counts (ft_1_32.AC7). `tempo` is its measured tempo, null for a run that
- * is not measured or too short to measure. An uneven run is asked again, but only `TEMPO_RULES.asks` times for a step:
+ * How a run played to its end counts (ft_1_32.AC7), with every note right or, `slipped`, within its accuracy line. `tempo` is
+ * its measured tempo, null for a run that is not measured or too short to measure. An uneven run is asked again, but only `TEMPO_RULES.asks` times for a step:
  * after that it counts with no tempo kept.
  */
-export function measuredOutcome(progress: LearnProgress, tempo: RunTempo | null): { outcome: RunOutcome; bpm?: number } {
-  if (!tempo) return { outcome: 'perfect' };
-  if (tempo.steady) return { outcome: 'perfect', bpm: tempo.bpm };
-  return (progress.unsteady ?? 0) >= TEMPO_RULES.asks ? { outcome: 'perfect' } : { outcome: 'unsteady' };
+export function measuredOutcome(progress: LearnProgress, tempo: RunTempo | null, slipped = false): { outcome: RunOutcome; bpm?: number } {
+  const outcome = slipped ? 'slipped' : 'perfect';
+  if (!tempo) return { outcome };
+  if (tempo.steady) return { outcome, bpm: tempo.bpm };
+  return (progress.unsteady ?? 0) >= TEMPO_RULES.asks ? { outcome } : { outcome: 'unsteady' };
 }
 
 /**
  * The progress with the measures of a measured run of the current step kept (ft_1_32.AC8): call it before `afterRun`, for
- * every measured run with all notes right, even or not. Pure.
+ * every measured run with all notes right or few enough slips, even or not. Pure.
  */
 export function withTest(progress: LearnProgress, tempo: RunTempo, today: DayString, run?: { kind: LearnStepKind; firstBar: number }): LearnProgress {
   // whole and bounded whatever was measured, so a record can never fail the save of the progress it rides on
@@ -392,26 +405,26 @@ export function sitDown(plan: readonly LearnStep[], progress: LearnProgress, tod
 }
 
 /**
- * A run of the current run's bars ended. Only a perfect run with note names hidden counts. A run with note names shown
- * counts nothing, hides them for the next run and, like a stopped run, breaks a streak of whole runs; a stopped run repeats the step.
+ * A run of the current run's bars ended. Only a perfect run with note names hidden counts, or a long one within its accuracy
+ * line (`slipped`), which lowers the step's medal like a run that did not count. A run with note names shown counts nothing and
+ * hides them for the next run; a stopped run repeats the step.
  * `at` (ISO 8601, on `today`) is kept as `learnedAt` when the run finishes the piece.
  */
 export function afterRun(plan: readonly LearnStep[], progress: LearnProgress, outcome: RunOutcome, today: DayString, bpm?: number, at: string = today): LearnProgress {
   const next = { ...progress, lastDay: today };
   if (isLearned(plan, progress)) return next;
-  // every note was right, only the pace wobbled: nothing is lost and nothing counts; the run is asked for again, slower
+  // the notes were right enough, only the pace wobbled: nothing is lost and nothing counts; the run is asked for again, slower
   if (outcome === 'unsteady') return progress.recall ? next : { ...next, unsteady: (progress.unsteady ?? 0) + 1 };
   // a run that does not count keeps the count of a step asked several times: a mistake never sends it back to its first play (d300)
   if (outcome === 'hinted') return progress.recall ? { ...next, confirm: true } : { ...next, confirm: true, misses: progress.misses + 1 };
-  if (outcome === 'stopped' || (outcome === 'flawed' && (progress.recall || !playsOn(plan[progress.step]!, progress)))) {
-    return progress.recall ? next : { ...next, misses: progress.misses + 1 };
-  }
-  // a play of a step asked several times, with mistakes: it counts as a play, and lowers the step's medal (d300)
-  if (outcome === 'flawed') return countPlay(plan, { ...next, confirm: false }, { ...progress, misses: progress.misses + 1 }, at);
+  const step = plan[progress.step]!;
+  const counts = outcome === 'perfect' || (!progress.recall && (outcome === 'flawed' ? playsOn(step, progress) : outcome === 'slipped' && isLongStep(step)));
+  if (!counts) return progress.recall ? next : { ...next, misses: progress.misses + 1 };
   if (progress.recall) return { ...next, confirm: false, recall: false };
-  const measured = bpm !== undefined && plan[progress.step]!.kind !== 'grow' && plan[progress.step]!.hand === undefined;
+  const measured = bpm !== undefined && outcome !== 'flawed' && step.kind !== 'grow' && step.hand === undefined;
   const counted = { ...next, confirm: false, ...(measured ? { bpm: [...(progress.bpm ?? []), bpm] } : {}) };
-  return countPlay(plan, counted, progress, at);
+  // a run that counts with wrong keys lowers the step's medal, as one that does not count (d300)
+  return countPlay(plan, counted, outcome === 'perfect' ? progress : { ...progress, misses: progress.misses + 1 }, at);
 }
 
 /** A run of the current step that counts: the step's count goes on, and the step is done after its last run. */
@@ -453,7 +466,7 @@ const lowest = (medals: readonly Medal[]): Medal => medals.reduce((a, b) => (RAN
 /**
  * The bars of a piece whose last `MEDAL_RULES.goldenPlays` plays in the practice log after `learnedAt` (the piece's
  * `LearnProgress.learnedAt`; null while it is not learned) were all perfect (every note right the first time): they shine
- * gold, whatever their learning medal was. The learning runs themselves never count: every one of them that moved on was
+ * gold, whatever their learning medal was. The learning runs themselves never count: every one that moved a chunk on was
  * perfect, so the first bars of a chunk would shine for free.
  */
 export function goldenBars(log: readonly BarPlay[], pieceId: string, learnedAt: string | null): Set<number> {
