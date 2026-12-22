@@ -645,7 +645,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // an errand added to the list rings again; one short ring in a pattern of one stops by itself
     await page.evaluate(() => {
       const ctx = window.__game.registry.get('context');
-      ctx.adminSettings = { ...ctx.adminSettings, phoneRing: { ringSeconds: 1, pauseSeconds: 1, rings: 1 } };
+      ctx.adminSettings = { ...ctx.adminSettings, phoneRing: { ringSeconds: 3, pauseSeconds: 1, rings: 1 } };
     });
     await page.evaluate(async (list) => {
       const { teacher } = window.__game.registry.get('context');
@@ -654,8 +654,9 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       })) } }));
       if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
     }, list);
-    await expect.poll(ringing, { timeout: 15_000 }).toBe(true);
-    await expect.poll(ringing, { timeout: 5_000 }).toBe(false);
+    // looked at often: a poll that waits longer and longer misses a short ring on a slow machine
+    await expect.poll(ringing, { timeout: 15_000, intervals: [200] }).toBe(true);
+    await expect.poll(ringing, { timeout: 10_000 }).toBe(false);
     await clear();
     // the power user sets the ring on the errand manager, from the room's desk
     await page.evaluate(async () => {
@@ -672,21 +673,21 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     const homeLabels = () => page.evaluate(() => (window.__game.scene.getScene('teacherHome').buttons as { options: { label: string } }[]).map((b) => b.options.label));
     await expect.poll(homeLabels, { timeout: 15_000 }).toContain('Phone ring');
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Phone ring'));
-    await expect.poll(homeLabels).toContain('Ring 1 s');
+    await expect.poll(homeLabels).toContain('Ring 3 s');
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-manager-ring-open.png' });
     expect(await homeLabels()).toEqual(expect.arrayContaining(['Pause 1 s', '1 ring', 'Try']));
     // the count goes round to ringing until answered and on
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-manager-ring.png' });
-    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Ring 1 s'));
-    await expect.poll(homeLabels).toContain('Ring 2 s');
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Ring 3 s'));
+    await expect.poll(homeLabels).toContain('Ring 4 s');
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', '1 ring'));
     await expect.poll(homeLabels).toContain('2 rings');
     // ft_Y_17.AC40: an open task on the whiteboard rings 3 times by default before it shows by itself; the count steps on
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Open task: 3 rings'));
     await expect.poll(homeLabels).toContain('Open task: 4 rings');
-    expect(await page.evaluate(async () => (await window.__game.registry.get('context').admin.settings()).phoneRing)).toEqual({ ringSeconds: 2, pauseSeconds: 1, rings: 2, boardRings: 4 });
+    expect(await page.evaluate(async () => (await window.__game.registry.get('context').admin.settings()).phoneRing)).toEqual({ ringSeconds: 4, pauseSeconds: 1, rings: 2, boardRings: 4 });
     await page.evaluate(() => {
       const ctx = window.__game.registry.get('context');
       ctx.adminSettings = { ...ctx.adminSettings, phoneRing: { ringSeconds: 2, pauseSeconds: 3, rings: 10 } };

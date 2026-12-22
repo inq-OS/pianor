@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { difficultyOf } from '../../src/core/difficulty';
 import { FEATURE_NAMES, featureVector, learnedModelSchema, type LearnedModel } from '../../src/core/difficulty/learnedModel';
 import { crossValidate, fitRidge, type Sample } from './fitting';
-import { readScore, type Manifest, type ReadResult } from './labelledSet';
+import { atPrintedTempo, readScore, type Manifest, type ReadResult } from './labelledSet';
 
 export interface Samples {
   samples: Sample[];
@@ -27,7 +27,7 @@ export function buildSamples(manifest: Manifest, baseDir: string, read: (path: s
     const reasons: string[] = [];
     for (const file of item.files) {
       const result = read(join(baseDir, file));
-      if (result.ok) vectors.push(featureVector(difficultyOf(result.chart)));
+      if (result.ok) vectors.push(featureVector(difficultyOf(atPrintedTempo(result.chart, item.bpm))));
       else reasons.push(result.reason);
     }
     if (reasons.length > 0) skipped.push({ id: item.id, reason: [...new Set(reasons)].join('; ') });

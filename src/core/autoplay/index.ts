@@ -8,6 +8,7 @@ export * from './screenRun';
 export * from './laps';
 export * from './levels';
 export * from './served';
+export * from './placed';
 export * from './learner';
 export * from './trial';
 export * from './pieceStudent';
