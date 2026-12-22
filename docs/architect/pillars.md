@@ -151,5 +151,5 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 
 - A plan node may name a concept and a target level ("reading notes to 15"); the base curriculum's year 1 becomes a set of such targets.
 - The topic rungs of core_14 stay: a concept level's answers are evidence on its topics, so the rung says how well a topic is known and the concept level says how far along the concept the student is. The teacher's Skills page shows both.
-- TODO(R3): the piece grade (1 to 7) and the concept levels both say level; once this is decided, the grade gets its own word in docs and screens.
+- TODO(R2): on screens and in docs a piece has a "grade" (1 to 7) and only a skill has a "level": change `menu.pieceLevel` and its like, in both languages, and keep the names Beginner to Master apart from it.
 
