@@ -3,8 +3,9 @@ import { DEFAULT_DURATION_HELP } from '../core/layout/durationHelp';
 import { gapSlots } from '../core/layout/gapSlots';
 import { voiceBands } from '../core/layout/voiceBand';
 import { gapCharts } from '../core/learn/gaps';
-import { afterMiss, rowShown, stepNow } from '../core/learn/rowQuest';
-import { afterSingerRound, moveMiss, nextSingerRound, outOfVoice, roundKey, singerCounts, singerPage, SINGER_OPEN, SINGER_RULES, type ChosenRound, type SingerStep, type SingerTune } from '../core/singer';
+import { pieceLearned } from '../core/learn/route';
+import { stepNow } from '../core/learn/rowQuest';
+import { afterSingerMiss, afterSingerRound, moveMiss, nextSingerRound, outOfVoice, roundKey, rowToward, singerCounts, singerPage, SINGER_OPEN, SINGER_RULES, type ChosenRound, type SingerStep, type SingerTune } from '../core/singer';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
@@ -87,7 +88,8 @@ export class SingerScene extends PixelScene {
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
-    this.tunes = pieces.list().map((p) => ({ chart: p.chart, level: p.level, learned: profiles.learningRecords[p.chart.id]?.learnedAt !== undefined }));
+    const kept = profiles.learningRecords;
+    this.tunes = pieces.list().map((p) => ({ chart: p.chart, level: p.level, learned: kept[p.chart.id] !== undefined && pieceLearned(p.chart, kept[p.chart.id]!, profiles.learnSettings) }));
     if (!this.newRound()) {
       this.leave();
       return;
@@ -185,7 +187,7 @@ export class SingerScene extends PixelScene {
       line.misses += 1;
       this.miss = this.missOf(asked, event.midi);
       // the round will not count: leaving it now does not save the row
-      if (before && !singerCounts(round.asked, this.missed)) void profiles.saveSinger(afterMiss(profiles.singerProgress));
+      if (before && !singerCounts(round.asked, this.missed)) void profiles.saveSinger(afterSingerMiss(profiles.singerProgress));
     }
     this.stopSound(event.midi);
     this.reminded = 0;
@@ -208,7 +210,7 @@ export class SingerScene extends PixelScene {
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
     void profiles.saveSinger(next);
-    this.ended = { row: rowShown(progress, counted), xp: profiles.linePay()(`singer:${roundKey(round)}`, line) };
+    this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp: profiles.linePay()(`singer:${roundKey(round)}`, line) };
     this.phase = 'over';
     this.overAtMs = performance.now();
     this.session?.stop();
@@ -276,7 +278,7 @@ export class SingerScene extends PixelScene {
   private drawCount(): void {
     const { width } = this.px;
     const step = this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: SINGER_OPEN.indexOf(this.step) + 1, of: SINGER_OPEN.length }))], C.white);
-    const row = slipRow(this.ended?.row ?? contextOf(this).profiles.singerProgress.row, SINGER_RULES.row, TICK);
+    const row = slipRow(this.ended?.row ?? rowToward(contextOf(this).profiles.singerProgress, this.step.id), SINGER_RULES.row, TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
@@ -309,9 +311,6 @@ export class SingerScene extends PixelScene {
     const listening = this.listenAlong?.isPlaying === true, over = this.phase === 'over';
     const now = SINGER_OPEN.indexOf(this.step) + 1;
     const pick = (step: SingerStep) => {
-      const { profiles } = contextOf(this);
-      // another step's rounds make a row of their own
-      if (step !== this.step) void profiles.saveSinger(afterMiss(profiles.singerProgress));
       this.picked = step;
       this.next();
     };

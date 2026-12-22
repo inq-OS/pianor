@@ -85,7 +85,7 @@ test.describe('The singer (ft_1_72)', () => {
   });
 
   test('ft_1_72.AC7 ft_1_72.AC8 the whole line but its first note, in a key with a sharp or flat found by ear: the third counted round in a row clears the step', async ({ page }) => {
-    const errors = await openSinger(page, { cleared: ['note', 'bar', 'line', 'sign'], row: 2, rounds: 12 });
+    const errors = await openSinger(page, { cleared: ['note', 'bar', 'line', 'sign'], row: 2, rowOf: 'ear', rounds: 12 });
     const round = await snap(page);
     expect(round.step).toBe('ear');
     expect(round.asked.length).toBeGreaterThan(3);
