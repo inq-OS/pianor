@@ -9,7 +9,7 @@ import { profileOf } from '../difficulty/index.ts';
 import type { Hand } from '../learn/plan';
 import type { BarSpan, Pair } from '../phrases/index.ts';
 import { Random } from '../random';
-import { warmUpFor, type ChangeKind, type GateContent } from '../variation/index.ts';
+import { warmUpFor, type PlayedKind, type GateContent } from '../variation/index.ts';
 import { spanCharts, type TurnCharts } from './exchangePlay';
 
 /** A pair of the student's book with its piece's chart, and the hand the piece was learned with when it was one. */
@@ -34,7 +34,7 @@ export interface ExchangeWarmUp {
  * written or the student's level there, and one level more on the concept's own `ladder`.
  */
 export function warmUpAsked(input: {
-  readonly kind: ChangeKind;
+  readonly kind: PlayedKind;
   readonly book: readonly WarmUpBook[];
   readonly seed: string;
   readonly levels?: { readonly ladder: string; readonly of: Readonly<Record<string, number>>; readonly content: GateContent };
@@ -51,7 +51,7 @@ export function warmUpAsked(input: {
     const plain = spanCharts(chart, { piece, span, heard: span, played: echo }, hand);
     const changed = spanCharts(made.changed.chart, { piece, span, heard: span, played: echo }, hand);
     const start = chart.bars[span.from]!.startTick;
-    const moved = changed.staff.notes.flatMap((n, i) => (made.derivation.moved.some((m) => m.track === n.track && m.tick - start === n.tick && m.to === n.midi) ? [i] : []));
+    const moved = changed.staff.notes.flatMap((n, i) => (made.derivation.moved.some((m) => m.track === n.track && (m.toTick ?? m.tick) - start === n.tick && m.to === n.midi) ? [i] : []));
     return { plain, changed, moved };
   }
   return null;

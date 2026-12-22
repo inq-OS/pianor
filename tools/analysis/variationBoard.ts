@@ -10,7 +10,7 @@ import { passageChart, profileOf } from '../../src/core/difficulty';
 import { chartToAbc } from '../../src/core/import/toAbc';
 import { pairsForPlay } from '../../src/core/phrases';
 import { Random } from '../../src/core/random';
-import { CHANGE_LADDER, variation, type Change, type ChangeKind, type GateContent } from '../../src/core/variation';
+import { CHANGE_LADDER, variation, WARM_UP_ARGS, type Change, type GateContent, type PlayedKind, type VariationResult } from '../../src/core/variation';
 import { ABCJS_SRI, ABCJS_URL, scriptJson } from '../board/board';
 
 /** A board's band of levels and the variations it shows of each (rule 5); the pass line is core_21 rule 13's. */
@@ -18,9 +18,6 @@ export const BAND_LEVELS = 10;
 export const PER_LEVEL = 2;
 export const BOARD_SIZE = BAND_LEVELS * PER_LEVEL;
 export const BOARD_MAX_REFUSED = 4;
-/** AX-3 provisional (TODO(R2) in core_19): the widenings a board draws when none is asked, the ones a beginner meets first. */
-export const BOARD_WIDEN = [3, 4, 5] as const;
-
 export interface VariationEntry {
   readonly id: string;
   readonly piece: string;
@@ -30,12 +27,12 @@ export interface VariationEntry {
   readonly change: Change;
   readonly plain: string;
   readonly changed: string;
-  /** The notes moved, as MIDI from and to, in time order. */
+  /** The notes moved, as MIDI from and to, a note that only starts later, then the notes added (`+48`). */
   readonly moved: string;
 }
 
 export interface VariationBoard {
-  readonly kind: ChangeKind;
+  readonly kind: PlayedKind;
   readonly ladder: string;
   readonly band: { readonly low: number; readonly high: number };
   readonly seed: string;
@@ -52,14 +49,9 @@ function abcOf(chart: Chart, from: number, to: number): string {
   return written.ok ? written.abc.replace(/^[TQX]:.*\n/gm, '') : `% cannot be written: ${written.reason}`;
 }
 
-function changeFor(kind: ChangeKind, random: Random, arg?: number): Change {
-  if (kind === 'octave') return { kind, arg: arg === -1 || arg === 1 ? arg : random.pick([1, -1] as const) };
-  return { kind, arg: arg ?? random.pick(BOARD_WIDEN) };
-}
-
 /** The board of a change over the band of ten levels from `low`. The same pieces, seed and argument give the same board. */
 export function variationBoardData(
-  kind: ChangeKind,
+  kind: PlayedKind,
   low: number,
   pieces: readonly { id: string; chart: Chart }[],
   content: GateContent,
@@ -93,15 +85,20 @@ export function variationBoardData(
         const next = queue.reduce((best, q, i) => ((used.get(q.piece) ?? 0) < (used.get(queue[best]!.piece) ?? 0) ? i : best), 0);
         const source = queue.splice(next, 1)[0]!;
         const seed = `${options.seed}#${source.piece}#${source.from}`;
-        const tryChange = (change: Change) => ({ change, result: variation(change, { chart: source.chart, bars: { from: source.from, to: source.to } }, seed, { content }) });
-        let { change, result } = tryChange(changeFor(kind, random, options.arg));
-        if (!result.ok) refused.set(result.reason, (refused.get(result.reason) ?? 0) + 1);
-        // an octave refused one way is tried the other way, unless the way was asked
-        if (!result.ok && change.kind === 'octave' && options.arg === undefined) ({ change, result } = tryChange({ kind: 'octave', arg: change.arg === 1 ? -1 : 1 }));
-        if (!result.ok) {
-          if (change.kind === 'octave' && options.arg === undefined) refused.set(result.reason, (refused.get(result.reason) ?? 0) + 1);
-          continue;
+        const phrase = { chart: source.chart, bars: { from: source.from, to: source.to } };
+        let kept: { change: Change; result: Extract<VariationResult, { ok: true }> } | null = null;
+        // a change refused with one argument is tried with the others, unless one was asked
+        for (const arg of options.arg === undefined ? random.shuffle(WARM_UP_ARGS[kind]) : [options.arg]) {
+          const change = { kind, arg } as Change;
+          const result = variation(change, phrase, seed, { content });
+          if (result.ok) {
+            kept = { change, result };
+            break;
+          }
+          refused.set(result.reason, (refused.get(result.reason) ?? 0) + 1);
         }
+        if (!kept) continue;
+        const { change, result } = kept;
         made.set(level, (made.get(level) ?? 0) + 1);
         used.set(source.piece, (used.get(source.piece) ?? 0) + 1);
         entries.push({
@@ -112,7 +109,7 @@ export function variationBoardData(
           change,
           plain: abcOf(source.chart, source.from, source.to),
           changed: abcOf(result.phrase.chart, source.from, source.to),
-          moved: result.derivation.moved.map((m) => `${m.from}->${m.to}`).join(' '),
+          moved: [...result.derivation.moved.map((m) => (m.toTick === undefined ? `${m.from}->${m.to}` : `${m.from} later`)), ...(result.derivation.added ?? []).map((n) => `+${n.midi}`)].join(' '),
         });
         break;
       }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart';
 import type { Pair } from '../phrases/index.ts';
+import { parseRecipe, WARM_UP_ARGS } from '../variation/index.ts';
 import { EXCHANGE_RULES } from './answer';
 import {
-  askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, madeRequests, parseConcept,
+  askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, conceptSchema, madeRequests, parseConcept,
   type ConceptDef,
 } from './concept';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
@@ -35,6 +36,17 @@ describe('the concept character (ft_1_52)', () => {
     expect(() => parseConcept({ ...concept, change: { kind: 'slip', arg: 1 } })).toThrow();
     expect(() => parseConcept({ ...concept, change: { kind: 'widen', arg: 9 } })).toThrow();
     expect(() => parseConcept({ ...concept, schemaVersion: 2 })).toThrow();
+  });
+
+  it('ft_1_52 rule 9 a concept file takes exactly the arguments the engine takes for each kind that makes a phrase to play', () => {
+    const inConcept = (change: unknown) => conceptSchema.safeParse({ ...concept, change }).success;
+    const inEngine = (change: unknown) => parseRecipe({ schemaVersion: 1, piece: 'p', bars: { from: 0, to: 1 }, change, seed: 's' }).ok;
+    for (const kind of Object.keys(WARM_UP_ARGS)) {
+      const taken = Array.from({ length: 21 }, (_, i) => i - 10).filter((arg) => inConcept({ kind, arg }));
+      expect(taken, kind).toEqual(Array.from({ length: 21 }, (_, i) => i - 10).filter((arg) => inEngine({ kind, arg })));
+      expect(WARM_UP_ARGS[kind as keyof typeof WARM_UP_ARGS].every((arg) => taken.includes(arg)), kind).toBe(true);
+      expect(inConcept({ kind, arg: taken[0], hand: 'LH' }), kind).toBe(inEngine({ kind, arg: taken[0], hand: 'LH' }));
+    }
   });
 
   it('ft_1_52.AC1 asks at the student\'s level on the ladder, the first level at nothing reached, the top at most', () => {
