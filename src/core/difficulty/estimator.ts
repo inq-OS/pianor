@@ -127,8 +127,8 @@ export interface Difficulty {
 /**
  * The weights are fitted on the page order of the old books (core_08 rules 18 and 24, `npx tsx
  * tools/analysis/fit-books-cli.ts --accept`), over what each feature adds (`featureLoad`). They stand at the size that keeps
- * the median piece's score where it was before the first fit (XP paid by the score keeps its meaning). Bars are joined by
- * their plain mean, which ordered the held-out books best. Nobody tunes them by hand: a new fit replaces them.
+ * the median piece's score where it was before the first fit. Bars are joined by their plain mean, which ordered the
+ * held-out books best. Nobody tunes them by hand: a new fit replaces them. XP does not read them (`progression/payRuler.ts`).
  */
 export const DIFFICULTY_WEIGHTS = {
   bar: {
@@ -345,6 +345,13 @@ export function difficultyOf(chart: Chart): Difficulty {
   return { scale: scaleOf(score), points: pointsOf(score), score: round(score), parts: roundParts(parts), bars: barResults, hardest, piece };
 }
 
+/** Where the steps and the points of a score are cut (the fields of `DIFFICULTY_WEIGHTS`). */
+export interface PointLimits {
+  readonly scaleStarts: readonly number[];
+  readonly beginnerEnd: number;
+  readonly tail: number;
+}
+
 /** The half star (1 to 50, d157) for an estimator score; 1 to 10 are the steps of d138. A higher score never gets a lower one. */
 export function scaleOf(score: number): number {
   if (score >= DIFFICULTY_WEIGHTS.beginnerEnd) return Math.ceil(pointsOf(score) / 2);
@@ -385,10 +392,14 @@ export function upperPoints(score: number, beginnerEnd: number, tail: number): n
  * (`tail`, AX-3 provisional). A higher score never gets fewer points.
  */
 export function pointsOf(score: number): number {
-  const w = DIFFICULTY_WEIGHTS;
-  if (score >= w.beginnerEnd) return upperPoints(score, w.beginnerEnd, w.tail);
-  const starts = [0, ...w.scaleStarts, w.beginnerEnd];
-  const step = scaleOf(score);
+  return pointsWithin(score, DIFFICULTY_WEIGHTS);
+}
+
+/** `pointsOf` for a score that is cut at limits of its own. */
+export function pointsWithin(score: number, limits: PointLimits): number {
+  if (score >= limits.beginnerEnd) return upperPoints(score, limits.beginnerEnd, limits.tail);
+  const starts = [0, ...limits.scaleStarts, limits.beginnerEnd];
+  const step = 1 + limits.scaleStarts.filter((start) => score >= start).length;
   const within = (score - starts[step - 1]!) / (starts[step]! - starts[step - 1]!);
   return 2 * step - (within >= 0.5 ? 0 : 1);
 }

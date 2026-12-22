@@ -210,7 +210,8 @@ describe('difficultySummary', () => {
 describe('pointsOf (d157)', () => {
   it('core_08.AC12 the points above Beginner climb at the rate fitted to the graded set', () => {
     // 20 + 80 (1 - 1/e) at one `tail` of score past the end of Beginner
-    expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd + DIFFICULTY_WEIGHTS.tail)).toBe(71);
+    expect(DIFFICULTY_WEIGHTS.tail).toBe(42);
+    expect(pointsOf(DIFFICULTY_WEIGHTS.beginnerEnd + 42)).toBe(71);
   });
 
   it('core_08.AC2 gives 1 to 100, two points per step of d138 in the Beginner grade, never fewer for a higher score (property)', () => {
