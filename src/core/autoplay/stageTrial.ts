@@ -1,36 +1,29 @@
 /**
- * Learn's stages after the notes, played by a simulated learner (ft_1_71 rule 9): Pulse (ft_1_64) by the gate as built and by
- * the accuracy lines, Tempo (ft_1_35) by its director as built. What comes before a stage is passed by the gentlest gate, so
+ * Learn's stages after the notes, played by a simulated learner (ft_1_71 rule 9): Pulse (ft_1_64) by the game's gate and by
+ * harder and gentler ones, Tempo (ft_1_35) by its director as built. What comes before a stage is passed by the gentlest gate, so
  * every crowd meets the stage alike and its days are the stage's own. Pure and seeded.
  *
  * What the model leaves out: a click makes nobody steadier (Pulse's help click changes no run), and a learner never quite stops
  * hesitating (`thinkShareKnown`), as it never stops slipping.
  */
 import type { Chart } from '../chart';
-import { passAccuracy } from '../autotrain/medal';
 import { WaitMode } from '../judge/wait';
 import type { LearnStep } from '../learn/plan';
 import type { LearnProgress } from '../learn/progress';
-import { afterPulseRun, currentPulseRun, pulseHelpDue, pulsePlan, PULSE_RULES, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseAt, type PulseProgress, type PulseRun } from '../learn/pulse';
+import { afterPulseRun, currentPulseRun, pulseByLine, pulseHelpDue, pulsePlan, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseAt, type PulseProgress, type PulseRun } from '../learn/pulse';
 import { LearnRunJudge } from '../learn/run';
 import { baselineBpm } from '../learn/tempo';
 import { autotrainJourney, type Journey, type JourneyStudent } from './autotrain';
 import { abilityGrade } from './grades';
 import type { LearnerTheory } from './learner';
 import { mean, PieceStudent } from './pieceStudent';
-import { byLine, crowdDays, crowdOf, gateTrial, PIECE_TRIAL_RULES, playDays, playNotes, type GateTrial, type LearnGate, type PieceTrialOptions, type PieceTrialRow, type StageJourney } from './pieceTrial';
+import { byLine, crowdDays, crowdOf, GAME_GATE, gateTrial, PIECE_TRIAL_RULES, playDays, playNotes, type GateTrial, type LearnGate, type PieceTrialOptions, type PieceTrialRow, type StageJourney } from './pieceTrial';
 import { playPiece } from './run';
 
-/**
- * A Pulse run as the gate reads it: the run itself as built; by the line a run with no stop also counts with its wrong keys and
- * its keys off the beat each within the silver line (`passAccuracy`, as the Tempo layer counts a pass by its bronze line), the
- * pace as steady over the run as before.
- */
+/** A Pulse run as the gate reads it: the game's own reading (`pulseByLine`), or that of a join for each run the gate reads by the line. */
 export function pulseByGate(gate: LearnGate, at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
-  if (run.counts || !run.complete || run.stops > 0 || !byLine(gate, at) || Math.abs(run.drift) >= PULSE_RULES.driftMax) return run;
-  const off = run.notes.filter((n) => n.band === 'out').length;
-  const medal = passAccuracy(run.notes.length, run.wrongSteps.length, off);
-  return medal === null || medal === 'bronze' ? run : { ...run, counts: true, medal };
+  if (gate === GAME_GATE) return pulseByLine(at, run);
+  return byLine(gate, at) ? pulseByLine({ kind: 'step', step: { ...at.step, kind: 'join' } }, run) : run;
 }
 
 /** The Pulse stage of `piece` from day `fromDay` (`PulseSession`'s moves), after Notes left `learn`. */
@@ -44,10 +37,10 @@ export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<Learn
       const now = currentPulseRun(plan, progress);
       const step = now.kind === 'step' ? progress.step : null;
       const section = student.sectionOf(now.step);
-      const played = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }));
-      const run = pulseRun(section.chart, played.events, pulseStartBpm(progress, learn.bpm ?? []));
-      progress = afterPulseRun(plan, progress, pulseByGate(gate, now, run), today, { helped: pulseHelpDue(progress, true) });
-      return { reached: played.reached, step };
+      const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }));
+      const run = pulseRun(section.chart, events, pulseStartBpm(progress, learn.bpm ?? []));
+      progress = afterPulseRun(plan, progress, run, today, { helped: pulseHelpDue(progress, true), read: (step, played) => pulseByGate(gate, step, played) });
+      return { reached, step };
     },
   });
   return { ...journey, progress };

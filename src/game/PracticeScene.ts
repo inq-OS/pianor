@@ -1705,7 +1705,7 @@ export class PracticeScene extends PixelScene {
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
   }
 
-  /** Learning (ft_1_32): the first wrong key ends the run at once. */
+  /** Learning (ft_1_32): the first wrong key ends a run that may have none (`slipsAllowed`) at once. */
   private watchLearnRun(events: readonly JudgeEvent[]): void {
     const learn = this.learn;
     if (!learn || this.leaving || this.listening || this.atDoor) return;
@@ -1779,7 +1779,7 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * A learning run reached its end with every note right (ft_1_32.AC2): it counts unless note names were shown, or it was a
+   * A learning run reached its end with its notes right enough (ft_1_32.AC2): it counts unless note names were shown, or it was a
    * measured run (a confirmation play, the whole piece) whose pace was uneven, which Kiur asks again, slower (AC7). A
    * measured run of the whole piece is also a pass of the piece, saved as one (XP as before). The new prize note says how it
    * went, with no words; then the next run starts, or once the piece is learned the clef grows and waits for a key.
@@ -1791,7 +1791,7 @@ export class PracticeScene extends PixelScene {
     const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, result.hints.noteNames > 0);
     this.stopMetronome();
     // a pass of the piece only when the run counts (a play to the end with wrong keys counts, d300): one asked again does not
-    if (learn.wholePiece && (outcome === 'perfect' || outcome === 'flawed') && !this.intro) {
+    if (learn.wholePiece && ['perfect', 'slipped', 'flawed'].includes(outcome) && !this.intro) {
       // the run's chart is a slice of every bar (its id names the bars): the pass is the piece's own
       const pass = { ...result, chartId: this.fullChart.id };
       this.session = recordFreePlayRound(this.session, pass);

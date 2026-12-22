@@ -67,11 +67,13 @@ const median = (values: readonly number[]): number => {
 
 /**
  * The tempo of one run from the judge's events (`chart` is the chart played): the first right key of each step is the
- * step's time. null with fewer than three steps played, which has too few gaps to say anything.
+ * step's time. A gap with a wrong key in it is left out: the time a slip takes to put right is not the student's pace. null with
+ * fewer than two gaps left, too few to say anything.
  */
 export function runTempo(chart: Chart, events: readonly JudgeEvent[]): RunTempo | null {
   const points = onsetsOf(chart, events);
-  const gaps = gapsOf(points);
+  const wrongAt = wrongTimes(events);
+  const gaps = gapsOf(points, wrongAt);
   const paces = gaps.map((gap) => gap.pace);
   if (paces.length < 2) return null;
   const usual = median(paces);
@@ -83,7 +85,7 @@ export function runTempo(chart: Chart, events: readonly JudgeEvent[]): RunTempo 
   // the trend of the gaps' logarithms: a slope per gap, so its sum over the run is the change of the gap length
   const trend = theilSen(paces.map((p, x) => ({ x, y: Math.log(p) })));
   const drift = trend ? Math.exp(-trend.slope * (paces.length - 1)) - 1 : 0;
-  const hands = handSpreads(points);
+  const hands = handSpreads(points, wrongAt);
   return {
     bpm: Math.max(1, Math.round(chart.tempoMap[0]!.bpm / usual)), steadiness, halts,
     steady: halts === 0 && steadiness >= TEMPO_RULES.steadyShare,
@@ -122,11 +124,18 @@ export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
     .sort((a, b) => a.writtenMs - b.writtenMs);
 }
 
-/** Each gap between neighbouring onsets as played against its written length (2 is half the written tempo), with the bar it begins in. */
-function gapsOf(points: readonly Onset[]): { pace: number; bar: number }[] {
+/** When each wrong key was played. */
+const wrongTimes = (events: readonly JudgeEvent[]): number[] => events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'wrong' ? [e.timeMs] : []));
+
+/**
+ * Each gap between neighbouring onsets as played against its written length (2 is half the written tempo), with the bar it
+ * begins in; a gap a wrong key was played in (`wrongAt`) is none.
+ */
+function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number }[] {
   const gaps: { pace: number; bar: number }[] = [];
   for (let i = 1; i < points.length; i++) {
-    const playedMs = points[i]!.timeMs - points[i - 1]!.timeMs;
+    const from = points[i - 1]!.timeMs, to = points[i]!.timeMs, playedMs = to - from;
+    if (wrongAt.some((at) => at >= from && at <= to)) continue;
     const written = nearerGapMs(points[i]!.writtenMs - points[i - 1]!.writtenMs, points[i]!.evenMs - points[i - 1]!.evenMs, playedMs);
     // two steps with the same key time (a replay, a burst of keys) are no gap to measure
     if (written > 0 && playedMs > 0) gaps.push({ pace: playedMs / written, bar: points[i - 1]!.bar });
@@ -140,11 +149,11 @@ const robustSpread = (paces: readonly number[], usual: number): number => MAD_TO
 const HAND_MIN_GAPS = 3;
 
 /** The robust spread of each hand's own gaps around that hand's own pace; undefined unless both hands play. */
-function handSpreads(points: readonly Onset[]): { RH?: number; LH?: number } | undefined {
+function handSpreads(points: readonly Onset[], wrongAt: readonly number[]): { RH?: number; LH?: number } | undefined {
   if (!(['RH', 'LH'] as const).every((hand) => points.some((point) => point.hands.includes(hand)))) return undefined;
   const out: { RH?: number; LH?: number } = {};
   for (const hand of ['RH', 'LH'] as const) {
-    const paces = gapsOf(points.filter((point) => point.hands.includes(hand))).map((gap) => gap.pace);
+    const paces = gapsOf(points.filter((point) => point.hands.includes(hand)), wrongAt).map((gap) => gap.pace);
     if (paces.length >= HAND_MIN_GAPS) out[hand] = robustSpread(paces, median(paces));
   }
   return out;
@@ -163,7 +172,7 @@ export const RUSH_RULES = { over: 0.2, gaps: 3 } as const;
 export function rushing(chart: Chart, events: readonly JudgeEvent[], baselineBpm: number | null): boolean {
   if (baselineBpm === null || !(baselineBpm > 0)) return false;
   const points = onsetsOf(chart, events);
-  const latest = gapsOf(points).slice(-RUSH_RULES.gaps).map((gap) => gap.pace);
+  const latest = gapsOf(points, wrongTimes(events)).slice(-RUSH_RULES.gaps).map((gap) => gap.pace);
   if (latest.length < RUSH_RULES.gaps) return false;
   const pace = median(latest);
   return pace > 0 && chart.tempoMap[0]!.bpm / pace > baselineBpm * (1 + RUSH_RULES.over);

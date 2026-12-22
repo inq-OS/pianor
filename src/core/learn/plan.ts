@@ -44,13 +44,16 @@ export interface LearnStep {
   /** Chart bars of the step, 0-based and inclusive: what the staff shows and `sliceChart` cuts. */
   firstBar: number;
   lastBar: number;
-  /** Perfect runs in a row the step needs. */
+  /** Runs that count the step needs. */
   runs: number;
   /** A growing step of a two-hand piece played by this hand alone (`handChart`); absent: every hand. */
   hand?: Hand;
 }
 
 export type Hand = 'RH' | 'LH';
+
+/** A step of several chunks or the whole piece: its runs count by the accuracy line, not only when perfect (d300). */
+export const isLongStep = (step: Pick<LearnStep, 'kind' | 'runs'>): boolean => step.kind === 'join' || step.kind === 'whole' || step.runs > 1;
 
 /** The units of a piece: one per bar, a pick-up with the bar after it. */
 export function learnUnits(chart: Chart): LearnUnit[] {
