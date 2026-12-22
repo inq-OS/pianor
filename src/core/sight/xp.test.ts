@@ -48,6 +48,13 @@ describe('First sight XP', () => {
     expect(sightXp({ level: 3, bars: 4, rightOnTime: 1, pulse: 1, day: '2000-04-02' }, after, rules).gain).toBe(0);
   });
 
+  it('ft_1_49.AC7 pays the bonus of easy music by its worth, and of hard music by the level the median is of', () => {
+    const before = Array.from({ length: rules.gainWindow - 1 }, () => record('2000-01-01', 2, 1));
+    const gain = (worth: number) => sightXp({ level: 2, worth, rightOnTime: 0, pulse: 1, day: '2000-02-01' }, before, rules).gain;
+    expect(gain(1)).toBe(rules.gainPerLevel);
+    expect(gain(7)).toBe(rules.gainPerLevel * 2);
+  });
+
   it('compares the gain by the frame\'s level, not the level a passage was written at', () => {
     // both-hands passages of a level 1 frame, written at level 4: they count for the frame's level 1
     const written = Array.from({ length: rules.gainWindow - 1 }, (_, i) => ({ ...record(`2000-05-${String(i + 1).padStart(2, '0')}`, 1, 0.9), level: 4 }));

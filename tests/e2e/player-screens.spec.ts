@@ -1168,6 +1168,15 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_12.AC11 the tools bookmark stays drawn out when the book is drawn again under the pointer, so a press on its way is never a press on the card beneath', async ({ page }) => {
+    const errors = await openGame(page);
+    const songs = await bookTool(page, 'Songs');
+    await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
+    await clickButton(page, 'menu', songs);
+    await waitForScene(page, 'songs');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_12.AC15 the composer button in the tools bookmark filters the book to one composer, named on a chip at the top of the page; every composer, or a press on the chip, brings all back', async ({ page }) => {
     const errors = await openGame(page);
     await waitForScene(page, 'menu');

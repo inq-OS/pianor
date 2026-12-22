@@ -110,7 +110,7 @@ describe('every hard rule has a failing and a passing piece', () => {
   ];
 
   it('ft_0_04.AC1 a part follows its level: 2 to 8 bars for a phrase to trade, any length where classics are played as written', () => {
-    const long = `${'C D E F | G2 F2 | F E D C | C4 |'.repeat(4)}]`.replace(/\|\]$/, '|]');
+    const long = `${'C D E F | G2 F2 | F E D C | C4 |'.repeat(4)}]`;
     const parts = { phrases: [{ name: 'A', bars: [1, 16] as [number, number] }, { name: 'Link', bars: [16, 16] as [number, number] }] };
     expect(rules(errors(lint(long, { level: 5, meta: parts }).diagnostics))).toContain('phrase-length');
     expect(rules(errors(lint(long, { level: 7, meta: parts }).diagnostics))).not.toContain('phrase-length');

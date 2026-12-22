@@ -3,12 +3,13 @@
  * the log, the staircase's next frame, the XP, a baseline set closed), the same passage again is not. Also the frame the
  * student sets, the default focus while a piece is learned (d335) and the marks of the strip of bars. Pure.
  */
+import type { Chart } from '../chart';
 import type { ProgressionConfig } from '../progression/config';
 import { addSightRecord, baselineOf, localDay, pulseShare, rightShare, sightRecord, type Baseline, type SightLog, type SightRecord } from './log';
 import type { SightMeasures } from './measures';
 import type { SightRules } from './rules';
 import { nextFrame, passageBars, type Frame } from './staircase';
-import { sightXp, type SightXp } from './xp';
+import { readLevel, sightXp, type SightXp } from './xp';
 
 /** A passage just played, as the round knows it. */
 export interface PlayedPassage {
@@ -19,6 +20,8 @@ export interface PlayedPassage {
   focus: string;
   /** The level of the table it was written for (`passageLevel`). */
   level: number;
+  /** The passage's music. */
+  chart: Chart;
   cover: SightRecord['cover'];
   measures: SightMeasures;
   /** Part of a baseline set; `last` on the set's last passage, which closes it. */
@@ -36,6 +39,8 @@ export interface CountedPassage {
   baseline: Baseline | null;
 }
 
+const likePiece = (focus: string) => focus.startsWith('piece-');
+
 /**
  * Count a passage's first play: its record and the staircase's next frame in the log, and its XP. Null when the log
  * already has this seed: the same passage again is practice, shown but never counted (ft_1_49 rule 9, AC5).
@@ -46,9 +51,13 @@ export function countPassage(log: SightLog, played: PlayedPassage, rules: SightR
   const day = localDay(played.at);
   const right = rightShare(measures);
   const pulse = pulseShare(measures);
+<<<<<<< HEAD
   const xp = sightXp({ level: frame.level, bars: frame.bars, rightOnTime: right, pulse, day }, log.passages, xpRules);
+=======
+  const xp = sightXp({ level: frame.level, rightOnTime: right, pulse, day, ...(likePiece(played.focus) ? { worth: readLevel(played.chart, xpRules.levelScores) } : {}) }, log.passages, xpRules);
+>>>>>>> origin/main
   const history = [...log.passages.map((r) => ({ frame: r.frame, rightOnTime: rightShare(r), pulse: pulseShare(r) })), { frame, rightOnTime: right, pulse }];
-  const next = nextFrame(frame, history, rules, maxLevel);
+  const next = nextFrame(frame, history, rules, maxLevel, likePiece(played.focus) ? 'piece' : 'level');
   const record = sightRecord({
     at: played.at, day, seed: played.seed, frame, focus: played.focus, level: played.level, cover: played.cover, measures, xp: xp.total,
     ...(played.baseline ? { baseline: true } : {}),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
+import { heardMs, tickToMs } from '../chart';
 import { PPQ } from '../chart/time';
 import { payPoints } from './payRuler';
 import progressionJson from '../../../content/curriculum/progression.json';
@@ -7,7 +8,11 @@ import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import { deriveProgress, emptyProfile, recordAttempt } from './profile';
 import { computePassXp } from './xp';
+<<<<<<< HEAD
 import { PLAY_REWARD, READING_BPM, followedPercent, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
+=======
+import { PLAY_REWARD, READING_BPM, backFromAway, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
+>>>>>>> origin/main
 
 const quarters = chartWith(Array.from({ length: 16 }, (_, i) => ({ tick: i * PPQ, dur: PPQ, midi: 60 })), { tempoMap: [{ tick: 0, bpm: 90 }] });
 const STEPS = [60, 62, 64, 62, 60, 64, 67, 65, 64, 62, 60, 62, 64, 65, 67, 60, 62, 64];
@@ -59,6 +64,31 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
     const fast = playMeasure(triplets, played(triplets, 180));
     expect(fast.ratio).toBe(1);
     expect(fast.points).toBe(payPoints(triplets));
+  });
+
+  it('ft_0_10.AC9 a page opened in the middle of a play costs no steadiness, however long it stays open', () => {
+    const steady = played(quarters, 90, (i) => (i % 2) * 20);
+    const usual = playMeasure(quarters, steady);
+    for (const away of [5_000, 60_000, 3_600_000]) {
+      const back = steady.map((o, i) => (i < 6 ? o : { ...o, ms: o.ms + away, ...(i === 6 ? backFromAway : {}) }));
+      expect(playXp(playMeasure(quarters, back), 1)).toBeCloseTo(playXp(usual, 1), 1);
+    }
+  });
+
+  it('ft_0_10.AC9 a chord begun before a page opened and finished after it is no slow gap either', () => {
+    const steady = played(quarters, 90);
+    const chord: PlayedOnset[] = [...steady.slice(0, 6), { ...steady[5]!, ms: steady[5]!.ms + 60_000, ...backFromAway }, ...steady.slice(6).map((o) => ({ ...o, ms: o.ms + 60_000 }))];
+    expect(playMeasure(quarters, chord).spread).toBeCloseTo(0, 5);
+  });
+
+  it('core_09.AC80 a swing piece pays the same played swung as played even, at any pace', () => {
+    const eighths = chartWith(Array.from({ length: 32 }, (_, i) => ({ tick: i * (PPQ / 2), dur: PPQ / 2, midi: STEPS[i % STEPS.length]! })), { tempoMap: [{ tick: 0, bpm: 90 }], swing: true });
+    for (const pace of [1, 0.75, 0.5]) {
+      const even = playMeasure(eighths, eighths.notes.map((n) => ({ tick: n.tick, ms: tickToMs(eighths.tempoMap, n.tick, PPQ) / pace })));
+      const swung = playMeasure(eighths, eighths.notes.map((n) => ({ tick: n.tick, ms: heardMs(eighths, n.tick) / pace })));
+      expect([swung.spread, swung.ratio]).toEqual([expect.closeTo(0, 5), expect.closeTo(pace, 5)]);
+      expect(playXp(swung, 1)).toBeCloseTo(playXp(even, 1), 5);
+    }
   });
 
   it('ft_0_10.AC9 the pass grade scales the pay, and nothing is ever below 0', () => {

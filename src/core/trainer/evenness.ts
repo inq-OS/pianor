@@ -24,6 +24,11 @@ export function beatSpread(onsets: readonly Onset[]): number | null {
     const ms = onsets[i]!.ms - onsets[i - 1]!.ms;
     if (beats > 0 && ms > 0) times.push(ms / beats);
   }
+  return spreadOf(times);
+}
+
+/** The spread of some times (their standard deviation over their mean), or null with fewer than `MIN_BEAT_TIMES`. */
+export function spreadOf(times: readonly number[]): number | null {
   if (times.length < MIN_BEAT_TIMES) return null;
   const mean = times.reduce((a, b) => a + b, 0) / times.length;
   const variance = times.reduce((a, b) => a + (b - mean) ** 2, 0) / times.length;

@@ -419,6 +419,7 @@ export class MenuScene extends PixelScene {
     this.workset = last !== null && profiles.worksetIds(last).length > 0 ? last : null;
     if (this.workset !== null && this.flight && !profiles.worksetIds(this.workset).includes(this.flight.chartId)) this.workset = null;
     this.markPressed = false;
+    this.toolsOut = false;
     const player = profiles.profile.id;
     if (player !== this.curriculumPlayer) this.curriculumMarks = new Map();
     this.curriculumPlayer = player;
@@ -705,6 +706,8 @@ export class MenuScene extends PixelScene {
 
   /** The tools bookmark's timer to shut its drawer. */
   private toolsShut: Phaser.Time.TimerEvent | null = null;
+  /** Whether the drawer is out: it stays out over a redraw, so a press on its way never lands on the page under it. */
+  private toolsOut = false;
 
   /**
    * The tools bookmark (the book's one ribbon for what the strip held): a closed ribbon at the top of the column; the
@@ -724,10 +727,17 @@ export class MenuScene extends PixelScene {
     const silk = this.fineImage(TAB.out * ART_DETAIL, top * ART_DETAIL, shut, BOOK_PALETTE).setName('bookmark:tools');
     const buttons: PixelButton[] = [];
     const inside = new Set<string>();
+    const kept = this.toolsOut;
+    // after a redraw no button has told of the pointer yet: it is looked for itself
+    const stillOver = (): boolean => {
+      const at = this.artPoint(this.input.activePointer);
+      return kept && at.x >= 0 && at.x < wide && at.y >= top && at.y < top + TAB.h;
+    };
     let out = false;
     const draw = (open: boolean) => {
       if (open === out) return;
       out = open;
+      this.toolsOut = open;
       silk.setPosition(open ? 0 : TAB.out, top);
       silk.setBitmap(open ? drawn : shut, BOOK_PALETTE);
       for (const b of buttons) b.setShown(open);
@@ -744,7 +754,7 @@ export class MenuScene extends PixelScene {
       if (this.toolsShut) return;
       const check = (): void => {
         this.toolsShut = null;
-        if (inside.size > 0 || this.menuOpen) this.toolsShut = this.time.delayedCall(TOOLS.shutMs, check);
+        if (inside.size > 0 || this.menuOpen || stillOver()) this.toolsShut = this.time.delayedCall(TOOLS.shutMs, check);
         else draw(false);
       };
       this.toolsShut = this.time.delayedCall(TOOLS.shutMs, check);
@@ -771,6 +781,10 @@ export class MenuScene extends PixelScene {
       button.setShown(false);
       buttons.push(button);
     });
+    if (kept) {
+      draw(true);
+      hover('kept')(false);
+    }
   }
 
   /**

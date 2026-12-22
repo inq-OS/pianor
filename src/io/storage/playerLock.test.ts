@@ -29,6 +29,21 @@ describe('the player lock (two tabs of one player overwrote each other)', () => 
     expect(await a.claim('tuvi')).toBe(false);
   });
 
+  it('core_11.AC7 work on a player runs only while no other window has them, keeps the own player held, and hands on its answer or its failure', async () => {
+    const locks = fakeLocks();
+    const a = webPlayerLock(locks), b = webPlayerLock(locks);
+    await a.claim('tuvi');
+    await b.claim('vint');
+    expect(await b.during('tuvi', () => Promise.resolve('done'))).toBeNull();
+    expect(await a.during('tuvi', () => Promise.resolve('done'))).toBe('done');
+    const heldMeanwhile = await b.during('kiur', async () => [await a.claim('kiur'), await a.claim('vint')]);
+    expect(heldMeanwhile).toEqual([false, false]);
+    await expect(b.during('kiur', () => Promise.reject(new Error('full')))).rejects.toThrow('full');
+    expect(await a.claim('kiur')).toBe(true);
+    const refused: LockRequester = { request: () => Promise.reject(new DOMException('Access to the Locks API is denied', 'SecurityError')) };
+    expect(await webPlayerLock(refused).during('tuvi', () => Promise.resolve('done'))).toBe('done');
+  });
+
   it('without the Web Locks API every claim is granted', async () => {
     expect(await webPlayerLock(undefined).claim('tuvi')).toBe(true);
   });
