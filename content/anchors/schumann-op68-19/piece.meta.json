@@ -1,0 +1,66 @@
+{
+  "id": "schumann-op68-19",
+  "title": "Schumann, Op. 68 No. 19",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-21",
+      "bars": [
+        17,
+        21
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "open-file"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 19; an open score file from the PDMX dataset (QmTJXhw9fpnpkvxUQ8n7s1L4zt4CZaBK9LWmjn9A1zmV4T.mxl), read by the game's reader and not checked against a print",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 19,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmTJXhw9fpnpkvxUQ8n7s1L4zt4CZaBK9LWmjn9A1zmV4T.mxl"
+    }
+  }
+}

@@ -114,6 +114,9 @@ def lang_table(lang):
             for suf, a in (('s', 1), ('ss', 2), ('x', 2), ('f', -1), ('ff', -2),
                            ('sharp', 1), ('sharpsharp', 2), ('flat', -1), ('flatflat', -2)):
                 t[s+suf] = (k, a)
+    elif lang == 'italiano':
+        for k, s in enumerate(('do', 're', 'mi', 'fa', 'sol', 'la', 'si')):
+            for suf, a in (('', 0), ('d', 1), ('dd', 2), ('b', -1), ('bb', -2)): t[s+suf] = (k, a)
     else:
         raise ValueError('language ' + lang)
     return t
