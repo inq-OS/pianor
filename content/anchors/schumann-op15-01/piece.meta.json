@@ -1,0 +1,69 @@
+{
+  "id": "schumann-op15-01",
+  "title": "Schumann, Of Foreign Lands and Peoples, Op. 15 No. 1",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-22",
+      "bars": [
+        21,
+        22
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "imported"
+  ],
+  "source": "Robert Schumann, Kinderszenen Op. 15 No. 1, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 354, edition: Leichte Stücke, 1900, public domain); converted to MusicXML by our own script and checked note for note against its MIDI file, then read by the game's reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "schumann-op15-01.xml"
+    }
+  }
+}

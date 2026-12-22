@@ -1,10 +1,11 @@
-"""check.py out.xml meta.json mid1 [mid2 ...]
+"""check.py [--order 1-20,5-20,21-40] out.xml meta.json mid1 [mid2 ...]
 Compares note onsets+pitches of the XML (ties merged, graces excluded, repeats as printed) with Mutopia MIDI.
 Unisons on one onset are collapsed (MIDI does the same); onsets matched within 1 MIDI tick (tuplet rounding).
+--order names the bars in the order they are played (counted from 1, a pick-up is bar 1; 17[0-2] is the first two quarters of bar 17),
+for a MIDI file with its repeats written out.
 An XML onset whose pitch is already sounding in the MIDI is counted 'merged' (LilyPond MIDI overlap/unison artefact)."""
-import sys, json, collections, bisect, xml.etree.ElementTree as ET
+import sys, re, json, collections, bisect, xml.etree.ElementTree as ET
 from fractions import Fraction as F
-import mido
 
 def xml_notes(path):
     root = ET.parse(path).getroot()
@@ -33,7 +34,24 @@ def xml_notes(path):
         t = mx
     return meas, graces
 
+def in_order(meas, order):
+    """the bars laid end to end in the playing order `order` ("1-20,5-20,21-40", "17[0-2]" for a part of a bar in quarters)"""
+    out = []; t = F(0)
+    for part in order.split(','):
+        cut = re.fullmatch(r'(\d+)\[([\d./]+)-([\d./]+)\]', part)
+        if cut: part = cut.group(1)
+        a, _, b = part.partition('-')
+        for i in range(int(a), int(b or a) + 1):
+            if not 1 <= i <= len(meas): raise SystemExit(f'--order names bar {i}; the score has {len(meas)}')
+            _, length, notes = meas[i - 1]
+            if cut:
+                lo, hi = F(cut.group(2)), F(cut.group(3))
+                notes = [(o - lo, p) for o, p in notes if lo <= o < hi]; length = hi - lo
+            out.append((t, length, notes)); t += length
+    return out
+
 def midi_spans(path, off):
+    import mido
     mf = mido.MidiFile(path); tpb = mf.ticks_per_beat; out = []
     for tr in mf.tracks:
         t = 0; on = {}
@@ -45,9 +63,12 @@ def midi_spans(path, off):
     return out
 
 if __name__ == '__main__':
-    xmlp, metap, mids = sys.argv[1], sys.argv[2], sys.argv[3:]
+    args = sys.argv[1:]; order = None
+    if args[0] == '--order': order = args[1]; args = args[2:]
+    xmlp, metap, mids = args[0], args[1], args[2:]
     meta = json.load(open(metap))
     meas, graces = xml_notes(xmlp)
+    if order: meas = in_order(meas, order)
     ours = [(ms + o, p) for ms, L, ns in meas for o, p in ns]
     dup_x = len(ours) - len(set(ours)); ours = sorted(set(ours))
     movs = [F(a) * 4 for a, b in meta['movements']]

@@ -360,7 +360,10 @@ def measure_bounds(W, total):
     forced = set()
     for r in W.repeats.values():
         forced.add(r['start']); forced.add(r['body_end'])
-        for a0, a1, _ in r['alts']: forced.add(a0); forced.add(a1)
+        # the last ending does not close a bar: a short one is filled by the pick-up that follows it
+        for j, (a0, a1, _) in enumerate(r['alts']):
+            forced.add(a0)
+            if j < len(r['alts']) - 1: forced.add(a1)
     for t, _, _ in times: forced.add(t)
     forced = sorted(x for x in forced if x > 0)
     def tsig(t):
@@ -472,7 +475,7 @@ def write_xml(W, total, movements, src):
             right.setdefault(j, []).append(f'<repeat direction="backward" times="{r["n"]}"/>' if r['n'] != 2 else '<repeat direction="backward"/>')
         else:
             for k, (a0, a1, nums) in enumerate(r['alts']):
-                i0 = midx_start(a0); i1 = midx_start(a1) - 1
+                i0 = midx_start(a0); i1 = bisect.bisect_left(bounds, a1) - 1  # the bar the ending stops in
                 ns = ', '.join(map(str, nums))
                 left.setdefault(i0, []).append(f'<ending number="{ns}" type="start"/>')
                 if k < len(r['alts']) - 1:
