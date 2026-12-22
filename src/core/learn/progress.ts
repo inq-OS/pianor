@@ -10,6 +10,7 @@ import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
 import { spotsSchema, type Spot } from './spots';
+import { slipProgressSchema, type SlipProgress } from './slipProgress';
 import { touchProgressSchema, type TouchProgress } from './touchQuest';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
 
@@ -79,9 +80,11 @@ export interface LearnProgress {
   /** Where the piece stands in Learn's fourth stage, Performance (ft_1_67 rule 12). Absent before its first run; no version bump (d069.3). */
   performance?: PerformanceProgress;
   /** The side quests won, each by the day it was first won (ft_1_68): absent none; no version bump (d069.3). */
-  quests?: { firstSight?: DayString; touch?: DayString };
+  quests?: { firstSight?: DayString; touch?: DayString; ear?: DayString };
   /** Where the piece stands in the Touch side quest (ft_1_68 rule 3), with the touch chosen for it. Absent before its first run or choice; no version bump (d069.3). */
   touch?: TouchProgress;
+  /** Where the piece stands in the Ear side quest (ft_1_68 rule 4). Absent before its first round; no version bump (d069.3). */
+  ear?: SlipProgress;
   /**
    * The piece's mistakes counted per stage at their spots (ft_1_67 rules 9 and 12, `src/core/learn/spots.ts`): written by the
    * stages' runs, read by the gates' pins and the grind screen. Absent: none; no version bump (d069.3).
@@ -158,8 +161,9 @@ export const learnProgressSchema = z.object({
   pulse: pulseProgressSchema.exactOptional(),
   tempo: tempoProgressSchema.exactOptional(),
   performance: performanceProgressSchema.exactOptional(),
-  quests: z.object({ firstSight: z.string().min(1).exactOptional(), touch: z.string().min(1).exactOptional() }).exactOptional(),
+  quests: z.object({ firstSight: z.string().min(1).exactOptional(), touch: z.string().min(1).exactOptional(), ear: z.string().min(1).exactOptional() }).exactOptional(),
   touch: touchProgressSchema.exactOptional(),
+  ear: slipProgressSchema.exactOptional(),
   spots: spotsSchema.exactOptional(),
 });
 
@@ -588,6 +592,7 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     // a side quest won stays won (ft_1_68)
     ...(progress.quests ? { quests: progress.quests } : {}),
     ...(progress.touch ? { touch: progress.touch } : {}),
+    ...(progress.ear ? { ear: progress.ear } : {}),
     // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)
     ...(progress.spots ? { spots: progress.spots } : {}),
   };
