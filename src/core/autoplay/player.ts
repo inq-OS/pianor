@@ -42,6 +42,11 @@ export interface AwaitedStep {
   id?: string | number;
 }
 
+/** The keys a player struck last after `move` at a step of `keys`: the step's own, or those before where it was left out or never put right. */
+export function lastKeysAfter(move: AutoMove, keys: readonly number[], before: readonly number[]): readonly number[] {
+  return move.keys.some((k) => k.kind === 'on' && keys.includes(k.midi)) ? keys : before;
+}
+
 /** One move of the auto-player: the keys in time order, and what it did, for a log or a test. */
 export interface AutoMove {
   keys: AutoKey[];
@@ -120,10 +125,10 @@ const CANDIDATES = 4;
  * The wrong key of the first of `kinds` that has one near the note. With a note before it, the key keeps the tune's shape
  * (it lies on the side of the last note where the right one does) as often as a young pupil's does (`PUPIL_MISTAKES`).
  */
-function wrongKeyFor(kinds: readonly MistakeKind[], keys: readonly number[], from: number, range: KeyRange, last: number | undefined, random: () => number): number | undefined {
+function wrongKeyFor(kinds: readonly MistakeKind[], keys: readonly number[], from: number, range: KeyRange, last: number | undefined, random: () => number, tried: readonly number[]): number | undefined {
   const keep = random() < PUPIL_MISTAKES.shapeKept;
   for (const kind of kinds) {
-    const near = [...new Set(Array.from({ length: CANDIDATES }, (_, i) => mistakeKey(kind, keys, from + i, range)).filter((m): m is number => m !== null && m !== last))];
+    const near = [...new Set(Array.from({ length: CANDIDATES }, (_, i) => mistakeKey(kind, keys, from + i, range)).filter((m): m is number => m !== null && m !== last && !tried.includes(m)))];
     if (near.length === 0) continue;
     if (last === undefined) return near[0];
     const kept = (midi: number) => Math.sign(midi - last) === Math.sign(keys[0]! - last);
@@ -145,7 +150,7 @@ function goWrong(step: AwaitedStep, grade: AbilityGrade, random: () => number, r
   const kinds = pickKind(grade.mistakeMix, random());
   const keys: number[] = [];
   for (let k = 0; k < count; k++) {
-    const midi = again ? last : wrongKeyFor(kinds, step.keys, k, range, last, random);
+    const midi = again ? last : wrongKeyFor(kinds, step.keys, k, range, last, random, keys);
     if (midi === undefined) break;
     keys.push(midi);
   }

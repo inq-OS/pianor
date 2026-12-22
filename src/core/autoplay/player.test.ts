@@ -3,7 +3,7 @@ import { classifyWrongNote } from '../judge/classify';
 import { mulberry32 } from '../random';
 import { ABILITY_GRADES, abilityGrade } from './grades';
 import { PUPIL_MISTAKES } from './wrongKey';
-import { atSpeed, cleanShare, DEFAULT_GAP_MS, planMove, type AutoMove } from './player';
+import { atSpeed, cleanShare, DEFAULT_GAP_MS, lastKeysAfter, planMove, type AutoMove } from './player';
 import { wrongKey } from './wrongKey';
 
 const moves = (grade: number, n: number, keys: number[] = [60], gapMs = 500): AutoMove[] => {
@@ -48,6 +48,8 @@ describe('the auto-player (ft_1_57)', () => {
     const gone = Array.from({ length: 4000 }, () => planMove({ keys: [64], gapMs: 1000 }, { ...abilityGrade(1), slipShare: 0 }, random, { lastKeys: [60] })).filter((m) => m.wrongKeys > 0);
     const first = gone.map((m) => ons(m)[0]!.midi);
     expect(first.filter((midi) => midi === 60).length / first.length).toBeCloseTo(PUPIL_MISTAKES.repeated, 1);
+    // two wrong keys at one step are two different ones, unless the last note is struck twice
+    for (const [a, b] of gone.filter((m) => m.wrongKeys > 1).map((m) => ons(m).map((k) => k.midi))) if (a !== 60) expect(b).not.toBe(a);
     // with no clock the game waits: the right key always follows
     for (const move of gone) expect(ons(move).at(-1)!.midi).toBe(64);
     // a click alone lets nobody play on: the game may still wait
@@ -69,6 +71,13 @@ describe('the auto-player (ft_1_57)', () => {
     expect(out.length).toBeGreaterThan(0);
     expect(again.every(right)).toBe(true);
     expect(Math.abs(wrong.filter(right).length / wrong.length - PUPIL_MISTAKES.putRight)).toBeLessThan(0.05);
+  });
+
+  it('ft_1_57.AC21 the last right note is the last one struck: a step left out keeps the one before', () => {
+    const press = (midi: number) => ({ keys: [{ atMs: 0, kind: 'on' as const, midi, velocity: 80 }], wrongKeys: 0, hesitatedMs: 0 });
+    expect(lastKeysAfter(press(64), [64], [60])).toEqual([64]);
+    expect(lastKeysAfter(press(65), [64], [60])).toEqual([60]);
+    expect(lastKeysAfter({ keys: [], wrongKeys: 0, hesitatedMs: 0 }, [64], [60])).toEqual([60]);
   });
 
   it('ft_1_57.AC1 steadiness and skill: a lower grade is slower and spreads its timing wider', () => {
