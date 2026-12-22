@@ -3,7 +3,7 @@ import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
-import { playMeasure, type PlayedOnset } from '../core/progression/playXp';
+import { backFromAway, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type Medal } from '../core/learn/progress';
@@ -525,6 +525,8 @@ export class PracticeScene extends PixelScene {
   private autoPlayed = false;
   /** The notes of this pass played right, where they stand and when (ft_0_10.AC9): what the player XP measures. */
   private onsets: PlayedOnset[] = [];
+  /** The piece went on after a page over it (`fromDoor`): the next note's gap is no playing. */
+  private wasAway = false;
   private session: FreePlaySession = emptyFreePlay();
   private loopTimer: Phaser.Time.TimerEvent | null = null;
   /** The piece just learned (ft_1_32 rule 5): the reward stays on the paper until a key or a press calls this, once. */
@@ -1012,6 +1014,7 @@ export class PracticeScene extends PixelScene {
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
     this.playBars = [];
     this.onsets = [];
+    this.wasAway = false;
     this.autoSinceLogged = false;
     this.barRecorder = this.preview ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
@@ -1651,7 +1654,10 @@ export class PracticeScene extends PixelScene {
   private onJudged(event: NoteJudged, state: PlayState): void {
     if (this.autoPlaying()) this.autoSinceLogged = this.autoPlayed = true;
     if (!this.preview) this.session = recordFreePlayNote(this.session, event, contextOf(this).audio.clock.nowMs());
-    if (event.verdict === 'correct') this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs });
+    if (event.verdict === 'correct') {
+      this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs, ...(this.wasAway ? backFromAway : {}) });
+      this.wasAway = false;
+    }
     this.shimmer(event, state);
     this.playSession.feedback(event, state);
     this.lightMapPart(event.bar);
@@ -2094,6 +2100,7 @@ export class PracticeScene extends PixelScene {
     // a lap of the grind that waits for its start goes on waiting (ft_1_67 rule 11)
     if (this.grindWaits) return;
     this.guarded.setMuted(false);
+    this.wasAway = true;
     // a director's run with a count-in starts again too: its click stopped at the door
     if (this.transport || (this.learn instanceof LapSession && this.learn.tempoRun.countIn)) {
       this.scene.restart({ ...this.startData, ...this.carry() });
