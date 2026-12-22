@@ -89,9 +89,13 @@ describe('the template repository in content/templates', () => {
       expect(t.lengths.reduce((s, l) => s + l.ticks, 0), t.id).toBe((t.meter.num * 4 * PPQ) / t.meter.den);
       // it holds what its level adds
       const rule = values.levels.find((l) => l.level === t.for.level)!.rule;
-      for (const n of rule.notes ?? []) expect(t.lengths.some((l) => !l.rest && l.ticks === NOTE_TICKS[n]), `${t.id} ${n}`).toBe(true);
-      for (const r of rule.rests ?? []) expect(t.lengths.some((l) => l.rest && l.ticks === NOTE_TICKS[r]), `${t.id} ${r} rest`).toBe(true);
-      for (const m of rule.marks ?? []) expect(marksOf(t).has(m), `${t.id} ${m}`).toBe(true);
+      // a level may add several (the three dotted rests): the cell holds one of them
+      const holds = [
+        ...(rule.notes ?? []).map((n) => t.lengths.some((l) => !l.rest && l.ticks === NOTE_TICKS[n])),
+        ...(rule.rests ?? []).map((r) => t.lengths.some((l) => l.rest && l.ticks === NOTE_TICKS[r])),
+        ...(rule.marks ?? []).map((m) => marksOf(t).has(m)),
+      ];
+      expect(holds, t.id).toContain(true);
     }
   });
 });
