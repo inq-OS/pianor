@@ -1,5 +1,5 @@
 // Covers core_04.AC2, ft_Y_06.AC5.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
@@ -105,8 +105,8 @@ describe('pieceStats', () => {
     expect(stats.proficiency).toBe(0);
   });
 
-  it('keeps proficiency between 0 and 100 and the good plays within the window, for any history', () => {
-    fc.assert(
+  it('keeps proficiency between 0 and 100 and the good plays within the window, for any history', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.record({ accuracy: fc.double({ min: 0, max: 1, noNaN: true }), hints: fc.integer({ min: 0, max: 2 }), tempo: fc.boolean(), timing: fc.integer({ min: 0, max: 100 }), percent: fc.integer({ min: 30, max: 150 }) }), { maxLength: 150 }),
         (rows) => {

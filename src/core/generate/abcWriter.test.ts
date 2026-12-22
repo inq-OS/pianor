@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PPQ } from '../chart';
 import { compilePiece } from '../piece/compile';
@@ -60,7 +60,7 @@ describe('writeAbc', () => {
     expect(abc).toContain('V:RH clef=treble\nV:LH clef=bass\nV:RH\nC4 | Z |]\nV:LH\nZ | C,4 |]\n');
   });
 
-  it('is read back by the compiler as exactly what was written (property)', () => {
+  it('is read back by the compiler as exactly what was written (property)', async () => {
     const naturals = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72];
     const barArb = fc.constantFrom(4, 3, 2).chain((beats) =>
       fc.array(fc.tuple(fc.constantFrom(0.5, 1, 2), fc.constantFrom(...naturals), fc.boolean()), { minLength: 1, maxLength: 12 }).map((items) => {
@@ -76,7 +76,7 @@ describe('writeAbc', () => {
         return { beats, slots };
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(barArb, ({ beats, slots }) => {
         fc.pre(slots.some((slot) => slot.midi !== null)); // a piece of only rests is not a piece
         const abc = writeAbc(draft([{ hand: 'RH', bars: [slots, slots, slots, slots] }], { num: beats, den: 4 }), () => undefined);

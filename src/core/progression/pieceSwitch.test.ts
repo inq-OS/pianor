@@ -1,5 +1,5 @@
 // Covers ft_1_02c.AC3, ft_1_12.AC13.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PIECES_SETTINGS, canTurnOff, isPieceOn, piecesSettingsSchema, bookPieces, pinnedFirst, pinnedPieces, withPiecePinned, setPieceOn, songPartsOff, withSongPartsOff, type PiecesSettings } from './pieceSwitch';
 
@@ -67,9 +67,9 @@ describe('turning a piece off and on', () => {
     expect(canTurnOff(DEFAULT_PIECES_SETTINGS, 'a', [])).toBe(true);
   });
 
-  it('whatever is toggled, one offered piece stays on, ids are not repeated, and turning on restores only that piece (property)', () => {
+  it('whatever is toggled, one offered piece stays on, ids are not repeated, and turning on restores only that piece (property)', async () => {
     const ids = fc.constantFrom('a', 'b', 'c', 'd', 'gone');
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.tuple(ids, fc.boolean()), { maxLength: 30 }), (steps) => {
         const offered = ['a', 'b', 'c', 'd'];
         let settings = DEFAULT_PIECES_SETTINGS;

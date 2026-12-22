@@ -1,5 +1,5 @@
 // Covers core_01.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, holdOf, timingOf } from './timing';
 
@@ -35,8 +35,8 @@ describe('timingOf: how far off a Tempo-mode press is', () => {
     expect(timingOf(51, { perfectMs: 50, goodMs: 50, windowMs: 50 }).score).toBe(0);
   });
 
-  it('is symmetric and never gains score further from the beat (property)', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 1000 }), fc.integer({ min: 0, max: 1000 }), (a, b) => {
+  it('is symmetric and never gains score further from the beat (property)', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 1000 }), fc.integer({ min: 0, max: 1000 }), (a, b) => {
       const [near, far] = a <= b ? [a, b] : [b, a];
       expect(timingOf(-near, w).score).toBe(timingOf(near, w).score);
       expect(timingOf(far, w).score).toBeLessThanOrEqual(timingOf(near, w).score);
@@ -73,8 +73,8 @@ describe('holdOf: how long a Tempo-mode note was held (core_01 slice f)', () => 
     expect(holdOf(0, 0)).toMatchObject({ factor: 1, hold: 100 });
   });
 
-  it('the factor stays in [tap, 1] and grows with the hold', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 5000 }), fc.integer({ min: 0, max: 5000 }), fc.integer({ min: 1, max: 4000 }), (a, b, value) => {
+  it('the factor stays in [tap, 1] and grows with the hold', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 5000 }), fc.integer({ min: 0, max: 5000 }), fc.integer({ min: 1, max: 4000 }), (a, b, value) => {
       const [lo, hi] = a <= b ? [a, b] : [b, a];
       const f = holdOf(lo, value).factor;
       return f >= 0.5 && f <= 1 && f <= holdOf(hi, value).factor;

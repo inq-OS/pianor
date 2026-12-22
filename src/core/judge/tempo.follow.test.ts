@@ -1,5 +1,5 @@
 // Covers core_01.AC12: the following clock waits for a late note, never misses one, and leans toward the pace played.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { Transport } from '../transport';
@@ -146,8 +146,8 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(transport.timeOfTick(480)).toBeCloseTo(3000, 6);
   });
 
-  it('core_01.AC12 however late, early and uneven the right keys come, every note is played, none is missed and the piece completes', () => {
-    fc.assert(fc.property(fc.array(fc.integer({ min: 40, max: 6000 }), { minLength: MIDIS.length - 1, maxLength: MIDIS.length - 1 }), fc.integer({ min: 1, max: 400 }), (gaps, frame) => {
+  it('core_01.AC12 however late, early and uneven the right keys come, every note is played, none is missed and the piece completes', async () => {
+    await fc.assert(fc.property(fc.array(fc.integer({ min: 40, max: 6000 }), { minLength: MIDIS.length - 1, maxLength: MIDIS.length - 1 }), fc.integer({ min: 1, max: 400 }), (gaps, frame) => {
       const { mode, first } = following();
       const events: JudgeEvent[] = [...first];
       let now = 1000;

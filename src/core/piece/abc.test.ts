@@ -1,5 +1,5 @@
 // Covers ft_0_03.AC2, core_09.AC75.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseAbc, readKey } from './abc';
 import { compilePiece } from './compile';
@@ -446,8 +446,8 @@ describe('properties', () => {
     fc.tuple(...lengths.map((len) => fc.tuple(fc.constantFrom('C', 'D', 'E', 'F', 'G', 'A', 'B', 'z'), fc.constantFrom('', ',', "'"), fc.constant(len)))),
   );
 
-  it('any valid piece parses without errors, with exact ticks, bar sums and monotonic order', () => {
-    fc.assert(
+  it('any valid piece parses without errors, with exact ticks, bar sums and monotonic order', async () => {
+    await fc.assert(
       fc.property(fc.array(barArb, { minLength: 1, maxLength: 8 }), (bars) => {
         const body = bars
           .map((bar) => bar.map(([letter, mark, len]) => `${letter}${letter === 'z' ? '' : mark}${len === 1 ? '' : len}`).join(' '))
@@ -471,8 +471,8 @@ describe('properties', () => {
     expect(result.diagnostics.length).toBeGreaterThan(0);
   });
 
-  it('never throws on arbitrary text, it reports', () => {
-    fc.assert(
+  it('never throws on arbitrary text, it reports', async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 60 }), (text) => {
         expect(() => parse(text)).not.toThrow();
         expect(() => parseAbc(text)).not.toThrow();

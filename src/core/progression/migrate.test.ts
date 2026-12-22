@@ -1,5 +1,5 @@
 // Covers ft_0_17 (noteNaming), ft_Y_06 (keyLights), ft_0_16.AC7, ft_0_10.AC5, ft_1_02c.AC2, core_04.AC3.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import v0 from '../../../tests/fixtures/saves/profile.v0.json';
@@ -182,8 +182,8 @@ describe('profile migration', () => {
     expect(parseProfile(v11, config)).toMatchObject({ ok: true, profile: { settings: { barNumbers: { mode: 'every2' } } } });
   });
 
-  it('whatever the settings of a v7 save, only the later settings are added (property)', () => {
-    fc.assert(
+  it('whatever the settings of a v7 save, only the later settings are added (property)', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           staff: fc.record({ lines: fc.constantFrom(1, 2, 'all' as const), barsPerLine: fc.constantFrom('auto' as const, 2, 4) }),
@@ -375,8 +375,8 @@ describe('tug records in the profile (ft_1_21.AC9, d290)', () => {
 describe('a damaged save', () => {
   const fixtures = [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17] as Record<string, unknown>[];
 
-  it('is reported, never thrown, whatever field of whatever version is broken (property)', () => {
-    fc.assert(fc.property(fc.nat(fixtures.length - 1), fc.jsonValue(), fc.nat(), (index, junk, pick) => {
+  it('is reported, never thrown, whatever field of whatever version is broken (property)', async () => {
+    await fc.assert(fc.property(fc.nat(fixtures.length - 1), fc.jsonValue(), fc.nat(), (index, junk, pick) => {
       const save = structuredClone(fixtures[index]!);
       const keys = Object.keys(save).filter((k) => k !== 'schemaVersion');
       save[keys[pick % keys.length]!] = junk;

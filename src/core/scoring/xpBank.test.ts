@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { XpBank, baseBite } from './xpBank';
 
@@ -101,8 +101,8 @@ describe('XpBank', () => {
     expect(() => new XpBank(100, -1)).toThrow(RangeError);
   });
 
-  it('never goes below 0 and never rises (property)', () => {
-    fc.assert(
+  it('never goes below 0 and never rises (property)', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 2000 }),
         fc.double({ min: 0, max: 5, noNaN: true }),

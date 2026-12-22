@@ -7,7 +7,7 @@ import { hallwayFrames, hallwayScale, VISITOR_IDS, VISITORS } from './visitors';
 
 describe('the errand visitors (ft_Y_17)', () => {
   it('are made of the template\'s own features, each holding the thing of its trade', () => {
-    for (const id of VISITOR_IDS) expect(unknownFeatures(VISITORS[id] as Record<string, string>), id).toEqual([]);
+    for (const id of VISITOR_IDS) expect(unknownFeatures(VISITORS[id]), id).toEqual([]);
     expect(VISITORS['cinema-operator'].held).toBe('reel');
     expect(VISITORS['ice-cream-seller'].held).toBe('cone');
   });

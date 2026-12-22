@@ -1,5 +1,5 @@
 // Covers core_01.AC1, core_02.AC2, core_03.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
@@ -124,8 +124,8 @@ describe('Transport: tick and clock time are inverses', () => {
     expect(transport.tickAt(transport.timeOfTick(960)!)).toBe(960);
   });
 
-  it('round-trips for any tick and tempo percent', () => {
-    fc.assert(
+  it('round-trips for any tick and tempo percent', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 7680 }), fc.integer({ min: 20, max: 200 }), fc.integer({ min: 0, max: 5000 }), (tick, percent, startMs) => {
         const transport = new Transport(chart, { tempoPercent: percent });
         transport.start(startMs);
@@ -360,8 +360,8 @@ describe('Transport: the following clock (core_01.AC12)', () => {
     expect(transport.timeOfTick(0)).toBe(0);
   });
 
-  it('core_01.AC12 tick and clock time stay inverses after a pin', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 3000 }), fc.integer({ min: 0, max: 100000 }), fc.double({ min: 0.5, max: 1.5, noNaN: true }), fc.integer({ min: 0, max: 5000 }), (pinTick, atMs, rate, tick) => {
+  it('core_01.AC12 tick and clock time stay inverses after a pin', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 3000 }), fc.integer({ min: 0, max: 100000 }), fc.double({ min: 0.5, max: 1.5, noNaN: true }), fc.integer({ min: 0, max: 5000 }), (pinTick, atMs, rate, tick) => {
       const transport = new Transport(chart, { countInBars: 0 });
       transport.start(0);
       transport.follow(pinTick, atMs, rate);

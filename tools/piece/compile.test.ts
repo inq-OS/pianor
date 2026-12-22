@@ -2,7 +2,7 @@
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseChart } from '../../src/core/chart';
 import { WaitMode } from '../../src/core/judge';
@@ -173,8 +173,8 @@ describe('any valid piece compiles to a valid chart (property)', () => {
     fc.tuple(...lengths.map((len) => fc.tuple(noteArb, fc.option(fc.integer({ min: 1, max: 5 }), { nil: undefined }), fc.constant(len)))),
   );
 
-  it('keeps durations, bars, ticks and the judge consistent', () => {
-    fc.assert(
+  it('keeps durations, bars, ticks and the judge consistent', async () => {
+    await fc.assert(
       fc.property(fc.array(barArb, { minLength: 1, maxLength: 6 }), (bars) => {
         const body = bars.map((bar) => bar.map(([[letter, mark], finger, len]) => `${finger ? `!${finger}!` : ''}${letter}${mark}${len === 1 ? '' : len}`).join(' ')).join(' | ');
         const result = compile(`${body} |]`, { phrases: [{ name: 'All', bars: [1, bars.length] }] });

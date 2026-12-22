@@ -1,5 +1,5 @@
 // Covers ft_0_15.AC1, ft_1_32.AC18.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
@@ -162,10 +162,10 @@ describe('sizes', () => {
     expect(grand).toBeLessThan(single);
   });
 
-  it('stays inside the viewport and never overlaps neighbours for random two-hand pieces (property)', () => {
+  it('stays inside the viewport and never overlaps neighbours for random two-hand pieces (property)', async () => {
     const pitch = (low: number, high: number) => fc.integer({ min: low, max: high }).filter((m) => [0, 2, 4, 5, 7, 9, 11].includes(m % 12));
     const pieceArb = fc.array(fc.tuple(pitch(60, 72), pitch(43, 60)), { minLength: 4, maxLength: 4 });
-    fc.assert(
+    await fc.assert(
       fc.property(pieceArb, fc.constantFrom(...VIEWPORTS), (pairs, vp) => {
         const notes = pairs.flatMap(([rh, lh], i) => [
           { tick: i * 480, dur: 480, midi: rh }, { tick: i * 480, dur: 480, midi: lh, track: 'lh' },
