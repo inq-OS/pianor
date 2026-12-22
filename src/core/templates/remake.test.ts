@@ -49,6 +49,24 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     expect(Object.keys(g.moved).filter((l) => !l.startsWith('reading-'))).toEqual([]);
   });
 
+  it('core_21.AC38 a remade tune in a harmonic minor brought in for a new note never steps over the gap below its raised seventh', () => {
+    const harmonic = poolFor({ ladder: 'reading-c5', level: 9, count: 12, seed: 'gap' }, context).pairs.filter((p) => p.derivation.signature.harmonic);
+    const made = harmonic.flatMap((p) => p.derivation.bars.flatMap((b, bar) => {
+      const notes = b.pitches.filter((n) => n !== null).length;
+      return repo.figures.filter((f) => f.steps.length === notes).slice(0, 12).flatMap((f) => {
+        const result = remake(p, { kind: 'figure', bar, figure: f.id }, context);
+        return result.ok ? [result.pair] : [];
+      });
+    }));
+    expect(made.length).toBeGreaterThan(0);
+    for (const { derivation, abc } of made) {
+      // the gap lies under the raised seventh: its letter is one below the home note's
+      const seventh = (((derivation.signature.fifths * 4 + 5 - 1) % 7) + 7) % 7;
+      const tune = derivation.bars.flatMap((b) => b.pitches.filter((n): n is number => n !== null));
+      expect(tune.some((n, i) => i > 0 && Math.abs(n - tune[i - 1]!) === 1 && Math.max(n, tune[i - 1]!) % 7 === seventh), abc).toBe(false);
+    }
+  }, 60_000);
+
   it('core_21.AC33 a key of three or more sharps or flats is written by its name', () => {
     // every note of the keys is read here, so only the key decides
     const every: PoolContext = { ...context, ladders: context.ladders.map((l) => ({ ...l, levels: l.levels.map((level) => (level.rule.kind === 'reading' && level.rule.notes ? { ...level, rule: { ...level.rule, notes: level.rule.notes.flatMap((n) => [n, ...['#', 'b'].map((a) => `${n[0]}${a}${n.at(-1)}`)]) } } : level)) })) };

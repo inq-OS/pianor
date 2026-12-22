@@ -9,7 +9,9 @@ import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import styleFiguresJson from '../../../content/templates/style-figures.json';
-import { levelsFileSchema } from '../chart';
+import { levelsFileSchema, type Chart } from '../chart';
+import { NOTE_TICKS } from '../chart/time';
+import type { Ladder } from '../concepts';
 import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
@@ -58,6 +60,47 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       }
     }
   }, 180_000);
+
+  /** The level's new notes as spelled ("G#4") or its new lengths and rests in ticks ("rest 720"). */
+  const newThings = (rule: Ladder['levels'][number]['rule']): string[] => {
+    if (rule.kind === 'reading') return [...(rule.notes ?? [])];
+    if (rule.kind !== 'values') return [];
+    return [...(rule.notes ?? []).map((l) => `note ${NOTE_TICKS[l]}`), ...(rule.rests ?? []).map((l) => `rest ${NOTE_TICKS[l]}`)];
+  };
+  const SIGN: Readonly<Record<number, string>> = { [-1]: 'b', 0: '', 1: '#' };
+  const spelledIn = ({ chart }: { chart: Chart }) => new Set([
+    ...chart.notes.flatMap((n) => [`${n.spelling.step}${SIGN[n.spelling.alter]}${n.spelling.octave}`, `note ${n.dur}`]),
+    ...chart.rests.map((r) => `rest ${r.dur}`),
+  ]);
+
+  it('core_21.AC38 every key and rest a level adds is asked: a dozen pairs, or twice as many as the level\'s new things, show each at least twice', () => {
+    for (const ladder of ladders.filter((l) => l.kind !== 'ear')) {
+      for (const { level, rule } of ladder.levels) {
+        const things = newThings(rule);
+        if (things.length < 2) continue; // one new thing is every pair's demand (AC9)
+        const { pairs } = poolFor({ ladder: ladder.id, level, count: Math.max(12, 2 * things.length), seed: 'ac38' }, { ...context, selfBand: false });
+        const shown = pairs.map(spelledIn);
+        for (const thing of things) expect(shown.filter((s) => s.has(thing)).length, `${ladder.id} ${level}: ${thing}`).toBeGreaterThanOrEqual(2);
+      }
+    }
+  }, 180_000);
+
+  it('core_21.AC38 pairs asked one at a time go round the level\'s new keys too', () => {
+    const shown = Array.from({ length: 12 }, (_, i) => poolFor({ ladder: 'reading-c4', level: 8, count: 1, seed: `one-${i}` }, context).pairs.map(spelledIn)).flat();
+    for (const key of ['C#4', 'D#4', 'F#4', 'G#4']) expect(shown.filter((s) => s.has(key)).length, key).toBeGreaterThanOrEqual(1);
+  }, 60_000);
+
+  it('core_21.AC38 a key brought in for a new note never steps over the gap below a raised seventh', () => {
+    const pairs = poolFor({ ladder: 'reading-c5', level: 9, count: 12, seed: 'gap' }, { ...context, selfBand: false }).pairs.filter((p) => p.derivation.signature.harmonic);
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const { chart, abc } of pairs) {
+      const right = chart.notes.filter((n) => n.track === chart.notes[0]!.track).sort((a, b) => a.tick - b.tick);
+      right.slice(1).forEach((n, i) => {
+        const [a, b] = [right[i]!, n].map((x) => x.spelling.octave * 7 + 'CDEFGAB'.indexOf(x.spelling.step));
+        if (Math.abs(a! - b!) === 1) expect(Math.abs(right[i]!.midi - n.midi), abc).toBeLessThan(3);
+      });
+    }
+  }, 60_000);
 
   it('core_21.AC29 a made pair holds what its templates state: its note values are its cells\' stated demand, and its steps reach every figure\'s', () => {
     const cells = new Map([...repo.cells, ...repo.handCells].map((c) => [c.id, c]));
@@ -316,7 +359,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const flats = poolFor({ ladder: 'reading-c4', level: 9, count: 4, seed: 'keys' }, context).pairs;
     expect(flats).toHaveLength(4);
     for (const made of flats) {
-      expect(['F major', 'Bb major', 'D minor', 'G minor']).toContain(made.derivation.key);
+      expect(['F major', 'Bb major', 'D minor', 'G minor', 'F minor', 'Ab major', 'Db major']).toContain(made.derivation.key);
       expect(made.chart.keyMap[0]!.fifths).toBeLessThan(0);
       expect(made.chart.notes.some((n) => n.spelling.alter === -1)).toBe(true);
       expect(made.profile.demand['reading-c4']).toBe(9);
