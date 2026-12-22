@@ -105,4 +105,18 @@ describe('a played rhythm sorted among its rivals (core_22.AC23)', () => {
     expect(plain([1, 1, Q, Q, Q, 1, 1, Q, Q, Q])).not.toContain('right');
     expect(plain([Q, Q, Q, Q, Q, Q, 1, 1, Q, Q, Q])).not.toContain('right');
   });
+
+  it('core_22.AC23 a lone quarter among triplets, held too long or hurried, makes none of them wrong', () => {
+    const three = [[T, T], [T, T], [T, T]] as const;
+    const threes = (n: number) => Array.from({ length: n }, () => three).flat();
+    for (const held of [0.5, 0.75, 1.5, 2, 3, 4]) {
+      const sorted = sortRhythm(run([...threes(6), [1, held], ...threes(6)]));
+      const triplets = sorted.filter((_, i) => i !== 18);
+      expect(triplets, `held ${held}`).not.toContain('wrong');
+      // the groups the quarter is too far from to be asked about stay right; the four on each side of it may give no answer
+      const far = [...sorted.slice(0, 6), ...sorted.slice(-6)];
+      expect(far, `held ${held}`).toEqual(Array(12).fill('right'));
+      if (held >= 2 || held <= 0.5) expect(sorted[18]).toBe('wrong');
+    }
+  });
 });

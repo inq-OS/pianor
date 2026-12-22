@@ -173,13 +173,26 @@ function sizeRivalsOf({ gaps }: Figure): { shorter: number; longer: number } {
   return { shorter: gaps.length === 2 && ratioOf(a!, b) === 3 ? dotInPair : sizeRival, longer: sizeRival };
 }
 
-/** A figure's size against the pace of the figures beside it, plain ones where there are any (a triplet is read against the beat); empty when they give none. */
+/**
+ * The pace beside a figure: that of the plain figures where there are any, for a triplet is read against the beat. Null when
+ * there is none, or when the plain ones say another pace than all of them together: a lone quarter among triplets that was
+ * held too long is no word against them all, nor are triplets played as plain notes a word against the quarters.
+ */
+function paceBeside(figures: readonly Figure[], steady: ReadonlySet<Figure>, i: number): number | null {
+  const paceAmong = (use: (figure: Figure) => boolean): number | null => {
+    const beside = besideOf(figures, i, RHYTHM_SORT.beside, (f) => steady.has(f) && use(f));
+    return beside.length === 0 ? null : weightedMedian(beside.map((f) => ({ value: paceOf(f.gaps), weight: ticksOf(f) })));
+  };
+  const all = paceAmong(() => true), plain = paceAmong(isPlain);
+  if (all === null || plain === null) return all;
+  return Math.abs(Math.log(plain / all)) < Math.log(RHYTHM_SORT.tripletAsPlain) / 2 ? plain : null;
+}
+
+/** A figure's size against the pace beside it; empty when there is none to read it by. */
 function sizeOff(figures: readonly Figure[], steady: ReadonlySet<Figure>, i: number): number[] {
   const figure = figures[i]!;
-  const plain = besideOf(figures, i, RHYTHM_SORT.beside, (f) => isPlain(f) && steady.has(f));
-  const beside = plain.length > 0 ? plain : besideOf(figures, i, RHYTHM_SORT.beside, (f) => steady.has(f));
-  if (beside.length === 0) return [];
-  const pace = weightedMedian(beside.map((f) => ({ value: paceOf(f.gaps), weight: ticksOf(f) })));
+  const pace = paceBeside(figures, steady, i);
+  if (pace === null) return [];
   const written = figure.gaps[0]!.writtenMs.map((_, heard) => Math.log(playedOf(figure) / paceOf(figure.gaps, heard)));
   const played = Math.log(playedOf(figure) / pace);
   const { shorter, longer } = sizeRivalsOf(figure);
