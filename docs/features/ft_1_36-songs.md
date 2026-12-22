@@ -97,6 +97,5 @@ Slice 4:
 - TODO(R2): a tempo mark drawn where a part of a song sets its own tempo (rule 7, AC9); its meter and key are drawn (core_09.AC78, AC57).
 - TODO(R2): the song page and the song list show a song's Estonian title (`titles.et`, written for Ständchen and the Impromptu) in Estonian; they show `title` in every language now.
 - TODO(painter, R2): a part's name over its first bar is the section ink in the staff font, without the bracket rule 7 names.
-- TODO(painter, R2): the song bookmark, the marks of a link and a blank on the song page, the Write glyph (a note with a pen) and the meter glyph, and the song map's blocks.
 - IDEA(Later): play any song transposed at play time into a key the player picks, from its written key; the song and its pieces keep their own key, nothing is rewritten.
 - TODO(R2): the provisional numbers and choices of rules 1, 5, 9, 12 and 16 (four levels, on and off per player, the song's stars only with every part on, the new song's defaults, the label list) after the first songs are written and played.

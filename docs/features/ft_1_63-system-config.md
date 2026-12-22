@@ -56,7 +56,7 @@ the game runs on.
    The game's disk copies (these records and the play logs) report to the lost-save sign left of the gear on every screen
    (`diskCopyWatch`, `settings.diskFailed`): once a disk copy has been kept on this computer, a later one that fails raises it
    until one is written again, so a game that stopped keeping its copies is seen by the student at the screen and the grown-up. It
-   stays silent where none was ever kept (the release zip). The sign is red; an error nobody caught joins it as a red exclamation mark (TODO(painter, R2): both are plain pictures until painted). TODO(R2): the grown-up is not told apart from the student; a line on
+   stays silent where none was ever kept (the release zip). The sign is red; an error nobody caught joins it as a red exclamation mark. TODO(R2): the grown-up is not told apart from the student; a line on
    the System config page when the sign is up would do.
 9. **Try before save** (`src/core/system/trial.ts`, `src/io/admin/trialKeeper.ts`): Try (typed values, a measured touch, an
    import, an earlier version) starts a trial: the whole record tried, kept beside the saved one (`pianor-admin/system-config-trial`),

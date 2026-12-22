@@ -53,4 +53,3 @@ Wanted as candidates: a flat slab or ledge (atlas `cliff`: mi2-bg-1-058), a stac
 ## Open
 
 - Done: the docks call `kit/stones.ts` (pixel for pixel the same at four hours). Next: the knoll and the crossroads place the same types.
-- TODO(painter, R2): the knoll's and the crossroads' stones by this recipe.

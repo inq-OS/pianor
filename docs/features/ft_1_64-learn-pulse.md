@@ -47,8 +47,6 @@ AX-0: every run is read from the staff and played; a wrong key is waited for, ne
 - IDEA: the run's first key (not judged) as a hollow dot, and the red dot in its own shape for a colour-blind player (ergonomics review).
 - IDEA: watch the note after a long one. On the first real keyboard runs, an even-feeling run missed when the key after a two-beat note came late (a slower beat over a long note adds up); if students keep missing there, measure that gap against the length of the note before it. Judged fair enough for now by the maintainer.
 - TODO(R2): ergonomics sweep: with the teacher's help off, a student who keeps missing a step gets nothing more, and the teacher sees no sign of it; the teacher's Learn help page could show the steps missed most often in a row.
-- TODO(painter, R2): the wrong-key mark (a red cross under the uneven bracket of a bar with a wrong key in it, `drawMarkers` in `StaffView.ts`) is a plain shape until painted.
-- TODO(painter, R2): the rests, the time signature prize and the gate's mark are plain shapes until painted.
 - NEEDS-HUMAN: a short tap run in the timing lab to measure the EZ-220's note-to-note jitter (the `floorMs` above).
 - NEEDS-HUMAN: after slice 2, the student plays a chunk on the EZ-220 and the maintainer watches whether the bands feel fair.
 - TODO(R2): a chunk's Pulse step opens as soon as its Notes are confirmed, and the piece map ([ft_1_62](ft_1_62-piece-map.md)) lights it next, so each chunk is sure in pitch and in pulse before the joins rehearse it (outside review of the engines, point 4; the maintainer's word). Wait mode stays Notes' play mode (AX-1.2); only the order changes.

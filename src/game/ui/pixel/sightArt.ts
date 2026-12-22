@@ -6,9 +6,8 @@ import { STAND_ART } from './standArt';
 /**
  * First sight's pictures (ft_1_49): the focus choices, the cover's three settings, the pulse and recovery marks beside the
  * numbers, the baseline set, a new passage, and the stand's eye over a staff. Drawn white like the toolbar's pictures (the
- * buttons tint them), each at most 10 rows. AX-3 provisional: first sketches from shapes so the screen can be used; the
-painter draws the real ones (the TODO in ft_1_49). Named `sight.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of
- * that name (d338).
+ * buttons tint them), each at most 10 rows. AX-3 provisional: first sketches from shapes. Named
+ * `sight.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338).
  */
 const art = (rows: readonly string[]) => fromAscii(rows, { w: C.white, g: C.gold });
 

@@ -36,7 +36,6 @@ Grass, trees, bushes and foliage in the 1991 game, with MI1, MI3 and Fate of Atl
 - Day (grass-3 to grass-5): big patches of lit yellow-green and darker green joined by grain; single blades only at an edge against something dark, or as dark spikes in the near corner.
 - Night (grass-1, grass-2): long curved strokes along the slope, the hilltops smooth and lit, dark tufts at the edges.
 - Ours: `knollPicture.ts` and art-direction rule 23 make grass broken marks of 1 to 3 pixels everywhere; MI2 keeps such marks for edges and the foreground and lets the middle be soft grain.
-- IDEA(painter): in a day scene, soft grain in the middle distance, blades only at edges and near the viewer; ask the maintainer before changing rule 23.
 
 ## Trees
 

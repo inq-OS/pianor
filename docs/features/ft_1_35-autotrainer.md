@@ -116,7 +116,6 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 - TODO(R2): once the student has played the Tempo layer, check against their real passes that a player who plays a piece mostly right climbs in a session or two (rule 20); the sweep's auto-player does not improve with practice, so it cannot show how fast a real student leaves the plateau.
 - TODO(R2): waits on the maintainer's word to build ft_1_35 further: ergonomics sweep: bigger `-` and `+` boxes on the target page, the sore bars' label as "Bars 2, 4" and read-only, the top bar's Remove styling.
 - TODO(R2): Kiur's sore-bar challenge move (rule 10) in ft_1_21; the sore bars are kept in the learning progress (`spots`).
-- TODO(painter, R2): the metronome mark, the bar ticks and the gate's mark are plain shapes until painted; a sketch is shown before the controls are built.
 - IDEA: a fix of a two-hand bar whose mistakes are all in one hand plays one lap of that hand alone first (ft_1_32 rule 13).
 - IDEA: a piece longer than 16 bars passes by halves at each tempo, then whole, if whole passes prove too long for one sitting.
 - NEEDS-HUMAN: try the Tempo layer on one learned piece on the real keyboard: does the fix feel short enough, and does the walk come in when it should?

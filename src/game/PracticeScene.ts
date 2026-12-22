@@ -2629,7 +2629,7 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The lowest medal a Performance run counts from (ft_1_67 rule 5, AC4): the student steps gold, silver, bronze; set by the
-   * teacher, the control shows the teacher's medal under the hat, greyed. TODO(painter, R2) in ft_1_67: its look.
+   * teacher, the control shows the teacher's medal under the hat, greyed.
    */
   private countsStep(learn: PerformanceSession): MenuItem {
     const name = t('settings.performanceCounts');

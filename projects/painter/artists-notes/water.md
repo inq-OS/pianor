@@ -52,5 +52,4 @@ After mi2-bg-2-028, measured on the room at its own 320 by 144 pixels:
 ## Open
 
 - Done: the docks' sea repainted and lifted as `water/sea`, `water/rings`, `water/reflection`. They are `picked` and in the kit.
-- TODO(painter, R2): the knoll's far sea to rules 1 and 2 (after the docks).
 - IDEA(painter): surf as its own type once two scenes paint a shore the same way.

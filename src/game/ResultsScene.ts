@@ -427,7 +427,7 @@ export class ResultsScene extends OutcomeScene {
 /** A lamp of the row (ft_1_61 rule 6): its size and the room after it. */
 const LAMP = { size: 9, gap: 4 } as const;
 
-/** A round lamp: gold with a pale spark when lit, a dim glass when not (AX-3 provisional, TODO(painter, R2) in ft_1_61). */
+/** A round lamp: gold with a pale spark when lit, a dim glass when not (AX-3 provisional). */
 function lampBitmap(lit: boolean): Bitmap {
   const out = createBitmap(LAMP.size, LAMP.size);
   const r = (LAMP.size - 1) / 2;

@@ -191,8 +191,8 @@ Places on the photo map are given by cells of the painter's grid: cells of 25 m,
 | The mummy of a sea gull (`shore-shed`, Q11) | the small shed by the south pier; one of the landmarks of section 7 | a "mummy of a sea gull" and nothing else |
 
 - TODO(painter, R2): the world model still has the knoll at (-50, -2), in M9; it belongs at about (-68, 10). The knoll's and the crossroads' views are laid out from the old spot, so move it with a look at both scenes and at the map (its fire place is drawn where the scene is).
-- TODO(painter, Later): before a scene at the lighthouse is painted, or a picture of the photo map's lighthouse sheet (`sheets/keri-ee-3-lighthouse.jpg`) is first used to say where something stands, ask the maintainer to check that sheet: its camera spots are still guesses. It is checked when it is first needed, not before.
+- TODO(painter, Later): waits on the first use of the sheet: before a scene at the lighthouse is painted, or a picture of the photo map's lighthouse sheet (`sheets/keri-ee-3-lighthouse.jpg`) is first used to say where something stands, ask the maintainer to check that sheet: its camera spots are still guesses.
 - `KERI-TODO`: the flagpole's exact spot; the layout of the warden's house.
 
-- TODO(painter, R3): the garden scene is paused (d176); it is reworked when it is picked up again.
+- TODO(painter, R3): waits on the maintainer picking the garden up again (d176): rework the garden scene.
 - TODO(painter, R2): the scene notes in `docs/keri/` and the notes in `projects/painter/` still tell the history of their passes (what an art review found, what was tried and taken out); rewrite each to what the picture is now and what is open, as d151 asks of every doc.

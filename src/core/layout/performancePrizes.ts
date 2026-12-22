@@ -5,8 +5,8 @@ import { PRIZE } from './learnPrizes';
 /**
  * Where Performance's prize stands on the staff's sheet (ft_1_67 rule 8): the same narrow column at the top right as the other
  * stages' prizes (`PRIZE.room`); in its top cell the piece's final double barline, a thin line and a thick one, as tall as a
- * staff. Pure: the view only draws it. Sizes in staff spaces. `AX-3 provisional:` the sizes; TODO(painter, R2) in ft_1_67:
- * a plain shape until painted.
+ * staff. Pure: the view only draws it. Sizes in staff spaces. `AX-3 provisional:` the sizes; plain
+ * lines, as the staff draws them.
  */
 export const BARLINE_PRIZE = {
   /** The lines' height (a staff's four spaces), the thin and thick lines' widths and the gap between them. */

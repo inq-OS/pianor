@@ -8,7 +8,6 @@
 - Light comes from a few warm points (a lantern, a lit window, a doorway) in an otherwise one-hue night.
 - A big dark thing near the viewer leans across a corner (Scabb: a post with a hanging board).
 - Ours: the docks (`docksPicture.ts`, pass 3 and 4) use the bent lens (`bow`, `splay` in `src/core/layout/docks.ts`), the ink outline, leaning legs, a sagging roof, a lantern and a near post with a hanging board.
-- TODO(painter, R2): bring the room and the map's houses to the same lean and line.
 
 ## A thatched lookout on stilts (mi2-bg-1-061)
 - The first docks tower was off, too high and rather featureless; this hut is the model.

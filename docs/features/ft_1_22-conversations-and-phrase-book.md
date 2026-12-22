@@ -57,7 +57,7 @@ All AX-3 provisional (d132) until it has been playtested.
 - TODO(R3): the phrase book in the room: phrases by character and style with heard and mine apart, a phrase opened and practised like a short piece (AC5); its look is AX-3 provisional on the room's kit until the painter has a free order.
 
 - NEEDS-HUMAN: read Puuvaim's Estonian lines (`talk.puuvaim.*`, `character.puuvaim.*` in `src/core/text/strings.et.ts`); "Ma kuulan.", "Tule tagasi, kui tuul vaikseks jääb." and the teaching's closing lines (`talk.puuvaim.teachHeard`, `teachNotYet`) are new, the rest is cast-and-phrases.md section 5.
-- TODO(painter, R3): the knoll tree's branches swaying with the notes while Puuvaim plays [CT-P5]; his face is built (above). After the ground's motion comes back (it is held still for now).
+- TODO(painter, R3): waits on the ground's motion (`GROUND_MOVES`, ft_1_19): the knoll tree's branches swaying with the notes while Puuvaim plays [CT-P5]; his face is built (above).
 
 Parts: the cast and phrase plan, conversations, the three characters, and teaching and the phrase book (released; agreements: `CharacterDef` phrases by level, `Conversation` effect `teach`, `WorldState.met` with its taught phrases, `TurnPlan`), in [the programme](../architect/program-characters-teacher.md#3-parts). The held slice tags below predate the work model; when those WPs are released they are replaced with one tag per part, and each project plans its own slices.
 

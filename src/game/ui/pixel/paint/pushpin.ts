@@ -7,7 +7,7 @@ import { MAP_PAPER_LIGHT } from './mapPaper';
  * A pushpin stuck in the piece map at a stage with counted mistakes (ft_1_67 rule 10), its round head in the stage's colour:
  * red for Notes, blue for Pulse, amber for Tempo. The map carries nothing unnatural (ft_1_62 rule 5), so it is a pin and its
  * count is inked on the paper beside it. Standing, it is painted square on, as the totem and the brass note are, and takes
- * the room's light. Pure data. TODO(painter, R2) in ft_1_67: a plain pin until painted.
+ * the room's light. Pure data. TODO(painter, R2) in ft_1_62: a plain pin until painted.
  */
 
 /** Each pin's size in fine pixels: its head's radius, and its whole height; its tip is the middle of its bottom row. */
