@@ -12,7 +12,7 @@ import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
 import { mulberry32 } from '../random';
 import { abilityGrade, type AbilityGrade } from './grades';
-import { Learner, type LearnerNumbers, type LearnerTheory } from './learner';
+import { Learner, numbersOf, type LearnerNumbers, type LearnerTheory } from './learner';
 import { playPiece } from './run';
 
 export interface PieceStudentOptions {
@@ -60,7 +60,7 @@ export class PieceStudent {
     this.items = steps.map((s) => itemOf(s.tick));
     const barOfItem = new Map(steps.map((s) => [itemOf(s.tick), s.bar]));
     // the crowd differs about its middle learner as the numbers say; a piece's middle is its own
-    const { startRight = options.numbers.numbers.startRight } = options.numbers.memories.fingers[options.theory], atSight = startRight.value - options.firstSight;
+    const atSight = numbersOf(options.numbers, 'fingers', options.theory).startRight.value - options.firstSight;
     this.learner = new Learner(options.numbers, { theory: options.theory, seed: options.seed, skill: 'fingers', harder: (item) => atSight + (options.harder?.[barOfItem.get(item) ?? -1] ?? 0) });
     this.press = mulberry32(options.seed * 131 + 7);
   }
