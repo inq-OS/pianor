@@ -1217,16 +1217,15 @@ describe('grace notes (core_09.AC32)', () => {
   });
 
   it.each([
-    ['C4 below the middle line', pitch('C', 4), true],
-    ['B4 on the middle line', pitch('B', 4), false],
-    ['G5 above the staff', pitch('G', 5), false],
-  ])('stems a grace on %s by the rule of a single head, at the small size (core_09.AC32)', (_, p, up) => {
+    ['C4 below the middle line', pitch('C', 4)],
+    ['B4 on the middle line', pitch('B', 4)],
+    ['G5 above the staff', pitch('G', 5)],
+  ])('stems a grace on %s up, never down as a flat looks, at the small size (core_09.AC32)', (_, p) => {
     const g = layoutStaff(withGraces(quarters(), [grace(480, p, false)]), view).graces[0]!;
-    expect(g.stem.up).toBe(up);
-    expect(g.stem.x).toBeCloseTo(up ? g.x + g.headRx : g.x - g.headRx);
+    expect(g.stem.up).toBe(true);
+    expect(g.stem.x).toBeCloseTo(g.x + g.headRx);
     expect(g.stem.y1).toBe(g.y);
-    expect(Math.abs(g.stem.y2 - g.y)).toBeCloseTo(3.5 * S * 0.6); // a normal stem is 3.5 spaces
-    expect(up ? g.stem.y2 < g.y : g.stem.y2 > g.y).toBe(true);
+    expect(g.y - g.stem.y2).toBeCloseTo(3.5 * S * 0.6); // a normal stem is 3.5 spaces
   });
 
   it('draws a flag and a slash only on a slashed grace, the slash across the stem (core_09.AC32)', () => {

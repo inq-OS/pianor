@@ -11,7 +11,7 @@ import { SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scor
 import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
-import { wordFits } from '../../../core/layout/dynamicWords';
+import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
 import { dotLook, laneArrow, laneLift, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
 import { barShapes } from '../../../core/layout/barlines';
@@ -477,7 +477,7 @@ export class StaffView {
       if (n.dynamic) {
         const mark = this.own(scene.add.text(origin.x + n.dynamic.x, origin.y + n.dynamic.y, n.dynamic.text, { ...style, fontStyle: 'bold italic' }).setOrigin(0.5));
         const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, t(DYNAMIC_WORD_KEY[n.dynamic.text]), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
-        this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! });
+        this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! && wordWidth(t(DYNAMIC_WORD_KEY[n.dynamic.text]), layout.staffSpace) <= (n.dynamic.wordRoom ?? Infinity) });
       }
     }
     for (const g of layout.graces) {

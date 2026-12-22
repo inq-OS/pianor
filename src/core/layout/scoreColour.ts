@@ -38,8 +38,8 @@ export function scoreColour(timing: NoteTiming | null, missed: boolean, windows:
   if (missed) return SCORE_COLOURS.missed;
   if (timing === null) return null;
   const distance = Math.abs(timing.errorMs);
-  const goodScore = Math.max(1, timingOf(windows.goodMs, windows).score); // the least an on-time note of the whole window scores
-  const pressT = 1 - (timing.pressScore ?? timing.score) / goodScore;
+  const yellowScore = Math.max(1, timingOf(windows.goodMs + 1, windows).score); // the best a mistimed note of a whole window scores
+  const pressT = 1 - (timing.pressScore ?? timing.score) / yellowScore;
   if (timing.hold === undefined || timing.hold >= 100) {
     if (timing.verdict === 'on-time') return mixColour(SCORE_COLOURS.good, SCORE_COLOURS.goodFaded, distance / Math.max(1, windows.goodMs));
     return mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, pressT);

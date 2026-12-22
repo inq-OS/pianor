@@ -20,10 +20,12 @@ import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
+import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, placeGapDynamics, type GapInk } from './staffGap.ts';
 import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
 import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
 
 export type { NoteValue, StaffLayoutOptions, BarSpacing, NoteGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, BarLayout, StaffLayout } from './staffTypes.ts';
+export { LABEL_LINE } from './staffGap.ts';
 export { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keySignaturePositions, type AccidentalKind } from './accidentals.ts';
 
 export class UnsupportedNotationError extends Error {}
@@ -88,10 +90,6 @@ function headReach(position: number, halfWidth: number): number {
 const SYSTEM_GAP = 0.8;
 /** The short gap between the staves of a grand staff, from the bottom line of one to the top line of the other. */
 const SHORT_GAP = 2;
-const LABEL_HALF = 0.55; // half the height of a hint label, in staff spaces
-/** From one line of a two-line hint label to the next (a chord's name under its notes, core_09.AC59), in staff spaces. */
-export const LABEL_LINE = 2 * LABEL_HALF + 0.1;
-const SCORE_STEP = 1.4; // between two stacked tempo scores of a chord, in staff spaces
 /** How far under the hint labels a dynamic mark sits, in staff spaces (core_09.AC15). */
 const DYNAMIC_DROP = 1.6;
 const ARROW_ROOM = 1.1; // the cursor arrow beyond the outermost label
@@ -220,18 +218,28 @@ function graceGroupsOf(s: Pick<StaffSpec, 'graces'>): StaffSpec['graces'][] {
  * The sides of the `k`th grace of a group: a single grace as `graceSides`; in a group of two or more the stems point up
  * and are beamed (no flag), and the slash, when the group has one, crosses the first stem only.
  */
-function graceSidesIn(group: StaffSpec['graces'], k: number, alter: number | null, clef: Clef): { left: number; right: number; reach: number } {
+function graceSidesIn(spec: StaffSpec, group: StaffSpec['graces'], k: number, alter: number | null): { left: number; right: number; reach: number } {
   const g = group[k]!.grace;
-  const position = staffPosition(g.pitch.spelling, clef);
-  if (group.length === 1) return graceSides(alter, g.slash, position);
-  return graceSides(alter, g.slash && k === 0, position, true);
+  const position = staffPosition(g.pitch.spelling, spec.track.clef);
+  if (group.length === 1) return graceSides(alter, g.slash, position, graceStemUp(spec, group));
+  return graceSides(alter, g.slash && k === 0, position, false);
 }
 
-function graceSides(alter: number | null, slash: boolean, position: number, beamed = false): { left: number; right: number; reach: number } {
+/**
+ * A grace's stem points up whatever its pitch, as printed music has it (a small head on a down stem reads like a flat);
+ * down only alone before a note of voice 2 in a bar of two voices, as that voice's stems do (core_09.AC32).
+ */
+function graceStemUp(spec: Pick<StaffSpec, 'twoVoiceBars'>, group: StaffSpec['graces']): boolean {
+  const { grace, bar } = group[0]!;
+  return group.length > 1 || !spec.twoVoiceBars.has(bar) || grace.voice === 1;
+}
+
+/** `flagUp`: the grace has a stem of its own that points up, so its flag reaches right. */
+function graceSides(alter: number | null, slash: boolean, position: number, flagUp: boolean): { left: number; right: number; reach: number } {
   const headR = GLYPH.head.rx * GRACE_SCALE;
   // as for a normal head, the accidental stands clear of the head's ledger line
   const reach = headReach(position, GLYPH.head.rx) * GRACE_SCALE;
-  const flagRight = slash && !beamed && chordStemUp(position, position) ? headR + FLAG_REACH * GRACE_SCALE : 0;
+  const flagRight = slash && flagUp ? headR + FLAG_REACH * GRACE_SCALE : 0;
   const right = Math.max(reach, slash ? headR + GRACE_SLASH : 0, flagRight);
   const accidentalLeft = alter === null ? 0 : reach + (ACCIDENTAL_GAP + ACCIDENTAL_BOX[accidentalKind(alter)].width) * GRACE_SCALE;
   return { left: Math.max(right, accidentalLeft), right, reach };
@@ -311,7 +319,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[]): Accidental
   // A grace group (core_09.AC60) stands side by side, so its room is the sum of its graces' ink and the gaps between them.
   for (const s of staves) {
     for (const group of graceGroupsOf(s)) {
-      const widths = group.map((g, k) => graceSidesIn(group, k, graceAlterOf.get(g.index) ?? null, s.track.clef));
+      const widths = group.map((g, k) => graceSidesIn(s, group, k, graceAlterOf.get(g.index) ?? null));
       const ink = widths.reduce((sum, w) => sum + w.left + w.right, 0) + (group.length - 1) * GRACE_STEP_GAP;
       const g = group[0]!;
       const room = leftOf.get(g.main)! + GRACE_GAP + ink + GRACE_CLEAR;
@@ -748,7 +756,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const rooms = staves.map((s) => {
     const graceGroups = graceGroupsOf(s).flatMap((group) => group.map(({ grace }) => {
       const position = staffPosition(grace.pitch.spelling, s.track.clef);
-      return { low: position, high: position, size: 1, ...(group.length > 1 ? { up: true } : {}) };
+      return { low: position, high: position, size: 1, up: graceStemUp(s, group) };
     }));
     const groups = chordGroups(s.notes, s.track.clef);
     const signed = new Set((chart.ornaments ?? []).filter((o) => o.track === s.track.id).map((o) => `${o.voice}/${o.tick}`));
@@ -774,7 +782,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     // a rest moved out of the staff by the other voice (d164) keeps its ink, and a name under it, on the paper
     const restsOut = s.rests.filter((e) => s.twoVoiceBars.has(e.rest.bar)).map(({ rest }) => {
       const value = rest.dur === fullOf(rest.bar) ? 'whole' as const : noteShapeOf(writtenDurOf(chart, rest)).value;
-      const at = restPosition(s, rest, value);
+      const at = restPosition(s, rest, value, wholeBar(chart, rest, fullOf(rest.bar)));
       return { low: at + restInk(value).low, high: at + restInk(value).high };
     });
     const restAbove = Math.max(0, ...restsOut.map((r) => (r.high > 8 ? r.high / 2 - 4 + 0.5 : 0)));
@@ -1208,7 +1216,8 @@ function placeHints(members: readonly NoteGlyph[], S: number, tuplet?: { top: nu
 
 /**
  * Where two voices start together a second apart, the stem-up chord (voice 1) stands one head to the right of the
- * stem-down one, so the heads sit side by side and the stems stay clear (core_09.AC53): pixels, keyed by the group's first note.
+ * stem-down one, so the heads sit side by side and the stems stay clear (core_09.AC53): pixels, keyed by the group's first
+ * note. The same where the voices cross with a whole note in one of them.
  */
 function secondShifts(groups: readonly (readonly { note: ChartNote; index: number }[])[], clef: Clef, S: number): { shift: Map<number, number>; dotPast: Map<number, number> } {
   const shift = new Map<number, number>();
@@ -1219,7 +1228,17 @@ function secondShifts(groups: readonly (readonly { note: ChartNote; index: numbe
     if (!one || !two) continue;
     const ps = (g: readonly { note: ChartNote }[]) => g.map((e) => staffPosition(e.note.spelling, clef));
     const pair = ps(one).flatMap((a) => ps(two).filter((b) => Math.abs(a - b) === 1).map((b) => a - b))[0];
-    if (pair === undefined) continue;
+    if (pair === undefined) {
+      // voices that cross further apart (voice 1's lowest head under voice 2's highest) with a whole note in one: the other's
+      // stem would run through the wider whole head, so voice 1 stands right past voice 2's heads
+      const wholes = [one, two].filter((g) => g[0]!.note.dur === NOTE_TICKS.whole).length;
+      if (wholes === 1 && Math.min(...ps(one)) < Math.max(...ps(two))) {
+        const past = (GLYPH.head.rxWhole + GLYPH.head.rx) * S;
+        shift.set(one[0]!.index, past);
+        dotPast.set(two[0]!.index, past);
+      }
+      continue;
+    }
     // the lower head of the second goes right: voice 2 under voice 1 (the stems meet in one line), voice 1 when they cross
     const [moved, stays] = pair > 0 ? [two, one] : [one, two];
     const rx = moved[0]!.note.dur === NOTE_TICKS.whole ? GLYPH.head.rxWhole : GLYPH.head.rx;
@@ -1328,7 +1347,8 @@ function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, r
     const ink = inks.length > 0 ? { top: Math.min(...inks.map((i) => i.top)), bottom: Math.max(...inks.map((i) => i.bottom)) } : undefined;
     placeHints(members, S, ink);
   }
-  // A dynamic mark sits under the hint labels of its note (core_09.AC15); the chord's mark is on its lowest note only.
+  // A dynamic mark sits under the hint labels of its note (core_09.AC15; on a grand staff the top staff's go between the
+  // staves, `placeGapDynamics`); the chord's mark is on its lowest note only.
   for (const g of notes) {
     const dynamic = chart.notes[g.index]!.dynamic;
     if (dynamic !== undefined) g.dynamic = { text: dynamic, x: g.column, y: g.labelY + ((g.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S };
@@ -1384,8 +1404,8 @@ function graceInk(g: GraceGlyph, S: number): { top: number; bottom: number } {
 
 /**
  * The grace notes of one staff (core_09.AC32): each stands left of its main note's column, past the main note's accidentals
- * and heads, at the scale of a grace; it reaches `GRACE_GAP` from that ink. Its stem, flag, slash, ledger lines and
- * accidental follow the rules of a single head of its pitch.
+ * and heads, at the scale of a grace; it reaches `GRACE_GAP` from that ink. Its stem points up
+ * (`graceStemUp`); flag, slash, ledger lines and accidental follow the rules of a single head of its pitch.
  */
 function layoutStaffGraces(p: Placer, staffSpec: StaffSpec, staffIndex: number, notes: readonly NoteGlyph[]): GraceGlyph[] {
   const { S, naming, accidentalPlan } = p;
@@ -1405,14 +1425,14 @@ function layoutStaffGraces(p: Placer, staffSpec: StaffSpec, staffIndex: number, 
       const { grace, index } = group[j]!;
       const position = staffPosition(grace.pitch.spelling, clef);
       const alter = accidentalPlan.graceAlterOf.get(index) ?? null;
-      const sides = graceSidesIn(group, j, alter, clef);
+      const sides = graceSidesIn(staffSpec, group, j, alter);
       const slashes = grace.slash && (!beamed || j === 0);
       const headRx = GLYPH.head.rx * k * S;
       const headRy = GLYPH.head.ry * k * S;
       const x = rightEdge - sides.right * S;
       rightEdge = x - sides.left * S - GRACE_STEP_GAP * S;
       const y = yOf(staff, position, S);
-      const up = beamed ? true : chordStemUp(position, position);
+      const up = graceStemUp(staffSpec, group);
       const stemX = up ? x + headRx : x - headRx;
       // the stem is the same length as a single head's, at the grace's scale
       const stemEnd = y + (yOf(staff, stemTip(position, position, up), S) - y) * k;
@@ -1607,12 +1627,16 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
 /**
  * A rest's staff position. Whole rests hang from the fourth line (position 6); half rests sit on, and quarter and shorter
  * rests centre on, the middle line. In a bar of two voices voice 1's rests go up to the top line and voice 2's down to the
- * bottom ones (core_09.AC53), and further out when a head of the other voice starts on their tick (d164).
+ * bottom ones (core_09.AC53), and further out when a head of the other voice starts on their tick (d164). A whole-bar
+ * rest stands in the middle of its bar (`whole`), so it keeps clear of the heads that start near there instead.
  */
-function restPosition(spec: StaffSpec, rest: ChartRest, value: NoteValue): number {
+function restPosition(spec: StaffSpec, rest: ChartRest, value: NoteValue, whole?: { startTick: number; ticks: number }): number {
   const plain = value === 'whole' ? 6 : 4;
   if (!spec.twoVoiceBars.has(rest.bar)) return plain;
-  const heads = spec.notes.filter((e) => e.note.tick === rest.tick && e.note.voice !== rest.voice).map((e) => staffPosition(e.note.spelling, spec.track.clef));
+  const meets = (note: ChartNote) => (whole
+    ? note.bar === rest.bar && (note.tick === rest.tick && note.dur >= whole.ticks || Math.abs((note.tick - whole.startTick) / whole.ticks - 0.5) < WHOLE_REST_NEAR)
+    : note.tick === rest.tick);
+  const heads = spec.notes.filter((e) => e.note.voice !== rest.voice && meets(e.note)).map((e) => staffPosition(e.note.spelling, spec.track.clef));
   const onLine = (p: number, up: boolean) => (value === 'whole' || value === 'half' ? (up ? Math.ceil(p / 2) * 2 : Math.floor(p / 2) * 2) : p);
   if (rest.voice === 1) {
     // the rest's lowest ink stays a step above the other voice's highest head
@@ -1623,8 +1647,14 @@ function restPosition(spec: StaffSpec, rest: ChartRest, value: NoteValue): numbe
   return onLine(Math.min(value === 'whole' ? 2 : 0, need), false);
 }
 
+/** A head starting less than this share of the bar from its middle is under or over a whole-bar rest. */
+const WHOLE_REST_NEAR = 0.25;
+
 /** How far a rest's ink reaches below and above its position, in staff positions. */
 const restInk = (value: NoteValue) => (value === 'whole' ? { low: -1, high: 0 } : value === 'half' ? { low: 0, high: 1 } : { low: -3, high: 3 });
+
+/** The bar of a rest that fills it, or undefined for a shorter rest. */
+const wholeBar = (chart: Chart, rest: ChartRest, full: number) => (rest.dur === full ? { startTick: chart.bars[rest.bar]!.startTick, ticks: full } : undefined);
 
 function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): RestGlyph[] {
   return staffSpec.rests.map(({ rest, index }) => {
@@ -1632,7 +1662,7 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
     const staff = p.systems[bar.system]!.staves[staffIndex]!;
     const { value, dotted, double } = rest.dur === p.fullOf(rest.bar) ? { value: 'whole' as const, dotted: false, double: false } : noteShapeOf(writtenDurOf(p.chart, rest));
     const x = p.xAt(bar, rest.tick, rest.dur === p.fullOf(rest.bar));
-    const position = restPosition(staffSpec, rest, value);
+    const position = restPosition(staffSpec, rest, value, wholeBar(p.chart, rest, p.fullOf(rest.bar)));
     const y = yOf(staff, position, p.S);
     // a whole or half rest out of the staff touches a ledger line, so the two can still be told apart (d164)
     const ledger = (value === 'whole' || value === 'half') && (position < 0 || position > 8) ? [{ y, x1: x - REST_LEDGER_HALF * p.S, x2: x + REST_LEDGER_HALF * p.S }] : null;
@@ -1670,7 +1700,6 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     return {
       ...notesAndBeams,
       ties: layoutStaffTies(placer, staffSpec, staffIndex, notesAndBeams.notes, graces),
-      slurs: layoutStaffSlurs(placer, staffSpec, staffIndex, notesAndBeams.notes),
       rests,
     };
   });
@@ -1693,10 +1722,17 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const restGlyphs = perStaff.flatMap((st) => st.rests).sort((a, b) => a.index - b.index);
   const beams = perStaff.flatMap((st) => st.beams);
   const ties = perStaff.flatMap((st) => st.ties);
-  const slurs = perStaff.flatMap((st) => st.slurs);
+  const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes));
   const tuplets = perStaff.flatMap((st) => st.tuplets).sort((a, b) => a.index - b.index);
   const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
   const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
+  if (staves.length > 1) {
+    const ink: GapInk = { notes: noteGlyphs, beams, slurs: slursOf(), marks: [...ornaments, ...articulations], bars: placed.bars, systems: placed.systems, staffSpace: S };
+    clearNames(ink, (n) => chart.notes[n.index]!.tick);
+    placeGapDynamics(ink);
+  }
+  // the slurs last: one that bows down passes under the names and marks where they ended up
+  const slurs = slursOf();
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);

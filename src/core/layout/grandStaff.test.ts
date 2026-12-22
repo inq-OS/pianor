@@ -7,6 +7,7 @@ import { chartSchema, type Chart } from '../chart';
 import { toChart } from '../editor/chart';
 import { emptyPiece } from '../editor/model';
 import { handChart } from '../learn/plan';
+import { compilePiece } from '../piece/compile';
 import { UnsupportedNotationError, layoutStaff, type NoteGlyph, type StaffLayout } from './staff';
 
 const VIEWPORTS = [
@@ -371,5 +372,59 @@ describe('the gap between the staves of a grand staff', () => {
   it('changes nothing on a single staff', () => {
     const one = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 64 }]);
     expect(layoutStaff(one, { viewport: { width: 1366, height: 768 }, staffGap: 'short' })).toEqual(layoutStaff(one, { viewport: { width: 1366, height: 768 } }));
+  });
+});
+
+describe('the gap between the staves is kept clear for both hands', () => {
+  type Box = { x1: number; x2: number; y1: number; y2: number };
+  const hit = (a: Box, b: Box) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+  const headOf = (n: NoteGlyph): Box => ({ x1: n.x - n.headRx, x2: n.x + n.headRx, y1: n.y - n.headRy, y2: n.y + n.headRy });
+  const nameOf = (n: NoteGlyph, S: number): Box => ({ x1: n.column - n.label.length * 0.33 * S, x2: n.column + n.label.length * 0.33 * S, y1: n.labelY - 0.55 * S, y2: n.labelY + 0.55 * S });
+  /** Bars 1 and 6 to 8 of Evening Chords: the left hand's chords stand high under a low right hand. */
+  const evening = compilePiece({
+    abc: 'X:1\nT:Evening\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nV:RH clef=treble\nV:LH clef=bass\nV:RH\n!3!E2 !5!G2 | !3!E !2!D !1!C2 | !3!_E2 !2!D2 | !1!C4 |]\nV:LH\n[C,E,G,]4 | [C,E,G,]4 | [C,_E,_G,_B,]4 | [C,E,G,]4 |]',
+    meta: JSON.stringify({ id: 'evening', title: 'Evening', level: 6, status: 'draft', hands: ['RH', 'LH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'hand' } }),
+  }).chart!;
+  const short = (chart: Chart) => layoutStaff(chart, { viewport: { width: 1366, height: 768 }, staffGap: 'short' });
+
+  it('core_09.AC58 with the short gap no note name of the top staff lies on a head of the bottom staff (Evening Chords)', () => {
+    const l = short(evening);
+    const S = l.staffSpace;
+    const names = l.notes.filter((n) => n.staff === 0 && n.label !== '');
+    for (const n of names) for (const m of l.notes) if (m.system === n.system) expect(hit(nameOf(n, S), headOf(m)), `bar ${n.bar + 1} ${n.label}`).toBe(false);
+    // the last bar's C has no room under it: its name stands over it, and its tempo score over that
+    const last = names.find((n) => n.bar === 3)!;
+    expect(last.labelY).toBeLessThan(last.y);
+    expect(last.scoreY).toBeLessThan(last.labelY - S);
+    // a name with room under its note stays there
+    expect(names.find((n) => n.bar === 0)!.labelY).toBeGreaterThan(names.find((n) => n.bar === 0)!.y);
+  });
+
+  /** One bar: the top staff's mark is on the first note. */
+  const marked = (rh: number, lh: number) => {
+    const chart = chartWith([{ tick: 0, dur: 960, midi: rh }, { tick: 960, dur: 960, midi: 67 }, { tick: 0, dur: 1920, midi: lh, track: 'lh' }]);
+    return chartSchema.parse({ ...chart, notes: chart.notes.map((n) => (n.tick === 0 && n.track === 'rh' ? { ...n, dynamic: 'mf', finger: 1 } : n)) });
+  };
+
+  it.each([['short', 71, 48], ['short', 60, 57], ['short', 64, 57], ['wide', 60, 60], ['wide', 72, 50]] as const)('core_09.AC15 with the %s gap a dynamic mark of the top staff stands between the staves, clear of heads, fingers and names (%i over %i)', (staffGap, rh, lh) => {
+    const l = layoutStaff(marked(rh, lh), { viewport: { width: 1366, height: 768 }, staffGap });
+    const S = l.staffSpace;
+    const mark = l.notes.find((n) => n.dynamic)!.dynamic!;
+    const [top, bottom] = l.systems[0]!.staves;
+    expect(mark.y - 0.55 * S).toBeGreaterThanOrEqual(top!.bottomLineY - 1e-6);
+    expect(mark.y + 0.55 * S).toBeLessThanOrEqual(bottom!.topLineY + 1e-6);
+    const box = { x1: mark.x - 0.6 * S, x2: mark.x + 0.6 * S, y1: mark.y - 0.5 * S, y2: mark.y + 0.5 * S };
+    for (const n of l.notes) {
+      expect(hit(box, headOf(n))).toBe(false);
+      if (n.headFinger !== null) expect(hit(box, { x1: n.fingerX - 0.3 * S, x2: n.fingerX + 0.3 * S, y1: n.y - 0.5 * S, y2: n.y + 0.5 * S })).toBe(false);
+      if (n.label !== '') expect(hit(box, nameOf(n, S))).toBe(false);
+    }
+  });
+
+  it('core_09.AC15 a mark of the bottom staff stays under its own notes', () => {
+    const chart = marked(64, 48);
+    const l = lay(chartSchema.parse({ ...chart, notes: chart.notes.map((n) => (n.track === 'lh' ? { ...n, dynamic: 'p' } : { ...n, dynamic: undefined })) }));
+    const n = l.notes.find((g) => g.dynamic)!;
+    expect(n.dynamic!.y).toBeGreaterThan(n.labelY);
   });
 });

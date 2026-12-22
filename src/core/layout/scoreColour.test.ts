@@ -31,9 +31,9 @@ describe('scoreColour hold grading', () => {
   });
 
   it('core_01.AC8: a late press whose press colour is worse than the hold keeps the press colour', () => {
-    // errorMs 350 scores 15 of the 74 at the on-time edge: tPress = 0.8; hold 90 gives tHold = 0.1.
+    // errorMs 350 scores 15, just past the on-time edge 73: tPress = 0.8; hold 90 gives tHold = 0.1.
     expect(scoreColour(timing(350, 'late', 90), false, W)).toBe(
-      mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, 1 - 15 / 74),
+      mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, 1 - 15 / 73),
     );
   });
 
@@ -53,7 +53,7 @@ describe('scoreColour at speed', () => {
     // sixteenths at a quick tempo leave 160 ms on each side: 155 ms late is almost lost
     const cut = timingOf(155, W, 160);
     expect(cut).toMatchObject({ verdict: 'late', score: 5 });
-    expect(scoreColour(cut, false, W)).toBe(mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, 1 - 5 / 74));
+    expect(scoreColour(cut, false, W)).toBe(mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, 1 - 5 / 73));
   });
 
   it('core_01.AC3: with hold grading the press fades by its own score, not by the score cut by the hold', () => {
