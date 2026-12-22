@@ -25,7 +25,7 @@ const snap = (page: Page) => page.evaluate((key) => {
   return {
     phase: v.phase, put: v.put, missed: [...v.missed], step: v.step.id, piece: v.round.piece, playing: v.listenAlong?.isPlaying === true ? v.sounds : null, ended: v.ended,
     asked: v.round.asked.map((i) => v.round.moved.notes[i]!.midi), old: v.round.asked.map((i) => v.round.written.notes[i]!.midi),
-    marks: v.children.getByName('transposeMarks')?.list.map((o) => o.name).filter((n) => /^(gap|transposeMark|movedBy)/.test(n)) ?? [],
+    marks: v.children.getByName('roundMarks')?.list.map((o) => o.name).filter((n) => /^(gap|roundMark|movedBy)/.test(n)) ?? [],
   };
 }, SCENE);
 const kept = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.transposeProgress);
@@ -46,25 +46,30 @@ test.describe('Transposing (ft_1_72)', () => {
   test('ft_1_72.AC7 ft_1_72.AC8 ft_1_72.AC10 one note missing: a wrong key shows what it missed and writes nothing, the right one writes its note, the moved line sounds and the round is counted', async ({ page }) => {
     const errors = await openTranspose(page);
     // the tune as it is written sounds first
-    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('written');
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('asked');
     const round = await snap(page);
-    expect(round).toMatchObject({ step: 'note', phase: 'play', put: 0, marks: ['movedBy', 'gap:0:next', 'transposeMark:ask'] });
+    expect(round).toMatchObject({ step: 'note', phase: 'play', put: 0, marks: ['movedBy', 'gap:0'] });
     expect(round.asked).toHaveLength(1);
     await shot(page, '1-start');
+    // a key played along with the tune is no wrong answer: it ends the listening, and the student's turn shows
+    await playWithVirtualPiano(page, [round.old[0]!]);
+    await expect.poll(() => snap(page).then((s) => [s.missed.length, s.playing, s.marks])).toEqual([0, null, ['movedBy', 'gap:0:next', 'roundMark:ask']]);
     // the old place: the note was read and not moved
     await playWithVirtualPiano(page, [round.old[0]!]);
     await expect.poll(() => snap(page).then((s) => [s.missed.length, s.put, s.playing])).toEqual([1, 0, null]);
-    expect((await snap(page)).marks).toEqual(['movedBy', 'gap:0:next', 'transposeMark:old-place']);
+    expect((await snap(page)).marks).toEqual(['movedBy', 'gap:0:next', 'roundMark:old-place']);
     await shot(page, '2-old-place');
     await playWithVirtualPiano(page, [round.asked[0]!]);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');
-    expect((await snap(page)).marks).toEqual(['movedBy']);
-    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('moved');
+    expect((await snap(page)).marks).toEqual(['movedBy', 'roundMark:tick']);
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
     await shot(page, '3-sung');
     // found at the second key: played and paid, not counted
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 1 });
-    // any key brings the next one, on another tune or other bars; right at the first key it counts
-    await page.waitForTimeout(4100);
+    // a key does not cut the tune off; after it any key brings the next one, on another tune or other bars; right at the first key it counts
+    await playWithVirtualPiano(page, [60]);
+    expect(await snap(page)).toMatchObject({ phase: 'over', playing: 'whole' });
+    await expect.poll(() => snap(page).then((s) => s.playing), { timeout: 30_000 }).toBeNull();
     await playWithVirtualPiano(page, [60]);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
     await playWithVirtualPiano(page, (await snap(page)).asked);

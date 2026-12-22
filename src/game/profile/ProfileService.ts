@@ -1,3 +1,4 @@
+import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
@@ -282,6 +283,17 @@ export class ProfileService {
   /** Keep where the active player stands in transposing, and save; false when the save failed (it still holds for this session). */
   async saveTranspose(progress: TransposeProgress): Promise<boolean> {
     this.active = { ...this.active, transpose: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in the endings trainer (ft_1_75 rule 7); the start for a new player. */
+  get endingProgress(): EndingProgress {
+    return this.active.ending ?? START_ENDING;
+  }
+
+  /** Keep where the active player stands in the endings trainer, and save; false when the save failed (it still holds for this session). */
+  async saveEnding(progress: EndingProgress): Promise<boolean> {
+    this.active = { ...this.active, ending: progress };
     return this.persist();
   }
 
