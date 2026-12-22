@@ -1,12 +1,11 @@
 /**
- * The changes that move notes of one hand (core_19 rule 3): `octave`, `widen` and `slip`. Each takes a known phrase, its
+ * The changes that move notes of one hand (core_19 rule 3): `octave` and `widen`. Each takes a known phrase, its
  * argument and a seed, and returns the chart with the phrase's bars changed and the notes it moved, or a refusal. The gate
  * runs after, in `variation`. Pure.
  */
 import type { ChartNote } from '../chart';
 import { keyAt } from '../chart/key.ts';
 import { diatonicIndex, spellingToMidi, type Spelling } from '../chart/pitch.ts';
-import { NOTE_TICKS } from '../chart/time.ts';
 import { Random } from '../random.ts';
 import type { Change, KnownPhrase, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
@@ -61,32 +60,4 @@ export function widen(change: Extract<Change, { kind: 'widen' }>, phrase: KnownP
   }
   const step = new Random(`variation#widen#${seed}`).pick(steps);
   return { hand, ...rebuilt(chart, new Map([[step.to, step.spelling]]), null) };
-}
-
-/** AX-3 provisional: the shortest note a slip falls on: an eighth, long enough to be heard as wrong. */
-export const SLIP_SHORTEST = NOTE_TICKS.eighth;
-
-/**
- * `slip`: one note of the melody played one (`arg` 1 or -1) or two (2, -2) keys of the scale away, for the student to hear
- * against the staff: never the phrase's first note, which nothing before it makes sound wrong, nor a note tied on, in a
- * chord, with a grace or an ornament, or shorter than `SLIP_SHORTEST`; and never onto a key that already sounds, which
- * would hide it. The seed picks the note.
- */
-export function slip(change: Extract<Change, { kind: 'slip' }>, phrase: KnownPhrase, seed: string): Changed | Refusal {
-  if (!Number.isInteger(change.arg) || change.arg === 0 || Math.abs(change.arg) > 2) return refuse('bad-argument', `slip takes one or two keys up or down, not ${String(change.arg)}`);
-  const chart = phrase.chart;
-  const hand = handFor(change, phrase);
-  const line = lineOf(phrase, tracksOf(chart, hand));
-  if (line.length === 0) return refuse('no-hand', `no ${hand} notes in bars ${phrase.bars.from + 1} to ${phrase.bars.to + 1}`);
-  const signs = [...(chart.graces ?? []), ...(chart.ornaments ?? [])];
-  const open = line.slice(1).flatMap(({ note, single }) => {
-    if (!single || note.tieNext || note.dur < SLIP_SHORTEST || signs.some((s) => s.track === note.track && s.tick === note.tick)) return [];
-    const spelling = keyNote(keyAt(chart.keyMap, note.tick).fifths, diatonicIndex(note.spelling) + change.arg);
-    const midi = spellingToMidi(spelling);
-    const hidden = midi === note.midi || chart.notes.some((o) => o !== note && o.midi === midi && o.tick < note.tick + note.dur && note.tick < o.tick + o.dur);
-    return hidden ? [] : [{ note, spelling }];
-  });
-  if (open.length === 0) return refuse('nothing-to-change', `no note of the ${hand} melody after the first to slip`);
-  const at = new Random(`variation#slip#${seed}`).pick(open);
-  return { hand, ...rebuilt(chart, new Map([[at.note, at.spelling]]), null) };
 }
