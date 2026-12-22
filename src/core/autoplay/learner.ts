@@ -42,7 +42,7 @@ export type LearnerNumbers = z.infer<typeof learnerNumbersSchema>;
 /** The numbers of `content/dev/learners.json`, checked. */
 export const loadLearnerNumbers = (json: unknown): LearnerNumbers => learnerNumbersSchema.parse(json);
 
-/** The numbers with some set otherwise (`spreadMsKnown=30`), to see whether an answer hangs on an invented one. */
+/** The numbers with some set otherwise (`spreadMsKnown=30`), to see whether an answer hangs on an invented one; a start or slips set so hold for every theory, its own from a fit too. */
 export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly string[]): LearnerNumbers {
   const known = new Map(Object.entries(numbers.numbers));
   const changed = changes.map((change) => {
@@ -51,7 +51,9 @@ export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly st
     if (!before || value.trim() === '' || !Number.isFinite(Number(value))) throw new Error(`set one of ${[...known.keys()].join(', ')} to a number, such as spreadMsKnown=30, not ${change}`);
     return [name, { ...before, value: Number(value), from: 'invented' }] as const;
   });
-  return loadLearnerNumbers({ ...numbers, numbers: { ...numbers.numbers, ...Object.fromEntries(changed) } });
+  const set = new Set(changed.map(([name]) => name));
+  const without = (skill: SkillKind) => Object.fromEntries(Object.entries(numbers.memories[skill]).map(([theory, memory]) => [theory, Object.fromEntries(Object.entries(memory).filter(([name]) => !set.has(name)))]));
+  return loadLearnerNumbers({ ...numbers, numbers: { ...numbers.numbers, ...Object.fromEntries(changed) }, memories: { facts: without('facts'), fingers: without('fingers') } });
 }
 
 /** How well each thing is remembered: 0 as when first met, 1 as good as it gets. */
@@ -186,9 +188,9 @@ export class Learner {
     return start + (top - start) * this.correct.strength(item, day);
   }
 
-  /** Whether `item` is known (`KNOWN_SHARE`). */
+  /** Whether `item` is known (`KNOWN_SHARE`); for one with slips of their own the line lies as near their best, or who slips often would never know a thing. */
   knows(item: string, day: number): boolean {
-    return this.right(item, day) >= KNOWN_SHARE;
+    return this.right(item, day) >= KNOWN_SHARE * ((1 - this.slips) / (1 - this.n.numbers.slipShare.value));
   }
 
   /** How steady and quick `item` is, 0 as when just met to 1. */
