@@ -1,15 +1,15 @@
 /**
  * A simulated learner (`learner.ts`, ft_1_71) taken through a whole piece by Learn's own plan and rules (ft_1_32): the steps,
  * the recall check of a new day, the run that ends at its first wrong key, the plays of the whole piece. It tells how many
- * days and runs a gate takes, which step holds a learner, and how the piece goes the day after, for the gate as built and for
- * gates by the accuracy lines (ft_1_67 rule 6). The learner keeps a memory of each step of the piece, and its plays are
+ * days and runs a gate takes, which step holds a learner, and how the piece goes the day after, for the game's gate and for
+ * harder and gentler ones by the accuracy lines (ft_1_67 rule 6). The learner keeps a memory of each step of the piece, and its plays are
  * written as the game's own practice record, marked `auto`. Pure and seeded.
  */
 import type { Chart } from '../chart';
 import { buildSteps, type JudgeEvent } from '../judge';
 import { slipLines } from '../learn/accuracy';
-import { learnPlan, type LearnStep } from '../learn/plan';
-import { afterRun, currentRun, isLearned, isMeasured, measuredOutcome, playsOn, sitDown, START_PROGRESS, withTest, type LearnProgress, type LearnRun, type RunOutcome } from '../learn/progress';
+import { isLongStep, learnPlan, type LearnStep } from '../learn/plan';
+import { afterRun, currentRun, isLearned, isMeasured, measuredOutcome, sitDown, slipsAllowed, START_PROGRESS, withTest, type LearnProgress, type LearnRun, type RunOutcome } from '../learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../learn/run';
 import { baselineBpm, runTempo, TEMPO_RULES } from '../learn/tempo';
 import type { BarPlay } from '../progression/practiceLog';
@@ -18,12 +18,14 @@ import { dayOf, mean, PieceStudent, SITTING_DAYS } from './pieceStudent';
 import { byTheory, verdict, type ByTheory, type Verdict } from './trial';
 
 /**
- * What a run must be to count: `perfect` as built (a wrong key ends it); `whole`, the last play of the whole piece within the
- * silver accuracy line (the change ft_1_32 plans); `long`, also the joins of chunks; `every`, each run of the plan. A run read
+ * What a run must be to count: `perfect`, every run (a wrong key ends it); `whole`, the last play of the whole piece within the
+ * silver accuracy line; `long`, also the joins of chunks, the game's own rule (d300); `every`, each run of the plan. A run read
  * by the line is played to its end.
  */
 export const LEARN_GATES = ['perfect', 'whole', 'long', 'every'] as const;
 export type LearnGate = (typeof LEARN_GATES)[number];
+/** The gate the game has. */
+export const GAME_GATE = 'long' satisfies LearnGate;
 
 /** AX-3 provisional: a day's practice and the lines the answers are read by. */
 export const PIECE_TRIAL_RULES = {
@@ -72,20 +74,23 @@ export interface PieceJourney {
   readonly log: readonly BarPlay[];
 }
 
-/** Whether this run is read by the accuracy line rather than ended at its first wrong key. */
-export function byLine(gate: LearnGate, { kind, step }: Pick<LearnRun, 'kind' | 'step'>): boolean {
-  if (gate === 'every') return true;
-  const whole = step.runs > 1;
-  return kind === 'step' && ((gate === 'whole' && whole) || (gate === 'long' && (whole || step.kind === 'join')));
+/** Whether a gate that is not the game's reads this run by the accuracy line. */
+export function byLine(gate: Exclude<LearnGate, typeof GAME_GATE>, { kind, step }: Pick<LearnRun, 'kind' | 'step'>): boolean {
+  return gate === 'every' || (gate === 'whole' && kind === 'step' && step.runs > 1);
 }
 
-/** A play that counts with its mistakes whatever the gate: one before the last of a step asked several times (d300). */
-const isEarlyPlay = (run: LearnRun, progress: LearnProgress): boolean => run.kind === 'step' && playsOn(run.step, progress);
+/** The slips a run of `steps` steps may have by the gate; the plays before the last of the whole piece any number, by every gate (d300). */
+function slipsByGate(gate: LearnGate, run: LearnRun, progress: LearnProgress, steps: number): number {
+  const game = slipsAllowed(run, progress, steps);
+  if (gate === GAME_GATE || game === Infinity) return game;
+  return byLine(gate, run) ? slipLines(steps).silver : 0;
+}
 
 /** Whether a run was good enough for the gate: no wrong key, or by the line few enough of its `steps` slipped. */
 export function withinGate(gate: LearnGate, run: LearnRun, progress: LearnProgress, played: { state: LearnRunVerdict['state']; slips: number; steps: number }): boolean {
   if (played.state !== 'flawed') return played.state === 'perfect';
-  return byLine(gate, run) && !isEarlyPlay(run, progress) && played.slips <= slipLines(played.steps).silver;
+  const allowed = slipsByGate(gate, run, progress, played.steps);
+  return allowed < Infinity && played.slips <= allowed;
 }
 
 /** What one stage of a piece asked of a learner: the days it took from its first, and every run. */
@@ -132,7 +137,7 @@ export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, 
       const baseline = baselineBpm(progress.bpm ?? []);
       // as LearnSession: a step's run is stopped for speed while it may still be asked again
       const rush = now.kind === 'step' && baseline !== null && (progress.unsteady ?? 0) < TEMPO_RULES.asks ? { chart: section.chart, baselineBpm: baseline } : undefined;
-      const judge = new LearnRunJudge(rush, { playOn: byLine(gate, now) || isEarlyPlay(now, progress) });
+      const judge = new LearnRunJudge(rush, { playOn: slipsByGate(gate, now, progress, section.items.length) > 0 });
       const run = student.play(section, { first: now.firstBar, last: now.lastBar }, at, judge);
       const within = withinGate(gate, now, progress, { state: judge.verdict.state, slips: run.slips, steps: section.items.length });
       progress = moveOn(plan, progress, now, within, judge, section.chart, run.events, today);
@@ -159,7 +164,9 @@ function moveOn(plan: readonly LearnStep[], progress: LearnProgress, now: LearnR
     return afterRun(plan, progress, ended[judge.verdict.state] ?? 'stopped', today);
   }
   const tempo = isMeasured(now) ? runTempo(chart, events) : null;
-  const { outcome, bpm } = measuredOutcome(progress, tempo);
+  // the game counts a slip in a long step only: a gate that lets one by elsewhere passes the run off as perfect
+  const slipped = judge.verdict.state === 'flawed' && now.kind === 'step' && isLongStep(now.step);
+  const { outcome, bpm } = measuredOutcome(progress, tempo, slipped);
   const kept = tempo ? withTest(progress, tempo, today, { kind: now.step.kind, firstBar: now.firstBar }) : progress;
   return afterRun(plan, kept, outcome, today, bpm);
 }
@@ -203,7 +210,7 @@ export interface PieceTrial {
   readonly bars: number;
   readonly steps: number;
   readonly gates: Readonly<Record<LearnGate, GateTrial>>;
-  /** The gate as built takes `costsDays` times the days of the other and the piece goes no better the day after. */
+  /** Perfect runs take `costsDays` times the days of the other gate and the piece goes no better the day after. */
   readonly costsForNothing: Readonly<Record<Exclude<LearnGate, 'perfect'>, Verdict | null>>;
 }
 
@@ -254,11 +261,11 @@ export function pieceTrialOf(piece: Chart, pieceId: string, gates: PieceTrial['g
 }
 
 /**
- * Whether the gate as built takes days more than `other` and leaves nothing for them, by the three theories together; null
+ * Whether the harder gate takes days more than `other` and leaves nothing for them, by the three theories together; null
  * where most of a crowd learned the piece by neither gate, as the days then say nothing.
  */
-export function costsForNothing(built: ByTheory<PieceTrialRow>, other: ByTheory<PieceTrialRow>): Verdict | null {
-  if (LEARNER_THEORIES.some((t) => Math.min(built[t].gaveUp, other[t].gaveUp) > 0.5)) return null;
+export function costsForNothing(harder: ByTheory<PieceTrialRow>, other: ByTheory<PieceTrialRow>): Verdict | null {
+  if (LEARNER_THEORIES.some((t) => Math.min(harder[t].gaveUp, other[t].gaveUp) > 0.5)) return null;
   const { costsDays, keptBetter } = PIECE_TRIAL_RULES;
-  return verdict(byTheory((t) => built[t].days >= costsDays * other[t].days && built[t].nextDay - other[t].nextDay < keptBetter));
+  return verdict(byTheory((t) => harder[t].days >= costsDays * other[t].days && harder[t].nextDay - other[t].nextDay < keptBetter));
 }
