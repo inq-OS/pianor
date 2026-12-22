@@ -4,6 +4,7 @@ import { chartWith } from '../../../tests/helpers/charts';
 import { buildSteps } from '../../core/judge/steps';
 import { WaitMode } from '../../core/judge/wait';
 import type { GrindState } from '../../core/learn/grind';
+import { START_PULSE } from '../../core/learn/pulse';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress } from '../../core/learn/progress';
 import type { Spot, SpotStage } from '../../core/learn/spots';
 import { GrindSession } from './GrindSession';
@@ -84,6 +85,17 @@ describe('GrindSession', () => {
     // opened again from there, as after Settings, there is nothing to work on
     expect(session(s.next)).toBeNull();
     expect(kept.progress.spots ?? []).toEqual([]);
+  });
+
+  it('ft_1_64.AC6 a Pulse mistake is cleared by even laps also when the last Pulse run was at an odd pace', async () => {
+    const { kept, session } = open([spot(2, 1, 'pulse')]);
+    const odd = { day: '2000-01-03', step: 0, kind: 'whole' as const, firstBar: 0, bpm: 300, spread: 30, drift: 0, stops: 0, counts: false, bars: [] };
+    kept.progress = { ...kept.progress, pulse: { ...START_PULSE, bpm: 100, tests: [odd] } };
+    let s = session()!;
+    await playLap(s);
+    s = session(s.next)!;
+    await playLap(s);
+    expect(s.learned).toBe(true);
   });
 
   it('a lap with note names shown or a key lit counts for nothing', async () => {
