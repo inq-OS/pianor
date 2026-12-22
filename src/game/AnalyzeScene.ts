@@ -87,7 +87,9 @@ export class AnalyzeScene extends PixelScene {
     // it opens on the page of the chosen section, the weakest first; choosing another turns to its page
     const page = Math.min(this.page ?? pageOfBar(staffLayout.systems, sections[this.selected]?.first ?? 0), pages - 1);
     const count = pages > 1 ? `${page + 1}/${pages}` : null;
-    const countRight = width - 32 - 7 - 4;
+    // the page buttons stand left of the gear in the corner, never under it
+    const nextX = width - 40, previousX = nextX - 18;
+    const countRight = previousX - 8 - 4;
     const titleEnd = count === null ? layout.title.x + layout.title.w : countRight - this.textWidth(count) - 4;
     this.label(titleX, layout.title.y, this.fitLabel([pieceTitle(chart)], titleEnd - titleX), C.gold);
     const view = new StaffView(this, staffLayout, undefined, { noteNames: false, fingers: false }, { x: 0, y: this.mainTop + layout.staff.y * scale });
@@ -95,8 +97,8 @@ export class AnalyzeScene extends PixelScene {
     if (count !== null) {
       this.label(countRight - this.textWidth(count), layout.title.y, count, C.white).setName('pageCount');
       const turn = (to: number) => { this.page = to; this.redraw(); };
-      this.button({ x: width - 32, y: layout.title.y + 4, width: 14, height: 12, label: '<', disabled: page === 0, onClick: () => turn(page - 1) });
-      this.button({ x: width - 14, y: layout.title.y + 4, width: 14, height: 12, label: '>', disabled: page === pages - 1, onClick: () => turn(page + 1) });
+      this.button({ x: previousX, y: layout.title.y + 4, width: 16, height: 12, label: '<', disabled: page === 0, onClick: () => turn(page - 1) });
+      this.button({ x: nextX, y: layout.title.y + 4, width: 16, height: 12, label: '>', disabled: page === pages - 1, onClick: () => turn(page + 1) });
     }
     const fills = new Map<number, number>();
     heat.forEach((h, bar) => {

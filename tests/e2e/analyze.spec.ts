@@ -88,6 +88,15 @@ test.describe('practice analysis (core_10)', () => {
     // it opens on the page of the weakest section, near the piece's end, and says which page it is
     const count = (await sceneTexts(page, 'analyze')).find((x) => /^\d+\/\d+$/.test(x))!;
     expect(Number(count.split('/')[0])).toBeGreaterThan(1);
+    // the next page's button stands clear of the gear, so a real press turns the page
+    const at = await page.evaluate(() => {
+      const next = (window.__game.scene.getScene('analyze').buttons as unknown as { options: { label: string }; screenCenter(): { x: number; y: number } }[]).find((b) => b.options.label === '>')!;
+      const c = next.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+      return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+    });
+    await page.mouse.click(at.x, at.y);
+    const [shown, of] = count.split('/').map(Number) as [number, number];
+    await expect.poll(() => sceneTexts(page, 'analyze')).toContain(`${shown + 1}/${of}`);
     expectNoErrors(errors);
   });
 

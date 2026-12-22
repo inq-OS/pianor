@@ -127,7 +127,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(() => page.evaluate(() => {
       type Node = { name?: string; list?: Node[] };
       const has = (nodes: Node[]): boolean => nodes.some((o) => o.name === 'medal:gold' || (o.list !== undefined && has(o.list)));
-      return has(window.__game.scene.getScene('lessonBook').children.list as unknown as Node[]);
+      return has(window.__game.scene.getScene('lessonBook').children.list);
     })).toBe(true);
     // "Next" is written after the suggested lesson: now the whole step, not the half step
     await expect.poll(async () => {
