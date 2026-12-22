@@ -8,7 +8,7 @@ Every paper, dataset and tool our searches found, **used or not**: what does not
 
 - **Read** is honest: `full`; `part` (opened, not all of it, or how much is not known any more); `abstract`; `listed` (only its title in a search result or a citation, so there is no `Found`).
 - **Outcome** is `used` (where), `tried` (with the number, so nobody tries it blind again), `passed over` (why) or `not tried`.
-- Our own words and links only: no copied text, no paper files, no grade or score from a restricted set, nothing private. A title and its link are checked against each other before they go in; one that could not be opened says `link not checked`.
+- Our own words and links only: no copied text, no paper files, no grade or score from a restricted set, nothing private. A title and its link are checked against each other before they go in; one that could not be opened says `link not checked`. Tool pages (GitHub, PyPI and the like) carry the link the search gave, not checked again.
 - A longer reading of a source stays in the plan that uses it, and the entry points there: [program-difficulty.md](../architect/program-difficulty.md) section 3, [program-voices.md](../architect/program-voices.md), [program-jazz.md](../architect/program-jazz.md), [acoustic-piano-input.md](../hardware/acoustic-piano-input.md), [ft_Y_23](../features/ft_Y_23-piece-from-audio.md).
 
 ## 1. How hard a piece is
