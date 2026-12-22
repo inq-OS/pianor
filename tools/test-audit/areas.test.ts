@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AUDIT_AREAS, areaOf, mutateGlobs } from './areas.ts';
@@ -15,13 +15,13 @@ describe('the areas the weekly mutation run is split into (docs/testing.md secti
   it('puts every source file of src/core, src/io and tools/ into exactly one area, or leaves it out on purpose', () => {
     for (const file of [...sources('src/core'), ...sources('src/io'), ...sources('tools')]) {
       const area = areaOf(file);
-      if (area === null) expect(file).toMatch(/(^|\/)(index|cli|[\w.-]+-cli|vite-[\w-]+|strings(\.\w+)?)\.ts$|^tools\/test-audit\//);
+      if (area === null) expect(file).toMatch(/(^|\/)(index|cli|[\w.-]+-cli|vite-[\w-]+|strings(\.\w+)?)\.ts$|^tools\/test-audit\/|^tools\/import\/clean\.ts$/);
       else expect(AUDIT_AREAS.map((a) => a.id)).toContain(area);
     }
   });
 
   it('names a folder only in one area, and every named folder exists', () => {
-    const named = AUDIT_AREAS.flatMap((a) => a.folders);
+    const named = AUDIT_AREAS.flatMap((a) => (a.lines ? [] : a.folders));
     expect(new Set(named).size).toBe(named.length);
     const all = [...sources('src/core'), ...sources('src/io'), ...sources('tools')];
     for (const folder of named) expect(all.some((f) => f === folder || f.startsWith(`${folder}/`))).toBe(true);
@@ -36,11 +36,20 @@ describe('the areas the weekly mutation run is split into (docs/testing.md secti
   });
 
   it('gives a file named on its own to that area only, not to the area of its folder too', () => {
-    expect(areaOf('src/core/piece/abc.ts')).toBe('piece-abc');
+    expect(areaOf('src/core/piece/abc.ts')).toBe('piece-abc-1');
     expect(areaOf('src/core/piece/compile.ts')).toBe('piece-errands');
-    expect(mutateGlobs('piece-abc')[0]).toBe('src/core/piece/abc.ts');
+    expect(mutateGlobs('piece-abc-1')).not.toContain('!src/core/piece/abc.ts');
     expect(mutateGlobs('piece-errands')).toContain('!src/core/piece/abc.ts');
     expect(mutateGlobs('layout')).not.toContain('!src/core/piece/abc.ts');
+  });
+
+  it('shares a file too large for one job by lines, with no line in two parts and none left out', () => {
+    const parts = AUDIT_AREAS.filter((a) => a.folders[0] === 'src/core/piece/abc.ts').map((a) => a.lines!);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts[0]![0]).toBe(1);
+    parts.slice(1).forEach(([from], i) => { expect(from).toBe(parts[i]![1] + 1); });
+    expect(parts.at(-1)![1]).toBeGreaterThan(readFileSync('src/core/piece/abc.ts', 'utf8').split('\n').length);
+    expect(mutateGlobs('piece-abc-1')[0]).toBe(`src/core/piece/abc.ts:1-${parts[0]![1]}`);
   });
 
   it('turns an area into globs that name its folders, and a catch-all into its root without the named folders', () => {

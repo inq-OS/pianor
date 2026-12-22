@@ -104,8 +104,10 @@ jobs:
           mkdir -p test-logs/test-audit/per-test test-logs/test-audit/mutants
           cp test-logs/test-audit/download/per-test/*.jsonl test-logs/test-audit/per-test/ 2>/dev/null || true
           cp test-logs/test-audit/download/mutants-*/*.json test-logs/test-audit/mutants/ 2>/dev/null || true
-          git fetch --depth=1 origin test-audit-reports && git show FETCH_HEAD:latest/summary.json > /tmp/previous.json || true
-      - run: npm run test:audit:report -- --previous /tmp/previous.json
+          mkdir -p /tmp/previous
+          git fetch --depth=1 origin test-audit-reports || true
+          for f in summary details; do git show FETCH_HEAD:latest/$f.json > /tmp/previous/$f.json || true; done
+      - run: npm run test:audit:report -- --previous /tmp/previous
       - run: cat test-logs/test-audit/report/summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Commit the report to the test-audit-reports branch
         shell: bash
