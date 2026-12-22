@@ -7,18 +7,28 @@
 import { z } from 'zod';
 import type { CharacterId, PieceId } from '../contracts';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
-import type { Change } from '../variation/index.ts';
+import type { Change, PlayedKind } from '../variation/index.ts';
 import { maxTurns, type ExchangeRecord, type ExchangeRules } from './answer';
 import { pickQuestions, type Askable } from './picker';
 import { Random } from '../random';
 
 export const CONCEPT_SCHEMA_VERSION = 1;
 
-/** A change as a concept file writes it (core_19 rule 3): the kinds the engine knows, their arguments checked by the engine. */
-const changeSchema = z.union([
-  z.object({ kind: z.literal('octave'), arg: z.union([z.literal(1), z.literal(-1)]), hand: z.enum(['RH', 'LH']).optional() }).strict(),
-  z.object({ kind: z.literal('widen'), arg: z.number().int().min(3).max(8), hand: z.enum(['RH', 'LH']).optional() }).strict(),
-]);
+const hand = z.enum(['RH', 'LH']).optional();
+/**
+ * A change as a concept file writes it: the engine's kinds that make a phrase to play (core_19 rule 3), each with the arguments
+ * it takes. Written here and not read from the engine, whose door loads the whole phrase generator; a kind missing here fails
+ * the typecheck and a test holds the arguments to the engine's own.
+ */
+const CHANGE_SCHEMAS = {
+  octave: z.object({ kind: z.literal('octave'), arg: z.union([z.literal(1), z.literal(-1)]), hand }).strict(),
+  widen: z.object({ kind: z.literal('widen'), arg: z.number().int().min(3).max(8), hand }).strict(),
+  key: z.object({ kind: z.literal('key'), arg: z.number().int().min(-7).max(7) }).strict(),
+  shift: z.object({ kind: z.literal('shift'), arg: z.number().int().min(-6).max(6).refine((n) => n !== 0) }).strict(),
+  dotted: z.object({ kind: z.literal('dotted'), arg: z.union([z.literal(2), z.literal(4), z.literal(8)]), hand }).strict(),
+  held: z.object({ kind: z.literal('held'), arg: z.union([z.literal(1), z.literal(5)]) }).strict(),
+} satisfies Record<PlayedKind, z.ZodType>;
+const changeSchema = z.union(Object.values(CHANGE_SCHEMAS));
 
 /**
  * A concept (ft_1_52 rule 9, `content/concepts/<id>.json`): the ladder it stands for, the change its warm-up plays, the

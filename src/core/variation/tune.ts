@@ -109,7 +109,7 @@ export function topLine(notes: readonly ChartNote[]): ChartNote[] {
 }
 
 /** The figure of a whole bar in a track's first voice, as `figureAt` reads a beat. */
-function barFigure(chart: Chart, track: string, bar: { startTick: number; endTick: number }): string | null {
+export function barFigure(chart: Chart, track: string, bar: { startTick: number; endTick: number }): string | null {
   const notes = topLine(chart.notes.filter((n) => n.track === track && n.voice === 1 && n.tick >= bar.startTick && n.tick < bar.endTick));
   if (notes.length < 2) return null;
   return notes.map((n, k) => `${n.tick - bar.startTick}/${n.dur}/${k === 0 ? '' : n.midi - notes[k - 1]!.midi}`).join(' ');
