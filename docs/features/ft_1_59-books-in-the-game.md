@@ -3,7 +3,7 @@ id: "ft_1_59"
 title: "The books in the game: the old teaching books as pieces, grades and phrases"
 scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
 effort: "large"
-status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (fitted on first halves, Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check fails them (core_08 TODO); slice 6's band of load built; slices 3 to 5 and 7 planned"
+status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (fitted on first halves, Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check, fair to a better score only since core_08 rule 18, has to be run again (core_08 TODO); slice 6's band of load built; slices 3 to 5 and 7 planned"
 completeness: 18
 depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
 ---
