@@ -30,7 +30,7 @@ export const learnerNumbersSchema = z.strictObject({
   note: z.string(),
   numbers: z.strictObject({
     slipShare: share, startRight: share, startSpread: share, speedSpread: number(0, 2), steadyRate: number(0, 5),
-    spreadMsNew: number(0, 1000), spreadMsKnown: number(0, 1000), thinkShareNew: share, thinkShareKnown: share,
+    spreadMsNew: number(0, 1000), spreadMsKnown: number(0, 1000), thinkShareNew: share, thinkShareKnown: share, comfortNew: number(0.1, 30), comfortKnown: number(0.1, 30),
   }),
   memories: z.strictObject({ facts: memoriesSchema, fingers: memoriesSchema }),
 });
