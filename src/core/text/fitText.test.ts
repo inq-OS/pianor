@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centredOffset, fitScale, gapBetween, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from './fitText';
+import { boxRow, centredOffset, fitScale, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from './fitText';
 
 const chars = (line: string) => line.length * 6;
 
@@ -26,12 +26,20 @@ describe('fitting sharp text to its room', () => {
     expect(centredOffset(1)).toBe(0);
     expect(centredOffset(0.8)).toBeCloseTo(0.7);
   });
+});
 
-  it('choices keep their gap while they fit, and close up to stay in the room, never closer than the least', () => {
-    expect(gapBetween([20, 20], 100, 9, 3)).toBe(9);
-    expect(gapBetween([40, 50], 100, 9, 3)).toBe(9);
-    expect(gapBetween([50, 46], 100, 9, 3)).toBe(4);
-    expect(gapBetween([60, 60], 100, 9, 3)).toBe(3);
-    expect(gapBetween([60], 50, 9, 3)).toBe(9);
+describe('a row of choices in boxes', () => {
+  const end = (r: { widths: number[]; gap: number }) => r.widths.reduce((a, b) => a + b, 0) + r.gap * (r.widths.length - 1);
+  it('gives short words boxes of one size, well apart', () => {
+    expect(boxRow([12, 8], 150)).toEqual({ widths: [28, 28], gap: 6 });
+  });
+
+  it('narrows the boxes and the gaps to the room, each word still whole in its box, and never passes the room', () => {
+    for (const words of [[30, 30, 30], [40, 38, 30, 20], [60, 60, 60, 60]]) {
+      const row = boxRow(words, 150);
+      expect(end(row)).toBeLessThanOrEqual(150);
+      if (words.reduce((a, b) => a + b, 0) < 130) row.widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(words[i]! + 4));
+    }
+    expect(boxRow([], 150)).toEqual({ widths: [], gap: 6 });
   });
 });
