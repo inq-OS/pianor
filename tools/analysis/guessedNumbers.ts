@@ -16,13 +16,18 @@ import { learnPlan } from '../../src/core/learn/plan';
 import { DEFAULT_LEARN_SETTINGS, learnHands } from '../../src/core/learn/progress';
 import { PULSE_RULES } from '../../src/core/learn/pulse';
 import { TEMPO_RULES } from '../../src/core/learn/tempo';
+import { shiftDay } from '../../src/core/plans/give';
 import { HELPER_RULES, helpersOf, helperState } from '../../src/core/plans/helper';
 import { coldBarsOf } from '../../src/core/progression/coldBars';
 import { parseProgressionConfig } from '../../src/core/progression/config';
+import { legacyPieceXp } from '../../src/core/progression/legacyPieceXp';
+import { barRuns } from '../../src/core/progression/playRuns';
+import { SESSION_GAP_MS } from '../../src/core/progression/practiceTime';
 import { levelForXp } from '../../src/core/progression/xp';
 import { STREAK_REWARD } from '../../src/core/progression/trainerReward';
 import { loadRecallConfig } from '../../src/core/recall/recall';
 import { rightShare } from '../../src/core/sight/log';
+import type { Stars } from '../../src/core/scoring/stars';
 import { parseSightRules } from '../../src/core/sight/rules';
 import { accuracyOf, SESSION_RULES } from '../../src/core/trainer/session';
 import type { PracticeRecord } from '../../src/core/trainer/noteBook';
@@ -77,16 +82,22 @@ function coldAfterLevel(record: PracticeRecord): Map<string, Answer[]> {
   return parted(cold, (c) => c.kind, (c) => yes(c.day, c.right));
 }
 
-/** XP a minute of whole plays of pieces: a pass's XP over the time between its first and its last bar, the last bar's own added; null without half an hour of them. */
+/**
+ * XP a minute of whole plays of pieces: a pass's XP over the time from its first bar to its last, one bar's time added. Only
+ * the run of bars that ends with the pass counts, so a start given up is no part of it; a run the log's cap has cut, or one
+ * with a break in it, is left out. Null without half an hour of them.
+ */
 function practicePay({ profile, log }: RealPlay): number | null {
+  const runs = new Map([...new Set(profile.attempts.map((a) => a.pieceId))].map((id) => [id, barRuns(log.bars, id, pieceChart(id)?.bars.length).map(({ bars }) => ({ first: bars[0]!.bar, times: bars.map((b) => Date.parse(b.at)) }))]));
   let xp = 0, minutes = 0;
-  const from = new Map<string, string>();
   for (const attempt of profile.attempts) {
-    const bars = log.bars.filter((b) => b.pieceId === attempt.pieceId && b.section === null && b.at > (from.get(attempt.pieceId) ?? '') && b.at <= attempt.at).map((b) => Date.parse(b.at));
-    from.set(attempt.pieceId, attempt.at);
-    if (bars.length < 2) continue;
+    const end = Date.parse(attempt.at);
+    const run = runs.get(attempt.pieceId)!.filter(({ times }) => times.at(-1)! <= end).at(-1);
+    if (!run || run.first !== 0 || run.times.length < 2) continue;
+    const breaks = [...run.times.slice(1), end].some((time, i) => time - run.times[i]! > SESSION_GAP_MS);
+    if (breaks) continue;
     xp += attempt.xp.total;
-    minutes += ((Math.max(...bars) - Math.min(...bars)) / 60_000) * (bars.length / (bars.length - 1));
+    minutes += ((run.times.at(-1)! - run.times[0]!) / 60_000) * (run.times.length / (run.times.length - 1));
   }
   return minutes < 30 || xp === 0 ? null : xp / minutes;
 }
@@ -164,7 +175,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   {
     id: 'exchange.made', doc: 'ft_1_52', by: 'share', unit: '%', least: 60,
     today: () => `the character's madeQuestions, one of them a level up; levels rise at ${percent(LEVEL_RISE.firstTry)} right`,
-    measures: 'notes of questions made at the student\'s level that are right at the first key', meant: () => [0.8, 0.95],
+    measures: 'notes of the made questions, those a level up among them, right at the first key', meant: () => [0.8, 0.95],
     under: 'made questions are too hard: hold them to a narrower band (core_21 rule 25) or ask none a level up', over: 'made questions teach nothing new: serve the next level more often',
     read: ({ profile, dayOf }) => parted((profile.exchanges ?? []).flatMap((e) => e.turns.flatMap((t) => (t.made && t.notes > 0 ? [{ ...t, ladder: t.made.ladder, day: dayOf(e.at) }] : []))), (t) => t.ladder, (t) => ({ on: t.day, value: t.firstTry, of: t.notes })),
   },
@@ -221,8 +232,12 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
     under: 'a piece levels up too fast: raise pieceLevels', over: 'a piece levels up too slowly: lower pieceLevels',
     read: ({ profile }) => {
       return one([...new Set(profile.attempts.map((a) => a.pieceId))].flatMap((piece) => {
-        const own = profile.attempts.filter((a) => a.pieceId === piece && a.pieceXp !== undefined);
-        const levels = own.map((_, n) => levelForXp(own.slice(0, n + 1).reduce((xp, a) => xp + (a.pieceXp ?? 0), 0), PROGRESSION.pieceLevels).level);
+        let xp = 0, bestStars: 0 | Stars = 0;
+        const levels = profile.attempts.filter((a) => a.pieceId === piece).map((a, completions) => {
+          xp += a.pieceXp ?? legacyPieceXp(a, { completions, bestStars });
+          bestStars = Math.max(bestStars, a.stars) as Stars;
+          return levelForXp(xp, PROGRESSION.pieceLevels).level;
+        });
         const ups = levels.flatMap((level, n) => (level > (levels[n - 1] ?? 1) ? [{ n, level }] : []));
         return ups.slice(1).map((up, i) => ({ on: piece, value: (up.n - ups[i]!.n) / (up.level - ups[i]!.level) }));
       }));
@@ -231,9 +246,9 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   {
     id: 'helper.done', doc: 'ft_1_55', by: 'share', unit: '%', least: 10,
     today: () => `HELPER_RULES: ${HELPER_RULES.playsDefault} plays in ${HELPER_RULES.daysDefault} days when the teacher says nothing else`,
-    measures: 'helpers whose plays were all made before they went home', meant: () => [0.6, 0.85],
+    measures: 'helpers sent with the default plays and days whose plays were all made before they went home', meant: () => [0.6, 0.85],
     under: 'they ask too much: lower HELPER_RULES.playsDefault or raise daysDefault', over: 'they ask too little: raise HELPER_RULES.playsDefault',
-    read: ({ profile, curriculum, today }) => one(helpersOf(curriculum, profile.id).flatMap((h) => {
+    read: ({ profile, curriculum, today }) => one(helpersOf(curriculum, profile.id).filter((h) => h.plays === HELPER_RULES.playsDefault && h.due === shiftDay(h.opens, HELPER_RULES.daysDefault)).flatMap((h) => {
       const state = helperState(h, today);
       return state === 'done' || state === 'home' ? [yes(h.opens, state === 'done')] : [];
     })),

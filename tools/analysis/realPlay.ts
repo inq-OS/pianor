@@ -23,6 +23,8 @@ export interface RealPlay {
   dayOf: (iso: string) => string;
   /** The entries the game could not read and left out, by document. */
   dropped: readonly string[];
+  /** The auto-player's bars left out: its passes, sessions and answers carry no mark, so they are still counted. */
+  autoBars: number;
 }
 
 /**
@@ -87,14 +89,21 @@ function byGroup(answers: readonly Answer[]): Answer[][] {
 const factorOf = (groups: number) => 1.96 + 2.37 / (groups - 1) + 2.8 / (groups - 1) ** 2;
 
 /**
- * A share and its interval: Wilson's, with the answers counted for less where the groups differ more than chance alone would
- * make them (the ratio estimate's variance between groups), and Student's factor for few groups.
+ * How much answers of one group hang together, at least: 0 would be not at all, 1 a group that says no more than one answer.
+ * `AX-3 provisional:` a bad day is rare, so days that all went alike do not show that there are none.
+ */
+const LEAST_TOGETHER = 0.1;
+
+/**
+ * A share and its interval: Wilson's, with the answers counted for less by how far the groups differ (the ratio estimate's
+ * variance between groups) and at least by `LEAST_TOGETHER`, and Student's factor for few groups.
  */
 function shareOf(answers: readonly Answer[]): { value: number; between: readonly [number, number] } {
   const groups = byGroup(answers).map((g) => ({ right: sum(g.map((a) => a.value)), asked: sum(g.map((a) => a.of ?? 1)) }));
   const asked = sum(groups.map((g) => g.asked)), p = sum(groups.map((g) => g.right)) / asked, G = groups.length;
   const between = (G / (G - 1)) * sum(groups.map((g) => (g.right - p * g.asked) ** 2)) / asked ** 2;
-  const n = between > 0 ? Math.min(asked, (p * (1 - p)) / between) : asked;
+  const most = asked ** 2 / sum(groups.map((g) => g.asked * (1 + (g.asked - 1) * LEAST_TOGETHER)));
+  const n = between > 0 ? Math.min(most, (p * (1 - p)) / between) : most;
   const z = factorOf(G);
   const middle = (p + z ** 2 / (2 * n)) / (1 + z ** 2 / n);
   const half = (z / (1 + z ** 2 / n)) * Math.sqrt((p * (1 - p)) / n + z ** 2 / (4 * n ** 2));
@@ -177,5 +186,6 @@ export function realPlayOf(json: unknown, dayOf: (iso: string) => string): RealP
   return {
     profile: read(profileDocument()), log: { ...log, bars: log.bars.filter((bar) => bar.auto !== true) },
     knowledge: read(knowledgeDocument), curriculum: read(curriculumDocument), today: dayOf(wrapper.exportedAt), dayOf, dropped,
+    autoBars: log.bars.filter((bar) => bar.auto === true).length,
   };
 }

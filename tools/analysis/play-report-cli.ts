@@ -14,7 +14,10 @@ if (files.length === 0 || files.some((file) => file.startsWith('--'))) {
   process.exitCode = 2;
 } else {
   const plays = files.map((file) => realPlayOf(JSON.parse(readFileSync(file, 'utf8')), (iso) => dayString(new Date(iso))));
-  plays.forEach(({ dropped }, i) => { if (dropped.length > 0) console.log(`${files[i]}: entries the game cannot read, left out: ${dropped.join(', ')}\n`); });
+  plays.forEach(({ dropped, autoBars }, i) => {
+    if (dropped.length > 0) console.log(`${files[i]}: entries the game cannot read, left out: ${dropped.join(', ')}\n`);
+    if (autoBars > 0) console.log(`${files[i]}: the auto-player played ${autoBars} bars on this profile. They are left out, but its passes, trainer visits, exchanges and answers carry no mark and are counted: read this report with care.\n`);
+  });
   for (const line of playReport(GUESSED_NUMBERS.map((number) => ({ number, measured: measureNumber(number, plays) })))) console.log(line);
   console.log(`More on one matter, each with the same file: levels and Learn's steps one by one, tools/analysis/cold-report-cli.ts; the difficulty score against play, tools/analysis/play-difficulty-cli.ts; its weights, tools/analysis/calibrate-cli.ts.`);
 }

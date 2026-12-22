@@ -19,13 +19,17 @@ little nor too much), so nothing waits on a tool then.
    holds the guess, today's value read from the code (never copied), what is measured in plain words, the range it was meant to
    bring about, what to change when play lies under or over it, and a pure reader of a player's backup. The guess's own file names
    the entry beside the number.
-2. **Only a number that steers the game gets an entry:** what the student is asked, how often, or what it pays. A number that only
-   stores, sorts or shows keeps its value and has no tag.
+2. **Only a number whose value matters gets an entry:** it steers what the student is asked, how often, or what it pays, and another
+   value would change that by much. The others keep their value and have no tag: those that only store, sort or show; those worth
+   an XP or two (the chord change's time limits, the tempo a lesson's line is priced at); the note drill's and the recall
+   schedule's fine numbers, since simulated learners keep as much with plain turn-taking (ft_1_71); and the links' and axes'
+   weights of core_14, which one student's play could not tell apart.
 3. **How sure a measure is counts days (or pieces), not answers** (`tools/analysis/realPlay.ts`): a hundred answers of one day say
    little more than that day. Each measure has the range where the true value lies 95 times in 100, and a verdict from it: it holds
    (the whole range is inside what was meant), it is under or over (the whole range is outside), it is not settled yet, or there is
    too little play.
-4. **It reports, a person decides.** Nothing changes a number by itself. Bars of the auto-player are left out.
+4. **It reports, a person decides.** Nothing changes a number by itself. Bars of the auto-player are left out; its passes and answers carry
+   no mark, so the report warns when it played on the profile.
 5. **A backup is a player's own data:** it and its report never enter the repository, a pull request or a test. Tests plant
    synthetic students.
 
@@ -48,6 +52,6 @@ little nor too much), so nothing waits on a tool then.
 
 ## TODO
 
-- NEEDS-HUMAN: `npm run play:report` on a real player's backup, once there are two weeks or more of play on the keyboard.
+- NEEDS-HUMAN: `npm run play:report` on a real player's backup, once there are two weeks or more of play on the keyboard; with the same file `tools/analysis/play-difficulty-cli.ts` (core_08 rule 23), whether the bars turned out as hard as their score says.
 - TODO(R2): slice 2, the timing lab's recordings.
 - TODO(R2): slice 3, the auto-player's slips by kind and share against the student's.

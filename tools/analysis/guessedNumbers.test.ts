@@ -31,7 +31,7 @@ const at = (day: number, minute = 0, second = 0) => new Date(Date.UTC(1999, 0, 1
 function backup(change: { profile?: Partial<ProfileData>; bars?: BarPlay[]; knowledge?: Partial<Knowledge>; curriculum?: Curriculum }): RealPlay {
   const { core } = splitProfile({ ...emptyProfile('p1', 'synthetic', at(0)), ...change.profile });
   const text = JSON.stringify({
-    format: 'pianor-profile', exportVersion: 2, exportedAt: at(DAYS + 60),
+    format: 'pianor-profile', exportVersion: 2, exportedAt: at(10 * DAYS),
     documents: {
       profile: { schemaVersion: 2, ...core }, practiceLog: JSON.parse(practiceLogDocument.serialize({ bars: change.bars ?? [] })),
       curriculum: JSON.parse(curriculumDocument.serialize(change.curriculum ?? { base: 85, pieces: [], calendar: [] })),
@@ -95,7 +95,8 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
   'sight.staircase': (truth, random) => backup({ profile: { sight: { passages: days(3, (day, i) => ({ at: at(day, i % 3), day: dayOf(at(day)), seed: `${i}`, frame: { level: 1, bars: 4, bpm: 60, climb: 0 as const }, focus: 'all', level: 1, cover: 'none' as const, notes: 40, rightOnTime: right(40, truth, random), beats: 16, beatsKept: 16, slips: 0, recovered: 0, xp: 5 })) } } }),
   'xp.trainers': (truth, random) => backup({
     // a pass of eight bars, ten seconds each, for 4 XP: 3 a minute
-    bars: days(3, (day, i) => Array.from({ length: 8 }, (_, b) => bar(day, b, { at: at(day, 5 * (i % 3), 10 * (b + 1)) }))).flat(),
+    // and before each a start given up, minutes earlier
+    bars: days(3, (day, i) => [...[0, 1, 2].map((b) => bar(day, b, { at: at(day, 5 * (i % 3) - 3, 10 * b) })), ...Array.from({ length: 8 }, (_, b) => bar(day, b, { at: at(day, 5 * (i % 3), 10 * (b + 1)) }))]).flat(),
     profile: {
       attempts: days(3, (day, i) => ({ ...attempt(day, i), at: at(day, 5 * (i % 3), 80), xp: { ...attempt(day, i).xp, total: 4 } })),
       trainerSessions: days(1, (day) => ({ trainer: 'note' as const, at: at(day, 40), ms: 300_000, items: 30, firstTry: 28, xp: Math.round(5 * 3 * truth * (0.8 + 0.4 * random.next())), best: 10 })),
@@ -109,9 +110,12 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
   'helper.done': (truth, random) => {
     let curriculum: Curriculum = { base: 85, pieces: [], calendar: [] };
     for (let day = 0; day < DAYS; day += 1) {
-      const today = dayOf(at(2 * day));
+      const today = dayOf(at(9 * day));
+      curriculum = sendHelper(curriculum, 'p1', { piece: 'twinkle', from: 1, to: 2 }, 8, today);
+      if (random.chance(truth)) for (let play = 0; play < 3; play++) curriculum = helperPlay(curriculum, `helper-${2 * day + 1}`, true, 3);
+      // the teacher's own choice of plays and days says nothing of the defaults
       curriculum = sendHelper(curriculum, 'p1', { piece: 'twinkle', from: 1, to: 2, plays: 1, days: 1 }, 8, today);
-      if (random.chance(truth)) curriculum = helperPlay(curriculum, `helper-${day + 1}`, true, 1);
+      curriculum = helperPlay(curriculum, `helper-${2 * day + 2}`, true, 1);
     }
     return backup({ curriculum });
   },
@@ -157,6 +161,7 @@ describe('the guessed numbers against planted play (core_24.AC1)', () => {
   it('core_24.AC1 the auto-player\'s bars are no student\'s', () => {
     const own = backup({ bars: [bar(1, 0), bar(2, 0, { auto: true })] });
     expect(own.log.bars).toHaveLength(1);
+    expect(own.autoBars).toBe(1);
   });
 
   it.each(GUESSED_NUMBERS.map((n) => [n.id, n.doc] as const))('core_24.AC4 the file that holds the guess names %s', (id, doc) => {
