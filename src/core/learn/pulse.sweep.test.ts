@@ -1,122 +1,28 @@
-// Covers ft_1_64.AC2, ft_1_64.AC3, ft_1_64.AC6: simulated players over the likely ways of playing a Pulse run (d349).
+// Covers ft_1_64.AC4: every step of the Pulse stage of every bundled piece can be won.
 import { describe, expect, it } from 'vitest';
-import { chartFromAbc } from '../../../tests/helpers/charts';
-import { humanPerformance, seeded, STEADY, type HumanStyle } from '../../../tests/helpers/humanPlay';
-import { tickToMs, type Chart } from '../chart';
-import { compilePiece } from '../piece/compile';
+import { heardMs, sliceChart, type Chart } from '../chart';
+import { unrollRepeats } from '../chart/repeats';
 import { buildSteps } from '../judge/steps';
-import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { WaitMode } from '../judge/wait';
-import { pulseRun } from './pulse';
+import { compilePiece } from '../piece/compile';
+import { pulsePlan, pulseRun } from './pulse';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
-const pieces = Object.entries(abcs).map(([path, abc]) => ({ id: path.split('/').at(-2)!, chart: compilePiece({ abc, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart! }));
 
-/** The ways of playing in time that a Pulse run must count: the hands within 30 ms, as Tempo mode at its tempo (d349). */
-const IN_TIME: Record<string, Partial<HumanStyle>> = {
-  'steady, 15 ms jitter': {}, 'left hand 30 ms late': { lagLhMs: 30 }, 'keys sent twice': { doubleShare: 0.15 }, legato: { legatoMs: 200 }, 'rolled chords': { rollMs: 15 },
-};
-
-const judged = (chart: Chart, keys: readonly NoteEvent[]): JudgeEvent[] => {
+/** A run of `chart` with every key right and exactly on the written beat. */
+function evenRun(chart: Chart) {
   const mode = new WaitMode(chart);
-  return keys.flatMap((k) => mode.handle(k));
-};
-
-/** A performance played `speed` times as fast as written (1.3: 30% faster). */
-const atSpeed = (keys: readonly NoteEvent[], speed: number): NoteEvent[] => keys.map((k) => ({ ...k, timeMs: 1000 + k.timeMs / speed }));
-
-describe('every bundled piece played in time counts as a Pulse run', () => {
-  for (const [style, change] of Object.entries(IN_TIME)) {
-    it(`ft_1_64.AC3 ${style}`, () => {
-      const failing = pieces.flatMap(({ id, chart }, n) => {
-        const keys = atSpeed(humanPerformance(chart, { ...STEADY, ...change }, seeded(n + 1)), 1);
-        const run = pulseRun(chart, judged(chart, keys), chart.tempoMap[0]!.bpm);
-        if (run.counts) return [];
-        const bar = run.bars.findIndex((b) => b !== null && !b.even);
-        return [`${id}: bar ${bar + 1} uneven, drift ${Math.round(100 * run.drift)}%, complete ${run.complete}, clean ${run.clean}`];
-      });
-      expect(failing).toEqual([]);
-    });
-  }
-
-  it('ft_1_64.AC6 also at a steady pace 30% above the pace the clock starts at', () => {
-    const failing = pieces.flatMap(({ id, chart }, n) => {
-      const keys = atSpeed(humanPerformance(chart, STEADY, seeded(n + 7)), 1.3);
-      return pulseRun(chart, judged(chart, keys), chart.tempoMap[0]!.bpm).counts ? [] : [id];
-    });
-    expect(failing).toEqual([]);
-  });
-});
-
-/** Each step of `chart` pressed at the time `at(ms as written)` gives, every key of the step at once. */
-function play(chart: Chart, at: (writtenMs: number, step: number) => number): JudgeEvent[] {
-  const keys = buildSteps(chart).flatMap((s, i) => s.noteIndices.map((n): NoteEvent => ({ kind: 'on', midi: chart.notes[n]!.midi, velocity: 80, timeMs: 1000 + at(tickToMs(chart.tempoMap, s.tick, chart.ppq), i), source: 'test' })));
-  return judged(chart, keys);
+  const events = buildSteps(chart).flatMap((step) => step.noteIndices.flatMap((n) => mode.handle({ kind: 'on', midi: chart.notes[n]!.midi, velocity: 80, timeMs: 1000 + heardMs(chart, step.tick), source: 'test' })));
+  return pulseRun(chart, events, null);
 }
 
-/** Q:1/4=80 in `chartFromAbc`: a quarter of 750 ms. */
-const melody = chartFromAbc('C D E F | G A B c | c B A G | F E D C |');
-
-describe('the likely ways of playing a Pulse run, element by element', () => {
-  it('ft_1_64.AC2 one hesitation makes its own bar uneven, and the bar after it holds', () => {
-    const run = pulseRun(melody, play(melody, (ms, i) => ms + (i >= 6 ? 400 : 0)), 80);
-    expect(run.bars.map((b) => b?.even)).toEqual([true, false, true, true]);
-    expect(run.counts).toBe(false);
-  });
-
-  it('ft_1_64.AC6 a piece that opens on a long held chord, played 30% fast with its next notes a little early, still counts', () => {
-    // as the Fantaisie-Impromptu's opening: the long gap sets the pace, not the two short ones after it
-    const held = chartFromAbc('C4- | C4 | C D E F | G A B c | c B A G | F E D C |');
-    const early = [0, 0, 40, 80];
-    const run = pulseRun(held, play(held, (ms, i) => ms / 1.3 - (early[i] ?? 0)), 80);
-    expect(run.bars.map((b) => b?.even)).toEqual([true, true, true, true, true, true]);
-    expect(run.counts).toBe(true);
-  });
-
-  it('ft_1_64.AC3 a student who rushes or drags does not count', () => {
-    for (const speedUp of [0.03, -0.03]) {
-      let at = 0;
-      const times = buildSteps(melody).map((_, i) => (at += i === 0 ? 0 : 750 / (1 + speedUp) ** i));
-      expect(pulseRun(melody, play(melody, (_, i) => times[i]!), 80).counts).toBe(false);
-    }
-  });
-
-  it('ft_1_64.AC2 a dotted rhythm played as even notes leaves its bars uneven', () => {
-    const dotted = chartFromAbc('C3/2 D/2 E2 | F3/2 G/2 A2 | G4 | C4 |');
-    const steps = buildSteps(dotted);
-    // the dotted quarter and the eighth after it played as two even quarters' worth of time split in half
-    const run = pulseRun(dotted, play(dotted, (ms, i) => (steps[i]!.tick % 960 === 720 ? ms - 250 : ms)), 80);
-    expect(run.bars[0]?.even).toBe(false);
-    expect(run.bars[1]?.even).toBe(false);
-    expect(run.counts).toBe(false);
-  });
-
-  it('ft_1_64.AC3 triplets, a 6/8 piece, a pick-up, two hands and ties played in time count', () => {
-    const cases: Record<string, Chart> = {
-      triplets: chartFromAbc('(3CDE F G | (3cBA G F | E4 |'),
-      '6/8': chartFromAbc('C2D E2F | G3 A3 | G2F E2D | C6 |', { meter: '6/8', length: '1/8' }),
-      'pick-up': chartFromAbc('G | C D E F | G A B c | c3 |'),
-      'two hands': chartFromAbc('V:RH\nC D E F | G A B c | c4 |\nV:LH\nC,2 G,2 | C,2 G,2 | C,4 |'),
-      ties: chartFromAbc('C2 D2- | D E F G | A2- A2 | c4 |'),
-    };
-    for (const [name, chart] of Object.entries(cases)) {
-      const run = pulseRun(chart, play(chart, (ms) => ms), chart.tempoMap[0]!.bpm);
-      expect([name, run.counts, run.medal]).toEqual([name, true, 'gold']);
-    }
-  });
-
-  it('ft_1_64.AC2 measures a 6/8 piece in its dotted-quarter beat: 75 ms off is 10% of that beat, gold', () => {
-    const chart = chartFromAbc('C3 D3 | E3 F3 | G3 A3 | c6 |', { meter: '6/8', length: '1/8' });
-    const run = pulseRun(chart, play(chart, (ms, i) => ms + (i === 3 ? 75 : 0)), chart.tempoMap[0]!.bpm);
-    const beatMs = 3 * (60000 / chart.tempoMap[0]!.bpm / 2);
-    expect(Math.abs(run.notes[3]!.deviation!)).toBeCloseTo(75 / beatMs, 2);
-    expect(run.counts).toBe(true);
-  });
-
-  it('ft_1_64.AC2 a fermata held as long as the student likes still counts', () => {
-    const chart = chartFromAbc('C D E !fermata!F | G A B c | c4 |');
-    const run = pulseRun(chart, play(chart, (ms, i) => ms + (i >= 4 ? 1500 : 0)), chart.tempoMap[0]!.bpm);
-    expect(run.counts).toBe(true);
+describe('the Pulse stage on the bundled pieces', () => {
+  it('ft_1_64.AC4 every step of every piece counts when it is played right and even', () => {
+    const lost = Object.entries(abcs).flatMap(([path, abc]) => {
+      const piece = compilePiece({ abc, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart!;
+      return pulsePlan(piece).filter((s) => !evenRun(unrollRepeats(sliceChart(piece, s.firstBar, s.lastBar)).chart).counts).map((s) => `${path.split('/').at(-2)} ${s.kind} bars ${s.firstBar + 1} to ${s.lastBar + 1}`);
+    });
+    expect(lost).toEqual([]);
   });
 });

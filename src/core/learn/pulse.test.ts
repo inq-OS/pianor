@@ -332,6 +332,34 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
   });
 });
 
+describe('a last chunk with no beat of its own (ft_1_64 rule 2)', () => {
+  /** Four bars of quarters and a fifth of one long note, as the fisherman's first song has. */
+  const song = chartWith([...Array.from({ length: 16 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65][i % 4]! })), { tick: 16 * 480, dur: 1920, midi: 60 }]);
+
+  it('ft_1_64.AC4 is no step of the plan, as one note has no evenness to judge, so an even player wins the stage', () => {
+    const plan = pulsePlan(song);
+    expect(plan.map((s) => [s.kind, s.firstBar, s.lastBar])).toEqual([['confirm', 0, 3], ['whole', 0, 4]]);
+    let p = START_PULSE;
+    for (let i = 0; i < 3; i++) p = play(song, plan, p);
+    expect(pulseWon(plan, p)).toBe(true);
+  });
+
+  it('ft_1_64.AC5 its bar and its rest are painted by the run that plays it with the bars before', () => {
+    const plan = pulsePlan(song);
+    const first = play(song, plan, START_PULSE);
+    expect(first.chunks).toEqual(['gold']);
+    const whole = play(song, plan, first);
+    expect(whole.chunks).toEqual(['gold', 'gold']);
+    expect(whole.units).toEqual(Array.from({ length: 5 }, () => 'gold'));
+  });
+
+  it('ft_1_64.AC4 a chunk with a gap to judge stays a step, one whose only gap is under a fermata does not', () => {
+    const ending = (more: object) => chartSchema.parse({ ...quarters(5), notes: quarters(5).notes.slice(0, 18).map((n, i) => (i === 16 ? { ...n, ...more } : n)) });
+    expect(pulsePlan(ending({})).map((s) => s.kind)).toEqual(['confirm', 'confirm', 'whole']);
+    expect(pulsePlan(ending({ articulations: ['fermata'] })).map((s) => s.kind)).toEqual(['confirm', 'whole']);
+  });
+});
+
 describe('what is kept (ft_1_64 rule 13)', () => {
   it('rides on the piece\'s learning progress as an optional field, and a progress kept before it still loads', () => {
     const piece = quarters(8);
