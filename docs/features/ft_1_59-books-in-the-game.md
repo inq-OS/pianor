@@ -56,7 +56,7 @@ Planned, tagged per slice as each is built: every number in the build plays righ
 - TODO(R2): the private collection's check of 4.4 fails with the weights in the game (core_08 TODO); until a fit passes it the scorers say `fitted: false`.
 - TODO(R2): Beyer's waiver (`ACCEPT_WAIVED`) is revisited when another first-year book long enough to decide joins the corpus: then the fit must meet the floor and the margin there.
 
-- TODO(R2): the 14 numbers refused for fingers (slice 1 report): look whether the importer can read a chord's fingers stacked the other way (core_08 rule 22), with a regression test from the real file.
+- TODO(R2): the 14 numbers refused for fingers (slice 1 report): the importer now turns over a chord's fingers read from the wrong end (`src/core/import/chordFingers.ts`), which is all that is wrong in ten of them (Lemoine Nos. 12, 19, 22, 28, 34, 36, 39 and 49, Schumann Op. 68 Nos. 1 and 4). Read the open files again (`open-import-cli.ts`, on the computer that has them), then make the book index, the found loads and the tonal model anew in the same pull request, since ten more numbers move them. The other four (Lemoine Nos. 2, 35 and 42, Czerny Op. 821 No. 11) give two notes one finger or cross them: compare them with a print.
 
 - TODO(R2): the maintainer chooses where the student meets the books (slice 4).
 - TODO(R2): the maintainer's word on found phrases in the characters' exchanges (program-difficulty section 7 item 3) before slice 6.
