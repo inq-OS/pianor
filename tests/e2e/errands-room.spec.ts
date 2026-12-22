@@ -1008,7 +1008,8 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       const s = window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean; bubbleIsOpen: boolean };
       return { ringing: s.errandRinging, bubble: s.bubbleIsOpen };
     });
-    await expect.poll(async () => (await scene()).ringing, { timeout: 15_000 }).toBe(true);
+    // looked for at every frame: the ring lasts a second, and a poll once a second can miss it
+    await page.waitForFunction(() => (window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean }).errandRinging, undefined, { timeout: 15_000 });
     await expect.poll(scene, { timeout: 10_000 }).toEqual({ ringing: false, bubble: true });
     await letGameRun(page, 5, 200);
     await page.screenshot({ path: 'test-results/errands-board-bubble.png' });
