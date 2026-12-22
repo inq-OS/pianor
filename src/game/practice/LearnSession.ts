@@ -5,8 +5,9 @@ import { markersByNote, mistakeMarkers } from '../../core/learn/markers';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import { handChart, learnPlan, type LearnStep } from '../../core/learn/plan';
 import {
-  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnedSince, learnHands, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
+  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnedSince, learnHands, learnNoteLoop, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
+import { afterLap, afterMisses, loopChart, loopedRun, loopShown, withoutLoop } from '../../core/learn/noteLoop';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
 import { prizeFocus, shownWithPiece, type PrizeFocus } from '../../core/learn/view';
@@ -70,20 +71,31 @@ export class LearnSession {
     const stepBars = learnStepBars(kept, profile.learnSettings);
     const hands = learnHands(kept, profile.learnSettings);
     const plan = learnPlan(piece, stepBars, hands);
-    const saved = { ...kept, stepBars, hands };
+    // the teacher may have switched the loop off while one went on (rule 24)
+    const saved = { ...(learnNoteLoop(profile.learnSettings) ? kept : withoutLoop(kept)), stepBars, hands };
     if (plan.length === 0 || isLearned(plan, saved)) return null;
     const started = saved.lastDay !== null;
     if (!asked && !started && (profile.recordFor(piece.id)?.completions ?? 0) >= KNOWN_COMPLETIONS) return null;
     return new LearnSession(profile, piece, plan, sitDown(plan, saved, today), today, now);
   }
 
-  /** The run being played now (never null: a learned piece has no session). */
+  /**
+   * The run being played now: a lap of a missed note's loop while one goes on (rule 24). Once the piece is learned there is no
+   * next run, and it stays the one that learned it: the screen is drawn again under its end.
+   */
   get run(): LearnRun {
-    return currentRun(this.plan, this.progress)!;
+    // read many times a frame, and the loop is looked up in the piece's notes: made again only when the progress moved
+    if (this.runAt?.progress !== this.progress) {
+      const next = currentRun(this.plan, this.progress);
+      this.runAt = { progress: this.progress, run: next ? loopedRun(this.piece, next, this.progress.loop) : this.runAt!.run };
+    }
+    return this.runAt.run;
   }
+  private runAt: { progress: LearnProgress; run: LearnRun } | null = null;
 
   /** The run's bars of the piece, only its hand's notes for a hand step: what the staff shows and the judge waits for. */
   get chart(): Chart {
+    if (this.run.loop) return loopChart(this.piece, this.run);
     return handChart(sliceChart(this.piece, this.run.firstBar, this.run.lastBar), this.run.step.hand);
   }
 
@@ -91,7 +103,8 @@ export class LearnSession {
    * What the staff draws (ft_1_32.AC20): the whole piece, the bars outside the run very faint; the run's notes come first, so
    * the judge's note indexes are the staff's.
    */
-  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number } {
+  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number; only?: { from: number; to: number } } {
+    if (this.run.loop) return loopShown(this.piece, this.run);
     return shownWithPiece(this.piece, this.run.step);
   }
 
@@ -99,6 +112,8 @@ export class LearnSession {
   prizeFocus(rewards: LearnRewards): PrizeFocus {
     // the piece just learned: nothing is aimed at, and the last chunk's quarters stay with the clef earned
     if (this.learned) return { chunk: Math.max(0, rewards.chunks.length - 1), bars: [], chunks: [], clef: false };
+    // a lap of a missed note's loop earns nothing (rule 24): no prize is lit
+    if (this.run.loop) return { ...prizeFocus(this.run.step, this.plan, rewards), bars: [], chunks: [], clef: false };
     return prizeFocus(this.run.step, this.plan, rewards);
   }
 
@@ -225,23 +240,32 @@ export class LearnSession {
   /** Start the learning over from the first step, on the player's settings now, and keep it (ft_1_32.AC16). */
   startOver(): Promise<boolean> {
     this.progress = startOver(this.progress, this.profile.learnSettings, this.today);
-    return this.profile.saveLearnProgress(this.piece.id, this.progress).catch((error: unknown) => {
-      console.error('saveLearnProgress failed', error);
-      return false;
-    });
+    return this.save();
   }
 
   /** The run ended: keep where the student is now, and save it (a failed save resolves false; the screen puts up the lost-save sign). */
   finish(outcome: RunOutcome, bpm?: number): Promise<boolean> {
     // a spot played right with both hands clears its Notes mistakes, also in a run a wrong key stopped (ft_1_67 rule 9); a run
     // with note names shown, or of one hand, clears none
-    const { step, firstBar, lastBar } = this.run;
+    const { step, firstBar, lastBar, loop } = this.run;
+    if (loop) {
+      // a lap moves nothing but its loop: no step, no medal, no mistake cleared (rule 24)
+      this.progress = afterLap(this.progress, outcome, this.today);
+      return this.save();
+    }
+    const outcomes = keyOutcomes(this.piece, handChart(sliceChart(this.piece, firstBar, lastBar), step.hand), firstBar, this.events);
     if (this.progress.spots && outcome !== 'hinted' && !this.namesWereShown && step.hand === undefined) {
-      this.progress = withSpots(this.progress, clearedSpots(this.progress.spots, 'notes', keyOutcomes(this.piece, sliceChart(this.piece, firstBar, lastBar), firstBar, this.events)));
+      this.progress = withSpots(this.progress, clearedSpots(this.progress.spots, 'notes', outcomes));
     }
     const kept = this.measured ? withTest(this.progress, this.measured, this.today, { kind: this.run.step.kind, firstBar: this.run.firstBar }) : this.progress;
-    this.progress = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());
+    const after = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());
+    this.progress = learnNoteLoop(this.profile.learnSettings) ? afterMisses(this.piece, this.run, kept, after, outcomes) : withoutLoop(after);
     this.measured = null;
+    return this.save();
+  }
+
+  /** Keep the progress; a failed save resolves false. */
+  private save(): Promise<boolean> {
     return this.profile.saveLearnProgress(this.piece.id, this.progress).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;

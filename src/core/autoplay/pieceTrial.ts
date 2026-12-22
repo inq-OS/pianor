@@ -8,9 +8,12 @@
 import type { Chart } from '../chart';
 import { buildSteps, type JudgeEvent } from '../judge';
 import { slipLines } from '../learn/accuracy';
+import { afterLap, afterMisses, loopedRun } from '../learn/noteLoop';
 import { isLongStep, learnPlan, type LearnStep } from '../learn/plan';
 import { afterRun, currentRun, isLearned, isMeasured, measuredOutcome, sitDown, slipsAllowed, START_PROGRESS, withTest, type LearnProgress, type LearnRun, type RunOutcome } from '../learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../learn/run';
+import { sliceChart } from '../chart/section';
+import { keyOutcomes } from '../learn/spots';
 import { baselineBpm, runTempo, TEMPO_RULES } from '../learn/tempo';
 import type { BarPlay } from '../progression/practiceLog';
 import { LEARNER_THEORIES, type LearnerNumbers, type LearnerTheory } from './learner';
@@ -55,6 +58,8 @@ export interface PieceJourneyOptions {
   readonly days: number;
   /** The share of the piece that comes right at first sight, the middle learner's (default `firstSight`): low is a piece above their level. */
   readonly firstSight?: number;
+  /** Whether a note missed again is looped (ft_1_32 rule 24), as the game does; false leaves the loop out, to hold it against. Default true. */
+  readonly noteLoop?: boolean;
   /** Per written bar, how much less often it comes right when new (`LearnerOptions.harder`): planted, never read off the game's own difficulty score. */
   readonly harder?: readonly number[];
 }
@@ -124,23 +129,31 @@ export function playDays(steps: number, fromDay: number, days: number, stage: { 
 }
 
 /** Learn's Notes stage of `piece` played by `student` from its first run (`LearnSession`'s moves). */
-export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, days: number): StageJourney & { readonly progress: LearnProgress } {
+export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, days: number, noteLoop = true): StageJourney & { readonly progress: LearnProgress } {
   const plan = learnPlan(piece);
   let progress: LearnProgress = START_PROGRESS;
   const journey = playDays(plan.length, 0, days, {
     sitDown: (today) => (progress = sitDown(plan, progress, today)),
     won: () => isLearned(plan, progress),
     run: (at, today) => {
-      const now = currentRun(plan, progress)!;
+      const now = loopedRun(piece, currentRun(plan, progress)!, progress.loop);
       const step = now.kind === 'step' ? progress.step : null;
-      const section = student.sectionOf(now.step);
+      const section = student.runSection(now);
       const baseline = baselineBpm(progress.bpm ?? []);
       // as LearnSession: a step's run is stopped for speed while it may still be asked again
       const rush = now.kind === 'step' && baseline !== null && (progress.unsteady ?? 0) < TEMPO_RULES.asks ? { chart: section.chart, baselineBpm: baseline } : undefined;
       const judge = new LearnRunJudge(rush, { playOn: slipsByGate(gate, now, progress, section.items.length) > 0 });
-      const run = student.play(section, { first: now.firstBar, last: now.lastBar }, at, judge);
+      const run = student.play(section, { first: now.firstBar, last: now.lastBar }, at, judge, now.kind !== 'loop');
+      if (now.kind === 'loop') {
+        progress = afterLap(progress, judge.verdict.state === 'perfect' ? 'perfect' : 'stopped', today);
+        return { reached: run.reached, step: null };
+      }
+      const before = progress;
       const within = withinGate(gate, now, progress, { state: judge.verdict.state, slips: run.slips, steps: section.items.length });
       progress = moveOn(plan, progress, now, within, judge, section.chart, run.events, today);
+      if (noteLoop) {
+        progress = afterMisses(piece, now, before, progress, keyOutcomes(piece, sliceChart(piece, now.firstBar, now.lastBar), now.firstBar, run.events));
+      }
       return { reached: run.reached, step };
     },
   });
@@ -150,7 +163,7 @@ export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, 
 /** One learner through one piece's Notes stage. */
 export function learnPiece(piece: Chart, options: PieceJourneyOptions): PieceJourney {
   const student = new PieceStudent(piece, { ...options, firstSight: options.firstSight ?? PIECE_TRIAL_RULES.firstSight });
-  const { wonOn, lastDay, runs, played, runsAt } = playNotes(piece, student, options.gate, options.days);
+  const { wonOn, lastDay, runs, played, runsAt } = playNotes(piece, student, options.gate, options.days, options.noteLoop);
   const nextDay = student.rightOn(lastDay + 1), weekLater = student.rightOn(lastDay + 7);
   const last = piece.bars.length - 1;
   student.play(student.sectionOf({ firstBar: 0, lastBar: last }), { first: 0, last }, lastDay + 1, new LearnRunJudge(undefined, { playOn: true }));

@@ -1,0 +1,45 @@
+/**
+ * Where a missed note's loop stands on the staff (ft_1_32 rule 24): its notes in full ink inside one frame a line, the rest of
+ * their bars faint like the bars outside a learning run. Pure: spans in layout pixels for the view to frame and to veil.
+ */
+import type { Chart } from '../chart';
+import type { CoverSpan } from './sightCover';
+import type { StaffLayout } from './staffTypes';
+
+/** Room left clear beside the loop's outer heads, for an accidental or a dot: in staff spaces. AX-3 provisional. */
+const LOOP_CLEAR = 1.4;
+
+/** The loop's stretch of a line, with the highest and lowest ink of its heads: a frame round it holds notes on ledger lines too. */
+export interface LoopStretch extends CoverSpan {
+  top: number;
+  bottom: number;
+}
+
+export interface LoopSpans {
+  inside: LoopStretch[];
+  outside: CoverSpan[];
+}
+
+/** The loop from tick `from` to tick `to` of the chart drawn: `inside` its notes, `outside` what is left of their bars, by line. */
+export function loopSpans(layout: StaffLayout, chart: Chart, loop: { from: number; to: number }): LoopSpans {
+  const inside: LoopStretch[] = [];
+  const outside: CoverSpan[] = [];
+  const room = LOOP_CLEAR * layout.staffSpace;
+  for (const { index: system } of layout.systems) {
+    const heads = layout.notes.filter((n) => n.system === system && chart.notes[n.index]!.tick >= loop.from && chart.notes[n.index]!.tick <= loop.to);
+    if (heads.length === 0) continue;
+    const held = new Set(heads.map((n) => n.bar));
+    const bars = layout.bars.filter((b) => b.system === system && b.index >= Math.min(...held) && b.index <= Math.max(...held));
+    const start = Math.min(...bars.map((b) => b.x)), end = Math.max(...bars.map((b) => b.x + b.width));
+    // a note standing just outside the loop is never half in the frame
+    const others = layout.notes.filter((n) => n.system === system && !heads.includes(n)).map((n) => n.x);
+    const first = Math.min(...heads.map((n) => n.x)), last = Math.max(...heads.map((n) => n.x));
+    const before = Math.max(start, ...others.filter((x) => x < first).map((x) => (x + first) / 2));
+    const after = Math.min(end, ...others.filter((x) => x > last).map((x) => (x + last) / 2));
+    const left = Math.max(before, first - room), right = Math.min(after, last + room);
+    inside.push({ system, left, right, top: Math.min(...heads.map((n) => n.y - n.headRy)), bottom: Math.max(...heads.map((n) => n.y + n.headRy)) });
+    if (left > start) outside.push({ system, left: start, right: left });
+    if (right < end) outside.push({ system, left: right, right: end });
+  }
+  return { inside, outside };
+}
