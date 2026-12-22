@@ -57,3 +57,46 @@ export function scoreGraphPlot(numbers: Rect, top: number): Rect | null {
   const plot: Rect = { x: numbers.x + GRAPH_LABELS_LEFT, y: top, w: numbers.w - GRAPH_LABELS_LEFT, h: rectBottom(numbers) - top - GRAPH_LABELS_BELOW };
   return plot.h >= GRAPH_MIN_HEIGHT ? plot : null;
 }
+
+/** The score screen's workset button (ft_1_65 rule 7): larger than the strip's icons, a student's first target after playing. */
+export const ADD_SIZE = { w: 32, h: 22 } as const;
+/** Between the stars and a graph under them, and between that graph and the workset button beside it. */
+const UNDER_STARS = 9;
+const BESIDE_GRAPH = 4;
+/** The graph's percent labels stand this far in from the left column's edge, clear of the card's torn edge. */
+const LEFT_LABELS = GRAPH_LABELS_LEFT + 10;
+
+/** The workset button at the left column's foot, at its inner end whether or not a graph stands beside it, so it never moves. */
+export function worksetAddPlace(left: Rect): Rect {
+  return { x: rectRight(left) - ADD_SIZE.w, y: rectBottom(left) - ADD_SIZE.h - 3, ...ADD_SIZE };
+}
+
+/**
+ * Where a session's graph stands when its lines leave the numbers column no room (ft_1_12.AC4): the left column's foot,
+ * under the stars that end at `starsBottom`, beside the workset button; null when that is too low as well.
+ */
+export function leftGraphPlot(left: Rect, starsBottom: number): Rect | null {
+  const y = starsBottom + UNDER_STARS;
+  const x = left.x + LEFT_LABELS;
+  const plot: Rect = { x, y, w: worksetAddPlace(left).x - BESIDE_GRAPH - x, h: rectBottom(left) - y - GRAPH_LABELS_BELOW };
+  return plot.h >= GRAPH_MIN_HEIGHT ? plot : null;
+}
+
+/**
+ * Where the first and last date under a graph start, `first` and `last` wide: under the plot's two ends; in a narrow plot
+ * the first one moves out under the percent labels, and is left out (null) when the two would still touch.
+ */
+export function graphDateXs(plot: Rect, first: number, last: number): { first: number | null; last: number } {
+  const gap = 4;
+  const lastX = rectRight(plot) - last;
+  const firstX = Math.min(plot.x, lastX - gap - first);
+  return { first: firstX >= plot.x - GRAPH_LABELS_LEFT ? firstX : null, last: lastX };
+}
+
+/** The details screen's two tabs (ft_1_12.AC16): their size, the gap between them and their top. */
+const TAB = { size: 20, gap: 3, top: 30 } as const;
+
+/** The details screen's tab `i` (0 or 1): one over the other at the left column's inner edge, right beside the pane they turn. */
+export function detailsTabPlace(left: Rect, i: number): Rect {
+  return { x: rectRight(left) - TAB.size, y: TAB.top + i * (TAB.size + TAB.gap), w: TAB.size, h: TAB.size };
+}

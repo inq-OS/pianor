@@ -3,20 +3,26 @@ import { LESSON_RULES, LessonRun, type LessonStep } from '../core/lessons/run';
 import type { LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
+import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
 import type { Lesson } from '../core/lessons/lesson';
 import type { Medal } from '../core/learn/progress';
+import { rectCentre } from '../core/layout/rect';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
+import { lessonTrack } from '../core/layout/lessonTrack';
 import { t, type StringKey } from '../core/text/strings';
-import { LESSON_CATALOG, LESSON_SOURCES, LESSONS, RECALL_CONFIG } from './lessonContent';
+import { LESSON_BOOK_PLAN, LESSON_CATALOG, LESSON_SOURCES, LESSONS, RECALL_CONFIG } from './lessonContent';
 import { startScene } from './scenes';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { drawMedalClef } from './practice/prizeGlyphs';
+import { CAP_HEIGHT } from './ui/pixel/font';
+import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
-import { PixelImage } from './ui/pixel/PixelObjects';
+import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
+import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { keyPictogram, type KeyPictogram } from '../core/layout/keyPictogram';
 import { MARK } from '../core/text/marks';
@@ -47,6 +53,8 @@ export interface LessonPreview {
 
 /** The step's line under the frame, and the step track at its right (art pixels from the main area's top). */
 const LINE_Y = 6;
+/** The question before a lesson is left halfway: the least width of its card, its rows, the room at its edge and an answer's width. */
+const LEAVE = { width: 140, height: 44, pad: 6, answer: 50 } as const;
 /** The staff starts under the line and the marks' labels, and fills the rest of the main area. */
 const STAFF_TOP = 30;
 /** Kiur's show: one note this long (ms of wall time), after a short breath before the first. */
@@ -116,6 +124,11 @@ export class LessonScene extends PixelScene {
   private laidFingers: LessonKeys | null = null;
   /** The lesson's medal as kept in the knowledge document (the better of this check's and the one held, ft_1_39.AC5); null until kept. */
   private keptMedal: Medal | null = null;
+  /** The lesson the book suggests once this one's medal is kept; null when it suggests none, or another place opened this one. */
+  private nextLesson: Lesson | null = null;
+  /** The question "Leave the lesson?" stands over the lesson, with its two answers; null when it does not. */
+  private leaveAsk: { no: PixelButton; yes: PixelButton; on: PixelButton } | null = null;
+  private asking = false;
 
   constructor() {
     super('lesson');
@@ -136,6 +149,8 @@ export class LessonScene extends PixelScene {
     this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => performance.now());
     if (this.preview) this.run.startAt(this.preview.step);
     this.keptMedal = null;
+    this.nextLesson = null;
+    this.asking = false;
     this.showing = null;
     this.wrongUntil = 0;
     this.cardUntil = 0;
@@ -143,12 +158,18 @@ export class LessonScene extends PixelScene {
   }
 
   override create(): void {
-    this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    this.input.keyboard?.on('keydown-ESC', () => (this.asking ? this.stay() : this.askLeave()));
+    this.onWindowKey((event) => this.answerKey(event));
     this.events.once('shutdown', () => this.stop());
     this.runMark = ++lessonRuns;
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
+      // a piano key under the question stays in the lesson, and is not an answer to it
+      if (this.asking) {
+        if (event.kind === 'on' && event.velocity > 0) this.stay();
+        return;
+      }
       // a key while Kiur plays ends his show: the student is ready to copy (the ergonomics review)
       if (this.showing !== null) {
         if (event.kind === 'on' && event.velocity > 0) this.endShow();
@@ -173,8 +194,9 @@ export class LessonScene extends PixelScene {
         const medal = this.run.medal();
         if (result.stepDone && medal) {
           const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
-          void profiles.keepLessonMedal(source.id, medal, cards).then((kept) => {
+          void profiles.keepLessonMedal(source.id, medal, cards).then(async (kept) => {
             this.keptMedal = kept;
+            if (lesson) await this.findNext(lesson);
             if (this.scene.isActive()) this.redraw();
           });
         }
@@ -191,7 +213,85 @@ export class LessonScene extends PixelScene {
   }
 
   protected override back(): void {
-    this.leave();
+    this.askLeave();
+  }
+
+  /** The book's next lesson now that `lesson` has its medal: what the end offers first. */
+  private async findNext(lesson: Lesson): Promise<void> {
+    const { medals } = await contextOf(this).profiles.knowledge();
+    const next = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, medals);
+    this.nextLesson = next && next.id !== lesson.id ? next : null;
+  }
+
+  /**
+   * The corner Back and Esc: a lesson halfway through asks once before it is left, as its steps begin again next time; one
+   * not begun, a finished one and a step played from the studio are left at once. AX-3 provisional: one question, two answers.
+   */
+  private askLeave(): void {
+    const begun = this.run.furthest() > 0 || (this.run.current()?.played ?? 0) > 0;
+    const finished = this.run.furthest() >= this.run.count();
+    if (this.preview || !begun || finished) return this.leave();
+    if (this.asking) return;
+    this.hush();
+    this.asking = true;
+    this.redraw();
+    this.focusOn(this.leaveAsk?.no);
+  }
+
+  /** No: the lesson goes on where it was; a watched step plays from its start. */
+  private stay(): void {
+    this.asking = false;
+    this.redraw();
+    if (this.watched()) this.enterStep();
+  }
+
+  /** The question's keys: Left and Right move between its answers, Enter and Space press one. */
+  private answerKey(event: KeyboardEvent): void {
+    if (!this.leaveAsk || this.sys.isPaused()) return;
+    const ask = this.leaveAsk;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      ask.on = event.key === 'ArrowLeft' ? ask.no : ask.yes;
+      this.focusOn(ask.on);
+    } else if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) ask.on.press();
+    else return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  private drawLeaveQuestion(): void {
+    const { width, height } = this.px;
+    const ask = t('lessons.leave.ask');
+    const w = Math.max(LEAVE.width, this.textWidth(ask) + 2 * LEAVE.pad), h = LEAVE.height;
+    const x = Math.floor((width - w) / 2), y = Math.max(0, Math.floor((this.mainRows - h) / 2));
+    const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.5).setOrigin(0, 0).setInteractive();
+    shade.on('pointerup', () => this.stay());
+    this.root.add(shade);
+    this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'panel')).setInteractive().setName('leavePanel'));
+    this.label(0, y + LEAVE.pad + 2, ask).centerAt(x + w / 2);
+    const row = { y: y + h - LEAVE.pad - BAR_BUTTON_HEIGHT / 2, width: LEAVE.answer, height: BAR_BUTTON_HEIGHT };
+    // No, on the left, the keyboard's first and the louder, stays
+    const no = this.button({ ...row, x: x + w / 2 - LEAVE.answer / 2 - 4, label: t('room.leave.no'), onClick: () => this.stay() });
+    const yes = this.button({ ...row, x: x + w / 2 + LEAVE.answer / 2 + 4, label: t('room.leave.yes'), look: 'card', onClick: () => this.leave() });
+    this.leaveAsk = { no, yes, on: no };
+  }
+
+  /** Kiur's show and the step's sound stop. */
+  private hush(): void {
+    this.silenceShow();
+    for (const timer of this.timers) timer.remove();
+    this.timers = [];
+    const { piano } = contextOf(this).audio;
+    for (const midi of [...(this.run.playing()?.sound?.notes ?? []), ...(this.run.current()?.answer ?? [])]) piano.noteOff(midi);
+  }
+
+  /** A done step's number pressed (ft_1_39.AC7): it plays again, then the lesson goes on where it was; the furthest step's own number goes back to it at once. */
+  private playAgain(index: number): void {
+    this.hush();
+    this.wrongUntil = 0;
+    this.cardUntil = 0;
+    if (!(index === this.run.furthest() ? this.run.resume() : this.run.replay(index))) return;
+    this.redraw();
+    this.enterStep();
   }
 
   /** The finger marks on the keyboard at the foot as drawn now (ft_1_44), for the tests. */
@@ -204,6 +304,7 @@ export class LessonScene extends PixelScene {
     this.pulse = null;
     this.staff?.destroy();
     this.staff = null;
+    this.leaveAsk = null;
   }
 
   protected draw(): void {
@@ -213,8 +314,13 @@ export class LessonScene extends PixelScene {
     const step = this.run.step();
     this.tellAwaited(step);
     // the step's line in marks (d312): the ear for Show, listen again for Copy, ½▲ or 1▲ for a step, ▶ for Play-along
-    this.markLine(width / 2, LINE_Y, this.lineParts(step), C.white);
-    this.drawTrack(step);
+    const line = this.markLine(width / 2, LINE_Y, this.lineParts(step), C.white);
+    this.drawTrack(line.x + line.width);
+    if (this.asking) {
+      lights.setLitKeys([]);
+      this.drawLeaveQuestion();
+      return;
+    }
     lights.setLitKeys(this.showing === null ? this.run.lit() : this.showNotes().slice(this.showing, this.showing + 1));
 
     if (step === 'done') {
@@ -308,16 +414,22 @@ export class LessonScene extends PixelScene {
     }
   }
 
-  /** The numbered steps at the top right: done steps in green, the current one in gold, the rest dim. */
-  private drawTrack(step: LessonStep): void {
-    const current = this.run.at();
-    const count = this.run.count();
-    // left of the gear in the top right corner
-    const right = this.px.width - 24;
-    Array.from({ length: count }).forEach((_, i) => {
-      const x = right - (count - i) * 9;
-      const colour = step === 'done' || i < current ? C.green : i === current ? C.gold : C.dim;
-      this.label(x, LINE_Y, String(i + 1), colour);
+  /**
+   * The numbered steps at the top right, beside the line that ends at `lineRight`: done steps in green on a plate, pressed to
+   * play again (ft_1_39.AC7), the current one in gold, the step left for a done one on a plate to go back to, the rest dim.
+   */
+  private drawTrack(lineRight: number): void {
+    const current = this.run.at(), done = this.run.furthest();
+    lessonTrack(this.px.width, this.run.count(), lineRight).forEach((box, i) => {
+      const number = String(i + 1);
+      const back = i === done && this.run.replaying();
+      const pressable = (i < done || back) && i !== current && !this.asking;
+      const button = pressable
+        ? this.button({ ...rectCentre(box), width: box.w, height: box.h, label: '', look: 'card', tooltip: t(back ? 'lessons.stepBack' : 'lessons.stepAgain', { step: number }), onClick: () => this.playAgain(i) })
+        : null;
+      const text = this.label(0, box.y + Math.floor((box.h - CAP_HEIGHT) / 2), number, i === current ? C.gold : i < done ? C.green : back ? C.white : C.dim);
+      text.centerAt(box.x + box.w / 2);
+      button?.attach(text);
     });
   }
 
@@ -467,12 +579,7 @@ export class LessonScene extends PixelScene {
 
   /** A watched step is over (Kiur's show cut short with it): the next one begins. */
   private goOn(): void {
-    this.silenceShow();
-    // the step's sound stops with it
-    for (const timer of this.timers) timer.remove();
-    this.timers = [];
-    const { piano } = contextOf(this).audio;
-    for (const midi of this.run.playing()?.sound?.notes ?? []) piano.noteOff(midi);
+    this.hush();
     this.run.next();
     this.enterStep();
     this.redraw();
@@ -531,14 +638,16 @@ export class LessonScene extends PixelScene {
   }
 
   protected override toolbarItems(): ToolbarItem[] {
+    if (this.asking) return [];
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
       // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
       if (!this.ownLesson) items.push({ label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.leave() });
-      items.push(
-        { label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() },
-      );
+      const next = this.nextLesson;
+      // the book's next lesson, the way on; Again keeps its place at the right, where it is on every screen
+      if (next) items.push({ label: t('lessons.nextLesson'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('lessons.nextLesson'), main: true, onClick: () => startScene(this, 'lesson', { id: next.id }) });
+      items.push({ label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), ...(next ? {} : { main: true }), onClick: () => this.again() });
     }
     return items;
   }
@@ -570,7 +679,7 @@ export class LessonScene extends PixelScene {
     const awaited = contextOf(this).awaited;
     if (!awaited) return;
     const now = this.run.awaited();
-    if (this.showing !== null || step === 'done') awaited(null);
+    if (this.asking || this.showing !== null || step === 'done') awaited(null);
     else if (now) awaited({ keys: [now.key], id: `${this.runMark}:${now.id}` });
     else if (this.watched()) awaited({ keys: [WATCHED_GO_KEY], id: `${this.runMark}:${this.run.at()}:watched`, gapMs: WATCHED_GO_MS });
     else awaited(null);

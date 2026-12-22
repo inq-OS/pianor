@@ -45,6 +45,14 @@ describe('Pulse runs in the stats (ft_1_64 rule 13)', () => {
     expect(filterTests(shown, { kind: 'pulse', days: 'today' }, '1998-11-22')).toEqual(shown);
     expect(statsTests({}, 'pulse')).toEqual([]);
   });
+
+  it('counts the long searches for a right key as halts, and never calls runs with no measured pace even', () => {
+    const lost: PulseTest = { ...pulse, bpm: 1, spread: 0, drift: 0, stops: 0, bars: [0, 0, 0, 0] };
+    const searched = statsTests({ pulse: { tests: [{ ...lost, searches: 3 }, { ...lost, searches: 2 }] } }, 'pulse');
+    expect(focusHints(searched)).toEqual([{ kind: 'stops', halts: 5, bar: null }]);
+    expect(measureSeries(searched, 'bpm').map((point) => point.value)).toEqual([null, null]);
+    expect(focusHints(statsTests({ pulse: { tests: [lost] } }, 'pulse'))).toEqual([{ kind: 'again' }]);
+  });
 });
 
 describe('measureSeries', () => {

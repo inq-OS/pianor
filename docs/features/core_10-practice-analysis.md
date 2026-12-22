@@ -28,8 +28,8 @@ The practice screen's **Analyze** button shows, for the piece being practised, w
 - **core_10.AC5** Heat per bar is a pure function of the log; clean recent plays cool a bar down (unit and property tests).
 - **core_10.AC6** The 3 weakest sections are a pure function of the heat; a piece played cleanly has none.
 - **core_10.AC7** The proposed start tempo is a pure function of the section's plays, never above the piece's tempo.
-- **core_10.AC8** The Analyze button opens the screen with the heat gradient, the graph and the weakest sections; a piece not played yet shows its plain staff with no line of text.
+- **core_10.AC8** The Analyze button opens the screen with the heat gradient, the graph and the weakest sections; a piece not played yet shows its plain staff with no line of text. A long piece opens on the page of the chosen section, the page and the number of pages written beside the title ("2/5"); choosing another section turns to its page; Back opens the piece with the section, hand and tempo it was being practised with.
 
 ## TODO
 
-- TODO(R2): Analyze follow-ups: a long piece opens on the page of the chosen section with a "page N of M" label; Back keeps the section and tempo the student had set; the Estonian wording of the `analyze.*` strings goes to the maintainer through the `write-ui-text` skill.
+- NEEDS-HUMAN: the maintainer reads the Estonian wording of the `analyze.*` strings (`src/core/text/strings.et.ts`).

@@ -13,8 +13,10 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { timesMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
-import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf, readOtherWeekPiece, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
 import { startScene } from './scenes';
+import type { Chart } from '../core/chart';
+import { HAT, hatPicture } from './ui/pixel/menuArt';
 import { createBitmap } from './ui/pixel/bitmap';
 import { plantStage } from './ui/pixel/keri/roomLife';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
@@ -89,6 +91,8 @@ export class PieceMapScene extends PixelScene {
   protected override keyboardNavigation = true;
   private held: HeldPiece | null = null;
   private read = false;
+  /** The teacher's week piece while another is in hand: its hat stands by the swap; null with none. */
+  private week: Chart | null = null;
   /** Whether the map has been drawn up from the room's foot this visit: it is drawn up once, then stays open. */
   private pulled = false;
   /** The hour the room under the map is painted for: the map's paper takes the room's light. */
@@ -108,6 +112,7 @@ export class PieceMapScene extends PixelScene {
   init(data?: PieceMapData): void {
     this.backTo = data?.from === 'road' ? 'road' : 'profile';
     this.held = null;
+    this.week = null;
     this.read = false;
     this.pulled = false;
     this.gatesShown = [];
@@ -121,7 +126,13 @@ export class PieceMapScene extends PixelScene {
       this.held = held;
       this.read = true;
       if (!held) startScene(this, 'menu', { forKiur: 'hand' });
-      else this.redraw();
+      else {
+        this.redraw();
+        void readOtherWeekPiece(contextOf(this), held).then((week) => {
+          this.week = week;
+          if (week && this.scene.isActive()) this.redraw();
+        });
+      }
     });
   }
 
@@ -173,7 +184,9 @@ export class PieceMapScene extends PixelScene {
     // its inked mark, no word (the maintainer's call), the whole row its press
     const swap = t('pieceMap.swap');
     const rowSeen = drawnBox(table, layout.swap);
-    this.button({ ...rectCentre(rowSeen), label: swap, tooltip: swap, picture: createBitmap(Math.ceil(rowSeen.w), Math.ceil(rowSeen.h)), onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
+    // the teacher's week piece waits for the swap: the hat its card wears in the book, its title in the swap's bubble
+    if (this.week) this.root.add(new PixelImage(this, Math.round(rowSeen.x + rowSeen.w - HAT.w), Math.round(rowSeen.y + (rowSeen.h - HAT.h) / 2), hatPicture()).setName('weekHat'));
+    this.button({ ...rectCentre(rowSeen), label: swap, tooltip: this.week ? `${swap}: ${pieceTitle(this.week)}` : swap, picture: createBitmap(Math.ceil(rowSeen.w), Math.ceil(rowSeen.h)), onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
     this.mapTitle(table, layout.title, pieceTitle(held.chart), title);
     gates.forEach((gate, i) => {
       const place = layout.gates[i];

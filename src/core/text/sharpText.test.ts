@@ -34,6 +34,11 @@ describe('the sharp text (d338)', () => {
     expect(sharpRuns('♭♭')).toEqual([{ text: '♭♭', sharp: false }]);
   });
 
+  it('keeps a half note one symbol (the tempo of a piece in 2/2), and composes a letter with its mark', () => {
+    expect(sharpRuns('\u{1D15E}84')).toEqual([{ text: '\u{1D15E}', sharp: false }, { text: '84', sharp: true }]);
+    expect(sharpRuns('o\u0303')).toEqual([{ text: 'õ', sharp: true }]);
+  });
+
   it('measures a line of runs: the letters, the symbols by their pixel width, a pixel between two runs', () => {
     expect(sharpLineWidth('C major', 7, symbols)).toBe(sharpRunWidth('C major', 7));
     expect(sharpLineWidth('G♭ major', 7, symbols)).toBe(sharpRunWidth('G', 7) + 1 + 7 + 1 + sharpRunWidth(' major', 7));

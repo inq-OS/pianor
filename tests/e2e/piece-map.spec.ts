@@ -86,6 +86,34 @@ test('ft_1_62.AC8 the map\'s swap makes the piece picked the piece in hand and s
   expectNoErrors(errors);
 });
 
+test('ft_1_62.AC8 while another piece is in hand, the teacher\'s week piece shows as a hat by the swap, its title in the swap\'s bubble', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    profiles.holdPiece('little-steps');
+    const due = new Date();
+    due.setDate(due.getDate() + 14);
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: 'both-hands', deadline: due.toISOString().slice(0, 10), priority: 5 }] });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  const hat = () => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { getByName(name: string): unknown } }).root.getByName('weekHat') !== null);
+  await expect.poll(hat).toBe(true);
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Another piece: Both Hands')).toBeGreaterThanOrEqual(0);
+  if (process.env.SHOT_DIR) await page.waitForTimeout(1500).then(() => page.screenshot({ path: `${process.env.SHOT_DIR}/map-week.png` }));
+  // the week piece itself in hand: nothing to swap to
+  await page.evaluate(() => {
+    window.__game.registry.get('context').profiles.holdPiece('both-hands');
+    window.__game.scene.stop('pieceMap');
+    window.__game.scene.start('pieceMap');
+  });
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Another piece')).toBeGreaterThanOrEqual(0);
+  await page.waitForTimeout(500);
+  expect(await hat()).toBe(false);
+  expectNoErrors(errors);
+});
+
 /** Kiur pressed in the room with a piece in hand, and Learn on his board: his Learn book. */
 async function kiurLearnBook(page: Page): Promise<void> {
   await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));

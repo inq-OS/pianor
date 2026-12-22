@@ -5,7 +5,7 @@ import { markersByNote, mistakeMarkers } from '../../core/learn/markers';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import { handChart, learnPlan, type LearnStep } from '../../core/learn/plan';
 import {
-  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnHands, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
+  afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnedSince, learnHands, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
@@ -64,7 +64,7 @@ export class LearnSession {
     if (learnedPlan.length > 0 && isLearned(learnedPlan, kept)) {
       // a learned piece Kiur is asked for is learned again from the first step, and stays learned (ft_1_32.AC24)
       if (!asked) return null;
-      const clef = learnRewards(learnedPlan, kept, piece, goldenBars(profile.practiceFor(piece.id), piece.id, kept.learnedAt ?? null)).piece ?? 'bronze';
+      const clef = learnRewards(learnedPlan, kept, piece, goldenBars(profile.practiceFor(piece.id), piece.id, learnedSince(learnedPlan, kept))).piece ?? 'bronze';
       kept = relearn(kept, clef, profile.learnSettings, today);
     }
     const stepBars = learnStepBars(kept, profile.learnSettings);
@@ -250,7 +250,7 @@ export class LearnSession {
 
   /** The notes earned so far, each in its medal (ft_1_32.AC4). */
   rewards(): LearnRewards {
-    const rewards = learnRewards(this.plan, this.progress, this.piece, goldenBars(this.profile.practiceFor(this.piece.id), this.piece.id, this.progress.learnedAt ?? null));
+    const rewards = learnRewards(this.plan, this.progress, this.piece, goldenBars(this.profile.practiceFor(this.piece.id), this.piece.id, learnedSince(this.plan, this.progress)));
     // a piece learned again shows the clef it had won the whole time, and keeps the better of its clefs, as the book does (ft_1_32.AC24)
     const kept = this.progress.clef;
     return kept ? { ...rewards, piece: rewards.piece ? best(rewards.piece, kept) : kept } : rewards;

@@ -7,7 +7,7 @@ import { pieceFactsOf, type ResolvedSong, type RowValue, type SongRow } from '..
 import { walkSong, type Song, type SongMeter, type SongNode, type SongValues } from '../core/song/schema';
 import { beatQuarters } from '../core/chart/time';
 import { beatTempo, tempoNote } from '../core/text/marks';
-import { addNode, canAdd, freeNodeId, freeNodeName, moveNode, removeNode, renameNode, setValue, linkTargets, NEW_BLANK_BARS, type MoveKind, type Place } from '../core/song/edit';
+import { addNode, canAdd, freeNodeId, freeNodeName, moveNode, removeNode, renameNode, retitle, setValue, linkTargets, NEW_BLANK_BARS, type MoveKind, type Place } from '../core/song/edit';
 import { canRedo, canUndo, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { openTextField } from './ui/textField';
 import { keepOnePartOn, keepsLastPartOn, labelOn, setLabelOn, setPartOn } from '../core/song/switches';
@@ -699,7 +699,7 @@ export class SongScene extends PixelScene {
     const rect = this.rowRects.get(node?.id ?? '');
     if (!rect) return;
     this.closeField?.();
-    const current = node ? ('name' in node && node.name ? node.name : this.selectedRowName()) : song.title;
+    const current = node ? ('name' in node && node.name ? node.name : this.selectedRowName()) : pieceTitle(song);
     this.closeField = openTextField(
       { scene: this, root: this.root, scale: this.px.scale, x: rect.left + 2, y: rect.top + 1, w: rect.width - SMALL - 6, h: CARD_HEIGHT / 2 - 2 },
       {
@@ -708,7 +708,7 @@ export class SongScene extends PixelScene {
           this.closeField = null;
           const now = this.history?.present;
           if (!now || value === '' || value === current) return;
-          this.commit(node ? renameNode(now, node.id, value) : { ...now, title: value });
+          this.commit(node ? renameNode(now, node.id, value) : retitle(now, value));
         },
         onCancel: () => {
           this.closeField = null;
@@ -748,7 +748,7 @@ export class SongScene extends PixelScene {
     if (!outline) return [];
     if (this.placing !== null) return [{ label: t('song.placeCancel'), main: true, onClick: () => this.back() }];
     const row = this.selectedRow(outline);
-    const name = clipToWidth(row ? row.name : (this.song?.title ?? outline.title), STRIP_NAME, fits);
+    const name = clipToWidth(row ? row.name : (this.song ? pieceTitle(this.song) : outline.title), STRIP_NAME, fits);
     const pick = this.kiurPick(outline, row);
     const playable = pick !== undefined ? pick !== null : row ? rowPlay(row, outline.rows) !== null : true;
     const labels = 'songId' in this.opened && !this.opened.book ? this.labels(outline) : [];
@@ -812,7 +812,7 @@ export class SongScene extends PixelScene {
     const { profiles } = contextOf(this);
     const song = this.song;
     const piece = 'chartId' in this.opened ? contextOf(this).pieces.find(this.opened.chartId) : undefined;
-    const title = song ? song.title : piece ? pieceTitle(piece.chart) : outline.title;
+    const title = song ? pieceTitle(song) : piece ? pieceTitle(piece.chart) : outline.title;
     this.lit(left, top, width, this.selected === null);
     const chartId = song ? songChartId(song.id) : 'chartId' in this.opened ? this.opened.chartId : '';
     const shown = plateLabel(title, width - SMALL - 16, 1, fits).text;

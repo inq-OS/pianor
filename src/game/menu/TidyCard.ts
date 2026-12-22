@@ -29,6 +29,9 @@ export interface TidyCardHost {
   /** The workset being tidied. */
   n: Workset;
   rows: readonly TidyRow[];
+  /** How many pieces the workset holds, and how many it holds before the card comes. */
+  count: number;
+  limit: number;
   /** Take one piece out of the workset. */
   out(id: string): void;
   /** Take every piece the card lists out. */
@@ -53,7 +56,7 @@ function dither(width: number, height: number): Bitmap {
 
 /**
  * The tidy card (ft_1_65 rule 8), over the book when a long workset holds pieces that rest. Wordless (d312): at its head the
- * workset's numeral; a row a piece, its reason in symbols (a gold clef when it is mastered, a play sign and 0 when it was
+ * workset's numeral and how many pieces it holds over its limit; a row a piece, its reason in symbols (a gold clef when it is mastered, a play sign and 0 when it was
  * never played since put in), a clock and the days, its title, and the ribbon with a minus that takes it out; at its foot
  * the ribbon with a minus for all of them and a tick that closes the card. Returns the buttons, for the keyboard.
  */
@@ -79,6 +82,8 @@ export function drawTidyCard(host: TidyCardHost): PixelButton[] {
   // the head: which workset, as its ribbon's numeral drawn solid beside the ribbon with a minus
   image(x0, top + PAD - 2, TOOL_ICONS.fromWorkset, 'tidyHead');
   image(x0 + TOOL_ICONS.fromWorkset.width + 3, top + PAD - 1, solidNumeral(WORKSET_ICON[n]), 'tidyWorkset');
+  // why the card came: the pieces the workset holds over what it should, red while it holds too many (d312)
+  text(x0 + TOOL_ICONS.fromWorkset.width + WORKSET_ICON[n].width + 10, top + PAD - 1, `${host.count}/${host.limit}`, host.count > host.limit ? C.redDark : C.panelDark, 60, 'tidyCount');
   const buttons: PixelButton[] = [];
   const right = left + panelWidth - PAD;
   rows.forEach((row, i) => {

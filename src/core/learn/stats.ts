@@ -2,7 +2,7 @@ import type { DayString } from '../contracts';
 import { dayNumber, theilSen } from '../curriculum/evaluate';
 import { beatTempo } from '../text/marks';
 import type { LearnTest } from './progress';
-import type { PulseTest } from './pulse';
+import { NO_PACE, type PulseTest } from './pulse';
 
 /**
  * The statistics of learning one piece (ft_1_32.AC9), from the records its measured runs left (`LearnProgress.tests`). Pure.
@@ -41,13 +41,13 @@ export function filterTests(tests: readonly LearnTest[], filter: Pick<StatsFilte
 
 /**
  * The runs a filter draws from: Notes' measured runs, or with `pulse` the Pulse layer's, read as Notes' are (ft_1_64 rule
- * 13): the spread of their deviations as the spread, the stops as halts, a run that counted as steady, and each bar's largest
+ * 13): the spread of their deviations as the spread, the stops and the searches for a right key as halts, a run that counted as steady, and each bar's largest
  * deviation as its bar.
  */
 export function statsTests(progress: { tests?: readonly LearnTest[]; pulse?: { tests?: readonly PulseTest[] } }, kind: KindFilter): LearnTest[] {
   if (kind !== 'pulse') return [...(progress.tests ?? [])];
   return (progress.pulse?.tests ?? []).map((p) => ({
-    day: p.day, step: p.step, bpm: p.bpm, sd: p.spread, mad: p.spread, drift: p.drift, halts: p.stops, steady: p.counts, kind: p.kind, firstBar: p.firstBar, bars: [...p.bars],
+    day: p.day, step: p.step, bpm: p.bpm, sd: p.spread, mad: p.spread, drift: p.drift, halts: p.stops + (p.searches ?? 0), steady: p.counts, kind: p.kind, firstBar: p.firstBar, bars: [...p.bars],
   }));
 }
 
@@ -67,6 +67,8 @@ export function measureSeries(tests: readonly LearnTest[], measure: Measure, bea
   return tests.map((test) => {
     const at = { steady: test.steady, day: test.day };
     if (measure === 'hands') return { ...at, value: test.hands?.RH ?? null, other: test.hands?.LH ?? null };
+    // a run with no gap to measure has no pace and no drift
+    if (test.bpm === NO_PACE && (measure === 'bpm' || measure === 'drift')) return { ...at, value: null };
     if (measure === 'bpm') {
       const value = beatTempo(test.bpm, beatQuarters);
       return { ...at, value, reach: (value * test.sd) / 100 };
@@ -139,11 +141,12 @@ export type Focus =
   | { kind: 'uneven'; spread: number }
   | { kind: 'hand'; hand: 'RH' | 'LH'; spread: number; other: number }
   | { kind: 'tempoVaries'; from: number; to: number }
-  | { kind: 'steady'; bpm: number };
+  | { kind: 'steady'; bpm: number }
+  | { kind: 'again' };
 
 /**
  * What to focus on, the most telling first, at most `FOCUS_RULES.most`: stops, then a slow bar, a drifting tempo, an uneven
- * hand, uneven playing, an unsettled tempo; when none of them shows, that the playing is even (with its tempo). Empty with no run.
+ * hand, uneven playing, an unsettled tempo; when none of them shows, that the playing is even (with its tempo), or with no steady run yet, to play it again. Empty with no run.
  */
 export function focusHints(tests: readonly LearnTest[]): Focus[] {
   const rules = FOCUS_RULES;
@@ -164,7 +167,8 @@ export function focusHints(tests: readonly LearnTest[]): Focus[] {
   if (paces.length >= 2 && (Math.max(...paces) - Math.min(...paces)) / median(paces) > rules.tempoVaries / 100) {
     out.push({ kind: 'tempoVaries', from: Math.min(...paces), to: Math.max(...paces) });
   }
-  if (out.length === 0) return [{ kind: 'steady', bpm: Math.round(median(latest.map((test) => test.bpm))) }];
+  // only a run that was steady (in Pulse: that counted) says that the playing is even
+  if (out.length === 0) return paces.length > 0 ? [{ kind: 'steady', bpm: Math.round(median(paces)) }] : [{ kind: 'again' }];
   return out.slice(0, rules.most);
 }
 

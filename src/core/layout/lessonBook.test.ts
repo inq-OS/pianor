@@ -20,6 +20,11 @@ describe('the lesson book layout (ft_1_39)', () => {
     expect(layout.tabs).toHaveLength(18);
     for (let i = 1; i < 18; i++) expect(layout.tabs[i]!.x).toBeGreaterThan(layout.tabs[i - 1]!.x);
     expect(layout.tabs.at(-1)!.x + layout.tabs.at(-1)!.w).toBeLessThanOrEqual(320);
+    // big enough for a finger: they fill the foot, one beside the next
+    for (const tab of [...layout.tabs, layout.previous, layout.next]) {
+      expect(tab.w).toBeGreaterThanOrEqual(14);
+      expect(tab.h).toBeGreaterThanOrEqual(15);
+    }
     // the page-turn arrows either side of the tabs, on the screen
     expect(layout.previous.x + layout.previous.w).toBeLessThan(layout.tabs[0]!.x);
     expect(layout.next.x).toBeGreaterThan(layout.tabs.at(-1)!.x + layout.tabs.at(-1)!.w);

@@ -22,6 +22,8 @@ export function focusLine(focus: Focus, printed: (bar: number) => number, beatQu
       return t('learnStats.focus.tempoVaries', { from: beatTempo(focus.from, beatQuarters), to: beatTempo(focus.to, beatQuarters) });
     case 'steady':
       return t('learnStats.focus.steady', { bpm: beatTempo(focus.bpm, beatQuarters) });
+    case 'again':
+      return t('learnStats.focus.again');
   }
 }
 

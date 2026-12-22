@@ -464,8 +464,17 @@ const RANK: Record<Medal, number> = { bronze: 0, silver: 1, gold: 2 };
 const lowest = (medals: readonly Medal[]): Medal => medals.reduce((a, b) => (RANK[b] < RANK[a] ? b : a), 'gold');
 
 /**
+ * From when plays raise a learned piece's bars to gold (`goldenBars`): `learnedAt`, or, for a piece learned before that was
+ * kept, the end of the day of its last run (its learning runs of that day never count); null while it is not learned.
+ */
+export function learnedSince(plan: readonly LearnStep[], progress: LearnProgress): string | null {
+  if (progress.learnedAt !== undefined) return progress.learnedAt;
+  return isLearned(plan, progress) && progress.lastDay !== null ? `${progress.lastDay}T23:59:59.999` : null;
+}
+
+/**
  * The bars of a piece whose last `MEDAL_RULES.goldenPlays` plays in the practice log after `learnedAt` (the piece's
- * `LearnProgress.learnedAt`; null while it is not learned) were all perfect (every note right the first time): they shine
+ * `learnedSince`; null while it is not learned) were all perfect (every note right the first time): they shine
  * gold, whatever their learning medal was. The learning runs themselves never count: every one that moved a chunk on was
  * perfect, so the first bars of a chunk would shine for free.
  */

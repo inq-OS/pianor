@@ -11,6 +11,7 @@ import {
   afterPulseRun, bandOf, currentPulseRun, pulsePrizeFocus, notesSpread, PULSE_FOLLOW, PULSE_RULES, pulseHelpDue, pulsePlan, pulseProgressSchema, pulseRewards, pulseRun,
   pulseSitDown, pulseStartBpm, pulseStatus, pulseWon, START_PULSE, type PulseProgress, type PulseRun,
 } from './pulse';
+import { focusHints, statsTests } from './stats';
 
 /** `bars` bars of four quarter notes, C D E F, at 120 BPM as written. */
 const quarters = (bars: number): Chart =>
@@ -93,6 +94,23 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(silver).toMatchObject({ counts: true, medal: 'silver' });
   });
 
+  it('ft_1_64.AC1 the wait for a right key is judged but not followed: no later note is off the beat', () => {
+    const chart = quarters(4);
+    // step 6 wrong first, its right key found 400 ms late: every later beat moves with it
+    const times = steady(chart, 500).map((t, i) => t + (i >= 6 ? 400 : 0));
+    const run = pulseRun(chart, played(chart, times, [{ step: 6, atMs: times[6]! - 380 }]), 120);
+    expect(run.bars.map((b) => b?.even)).toEqual([true, false, true, true]);
+    expect(run.notes.slice(7).every((n) => n.band === 'gold')).toBe(true);
+  });
+
+  it('ft_1_64.AC1 with no pace yet, the wait for a right key does not set the clock', () => {
+    const chart = quarters(4);
+    const times = steady(chart, 500).map((t, i) => t + (i >= 1 ? 3000 : 0));
+    const run = pulseRun(chart, played(chart, times, [{ step: 1, atMs: times[1]! - 2500 }]), null);
+    expect(run.bpm).toBe(120);
+    expect(run.notes.slice(2).every((n) => n.band === 'gold')).toBe(true);
+  });
+
   it('ft_1_64.AC3 a run with a wrong key is not a clean one, though every bar is measured', () => {
     const chart = quarters(2);
     const times = steady(chart, 500);
@@ -108,11 +126,11 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     const plan = pulsePlan(quarters(16));
     const at = (kind: string, more: Partial<PulseProgress> = {}): PulseProgress => ({ ...START_PULSE, step: plan.findIndex((s) => s.kind === kind), lastDay: '2000-01-05', ...more });
     /** The step's bars played at a steady pace, some steps late by a share of the beat, a wrong key before others, all kept as the next run. */
-    const after = (progress: PulseProgress, late: Record<number, number> = {}, wrongs: readonly number[] = []) => {
+    const after = (progress: PulseProgress, late: Record<number, number> = {}, wrongs: readonly number[] = [], startBpm: number | null = 120) => {
       const { firstBar, lastBar } = currentPulseRun(plan, progress);
       const chart = quarters(lastBar - firstBar + 1);
       const times = steady(chart, 500).map((t, i) => t + 500 * Object.entries(late).reduce((sum, [step, share]) => sum + (Number(step) <= i ? share : 0), 0));
-      return afterPulseRun(plan, progress, pulseRun(chart, played(chart, times, wrongs.map((step) => ({ step, atMs: times[step]! - 10 }))), 120), '2000-01-05');
+      return afterPulseRun(plan, progress, pulseRun(chart, played(chart, times, wrongs.map((step) => ({ step, atMs: times[step]! - 10 }))), startBpm), '2000-01-05');
     };
     expect(after(at('confirm'), {}, [6])).toMatchObject({ step: at('confirm').step, uneven: 1 });
     expect(after(at('confirm'), { 9: 0.4 })).toMatchObject({ step: at('confirm').step, uneven: 1 });
@@ -122,6 +140,9 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(after(at('join'), {}, [6, 12])).toMatchObject({ step: at('join').step, uneven: 1 });
     expect(after(at('join'), { 12: 0.4, 20: 0.4 })).toMatchObject({ step: at('join').step, uneven: 1 });
     expect(after(at('join'), { 20: 2.5 })).toMatchObject({ step: at('join').step, uneven: 1 });
+    // so is one with a long search for the right key, also when it came before the clock had a pace
+    expect(after(at('join'), { 6: 2.5 }, [6])).toMatchObject({ step: at('join').step, uneven: 1 });
+    expect(after(at('join'), { 1: 2.5 }, [1], null)).toMatchObject({ step: at('join').step, uneven: 1 });
     expect(after(at('whole', { streak: 1, streakMedals: ['gold'] }), {}, [6])).toMatchObject({ step: plan.length, signature: 'silver' });
     // no steadier than its notes in time: a bronze run stays bronze
     expect(after(at('join'), { 20: 0.18, 21: -0.18 }, [6]).tests!.at(-1)).toMatchObject({ counts: true, medal: 'bronze' });
@@ -349,10 +370,32 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     expect(after(odd, 600).streak).toBe(1);
   });
 
+  it('ft_1_64.AC6 a run of long searches for the right key keeps the pace learned before it', () => {
+    const piece = quarters(1);
+    const kept: PulseProgress = { ...START_PULSE, bpm: 100 };
+    const times = [1000, 5000, 9000, 13000];
+    const run = pulseRun(piece, played(piece, times, [1, 2, 3].map((step) => ({ step, atMs: times[step]! - 3000 }))), 100);
+    expect(run).toMatchObject({ stops: 0, searches: 3, bpm: null, counts: false });
+    expect(pulseStartBpm(afterPulseRun(pulsePlan(piece), kept, run, '2000-01-03'), [])).toBe(100);
+  });
+
+  // eighths with no pace to start from, each wait for the right key six times the note
+  it.each([['before the first pace', 16, [1, 2, 3, 4, 5, 6, 7, 8], 8], ['at every note', 4, [1, 2, 3], 3]])('ft_1_64.AC10 long searches %s are stops in the statistics, never an even run', (_, count, searched, halts) => {
+    const piece = chartWith(Array.from({ length: count }, (_x, i) => ({ tick: i * 240, dur: 240, midi: [60, 62, 64, 65][i % 4]! })));
+    let at = 1000;
+    const times = Array.from({ length: count }, (_x, i) => (at += searched.includes(i) ? 1800 : 300));
+    const run = pulseRun(piece, played(piece, times, searched.map((step) => ({ step, atMs: times[step]! - 1500 }))), null);
+    expect(run).toMatchObject({ stops: 0, searches: halts, counts: false });
+    const kept = afterPulseRun(pulsePlan(piece), START_PULSE, run, '2000-01-03');
+    expect(focusHints(statsTests({ pulse: kept }, 'pulse'))).toEqual([{ kind: 'stops', halts, bar: null }]);
+  });
+
   it('ft_1_64.AC6 a run a little off the kept pace moves no start: the lock-on reaches it', () => {
     const at = (bpm: number) => pulseStartBpm({ ...START_PULSE, bpm: 100, tests: [{ day: '2000-01-03', step: 0, kind: 'whole', firstBar: 0, bpm, spread: 30, drift: 0, stops: 0, counts: false, bars: [] }] }, []);
     expect([60, 100, 145].map(at)).toEqual([100, 100, 100]);
     expect([40, 160].map(at)).toEqual([null, null]);
+    // a run with no gap to measure is kept with no pace: it says nothing of the student's
+    expect(at(1)).toBe(100);
   });
 });
 

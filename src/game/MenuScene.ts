@@ -51,7 +51,7 @@ import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
-import { WORKSETS, firstFill, tidyCandidates, type Workset } from '../core/progression/worksets';
+import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, type Workset } from '../core/progression/worksets';
 import { tidyCardOn } from '../core/learn/progress';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
@@ -215,6 +215,8 @@ const LEVEL_GAP = 10;
  * (centred on the small buttons), in faded ink. AX-3 provisional.
  */
 const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
+/** Stands before a song's name on the card of one of its parts. */
+const SONG_MARK = '♪';
 /** A closed ribbon of an empty workset is drawn this faint (ft_1_65 rule 1). */
 const EMPTY_WORKSET_ALPHA = 0.5;
 
@@ -257,8 +259,6 @@ export class MenuScene extends PixelScene {
   protected tidy: { n: Workset; rows: TidyRow[] } | null = null;
   /** The tidy card's buttons while it is open: the keys reach only them. */
   private tidyButtons: PixelButton[] = [];
-  /** A page turn restarts the book: it stays at the workset and bookmark it is open at. */
-  private turning = false;
   /** Whether a bookmark or workset was pressed in this visit: the first fill, coming late, then opens nothing. */
   private markPressed = false;
   /** The parts button of a piece that has parts (core_06), by piece id. */
@@ -291,7 +291,7 @@ export class MenuScene extends PixelScene {
   private paging: { total: number; options: PagingOptions; first: number } = { total: 0, options: {}, first: 0 };
   /**
    * The marks of the pieces in the curriculum of the player `curriculumPlayer` (ft_1_26.AC8), by piece id: read again on
-   * each visit and kept over a page turn (a restart), so a hat does not blink away while the read is out.
+   * each visit and kept from the last one, so a hat does not blink away while the read is out.
    */
   protected curriculumMarks: ReadonlyMap<string, CurriculumMark> = new Map();
   /** The bookmark the book is open at (ft_1_12.AC10): this visit of the game only, not saved (AX-3 provisional). */
@@ -413,15 +413,12 @@ export class MenuScene extends PixelScene {
       return;
     }
     const { profiles } = contextOf(this);
-    if (!this.turning) {
-      // each visit the book opens at the workset used last, when it holds pieces (ft_1_65 rule 2); the piece whose clef is
-      // coming is looked for where it is
-      const last = profiles.lastWorkset;
-      this.workset = last !== null && profiles.worksetIds(last).length > 0 ? last : null;
-      if (this.workset !== null && this.flight && !profiles.worksetIds(this.workset).includes(this.flight.chartId)) this.workset = null;
-      this.markPressed = false;
-    }
-    this.turning = false;
+    // each visit the book opens at the workset used last, when it holds pieces (ft_1_65 rule 2); the piece whose clef is
+    // coming is looked for where it is
+    const last = profiles.lastWorkset;
+    this.workset = last !== null && profiles.worksetIds(last).length > 0 ? last : null;
+    if (this.workset !== null && this.flight && !profiles.worksetIds(this.workset).includes(this.flight.chartId)) this.workset = null;
+    this.markPressed = false;
     const player = profiles.profile.id;
     if (player !== this.curriculumPlayer) this.curriculumMarks = new Map();
     this.curriculumPlayer = player;
@@ -524,6 +521,7 @@ export class MenuScene extends PixelScene {
     };
     this.tidyButtons = drawTidyCard({
       scene: this, root: this.root, width: this.px.width, height: this.px.height, n: tidy.n, rows: tidy.rows,
+      count: profiles.worksetIds(tidy.n).filter((id) => contextOf(this).pieces.find(id) !== undefined).length, limit: TIDY_RULES.overPieces,
       measure: (v) => this.textWidth(v),
       out: (id) => after(profiles.setInWorkset(tidy.n, id, false), tidy.rows.filter((r) => r.id !== id)),
       all: () => after(profiles.takeOutOfWorkset(tidy.n, tidy.rows.map((r) => r.id)), []),
@@ -994,8 +992,8 @@ export class MenuScene extends PixelScene {
       this.bookPager(slice, book, (page) => {
         this.page = page;
         this.setsOpenFor = null;
-        this.turning = true;
-        this.scene.restart();
+        // drawn again in place, so the ring stays on the corner and the next key is never lost to a restart (ft_Y_13.AC6)
+        this.redraw();
       });
     }
 
@@ -1371,7 +1369,10 @@ export class MenuScene extends PixelScene {
     this.cardButtons(piece, at, mirrored);
     // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs
     if (record) this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }]);
-    const composer = piece.composer === undefined ? [] : [this.composerLine(piece.composer, { left, top, room: firstButton - INFO_SIZE / 2 - 4 - (left + 6), flip })];
+    // a song's part standing on its own in a workset names its song there, as its title alone ("Verse") does not (ft_1_65 rule 6)
+    const song = this.workset === null ? undefined : contextOf(this).songs.holding(piece.chart.id);
+    const under = song ? `${SONG_MARK} ${pieceTitle(song)}` : piece.composer;
+    const composer = under === undefined ? [] : [this.composerLine(under, song !== undefined, { left, top, room: firstButton - INFO_SIZE / 2 - 4 - (left + 6), flip })];
     button.attach(...stars, ...signImages, ...composer);
     return button;
   }
@@ -1403,10 +1404,11 @@ export class MenuScene extends PixelScene {
    * with the title (to the spine on the left page), in the `room` before the small buttons: the whole name, else the
    * surname, else the surname cut with an ellipsis.
    */
-  private composerLine(name: string, card: { left: number; top: number; room: number; flip: (x: number, w?: number) => number }): SceneText {
+  private composerLine(name: string, whole: boolean, card: { left: number; top: number; room: number; flip: (x: number, w?: number) => number }): SceneText {
     const { left, top, room, flip } = card;
     const measure = (text: string) => this.textWidth(text);
-    const surname = name.split(' ').at(-1) ?? name;
+    // a song's title is cut at its end; a composer falls back to the surname
+    const surname = whole ? name : name.split(' ').at(-1) ?? name;
     const shown = [name, surname].find((n) => measure(n) * COMPOSER.scale <= room) ?? clipToWidth(surname, room / COMPOSER.scale, measure);
     const text = this.label(0, top + COMPOSER.at, shown, COMPOSER.ink).setScale(COMPOSER.scale).setName('composer');
     text.x = Math.round(flip(left + 6, text.width * COMPOSER.scale));

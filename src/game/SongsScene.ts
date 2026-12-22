@@ -3,6 +3,7 @@ import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
 import { keyName } from '../core/song/outline';
 import type { Song } from '../core/song/schema';
+import { pieceTitle } from '../core/text/pieceTitle';
 import { clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
 import { t } from '../core/text/strings';
 import { beatQuarters } from '../core/chart/time';
@@ -27,6 +28,8 @@ const LIST_TOP = 4;
 const BOOK_SIDE = 1;
 /** A row is set this far in from its page's cell. */
 const ROW_INSET = 3;
+/** The composer over a song's title: this much of the letters' size, as on a piece's card. */
+const COMPOSER_SCALE = 0.6;
 /** The small buttons of a row: a finger wide at the usual zoom, as the book's own. */
 const SMALL = 11;
 const SMALL_GAP = 3;
@@ -179,11 +182,12 @@ export class SongsScene extends PixelScene {
     const facts = `${t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(song.bpm, quarters) })} ${keyName(song.key)}`;
     const factsWidth = sharpMeasure(facts);
     const room = width - factsWidth - 16;
-    const title = clipToWidth(song.title, room, sharpMeasure);
+    const whole = pieceTitle(song);
+    const title = clipToWidth(whole, room, sharpMeasure);
     const button = this.button({
       x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: 'left', labelWidth: room,
       // a cut title's whole words in its tooltip
-      ...wholeIfCut(title, song.title),
+      ...wholeIfCut(title, whole),
       onClick: () => startScene(this, 'song', { songId: song.id, ...(this.book ? { book: this.book } : {}) }),
     });
     const { x: left, y: top } = button.rect;
@@ -194,6 +198,9 @@ export class SongsScene extends PixelScene {
     this.root.add(new PixelImage(this, left + 2, top + CARD_HEIGHT - 2, rule).setName('rowRule').setAlpha(0.6));
     const factsText = this.sceneText(right - factsWidth, top + 4, facts, { color: C.umberDark }).setName('songFacts');
     this.root.add(factsText);
+    // who wrote it, small over the title (AX-3 provisional: the place and size), as a piece's card writes it under (ft_1_12.AC14)
+    const composer = song.composer === undefined ? [] : [this.sceneText(left + 6, top + 1, plateLabel(song.composer, room / COMPOSER_SCALE, 1, sharpMeasure).text, { color: C.umberDark }).setScale(COMPOSER_SCALE).setName('composer')];
+    this.root.add(composer);
     const record = profiles.recordFor(songChartId(song.id));
     const stars = pixelStars(this, this.root, left + 6, top + 19, record?.bestGrade ?? 0, { gap: 1, ink: true });
     const line = `${t('songs.written', { written: resolved.barsWritten, planned: resolved.bars })}, ${(parts === 1 ? t('songs.onePart') : t('songs.parts', { count: parts }))}`;
@@ -201,7 +208,7 @@ export class SongsScene extends PixelScene {
     const fit = plateLabel(line, width - 12, 1, sharpMeasure);
     const written = this.sceneText(left + 6, top + 31 + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, { color: C.umberDark }).setScale(fit.scale).setName('songWritten');
     this.root.add(written);
-    button.attach(factsText, written, ...stars);
+    button.attach(factsText, written, ...composer, ...stars);
     // picking for Kiur, a song is opened for its pieces: its whole play and stats stay in the piano's book
     if (!this.book) this.wholeSongButtons(song, right, top);
     // the song's info card, as a piece's (rule 13): tempo and what its written parts hold; none before a part is written
@@ -216,7 +223,7 @@ export class SongsScene extends PixelScene {
   private wholeSongButtons(song: Song, right: number, top: number): void {
     const { songs } = contextOf(this);
     this.button({
-      x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: song.title }), look: 'ink', inkBox: true, icon: TOOL_ICONS.play, iconOnly: true,
+      x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: pieceTitle(song) }), look: 'ink', inkBox: true, icon: TOOL_ICONS.play, iconOnly: true,
       disabled: songs.joinedChart(song) === null,
       onClick: () => startScene(this, 'practice', { chartId: songChartId(song.id), fromSong: 'songs' }),
     });

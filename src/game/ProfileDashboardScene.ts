@@ -1941,6 +1941,8 @@ export class ProfileDashboardScene extends PixelScene {
   private goalMark(snippet: Snippet, progress: SnippetProgress): string {
     const chart = contextOf(this).pieces.find(snippet.piece)?.chart;
     return snippetGoalMark(snippet, progress, chart ? beatQuarters(chart.meterMap[0]!, chart.ppq) : 1);
+  }
+
   /** The share of the asking's time left, 1 to 0. */
   private deskAskLeft(): number {
     return this.deskAskTimer ? 1 - this.deskAskTimer.getProgress() : 0;

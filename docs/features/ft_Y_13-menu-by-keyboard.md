@@ -26,7 +26,7 @@ The PC keyboard moves through the menus, so the player need not reach for the mo
 - **ft_Y_13.AC3** The focused button is visible in a screenshot (baseline per platform).
 - **ft_Y_13.AC4** The piano-key mapping stays out and is noted as a seam (point 5). [human]
 - **ft_Y_13.AC5** In the book the wheel moves the focus one piece a notch across the pages, Ctrl + wheel and Page Down / Page Up turn the page keeping the place, and the browser does not zoom (unit tested in `paging.test.ts`, end to end in `keyboard-navigation.spec.ts`).
-- **ft_Y_13.AC6** In the book the arrows reach the page corners, Enter on one turns the page and back, and the screen keeps drawing with no error (end to end in `keyboard-navigation.spec.ts`).
+- **ft_Y_13.AC6** In the book the arrows reach the page corners, Enter on one turns the page and back with the ring kept on the corner, and the screen keeps drawing with no error (end to end in `keyboard-navigation.spec.ts`).
 
 ## TODO
 
