@@ -8,9 +8,9 @@ export interface TrialReport {
 }
 
 const one = (v: number) => v.toFixed(1);
-const percent = (v: number) => `${(v * 100).toFixed(0)}%`;
-const table = (head: readonly string[], rows: readonly (readonly string[])[]) => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`), ''];
-const THEORY_NAME: Readonly<Record<LearnerTheory, string>> = { fading: 'fades gradually', 'two-store': 'quick and slow store', 'known-or-not': 'known or not' };
+export const percent = (v: number) => `${(v * 100).toFixed(0)}%`;
+export const table = (head: readonly string[], rows: readonly (readonly string[])[]) => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`), ''];
+export const THEORY_NAME: Readonly<Record<LearnerTheory, string>> = { fading: 'fades gradually', 'two-store': 'quick and slow store', 'known-or-not': 'known or not' };
 
 export function renderTrial({ setup, levels, drill }: TrialReport): string {
   const each = (trial: LevelTrial, cell: (row: LevelTrialRow) => string) => LEARNER_THEORIES.map((t) => cell(trial.rows[t]));
@@ -48,8 +48,8 @@ export interface TrialChange {
 /**
  * The measures a change is read by, each with the least move that counts. The three theories meet the same phrases, so what
  * they share can be the luck of the draw: the limits stand about half again above the widest move all three made when only
- * the phrases were drawn anew (`--pool` 1 to 4, every ladder, 8 learners, 40 days: 0.5 of a level read, 0.4 of a level held
- * above it, 0.46 XP a minute, 15 points of easy XP, 2 points on the first day back). AX-3 provisional: every number.
+ * the phrases were drawn anew (`--pool` 1 to 5, 8 learners, 40 days: 0.5 of a level read, 0.4 of a level held
+ * above it, 0.6 XP a minute, 15 points of easy XP, 2 points on the first day back). AX-3 provisional: every number.
  */
 const MEASURES: readonly { readonly what: string; readonly of: (row: LevelTrialRow) => number; readonly least: number; readonly shown: (v: number) => string }[] = [
   { what: 'level read', of: (r) => r.truth, least: 0.75, shown: one },
@@ -98,6 +98,6 @@ export function renderComparison(before: TrialReport, after: TrialReport, base: 
     `${after.setup.learners} learners a theory, the same ones on both sides. Invented learners: trust a direction all three share, not its size. A move no bigger than drawing other phrases makes is left out; with fewer learners or days than usual (8 and 40) luck is wider than that.`, '',
     ...(agreed.length > 0 ? ['## Moved for all three theories', '', ...table(head, agreed)] : ['Nothing moved for all three theories.', '']),
     ...(split.length > 0 ? ['## Moved for some only (chance, or a matter for real play)', '', ...table(head, split)] : []),
-    ...(turned.length > 0 ? ['## Answers that turned', '', ...turned, ''] : []),
+    ...(turned.length > 0 ? ['## Answers that turned (one near its line can turn by luck)', '', ...turned, ''] : []),
   ].join('\n');
 }
