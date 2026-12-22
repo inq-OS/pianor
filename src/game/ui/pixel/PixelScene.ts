@@ -15,7 +15,7 @@ import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
 import { pressableNow, type PressableScene } from './pressable';
 import { heldAgain, type PressPlace } from './heldPress';
-import { restingPreview } from './restingPreview';
+import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
 import type { RunPay, XpPay } from '../../../core/progression/trainerReward';
 import type { LinePay } from '../../../core/progression/playXp';
@@ -2305,10 +2305,12 @@ export abstract class PixelScene extends Phaser.Scene {
     choices.forEach((choice, j) => {
       const r = layout.choices[j];
       if (!choice || !r) return;
-      const preview = choice.preview && restingPreview(choice.preview, (ms, call) => { const timer = this.time.delayedCall(ms, call); return () => timer.remove(); });
-      if (preview) {
+      const later = (ms: number, call: () => void) => { const timer = this.time.delayedCall(ms, call); return () => timer.remove(); };
+      const preview = choice.preview && restingPreview(choice.preview, later);
+      const pointed = preview && overOrNear(preview, later);
+      if (preview && pointed) {
         choicePreviews.push(preview);
-        choicePreview[j] = preview;
+        choicePreview[j] = pointed.near;
       }
       const pick = () => {
         if (choice.stay && options.open !== undefined) {
@@ -2321,7 +2323,7 @@ export abstract class PixelScene extends Phaser.Scene {
         void settle('a bubble choice', () => choice.onPick());
       };
       if (!choice.disabled) choicePick[j] = pick;
-      const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, pick, preview, 'bubbleChoice');
+      const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, pick, pointed?.over, 'bubbleChoice');
       outer.push(button);
       if (choice.active) {
         button.setActive(true);
