@@ -1,5 +1,5 @@
 // Covers ft_0_07.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FakeContext, FakeTimers } from '../../../tests/helpers/fakeAudio';
 import type { BeatInfo } from '../audio';
@@ -78,8 +78,8 @@ describe('Metronome', () => {
     expect(beats.map((b) => b.atMs)).toEqual([1000, 1500, 2000, 2500]);
   });
 
-  it('keeps the grid exact however long it runs: no drift against the song clock (property)', () => {
-    fc.assert(
+  it('keeps the grid exact however long it runs: no drift against the song clock (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 40, max: 200 }), fc.integer({ min: 1, max: 6 }), fc.integer({ min: 0, max: 5000 }), (bpm, beatsPerBar, start) => {
         const { ctx, metronome, run } = setup();
         metronome.start({ bpm, beatsPerBar, startAtMs: start });

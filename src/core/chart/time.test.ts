@@ -1,5 +1,5 @@
 // Covers ft_0_02.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { METERS, MS_PER_MINUTE, NOTE_TICKS, PPQ, barIndexAtTick, beamTicks, beatQuarters, pulseTicks, pulsesPerBar, meterName, buildBars, firstPrintedBar, fullBarTicks, printedBar, msPerBeat, pickupTicks, msToTick, noteLengthOf, tickToMs, ticksPerBar } from './time';
 
@@ -58,10 +58,10 @@ describe('buildBars and barIndexAtTick', () => {
     expect(barIndexAtTick(bars, 5760)).toBe(-1);
   });
 
-  it('every tick inside the piece maps to a bar that contains it (property)', () => {
+  it('every tick inside the piece maps to a bar that contains it (property)', async () => {
     const bars = buildBars([{ tick: 0, num: 4, den: 4 }, { tick: 3840, num: 3, den: 4 }], 8);
     const total = bars[7]!.endTick;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: total - 1 }), (tick) => {
         const bar = bars[barIndexAtTick(bars, tick)]!;
         expect(tick).toBeGreaterThanOrEqual(bar.startTick);
@@ -92,18 +92,18 @@ describe('tick and millisecond conversion', () => {
     expect(msToTick(map, 2000)).toBe(1440);
   });
 
-  it('round-trips ticks through milliseconds (property)', () => {
+  it('round-trips ticks through milliseconds (property)', async () => {
     const map = [{ tick: 0, bpm: 70 }, { tick: 1920, bpm: 95 }, { tick: 5000, bpm: 50 }];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 20000 }), (tick) => {
         expect(msToTick(map, tickToMs(map, tick))).toBe(tick);
       }),
     );
   });
 
-  it('is monotonic (property)', () => {
+  it('is monotonic (property)', async () => {
     const map = [{ tick: 0, bpm: 70 }, { tick: 1920, bpm: 95 }];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 20000 }), fc.integer({ min: 1, max: 500 }), (tick, d) => {
         expect(tickToMs(map, tick + d)).toBeGreaterThan(tickToMs(map, tick));
       }),

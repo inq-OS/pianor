@@ -2,11 +2,12 @@
 // piece, and known answers that tie it to the judge.
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
-import { WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged } from '../judge';
+import { handChart, handsOf } from '../learn/plan';
+import { buildSteps, WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged } from '../judge';
 import { ABILITY_GRADES, abilityGrade, rollPlayer } from './grades';
 import { cleanShare } from './player';
 import { playPiece } from './run';
-import { wrongKey } from './wrongKey';
+import { PUPIL_MISTAKES, wrongKey } from './wrongKey';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -97,6 +98,25 @@ describe('the player model holds its invariants (ft_1_57.AC9)', () => {
       }
       expect(Math.abs(clean / steps - cleanShare(grade))).toBeLessThan(0.05);
     }
+  });
+});
+
+describe('a beginner goes wrong as young pupils do (ft_1_57.AC21)', () => {
+  const tunes = pieces.map(({ chart }) => chart).filter((chart) => handsOf(chart).includes('RH')).map((chart) => handChart(chart, 'RH'));
+
+  it('ft_1_57.AC21 over every bundled tune about three wrong notes in four lie on the side of the last note where the right one does', () => {
+    let kept = 0;
+    let wrong = 0;
+    for (const chart of tunes) {
+      const top = buildSteps(chart).map((s) => Math.max(...s.noteIndices.map((i) => chart.notes[i]!.midi)));
+      for (const j of judged(playPiece(chart, abilityGrade(1), { seed: 3, mode: 'wait' }).events)) {
+        const last = top[j.stepIndex - 1];
+        if (j.verdict !== 'wrong' || last === undefined || j.midi === last) continue;
+        wrong++;
+        if (Math.sign(j.midi - last) === Math.sign(top[j.stepIndex]! - last)) kept++;
+      }
+    }
+    expect(Math.abs(kept / wrong - PUPIL_MISTAKES.shapeKept)).toBeLessThan(0.05);
   });
 });
 

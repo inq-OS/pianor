@@ -1,7 +1,7 @@
 // Covers ft_1_02a.AC2, ft_1_02a.AC7, ft_1_02a.AC8. ft_1_02d.AC1, core_09.AC35, core_09.AC55.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { abcPitch } from '../../src/core/chart/pitch';
 import { cleanTitle, toAbc, toMeta } from '../../src/core/editor/abc';
@@ -74,10 +74,10 @@ describe('ABC from the editor', () => {
     expect(toMeta(emptyPiece({ title: 'Mine', hands: 'LH', beats: 4, bars: 2 }), { id: 'own-mine', level: 2, author: '  ' }).source).toBe('written in Pianor by a player');
   });
 
-  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties and pre-notes (property) (core_09.AC35, core_09.AC55)', () => {
+  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties and pre-notes (property) (core_09.AC35, core_09.AC55)', async () => {
     const lengths: readonly EditorLength[] = EDITOR_LENGTHS;
     const steps = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.constantFrom<2 | 3 | 4>(2, 3, 4), fc.constantFrom('RH' as const, 'LH' as const, 'both' as const),
       fc.array(fc.record({ hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 2 }), slot: fc.integer({ min: 0, max: 15 }), length: fc.constantFrom(...lengths), pitch: fc.integer({ min: 0, max: 27 }), rest: fc.integer({ min: 0, max: 4 }),
         // a pre-note on the note just placed (d121): this many steps away (0 is none), with its own accidental and slash; then perhaps a tie

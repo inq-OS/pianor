@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import evaluationJson from '../../../content/curriculum/evaluation.json';
 import type { Curriculum, CurriculumPiece } from './curriculum';
@@ -71,11 +71,11 @@ describe('playScore (core_12.AC1)', () => {
     expect(playScore('wait', 100, {}, rules)).toBe(0);
   });
 
-  it('is always a whole number from 0 to 100', () => {
+  it('is always a whole number from 0 to 100', async () => {
     const hand = fc
       .record({ notes: fc.integer({ min: 0, max: 200 }), a: fc.double({ min: 0, max: 1, noNaN: true }), b: fc.double({ min: 0, max: 1, noNaN: true }) })
       .map(({ notes, a, b }) => ({ notes, firstTry: Math.floor(notes * a), onTime: Math.floor(notes * b) }));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom('wait' as const, 'tempo' as const), fc.integer({ min: 0, max: 300 }), hand, hand, (mode, tempo, l, r) => {
         const s = playScore(mode, tempo, { left: l, right: r }, rules);
         expect(Number.isInteger(s)).toBe(true);
@@ -358,9 +358,9 @@ describe('pieceStatus (core_12.AC3 to AC8)', () => {
     expect(s.level).toBe(90);
   });
 
-  it('every status keeps its numbers in range over random histories', () => {
+  it('every status keeps its numbers in range over random histories', async () => {
     const history = fc.array(fc.record({ day: fc.integer({ min: 1, max: 28 }), score: fc.integer({ min: 0, max: 100 }) }), { maxLength: 40 });
-    fc.assert(
+    await fc.assert(
       fc.property(history, fc.integer({ min: 1, max: 10 }), fc.integer({ min: 1, max: 30 }), (h, priority, deadlineDay) => {
         const plays = h.map((p, i) => play('a', `1998-11-${String(p.day).padStart(2, '0')}`, p.score, i));
         const s = pieceStatus({ piece: 'a', deadline: `1998-12-${String(deadlineDay).padStart(2, '0')}`, priority }, plays, '1998-11-28', { base: 85 }, rules);

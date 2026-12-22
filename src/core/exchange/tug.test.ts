@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import rulesJson from '../../../content/challenge/rules.json';
 import {
@@ -69,8 +69,8 @@ describe('tugPart and tugPhrases (ft_1_21.AC3)', () => {
     ]);
   });
 
-  it('covers every bar of the part once, in order', () => {
-    fc.assert(
+  it('covers every bar of the part once, in order', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 40 }), fc.boolean(), (bars, pickup) => {
         const phrases = tugPhrases({ from: 1, to: bars }, pickup);
         const covered = phrases.flatMap((p) => Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i));

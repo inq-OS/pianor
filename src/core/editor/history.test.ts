@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { UNDO_LIMIT, amend, canRedo, canUndo, mapEvery, push, redo, startHistory, undo } from './history';
 
@@ -33,8 +33,8 @@ describe('editor undo history', () => {
     expect(h.present).toBe(5);
   });
 
-  it('undo then redo returns to the same history (property)', () => {
-    fc.assert(fc.property(fc.array(fc.integer(), { maxLength: 30 }), fc.nat(40), (values, undos) => {
+  it('undo then redo returns to the same history (property)', async () => {
+    await fc.assert(fc.property(fc.array(fc.integer(), { maxLength: 30 }), fc.nat(40), (values, undos) => {
       let h = startHistory(-1);
       for (const v of values) h = push(h, v);
       const before = h;

@@ -1,6 +1,6 @@
 // Covers ft_0_09.AC3, ft_0_15.AC3.
 // Covers ft_0_08.AC1 (scripted, property and note-off tests) and ft_0_08.AC2 (the dummy PlayMode), see docs/decisions/workflow.md#d041.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
@@ -185,8 +185,8 @@ describe('WaitMode: chords', () => {
     { tick: 960, dur: 960, midi: 62 },
   ]);
 
-  it('needs all keys of the chord, in any press order (property over permutations)', () => {
-    fc.assert(
+  it('needs all keys of the chord, in any press order (property over permutations)', async () => {
+    await fc.assert(
       fc.property(fc.shuffledSubarray([60, 64, 67], { minLength: 3, maxLength: 3 }), (order) => {
         const mode = new WaitMode(chord);
         const events = drive(mode, [...order.map((m, i) => on(m, i * 10)), on(62, 1000)]);
@@ -310,8 +310,8 @@ describe('WaitMode: invariants (property)', () => {
 
   const chartFor = (midis: number[]) => chartWith(midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
 
-  it('a correct sequence always completes, whatever wrong presses and releases are mixed in', () => {
-    fc.assert(
+  it('a correct sequence always completes, whatever wrong presses and releases are mixed in', async () => {
+    await fc.assert(
       fc.property(melody, fc.array(fc.tuple(fc.integer({ min: 0, max: 127 }), fc.boolean()), { maxLength: 40 }), (midis, noise) => {
         const c = chartFor(midis);
         const mode = new WaitMode(c);
@@ -332,8 +332,8 @@ describe('WaitMode: invariants (property)', () => {
     );
   });
 
-  it('the same input always gives the same output', () => {
-    fc.assert(
+  it('the same input always gives the same output', async () => {
+    await fc.assert(
       fc.property(melody, fc.array(fc.integer({ min: 40, max: 90 }), { maxLength: 30 }), (midis, presses) => {
         const run = () => {
           const mode = new WaitMode(chartFor(midis));
@@ -344,8 +344,8 @@ describe('WaitMode: invariants (property)', () => {
     );
   });
 
-  it('stats stay consistent: first-try never exceeds notes, accuracy in [0,1], counts add up', () => {
-    fc.assert(
+  it('stats stay consistent: first-try never exceeds notes, accuracy in [0,1], counts add up', async () => {
+    await fc.assert(
       fc.property(melody, fc.array(fc.integer({ min: 40, max: 90 }), { maxLength: 60 }), (midis, presses) => {
         const mode = new WaitMode(chartFor(midis));
         const events = drive(mode, [...presses.map((m, i) => on(m, i * 100)), ...midis.map((m, i) => on(m, 100_000 + i * 100))]);
@@ -423,8 +423,8 @@ describe('WaitMode with moveOnWrong: a tug from memory (level 1)', () => {
     expect(mode.getState().noteProgress).toEqual(['correct', 'missed', 'correct', 'missed', 'pending']);
   });
 
-  it('the piece always ends after one press per step, and its result counts each wrong key once', () => {
-    fc.assert(
+  it('the piece always ends after one press per step, and its result counts each wrong key once', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.boolean(), { minLength: 11, maxLength: 11 }), (rightOrWrong) => {
         const mode = new WaitMode(chart, { moveOnWrong: true });
         const events = drive(mode, chart.notes.map((n, i) => on(rightOrWrong[i] ? n.midi : n.midi + 1, i * 500)));

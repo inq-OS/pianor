@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema } from '../../core/chart';
@@ -113,8 +113,8 @@ describe('planMistakes', () => {
     expect(planMistakes(chart, scenario().player, 1)).toEqual([]);
   });
 
-  it('plans distinct steps, never the first, as many as asked (or as many as fit), sorted by step (property)', () => {
-    fc.assert(
+  it('plans distinct steps, never the first, as many as asked (or as many as fit), sorted by step (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100_000 }), fc.integer({ min: 0, max: 20 }), fc.integer({ min: 0, max: 10 }), (seed, wrongKeys, skips) => {
         const planned = planMistakes(chart, player(wrongKeys, skips), seed);
         const stepsUsed = planned.map((m) => m.stepIndex);
@@ -127,8 +127,8 @@ describe('planMistakes', () => {
     );
   });
 
-  it('every planned wrong key is really wrong for its step, so the judge names the planned reason (property)', () => {
-    fc.assert(
+  it('every planned wrong key is really wrong for its step, so the judge names the planned reason (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100_000 }), (seed) => {
         const s = messy({ seed }, { wrongKeys: 5 });
         const events = judgeWait(s);

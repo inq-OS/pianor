@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
@@ -47,8 +47,8 @@ describe('composePerformance', () => {
     expect(composePerformance(chart, options)).not.toEqual(composePerformance(chart, { ...options, seed: 8 }));
   });
 
-  it('keeps jitter and velocity inside their bounds (property)', () => {
-    fc.assert(
+  it('keeps jitter and velocity inside their bounds (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 60 }), fc.integer({ min: 0, max: 60 }), fc.integer(), (jitterMs, velocityJitter, seed) => {
         const exact = composePerformance(chart).filter((e) => e.kind === 'on');
         const events = composePerformance(chart, { jitterMs, velocityJitter, seed, velocity: 70 }).filter((e) => e.kind === 'on');
@@ -104,8 +104,8 @@ describe('composePerformance', () => {
     expect(events.map((e) => e.kind)).toEqual(['on', 'off', 'on', 'off']);
   });
 
-  it('every composed key is on the EZ-220 keyboard, so the virtual device accepts it (property)', () => {
-    fc.assert(
+  it('every composed key is on the EZ-220 keyboard, so the virtual device accepts it (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer(), (seed) => {
         const events = composePerformance(chart, { seed, mistakes: [{ stepIndex: 0, kind: 'wrong-octave' }, { stepIndex: 3, kind: 'neighbour-key' }] });
         const device = new VirtualEz220();
@@ -310,8 +310,8 @@ describe('composePerformance: how long keys are held (core_01 slice f)', () => {
 describe('composePerformance: a repeated key goes up before it is pressed again', () => {
   const repeated = chartWith(Array.from({ length: 8 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 })));
 
-  it('never sends a second note-on before the key went up, whatever the jitter', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 1e6 }), fc.integer({ min: 0, max: 120 }), (seed, jitterMs) => {
+  it('never sends a second note-on before the key went up, whatever the jitter', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 1e6 }), fc.integer({ min: 0, max: 120 }), (seed, jitterMs) => {
       let down = false;
       for (const e of composePerformance(repeated, { seed, jitterMs })) {
         if (e.kind === 'on' && down) return false;
@@ -321,8 +321,8 @@ describe('composePerformance: a repeated key goes up before it is pressed again'
     }));
   });
 
-  it('core_01.AC6: with a little jitter the default player still holds every repeated note in full', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 1e6 }), (seed) => {
+  it('core_01.AC6: with a little jitter the default player still holds every repeated note in full', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 1e6 }), (seed) => {
       const transport = new Transport(repeated, { countInBars: 0 });
       const mode = new TempoMode(repeated, transport);
       transport.start(0);

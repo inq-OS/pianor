@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_MIDIS, beatIntervalMs, nearestSample, playbackRate, sampleName, velocityToGain } from './mapping';
 
@@ -16,8 +16,8 @@ describe('samples', () => {
     ]);
   });
 
-  it('picks the nearest sample and never shifts a note more than 1.5 semitones on the keyboard (property)', () => {
-    fc.assert(
+  it('picks the nearest sample and never shifts a note more than 1.5 semitones on the keyboard (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 36, max: 96 }), (midi) => {
         const sample = nearestSample(midi);
         expect(SAMPLE_MIDIS).toContain(sample);
@@ -43,8 +43,8 @@ describe('playbackRate', () => {
     expect(playbackRate(48, 60)).toBeCloseTo(0.5, 10);
   });
 
-  it('rises with pitch (property)', () => {
-    fc.assert(
+  it('rises with pitch (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 36, max: 95 }), (midi) => {
         expect(playbackRate(midi + 1, 60)).toBeGreaterThan(playbackRate(midi, 60));
       }),

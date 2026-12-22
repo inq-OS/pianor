@@ -1,5 +1,5 @@
 // Covers core_05.AC1, core_05.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import restWaltz from '../../../content/dev/charts/rest-waltz.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
@@ -100,14 +100,14 @@ describe('pieceFeatures', () => {
     }
   });
 
-  it('is the same for the same chart, lists no feature twice, and follows the notes (property)', () => {
+  it('is the same for the same chart, lists no feature twice, and follows the notes (property)', async () => {
     const noteArb = fc.record({
       tick: fc.integer({ min: 0, max: 7 }).map((i) => i * Q),
       dur: fc.constantFrom(Q / 2, Q, 2 * Q),
       midi: fc.integer({ min: 36, max: 84 }),
       track: fc.constantFrom('rh', 'lh', 'bk'),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(noteArb, { minLength: 1, maxLength: 12 }), (notes) => {
         const chart = chartWith(notes);
         const features = pieceFeatures(chart);

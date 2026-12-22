@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { BarPlay } from '../progression/practiceLog';
 import { DEFAULT_RAMP } from '../transport/tempoRamp';
@@ -112,8 +112,8 @@ describe('proposeStartPercent (core_10.AC7)', () => {
     expect(proposeStartPercent([...old, ...recent], 0, 0)).toBe(40);
   });
 
-  it('core_10.AC7 the start is never above 100 and never below 30', () => {
-    fc.assert(
+  it('core_10.AC7 the start is never above 100 and never below 30', async () => {
+    await fc.assert(
       fc.property(fc.array(playArb, { maxLength: 60 }), fc.integer({ min: 0, max: 8 }), fc.integer({ min: 0, max: 8 }), (plays, a, b) => {
         const first = Math.min(a, b);
         const last = Math.max(a, b);

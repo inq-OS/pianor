@@ -1,5 +1,5 @@
 // Covers ft_Y_04.AC9, core_09.AC76.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Chart, ChartNote, PieceMeta } from '../../src/core/chart/index.ts';
 import { compilePiece } from '../../src/core/piece/compile.ts';
@@ -81,9 +81,9 @@ function chartOf(base: Chart, barLength: number, hands: { rh: Piece; lh: Piece; 
 }
 
 describe('the note writer keeps every note of a random piece (ft_Y_04.AC9, core_09.AC76)', () => {
-  it('ft_Y_04.AC9 core_09.AC76 a piece of one voice a hand in any length the game writes comes back note for note', () => {
+  it('ft_Y_04.AC9 core_09.AC76 a piece of one voice a hand in any length the game writes comes back note for note', async () => {
     const meta = metaOf(['RH', 'LH']);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...METERS).chain(([num, den]) => {
         const barLength = (num * 4 * PPQ) / den;
         return fc.record({ num: fc.constant(num), den: fc.constant(den), rh: pieceOf(3, barLength), lh: pieceOf(3, barLength) });
@@ -101,9 +101,9 @@ describe('the note writer keeps every note of a random piece (ft_Y_04.AC9, core_
     );
   });
 
-  it('ft_Y_04.AC9 core_09.AC76 a right hand of two voices comes back note for note, or the writer says what it changed or refuses', () => {
+  it('ft_Y_04.AC9 core_09.AC76 a right hand of two voices comes back note for note, or the writer says what it changed or refuses', async () => {
     const meta = metaOf(['RH', 'LH']);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...METERS).chain(([num, den]) => {
         const barLength = (num * 4 * PPQ) / den;
         return fc.record({ num: fc.constant(num), den: fc.constant(den), rh: pieceOf(2, barLength), rh2: pieceOf(2, barLength), lh: pieceOf(2, barLength) });

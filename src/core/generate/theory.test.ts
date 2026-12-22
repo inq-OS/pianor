@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import levelsJson from '../../../content/curriculum/levels.json';
@@ -44,8 +44,8 @@ describe('beats and note lengths', () => {
 });
 
 describe('composeBar', () => {
-  it('fills the bar exactly with allowed lengths that start where they should (property)', () => {
-    fc.assert(
+  it('fills the bar exactly with allowed lengths that start where they should (property)', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(1, 3, 5), fc.constantFrom(2, 3, 4), fc.integer(), fc.boolean(), (lv, beats, seed, rests) => {
         const allowed = allowedBeats(level(lv), beats, { eighths: true });
         const bar = composeBar(new Random(seed), beats, allowed, { rests: rests && level(lv).rests });
@@ -94,8 +94,8 @@ describe('composeCadence', () => {
     }
   });
 
-  it('fills the bar and ends with the longest note (property)', () => {
-    fc.assert(
+  it('fills the bar and ends with the longest note (property)', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(1, 5), fc.constantFrom(2, 3, 4), fc.integer(), (lv, beats, seed) => {
         const allowed = allowedBeats(level(lv), beats, { eighths: true });
         const bar = composeCadence(new Random(seed), beats, allowed);
@@ -108,8 +108,8 @@ describe('composeCadence', () => {
 });
 
 describe('walkTo', () => {
-  it('starts and ends where asked, never leaps further than allowed, and stays inside the notes (property)', () => {
-    fc.assert(
+  it('starts and ends where asked, never leaps further than allowed, and stays inside the notes (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 3, max: 9 }), fc.integer({ min: 2, max: 12 }), fc.integer({ min: 1, max: 4 }), fc.integer(), (size, count, maxLeap, seed) => {
         const end = 0;
         const walk = walkTo(new Random(seed), { size, count, maxLeap, end });
