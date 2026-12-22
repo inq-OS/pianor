@@ -46,7 +46,7 @@ the game runs on.
    sees it, never off the virtual keyboard's; 0 until set. The timing log's context records it.
 7. **Where it is:** a gear on the admin menu's strip, beside the lock (its rows are full), opened in a tab of its own so the game keeps running beside
    it; a player's screens have no way there. Plain and sharp (d338),
-   English only like the timing lab. `AX-3 provisional:` English only; TODO(R2): Estonian if a teacher uses it.
+   English only like the timing lab. `AX-3 provisional:` English only; IDEA(Later): Estonian if a teacher uses it.
 8. **Export, import and backup:** the record goes out as a file (`pianor-system-config.json`, its `format` and schema version)
    and comes back from one; an imported file, like an earlier version, is shown as its changes against the saved record and
    taken only on a press (d286). A file of another format or version is refused. Every save keeps the record it replaces in the
@@ -56,7 +56,7 @@ the game runs on.
    The game's disk copies (these records and the play logs) report to the lost-save sign left of the gear on every screen
    (`diskCopyWatch`, `settings.diskFailed`): once a disk copy has been kept on this computer, a later one that fails raises it
    until one is written again, so a game that stopped keeping its copies is seen by the student at the screen and the grown-up. It
-   stays silent where none was ever kept (the release zip). The sign is red; an error nobody caught joins it as a red exclamation mark (TODO(painter, R2): both are plain pictures until painted). TODO(R2): the grown-up is not told apart from the student; a line on
+   stays silent where none was ever kept (the release zip). The sign is red; an error nobody caught joins it as a red exclamation mark. TODO(R2): the grown-up is not told apart from the student; a line on
    the System config page when the sign is up would do.
 9. **Try before save** (`src/core/system/trial.ts`, `src/io/admin/trialKeeper.ts`): Try (typed values, a measured touch, an
    import, an earlier version) starts a trial: the whole record tried, kept beside the saved one (`pianor-admin/system-config-trial`),
@@ -68,7 +68,6 @@ the game runs on.
    `fieldsOf` block in `tunables.ts` once its constants are a rules object), content tables
    (`content/curriculum/*.json`) on the page, the timing lab's proposal applied by one press.
 
-- TODO(R2): ergonomics sweep: the trial's box (rule 9) opens over the game too (`showTrialPrompt`, wired in `main.ts`), so the student at the screen can press Save or Revert on the grown-up's trial; `AX-3 provisional` fix: the game's box only reverts or waits, and Save stays on the page.
 
 ## Acceptance criteria
 

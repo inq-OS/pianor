@@ -96,4 +96,3 @@ What the 1991 game does with rock, cliff and stone, with MI1, MI3 and Fate of At
 
 ## Ours
 - TODO(painter, R2): give the knoll's stones and the corner rocks of other pictures the hue turn, the dark share and the rim on the lit side only, as above (the aim of about 70 percent of MI2, docs/art-direction.md section 1).
-- TODO(painter, R2): tag the MI2 cliff rooms `cliff` (mi2-bg-1-058, mi2-bg-2-037, mi2-bg-1-059) and the rooms with rock that lack `rock` (mi2-bg-1-052, mi2-bg-2-038, mi2-bg-4-085, mi2-bg-1-051, mi2-bg-0-020, mi2-bg-4-087), so `find --tags cliff` and `--tags rock` return them.

@@ -11,7 +11,7 @@ async function newPiece(page: Page): Promise<void> {
   await waitForScene(page, 'editor');
 }
 
-type EditorView = { entryState: { piece: { notes: unknown[] } }; history: { present: { title: string; fifths: number; bpm?: number; notes: { hand: string; bar: number; start: number; step: string; octave: number; length: string }[] }; past: unknown[] }; panel: string | null; take: unknown };
+type EditorView = { entryState: { piece: { notes: unknown[] } }; history: { present: { title: string; fifths: number; bpm?: number; notes: { hand: string; bar: number; start: number; step: string; octave: number; length: string }[] }; past: unknown[] }; panel: string | null; take: unknown; takeMarkShare: number | null };
 const editor = <T,>(page: Page, read: (scene: EditorView) => T) =>
   page.evaluate((body) => new Function('scene', `return (${body})(scene)`)(window.__game.scene.getScene('editor')) as T, read.toString());
 
@@ -54,7 +54,11 @@ test('ft_1_02f.AC2 ft_1_02f.AC4 ft_1_02f.AC5 ft_1_02f.AC6 keys played in time ar
   });
   // the take shows what is played while it runs, with Stop in the strip
   await expect.poll(() => editor(page, (s) => s.take !== null && s.entryState.piece.notes.length >= 3 && s.history.present.notes.length === 0)).toBe(true);
+  // a red dot on the write mode's cell while keys sound; in silence it empties before the take ends by itself
+  expect(await editor(page, (s) => s.takeMarkShare)).toBe(1);
+  await expect.poll(() => editor(page, (s) => s.takeMarkShare !== null && s.takeMarkShare < 0.7), { timeout: 15_000, intervals: [100] }).toBe(true);
   await expect.poll(() => editor(page, (s) => s.take === null), { timeout: 15_000 }).toBe(true);
+  expect(await editor(page, (s) => s.takeMarkShare)).toBeNull();
   const notes = await editor(page, (s) => s.history.present.notes.map((n) => `${n.hand} ${n.bar}:${n.start} ${n.step}${n.octave} ${n.length}`));
   expect(notes).toEqual(['RH 0:0 C4 quarter', 'LH 0:0 C3 quarter', 'RH 0:480 D4 quarter', 'RH 0:960 E4 quarter', 'RH 0:1440 F4 quarter', 'RH 1:0 F4 quarter']);
   expect(await editor(page, (s) => s.history.past.length)).toBe(1);

@@ -4,7 +4,7 @@ import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
-import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, openOrnament, repeatGapTicks } from './wait';
+import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
   EXACT_SOURCES, JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
   type PlayMode, type PlayState,
@@ -137,8 +137,8 @@ export class TempoMode implements PlayMode {
   private wrongsInStep = 0;
   private missedInStep = 0;
   private lastJudged: NoteJudged | null = null;
-  /** The keys of the last ornament sign played, open until a right key outside them (`openOrnament`). */
-  private ornamentOpen: ReadonlySet<number> = new Set();
+  /** The keys of the last ornament sign played, still open (`openOrnament`). */
+  private ornamentOpen = NO_ORNAMENT;
   /** Per chart note, the written ticks from the last note on its key (`repeatGapTicks`). */
   private readonly repeatGaps: (number | null)[];
   /** When each key was last pressed, for a key sent twice (`DOUBLE_PRESS_MS`). */
@@ -346,6 +346,7 @@ export class TempoMode implements PlayMode {
     // not for any step: ignored. The following clock keeps the open step's window open, so no key is too late for it,
     // and once the step before is done none is too early either (the count-in before the first step is still no note)
     const rightKey = step.noteIndices.some((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === event.midi);
+    this.keepOrnament(event);
     const early = event.timeMs < from && !(this.follow && step.index > 0 && rightKey); // a wrong key before the window stays no note
     if (early && !rightKey) {
       const stray = this.strayAfter(event);
@@ -381,7 +382,7 @@ export class TempoMode implements PlayMode {
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);
     this.pressTimes.push(event.timeMs);
-    this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi);
+    this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi, step.index, event.timeMs);
     this.progress[match] = 'correct';
     this.tracker.recordCorrect(step.index, firstTry, errorMs, this.hints);
     if (this.gradeHold) {
@@ -490,8 +491,13 @@ export class TempoMode implements PlayMode {
     });
   }
 
+  /** Whatever becomes of the key, one of the open ornament keeps it running: the awaited note too, pressed before its window. */
+  private keepOrnament(event: NoteEvent): void {
+    this.ornamentOpen = ornamentGoesOn(this.ornamentOpen, event.midi, event.timeMs) ?? this.ornamentOpen;
+  }
+
   private isOrnamentPress(midi: number, timeMs: number): boolean {
-    if (this.ornamentOpen.has(midi)) return true;
+    if (ornamentGoesOn(this.ornamentOpen, midi, timeMs)) return true;
     for (let i = Math.max(0, this.stepIndex - 1); i <= this.stepIndex && i < this.steps.length; i++) {
       if (!this.ornaments[i]!.has(midi)) continue;
       const end = i + 1 < this.steps.length ? this.timeOf(i + 1) : Infinity;

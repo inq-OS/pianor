@@ -69,7 +69,7 @@ export function compileOwn(piece: EditorPiece, options: { id: string; author: st
   const level = first.check.fitsLevels[0] ?? LEVELS[LEVELS.length - 1]!.level;
   const best = level === LEVELS[0]!.level ? first : run(level);
   const problems = best.check.diagnostics
-    .map((d) => ({ severity: d.severity, message: d.message, ...(d.rule ? { rule: d.rule } : {}), ...(d.bar ? { bar: d.bar } : {}) }))
+    .map((d) => ({ severity: d.severity, message: d.message, ...(d.rule ? { rule: d.rule } : {}), ...(d.bar !== undefined ? { bar: d.bar } : {}) }))
     .sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1));
   return { abc: best.abc, meta: best.meta, chart: best.check.compiled.chart ?? null, level, fitsLevels: first.check.fitsLevels, problems };
 }

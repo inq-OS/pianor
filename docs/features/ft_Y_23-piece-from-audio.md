@@ -113,6 +113,5 @@ The technical ones (model, runtime, quantiser) are decided above.
 Work tags ([how-we-work.md](../how-we-work.md)).
 
 - TODO(R3): slice 0, the MIDI reader, as the `midi` source of [ft_Y_24](ft_Y_24-import-studio.md).
-- TODO(R3): the audio source in the piece maker's Import (ft_Y_24 step 3), after the maintainer sees a sketch of its control (d282).
 - IDEA(Later): chord symbols over the draft from the pitch classes under the tune, so the harmony shows as symbols and never as invented left-hand notes.
 - IDEA(Later): a pick-up and a half-time choice in the grid; a swing guess from the notes' spacing.

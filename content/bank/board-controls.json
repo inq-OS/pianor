@@ -1,3 +1,6 @@
 {"schemaVersion": 1, "boards": [
-{"board":"board-q2","reviewer":"agent:sonnet-medium","right":5,"controls":6,"counts":false,"fine":16,"weak":4,"refused":0}
+{"board":"board-q2","reviewer":"agent:sonnet-medium","right":5,"controls":6,"counts":false,"fine":16,"weak":4,"refused":0},
+{"board":"bars-again","reviewer":"agent:opus-5-6-medium","right":6,"controls":6,"counts":true,"fine":16,"weak":4,"refused":0},
+{"board":"note-lengths","reviewer":"agent:opus-5-6-medium","right":6,"controls":6,"counts":true,"fine":16,"weak":4,"refused":0},
+{"board":"long-ends","reviewer":"agent:opus-5-6-medium","right":6,"controls":6,"counts":true,"fine":16,"weak":4,"refused":0}
 ]}

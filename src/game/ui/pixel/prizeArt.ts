@@ -510,7 +510,7 @@ export type BackingKind = 'tan';
 /** A backing's one colour. */
 export const BACKING_INK: Readonly<Record<BackingKind, number>> = { tan: C.buff };
 
-/** The things that lie on a backing in the bag, by picture key, and on which: AX-3 provisional (which and which colour): TODO(painter, R2) in ft_1_20. */
+/** The things that lie on a backing in the bag, by picture key, and on which: AX-3 provisional (which and which colour). */
 export const BACKINGS: Readonly<Record<string, BackingKind>> = { 'singing-branch': 'tan' };
 
 /** The backing's share of the thing's bounds on each axis: smaller than the thing, so the thing reaches over it. */

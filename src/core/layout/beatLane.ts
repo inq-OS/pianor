@@ -174,6 +174,14 @@ export function laneLift(dotTick: number, waveTick: number | null, ppq: number, 
 }
 
 /**
+ * The y of a dot of radius `r` at rest on `y` that the wave lifts by `rise`: never over `top`, where the sheet's torn edge
+ * begins, so on the page's first line the wave rises only as far as there is paper (core_13.AC7).
+ */
+export function liftedY(y: number, rise: number, r: number, top: number): number {
+  return y - Math.max(0, Math.min(rise, y - r - top));
+}
+
+/**
  * Where the wave is (a drawn tick) `nowMs` after it left `anchor` (a tick and the time it was there), running at `msPerTick`
  * and at most `reachTicks` past the anchor, where it waits for the next key; null with no anchor or pace.
  */
@@ -193,6 +201,21 @@ export function clickWaveTick(bar: { startTick: number; endTick: number } | null
   if (!bar || !beat || !(msPerQuarter > 0)) return null;
   const quarters = beat.beatInBar * beatQuarters + Math.max(0, nowMs - beat.atMs) / msPerQuarter;
   return Math.max(bar.startTick, Math.min(bar.endTick, bar.startTick + quarters * ppq));
+}
+
+/** The tuning preview's late key (core_13 rule 10): on this quarter of the preview, this many quarters late (orange, not red). */
+export const PREVIEW_LATE_KEY = { quarter: 4, lateBy: 0.35 } as const;
+
+/**
+ * The preview's two waves (core_13 rule 10) `quarters` into its loop, as drawn ticks: the click's runs evenly round the
+ * bars; the student's runs with it to the late key, a little past its dot, goes back to that dot as the key comes and runs
+ * on behind the click, so a lane that follows the click is told from one that follows the student.
+ */
+export function previewWaves(quarters: number, ppq: number, loopTicks: number): { student: number; click: number } {
+  const loop = loopTicks / ppq;
+  const at = loop > 0 ? ((quarters % loop) + loop) % loop : 0;
+  const behind = at >= PREVIEW_LATE_KEY.quarter + PREVIEW_LATE_KEY.lateBy ? PREVIEW_LATE_KEY.lateBy : 0;
+  return { student: (at - behind) * ppq, click: at * ppq };
 }
 
 /** The colours of a played note's dot against the student's own pace (core_13.AC5): green in step, orange a little off, red far off. */

@@ -1,5 +1,5 @@
 import { handShiftMap } from '../core/fingering/shifts';
-import { removeRepeatAt, repeatAround, repeatAt, toggleRepeatEnd, toggleRepeatStart } from '../core/editor/repeats';
+import { removeRepeatAt, repeatAround, repeatAt } from '../core/editor/repeats';
 import { mouseAction, type MouseAction } from '../core/editor/mouse';
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
@@ -9,13 +9,13 @@ import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
 import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
 import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor/keyEdits';
-import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteAt, pasteOverwrites, pasteSpan, replaceBars, type BarRange, type Clip } from '../core/editor/bars';
+import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, replaceBars, shiftedNumbers, type BarRange, type BarShift, type Clip, type PasteWarning } from '../core/editor/bars';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
 import { slurBars, tieBars } from '../core/editor/rangeArcs';
 import { graceFromKey, graceFromPlace, graceItem } from '../core/editor/graces';
-import { barNumbersToShow } from '../core/layout/barNumbers';
+import { barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
 import { addedMarks, NO_MARKS, pendingArc, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
@@ -30,7 +30,7 @@ import { amend, canRedo, canUndo, mapEvery, push, redo, startHistory, undo, type
 import { debugLog } from '../core/debug/debugLog';
 import { entryBackspace, entryDown, entryTick, entryUp, moveCursor, nextEntryPlace, startEntry, type EntryKey, type EntryOptions, type EntryState } from '../core/editor/entryMachine';
 import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, parseEntryPrefs, serializeEntryPrefs, takeGridOf, writeModeOf, type EntryPrefs, type WriteMode } from '../core/editor/entryPrefs';
-import { placeOfTick, silentBars, TAKE_GRID_TICKS, takeStartBar, takeTick, writeTake, type TakeGrid, type TakeKey } from '../core/editor/recordTake';
+import { placeOfTick, silenceLeft, TAKE_GRID_TICKS, takeStartBar, takeTick, writeTake, type TakeGrid, type TakeKey } from '../core/editor/recordTake';
 import { beatQuarters, PPQ, pulsesPerBar } from '../core/chart/time';
 import { cursorAfter, cursorOf, spellKey, staffFor, type StaffMode } from '../core/editor/playEntry';
 import type { NoteEvent } from '../core/judge/types';
@@ -41,7 +41,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, BPM_MAX, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
+  BARS_DEFAULT, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
 } from '../core/editor/model';
@@ -59,8 +59,8 @@ import { compileOwn } from './editor/OwnPieces';
 import { digitOf, EDITOR_KEYS, editorKeyOf, VIM_HELP, vimHelpColumns, vimKeyOf, vimLabelOf, vimWordOf, type EditorKeyName } from './editor/shortcuts';
 import { ChartPlayer } from './preview/ChartPlayer';
 import { panelBitmap } from './ui/pixel/frames';
-import { ACCIDENTAL_ICONS, NOTE_ICONS, REST_ICONS } from './ui/pixel/lengthArt';
-import { C, css, hexCss } from './ui/pixel/palette';
+import { NOTE_ICONS } from './ui/pixel/lengthArt';
+import { C, PALETTE, css, hexCss } from './ui/pixel/palette';
 import { clipToWidth } from '../core/text/clip';
 import { GESTURE_SIZE, HELP_ARROW, SKETCH_SIZE, gesturePicture, keyCap, staffSketch } from './ui/pixel/mouseArt';
 import { PixelImage, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
@@ -87,19 +87,10 @@ import { ownIdFor } from '../core/editor/pieceFile';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { addNode, freeNodeId, valuesAt, writeBlank, type Place } from '../core/song/edit';
 import type { SongValues } from '../core/song/schema';
+import { pieceTitle } from '../core/text/pieceTitle';
 import { circleItem } from './CircleOfFifthsScene';
 import { STAFF_FONT } from './ui/staff/staffFont';
 
-/**
- * Heights in art pixels of the options rows and the bottom bar. No top bar: the staff needs every row it can get, as a
- * grand staff takes about 30 staff spaces and the smallest view (320x180) leaves only 157 rows under the toolbar.
- * Two option rows: meter, bars, the title, Listen and Try it; then the tempo, the sharp, flat and natural tools, the key,
- * Notes or Rests and the pages. Each fits the smallest 320-wide view, in Estonian too.
- */
-// AX-3 provisional: which rows give way at 320x180; chose dropping the top bar and merging rows, keeping every button
-const OPTIONS = 48;
-/** One row (lengths, delete, undo, redo) and the checker's message under it, across the screen: it may take two lines. */
-const BOTTOM = 37;
 /** Gaps between buttons: inside a group of choices, between groups and around the - and + of a number. */
 const CHOICE_GAP = 2;
 /** A cell of the paste menu (x1, x2, x4). */
@@ -107,26 +98,15 @@ const PASTE_ITEM_WIDTH = 16;
 const GROUP_GAP = 4;
 /** The rows of buttons: centre lines under the vine (options) and under the bottom bar's top. */
 const OPTIONS_ROW_Y = 9;
-const KEY_ROW_Y = 23;
-/** The second row of tools, under the keys: copy a bar and paste it at the end. */
-const COPY_ROW_Y = 40;
-const EDIT_ROW_Y = 9;
-/** The checker's message starts this far under the bottom bar's top, just under its buttons. */
-const STATUS_DROP = 16;
 /** A line of text centred on a button row starts this far above the row's centre. */
 const TEXT_RISE = 4;
 const STEP_WIDTH = 16;
-/** The |: and :| buttons: narrower than the steps, so the key row still fits at 320 pixels. */
-const REPEAT_WIDTH = 12;
 /** A meter button of the A time's question. */
 const KEY_WIDTH = 26;
 /** A button with a note or a rest on it. */
 const ICON_BUTTON_WIDTH = 20;
 /** A menu cell that holds an item's picture (`itemArt.ts`, 28 x 20 cells) inside its frame. */
 const ITEM_MENU_CELL = { w: 32, h: 24 } as const;
-/** The finger buttons 1 to 5 and AUTO on the copy row (ft_1_02d.AC13). */
-const FINGER_WIDTH = 16;
-const AUTO_WIDTH = 34;
 /** The curriculum's levels, for AUTO fingers: the hand positions of each level (content/curriculum/levels.json). */
 const LEVEL_TABLE: readonly LevelDefinition[] = levelsFileSchema.parse(levelsJson).levels;
 const FLASH_MS = 500;
@@ -325,7 +305,7 @@ export class EditorScene extends PixelScene {
   /** The bar the open bubble was opened on by a right click on a free place, or null (More, a note, the keys). */
   private bubbleBar: number | null = null;
   /** The paste that warned it writes over notes (ft_1_02d.AC37): the same paste on the same piece and bars does it. */
-  private pasteWarn: { piece: EditorPiece; from: number; to: number } | null = null;
+  private pasteWarn: PasteWarning | null = null;
   /** The column (bar, start and keys) whose chord was last named (ft_1_29 slice D), so the name is said once for it. */
   private namedColumn: string | null = null;
   /** The ghost copies of a drag-repeat, over the bars they will take. */
@@ -351,13 +331,11 @@ export class EditorScene extends PixelScene {
   private target: Phaser.GameObjects.Graphics | null = null;
   /** Writing notes or rests. */
   private entry: EntryMode = 'note';
-  private entryButton: PixelButton | null = null;
   /** The page of lines on screen, and the bar whose page to show after the next edit. */
   private page = 0;
   private follow: number | null = null;
   private pageText: SceneText | null = null;
   private ghostLabel: Phaser.GameObjects.Text | null = null;
-  private status: SceneText | null = null;
   private titleInput: HTMLInputElement | null = null;
   /** Save asked for a title (a new piece without a name of its own): Enter in the title field saves once it has one. */
   private titleAsked = false;
@@ -373,7 +351,6 @@ export class EditorScene extends PixelScene {
   private tryButton: PixelButton | null = null;
   private undoButton: PixelButton | null = null;
   private redoButton: PixelButton | null = null;
-  private lengthButtons = new Map<EditorLength, PixelButton>();
   private bpmText: SceneText | null = null;
   /** The key's label in the time panel (ft_1_02f.AC8). */
   private keyLabelText: SceneText | null = null;
@@ -389,6 +366,8 @@ export class EditorScene extends PixelScene {
    * A step with no record (none is expected: every push records one) leaves the time as it is.
    */
   private autoAt = new WeakMap<EditorPiece, boolean>();
+  /** The bars to fix at each step of the history (ft_Y_19.AC4): they follow their bars, and Undo and Redo bring them back. */
+  private fixAt = new WeakMap<EditorPiece, readonly number[]>();
   private meterAsk: Beats | null = null;
   /**
    * A new time tried on a written piece (ft_1_02d.AC56): the piece it was tried on and the re-barred piece, shown on the staff
@@ -414,14 +393,12 @@ export class EditorScene extends PixelScene {
   private vimLast: NoteRef | null = null;
   /** The vim mode line at the top left of the staff, drawn again with each key. */
   private vimText: SceneText | null = null;
-  private staffButton: PixelButton | null = null;
   /** The dynamic mark of the selected note, cycled pp to ff then none (core_09.AC16). */
   private dynamicButton: PixelButton | null = null;
   /** With the band (ft_1_20): the notes' item, the Save button (its tooltip says which levels the piece fits) and the Kiur-less message bubble under the top strip. */
   private lengthItem: PixelButton | null = null;
   /** With the band: the rests' item beside the notes' one (two items, each scrolled like the other). */
   private saveButton: PixelButton | null = null;
-  private barsText: SceneText | null = null;
   private pickupText: SceneText | null = null;
   private meterText: SceneText | null = null;
   /** The time panel's three groups across the screen (art pixels), for the wheel over them. */
@@ -441,10 +418,8 @@ export class EditorScene extends PixelScene {
   private panel: 'time' | null = null;
   /** The time panel's keys: the group they act on and a tempo typed so far (ft_1_02d.AC21). */
   private timeKeys: TimePanelState = TIME_PANEL_START;
-  /** With the band: whether the page buttons over the staff were drawn (only while the piece has more than one page). */
+  /** Whether the page buttons over the staff were drawn (only while the piece has more than one page). */
   private pageButtonsDrawn = false;
-  /** Where the bar buttons after the last bar were drawn, to draw them again when it moves. */
-  private shortTapButton: PixelButton | null = null;
   /** What a played key does, and the grid of a take (ft_1_02f.AC1, AC3), kept on this device. */
   private writeMode: WriteMode = 'step';
   private takeGrid: TakeGrid = 'eighth';
@@ -469,6 +444,10 @@ export class EditorScene extends PixelScene {
    * tempo, the keys so far (each with its down and up tick) and the grid step last written, so the staff is drawn again only
    * when the take has moved on a step or a key changed.
    */
+  /** The settings bar's write mode cell, the take's red dot on it, and how full it is drawn (null: no take). */
+  private writeButton: PixelButton | null = null;
+  private takeMark: Phaser.GameObjects.Graphics | null = null;
+  private takeMarkShare: number | null = null;
   /** The pointer press (its down time) that ended a take: the strip's Stop it lands on starts nothing. */
   private takeEndedBy: number | null = null;
   private take: { base: EditorPiece; startBar: number; startMs: number; bpm: number; keys: TakeKey[]; step: number; changed: boolean } | null = null;
@@ -723,14 +702,14 @@ export class EditorScene extends PixelScene {
 
   protected override clear(): void {
     this.lengthItem = null;
+    this.writeButton = null;
+    this.takeMark = null;
+    this.takeMarkShare = null;
     this.saveButton = null;
-    this.barsText = null;
     this.pickupText = null;
     this.meterText = null;
     this.timeGroups = [];
     this.messageBox = null;
-    this.staffButton = null;
-    this.shortTapButton = null;
     this.dynamicButton = null;
     this.accidentalButton = null;
     this.repeatButton = null;
@@ -749,14 +728,11 @@ export class EditorScene extends PixelScene {
     this.target = null;
     this.cursorMark?.destroy();
     this.cursorMark = null;
-    this.entryButton = null;
     this.pageText = null;
-    this.status = null;
     this.listenButton = null;
     this.tryButton = null;
     this.undoButton = null;
     this.redoButton = null;
-    this.lengthButtons.clear();
     this.bpmText = null;
     this.removeTitleInput();
   }
@@ -1129,7 +1105,6 @@ export class EditorScene extends PixelScene {
     const next = nextLength(this.piece, placed);
     if (next === this.length) return;
     this.length = next;
-    for (const [l, button] of this.lengthButtons) button.setActive(l === next);
     this.showLength();
   }
 
@@ -1162,7 +1137,7 @@ export class EditorScene extends PixelScene {
     this.repeatDrag = null;
     this.repeatGhost?.clear();
     if (!drag || drag.copies === 0) return;
-    this.apply(insertBars(this.piece, drag.range.to + 1, copyBars(this.piece, drag.range), drag.copies), null);
+    this.apply(insertBars(this.piece, drag.range.to + 1, copyBars(this.piece, drag.range), drag.copies), null, { at: drag.range.to + 1, removed: 0, added: drag.copies * (drag.range.to - drag.range.from + 1) });
   }
 
   /**
@@ -1513,10 +1488,13 @@ export class EditorScene extends PixelScene {
     return true;
   }
 
+  /** The title field, a take running or a warned paste has the key, before any tool. */
+  private keyUsedUp(e: KeyboardEvent): boolean {
+    return this.titleKey(e) || this.keyEndsTake(e) || this.keyEndsPasteWarning(e);
+  }
+
   private key(e: KeyboardEvent): void {
-    if (!this.scene.isActive() || this.titleKey(e)) return;
-    if (this.keyEndsTake(e)) return;
-    this.keyEndsPasteWarning(e);
+    if (!this.scene.isActive() || this.keyUsedUp(e)) return;
     // the computer keyboard is no piano here (ft_1_02d.AC14): the piano's listener comes after this one and never hears its keys
     if (PIANO_KEYS.test(e.code)) e.stopPropagation();
     if (this.keyMenu && this.keyMenuKey(e)) return;
@@ -1560,13 +1538,19 @@ export class EditorScene extends PixelScene {
 
   /**
    * A paste that warned it writes over notes is done only by the same paste next (ft_1_02d.AC37): any other key in between
-   * (a lone modifier is none; V and the paste menu's digits are the paste) asks again.
+   * (a lone modifier is none; V, the paste menu's digits and vim's p over the bars are the paste) asks again.
+   * True for the paste's key held down, which is no second paste and is dropped.
    */
-  private keyEndsPasteWarning(e: KeyboardEvent): void {
-    if (!this.pasteWarn || ['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return;
+  private keyEndsPasteWarning(e: KeyboardEvent): boolean {
+    if (!this.pasteWarn || ['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return false;
     const ctrl = e.ctrlKey || e.metaKey;
-    if ((ctrl && e.code === 'KeyV') || this.keyMenu?.name === 'paste' || editorKeyOf(e) === 'paste') return;
+    const letter = this.vim ? this.vim.mode === 'visual' && !ctrl && e.key.toLowerCase() === 'p' : editorKeyOf(e) === 'paste';
+    if ((ctrl && e.code === 'KeyV') || this.keyMenu?.name === 'paste' || letter) {
+      if (e.repeat) e.preventDefault();
+      return e.repeat;
+    }
     this.forgetPasteWarning();
+    return false;
   }
 
   /** The warned paste forgotten, its red bars taken off the staff. */
@@ -1605,7 +1589,7 @@ export class EditorScene extends PixelScene {
       photoBack: () => this.photoKey(-1),
       photoOn: () => this.photoKey(1),
       nextFix: () => this.nextFix(),
-      piece: () => this.openPanel('time'),
+      time: () => this.openPanel('time'),
       notes: () => this.lengthKey('note'),
       rests: () => this.lengthKey('rest'),
       accidentals: () => this.cycleAccidental(),
@@ -1794,8 +1778,7 @@ export class EditorScene extends PixelScene {
     const fromScreen = (x1: number, y1: number, x2: number, y2: number): Rect => ({ x: Math.floor(x1 / scale), y: Math.floor(y1 / scale), w: Math.ceil((x2 - x1) / scale), h: Math.ceil((y2 - y1) / scale) });
     if (spot === 'band') {
       const bandTop = this.bandTop;
-      if (this.bandShown && bandTop !== null) return { x: 0, y: this.mainTopRows + bandTop, w: this.px.width, h: this.stripHeight };
-      return { x: 0, y: this.mainTopRows, w: this.px.width, h: OPTIONS };
+      return bandTop === null ? null : { x: 0, y: this.mainTopRows + bandTop, w: this.px.width, h: this.stripHeight };
     }
     const c = this.keyCursor;
     const bar = c && this.layout ? this.layout.bars[c.bar] : undefined;
@@ -1837,7 +1820,6 @@ export class EditorScene extends PixelScene {
   private staffItems(): MenuItem[] {
     return STAFF_ORDER.map((mode) => ({ label: t(STAFF_LABEL[mode]), active: mode === this.staffMode, onPick: () => {
       this.staffMode = mode;
-      this.showEntryOptions();
     } }));
   }
 
@@ -1930,8 +1912,8 @@ export class EditorScene extends PixelScene {
 
   // ------------------------------------------------------------------------------------------------------------ edits
 
-  /** Keep an edit (and select `select`), or say why it was refused and flash the note it was about. */
-  private apply(edit: Edit, select: NoteRef | null): void {
+  /** Keep an edit (and select `select`), or say why it was refused and flash the note it was about. `shift`: the bars it put in or took out. */
+  private apply(edit: Edit, select: NoteRef | null, shift?: BarShift): void {
     // ft_Y_15: one test of `on` while the debug log is off
     if (debugLog.on) debugLog.log('edit', `${edit.ok ? 'ok' : `refused ${edit.reason}`}${select ? ` ${select.hand} bar ${select.bar} at ${select.start}` : ''}`);
     if (!edit.ok) {
@@ -1948,14 +1930,24 @@ export class EditorScene extends PixelScene {
     // any other edit (an item pressed) ends the repeat's pick, so later clicks write again
     if (this.repeatPick) this.disarm();
     if ((this.arcFrom && !findNote(edit.piece, this.arcFrom)) || (this.graceFor && !findNote(edit.piece, this.graceFor))) this.disarm();
+    this.keepFixBars();
     this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
     this.autoAt.set(this.history.present, this.meterAuto);
+    if (shift && this.fix) this.fixAt.set(this.history.present, shiftedNumbers(this.fix.bars, shift));
     this.resync();
     this.selected = select && findNote(this.piece, select) ? select : null;
     this.say(this.pickMessage());
     // the A time: a first bar written to its end asks for its time at once
     if (this.askMeter(0)) return;
     this.refreshStaff();
+  }
+
+  /** The bars to fix are those kept for the piece shown; a piece with none kept has the ones in use. */
+  private keepFixBars(): void {
+    if (!this.fix) return;
+    const kept = this.fixAt.get(this.history.present);
+    if (kept) this.fix = { ...this.fix, bars: kept };
+    else this.fixAt.set(this.history.present, this.fix.bars);
   }
 
   private change(next: EditorPiece): void {
@@ -2040,7 +2032,6 @@ export class EditorScene extends PixelScene {
       return;
     }
     this.length = length;
-    for (const [l, button] of this.lengthButtons) button.setActive(l === length);
     this.showLength();
     if (this.selected) this.apply(setLength(this.piece, this.selected, length), this.selected);
   }
@@ -2065,16 +2056,9 @@ export class EditorScene extends PixelScene {
   /** The Note / Rest switch: a click on a shadow writes a note or a rest of the selected length. */
   private toggleEntry(): void {
     this.entry = this.entry === 'note' ? 'rest' : 'note';
-    if (this.bandShown) {
-      // with the band the writer cell, always armed (purple), turns to what a click writes now
-      this.lengthItem?.setLabel(t(`editor.entry.${this.entry}`));
-      this.lengthItem?.setTooltip(t(`editor.entry.${this.entry}.tip`));
-    } else {
-      this.entryButton?.setLabel(t(`editor.entry.${this.entry}`));
-      this.entryButton?.setIcon(this.entry === 'rest' ? REST_ICONS.quarter : NOTE_ICONS.quarter);
-    }
-    // the length buttons show what a click writes: notes, or rests of those lengths
-    for (const [l, button] of this.lengthButtons) button.setIcon((this.entry === 'rest' ? REST_ICONS : NOTE_ICONS)[l]);
+    // the writer cell, always armed (purple), turns to what a click writes now
+    this.lengthItem?.setLabel(t(`editor.entry.${this.entry}`));
+    this.lengthItem?.setTooltip(t(`editor.entry.${this.entry}.tip`));
     this.showLength();
   }
 
@@ -2088,21 +2072,16 @@ export class EditorScene extends PixelScene {
     if (this.entry !== kind) this.toggleEntry();
   }
 
-  /** The dynamic item or button shows the selected note's mark: with the band its scrap (blank for none), else its letters. */
+  /** The dynamic item shows the selected note's mark on its scrap (blank for none). */
   private showDynamic(mark: Dynamic | undefined): void {
-    if (this.bandShown) this.dynamicButton?.setIcon(dynamicPicture(mark));
+    this.dynamicButton?.setIcon(dynamicPicture(mark));
     this.dynamicButton?.setLabel(mark ?? '-');
   }
 
-  /** The Length item (with the band) shows the length a click writes, as a note or a rest. */
+  /** The Length item shows the length a click writes, as a note or a rest. */
   private showLength(): void {
-    if (this.bandShown) {
-      // the strip cell shows the sign alone, as it was built (`stripSign`): the whole scrap would cover the cell
-      this.lengthItem?.setIcon(this.stripSign(this.lengthPicture(this.length)));
-      return;
-    }
-    this.lengthItem?.setIcon(this.lengthPicture(this.length));
-    this.lengthItem?.setLabel(t(`editor.length.${this.length}` as StringKey));
+    // the strip cell shows the sign alone, as it was built (`stripSign`): the whole scrap would cover the cell
+    this.lengthItem?.setIcon(this.stripSign(this.lengthPicture(this.length)));
   }
 
   /**
@@ -2140,9 +2119,8 @@ export class EditorScene extends PixelScene {
     this.redraw();
   }
 
-  /** Whether the pointer is on a button or the open time panel over the staff (with the band only). */
+  /** Whether the pointer is on a button or the open time panel over the staff. */
   private overStaffControls(p: Phaser.Input.Pointer): boolean {
-    if (!this.bandShown) return false;
     if (this.pointerOnButton(p)) return true;
     const foot = this.mainTop + this.mainRows * this.px.scale;
     return this.panel !== null && p.y >= foot - this.panelHeight() * this.px.scale && p.y < foot;
@@ -2223,58 +2201,54 @@ export class EditorScene extends PixelScene {
     this.say(t('editor.copy.done'), MESSAGE_MS);
   }
 
-  /** PASTE x1, x2 or x4: the copied bar is added at the end of the piece, that many times. */
-  private pasteBar(times: 1 | 2 | 4): void {
-    if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
-    this.apply(insertBars(this.piece, this.piece.bars, this.barClip, times), null);
-  }
-
   /**
    * CUT: the selected bars go to the clip and are taken out, so the later bars move back. The
    * selection goes and the anchor stays on the cut bar, so Ctrl+V puts the bars back there instead of over the bars that moved in.
    */
   private cutSelection(): void {
     if (!this.barSel) return this.say(t('editor.cut.none'), MESSAGE_MS);
-    const from = this.barSel.from;
+    const { from, to } = this.barSel;
     const { clip, piece } = cutBars(this.piece, this.barSel);
     this.barClip = clip;
     this.clipRange = null;
     this.barSel = null;
     this.barAnchor = from;
-    this.apply({ ok: true, piece }, null);
+    this.apply({ ok: true, piece }, null, { at: from, removed: to - from + 1, added: 0 });
     this.say(t('editor.cut.done'), MESSAGE_MS);
   }
 
   /**
-   * PASTE with Ctrl+V: after a fresh copy or paste, after the selection; over another selection; else before the last click.
-   * A paste that would write over notes warns first (ft_1_02d.AC37): the bars it would replace turn red and the message says
-   * how many notes go; the same paste again does it. False when nothing was pasted.
+   * PASTE with Ctrl+V, or from its menu `times` times as one undo step: after a fresh copy or paste, after the selection; over
+   * another selection; else before the last click. A paste that would write over notes warns first (`pasteMayGo`).
    */
-  private pasteSelection(): boolean {
-    if (!this.barClip) {
-      this.say(t('editor.paste.none'), MESSAGE_MS);
-      return false;
-    }
+  private pasteSelection(times: 1 | 2 | 4 = 1): void {
+    if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
     const sel = this.barSel;
     const fresh = !!sel && !!this.clipRange && sel.from === this.clipRange.from && sel.to === this.clipRange.to;
-    const over = pasteOverwrites(this.piece, sel, fresh);
-    const warned = this.pasteWarn;
-    if (over > 0 && sel && !(warned && warned.piece === this.piece && warned.from === sel.from && warned.to === sel.to)) {
-      this.pasteWarn = { piece: this.piece, from: sel.from, to: sel.to };
+    if (!this.pasteMayGo(sel, fresh)) return;
+    const made = pasteTimes(this.piece, sel, fresh, this.barAnchor, this.barClip, times);
+    if (made.piece && made.shift) this.apply({ ok: true, piece: made.piece }, null, made.shift);
+    if (made.refused) this.apply({ ok: false, reason: made.refused }, null);
+    if (!made.last) return;
+    this.barSel = made.last;
+    this.barAnchor = made.last.from;
+    this.clipRange = made.last;
+    this.refreshStaff();
+  }
+
+  /**
+   * Whether a paste over `sel` goes on (ft_1_02d.AC37): one that would write over notes warns first, the bars it would
+   * replace turn red and the message says how many notes go; the same paste again does it once the warning has been seen.
+   */
+  private pasteMayGo(sel: BarRange | null, fresh: boolean): boolean {
+    const step = pasteStep(this.pasteWarn, this.piece, sel, fresh, this.time.now);
+    if (step === 'warn' && sel) {
+      this.pasteWarn = { piece: this.piece, from: sel.from, to: sel.to, atMs: this.time.now };
       this.refreshStaff();
-      this.say(t('editor.paste.over', { n: over }), MESSAGE_MS * 4);
-      return false;
+      this.say(t('editor.paste.over', { n: pasteOverwrites(this.piece, sel, fresh) }), MESSAGE_MS * 4);
     }
-    this.pasteWarn = null;
-    const { edit, range } = pasteAt(this.piece, sel, fresh, this.barAnchor, this.barClip);
-    this.apply(edit, null);
-    if (edit.ok && range) {
-      this.barSel = range;
-      this.barAnchor = range.from;
-      this.clipRange = range;
-      this.refreshStaff();
-    }
-    return edit.ok;
+    if (step === 'paste') this.pasteWarn = null;
+    return step === 'paste';
   }
 
   /**
@@ -2286,7 +2260,7 @@ export class EditorScene extends PixelScene {
     if (at === null) return this.say(t('editor.insert.none'), MESSAGE_MS);
     const count = this.barSel ? this.barSel.to - this.barSel.from + 1 : 1;
     const edit = insertBlankBars(this.piece, at, count);
-    this.apply(edit, null);
+    this.apply(edit, null, { at, removed: 0, added: count });
     if (!edit.ok) return;
     this.barSel = { from: at, to: at + count - 1 };
     this.barAnchor = at;
@@ -2435,13 +2409,6 @@ export class EditorScene extends PixelScene {
     this.apply({ ok: true, piece: repeatAround(this.piece, pick.startBar, bar) }, this.selected);
   }
 
-  /** "Repeat starts here" or "repeat ends here" on the selected note's bar (core_09.AC20). */
-  private toggleRepeat(side: 'start' | 'end'): void {
-    if (!this.selected) return this.say(t('editor.repeat.none'), MESSAGE_MS);
-    const bar = this.selected.bar;
-    this.apply({ ok: true, piece: side === 'start' ? toggleRepeatStart(this.piece, bar) : toggleRepeatEnd(this.piece, bar) }, this.selected);
-  }
-
   private deleteSelected(): void {
     if (this.selected) return this.apply(removeNote(this.piece, this.selected), null);
     // a placed rest under the keyboard cursor goes too (a rest is never selected, so the cursor names it)
@@ -2528,12 +2495,39 @@ export class EditorScene extends PixelScene {
     const take = this.take;
     if (!take) return;
     const now = takeTick(this.nowMs(), take.startMs, take.bpm);
-    if (silentBars(take.keys, now, barTicks(take.base)) >= TAKE_SILENT_BARS) return this.stopTake();
+    const meter = meterOf(take.base);
+    const beats = TAKE_SILENT_BARS * pulsesPerBar(meter);
+    const left = silenceLeft(take.keys, now, beatQuarters(meter) * PPQ, beats);
+    if (left === 0) return this.stopTake();
+    this.showTakeMark(left / beats);
     const step = Math.floor(now / TAKE_GRID_TICKS[this.takeGrid]);
     if (step === take.step && !take.changed) return;
     take.step = step;
     take.changed = false;
     this.showTake(now);
+  }
+
+  /**
+   * The red dot on the write mode's cell while a take runs (ft_1_02f.AC6), so a take never looks like a test key; in silence it
+   * empties like a clock, a beat at a time, and is gone when the take ends by itself. `share` is what is left, null for no take.
+   */
+  private showTakeMark(share: number | null): void {
+    const button = this.writeButton;
+    if (!button || share === this.takeMarkShare) return;
+    this.takeMarkShare = share;
+    if (!this.takeMark) {
+      this.takeMark = this.add.graphics();
+      this.root.add(this.takeMark);
+      button.attach(this.takeMark);
+    }
+    const g = this.takeMark.clear();
+    if (share === null) return;
+    const r = 3;
+    const x = button.rect.x + button.rect.width - r - 2, y = button.rect.y + r + 2;
+    g.fillStyle(PALETTE[C.ink] ?? 0, 1).fillCircle(x, y, r + 1);
+    g.fillStyle(PALETTE[C.red] ?? 0xff0000, 1);
+    if (share >= 1) g.fillCircle(x, y, r);
+    else g.slice(x, y, r, -Math.PI / 2, -Math.PI / 2 - 2 * Math.PI * share, true).fillPath();
   }
 
   /** The take written from its base up to `now`, drawn on the page of the bar being played, the cursor at the place played. */
@@ -2561,6 +2555,7 @@ export class EditorScene extends PixelScene {
     const take = this.take;
     if (!take) return;
     this.take = null;
+    this.showTakeMark(null);
     contextOf(this).audio.metronome.stop();
     this.showListen(false);
     const end = take.keys.reduce((m, k) => Math.max(m, k.up ?? takeTick(this.nowMs(), take.startMs, take.bpm)), 0);
@@ -2588,7 +2583,6 @@ export class EditorScene extends PixelScene {
     this.stopTake();
     this.writeMode = mode;
     this.savePrefs();
-    this.showEntryOptions();
   }
 
   /** The grid of a take (ft_1_02f.AC1). Kept on this device. */
@@ -2610,12 +2604,13 @@ export class EditorScene extends PixelScene {
 
   /**
    * The write menu: the three modes as pictures (a speaker, the tap, the click), then the mode's own choices as notes: the note
-   * a short tap writes in step, the grid of a take in time and its click on or off. Each pick keeps the ring open (d282), so the choices follow.
+   * a short tap writes in step, the grid of a take in time and its click as an on/off switch. The own choices stand in a column apart. Each pick keeps the ring open (d282), so the choices follow.
    */
   private writeItems(): MenuItem[] {
     const modes: MenuItem[] = WRITE_MODES.map((m) => ({ label: t(m.label), icon: TOOL_ICONS[m.icon], tooltip: t(m.label), active: m.mode === this.writeMode, stay: true, onPick: () => this.setWriteMode(m.mode) }));
     if (this.writeMode === 'step') {
-      return [...modes, ...([false, true] as const).map((eighth) => ({
+      return [...modes, ...([false, true] as const).map((eighth, i) => ({
+        apart: i === 0,
         label: t(eighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off), icon: this.lengthPicture(eighth ? 'eighth' : 'quarter', 'note'), fineIcon: true, tooltip: t('editor.shortTap.tip'),
         active: eighth === this.shortTapEighth, stay: true, onPick: () => {
           if (eighth !== this.shortTapEighth) this.toggleShortTap();
@@ -2623,10 +2618,11 @@ export class EditorScene extends PixelScene {
       }))];
     }
     if (this.writeMode === 'played') {
-      return [...modes, ...TAKE_GRIDS.map((grid) => ({
+      return [...modes, ...TAKE_GRIDS.map((grid, i) => ({
+        apart: i === 0,
         label: t(`editor.write.grid.${grid}`), icon: this.lengthPicture(grid, 'note'), fineIcon: true, tooltip: t(`editor.write.grid.${grid}`),
         active: grid === this.takeGrid, stay: true, onPick: () => this.setTakeGrid(grid),
-      })), { label: t('editor.write.click'), icon: TOOL_ICONS.clickSound, tooltip: t('editor.write.click'), active: this.takeClick, stay: true, onPick: () => this.toggleTakeClick() }];
+      })), { label: t('editor.write.click'), icon: TOOL_ICONS.clickSound, tooltip: t('editor.write.click'), switched: this.takeClick, stay: true, onPick: () => this.toggleTakeClick() }];
     }
     return modes;
   }
@@ -2680,6 +2676,7 @@ export class EditorScene extends PixelScene {
   /** An edit that is not a played key (a mouse edit, undo, redo, the title) starts the entry state again from the piece shown. */
   private resync(): void {
     this.entryState = startEntry(this.history.present);
+    this.keepFixBars();
   }
 
   /** Backspace takes back the last note or rest written by playing; with none, it deletes the selected note as Delete does. */
@@ -2691,24 +2688,9 @@ export class EditorScene extends PixelScene {
     this.afterEntry();
   }
 
-  private cycleStaff(): void {
-    this.staffMode = this.staffMode === 'auto' ? 'RH' : this.staffMode === 'RH' ? 'LH' : 'auto';
-    this.showEntryOptions();
-  }
-
-  /** Cycles the selected note's dynamic mark (core_09.AC16): pp, p, mp, mf, f, ff, then none. */
-  private cycleDynamic(): void {
-    if (!this.selected) return this.say(t('editor.dyn.none'), MESSAGE_MS);
-    const next = nextDynamic(findNote(this.piece, this.selected)?.dynamic);
-    this.apply(setDynamic(this.piece, this.selected, next), this.selected);
-    this.showDynamic(next);
-    this.say(next === undefined ? t('editor.dyn.clear') : t('editor.dyn.set', { mark: next }), MESSAGE_MS);
-  }
-
   private toggleShortTap(): void {
     this.shortTapEighth = !this.shortTapEighth;
     this.savePrefs();
-    this.showEntryOptions();
   }
 
   /** The cursor following the pointer on or off (ft_1_02d.AC34), kept on this device. */
@@ -2886,7 +2868,7 @@ export class EditorScene extends PixelScene {
         if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
         const at = command.before ? c.bar : c.bar + 1;
         const edit = insertBars(this.piece, at, this.barClip, command.count);
-        this.apply(edit, null);
+        this.apply(edit, null, { at, removed: 0, added: command.count * this.barClip.bars });
         if (edit.ok) this.setKeyCursor({ ...c, bar: at, start: 0 }, true);
         return;
       }
@@ -2904,9 +2886,14 @@ export class EditorScene extends PixelScene {
         return this.refreshStaff();
       case 'visualPaste': {
         const sel = this.barSel;
+        if (sel && this.barClip && !this.pasteMayGo(sel, false)) {
+          // the bars stay selected, so the same p answers the warning
+          this.vim = { ...this.vim!, mode: 'visual' };
+          return;
+        }
         this.barSel = null;
         if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
-        if (sel) this.apply(replaceBars(this.piece, sel, this.barClip), null);
+        if (sel) this.apply(replaceBars(this.piece, sel, this.barClip), null, { at: sel.from, removed: sel.to - sel.from + 1, added: this.barClip.bars });
         return this.refreshStaff();
       }
       case 'visualPitch': {
@@ -2989,7 +2976,7 @@ export class EditorScene extends PixelScene {
     if (where === 'after') return this.setKeyCursor(moveInTime(this.piece, c, 1, this.length));
     const at = where === 'barAfter' ? c.bar + 1 : c.bar;
     const edit = insertBlankBars(this.piece, at, 1);
-    this.apply(edit, null);
+    this.apply(edit, null, { at, removed: 0, added: 1 });
     if (edit.ok) this.setKeyCursor({ ...c, bar: at, start: 0 }, true);
   }
 
@@ -3063,13 +3050,6 @@ export class EditorScene extends PixelScene {
     }
     const { mode, keys } = vimShowCmd(this.vim);
     text.setText(t(`editor.vim.${mode}`, { keys }).trimEnd()).setVisible(true);
-  }
-
-  /** Shows the staff mode and the short-tap state on their buttons. */
-  private showEntryOptions(): void {
-    this.staffButton?.setLabel(t(STAFF_LABEL[this.staffMode]));
-    this.shortTapButton?.setLabel(t(this.shortTapEighth ? SHORT_TAP_LABEL.on : SHORT_TAP_LABEL.off));
-    this.shortTapButton?.setActive(this.shortTapEighth);
   }
 
   private undo(): void {
@@ -3161,7 +3141,7 @@ export class EditorScene extends PixelScene {
       const row = rows.find((r) => r.id === place.nodeId);
       if (!row || row.kind !== 'blank') return null;
       values = { bpm: row.bpm.value, key: row.key.value, meter: row.meter.value };
-      title = `${song.title}: ${row.name}`;
+      title = `${pieceTitle(song)}: ${row.name}`;
       bars = row.bars;
       // a blank part is as long as its song made it: its bars stay, the free bar comes after them
       this.partBars = bars;
@@ -3215,7 +3195,7 @@ export class EditorScene extends PixelScene {
       { label: t('editor.saveAlone'), onPick: () => this.saveWhere(null) },
       ...songs.slice(at * perPage, (at + 1) * perPage).map((song): MenuItem => {
         // a long song title is cut to the cell, with the whole of it in the tooltip, so it never runs over the next choice
-        const label = t('editor.saveInto', { title: song.title });
+        const label = t('editor.saveInto', { title: pieceTitle(song) });
         const shown = clipToWidth(label, WHERE_CELL_WIDTH - LABEL_PAD, (text) => this.textWidth(text));
         return { label: shown, keepCase: true, ...(shown !== label ? { tooltip: label } : {}), onPick: () => this.saveWhere(song.id) };
       }),
@@ -3363,7 +3343,7 @@ export class EditorScene extends PixelScene {
     this.saved = piece;
     this.placeInSong(result.id);
     const song = this.song ? context.ownSongs.get(this.song.songId) : undefined;
-    this.say(!result.saved ? t('editor.savedHere') : song ? t('editor.savedSong', { title: song.title }) : t('editor.saved'), MESSAGE_MS);
+    this.say(!result.saved ? t('editor.savedHere') : song ? t('editor.savedSong', { title: pieceTitle(song) }) : t('editor.saved'), MESSAGE_MS);
     // a `:wq` that stopped to ask for the title leaves however the save then came (Enter in the title, or Save)
     this.leaveIfSaved();
   }
@@ -3559,15 +3539,10 @@ export class EditorScene extends PixelScene {
   }
 
   private updateStatus(): void {
-    // with the band: a message in the strip at the foot, the levels the piece fits in the Save cell's tooltip (no status line, ft_1_20.AC3)
-    if (this.bandShown) {
-      this.showMessage(this.message);
-      const fit = this.fitText();
-      this.saveButton?.setTooltip(fit ? `${t('editor.save')}: ${fit}` : t('editor.save'));
-      return;
-    }
-    if (!this.status) return;
-    this.status.setText(this.message || this.fitText());
+    // a message in the strip at the foot, the levels the piece fits in the Save cell's tooltip (no status line, ft_1_20.AC3)
+    this.showMessage(this.message);
+    const fit = this.fitText();
+    this.saveButton?.setTooltip(fit ? `${t('editor.save')}: ${fit}` : t('editor.save'));
   }
 
   private fitText(): string {
@@ -3627,9 +3602,7 @@ export class EditorScene extends PixelScene {
     this.follow = null;
     this.page = Math.max(0, Math.min(this.layout.pageCount - 1, this.page));
     if (debugLog.on) debugLog.log('staff', `${this.piece.bars} bars, ${this.chart.notes.length} notes, page ${this.page + 1} of ${this.layout.pageCount}`);
-    // every bar has its number while writing, whatever the reading setting says: the person editing has to find bars;
-    // a pick-up is bar 0, as printed (core_09.AC25)
-    const numbers = barNumbersToShow('every', this.chart.bars.length, 0, firstPrintedBar(this.chart));
+    const numbers = this.shownNumbers(this.chart);
     // free time is where the next note goes: only the rests the author placed are drawn
     const drawn = drawnWhileWriting(this.layout, this.chart, shown);
     // the selected bars are a band over the parchment (under the pointer's target box); the selection ends where the piece ends
@@ -3665,11 +3638,10 @@ export class EditorScene extends PixelScene {
     // the option buttons are drawn once: show the tempo of the piece now (also after undo and redo)
     this.bpmText?.setText(t('editor.bpm', { bpm: bpmOf(this.piece) }));
     this.pageText?.setText(this.pageLabel(this.layout.pageCount));
-    this.barsText?.setText(t('editor.bars', { bars: shown.bars }));
     this.pickupText?.setText(pickupLabel(shown));
     this.meterText?.setText(this.meterLabel());
-    // with the band, the page buttons over the staff are there only while the piece has more than one page
-    if (this.bandShown && (this.layout.pageCount > 1) !== this.pageButtonsDrawn) {
+    // the page buttons over the staff are there only while the piece has more than one page
+    if ((this.layout.pageCount > 1) !== this.pageButtonsDrawn) {
       this.pageTurnPending = pageTurn;
       this.redraw();
       return;
@@ -3680,9 +3652,9 @@ export class EditorScene extends PixelScene {
     if (this.titleInput && this.titleInput.value !== this.shownTitle()) this.titleInput.value = this.shownTitle();
   }
 
-  /** Which page is shown: "page 2 of 3" in the strip over the band (ft_1_02a.AC11), "2/3" in the rows of buttons. */
+  /** Which page is shown: "page 2 of 3" in the strip over the band (ft_1_02a.AC11). */
   private pageLabel(pages: number): string {
-    return t(this.bandShown ? 'editor.pageOf' : 'editor.page', { page: this.page + 1, pages });
+    return t('editor.pageOf', { page: this.page + 1, pages });
   }
 
   /** A faint note head at the tonic on every place a note can go, on the page shown. */
@@ -3754,8 +3726,8 @@ export class EditorScene extends PixelScene {
   /**
    * The bubble (ft_1_20, d282) for what is under the pointer, each option in its fixed slot. On a note (it becomes the
    * selected note, unless it is in the selected bars, which the options then act on): 0 length, 1 accidental, 2 delete, 3 tie
-   * or slur, 4 dynamic, 5 fingers, 6 grace note (paste with bars selected), 7 copy (`noteOptions`). On the time signature: 0
-   * the time panel. On the clef or the key signature: 0 the key's circle. Elsewhere on the staff (the entry cursor moves
+   * or slur, 4 dynamic, 5 fingers, 6 grace note (paste with bars selected), 7 copy (`noteOptions`). On the time signature
+   * or a bar's number: 0 the time panel. On the clef or the key signature: 0 the key's circle. Elsewhere on the staff (the entry cursor moves
    * there): 0 notes or rests, 1 paste at that bar, 2 repeat, 3 the staff for played notes, 4 the short tap, 5 the cursor's
    * follow switch, 6 remove repeat, 7 the key's circle (from More). From More (`at` null): the note's options while one is
    * selected, else the place's.
@@ -3786,7 +3758,7 @@ export class EditorScene extends PixelScene {
    */
   protected override bubbleAim(at: { x: number; y: number }): { x: number; y: number } {
     const hit = this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }, 'near');
-    if (!this.layout || !this.chart || !hit) return at;
+    if (!this.layout || !this.chart || !hit || (hit.kind !== 'note' && this.onBarNumber(at))) return at;
     let point: { x: number; y: number } | null = null;
     if (hit.kind === 'note') point = this.layout.notes.find((n) => n.index === hit.noteIndex) ?? null;
     else if (hit.kind === 'place') {
@@ -3798,10 +3770,27 @@ export class EditorScene extends PixelScene {
     return { x: (this.staffLeft + point.x - this.root.x) / scale, y: (this.staffTop + point.y - this.root.y) / scale };
   }
 
+  /** Whether a point in art rows is on a bar's number (ft_1_20's table: its bubble is the time panel). */
+  private onBarNumber(at: { x: number; y: number }): boolean {
+    if (!this.layout || !this.chart) return false;
+    const k = this.px.scale;
+    const point = { x: this.root.x + at.x * k - this.staffLeft, y: this.root.y + at.y * k - this.staffTop };
+    return point.y >= 0 && point.y <= this.staffHeight && barOfNumberAt(this.layout, this.shownNumbers(this.chart), point, this.page) !== null;
+  }
+
+  /**
+   * Every bar has its number while writing, whatever the reading setting says: the person editing has to find bars; a
+   * pick-up is bar 0, as printed (core_09.AC25).
+   */
+  private shownNumbers(chart: Chart): BarNumber[] {
+    return barNumbersToShow('every', chart.bars.length, 0, firstPrintedBar(chart));
+  }
+
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
     if (this.meterModal()) return null;
     const hit = at ? this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }, 'near') : null;
-    if (hit?.kind === 'time') return [{ label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') }];
+    // the time is changed where it is written, or from any bar's number
+    if (hit?.kind === 'time' || (at && hit?.kind !== 'note' && this.onBarNumber(at))) return [{ label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') }];
     // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
     if (hit?.kind === 'key') return [circleItem(() => this.openCircle())];
     // the bar a right click on the staff was in: the repeat picked there starts on it (ft_1_02d.AC38)
@@ -3933,7 +3922,12 @@ export class EditorScene extends PixelScene {
       ...(!piano || this.piece.hands !== 'both' ? [] : [{ label: t(STAFF_LABEL[this.staffMode]), icon: TOOL_ICONS.staff, tooltip: t('editor.staff.tip'), shortcut: EDITOR_KEYS.staff.label, onClick: () => undefined, menu: { items: () => this.staffItems(), cell: { w: 40, h: BAR_BUTTON_HEIGHT }, columns: 3 } }]),
       ...(!piano ? [] : [{
         label: t(this.writeModeItem().label), icon: TOOL_ICONS[this.writeModeItem().icon], tooltip: t('editor.write.tip'), shortcut: EDITOR_KEYS.shortTap.label, onClick: () => undefined,
-        menu: { items: () => this.writeItems(), cell: ITEM_MENU_CELL, columns: 7 } }]),
+        menu: { items: () => this.writeItems(), cell: ITEM_MENU_CELL, columns: 7 },
+        ref: (b: PixelButton) => {
+          this.writeButton = b;
+          this.takeMark = null;
+          this.takeMarkShare = null;
+        } }]),
       { label: t(this.followOn ? 'editor.follow.on' : 'editor.follow.off'), icon: this.followOn ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, tooltip: t('editor.follow.tip'), onClick: () => undefined, menu: { items: () => this.followItems(), cell: ITEM_MENU_CELL, columns: 2 } },
     ];
   }
@@ -3996,8 +3990,11 @@ export class EditorScene extends PixelScene {
    * while the piece has more than one page, Import and Export; the staff starts under that strip (the message is in the
    * strip at the foot, `afterFrame`). The time panel (time, pick-up, tempo) opens over the staff's foot; + and - after the last bar add or take bars.
    */
-  private drawOverBand(): void {
+  protected draw(): void {
     const { scale } = this.px;
+    this.sky();
+    // no top bar: the title field is in the strip between the door and the gear; the door leaves (d088)
+    this.backWith(() => this.leave());
     const rows = this.mainRows;
     const piece = this.piece;
     const strip = this.cornerStrip;
@@ -4062,7 +4059,7 @@ export class EditorScene extends PixelScene {
 
   /** What the piece maker says stands in the strip at the foot, never over the staff (ft_1_02d.AC54): made once the strip is drawn. */
   protected override afterFrame(free: StripFree | null): void {
-    if (!this.bandShown || !free) return;
+    if (!free) return;
     const layer = this.overStaff();
     const image = new PixelImage(this, 0, 0, panelBitmap(5, 5, 'bubble')).setVisible(false);
     const text = this.sceneText(0, 0, '', { color: C.ink }).setVisible(false);
@@ -4193,6 +4190,8 @@ export class EditorScene extends PixelScene {
         const named = setTitle(piece, input.value);
         const auto = this.autoAt.get(piece);
         if (auto !== undefined) this.autoAt.set(named, auto);
+        const fix = this.fixAt.get(piece);
+        if (fix) this.fixAt.set(named, fix);
         return named;
       });
       if (this.titleTaken && titleProblem(input.value, this.takenTitles()) !== 'taken') {
@@ -4208,13 +4207,10 @@ export class EditorScene extends PixelScene {
 
   /**
    * The paste menu: the copied bars once, twice or four times where Ctrl+V puts them (before the bar last pressed, or after
-   * a fresh copy). AX-3 provisional: x2 and x4 are that many pastes, each its own undo step.
+   * a fresh copy), one undo step however many (ft_1_02d.AC28).
    */
   private pasteItems(): MenuItem[] {
-    return ([1, 2, 4] as const).map((times) => ({ label: t(`editor.paste.${times}`), tooltip: t('editor.paste.tip'), keepCase: true, preview: this.pastePreview(times), onPick: () => {
-      // a paste that only warned (ft_1_02d.AC37) stops the rest: the same pick again does them all
-      for (let i = 0; i < times; i++) if (!this.pasteSelection()) break;
-    } }));
+    return ([1, 2, 4] as const).map((times) => ({ label: t(`editor.paste.${times}`), tooltip: t('editor.paste.tip'), keepCase: true, preview: this.pastePreview(times), onPick: () => this.pasteSelection(times) }));
   }
 
   /**
@@ -4463,150 +4459,6 @@ export class EditorScene extends PixelScene {
     this.apply(piece, null);
     this.meterText?.setText(this.meterLabel());
     this.redraw();
-  }
-
-  protected draw(): void {
-    const { width, scale } = this.px;
-    const rows = this.mainRows;
-    this.sky();
-    const piece = this.piece;
-
-    // no top bar: the title field is on the first options row; Back, export, import and save are on the toolbar (d088)
-    this.backWith(() => this.leave());
-    if (this.bandShown) return this.drawOverBand();
-    // a button in a row: `at` is its left edge, from `row(...).take(width)`
-    const button = (at: number, y: number, width: number, label: string, onClick: () => void) =>
-      this.button({ x: at + width / 2, y, width, height: BAR_BUTTON_HEIGHT, label, onClick });
-    const iconButton = (at: number, y: number, label: string, icon: Bitmap, onClick: () => void) =>
-      this.button({ x: at + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label, icon, iconOnly: true, tooltip: label, onClick });
-
-    // first row: time, bars (no hand choice: the editor always writes on both staves), the title, Listen and Try it
-    const optionY = OPTIONS_ROW_Y;
-    // the meter and the key are not here: a press on the staff's time signature or clef sets them
-    const barsRow = row(BAR_EDGE, GROUP_GAP);
-    // the bar count only shows: the bars follow the writing (ft_1_02a.AC18)
-    const bars = this.sceneText(barsRow.next, optionY - TEXT_RISE, t('editor.bars', { bars: piece.bars }), { color: C.white, shadow: C.groove });
-    this.root.add(bars);
-    barsRow.take(bars.width);
-    const tryAt = width - BAR_EDGE - ICON_BUTTON_WIDTH;
-    const listenAt = tryAt - CHOICE_GAP - ICON_BUTTON_WIDTH;
-    // Listen (the ear; a square to stop while it plays) and Try it (play): pictures, the words are the tooltips
-    const playing = this.player?.isPlaying === true;
-    this.listenButton = iconButton(listenAt, optionY, playing ? t('editor.stop') : t('editor.listen'), playing ? TOOL_ICONS.stop : TOOL_ICONS.sound, () => this.listen());
-    // the keys of the tools, shown on them by F1 (ft_1_02d.AC19)
-    this.markKey(iconButton(tryAt, optionY, t('editor.try'), TOOL_ICONS.play, () => this.tryIt()), EDITOR_KEYS.tryIt.label);
-    this.markKey(this.listenButton, EDITOR_KEYS.listen.label);
-    const titleAt = barsRow.end + GROUP_GAP;
-    this.placeTitleInput(titleAt, listenAt - GROUP_GAP - titleAt);
-
-    // second row: the tempo of the piece, written into its ABC (Q:) and chart, so the preview, Try it and the game play at it
-    const keyY = KEY_ROW_Y;
-    const bpmRow = row(BAR_EDGE, GROUP_GAP);
-    button(bpmRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '-', () => this.stepBpm(-1));
-    this.bpmText = this.sceneText(bpmRow.next, keyY - TEXT_RISE, t('editor.bpm', { bpm: BPM_MAX }), { color: C.white, shadow: C.groove });
-    this.root.add(this.bpmText);
-    bpmRow.take(this.bpmText.width);
-    button(bpmRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '+', () => this.stepBpm(1));
-    // the sharp, flat and natural tools, after the tempo: they change the selected note
-    const tools = row(bpmRow.end + GROUP_GAP, CHOICE_GAP);
-    for (const [name, alter] of [['sharp', 1], ['flat', -1], ['natural', 0]] as const) {
-      const at = tools.take(STEP_WIDTH);
-      this.markKey(this.button({ x: at + STEP_WIDTH / 2, y: keyY, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: t(`editor.acc.${name}`), icon: ACCIDENTAL_ICONS[name], iconOnly: true, onClick: () => this.accidental(alter) }), EDITOR_KEYS.accidentals.label);
-    }
-    // writing notes or rests (key 0), and the pages of lines (Page Up and Page Down); a note or a rest on the button
-    const entryRow = row(tools.end + GROUP_GAP, CHOICE_GAP);
-    const entryAt = entryRow.take(ICON_BUTTON_WIDTH);
-    this.entryButton = this.button({ x: entryAt + ICON_BUTTON_WIDTH / 2, y: keyY, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t(`editor.entry.${this.entry}`), icon: this.entry === 'rest' ? REST_ICONS.quarter : NOTE_ICONS.quarter, iconOnly: true, onClick: () => this.toggleEntry() });
-    this.markKey(this.entryButton, EDITOR_KEYS.rests.label);
-    // repeat signs on the selected note's bar (core_09.AC20): its first bar line gets |:, its last :|
-    const repeat = row(entryRow.end + CHOICE_GAP, CHOICE_GAP);
-    for (const side of ['start', 'end'] as const) {
-      const label = t(`editor.repeat.${side}`);
-      const w = REPEAT_WIDTH;
-      const at = repeat.take(w);
-      this.markKey(this.button({ x: at + w / 2, y: keyY, width: w, height: BAR_BUTTON_HEIGHT, label, keepCase: true, tooltip: t(`editor.repeat.${side}.tip`), onClick: () => this.toggleRepeat(side) }), EDITOR_KEYS.repeats.label);
-    }
-    const pageRow = row(repeat.end + CHOICE_GAP, CHOICE_GAP);
-    // the third row: copy the selected bar; paste it at the end x1, x2 or x4 times; the tie and slur tools (core_09.AC13, AC30).
-    // Pictures with their names as tooltips; paste and the ties open a menu of their choices, so the row keeps room
-    // (for the finger buttons)
-    const copyRow = row(BAR_EDGE, CHOICE_GAP);
-    this.markKey(iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.copy'), TOOL_ICONS.copy, () => this.copyBar()), EDITOR_KEYS.copy.label);
-    const paste: PixelButton = iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.paste'), TOOL_ICONS.paste, () => this.openMenu(paste, this.pasteItems(), { cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 }));
-    const ties: PixelButton = iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.arc.menu'), TOOL_ICONS.tie, () => { const items = this.arcItems(); this.openMenu(ties, items, { cell: { w: ICON_BUTTON_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: Math.max(1, items.length) }); });
-    this.markKey(paste, EDITOR_KEYS.paste.label);
-    this.markKey(ties, EDITOR_KEYS.ties.label);
-    // the pre-note (core_09.AC35, d121): arms the pick on the selected note, or takes its pre-note away
-    iconButton(copyRow.take(ICON_BUTTON_WIDTH), COPY_ROW_Y, t('editor.grace'), TOOL_ICONS.grace, () => this.pressGrace());
-    // the finger buttons: 1 to 5 set the selected note's finger; AUTO fills the notes that have none (ft_1_02d.AC13)
-    const fingerRow = row(copyRow.end + GROUP_GAP, CHOICE_GAP);
-    for (const finger of [1, 2, 3, 4, 5] as const) {
-      const at = fingerRow.take(FINGER_WIDTH);
-      const b = this.button({ x: at + FINGER_WIDTH / 2, y: COPY_ROW_Y, width: FINGER_WIDTH, height: BAR_BUTTON_HEIGHT, label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), onClick: () => this.setFingerTo(finger) });
-      if (finger === 1) this.markKey(b, EDITOR_KEYS.fingers.label);
-    }
-    const autoAt = fingerRow.take(AUTO_WIDTH);
-    this.button({ x: autoAt + AUTO_WIDTH / 2, y: COPY_ROW_Y, width: AUTO_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.finger.auto'), keepCase: true, tooltip: t('editor.finger.auto.tip'), onClick: () => this.autoFillFingers() });
-    // the selected note's dynamic mark, next to its finger: on the bottom bar it ran off the 320-wide screen in Estonian (d110)
-    const dynWidth = Math.max(...DYNAMICS.map((d) => this.textWidth(d))) + LABEL_PAD;
-    const dynAt = row(fingerRow.end + GROUP_GAP, CHOICE_GAP).take(dynWidth);
-    this.dynamicButton = this.button({ x: dynAt + dynWidth / 2, y: COPY_ROW_Y, width: dynWidth, height: BAR_BUTTON_HEIGHT, label: '-', tooltip: t('editor.dyn.tip'), onClick: () => this.cycleDynamic() });
-    this.markKey(this.dynamicButton, EDITOR_KEYS.dynamics.label);
-    button(pageRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '<', () => this.turnPage(-1));
-    this.pageText = this.sceneText(pageRow.next, keyY - TEXT_RISE, t('editor.page', { page: 1, pages: 1 }), { color: C.white, shadow: C.groove });
-    this.root.add(this.pageText);
-    pageRow.take(this.pageText.width + 2);
-    button(pageRow.take(STEP_WIDTH), keyY, STEP_WIDTH, '>', () => this.turnPage(1));
-
-    // the staff, at screen resolution, with the note names shown so the author sees what each note is
-    this.staffTop = this.mainTop + OPTIONS * scale;
-    this.staffHeight = Math.max(1, (rows - OPTIONS - BOTTOM) * scale);
-    this.staffLeft = SHEET.staffInset * this.px.fine;
-    // what is drawn over the staff counts from the staff's own left side, as its layout does
-    this.ghost = this.add.graphics().setDepth(10).setX(this.staffLeft);
-    this.shadows = this.add.graphics().setDepth(9).setX(this.staffLeft);
-    this.target = this.add.graphics().setDepth(8).setX(this.staffLeft);
-    this.ghostLabel = this.add.text(0, 0, '', { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(5 * scale)}px`, color: hexCss(DEFAULT_THEME.cursor) }).setOrigin(0.5).setDepth(10).setVisible(false);
-
-    // bottom bar: lengths, delete, undo, redo, and under them what the checker says
-    const barY = rows - BOTTOM;
-    this.root.add(new PixelImage(this, 0, barY, panelBitmap(Math.max(5, width), BOTTOM, 'panel')));
-    const allowed = lengthsFor(piece);
-    // the lengths start a pixel further in than the other rows, as they always have (kept, so the screen stays as it was)
-    const edit = row(BAR_EDGE + 1, CHOICE_GAP);
-    const editY = barY + EDIT_ROW_Y;
-    // each length is the note or the rest itself; its name (1/4) is the tooltip
-    const icons = this.entry === 'rest' ? REST_ICONS : NOTE_ICONS;
-    LENGTH_ORDER.forEach((l) => {
-      const at = edit.take(ICON_BUTTON_WIDTH);
-      const length = this.button({ x: at + ICON_BUTTON_WIDTH / 2, y: editY, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t(`editor.length.${l}` as StringKey), icon: icons[l], iconOnly: true, onClick: () => this.chooseLength(l), disabled: !allowed.includes(l) });
-      length.setActive(this.length === l);
-      this.lengthButtons.set(l, length);
-      // each length shows its number key; N opens the lengths from the first of them
-      this.markKey(length, Object.entries(KEY_LENGTHS).find(([code, v]) => v === l && code.startsWith('Digit'))![0].slice('Digit'.length));
-      if (l === 'whole') this.shortcutButtons.set(EDITOR_KEYS.notes.label, length);
-    });
-    edit.skip(1); // delete, undo and redo a little apart from the lengths
-    // delete, undo and redo are pictures, their words the tooltips
-    for (const [label, icon, action, key] of [[t('editor.delete'), TOOL_ICONS.trash, () => this.deleteSelected(), EDITOR_KEYS.delete], [t('editor.undo'), TOOL_ICONS.undo, () => this.undo(), EDITOR_KEYS.undo], [t('editor.redo'), TOOL_ICONS.redo, () => this.redo(), EDITOR_KEYS.redo]] as const) {
-      this.markKey(iconButton(edit.take(ICON_BUTTON_WIDTH), editY, label, icon, action), key.label);
-    }
-    // after Redo: the staff the played notes go on (Auto, treble or bass) and the short-tap setting, both for the notes the keys write
-    const entry = row(edit.end + GROUP_GAP, CHOICE_GAP);
-    const staffWidth = Math.max(...Object.values(STAFF_LABEL).map((key) => this.textWidth(t(key)))) + LABEL_PAD;
-    const tapWidth = Math.max(...Object.values(SHORT_TAP_LABEL).map((key) => this.textWidth(t(key)))) + LABEL_PAD;
-    const staffAt = entry.take(staffWidth);
-    this.staffButton = this.button({ x: staffAt + staffWidth / 2, y: editY, width: staffWidth, height: BAR_BUTTON_HEIGHT, label: '', tooltip: t('editor.staff.tip'), onClick: () => this.cycleStaff() });
-    const tapAt = entry.take(tapWidth);
-    this.shortTapButton = this.button({ x: tapAt + tapWidth / 2, y: editY, width: tapWidth, height: BAR_BUTTON_HEIGHT, label: '', tooltip: t('editor.shortTap.tip'), onClick: () => this.toggleShortTap() });
-    this.markKey(this.staffButton, EDITOR_KEYS.staff.label);
-    this.markKey(this.shortTapButton, EDITOR_KEYS.shortTap.label);
-    this.showEntryOptions();
-    this.status = this.sceneText(BAR_EDGE, barY + STATUS_DROP, '', { color: C.white, shadow: C.groove, maxWidth: width - 2 * BAR_EDGE });
-    this.root.add(this.status);
-    this.drawKeyHelp(OPTIONS);
-
-    this.refreshStaff();
   }
 }
 

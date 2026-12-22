@@ -76,13 +76,14 @@ describe('the manager\'s queue (ft_Y_19)', () => {
 
   it('a row not read says why and can go back in line; Audiveris busy elsewhere leaves the row waiting', async () => {
     let fail = true;
-    const { io, state } = fakeIo((_p, title) => (fail ? { ok: false, reason: 'Audiveris could not read it' } : read(title, [])));
+    const { io, state } = fakeIo((_p, title) => (fail ? { ok: false, code: 'unread', reason: 'Audiveris could not read it' } : read(title, [])));
     const queue = new SheetQueue(io);
     queue.add('one.png', '', bytes);
     await queue.pump();
-    expect(queue.rows()[0]).toMatchObject({ state: 'failed', reason: 'Audiveris could not read it' });
+    expect(queue.rows()[0]).toMatchObject({ state: 'failed', code: 'unread', reason: 'Audiveris could not read it' });
     fail = false;
     expect(queue.retry('q-1')).toBe(true);
+    expect(queue.rows()[0]?.code).toBeUndefined();
     state.free = false;
     await queue.pump();
     expect(queue.rows()[0]?.state).toBe('waiting');

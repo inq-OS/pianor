@@ -69,12 +69,24 @@ export function spanCharts(whole: Chart, turn: { readonly piece: PieceId; readon
 }
 
 /**
+ * Whether the answer only repeats its question (ft_1_21.AC24): its keys, in order, are the question's first ones, so a player
+ * who plays back what was heard plays it right without reading the staff.
+ */
+export function echoesQuestion(turn: Pick<TurnCharts, 'question' | 'answer'>): boolean {
+  const keys = (chart: Chart) => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi).sort((a, b) => a - b).join('+'));
+  const question = keys(turn.question);
+  return keys(turn.answer).every((k, i) => question[i] === k);
+}
+
+/**
  * Whether the exchange may ask `pair` of a student who answers with `hand` (ft_1_21.AC26): the answer leaves that hand
  * something to play. In a piece whose hands take turns, a one-hand answer can be all rests: its judge is done before a key
- * and never completes, so the turn would never end.
+ * and never completes, so the turn would never end. Nor may the answer only repeat its question (`echoesQuestion`): the
+ * student is to read it (AX-0, AX-1).
  */
 export function answerable(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): boolean {
-  return buildSteps(turnCharts(whole, pair, hand).answer).length > 0;
+  const turn = turnCharts(whole, pair, hand);
+  return buildSteps(turn.answer).length > 0 && !echoesQuestion(turn);
 }
 
 /** The answer's bar plays for the practice log (ft_1_21.AC29): a section play of the piece in Wait mode at the written tempo. */

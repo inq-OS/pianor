@@ -5,9 +5,9 @@
  * is a staff the judgement is drawn on it (the played key's ghost note); these are for the screens and lines without one,
  * and for the numbers by the staff. Pure: no DOM, no engine.
  */
-import { midiToSpelling } from '../chart/pitch';
-import type { WrongReason } from '../judge/types';
-import { noteLabel, type NoteNaming } from './noteName';
+import { midiToSpelling } from '../chart/pitch.ts';
+import type { WrongReason } from '../judge/types.ts';
+import { noteLabel, type NoteNaming } from './noteName.ts';
 
 export const MARK = {
   right: '✓',

@@ -13,9 +13,9 @@ import type { GateContent, GateLimits, Hand, KnownPhrase, Refusal, VariationOpti
 export const KEYBOARD = { low: 36, high: 96 } as const;
 /** The widest leap within one hand from one note to the next, in semitones: an octave (rule 2). */
 export const MAX_LEAP = 12;
-/** AX-3 provisional (TODO(R2) in core_19): the widest a small hand spans with notes sounding together, in semitones. */
+/** AX-3 provisional: the widest a small hand spans with notes sounding together, in semitones. */
 export const SMALL_HAND = 12;
-/** AX-3 provisional (TODO(R2) in core_19): the ledger lines the staff of a level draws above or below it. */
+/** AX-3 provisional: the ledger lines the staff of a level draws above or below it. */
 export const MAX_LEDGER = 3;
 /**
  * The piece checks a changed phrase is excused from: a phrase is shorter than a piece by nature, and a level's fingering

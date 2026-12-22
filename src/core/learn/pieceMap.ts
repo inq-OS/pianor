@@ -1,7 +1,7 @@
 import type { Chart } from '../chart';
 import type { BarPlay } from '../progression/practiceLog';
 import { learnPlan, learnUnits } from './plan';
-import { goldenBars, learnHands, learnRewards, learnStepBars, type LearnProgress, type LearnSettings, type Medal } from './progress';
+import { goldenBars, learnedSince, learnHands, learnRewards, learnStepBars, type LearnProgress, type LearnSettings, type Medal } from './progress';
 import { pieceClef } from './route';
 import { baselineBpm } from './tempo';
 import { touchQuestFits } from './touchQuest';
@@ -147,7 +147,7 @@ export function pieceQuests(status: (layer: LayerId) => QuestStatus, fits: (laye
  */
 export function notesStatus(piece: Chart, kept: LearnProgress, settings: LearnSettings, practice: readonly BarPlay[]): LayerStatus {
   const plan = learnPlan(piece, learnStepBars(kept, settings), learnHands(kept, settings));
-  const rewards = learnRewards(plan, kept, piece, goldenBars(practice, piece.id, kept.learnedAt ?? null));
+  const rewards = learnRewards(plan, kept, piece, goldenBars(practice, piece.id, learnedSince(plan, kept)));
   const done = rewards.chunks.reduce((sum, c) => sum + (c.merged ? c.units : c.quarters.length), 0);
   const bpm = baselineBpm(kept.bpm ?? []);
   const numbers: GateNumber[] = [{ kind: 'bars', done, of: learnUnits(piece).length }, ...(bpm === null ? [] : [{ kind: 'tempo' as const, bpm }])];

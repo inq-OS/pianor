@@ -139,6 +139,7 @@ Section 6 holds for every picture of Keri from any source: such a picture is stu
 | Knoll | no tree stands on the knoll | a big low tree with a twisted trunk, overhanging the knoll from the left | a tree in the manner of the first Monkey Island 2 picture, though none exists on Keri | painted |
 | Docks | the north jetty's landing (`KERI-TODO`: what stands there today) | the walk goes round a big rock from the left, with a small roofed birdwatching tower on the rock | in the manner of Monkey Island 2; the tower can become a scene of its own later | painted |
 | Docks | (the tower is itself an addition) | the tower lower and richer, after a thatched hut on stilts in Monkey Island 2's treehouse pictures | a low tower with features, after the treehouse hut | to paint |
+| Docks | the jetty's boards are weathered grey | broad warm orange-brown boards, chunky and crooked, with pale top edges and dark gaps | wood in the manner of Monkey Island 2's Phatt dock ([wood.md](../projects/painter/artists-notes/wood.md)) | painted |
 | Every scene that shows it | the lighthouse as it stands | fatter and bigger than to scale | fat and indomitable; painted grand in every scene | painted |
 | Crossroads | the sauna is a flimsy hut | the sauna in a better light | the sauna painted better than it stands | painted |
 | Room | an iron stove with a glass door before the brick wall (photographs) | a pot-bellied stove on bowed legs, its fire behind bars, with a crooked pipe, after the stoves of the 1991 game's Woodtick | the stove and the other things in the room in Monkey Island 2's manner, after the atlas | painted with [d128](decisions/art.md#d128) |
@@ -191,8 +192,8 @@ Places on the photo map are given by cells of the painter's grid: cells of 25 m,
 | The mummy of a sea gull (`shore-shed`, Q11) | the small shed by the south pier; one of the landmarks of section 7 | a "mummy of a sea gull" and nothing else |
 
 - TODO(painter, R2): the world model still has the knoll at (-50, -2), in M9; it belongs at about (-68, 10). The knoll's and the crossroads' views are laid out from the old spot, so move it with a look at both scenes and at the map (its fire place is drawn where the scene is).
-- TODO(painter, Later): before a scene at the lighthouse is painted, or a picture of the photo map's lighthouse sheet (`sheets/keri-ee-3-lighthouse.jpg`) is first used to say where something stands, ask the maintainer to check that sheet: its camera spots are still guesses. It is checked when it is first needed, not before.
+- TODO(painter, Later): before a scene at the lighthouse is painted, or a picture of the photo map's lighthouse sheet (`sheets/keri-ee-3-lighthouse.jpg`) is first used to say where something stands, ask the maintainer to check that sheet: its camera spots are still guesses.
 - `KERI-TODO`: the flagpole's exact spot; the layout of the warden's house.
 
-- TODO(painter, R3): the garden scene is paused (d176); it is reworked when it is picked up again.
+- TODO(painter, R3): waits on the maintainer picking the garden up again (d176): rework the garden scene.
 - TODO(painter, R2): the scene notes in `docs/keri/` and the notes in `projects/painter/` still tell the history of their passes (what an art review found, what was tried and taken out); rewrite each to what the picture is now and what is open, as d151 asks of every doc.

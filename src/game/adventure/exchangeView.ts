@@ -3,7 +3,7 @@ import { PLAYBACK_VELOCITY, playbackLengthMs, playbackNotes, type Chart } from '
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import type { ExchangeWarmUp } from '../../core/exchange/warmUp';
-import { showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
+import { showEndable, showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
 import { isEcho } from '../../core/exchange/trial';
 import type { JudgeEvent, NoteJudged, NoteProgress, PlayState } from '../../core/judge';
 import { conceptPlate, madeMark, tallyRings } from '../../core/layout/exchangeStrip';
@@ -68,7 +68,7 @@ export interface ExchangeHandlers {
   answered?(events: readonly JudgeEvent[], turn: TurnCharts): void;
   /** The warm-up's echo was played to its end or left midway (ft_1_52 rule 4): practice, with its notes right first try. */
   warmedUp?(events: readonly JudgeEvent[], turn: TurnCharts, firstTry: number): void;
-  /** Kiur's showing has begun (ft_1_21.AC27): the scene marks it shown, so it comes once. */
+  /** Kiur's showing was played to its end (ft_1_21.AC27): the scene marks it shown, so it does not come again. */
   shown?(): void;
 }
 
@@ -125,6 +125,10 @@ export class ExchangeView {
   private heard: { events: JudgeEvent[]; turn: TurnCharts } | null = null;
   /** Kiur's showing is on (ft_1_21.AC27): he plays both sides of the first question before the exchange begins. */
   private showing = false;
+  /** When the showing began (the scene's clock): a key or a press in its first moment does not end it. */
+  private showBegan = 0;
+  /** Kiur stands at the door over the exchange (`hold`): it waits, silent, and starts the turn again after. */
+  private held = false;
   private readonly showTimers: Phaser.Time.TimerEvent[] = [];
   private stopKeys: (() => void) | null = null;
   private readonly sounding = new Set<number>();
@@ -204,7 +208,7 @@ export class ExchangeView {
 
   /** A press on the screen: once the exchange is over it ends the view; the question is never skipped (AX-0). */
   press(): void {
-    if (this.showing) this.endShow();
+    if (this.showing) this.stopShow();
     else if (this.state.done) this.finish();
   }
 
@@ -215,6 +219,28 @@ export class ExchangeView {
     this.heard = null;
     this.state = leave(this.state);
     this.finish();
+  }
+
+  /**
+   * Kiur comes to the door after key bashing (ft_1_15 rule 6): the exchange falls silent and what the bash played of an
+   * answer counts nowhere. While a count is said nothing runs but the scene's own clock, which waits with the scene.
+   */
+  hold(): void {
+    if (this.done || this.fact !== null) return;
+    this.held = true;
+    this.heard = null;
+    this.halt();
+    this.staff?.view.setPlayed(null);
+    this.handlers.playing(false);
+  }
+
+  /** Back from Kiur's door: the visitor asks the question again (its clock ran on), Kiur shows or the warm-up plays again. */
+  goOn(): void {
+    if (!this.held || this.done) return;
+    this.held = false;
+    if (this.warmStage === 'echo') this.warmStage = 'changed';
+    if (this.showing) this.beginShow();
+    this.ask();
   }
 
   /** The tests and the demo: Kiur's showing ends now, as a key or a press ends it. */
@@ -362,12 +388,17 @@ export class ExchangeView {
     });
   }
 
-  /** Kiur's showing begins: it is marked shown, and a key on the keyboard or a press ends it (the student is ready). */
+  /** Kiur's showing begins; a key on the keyboard or a press ends it (the student is ready). */
   private beginShow(): void {
-    this.handlers.shown?.();
+    this.showBegan = this.scene.time.now;
     this.stopKeys = this.devices.keyboard.onNote((event) => {
-      if (event.kind === 'on' && event.velocity > 0 && this.showing) this.endShow();
+      if (event.kind === 'on' && event.velocity > 0 && this.showing) this.stopShow();
     });
+  }
+
+  /** A key or a press ends the showing, but not in its first moment (a stray one), nor for good: only one played out is marked shown. */
+  private stopShow(): void {
+    if (showEndable(this.scene.time.now - this.showBegan)) this.endShow();
   }
 
   /** Kiur plays the answer: a wrong key before its next notes until the token is lost, played on to its end (AC27). */
@@ -396,7 +427,10 @@ export class ExchangeView {
     steps.forEach((step, i) => {
       this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS * (i + 1), () => this.showStep(step, progress, retried, awaitingOf(i + 1))));
     });
-    this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS * (steps.length + 1) + FACT_MS, () => this.endShow()));
+    this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS * (steps.length + 1) + FACT_MS, () => {
+      this.handlers.shown?.();
+      this.endShow();
+    }));
   }
 
   private showStep(step: ShowStep, progress: NoteProgress[], retried: boolean[], next: readonly number[]): void {

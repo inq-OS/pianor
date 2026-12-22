@@ -3,8 +3,8 @@ import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
-import { backFromAway, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type Medal } from '../core/learn/progress';
@@ -32,7 +32,7 @@ import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound,
 import { t, type StringKey } from '../core/text/strings';
 import { passStarsFor } from '../core/scoring/stars';
 import { passNumbers, type PassNumbers } from '../core/text/rundown';
-import { barsMark, countMark, lapMark, MARK, metronomeMarkText, performanceMark, sectionLogChips, tempoMark } from '../core/text/marks';
+import { barsMark, beatTempo, countMark, lapMark, MARK, metronomeMarkText, performanceMark, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
 import { helperPlay, helperTicks } from '../core/plans/helper';
@@ -534,6 +534,8 @@ export class PracticeScene extends PixelScene {
   private learnedGoOn: (() => void) | null = null;
   /** The learned piece's clef on its way to the book (ft_1_32.AC22): set at the learned moment, flown when the screen goes on. */
   private clefFlight: Omit<ClefFlight, 'then'> | null = null;
+  /** Lifts the prize just won again after the staff is drawn again (another window size), so it stands by the new column. */
+  private relift: (() => void) | null = null;
   /** Where the intro's lesson is in learning its bars, handed to the next run (ft_1_31.AC8). */
   private introLearning: LearnProgress | null = null;
   /** This start follows a learning run that ended (the end-to-end tests wait on it for the next run). */
@@ -657,6 +659,7 @@ export class PracticeScene extends PixelScene {
     this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
     this.clefFlight = null;
+    this.relift = null;
     this.introLearning = null;
     this.preview = data.preview === true;
     this.returnTo = data.returnTo ?? 'preview';
@@ -1023,7 +1026,7 @@ export class PracticeScene extends PixelScene {
     if (this.resetStart && !this.waitForStart && !this.listening && play.tempoStart !== 'firstNote') this.transport?.start(context.audio.clock.nowMs());
     this.showStartMarks();
     const startMessage = this.startMessage;
-    // AX-3 provisional: the one-time tip to the hidden tools keeps its words (d312 keeps tooltips); TODO in ft_1_20
+    // AX-3 provisional: the one-time tip to the hidden tools keeps its words (d312 keeps tooltips) (ft_1_20)
     if (this.bubbleHintDue()) {
       // Kiur shows the bubble once (ft_1_20, d282), then says what he says at every start
       this.playSession.say(t('practice.bubbleHint'), BUBBLE_HINT_MS, true);
@@ -1411,6 +1414,7 @@ export class PracticeScene extends PixelScene {
     return {
       partMarks: {
         names: marks.names.map((m) => ({ bar: m.bar - first, text: m.names.join(' · ') })).filter((m) => m.bar >= 0 && m.bar < count),
+        tempos: marks.tempos.map((m) => ({ bar: m.bar - first, text: metronomeMarkText(m.bpm, m.beatQuarters) })).filter((m) => m.bar >= 0 && m.bar < count),
         folds: marks.folds
           .map((f) => ({ beforeBar: f.beforeBar - first, text: `${f.name} ${barsMark(f.startBar, f.endBar)} ${why[f.reason]}` }))
           .filter((f) => (section ? f.beforeBar > 0 && f.beforeBar < count : f.beforeBar >= 0 && f.beforeBar <= count)),
@@ -1814,7 +1818,8 @@ export class PracticeScene extends PixelScene {
     const markBefore = this.playSession.tempoPrizesShown?.mark;
     if (learn instanceof TouchSession && learn.result) this.sayTouchRun(learn, learn.result);
     this.redraw(); // the new note shows at once
-    this.liftPrize(learn, clefBefore, markBefore);
+    this.relift = () => this.liftPrize(learn, clefBefore, markBefore);
+    this.relift();
     // the Touch quest's hold bars stay as long as a pass's score, to be looked over
     this.loopTimer = this.time.delayedCall(learn instanceof TouchSession ? PASS_SCORE_MS : LEARN_NEXT_MS, () => {
       this.loopTimer = null;
@@ -1882,6 +1887,13 @@ export class PracticeScene extends PixelScene {
     else if (teacher) startScene(this, teacher.scene, {});
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
     else this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true });
+  }
+
+  /** With the following clock a pass counts at the pace really played (core_01.AC14), else at the tempo chosen. */
+  private pacePlayed(): { percentPlayed: number; saved: { tempoPercent: number; pacePercent?: number } } {
+    const tempoPercent = this.percent;
+    const pace = this.transport && followsPlayer(this.playSettings()) ? followedPercent(this.playSession.chart, this.onsets, tempoPercent) : null;
+    return pace === null ? { percentPlayed: tempoPercent, saved: { tempoPercent } } : { percentPlayed: pace, saved: { tempoPercent, pacePercent: pace } };
   }
 
   private onCompleted(result: PieceResult): void {
@@ -1958,14 +1970,15 @@ export class PracticeScene extends PixelScene {
     }
     // The piece loops (ft_1_12.AC3): the pass is saved (XP as before; ft_1_13 moves it to the piece), its score shows past
     // the last bar, and the piece starts again at bar 1. Back while the score shows ends the session (`leave`).
-    this.session = recordFreePlayRound(this.session, result, this.percent);
+    const { percentPlayed, saved: tempo } = this.pacePlayed();
+    this.session = recordFreePlayRound(this.session, result, percentPlayed);
     this.lastResult = result;
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
-    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', tempoPercent: this.percent }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
+    const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', ...tempo }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)
-    const passScore = { stars: passStarsFor(passGrade(result, this.percent)), numbers: passNumbers(result) };
+    const passScore = { stars: passStarsFor(passGrade(result, percentPlayed)), numbers: passNumbers(result) };
     this.playSession.showPassScore(passScore.stars, passScore.numbers);
     this.sayTouchCount();
     this.loopTimer = this.time.delayedCall(PASS_SCORE_MS, () => {
@@ -2015,7 +2028,7 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * The circle of fifths over the piece (ft_1_28 rule 1), the piece's key marked: the piece pauses as at Kiur's door and goes
+   * The circle of fifths over the piece (ft_1_28 rule 1), the key where the student is marked (a piece may change it, core_09.AC57): the piece pauses as at Kiur's door and goes
    * on the same way when the circle closes (Wait mode where the cursor was, Tempo mode from the start of the pass). Not while
    * the game plays the piece or a pass is ending.
    */
@@ -2024,7 +2037,7 @@ export class PracticeScene extends PixelScene {
     this.atDoor = true;
     this.guarded.setMuted(true);
     this.stopMetronome();
-    const { fifths, mode } = this.chart.keyMap[0]!;
+    const { fifths, mode } = this.playSession.keyNow;
     // a note played under the circle chooses a key there, so the prompt to play is hidden while it is open, and back after
     const said = this.playSession.message;
     this.playSession.say('');
@@ -2140,6 +2153,7 @@ export class PracticeScene extends PixelScene {
     const staffView = this.playSession.drawStaff({ top: staffTop, width: this.scale.width, height: staffHeight }, contextOf(this).profiles);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
+    this.relift?.();
     const layout = this.playSession.layout!;
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
     if (this.listening) {
@@ -2251,6 +2265,7 @@ export class PracticeScene extends PixelScene {
     this.drawSongMap(staffView, this.mainTopRows + strip.rows + mapGap);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
+    this.relift?.();
     const layout = this.playSession.layout!;
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
     if (this.listening) {
@@ -2333,6 +2348,7 @@ export class PracticeScene extends PixelScene {
     const staffView = this.playSession.drawStaff({ top: this.staffOrigin, width: this.scale.width, height: Math.max(1, this.mainRows * this.px.scale) }, contextOf(this).profiles);
     staffView.setMarkers(this.markers);
     this.drawPrizes();
+    this.relift?.();
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
     if (this.listening) {
       staffView.followPlayhead(false);
@@ -2637,7 +2653,7 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The lowest medal a Performance run counts from (ft_1_67 rule 5, AC4): the student steps gold, silver, bronze; set by the
-   * teacher, the control shows the teacher's medal under the hat, greyed. TODO(painter, R2) in ft_1_67: its look.
+   * teacher, the control shows the teacher's medal under the hat, greyed.
    */
   private countsStep(learn: PerformanceSession): MenuItem {
     const name = t('settings.performanceCounts');
@@ -3278,7 +3294,9 @@ export class PracticeScene extends PixelScene {
   private openAnalysis(): void {
     this.stopMetronome();
     this.loopTimer?.remove();
-    startScene(this, 'analyze', { chartId: this.fullChart.id });
+    // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
+    const { section, hand, ramp, fromSong } = this.startData;
+    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
   }
 
   /** The strip under the top bar: the metronome click, the tempo percent, and marking a section to practise. */
@@ -3401,7 +3419,7 @@ export class PracticeScene extends PixelScene {
     this.scene.restart({ ...this.startData, percent: this.percent, ...this.carry(), clickOffset: 0 });
   }
 
-  /** Shift+= / Shift+-: the click 5 BPM faster or slower. Wait mode only; in Tempo mode the click is the pulse of the music. */
+  /** Shift+= / Shift+-: the click 5 beats a minute faster or slower. Wait mode only; in Tempo mode the click is the pulse of the music. */
   private stepClick(direction: 1 | -1): void {
     if (this.transport) {
       // the metronome crossed: in Tempo mode the click is the music's pulse (d312; the button's tooltip says why)
@@ -3409,11 +3427,11 @@ export class PracticeScene extends PixelScene {
       return;
     }
     const pieceBpm = this.chart.tempoMap[0]!.bpm;
-    this.clickOffset = stepClickOffset(this.clickOffset, direction, pieceBpm, this.percent);
+    this.clickOffset = stepClickOffset(this.clickOffset, direction, pieceBpm, this.percent, this.beatQuarters);
     const bpm = clickBpm(pieceBpm, this.percent, this.clickOffset);
     if (this.metronomeOn) (contextOf(this)).audio.metronome.setBpm(bpm);
     // a chip: the metronome and its BPM (d312)
-    this.playSession.say(String(bpm), MESSAGE_MS, false, TOOL_ICONS.click);
+    this.playSession.say(String(beatTempo(bpm, this.beatQuarters)), MESSAGE_MS, false, TOOL_ICONS.click);
     this.redraw();
   }
 
@@ -3447,7 +3465,7 @@ export class PracticeScene extends PixelScene {
       // a snippet's goal reached turns its count gold, written apart after the mark (ft_Y_21 rule 6)
       // a helper's ticks to earn: ✓ for each clean play made, then the plays still to make (d312)
       const asked = this.startData.helper;
-      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress) : asked ? helperTicks(asked.clean, asked.plays) : '';
+      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress, this.beatQuarters) : asked ? helperTicks(asked.clean, asked.plays) : '';
       const gold = mission !== undefined && goalReached(mission.snippet, mission.progress);
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
       return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };

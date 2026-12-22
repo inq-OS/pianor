@@ -12,9 +12,9 @@ import type { KeyMode } from '../editor/key.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
-import { flatRunPay, shapeRunBase, type RunPay } from '../progression/trainerReward.ts';
+import { flatRunPay, shapeRunBase, steadinessOf, type RunPay } from '../progression/trainerReward.ts';
 import { payScore } from '../progression/payRuler.ts';
-import { beatSpread, evenPercent, type Onset } from './evenness.ts';
+import { beatSpread, beatTimes, evenPercent, type Onset } from './evenness.ts';
 
 export const SHAPE_LIVES = 3;
 
@@ -163,7 +163,7 @@ export class ShapeRound {
     this.isSettled = true;
     if (this.right === 0) return 0;
     const share = this.right / this.chart.notes.length;
-    this.xp = this.pay(this.item, shapeRunBase(this.score, share, beatSpread(this.onsets)));
+    this.xp = this.pay(this.item, shapeRunBase(this.score, share, steadinessOf(beatTimes(this.onsets))));
     return this.xp;
   }
 

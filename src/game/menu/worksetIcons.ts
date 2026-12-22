@@ -14,15 +14,18 @@ export function solidNumeral(numeral: Bitmap): Bitmap {
   return out;
 }
 
+/** How far the ribbon slides down when a piece is put in: it hangs lower from then on, as a bookmark pushed into the book. */
+export const RIBBON_SLIDE = 3;
+
 /**
  * Put a piece into workset `n` at one press (ft_1_65 rule 7): the ribbon with a plus, then that workset's numeral; with
- * `inside`, the numeral drawn solid (the piece is in it, a press takes it out).
+ * `inside`, the numeral drawn solid (the piece is in it, a press takes it out) and the ribbon slid down by `slide` rows.
  */
-export function worksetAddIcon(n: Workset, inside = false): Bitmap {
+export function worksetAddIcon(n: Workset, inside = false, slide = inside ? RIBBON_SLIDE : 0): Bitmap {
   const ribbon = TOOL_ICONS.toWorkset, numeral = inside ? solidNumeral(WORKSET_ICON[n]) : WORKSET_ICON[n];
-  const out = createBitmap(ribbon.width + 2 + numeral.width, Math.max(ribbon.height, numeral.height));
-  ribbon.pixels.forEach((p, i) => { out.pixels[Math.floor(i / ribbon.width) * out.width + (i % ribbon.width)] = p; });
-  const dy = out.height - numeral.height;
+  const out = createBitmap(ribbon.width + 2 + numeral.width, Math.max(ribbon.height, numeral.height) + RIBBON_SLIDE);
+  ribbon.pixels.forEach((p, i) => { out.pixels[(Math.floor(i / ribbon.width) + slide) * out.width + (i % ribbon.width)] = p; });
+  const dy = Math.ceil((out.height - numeral.height) / 2);
   numeral.pixels.forEach((p, i) => { out.pixels[(Math.floor(i / numeral.width) + dy) * out.width + ribbon.width + 2 + (i % numeral.width)] = p; });
   return out;
 }

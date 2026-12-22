@@ -28,7 +28,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    of numbers and context for each session.
 2. **Where it is.** The page `timing.html` opens from the admin menu (Device) and from a power user's errand manager (ft_Y_20),
    never from a player's screens. Plain and compact, sharp text (d338). `AX-3 provisional:` English only, like the hardware
-   check page; TODO(R2): string keys and Estonian if anyone but the maintainer uses it.
+   check page.
 3. **The metronome match.** A metronome outside the game ticks beside the computer. The game takes its beat from taps on any
    key (8 or more; two quiet beats end the taps) or from the microphone (8 seconds of listening; a click's echo heard as a second onset is dropped by raising the least gap
    between onsets until the rest fall on a steady beat, `fitHeardBeat`). The period is fitted over all

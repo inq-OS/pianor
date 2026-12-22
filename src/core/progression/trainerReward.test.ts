@@ -1,6 +1,6 @@
 // Covers the ft_0_10 reward signals: trainer and lesson XP by the step's difficulty and by how new or due an item is.
 import { describe, expect, it } from 'vitest';
-import { SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, recordTrainerItem, runItemXp, shapeRunBase, streakXp, type TrainerItems } from './trainerReward';
+import { SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, recordTrainerItem, runItemXp, shapeRunBase, steadinessOf, steadinessShare, streakXp, type TrainerItems } from './trainerReward';
 
 const DAY = '1998-10-03';
 const NEXT = '1998-10-04';
@@ -55,12 +55,47 @@ describe('evennessFactor', () => {
   });
 });
 
+describe('how steady a play was (ft_0_10.AC9)', () => {
+  const share = (times: number[]) => steadinessShare(steadinessOf(times));
+  const clean = (n: number) => Array.from({ length: n }, (_, i) => 500 + (i % 2) * 20);
+
+  it('ft_0_10.AC9 one stop in a steady play costs a tenth, however long the stop and the piece are', () => {
+    for (const n of [14, 64, 373]) for (const stop of [3_000, 6_000, 60_000]) expect(share([...clean(n), stop])).toBeCloseTo(SHAPE_REWARD.stopShare, 5);
+    expect(share([...clean(64), 6_000, 6_000, 6_000])).toBeCloseTo(SHAPE_REWARD.stopShare ** 3, 5);
+  });
+
+  it('ft_0_10.AC9 a longer stop never pays more, nor one stop more', () => {
+    let last = 1;
+    for (let stop = 520; stop < 20_000; stop += 100) {
+      const now = share([...clean(20), stop]);
+      expect(now).toBeLessThanOrEqual(last + 1e-9);
+      last = now;
+    }
+    for (let stops = 1; stops < 40; stops++) {
+      const now = share([...clean(40), ...Array.from({ length: stops }, () => 4_000)]);
+      expect(now).toBeLessThanOrEqual(last + 1e-9);
+      last = now;
+    }
+    expect(last).toBe(SHAPE_REWARD.evenFloor);
+  });
+
+  it('ft_0_10.AC9 a beat uneven all through is no row of stops', () => {
+    const wobbly = Array.from({ length: 60 }, (_, i) => 500 * (1 + 0.5 * Math.sin(i * 2.4)));
+    expect(share(wobbly)).toBeLessThan(0.65);
+  });
+
+  it('with too few times it says nothing', () => {
+    expect(steadinessOf([500, 9_000])).toEqual({ spread: null, stops: 0 });
+  });
+});
+
 describe('shapeRunBase', () => {
+  const even = { spread: 0, stops: 0 };
   it('ft_1_29.AC9 is the chart score times the share played right times the tempo share', () => {
-    expect(shapeRunBase(3.33, 1, 0)).toBeCloseTo(SHAPE_REWARD.perScore * 3.33);
-    expect(shapeRunBase(3.33, 0.5, 0)).toBeCloseTo((SHAPE_REWARD.perScore * 3.33) / 2);
-    expect(shapeRunBase(3.33, 1, 1)).toBeCloseTo(SHAPE_REWARD.perScore * 3.33 * SHAPE_REWARD.evenFloor);
-    expect(shapeRunBase(-1, 2, 0)).toBe(0);
+    expect(shapeRunBase(3.33, 1, even)).toBeCloseTo(SHAPE_REWARD.perScore * 3.33);
+    expect(shapeRunBase(3.33, 0.5, even)).toBeCloseTo((SHAPE_REWARD.perScore * 3.33) / 2);
+    expect(shapeRunBase(3.33, 1, { spread: 1, stops: 0 })).toBeCloseTo(SHAPE_REWARD.perScore * 3.33 * SHAPE_REWARD.evenFloor);
+    expect(shapeRunBase(-1, 2, even)).toBe(0);
   });
 });
 

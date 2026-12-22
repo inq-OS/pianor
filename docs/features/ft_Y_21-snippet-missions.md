@@ -48,5 +48,5 @@ All AX-3 provisional until built and tried.
 
 ## TODO
 
-- TODO(R3): AX-3 provisional: clean laps in a row at the goal tempo (not a total); one clean lap per tempo step; the count kept across leaving; a game-ticked snippet still confirmed by the parent.
+- AX-3 provisional: clean laps in a row at the goal tempo (not a total); one clean lap per tempo step; the count kept across leaving; a game-ticked snippet still confirmed by the parent.
 - NEEDS-HUMAN: AC8 on the real EZ-220: a two-bar snippet from 120 to 144 BPM in steps of 5, and a one-hand snippet played with that hand while the other hand shows grey.

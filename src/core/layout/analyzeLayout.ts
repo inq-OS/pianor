@@ -34,6 +34,11 @@ export function analyzeLayout(width: number, height: number, cardCount = 3): Ana
   return { back, title, staff, graphTitle, plot, cards };
 }
 
+/** The page of the staff bar `bar` (0-based) stands on: the first when no line holds it. */
+export function pageOfBar(systems: readonly { page: number; firstBar: number; barCount: number }[], bar: number): number {
+  return systems.find((s) => bar >= s.firstBar && bar < s.firstBar + s.barCount)?.page ?? 0;
+}
+
 /** The warmest colour a hot bar gets (a soft red) and the faintest (the paper's pale yellow); under `MIN_HEAT` a bar has no tint. */
 const COOL = [0xfb, 0xeb, 0xbc] as const;
 const HOT = [0xf0, 0x9a, 0x8a] as const;

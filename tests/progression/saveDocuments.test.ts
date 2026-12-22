@@ -20,6 +20,7 @@ import profileV2 from '../fixtures/saves/documents/profile.v2.json';
 import record from '../fixtures/saves/documents/record.v17.json';
 import worldV1 from '../fixtures/saves/documents/world.v1.json';
 import studioV1 from '../fixtures/saves/documents/studio.v1.json';
+import studioV1Draft from '../fixtures/saves/documents/studio.v1.draft.json';
 import {
   PROFILE_SCHEMA_VERSION, ProfileRepository, parseProfile, parseProgressionConfig, recordAttempt,
 } from '../../src/core/progression';
@@ -91,7 +92,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [curriculumDocument, curriculumV1Young], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall], [knowledgeDocument, knowledgeV1Tests], [knowledgeDocument, knowledgeV1Fit], [knowledgeDocument, knowledgeV1Record], [studioDocument, studioV1]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [curriculumDocument, curriculumV1Young], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall], [knowledgeDocument, knowledgeV1Tests], [knowledgeDocument, knowledgeV1Fit], [knowledgeDocument, knowledgeV1Record], [studioDocument, studioV1], [studioDocument, studioV1Draft]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -105,6 +106,9 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(studioDocument.parse(null)).toEqual(emptyStudio());
     expect(studioDocument.parse(JSON.stringify(studioV1)).lessons[0]!.from).toEqual({ lesson: 'half-step', version: 1 });
     expect(readDocument(studioDocument, JSON.stringify({ ...studioV1, schemaVersion: 2 }))).toEqual({ ok: false, errors: ['studio: version 2 is newer than this game understands (1)'] });
+    // a lesson left as a draft carries an optional mark of version 1 (d069.3); one without it is no draft
+    expect(studioDocument.parse(JSON.stringify(studioV1)).lessons[0]).not.toHaveProperty('draft');
+    expect(studioDocument.parse(JSON.stringify(studioV1Draft)).lessons[0]!.draft).toBe(true);
     expect(SAVE_DOCUMENT_NAMES).not.toContain('studio');
   });
 

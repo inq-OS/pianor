@@ -40,5 +40,5 @@ Part of ft_1_02. For an author who knows vim, the piece maker reads keys the vim
 Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: write a piece with the vim keys on a laptop keyboard: whether the keys and the mode line feel right, and Ctrl-A in Chrome.
-- TODO(R2): build the vim switch into slot 7 of the piece maker's empty-place bubble (ft_1_20's slot map) when the bubble is built.
+- TODO(R2): a vim switch on the piece maker's settings bar (ft_1_20.AC31), so the keys can be turned on by mouse. The code is small (an item in `settingsItems()` that calls `toggleVim()`); it is a new control, so it waits on the maintainer's word on a picture (d282).
 - IDEA(Later): from the ergonomics review: a `:keys` page is covered by F1 (AC8); `x` and `yl` fill a note register so `xp` swaps two notes; note-wise operators (`dl`, `d$`, `c`); `>>` and `<<` an octave in normal mode; `e` as the bar's end.

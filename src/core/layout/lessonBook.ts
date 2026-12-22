@@ -10,8 +10,8 @@ import type { Rect } from './rect';
 const MIN_ROW = 9;
 /** Bare page kept inside the register's writing room, so no word touches the painted page's edge or the gutter. */
 const INSET = 4;
-/** A tab per area at the foot: its size and the room between two. */
-const TAB = { w: 11, h: 11, gap: 2 } as const;
+/** A tab per area at the foot, as wide as the screen allows, one beside the next, for a finger; the turn arrows are `arrow` wide. */
+const TAB = { w: 14, h: 15, arrow: 18, gap: 1 } as const;
 
 export interface LessonBookLayout {
   register: RegisterLayout;
@@ -40,10 +40,10 @@ export function lessonBookLayout(width: number, height: number, count: number, a
     const y = first + (right ? k - perPage : k) * step;
     return { x: page.x, y, w: page.w };
   });
-  const span = areas * TAB.w + (areas - 1) * TAB.gap;
-  const left = Math.max(register.book.x + TAB.w + 3 * TAB.gap, Math.floor(width / 2 - span / 2));
-  const tabs = Array.from({ length: areas }, (_, k) => ({ x: left + k * (TAB.w + TAB.gap), y: tabsY, w: TAB.w, h: TAB.h }));
-  const arrow = (x: number) => ({ x, y: tabsY, w: TAB.w, h: TAB.h });
-  const previous = arrow(left - TAB.w - 3 * TAB.gap), next = arrow(left + span + 3 * TAB.gap);
+  const span = areas * TAB.w;
+  const left = Math.max(register.book.x + TAB.arrow + TAB.gap, Math.floor(width / 2 - span / 2));
+  const tabs = Array.from({ length: areas }, (_, k) => ({ x: left + k * TAB.w, y: tabsY, w: TAB.w, h: TAB.h }));
+  const arrow = (x: number) => ({ x, y: tabsY, w: TAB.arrow, h: TAB.h });
+  const previous = arrow(left - TAB.arrow - TAB.gap), next = arrow(left + span + TAB.gap);
   return { register, heading: { x: pages[0]!.x, y: register.top, w: pages[0]!.w }, rows, tabs, previous, next };
 }

@@ -730,6 +730,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
     await waitForScene(page, 'teacherGate');
     expect((await sceneTexts(page, 'teacherGate')).join(' ')).toContain('child lock');
+    await page.screenshot({ path: 'test-results/teacher-gate.png' });
     await page.keyboard.type('teacher');
     await page.keyboard.press('Enter');
     // written on the register's page, line by line: the sentence may wrap
@@ -737,7 +738,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.']));
+    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.', 'Press + at the top to add one.']));
+    await page.screenshot({ path: 'test-results/teacher-empty.png' });
     expectNoErrors(errors);
   });
 
@@ -770,6 +772,9 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '12-01', '9', '-', '94', '-', '-']);
     expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '12-20', '2', '-', '87', '-', '-']);
     expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'delta']));
+    // the key of the dots under the list
+    expect(texts).toEqual(expect.arrayContaining(['few plays', 'learning', 'learned']));
+    await page.screenshot({ path: 'test-results/teacher-list.png' });
     expectNoErrors(errors);
   });
 
@@ -1054,8 +1059,9 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       piece.composer = 'J. S. Bach';
       menu.scene.restart();
     }, long);
-    // a restart takes effect on the next frame: until then the old book still stands, and it counts as the menu
-    await expect.poll(() => page.evaluate((title) => (window.__game.scene.getScene('menu') as unknown as { pieceButtons: { labelText: string }[] }).pieceButtons.some((b) => b.labelText === title), long)).toBe(true);
+    // the restart comes a frame later: until then the old book, without the title, still counts as the running screen
+    await page.waitForFunction((title) => (window.__game.scene.getScene('menu') as unknown as { pieceButtons: { labelText: string }[] }).pieceButtons.some((b) => b.labelText === title), long);
+    await waitForScene(page, 'menu');
     const card = await page.evaluate((title) => {
       const menu = window.__game.scene.getScene('menu') as unknown as {
         pieceButtons: { labelText: string; rect: { x: number; y: number; width: number; height: number }; textLines(): { x: number; y: number; width: number; height: number }[] }[];
@@ -1161,6 +1167,15 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expect(await page.evaluate(() => window.__game.scene.getScene('menu').order as string)).toBe('book');
     await clickButton(page, 'menu', choice);
     await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(title);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_12.AC11 the tools bookmark stays drawn out when the book is drawn again under the pointer, so a press on its way is never a press on the card beneath', async ({ page }) => {
+    const errors = await openGame(page);
+    const songs = await bookTool(page, 'Songs');
+    await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
+    await clickButton(page, 'menu', songs);
+    await waitForScene(page, 'songs');
     expectNoErrors(errors);
   });
 

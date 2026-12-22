@@ -1923,6 +1923,10 @@ test.describe('slim tool row with menus', () => {
     expect(await menuOpen()).toBe(false);
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter', '2:0:E:quarter']);
     expect(await bars()).toBe(before);
+    // the two pastes are one undo step
+    await page.keyboard.press('Control+KeyZ');
+    expect(await notes(page)).toEqual(['0:0:E:quarter']);
+    await page.keyboard.press('Control+KeyY');
     // a press on the staff while the menu is open closes the menu and writes nothing
     const notesBefore = await notes(page);
     await clickButton(page, 'editor', await bubbleButton(page, 'Paste'));
@@ -2313,7 +2317,7 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     await page.keyboard.press('F1');
     // the keys on the tools (the lengths show their number keys), and the mouse picture over the staff (ft_1_33.AC1); the
     // bubble's options show theirs too while the help is up: on the note and on an empty place (ft_1_20, d282)
-    expect(await helpCards(page)).toBe(7);
+    expect(await helpCards(page)).toBe(8);
     expect(await texts()).toContain('Keys');
     expect((await texts()).join(' ')).not.toContain('Ctrl + Enter');
     const seen = new Set(await texts());
@@ -2349,6 +2353,9 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     for (let step = 0; step < 5; step++) {
       await expect.poll(async () => (await showing())?.step).toBe(step);
       spots.push((await showing())!.spot);
+      // a page of help, not the first-run intro: no button to skip it (Esc ends it)
+      const labels = await page.evaluate(() => (window.__game.scene.getScene('intro').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+      expect(labels.filter((label) => /skip/iu.test(label))).toEqual([]);
       // a long line has more than one page; Enter turns each
       while ((await showing())?.step === step) await page.keyboard.press('Enter');
     }
@@ -2358,12 +2365,12 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     expect(spots[4]!.w).toBeGreaterThan(spots[3]!.w);
     await expect.poll(() => activeScenes(page)).not.toContain('intro');
     // back on the help, and Esc in the tour also ends it there
-    expect(await helpCards(page)).toBe(7);
+    expect(await helpCards(page)).toBe(8);
     await page.keyboard.press('Enter');
     await expect.poll(() => activeScenes(page)).toContain('intro');
     await page.keyboard.press('Escape');
     await expect.poll(() => activeScenes(page)).not.toContain('intro');
-    expect(await helpCards(page)).toBe(7);
+    expect(await helpCards(page)).toBe(8);
     const after = await page.evaluate(() => JSON.stringify((window.__game.scene.getScene('editor') as unknown as { history: { present: unknown } }).history.present));
     expect(after).toBe(before);
     await page.keyboard.press('Escape');
@@ -2775,6 +2782,8 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
     expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
+    // the warning has to stand a moment before the same paste is taken as a yes
+    await page.waitForTimeout(500);
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
@@ -3087,7 +3096,60 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
+    await page.waitForTimeout(500);
     await page.keyboard.press('Control+KeyV');
+    expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_20.AC19 a right click on a bar\'s number offers the time panel', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    const at = await page.evaluate(() => {
+      type Layout = { staffSpace: number; systems: { topLineY: number }[]; bars: { x: number; system: number }[] };
+      const { layout, staffLeft, staffTop } = window.__game.scene.getScene('editor') as unknown as { layout: Layout; staffLeft: number; staffTop: number };
+      const bar = layout.bars[1]!;
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      const S = layout.staffSpace;
+      return { x: rect.left + ((staffLeft + bar.x + 0.5 * S) / canvas.width) * rect.width, y: rect.top + ((staffTop + layout.systems[bar.system]!.topLineY - 1.95 * S) / canvas.height) * rect.height };
+    });
+    await page.keyboard.press('Escape');
+    if ((await panelOf(page)) === 'time') await pressSignature(page, 'time');
+    await page.mouse.click(at.x, at.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Time and tempo'));
+    await expect.poll(() => panelOf(page)).toBe('time');
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_19.AC4 the bars to fix move with their bars when one is put in, and Undo brings them back', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'E');
+    await clickNote(page, 1, 0, 'G');
+    const bars = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { fix: { bars: number[] } }).fix.bars);
+    await page.evaluate(() => ((window.__game.scene.getScene('editor') as unknown as { fix: unknown }).fix = { bars: [1, 2], back: 'teacherHome' }));
+    await selectNote(page, 1, 0, 'G');
+    await page.keyboard.press('Insert');
+    expect(await bars()).toEqual([1, 3]);
+    await page.keyboard.press('Control+KeyZ');
+    expect(await bars()).toEqual([1, 2]);
+    await page.keyboard.press('Control+KeyY');
+    expect(await bars()).toEqual([1, 3]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02d.AC37 the vim paste over selected bars warns first too, and p again writes over them', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'E');
+    await clickNote(page, 1, 0, 'G');
+    await page.keyboard.press('Control+Shift+KeyV');
+    await page.keyboard.type('ggyyjwvp');
+    expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
+    expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
+    await page.waitForTimeout(500);
+    await page.keyboard.type('p');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
   });

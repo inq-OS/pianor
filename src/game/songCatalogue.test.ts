@@ -26,6 +26,8 @@ describe('SongCatalogue', () => {
     expect(catalogue().songs.list().map((s) => s.id)).toEqual(['draft', 'zed']);
     expect(catalogue({ showDrafts: false }).songs.list().map((s) => s.id)).toEqual(['zed']);
     expect([...catalogue().songs.pieceIds()].sort()).toEqual(['a', 'b']);
+    expect(catalogue({ showDrafts: false }).songs.holding('b')?.id).toBe('zed');
+    expect(catalogue().songs.holding('c')).toBeUndefined();
   });
 
   it('ft_1_36.AC11 plays the whole song by its chart id with the player\'s parts that are off left out, joined again when they change', () => {

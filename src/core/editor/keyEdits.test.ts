@@ -115,6 +115,15 @@ describe('the chord key reads the shape from the notes (ft_1_02d.AC18)', () => {
   });
 });
 
+describe('the chord key names what stands on the staff (ft_1_02d.AC18)', () => {
+  it('ft_1_02d.AC18 a seventh the author wrote stays and is named with the triad', () => {
+    const root = at('RH', 0, 0, 'C');
+    const made = ok(chordKeyPress(piece([n('RH', 0, 0, 'C'), n('RH', 0, 0, 'B')]), root, 'quarter'));
+    expect(pitches(made.piece, 0, 0)).toEqual(['C4', 'E4', 'G4', 'B4']);
+    expect(made.shape).toEqual([1, 3, 5, 7]);
+  });
+});
+
 describe('Shift + up or down moves one note and keeps its legato (ft_1_02d.AC16)', () => {
   it('ft_1_02d.AC16 the middle note of three tied notes: one slur over all three', () => {
     const p = piece([n('RH', 0, 0, 'E', 4, 'quarter', { tieNext: true }), n('RH', 0, 480, 'E', 4, 'quarter', { tieNext: true }), n('RH', 0, 960, 'E')]);

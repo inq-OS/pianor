@@ -1,5 +1,5 @@
 import type { NoteTiming } from '../judge/types';
-import { DEFAULT_TEMPO_WINDOWS, type TempoWindows } from '../judge/timing';
+import { DEFAULT_TEMPO_WINDOWS, timingOf, type TempoWindows } from '../judge/timing';
 
 /** The ink of the staff: notes, staff lines and the played-key line. One value, shared by the score colours and the staff view. */
 export const STAFF_INK = 0x1b1b2f;
@@ -28,7 +28,8 @@ export function mixColour(from: number, to: number, t: number): number {
 /**
  * The colour of a note after it was played or missed: `null` for a note not decided yet (it keeps the staff's colour).
  * On time: black fading to grey the further from dead on, up to the on-time window. Beyond it (early or late): yellow
- * turning orange up to the edge of the playing window. Missed: red.
+ * turning orange by the press's score, all orange at 0: at speed the window is cut (`timingOf`), so the same slip in ms
+ * scores lower and shows deeper. Missed: red.
  * With hold grading: a note let go before its full hold is yellow turning orange by how early it was let go
  * (`hold` 99 is almost yellow, 0 is orange). When the press was early or late too, the worse of the two shows.
  * A hold of 100, or none, leaves the colour as it was without hold grading.
@@ -37,7 +38,8 @@ export function scoreColour(timing: NoteTiming | null, missed: boolean, windows:
   if (missed) return SCORE_COLOURS.missed;
   if (timing === null) return null;
   const distance = Math.abs(timing.errorMs);
-  const pressT = (distance - windows.goodMs) / Math.max(1, windows.windowMs - windows.goodMs);
+  const yellowScore = Math.max(1, timingOf(windows.goodMs + 1, windows).score); // the best a mistimed note of a whole window scores
+  const pressT = 1 - (timing.pressScore ?? timing.score) / yellowScore;
   if (timing.hold === undefined || timing.hold >= 100) {
     if (timing.verdict === 'on-time') return mixColour(SCORE_COLOURS.good, SCORE_COLOURS.goodFaded, distance / Math.max(1, windows.goodMs));
     return mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, pressT);

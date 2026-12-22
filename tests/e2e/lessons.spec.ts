@@ -1,4 +1,4 @@
-// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC5, core_14.AC2.
+// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
 import { type Page } from '@playwright/test';
@@ -9,6 +9,15 @@ type Run = { step(): string; current(): { shown: number[]; answer: number[]; pla
 const run = (page: Page) => page.evaluate(() => {
   const r = (window.__game.scene.getScene('lesson') as unknown as { run: Run }).run;
   return { step: r.step(), current: r.current(), medal: r.medal() };
+});
+/** The keys the virtual EZ-220 has lit: the light messages it was sent, on channel 0. */
+const lampsLit = (page: Page) => page.evaluate(() => {
+  const lit = new Set<number>();
+  for (const { data } of (window as unknown as { __virtualDevice: { output: { sent: { data: number[] }[] } } }).__virtualDevice.output.sent) {
+    if (data[0] === 0x90) lit.add(data[1]!);
+    if (data[0] === 0x80) lit.delete(data[1]!);
+  }
+  return [...lit];
 });
 const press = (page: Page, midi: number) => page.evaluate((m) => {
   window.__virtualDevice!.press(m, 80);
@@ -54,10 +63,11 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_39.AC3 ft_1_39.AC5 core_17.AC1 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
+  test('ft_1_39.AC3 ft_1_39.AC5 ft_1_39.AC4 ft_1_39.AC7 core_17.AC1 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
     const errors = await openBook(page);
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');
+    await expect.poll(() => sceneTexts(page, 'lesson')).toContain('Half step');
     await page.waitForTimeout(1500);
     await shot(page, 'show');
     await expect.poll(async () => (await run(page)).step, { timeout: 10_000 }).toBe('copy');
@@ -66,9 +76,29 @@ test.describe('theory lessons (ft_1_39)', () => {
     await playItem(page);
     await expect.poll(async () => (await run(page)).step).toBe('pitfall');
     await shot(page, 'pitfall');
+    // Esc halfway through asks first, and No stays where the lesson was
+    await page.keyboard.press('Escape');
+    await expect.poll(() => sceneTexts(page, 'lesson')).toContain('Leave the lesson?');
+    await shot(page, 'leave');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => sceneTexts(page, 'lesson')).not.toContain('Leave the lesson?');
+    expect((await run(page)).step).toBe('pitfall');
+    // ft_1_39.AC7: the number of a done step plays it again, then the lesson goes on where it was
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 2 again'));
+    await expect.poll(async () => (await run(page)).step).toBe('copy');
+    await shot(page, 'copy-again');
+    // its own number goes back to the step left, without playing the done one to its end
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Back to step 3'));
+    await expect.poll(async () => (await run(page)).step).toBe('pitfall');
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 2 again'));
+    await expect.poll(async () => (await run(page)).step).toBe('copy');
+    await playItem(page);
+    await expect.poll(async () => (await run(page)).step).toBe('pitfall');
     await playItem(page);
     await expect.poll(async () => (await run(page)).step).toBe('try');
     const awaited = (await run(page)).current!.answer[0]!;
+    // ft_1_39.AC4: Try's light goes out to the keyboard itself, silently on channel 0 (the virtual EZ-220)
+    await expect.poll(() => lampsLit(page)).toEqual([awaited]);
     // the neighbour key: the pitfall's reason brings its card back, the step drawn as keys (d312)
     await press(page, awaited + 1);
     await expect.poll(() => page.evaluate(() => {
@@ -93,14 +123,39 @@ test.describe('theory lessons (ft_1_39)', () => {
       const k = await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ medals: Record<string, string>; evidence: { ref: string }[] }>);
       return { medals: k.medals, refs: k.evidence.map((e) => e.ref) };
     });
-    await expect.poll(knowledge).toEqual({ medals: { 'half-step': 'gold' }, refs: ['half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
+    await expect.poll(knowledge).toEqual({ medals: { 'half-step': 'gold' }, refs: ['half-step#copy', 'half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
+    // the medal just won is known at once: the Show played again from the end writes its step as ½ (ft_1_39.AC8)
+    const marks = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 1 again'));
+    await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
+    await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('8/8');
+    // the end offers the book's next lesson
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next lesson'));
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('whole-step');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
+    await shot(page, 'book-medal');
+    // the lesson with a medal wears it before its name
+    await expect.poll(() => page.evaluate(() => {
+      type Node = { name?: string; list?: Node[] };
+      const has = (nodes: Node[]): boolean => nodes.some((o) => o.name === 'medal:gold' || (o.list !== undefined && has(o.list)));
+      return has(window.__game.scene.getScene('lessonBook').children.list);
+    })).toBe(true);
     // "Next" is written after the suggested lesson: now the whole step, not the half step
     await expect.poll(async () => {
       const texts = await sceneTexts(page, 'lessonBook');
       return texts[texts.indexOf('Next') - 1];
     }).toBe('Whole steps');
+    // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC8)
+    await page.evaluate(() => {
+      const book = window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } };
+      book.scene.start('lesson', { id: 'half-step' }); // nothing returned: the scene plugin would take seconds to send over
+    });
+    await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
+    await shot(page, 'show-known');
+    // begun again from its first step, it still knows it
+    await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { again(): void }).again());
+    await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
     expectNoErrors(errors);
   });
 });

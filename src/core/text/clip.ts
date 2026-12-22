@@ -59,7 +59,7 @@ export function fitToWidth(candidates: readonly string[], maxWidth: number, meas
   return '';
 }
 
-/** The smallest a label is shrunk to fit its plate before it is cut (`plateLabel`). AX-3 provisional: TODO(R2) in ft_1_48. */
+/** The smallest a label is shrunk to fit its plate before it is cut (`plateLabel`). AX-3 provisional. */
 export const PLATE_MIN_SCALE = 0.75;
 
 /**
@@ -82,7 +82,7 @@ export function plateLabel(text: string, width: number, rows: number, measure: (
 /**
  * The scales a piece's title on its book card may be written at, largest first, before its second line is cut
  * (ft_1_12.AC14): one small size, so the book has only two (an ergonomics review found three sizes on a page restless);
- * two lines of it and the composer's line fit the card's title field. AX-3 provisional: TODO(R2) in ft_1_12.
+ * two lines of it and the composer's line fit the card's title field. AX-3 provisional.
  */
 export const TITLE_SCALES: readonly number[] = [0.6];
 

@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseLearnedModel } from '../../src/core/piece/learnedModel';
+import { parseLearnedModel } from '../../src/core/difficulty/learnedModel';
 
 /** Learned models committed to content/: only ones fitted on a set a person marked publishable, never a private one. */
 const dir = join(__dirname, '../../content/models');

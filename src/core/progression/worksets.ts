@@ -8,7 +8,7 @@ import type { PiecesSettings } from './pieceSwitch';
 export const WORKSETS = [1, 2, 3] as const;
 export type Workset = (typeof WORKSETS)[number];
 
-/** AX-3 provisional (TODO(R2) in ft_1_65): the first fill takes the pieces played within this many days. */
+/** AX-3 provisional: the first fill takes the pieces played within this many days. */
 export const WORKSET_RULES = { firstFillDays: 14 };
 
 const EMPTY: readonly [string[], string[], string[]] = [[], [], []];
@@ -87,7 +87,7 @@ export function withFirstFill(settings: PiecesSettings, ids: readonly string[], 
 }
 
 /**
- * The tidy card's numbers (ft_1_65 rule 8), on Admin > System config. AX-3 provisional (TODO(R2) in ft_1_65): a workset
+ * The tidy card's numbers (ft_1_65 rule 8), on Admin > System config. AX-3 provisional: a workset
  * longer than two spreads (20 pieces) is offered for tidying; a mastered piece is a candidate after 7 days unplayed, any
  * piece after 14, a piece never played after 14 days in the workset; at most 6 candidates a card, the longest idle first.
  */

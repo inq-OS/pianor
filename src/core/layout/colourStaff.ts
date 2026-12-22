@@ -10,7 +10,7 @@ import type { StaffLayout } from './staffTypes';
 
 /**
  * `AX-3 provisional:` a bubble's radius in staff spaces (a little wider than a space, as in the sketch), a line's band a
- * little narrower than a space's, the tints from the space under the bottom line to the space over the top line. TODO(R2) in ft_1_61.
+ * little narrower than a space's, the tints from the space under the bottom line to the space over the top line.
  */
 export const COLOUR_STAFF = { bubble: 0.62, lineBand: 0.4, lowest: -1, highest: 9 } as const;
 
@@ -55,11 +55,17 @@ export interface NoteBubble {
   readonly letter: Letter;
 }
 
-/** Every note's bubble, by slot of `layout.notes`. */
+/**
+ * Every note's bubble, by slot of `layout.notes`. A chord's heads a third apart are nearer than two bubbles are wide, so
+ * there each shrinks to touch its neighbour, never to cover it.
+ */
 export function noteBubbles(layout: StaffLayout): NoteBubble[] {
-  const r = COLOUR_STAFF.bubble * layout.staffSpace;
+  const full = COLOUR_STAFF.bubble * layout.staffSpace;
+  const near = 2 * full;
   return layout.notes.map((n, slot) => {
     const clef = layout.systems[n.system]?.staves[n.staff]?.clef ?? layout.clef;
+    const gaps = layout.notes.filter((o) => o !== n && o.system === n.system && Math.abs(o.x - n.x) < near && Math.abs(o.y - n.y) < near).map((o) => Math.hypot(o.x - n.x, o.y - n.y));
+    const r = Math.min(full, ...gaps.map((gap) => gap / 2));
     return { slot, x: n.x, y: n.y, r, letter: naturalAtPosition(n.position, clef).step };
   });
 }

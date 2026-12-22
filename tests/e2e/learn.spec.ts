@@ -248,8 +248,9 @@ test('ft_1_32.AC16 a half-learned piece opened again asks to go on or start over
   }));
   await halfway();
   await learnPieceAsked(page, 'Little Steps');
-  // go on: Esc, the learning where it stopped
+  // go on: Esc, the learning where it stopped (the staff stands under the question already, so the question's end is waited for)
   await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).not.toContain('learnResume');
   await expect.poll(async () => (await shown(page)).first).toBeGreaterThanOrEqual(0);
   expect(await progress(page)).toMatchObject({ step: 3 });
   // opened again: start over, from bar 1 with nothing learned
@@ -335,6 +336,17 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   expect(await kiurSays(page)).toBe(''); // the grown clef is the message
   // the clef has lifted off the prize column and grown to twice its size where it stood
   expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { scale: number } | null } }).playSession.clef?.scale)).toBe(2);
+  // in a window of another size it moves with the prize column, and back
+  const clefAt = () => page.evaluate(() => {
+    const clef = (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { x: number; y: number; scale: number } } }).playSession.clef;
+    return { x: Math.round(clef.x), y: Math.round(clef.y), scale: clef.scale };
+  });
+  const before = await clefAt();
+  const view = page.viewportSize()!;
+  await page.setViewportSize({ width: Math.round(view.width * 0.75), height: Math.round(view.height * 0.75) });
+  await expect.poll(async () => (await clefAt()).x).toBeLessThan(before.x);
+  await page.setViewportSize(view);
+  await expect.poll(clefAt).toEqual(before);
   // a key goes on: the book opens at the piece, and the clef drops from where it was onto the piece's card
   await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
   await waitForScene(page, 'menu');

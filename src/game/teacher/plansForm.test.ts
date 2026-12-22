@@ -1,6 +1,6 @@
 // Covers core_16.AC4: the assignment the Plans page gives, read by the road.
 import { describe, expect, it } from 'vitest';
-import { draftAssignment, giveDraft, newLessonDraft, newPlanDraft, stepPlanDraft } from './plansForm';
+import { draftAssignment, giveDraft, listPage, newLessonDraft, newPlanDraft, stepPlanDraft } from './plansForm';
 import { OWN_LESSONS_PLAN } from '../../core/plans/ownLessons';
 
 const today = '1999-01-10';
@@ -49,5 +49,20 @@ describe('a teacher\'s own lesson given on the Plans page (ft_1_43.AC7)', () => 
 
   it('a plan\'s draft gives the whole plan, as before', () => {
     expect(giveDraft(empty, newPlanDraft('lesson-book', today), 'p-1').assignments).toEqual([draftAssignment(newPlanDraft('lesson-book', today), 'p-1')]);
+  });
+});
+
+describe('the pages of the Plans page\'s lists', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e'];
+  it('every row is on one page, in order, and a full page adds no empty one', () => {
+    expect([0, 1, 2].flatMap((page) => listPage(rows, page, 2).rows)).toEqual(rows);
+    expect(listPage(rows, 0, 2).pages).toBe(3);
+    expect(listPage(rows, 0, 5).pages).toBe(1);
+    expect(listPage([], 0, 5)).toEqual({ rows: [], page: 0, pages: 1 });
+  });
+
+  it('a page emptied by a row taken back falls back to the last one there is, and a page with no room holds one row', () => {
+    expect(listPage(rows.slice(0, 4), 2, 2)).toEqual({ rows: ['c', 'd'], page: 1, pages: 2 });
+    expect(listPage(rows, 1, 0.4)).toEqual({ rows: ['b'], page: 1, pages: 5 });
   });
 });

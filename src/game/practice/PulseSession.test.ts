@@ -151,6 +151,13 @@ describe('PulseSession', () => {
     expect(session().helped).toBe(false);
   });
 
+  it('ft_1_64.AC9 takes no help pace from runs whose every gap was the wait for a right key', () => {
+    const test = (bpm: number) => ({ day: '2000-01-05', step: 0, kind: 'confirm' as const, firstBar: 0, bpm, spread: 0, drift: 0, stops: 0, counts: false, bars: [] });
+    const at = (tests: ReturnType<typeof test>[]) => open({ ...START_PROGRESS, bpm: [120], pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 5, lastDay: '2000-01-05', units: [], chunks: [], bpm: 110, tests } }).session().helpBpm;
+    expect(at([test(1), test(1), test(1)])).toBe(110);
+    expect(at([test(1), test(96), test(1)])).toBe(96);
+  });
+
   it('ft_1_64.AC9 never brings the click with the teacher\'s switch off', async () => {
     const { session } = open({ ...START_PROGRESS, bpm: [120], pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 5, lastDay: '2000-01-05', units: [], chunks: [] } }, { ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
     expect(session().helped).toBe(false);

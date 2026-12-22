@@ -16,7 +16,7 @@ export interface LightWait {
 /**
  * AX-3 provisional: one second more once 32 of the last 40 notes beat the light, one back below 24 of 40 (never below the
  * teacher's wait), and past 10 s the light goes off. Counting starts afresh after each change. Read at call time (the admin's
- * system settings). TODO(R2) in ft_1_61.
+ * system settings).
  */
 export const LIGHT_WAIT_RULE: { window: number; growAt: number; backBelow: number; topS: number; stepS: number } = { window: 40, growAt: 32, backBelow: 24, topS: 10, stepS: 1 };
 

@@ -15,10 +15,8 @@ import {
   toggleAllow, toggleCharacter, type KeyLightsLine,
 } from './teacher/keyLightsForm';
 import { C } from './ui/pixel/palette';
-import { inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
-import { gapBetween } from '../core/text/fitText';
 
 /** Whose key lights. */
 export interface TeacherKeyLightsData {
@@ -28,11 +26,6 @@ export interface TeacherKeyLightsData {
 /** A step button, a wider word button, and the room between two (an inked box each, d130). */
 const STEP = { w: 26, gap: 3 } as const;
 const WORD = 30;
-/** The room between two chosen-or-not words on a line. */
-const CHOICE_GAP = 9;
-/** The least room between two choices, and the room kept clear of the page's edge, in cells. */
-const MIN_CHOICE_GAP = 4;
-const PAGE_MARGIN = 4;
 
 /** The characters a teaching run can belong to (never the teacher herself), with their names. */
 function characters(): { id: string; name: string }[] {
@@ -66,6 +59,8 @@ export class TeacherKeyLightsScene extends TeacherPage {
   private saving = false;
   /** Back was pressed once with something not saved: a second press leaves without saving. */
   private leaving = false;
+  /** The last save was kept and nothing changed since: Saved stands beside Save. */
+  private kept = false;
 
   constructor() {
     super('teacherKeyLights');
@@ -80,6 +75,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
     this.status = '';
     this.saving = false;
     this.leaving = false;
+    this.kept = false;
   }
 
   override create(): void {
@@ -115,6 +111,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
 
   private change(next: Curriculum): void {
     this.draft = next;
+    this.kept = false;
     this.status = '';
     this.leaving = false;
     this.redraw();
@@ -166,24 +163,11 @@ export class TeacherKeyLightsScene extends TeacherPage {
         x += w + STEP.gap;
         return made;
       };
-      // a choice: a written word, ringed in red ink while chosen, as the player's name on her screen (d145)
-      const choice = (label: string, chosenNow: boolean, onClick: () => void, disabled = false, gap = CHOICE_GAP) => {
-        const w = this.textWidth(label);
-        const at = x + 4;
-        // a greyed choice shows no ring: nothing reads as chosen on a line that does not apply
-        if (chosenNow && !disabled) this.fineImage(at * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(w * 2 + 8, (REGISTER.row - 4) * 2)).setName('keyLightsChosen');
-        this.button({ x: at + w / 2, y: y + 4, width: w + 4, height: REGISTER.row + 2, look: 'ink', label, labelWidth: w + 2, onClick, disabled }).setActive(chosenNow);
-        x += w + gap;
-      };
-      if (line === 'allow') {
-        choice(t('teacher.keys.yes'), allowed, () => { if (!allowed) this.change(toggleAllow(draft)); });
-        choice(t('teacher.keys.no'), !allowed, () => { if (allowed) this.change(toggleAllow(draft)); });
-      }
-      if (line === 'characters') {
-        // the names keep clear of the page's edge: closer together where a long language's would reach it
-        const gap = gapBetween(cast.map((c) => this.textWidth(c.name)), right.w - 2 * PAGE_MARGIN - 4, CHOICE_GAP, MIN_CHOICE_GAP);
-        for (const c of cast) choice(c.name, chosen.includes(c.id), () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))), !allowed, gap);
-      }
+      if (line === 'allow') this.choiceBoxes(right, x, y, [
+        { label: t('teacher.keys.yes'), chosen: allowed, onClick: () => { if (!allowed) this.change(toggleAllow(draft)); } },
+        { label: t('teacher.keys.no'), chosen: !allowed, onClick: () => { if (allowed) this.change(toggleAllow(draft)); } },
+      ]);
+      if (line === 'characters') this.choiceBoxes(right, x, y, cast.map((c) => ({ label: c.name, chosen: chosen.includes(c.id), onClick: () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))) })), !allowed);
       if (line === 'level') {
         box('-1', () => this.change(stepMaxLevel(draft, -1, this.level)), STEP.w, !allowed || policy.maxLevel === 1);
         box('+1', () => this.change(stepMaxLevel(draft, 1, this.level)), STEP.w, !allowed || policy.maxLevel === undefined);
@@ -192,26 +176,21 @@ export class TeacherKeyLightsScene extends TeacherPage {
       if (line === 'sanctuary') {
         box('-1', () => this.change(stepSanctuary(draft, -1)), STEP.w, sanctuary === undefined);
         box('+1', () => this.change(stepSanctuary(draft, 1)), STEP.w, sanctuary?.after === 9);
-        x += 4;
-        choice(t('teacher.keys.bar'), sanctuary?.unit === 'bar', () => this.change(sanctuaryUnit(draft, 'bar')), sanctuary === undefined);
-        choice(t('teacher.keys.piece'), sanctuary?.unit === 'piece', () => this.change(sanctuaryUnit(draft, 'piece')), sanctuary === undefined);
+        this.choiceBoxes(right, x + 4, y, (['bar', 'piece'] as const).map((unit) => ({ label: t(`teacher.keys.${unit}`), chosen: sanctuary?.unit === unit, onClick: () => this.change(sanctuaryUnit(draft, unit)) })), sanctuary === undefined);
       }
       if (line === 'pieces') box(t('teacher.keys.set'), () => { this.picking = 0; this.redraw(); }, WORD);
     });
-    // under the settings: the player decides (left), and pieces she picks are free (right); what is not saved on the last line
+    // under the settings: the player decides (left), and pieces she picks are free (right); what is not saved is on the bar
     const notes = first + KEY_LIGHTS_LINES.length * REGISTER.row;
     const last = this.ruleToFoot(book, first);
     this.ruledText(right, notes, t('teacher.keys.noteWhere'), C.umberDark);
-    if (this.status || this.leaving || this.unsaved()) this.drawStatus(book, last);
+    if (this.status) this.drawStatus(book, last);
     else this.label(left.x, notes, t('teacher.keys.noteSwitch'), C.umberDark, { maxWidth: left.w });
   }
 
-  /** What is not saved, or what failed, on the last line. */
+  /** What failed, on the last line (what is not saved is on the bar, `saveItem`). */
   private drawStatus(book: RegisterLayout, last: number): void {
-    const { left } = book;
-    if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
-    else if (this.leaving) this.label(left.x, last, t('teacher.cast.leave'), C.redDark, { maxWidth: book.left.w + book.right.w });
-    else if (this.unsaved()) this.label(left.x, last, t('teacher.cast.unsaved'), C.umberDark, { maxWidth: left.w });
+    this.label(book.left.x, last, this.status, C.redDark, { maxWidth: book.left.w });
   }
 
   /** The curriculum's pieces a line each: its name and mark on the left page, ✓ and ✗ on the right; the same press again takes the mark back. */
@@ -221,7 +200,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
     const first = this.registerTitle(left, book.top, t('teacher.keys.piecesTitle')) + 2;
     const all = listedPieces(draft);
     const marks = policyOf(draft).pieces ?? {};
-    // the last line holds the note, or what is not saved
+    // the last line holds the note, or what failed
     const fit = registerRows(first, book.bottom - REGISTER.row, REGISTER.row);
     const slice = pageOf(all.length, page, { singlePageMax: fit.single, perPage: fit.paged });
     if (all.length === 0) this.label(left.x, first, t('teacher.keys.noPieces'), C.dim, { maxWidth: left.w });
@@ -241,7 +220,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
       });
     });
     const last = this.ruleToFoot(book, first);
-    if (this.status || this.leaving || this.unsaved()) this.drawStatus(book, last);
+    if (this.status) this.drawStatus(book, last);
     else this.label(left.x, last, t('teacher.keys.piecesNote'), C.umberDark, { maxWidth: left.w + right.w });
     if (slice.paged) this.pager(slice, (next) => { this.picking = next; this.redraw(); });
   }
@@ -250,7 +229,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
   protected override toolbarItems(): ToolbarItem[] {
     if (this.draft === null) return [];
     const draft = this.draft;
-    return [{ label: t('teacher.save'), disabled: !this.unsaved(), onClick: () => void this.save(draft) }];
+    return [this.saveItem({ unsaved: this.unsaved(), leaving: this.leaving, saved: this.kept }, () => void this.save(draft))];
   }
 
   /** Saves the player's curriculum (its own save document, d136); a failed save keeps the draft and says so. */
@@ -261,7 +240,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
     const ok = await contextOf(this).profiles.saveCurriculum(player, next);
     this.saving = false;
     if (!this.scene.isActive() || this.player !== player) return;
-    if (ok) { this.saved = next; this.leaving = false; }
+    if (ok) { this.saved = next; this.leaving = false; this.kept = true; }
     this.status = ok ? '' : t('admin.failed');
     this.redraw();
   }

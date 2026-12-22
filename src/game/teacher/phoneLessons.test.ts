@@ -43,8 +43,8 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     const ott: Curriculum = { base: 85, calendar: [], pieces: [{ piece: 'polka', deadline: '1999-03-02', priority: 5 }] };
     const g = game({ mia: { base: 85, calendar: [], pieces: [] }, ott }, { ...emptyBook(), players, asks });
     expect(await settlePhoneAsks(g.deps, g.book())).toEqual(['mia', 'ott']);
-    expect(g.curricula.mia!.pieces).toEqual([{ piece: 'polka', deadline: '1999-03-14', priority: 7 }]);
-    expect(g.curricula.ott!.pieces).toEqual([{ piece: 'waltz', deadline: '1999-03-14', priority: 3 }]);
+    expect(g.curricula.mia!.pieces).toEqual([{ piece: 'polka', deadline: '1999-03-14', priority: 7, setAt: '1999-03-01T10:00:00.000Z' }]);
+    expect(g.curricula.ott!.pieces).toEqual([{ piece: 'waltz', deadline: '1999-03-14', priority: 3, setAt: '1999-03-01T10:00:00.000Z' }]);
     expect(g.book().asks).toEqual([]);
     expect(g.book().weeks?.find((w) => w.player === 'ott')?.pieces.map((p) => [p.piece, p.priority])).toEqual([['waltz', 3]]);
     // the pieces a teacher can give are offered to the phone, each with its bars and own tempo (ft_Y_17.AC36)

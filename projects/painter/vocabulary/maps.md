@@ -9,7 +9,6 @@
 - **The sea:** one saturated blue with paint grain, a pale halo of shallows round the coast (by day almost white at the shore), thin dark wavy lines following the coast a few pixels out, in broken pieces. No white foam line.
 - **Clouds** are soft and lie over the island as well as the sea.
 - Ours (`mapPicture.ts`): the true outline from the orthophoto, a thin sliver from corner to corner that leaves two thirds of the picture to the sea; houses and the tower drawn larger than to scale already (`HOUSE_PLAN` 1.5, `TOWER_SCALE` 2.1) but still too small to point at; grass as fine noise in light greens (very dark pixels 3%, MI2 day 25 to 45%); a wide pale shingle belt; a white surf outline; boulders as dots; every path as a thin line. Gauge beside the MI2 day rooms: 18%.
-- IDEA(painter): a caricature step between the world model and the map (wider across the island's short side, the empty tail shorter, the ground swelling round the places), kept as numbers in one place so every departure from the real island can be listed. Sketch 1 tried three strengths.
 - Decided: option B, fat Keri (d125).
 
 ## Places, houses and rocks on our map
@@ -43,7 +42,6 @@
 - **The 1992 concept painting of the Phatt map** (marker and pencil, the artist's sheet): the town is some ten tiny houses heaped on a slope, each a crooked box no wider than a palm's crown, overlapping its neighbours, roofs in three or four loud colours (red, orange, blue) over pale or violet walls, a dot or two for windows, one pale path winding out of the heap. The whole town is a twentieth of the island's width. A lone house (the mansion, the cottage) gets one telling thing: a porch on posts, a stair, a red roof.
 - **The 1997 map** (the circle marked on it): the town is one mass, cream walls and orange roofs run together along the bay, an arch and a tower sticking out of it; no house can be counted.
 - What both do: **the group is the shape**, a house is a tile in it; roofs carry the colour, walls are a pale strip under them; nothing is square to anything else; the group sits in a dent of the green, with a darker edge of bushes behind it.
-- IDEA(painter): for Keri's houses by the lighthouse, one heap of small crooked houses at the tower's foot, roofs in the photographs' colours (pale blue tin, red, bare boards), overlapping, smaller than now; the tower rises out of the heap.
 
 ## Houses with character
 

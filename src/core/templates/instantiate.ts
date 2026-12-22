@@ -30,12 +30,20 @@ type Cell = RhythmCell | HandCell;
 /** AX-3 provisional: a cell entered by hand is drawn as often as one met in this many pieces. */
 const HAND_CELL_PIECES = 3;
 const piecesOf = (c: Cell): number => ('from' in c ? c.from.pieces : HAND_CELL_PIECES);
+/**
+ * AX-3 provisional (core_21 rule 35): inside a phrase a cell's chance grows with this power of the notes that sound in
+ * it (one tied in counts too). By the pieces they were met in alone, long bare bars crowd the draw: 3.8 notes a bar
+ * where the books have 4.9.
+ */
+const NOTES_POWER = 2;
+/** How often a cell is drawn inside a phrase against the others; a phrase's last bar goes by `piecesOf` alone, so it still comes to rest on a long note. */
+export const cellWeight = (c: Cell): number => piecesOf(c) * Math.max(1, c.lengths.filter((l) => !l.rest).length) ** NOTES_POWER;
 
 /** The kinds of ladder a made pair is held to (the reading ladder in all its branches, core_22 rule 19); the ear ladder is asked by ear, never read from notes. */
 export const MADE_LADDERS = ['reading', 'values', 'intervals', 'hands'] as const;
 
 /**
- * AX-3 provisional (TODO(R2) in core_21): the company of a ladder when no student is known (program-difficulty 4.2): five
+ * AX-3 provisional: the company of a ladder when no student is known (program-difficulty 4.2): five
  * notes of the treble staff (C4 to G4, the first position; no other reading branch but those the asked one grows from), the quarter, half and whole notes, and the same note, a step and a skip; on the
  * hands ladder, the left hand holding a note under the tune (core_22 rule 18), the second hand of the first made pairs.
  */
@@ -175,7 +183,7 @@ const LETTERS = 'CDEFGAB';
 /** A seed as it may stand in an id and in the ABC text. */
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
 /**
- * AX-3 provisional (TODO(R2) in core_21): the major keys a pair may be made in, by their fifths. C is drawn three times
+ * AX-3 provisional: the major keys a pair may be made in, by their fifths. C is drawn three times
  * as often as each other; another key only where a note it alters is readable, and a pair in it must play one.
  */
 export const MADE_KEYS: readonly number[] = [0, 1, -1, 2, -2];
@@ -184,7 +192,7 @@ const KEY_WEIGHT_C = 3;
 const KEY_NAMES = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const MINOR_NAMES = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
 /**
- * AX-3 provisional (TODO(R2) in core_21, rule 18): the natural minor key on the same signature is drawn as often as a
+ * AX-3 provisional (core_21 rule 18): the natural minor key on the same signature is drawn as often as a
  * major key other than C, where its home note and five notes are readable.
  */
 const KEY_WEIGHT_MINOR = 1;
@@ -613,22 +621,22 @@ function fillBar(barTicks: number, allowed: Allowed): number[] | null {
   return out;
 }
 
-/** AX-3 provisional (TODO(R2) in core_21): the share of pairs with a held left hand where both staves are readable and not asked. */
+/** AX-3 provisional: the share of pairs with a held left hand where both staves are readable and not asked. */
 export const TWO_HANDS_SHARE = 1 / 3;
 /** The held note sits at or below G3 where it can (diatonic index of G3). */
 export const HELD_TOP = 3 * 7 + 4;
 
-/** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs whose left hand moves to the fifth where it can. */
+/** AX-3 provisional: the share of two-hand pairs whose left hand moves to the fifth where it can. */
 export const HOME_FIFTH_SHARE = 1 / 2;
 /** The question's last notes a fifth in the bass sounds well under: the second, fifth and seventh of the scale. */
 const OVER_FIFTH = new Set([2, 5, 7]);
 
-/** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs in 2/4, 3/4 or 4/4 whose left hand breaks the fifth where it can. */
+/** AX-3 provisional: the share of two-hand pairs in 2/4, 3/4 or 4/4 whose left hand breaks the fifth where it can. */
 export const BROKEN_FIFTH_SHARE = 1 / 3;
 
-/** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs whose left hand doubles the tune an octave lower, where it can. */
+/** AX-3 provisional: the share of two-hand pairs whose left hand doubles the tune an octave lower, where it can. */
 export const UNISON_SHARE = 1 / 4;
-/** AX-3 provisional (TODO(R2) in core_21): the share of two-hand pairs whose left hand holds notes together, where the hands level allows. */
+/** AX-3 provisional: the share of two-hand pairs whose left hand holds notes together, where the hands level allows. */
 export const CHORD_SHARE = 1 / 3;
 
 /** The texture under the tune for a drawn pair, of those allowed (`only` forces one); null where none can be made. */
@@ -1178,7 +1186,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
   const cellChances = Array.from({ length: 2 * half }, (_, bar) => {
     const closing = bar % half === half - 1;
     const options = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
-    const weights = options.map(([i, c]) => [i, piecesOf(c) * ((closing ? endsLong(c) : flowsOn(c)) ? FIT_WEIGHT : 1)] as const);
+    const weights = options.map(([i, c]) => [i, closing ? piecesOf(c) * (endsLong(c) ? FIT_WEIGHT : 1) : cellWeight(c) * (flowsOn(c) ? FIT_WEIGHT : 1)] as const);
     const total = weights.reduce((sum, [, w]) => sum + w, 0);
     return [0, 1].map((tied) => {
       const each = weights.map(([i, w]) => [2 * i + tied, w / total] as const);
@@ -1668,7 +1676,7 @@ function heldBy(band: unknown, context: PoolContext, selfHeld: boolean): PoolRes
 }
 
 /**
- * AX-3 provisional (TODO(R2) in core_21): a level with no band from the books draws three times the pairs asked and keeps
+ * AX-3 provisional: a level with no band from the books draws three times the pairs asked and keeps
  * those nearest the median load, so the questions of one level are about as hard as each other.
  */
 export const SELF_BAND_DRAW = 3;

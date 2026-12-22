@@ -1,5 +1,6 @@
 // Covers core_17.AC1 (the shipped lessons in format 2, migrated from format 1 and read as before; tested both ways).
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
 import majorScale from '../../../content/lessons/major-scale.json';
@@ -47,6 +48,14 @@ describe('lessons in format 2 (core_17 slice 1)', () => {
     expect(() => lessonFromSource(lessonSourceSchema.parse(without))).toThrow(/check/);
     expect(() => lessonSourceSchema.parse({ ...source, steps: [{ kind: 'show', blocks: [{ type: 'smoke' }] }] })).toThrow();
     expect(() => loadLessons([{ ...halfStep, schemaVersion: 3 }], catalog, known)).toThrow();
+  });
+
+  it('refuses to migrate a damaged format 1 lesson: a pitfall with no reason, a try with no items, a field it does not know, another version', () => {
+    const pitfall = { ...halfStepV1.pitfall, reason: undefined };
+    const tried = { ...halfStepV1.try, items: undefined };
+    for (const damaged of [{ ...halfStepV1, pitfall }, { ...halfStepV1, try: tried }, { ...halfStepV1, extra: 1 }, { ...halfStepV1, schemaVersion: 7 }, null]) {
+      expect(() => migrateLesson(damaged)).toThrow(z.ZodError);
+    }
   });
 });
 

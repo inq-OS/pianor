@@ -37,6 +37,34 @@ const bubbleOf = (page: Page, index: number) =>
 const MAP_CREDIT = 'Map: Maa- ja Ruumiamet orthophoto and base map, 2026';
 
 test.describe('the player room', () => {
+  test('a press on the piano goes on when the room draws itself again before the button is let go', async ({ page }) => {
+    const errors = await toRoom(page);
+    await tuckedMapDrawn(page);
+    const at = await buttonPoint(page, 'profile', 0);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { redraw(): void }).redraw());
+    await page.mouse.up();
+    await waitForScene(page, 'menu');
+    expectNoErrors(errors);
+  });
+
+  test('a press that waited while the room drew itself is not lost: the room is pressable before its next frame', async ({ page }) => {
+    const errors = await toRoom(page);
+    await tuckedMapDrawn(page);
+    const at = await buttonPoint(page, 'profile', 0);
+    // drawn again and pressed within one task, so no frame comes between
+    await page.evaluate(({ x, y }) => {
+      (window.__game.scene.getScene('profile') as unknown as { redraw(): void }).redraw();
+      const canvas = document.querySelector('canvas')!;
+      for (const [type, buttons] of [['mousemove', 0], ['mousedown', 1], ['mouseup', 0]] as const) {
+        canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons, detail: 1 }));
+      }
+    }, at);
+    await waitForScene(page, 'menu');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_18.AC2 the credits screen names the map\'s source, as the orthophoto\'s licence asks', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await pickUnderGear(page, 'Credits');
@@ -538,7 +566,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.worldOf(profiles.profile.id)) as { teacherVisits: unknown[] }).teacherVisits;
     });
-    expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed' }]);
+    expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed', at: expect.any(String) }]);
     // she passed it: on the next visit nobody speaks of it
     await page.evaluate(() => window.__game.scene.start('profile'));
     await waitForScene(page, 'profile');
@@ -582,8 +610,13 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     await waitForScene(page, 'practice');
     await letGameRun(page, 5, 200);
     await playWithVirtualPiano(page, LITTLE_STEPS);
-    await letGameRun(page, 3);
-    await page.keyboard.press('Escape');
+    // pressed the moment the pass is being kept: a slow machine would else show the whole score first and Esc meet the teacher's talk
+    await page.waitForFunction(() => {
+      const practice = window.__game.scene.getScene('practice') as unknown as { pendingPass: unknown };
+      if (practice.pendingPass === null) return false;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+      return true;
+    });
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
     expect((await readTalk(page)).map((l) => l.text)).toEqual(['Score 100, I expected 90.', 'The piece is learned.']);

@@ -1,5 +1,6 @@
 // Covers ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
 import { describe, expect, it } from 'vitest';
+import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
@@ -61,6 +62,16 @@ describe('ProfileService', () => {
     expect(service.profiles).toEqual([]);
     expect(service.damaged.map((d) => d.id)).toEqual(['old']);
     expect((await store.keys('pianor/v1/player/')).filter((k) => !k.startsWith('pianor/v1/player/old/'))).toEqual([]);
+  });
+
+  it("ft_1_07.AC1: an old single-player record is that player's save: it opens as the player and is never asked a name", async () => {
+    const store = new MemoryStore();
+    await store.set('pianor/v1/profile/old', JSON.stringify({ ...profileV1, id: 'old' }));
+    const repository = new ProfileRepository(store, config);
+    const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, askFirstPlayer: true });
+    expect(service.needsFirstPlayer).toBe(false);
+    expect(service.profiles).toHaveLength(1);
+    expect(service.damaged).toEqual([]);
   });
 
   it('starts with a fresh "Player 1" at level 1 with nothing finished', async () => {
@@ -540,6 +551,19 @@ describe('ft_1_07.AC6: rename and delete a player (admin)', () => {
     expect(service.profiles.map((p) => p.name)).toEqual(['Player 1']);
   });
 
+  it('deleting the active player opens one with no password before one that has a password', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    await service.createPlayer('Second');
+    const second = service.profile.id;
+    await service.createPlayer('Third');
+    const locks = new Set([first]);
+    expect(await service.deletePlayer(service.profile.id, (id) => Promise.resolve(locks.has(id)))).toBe(true);
+    expect(service.profile.id).toBe(second);
+    // with only a locked player left, that one opens: the last player is never without a way in
+    expect(await service.deletePlayer(second, (id) => Promise.resolve(locks.has(id)))).toBe(true);
+    expect(service.profile.id).toBe(first);
+  });
 });
 
 describe('ft_1_07.AC10: new players need a free name, at most 8 players', () => {

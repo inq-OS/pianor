@@ -5,33 +5,15 @@
  * pointing; while the student plays a mark or a number, d312). Show has no line: the ear icon says it (d312). A mark ties two of a step's notes and names what lies between them (a half or a whole step). Pure: no DOM, no
  * engine. Never saved.
  */
-import { z } from 'zod';
+import type { z } from 'zod';
 import { Random } from '../random';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
-import { encompassesSchema, itemsSchema, keySchema, markSchema, PITFALL_REASONS } from './parts';
+import { itemsSchema, lessonSchema, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
-export { itemsSchema };
-
-const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).min(1), marks: z.array(markSchema) });
-
-
-export const lessonSchema = z
-  .object({
-    schemaVersion: z.literal(1),
-    id: z.string().regex(/^[a-z0-9-]+$/),
-    topic: z.string().min(1),
-    needs: z.array(z.string().min(1)),
-    encompasses: z.array(encompassesSchema).optional(),
-    show: notesStep.extend({ line: z.string().min(1).optional() }),
-    pitfall: notesStep.extend({ reason: z.enum(PITFALL_REASONS) }),
-    try: z.object({ line: z.string().min(1), items: itemsSchema }),
-    playAlong: notesStep,
-    check: z.object({ line: z.string().min(1), items: itemsSchema, count: z.number().int().min(1).max(20) }),
-  })
-  .strict();
+export { itemsSchema, lessonSchema };
 
 export type Lesson = z.infer<typeof lessonSchema>;
 export type LessonMark = z.infer<typeof markSchema>;
