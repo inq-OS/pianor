@@ -119,12 +119,12 @@ interface Place {
 
 /**
  * The written note ends a leap, and the key heard ends another one the same way, with nothing in the sound to tell: no awkward
- * leap to it or on from it, the written key not sounding in the other hand, and not the phrase's ending.
+ * leap to it or on from it, not the key that comes next, the written key not sounding in the other hand, and not the phrase's ending.
  */
 function otherLeap({ phrase, note, before, after }: Place, midi: number): boolean {
   const isLeap = (to: number) => Math.abs(to - before.midi) >= LEAP.least && Math.abs(to - before.midi) <= LEAP.most;
-  if (after === undefined || [before.midi, after.midi].some((o) => AWKWARD.has(Math.abs(o - midi)))) return false;
-  if (soundingWith(phrase.chart, note).some((o) => pitchClass(o.midi) === pitchClass(note.midi))) return false;
+  if (after === undefined || after.midi === midi || [before.midi, after.midi].some((o) => AWKWARD.has(Math.abs(o - midi)))) return false;
+  if (phrase.chart.notes.some((o) => o !== note && overlap(o, note) > 0 && pitchClass(o.midi) === pitchClass(note.midi))) return false;
   return isLeap(note.midi) && isLeap(midi) && Math.sign(note.midi - before.midi) === Math.sign(midi - before.midi);
 }
 
@@ -152,7 +152,10 @@ function soundsWrong(at: Place, midi: number, by: Exclude<SlipBy, 'leap'>): bool
 
 /** The notes sounding through at least half of `note`. */
 const soundingWith = (chart: Chart, note: ChartNote): ChartNote[] =>
-  chart.notes.filter((o) => o !== note && 2 * (Math.min(o.tick + o.dur, note.tick + note.dur) - Math.max(o.tick, note.tick)) >= note.dur);
+  chart.notes.filter((o) => o !== note && 2 * overlap(o, note) >= note.dur);
+
+/** How long two notes sound together, in ticks; under 0 when they do not. */
+const overlap = (a: ChartNote, b: ChartNote): number => Math.min(a.tick + a.dur, b.tick + b.dur) - Math.max(a.tick, b.tick);
 
 /**
  * A semitone against a key that sounds with it: a semitone or a minor ninth above the other

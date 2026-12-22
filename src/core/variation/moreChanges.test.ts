@@ -269,6 +269,8 @@ describe('slip (core_19 rules 3 and 7)', () => {
     ['a semitone under the note before', 'sign', '1:G>Gb', 'G2 G2 | c2 G2 |]', 'A2 G2 | c2 G2 |]'],
     ['a key between its neighbours', 'sign', '2:A>A#', 'A2 A2 | A2 c2 |]', 'A2 A2 | A2 F2 |]'],
     ['a leap of a seventh into the next note', 'leap', '1:G>B', 'E2 G2 | C2 E2 |]', 'E2 G2 | E2 C2 |]'],
+    ['a leap onto the key after', 'leap', '1:G>E', 'C2 G2 | E2 C2 |]', 'C2 G2 | c2 C2 |]'],
+    ['a leap the other hand plays as written, if only a moment', 'leap', '2:G>E', 'C4 | C2 G2 | C4 |] // z4 | [C,E,]3 C,/ G,/ | C,4 |]', 'C4 | C2 G2 | C4 |] // z4 | [C,E,]3 C,/ C,/ | C,4 |]'],
     ['a leap the other hand plays as written', 'leap', '2:G>E', 'C4 | C2 G2 | C4 |] // z4 | [E,G,]4 | C,4 |]', 'C4 | C2 G2 | C4 |] // z4 | [E,C,]4 | C,4 |]'],
     ['a leap to the last note of the phrase', 'leap', '2:G>E', 'C4 | C2 G2 |]', 'C4 | C2 G2 | C4 |]'],
     ['a seventh chord that leads into the next bar', 'sign', '2:C>C#', 'c2 G2 | E C G E | D4 |]', 'c2 G2 | E C G E | E4 |]'],
@@ -283,8 +285,8 @@ describe('slip (core_19 rules 3 and 7)', () => {
   });
 
   it('core_19.AC14 a slip by the leap hears one leap as another that fits the bar: only the page tells', () => {
-    // E over C F A C: the leap C to G, a fifth, as a third or a seventh
-    expect(heard('C2 G2 | E2 c2 |]', 'leap')).toEqual(expect.arrayContaining(['1:G>E']));
+    // the leap C to G, a fifth, as a third
+    expect(heard('C2 G2 | c2 E2 |]', 'leap')).toEqual(expect.arrayContaining(['1:G>E']));
     const all = slipChoices(phraseOf('C2 G2 | E2 c2 | A2 F2 | C4 |]'), 'leap');
     expect(all.length).toBeGreaterThan(0);
     const line = [60, 67, 64, 72, 69, 65, 60];
