@@ -1,18 +1,20 @@
-// Simulated learners taken through whole pieces by Learn's Notes stage (ft_1_71): days and runs until a piece is learned, how
-// it goes the day after, and the steps that hold a learner, for the gate as built and for the accuracy lines. Usage:
-//   npx tsx tools/analysis/piece-trial-cli.ts <piece id>... [--learners 8] [--days 60] [--first-sight 80] [--seed 1] [--jobs N] [--json file] [--exports folder]
+// Simulated learners taken through whole pieces by one of Learn's stages (ft_1_71): days and runs until it is won, how the
+// piece goes the day after, and the steps that hold a learner, for the gate as built and for the accuracy lines (Tempo as built
+// only). Usage:
+//   npx tsx tools/analysis/piece-trial-cli.ts <piece id>... [--stage notes|pulse|tempo] [--set name=value]... [--learners 8] [--days 60] [--first-sight 80] [--seed 1] [--jobs N] [--json file] [--exports folder]
+// --set gives one of the learner's numbers (content/dev/learners.json) another value, to see whether an answer hangs on it.
 // --first-sight is the percent of a piece the middle learner reads right when it is new. --exports writes what each learner of
 // the gate as built played as a player's export, which play-difficulty-cli --simulated and the other reports of real play read.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { LEARN_GATES, learnPiece, LEARNER_THEORIES, loadLearnerNumbers, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, type GateTrial, type LearnGate, type PieceTrial } from '../../src/core/autoplay';
+import { byTheory, LEARN_GATES, learnPiece, LEARNER_THEORIES, loadLearnerNumbers, pieceTrialOf, PIECE_TRIAL_RULES, trialGate, trialPulse, trialTempo, withLearnerNumbers, type GateTrial, type LearnerTheory, type LearnGate, type PieceTrial, type TempoTrialRow } from '../../src/core/autoplay';
 import { pieceChart } from './labelledSet';
 import { runParts } from './parts';
-import { renderPieces } from './pieceTrialPage';
+import { renderPieces, renderTempo } from './pieceTrialPage';
 
 const args = process.argv.slice(2);
-const FLAGS = ['learners', 'days', 'first-sight', 'seed', 'jobs', 'json', 'exports', 'part'];
+const FLAGS = ['stage', 'set', 'learners', 'days', 'first-sight', 'seed', 'jobs', 'json', 'exports', 'part'];
 const arg = (name: string, fallback: string) => {
   const at = args.indexOf(`--${name}`);
   return at >= 0 && args[at + 1] ? args[at + 1]! : fallback;
@@ -26,8 +28,12 @@ const unknown = args.find((a) => a.startsWith('--') && !FLAGS.includes(a.slice(2
 if (unknown) throw new Error(`no option ${unknown}`);
 const pieces = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
 if (pieces.length === 0) throw new Error('name at least one piece, such as burgmuller-op100-02-arabesque');
-const setup = { learners: count('learners', 8), seed: count('seed', 1), days: count('days', 60), firstSight: count('first-sight', 100 * PIECE_TRIAL_RULES.firstSight) / 100 };
-const numbers = loadLearnerNumbers(JSON.parse(readFileSync('content/dev/learners.json', 'utf-8')));
+const stage = arg('stage', 'notes');
+if (!['notes', 'pulse', 'tempo'].includes(stage)) throw new Error(`--stage takes notes, pulse or tempo, not ${stage}`);
+if (args.includes('--exports') && stage !== 'notes') throw new Error('--exports goes with the Notes stage');
+const set = args.filter((_, i) => args[i - 1] === '--set');
+const setup = { set, learners: count('learners', 8), seed: count('seed', 1), days: count('days', 60), firstSight: count('first-sight', 100 * PIECE_TRIAL_RULES.firstSight) / 100 };
+const numbers = withLearnerNumbers(loadLearnerNumbers(JSON.parse(readFileSync('content/dev/learners.json', 'utf-8'))), set);
 const chartOf = (id: string) => {
   const chart = pieceChart(id);
   if (!chart) throw new Error(`no piece ${id} in content/pieces or private/pieces`);
@@ -45,17 +51,27 @@ function writeExports(folder: string, piece: string): void {
   }
 }
 
+/** One part of the work: a piece by one gate, or by one theory for Tempo, whose gate is not in question. */
+function part(piece: string, what: string): unknown {
+  const options = { ...setup, pieceId: piece, numbers };
+  if (what === 'exports') return writeExports(arg('exports', ''), piece) ?? null;
+  if (stage === 'tempo') return trialTempo(chartOf(piece), what as LearnerTheory, options);
+  return (stage === 'pulse' ? trialPulse : trialGate)(chartOf(piece), what as LearnGate, options);
+}
+
 if (args.includes('--part')) {
-  const [piece, gate] = arg('part', '').split(' ') as [string, LearnGate | 'exports'];
-  if (gate === 'exports') writeExports(arg('exports', ''), piece);
-  process.stdout.write(JSON.stringify(gate === 'exports' ? null : trialGate(chartOf(piece), gate, { ...setup, pieceId: piece, numbers })));
+  const [piece, what] = arg('part', '').split(' ') as [string, string];
+  process.stdout.write(JSON.stringify(part(piece, what)));
 } else {
   const started = Date.now();
   pieces.forEach(chartOf);
   // the gate as built takes the most runs: first, so no core waits for it at the end
-  const ids = [...(args.includes('--exports') ? ['exports'] : []), ...LEARN_GATES].flatMap((gate) => pieces.map((piece) => `${piece} ${gate}`));
-  const done = await runParts([...process.execArgv, process.argv[1]!, ...args], ids, count('jobs', availableParallelism()));
-  const trials = pieces.map((piece): PieceTrial => pieceTrialOf(chartOf(piece), piece, Object.fromEntries(LEARN_GATES.map((gate) => [gate, done.get(`${piece} ${gate}`) as GateTrial])) as PieceTrial['gates']));
-  if (args.includes('--json')) writeFileSync(arg('json', 'test-logs/piece-trial.json'), JSON.stringify({ setup, trials }));
-  process.stdout.write(`${renderPieces(setup, trials)}\n${((Date.now() - started) / 1000).toFixed(0)} s.\n`);
+  const whats = stage === 'tempo' ? LEARNER_THEORIES : [...(args.includes('--exports') ? ['exports'] : []), ...LEARN_GATES];
+  const done = await runParts([...process.execArgv, process.argv[1]!, ...args], whats.flatMap((what) => pieces.map((piece) => `${piece} ${what}`)), count('jobs', availableParallelism()));
+  const tempo = () => pieces.map((piece) => ({ piece, rows: byTheory((theory) => done.get(`${piece} ${theory}`) as TempoTrialRow) }));
+  const gated = () => pieces.map((piece): PieceTrial => pieceTrialOf(chartOf(piece), piece, Object.fromEntries(LEARN_GATES.map((gate) => [gate, done.get(`${piece} ${gate}`) as GateTrial])) as PieceTrial['gates']));
+  const trials = stage === 'tempo' ? tempo() : gated();
+  if (args.includes('--json')) writeFileSync(arg('json', 'test-logs/piece-trial.json'), JSON.stringify({ setup, stage, trials }));
+  const page = stage === 'tempo' ? renderTempo(setup, trials as ReturnType<typeof tempo>) : renderPieces(setup, trials as PieceTrial[], stage as 'notes' | 'pulse');
+  process.stdout.write(`${page}\n${((Date.now() - started) / 1000).toFixed(0)} s.\n`);
 }
