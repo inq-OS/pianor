@@ -101,12 +101,14 @@ export const ACCIDENTAL_STROKES: Record<AccidentalKind, readonly AccidentalStrok
     { points: [{ x: -0.25, y: -1.7 }, { x: -0.25, y: 0.5 }], width: 0.13 },
     { points: smoothPath([{ x: -0.25, y: 0.5 }, { x: 0.2, y: 0.35 }, { x: 0.36, y: -0.05 }, { x: 0.32, y: -0.35 }, { x: 0.08, y: -0.45 }, { x: -0.25, y: -0.2 }], 6), width: 0.13 },
   ],
+  // its bars end at the stems, as printed: reaching past them they made it read as a sharp
   natural: [
     { points: [{ x: -0.22, y: -1.5 }, { x: -0.22, y: 0.6 }], width: 0.12 },
     { points: [{ x: 0.22, y: -0.6 }, { x: 0.22, y: 1.5 }], width: 0.12 },
-    { points: [{ x: -0.4, y: -0.1 }, { x: 0.4, y: -0.45 }], width: 0.22 },
-    { points: [{ x: -0.4, y: 0.45 }, { x: 0.4, y: 0.1 }], width: 0.22 },
-  ],  // core_09.AC83: the double sharp's x with thick ends, the double flat two flats
+    { points: [{ x: -0.28, y: -0.15 }, { x: 0.28, y: -0.4 }], width: 0.22 },
+    { points: [{ x: -0.28, y: 0.4 }, { x: 0.28, y: 0.15 }], width: 0.22 },
+  ],
+  // core_09.AC83: the double sharp's x with thick ends, the double flat two flats
   doubleSharp: [
     { points: [{ x: -0.38, y: -0.38 }, { x: 0.38, y: 0.38 }], width: 0.12 },
     { points: [{ x: -0.38, y: 0.38 }, { x: 0.38, y: -0.38 }], width: 0.12 },

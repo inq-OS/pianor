@@ -775,7 +775,7 @@ export class StaffView {
       this.partTexts.push({ text: label, system: bar.system, value: text, bar: index });
       // the part's own tempo after its name, as printed over a score (rule 7); in the pixel font, which has the note
       for (const tempo of marks?.tempos ?? []) {
-        if (tempo.bar === index) this.partTexts.push({ text: this.markImage(x + label.displayWidth + 0.6 * S, this.markY(bar.system), tempo.text, C.brownDark), system: bar.system, value: tempo.text, bar: index });
+        if (tempo.bar === index) this.partTexts.push({ text: this.markImage(x + label.displayWidth + 0.6 * S, this.markY(bar.system), tempo.text, C.brownDark, SECTION_MARK_SIZE), system: bar.system, value: tempo.text, bar: index });
       }
     }
     for (const at of this.foldsAt()) {
