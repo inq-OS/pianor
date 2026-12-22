@@ -159,12 +159,16 @@ export function trialLevels(source: PhraseSource, ladder: Ladder, ladders: reado
       curve: Array.from({ length: days + away + back }, (_, day) => [at(day, (r) => r.levels), at(day, (r) => r.reads)] as const),
     };
   });
+  return { ladder: ladder.id, rows, neverAsked: neverAskedItems(source, ladder), ...levelAnswers(rows, back > 0) };
+}
+
+/** What the three theories' rows say together; without days after the holiday (`cameBack`) it cannot hurt. */
+export function levelAnswers(rows: ByTheory<LevelTrialRow>, cameBack: boolean): Pick<LevelTrial, 'tooHigh' | 'easyPays' | 'holidayHurts'> {
   const say = (question: (row: LevelTrialRow) => boolean) => verdict(byTheory((theory) => question(rows[theory])));
   return {
-    ladder: ladder.id, rows, neverAsked: neverAskedItems(source, ladder),
     tooHigh: say((r) => r.held - r.truth >= TRIAL_RULES.heldOver),
     easyPays: say((r) => r.easyXp >= TRIAL_RULES.easyPays * r.servedXp),
-    holidayHurts: say((r) => back > 0 && r.rightBefore - r.rightBack > TRIAL_RULES.holidayHurts),
+    holidayHurts: say((r) => cameBack && r.rightBefore - r.rightBack > TRIAL_RULES.holidayHurts),
   };
 }
 
@@ -246,6 +250,11 @@ export function trialDrill(options: DrillTrialOptions): DrillTrial {
     const both = (of: (e: (typeof each)[number]) => DrillOutcome): DrillOutcome => ({ end: mean(each.map((e) => of(e).end)), later: mean(each.map((e) => of(e).later)) });
     return { questions: mean(each.map((e) => e.questions)), drill: both((e) => e.drill), inTurn: both((e) => e.inTurn), crammed: both((e) => e.crammed) };
   });
+  return { rows, ...drillAnswers(rows) };
+}
+
+/** Whether the drill leaves more after the days away than each other way, by the three theories together. */
+export function drillAnswers(rows: DrillTrial['rows']): Pick<DrillTrial, 'beatsInTurn' | 'beatsCrammed'> {
   const beats = (other: 'inTurn' | 'crammed') => verdict(byTheory((t) => rows[t].drill.later - rows[t][other].later > TRIAL_RULES.drillDiffers));
-  return { rows, beatsInTurn: beats('inTurn'), beatsCrammed: beats('crammed') };
+  return { beatsInTurn: beats('inTurn'), beatsCrammed: beats('crammed') };
 }

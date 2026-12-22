@@ -92,6 +92,19 @@ describe('the crowd and its numbers (ft_1_71)', () => {
     expect(drawTraits(numbers, 3)).toEqual(new Learner(numbers, { theory: 'fading', seed: 3 }).traits);
   });
 
+  it('ft_1_71.AC1 a thing that dropped out and clicks again on the same day is known again', () => {
+    // it always clicks at once and drops out within minutes
+    const quick = structuredClone(numbers);
+    quick.memories.facts['known-or-not'] = { ...quick.memories.facts['known-or-not'], learnChance: { value: 1, from: 'fitted', about: 't' }, firstLifeDays: { value: 0.01, from: 'fitted', about: 't' } };
+    let again = 0;
+    for (let seed = 1; seed <= 50; seed++) {
+      const learner = new Learner(quick, { theory: 'known-or-not', seed, traits: usual });
+      for (const at of [0.1, 0.5]) learner.practise(['note:60'], at);
+      if (learner.knows('note:60', 0.5001)) again++;
+    }
+    expect(again).toBeGreaterThan(45);
+  });
+
   it('ft_1_71.AC3 a fitted number replaces a guess with no change of code', () => {
     const fitted = structuredClone(numbersJson) as { numbers: { startRight: { value: number; from: string } } };
     Object.assign(fitted.numbers.startRight, { value: 0.8, from: 'fitted' });

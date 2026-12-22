@@ -3,9 +3,9 @@ import numbersJson from '../../../content/dev/learners.json';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 import type { Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
-import { loadLearnerNumbers } from './learner';
+import { drawTraits, loadLearnerNumbers } from './learner';
 import type { PhraseSource } from './served';
-import { neverAskedItems, trialDrill, trialLevels, verdict } from './trial';
+import { byTheory, drillAnswers, levelAnswers, neverAskedItems, trialDrill, trialLevels, verdict, type LevelTrialRow } from './trial';
 
 const numbers = loadLearnerNumbers(numbersJson);
 const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -33,16 +33,31 @@ describe('trials of simulated learners (ft_1_71)', () => {
   it('ft_1_71.AC5 learners served day after day rise with the game\'s level, forget while away, and learn less from easy phrases alone', () => {
     const trial = trialLevels(from(PHRASES), short, ladders, options);
     expect(trial.neverAsked).toEqual([]);
-    for (const row of Object.values(trial.rows)) {
+    const rows = Object.values(trial.rows);
+    for (const row of rows) {
       expect(row.curve).toHaveLength(12 + 21 + 2);
-      expect(row.truth).toBeGreaterThan(row.curve[0]![1] - 0.001);
+      // both the game's level and what is truly read rise with the practice, and neither starts there
+      expect(row.held).toBeGreaterThan(row.curve[0]![0]);
+      expect(row.truth).toBeGreaterThan(row.curve[0]![1]);
+      expect(row.rightBefore).toBeGreaterThan(numbers.numbers.startRight.value);
       expect(row.truthAfterAway).toBeLessThanOrEqual(row.truth);
       // away: the game holds its level, nothing is played
       expect(row.curve[32]![0]).toBe(row.held);
       expect(row.easyTruth).toBeLessThanOrEqual(1);
       expect(row.servedXp).toBeGreaterThan(0);
     }
+    // over the crowds something is forgotten
+    expect(rows.reduce((sum, r) => sum + r.truthAfterAway, 0)).toBeLessThan(rows.reduce((sum, r) => sum + r.truth, 0));
     expect(trialLevels(from(PHRASES), short, ladders, options)).toEqual(trial);
+  });
+
+  it('ft_1_71.AC5 the answers follow the rows: a level held one too high, easy phrases that pay as well, a first day back that slips', () => {
+    const fine: LevelTrialRow = { held: 5, truth: 5, farOver: 0, truthAfterAway: 4, rightBefore: 0.97, rightBack: 0.95, servedXp: 9, easyXp: 6, easyTruth: 1, curve: [] };
+    const bad: LevelTrialRow = { ...fine, held: 6, easyXp: 9, rightBack: 0.9 };
+    expect(levelAnswers(byTheory(() => fine), true)).toEqual({ tooHigh: 'no', easyPays: 'no', holidayHurts: 'no' });
+    expect(levelAnswers(byTheory(() => bad), true)).toEqual({ tooHigh: 'yes', easyPays: 'yes', holidayHurts: 'yes' });
+    expect(levelAnswers(byTheory((t) => (t === 'fading' ? bad : fine)), true)).toEqual({ tooHigh: 'split', easyPays: 'split', holidayHurts: 'split' });
+    expect(levelAnswers(byTheory(() => bad), false).holidayHurts).toBe('no');
   });
 
   it('ft_1_71.AC5 a level that adds a key no phrase asks is named, whatever the learners do', () => {
@@ -53,13 +68,16 @@ describe('trials of simulated learners (ft_1_71)', () => {
 
   it('ft_1_71.AC6 the note drill is held against the same number of questions asked otherwise', () => {
     const trial = trialDrill({ numbers, learners: 6, seed: 1, notes: 8, days: 20, addEvery: 3, away: 30 });
+    const start = [1, 2, 3, 4, 5, 6].reduce((sum, seed) => sum + drawTraits(numbers, seed).startRight / 6, 0);
     for (const row of Object.values(trial.rows)) {
       expect(row.questions).toBeGreaterThan(8);
       for (const way of [row.drill, row.inTurn, row.crammed]) {
-        expect(way.end).toBeGreaterThan(numbers.numbers.startRight.value);
+        expect(way.end).toBeGreaterThan(start + 0.05);
         expect(way.later).toBeLessThanOrEqual(way.end + 1e-9);
       }
     }
-    expect(['yes', 'no', 'split']).toContain(trial.beatsCrammed);
+    const rows = (drill: number) => byTheory(() => ({ questions: 100, drill: { end: 0.9, later: drill }, inTurn: { end: 0.9, later: 0.8 }, crammed: { end: 0.9, later: 0.7 } }));
+    expect(drillAnswers(rows(0.81))).toEqual({ beatsInTurn: 'no', beatsCrammed: 'yes' });
+    expect(drillAnswers(rows(0.85))).toEqual({ beatsInTurn: 'yes', beatsCrammed: 'yes' });
   });
 });

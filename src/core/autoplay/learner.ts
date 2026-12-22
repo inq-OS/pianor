@@ -94,11 +94,16 @@ function knownOrNotMemory(n: Numbers<'known-or-not'>, speed: number, random: () 
     },
     practise: (item, day) => {
       const s = things.get(item) ?? { until: null, days: 0, lastDay: -1 };
-      const known = (s.until !== null && day < s.until) || random() < Math.min(1, n.learnChance.value * speed);
-      const newDay = known && Math.floor(day) !== s.lastDay;
+      const still = s.until !== null && day < s.until;
+      if (!still && random() >= Math.min(1, n.learnChance.value * speed)) {
+        things.set(item, { ...s, until: null });
+        return;
+      }
+      const newDay = Math.floor(day) !== s.lastDay;
       const daysKnown = s.days + (newDay ? 1 : 0);
-      const life = () => -Math.log(1 - random()) * n.firstLifeDays.value * n.lifeGrowth.value ** (daysKnown - 1);
-      things.set(item, { until: known ? (newDay ? Math.max(s.until ?? 0, day + life()) : s.until ?? day + life()) : null, days: daysKnown, lastDay: known ? Math.floor(day) : s.lastDay });
+      // a new life on each new day it is practised, and when it clicks again after it dropped out, on the same day too
+      const life = still && !newDay ? 0 : -Math.log(1 - random()) * n.firstLifeDays.value * n.lifeGrowth.value ** (daysKnown - 1);
+      things.set(item, { until: Math.max(still ? s.until! : day, day + life), days: daysKnown, lastDay: Math.floor(day) });
     },
   };
 }
