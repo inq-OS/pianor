@@ -38,14 +38,15 @@ describe('the acceptance of the fit on page order (ft_1_59 slice 2, program-diff
     expect(result.accepted).toBe(true);
   });
 
-  it('ft_1_59.AC4 fits on the first halves of the other books only: a second half that runs the other way does not move the weights', () => {
-    // feature 0 grows through each first half; past the middle it falls while feature 1 grows
-    const half = (name: string) =>
-      Array.from({ length: 40 }, (_, i) => ({ book: name, label: i + 1, x: i < 20 ? [i, 0] : [40 - i, 3 * i], count: -i }));
-    const result = acceptance([...half('a'), ...half('b')], [0.5, 0.5], { pull: 0.1 });
-    expect(result.weights[0]).toBeGreaterThan(0.5);
-    expect(result.weights[1]).toBeCloseTo(0.5, 6); // seen only past the middle, so the fit never moves it
-    expect(result.accepted).toBe(true);
+  it('ft_1_59.AC4 a book the fit orders a hair below today passes, one it clearly orders worse fails', () => {
+    // today's weights go by feature 1 and order both books perfectly; the third book pulls the fit to feature 0, which has neighbours swapped in one book and runs backwards in the other
+    const by = (name: string, first: (i: number) => number) => Array.from({ length: 40 }, (_, i) => ({ book: name, label: i + 1, x: [first(i), i / 100], count: -i }));
+    const pull = Array.from({ length: 40 }, (_, i) => ({ book: 'pull', label: i + 1, x: [i, 0], count: -i }));
+    const passes = (first: (i: number) => number) => acceptance([...by('tried', first), ...pull], [0, 1], { pull: 0.001 }).rows.find((r) => r.book === 'tried')!;
+    const hair = passes((i) => (i === 8 ? 9 : i === 9 ? 8 : i));
+    expect(hair.half.fitted).toBeLessThan(hair.half.today);
+    expect(hair.passes).toBe(true);
+    expect(passes((i) => (i % 4 < 2 ? i + 2 : i - 2) + (i % 7)).passes).toBe(false);
   });
 
   it('ft_1_59.AC4 waives the floor and the margin over counting notes only for a book named in ACCEPT_WAIVED, which must still be ordered no worse than today', () => {

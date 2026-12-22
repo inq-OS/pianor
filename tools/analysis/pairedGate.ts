@@ -6,7 +6,7 @@
  * only when its loss is clear after that many looks. Pure: the same set and seed give the same answer.
  */
 import { Random } from '../../src/core/random';
-import { stretchesOf, type BenchItem } from './bench';
+import { stretchesOf, type OrderedItem } from './bench';
 
 /** AX-3 provisional: how often a score no better than the reference may pass by luck. */
 export const GATE_LUCK = 0.1;
@@ -39,7 +39,7 @@ export interface Verdict {
 const right = (gap: number, difference: number) => (difference === 0 ? 0.5 : Math.sign(difference) === Math.sign(gap) ? 1 : 0);
 
 /** The items' `score` measure against their `reference` measure, over the whole set and each of its stretches. */
-export function pairedGate(items: readonly BenchItem[], score: string, reference: string, options: { acrossBooks: boolean; seed?: string; draws?: number }): Verdict {
+export function pairedGate(items: readonly OrderedItem[], score: string, reference: string, options: { acrossBooks: boolean; seed?: string; draws?: number }): Verdict {
   const { seed = 'paired gate', draws = DRAWS } = options;
   const place = new Map(items.map((it, i) => [it, i]));
   const stretches = stretchesOf(items, options).map((s) => {

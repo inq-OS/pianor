@@ -13,7 +13,7 @@ Source: [docs/axioms.md](../../../docs/axioms.md). Do not ask the maintainer a q
 4. **Still open → AX-3 The Scaffold:** build the simplest option that satisfies all axioms, behind one interface, data value or file. Then:
    - PR body (or the doc it belongs to): `AX-3 provisional: <question>; chose <option> because <axioms>`.
    - In code where the choice sits: a one-line comment starting `AX-3 provisional:`.
-   - Write the question as a `TODO` tag in the feature file.
+   - Beside the choice in the feature file: `AX-3 provisional:`; a `TODO` tag only when there is work to do beyond looking at it again.
    - Keep working; do not wait.
 5. **Never AX-3 a step that cannot be undone** (a save-format bump, a deletion, anything outside the repository): that waits for the maintainer.
 6. Say in your final note which axiom decided it.

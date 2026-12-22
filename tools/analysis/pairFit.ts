@@ -41,22 +41,55 @@ export function orderedPairs<T extends PairItem>(items: readonly T[], minGap = M
 
 const dot = (w: readonly number[], x: readonly number[]) => w.reduce((s, v, i) => s + v * x[i]!, 0);
 
-/** Weights at zero or above that put the later of each pair higher, pulled towards `prior` by `pull`. */
-export function fitPairs(pairs: readonly (readonly [PairItem, PairItem])[], prior: readonly number[], options: { pull: number; steps?: number; rate?: number }): number[] {
-  const w = [...prior];
-  if (pairs.length === 0) return w;
-  const diffs = pairs.map(([e, l]) => l.x.map((v, i) => v - e.x[i]!));
-  const steps = options.steps ?? 4000;
-  const rate = options.rate ?? 0.1;
-  for (let s = 0; s < steps; s++) {
-    const grad = w.map((v, i) => 2 * options.pull * (v - prior[i]!));
-    for (const d of diffs) {
-      const miss = 1 / (1 + Math.exp(dot(w, d))); // the chance the pair is ordered wrong
-      for (let i = 0; i < w.length; i++) grad[i]! -= (miss * d[i]!) / diffs.length;
-    }
-    for (let i = 0; i < w.length; i++) w[i] = Math.max(0, w[i]! - rate * grad[i]!);
+/** The factor on `margins` with the least logistic loss: how large the prior's own scores have to be to say how sure they are. */
+function bestFactor(margins: readonly number[], shares: readonly number[]): number {
+  if (margins.every((m) => m === 0)) return 1;
+  const slope = (q: number) => margins.reduce((sum, m, k) => sum - (shares[k]! * m) / (1 + Math.exp(q * m)), 0);
+  let low = 0;
+  let high = 1;
+  while (slope(high) < 0 && high < 1024) high *= 2;
+  for (let i = 0; i < 50; i++) {
+    const mid = (low + high) / 2;
+    if (slope(mid) < 0) low = mid;
+    else high = mid;
   }
-  return w;
+  return high;
+}
+
+/**
+ * Weights at zero or above that put the later of each pair higher, pulled towards `prior` by `pull`. Every book counts the
+ * same however many pairs it has, and every feature is pulled by its spread over the pieces, not by the unit it happens
+ * to be counted in (a share of a bar needs a weight ten times that of a count). The weights come back at the prior's size.
+ */
+export function fitPairs(pairs: readonly (readonly [PairItem, PairItem])[], prior: readonly number[], options: { pull: number; steps?: number }): number[] {
+  if (pairs.length === 0) return [...prior];
+  const items = [...new Set(pairs.flat())];
+  const spread = prior.map((_, i) => {
+    const mean = items.reduce((sum, it) => sum + it.x[i]!, 0) / items.length;
+    return Math.sqrt(items.reduce((sum, it) => sum + (it.x[i]! - mean) ** 2, 0) / items.length) || 1;
+  });
+  const inBook = new Map<string, number>();
+  for (const [e] of pairs) inBook.set(e.book, (inBook.get(e.book) ?? 0) + 1);
+  const shares = pairs.map(([e]) => 1 / inBook.get(e.book)! / inBook.size);
+  const diffs = pairs.map(([e, l]) => l.x.map((v, i) => (v - e.x[i]!) / spread[i]!));
+  const today = prior.map((v, i) => v * spread[i]!);
+  const factor = bestFactor(diffs.map((d) => dot(today, d)), shares);
+  const start = today.map((v) => v * factor);
+  // projected gradient steps with momentum (Nesterov), as long as the steepest the loss can bend allows
+  const rate = 1 / (2 * options.pull + 0.25 * diffs.reduce((sum, d, k) => sum + shares[k]! * dot(d, d), 0));
+  let w = [...start];
+  let ahead = [...start];
+  for (let s = 1; s <= (options.steps ?? 600); s++) {
+    const grad = ahead.map((v, i) => 2 * options.pull * (v - start[i]!));
+    diffs.forEach((d, k) => {
+      const miss = shares[k]! / (1 + Math.exp(dot(ahead, d))); // the chance the pair is ordered wrong, by the pair's share
+      for (let i = 0; i < grad.length; i++) grad[i]! -= miss * d[i]!;
+    });
+    const next = ahead.map((v, i) => Math.max(0, v - rate * grad[i]!));
+    ahead = next.map((v, i) => v + ((s - 1) / (s + 2)) * (v - w[i]!));
+    w = next;
+  }
+  return w.map((v, i) => v / spread[i]! / factor);
 }
 
 export interface HeldOutRow {
