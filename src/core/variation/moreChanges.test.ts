@@ -251,14 +251,17 @@ describe('slip (core_19 rules 3 and 7)', () => {
   // each refusal of rule 7 with its twin: the same slip on the same note, fair once only the thing that refuses it is gone
   it.each<[string, SlipBy, string, string, string]>([
     ['a note off the beat', 'scale', '2:D>F', 'F4 | C/ D C/ B2 |] // E,4 | E,4 |]', 'F4 | C D B2 |] // E,4 | E,4 |]'],
+    ['a note under a quarter', 'sign', '2:C>C#', 'A2 F2 | D2 c/ z3/ |]', 'A2 F2 | D2 c z |]'],
     ['an ornament', 'sign', '2:C>C#', 'A2 F2 | D2 !trill!c2 |]', 'A2 F2 | D2 c2 |]'],
     ['a note of a chord', 'sign', '2:A>Ab', 'C2 D2 | [DA]2 F2 |]', 'C2 D2 | A2 F2 |]'],
     ['a tied note', 'scale', '1:C>B', 'c2 C2- | C4 |]', 'c2 C2 |]'],
     ['the key before', 'scale', '2:C>D', 'A2 F2 | D2 C2 |] // z4 | C4 |]', 'A2 F2 | G2 C2 |] // z4 | C4 |]'],
     ['the key after, a rest between', 'scale', '2:E>F', 'F F A2 | E z F2 |] // z4 | E4 |]', 'F F A2 | E z A2 |] // z4 | E4 |]'],
-    ['a step of the scale into the next note', 'scale', '1:E>F', 'C2 E2 | E A c2 |] // E,4 | E4 |]', 'C2 E2 | c A c2 |] // E,4 | E4 |]'],
+    ['a whole step into the next note', 'scale', '1:E>F', 'C2 E2 | G A c2 |] // E,4 | E4 |]', 'C2 E2 | c A c2 |] // E,4 | E4 |]'],
+    ['a half step of the scale into the next note', 'scale', '1:E>F', 'C2 E2 | E A c2 |] // E,4 | E4 |]', 'C2 E2 | c A c2 |] // E,4 | E4 |]'],
     ['a semitone into the next note', 'sign', '1:C>C#', 'c2 C2 | D2 A2 |]', 'c2 C2 | E2 A2 |]'],
     ['a note of a harmony of the bar', 'scale', '2:C>B', 'A2 E2 | F2 C2 |]', 'A2 E2 | A2 C2 |]'],
+    ['a note of a harmony of the half bar', 'scale', '2:C>B', 'C4 | A2 c2 |] // z4 | [F,A,]2 G,2 |]', 'C4 | A2 c2 |] // z4 | [F,A,]2 A,2 |]'],
     ['a key that sounds already', 'scale', '2:C>B', 'B4 | C C z C |] // z4 | [B,C]4 |]', 'B4 | C C z C |] // z4 | [C,C]4 |]'],
     ['a plain chord out of the key', 'sign', '2:E>Eb', 'E4 | A2 E2 |] // z4 | [G,_B,]4 |]', 'E4 | A2 E2 |] // z4 | [C,E,]4 |]'],
     ['the other third over the bass', 'sign', '1:E>Eb', 'D E A2 | C4 |] // C4 | z4 |]', 'D E A2 | C4 |] // z4 | z4 |]'],
@@ -266,10 +269,17 @@ describe('slip (core_19 rules 3 and 7)', () => {
     ['a key between its neighbours', 'sign', '2:A>A#', 'A2 A2 | A2 c2 |]', 'A2 A2 | A2 F2 |]'],
     ['a major seventh, unless a semitone grinds too', 'scale', '2:G>B', 'G4 | G4 |] // E4 | [C,G,]4 |]', 'G4 | G4 |] // E4 | [C,^A,]4 |]'],
     ['another ending with no home note under it', 'scale', '2:C>D', 'F4 | A C c2 |]', 'F4 | A C c2 |] // z4 | C4 |]'],
+    ['another ending on a short last note', 'scale', '2:C>B', 'D4 | A2 z c |]', 'D4 | A2 c2 |]'],
+    ['a letter heard too long ago to miss', 'sign', '4:A>A#', 'A2 C2 | E2 E2 | E2 D2 | A2 F2 |]', 'E2 C2 | A2 C2 | E2 D2 | A2 F2 |]'],
   ])('core_19.AC16 a slip is never %s', (_, by, slip, refused, twin) => {
     const written = (abc: string) => (abc.includes(' // ') ? hands(...(abc.split(' // ') as [string, string])) : abc);
     expect(heard(written(refused), by)).not.toContain(slip);
     expect(heard(written(twin), by)).toContain(slip);
+  });
+
+  it('core_19.AC16 is never the raised seventh of a minor key, which is at home there', () => {
+    expect(heard('G2 E2 | G2 E2 |]', 'sign', { key: 'Am' })).not.toContain('2:G>G#');
+    expect(heard('G2 E2 | G2 E2 |]', 'sign')).toContain('2:G>G#');
   });
 
   it('core_19.AC16 is never the dark ninth over the fifth of a minor key; the same two keys in the major grind', () => {
