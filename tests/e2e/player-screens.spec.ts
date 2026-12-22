@@ -730,6 +730,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
     await waitForScene(page, 'teacherGate');
     expect((await sceneTexts(page, 'teacherGate')).join(' ')).toContain('child lock');
+    await page.screenshot({ path: 'test-results/teacher-gate.png' });
     await page.keyboard.type('teacher');
     await page.keyboard.press('Enter');
     // written on the register's page, line by line: the sentence may wrap
@@ -737,7 +738,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.']));
+    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.', 'Press + at the top to add one.']));
+    await page.screenshot({ path: 'test-results/teacher-empty.png' });
     expectNoErrors(errors);
   });
 
@@ -770,6 +772,9 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '12-01', '9', '-', '94', '-', '-']);
     expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '12-20', '2', '-', '87', '-', '-']);
     expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'delta']));
+    // the key of the dots under the list
+    expect(texts).toEqual(expect.arrayContaining(['few plays', 'learning', 'learned']));
+    await page.screenshot({ path: 'test-results/teacher-list.png' });
     expectNoErrors(errors);
   });
 

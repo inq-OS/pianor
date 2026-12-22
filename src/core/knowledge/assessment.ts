@@ -9,7 +9,7 @@
  */
 import { TEST_PASS_SHARE, type TestSpec } from '../plans/plan';
 import { evidenceSchema, type Evidence } from './evidence';
-import { addEvidence, type Knowledge } from './knowledge';
+import { totalsByTopic, addEvidence, type Knowledge } from './knowledge';
 import type { TopicId } from './topics';
 
 /** One sitting of a test, as the screen that asked it counts it. */
@@ -91,4 +91,9 @@ export interface TeacherMark {
 /** The record of a teacher's mark (source `teacher`): it asks no items. Throws on a topic that is not a topic id. */
 export function teacherMarkEvidence(mark: TeacherMark): Evidence {
   return evidenceSchema.parse({ at: mark.at, topics: [...mark.topics], source: 'teacher', ref: mark.ref, items: 0, firstTry: 0, teacherMark: mark.mark });
+}
+
+/** The topics whose best teacher's mark is at least `atLeast`: what passes a lesson the teacher grades (core_16 rule 4). A later lower mark takes nothing away. */
+export function topicsMarked(knowledge: Knowledge, atLeast: number): Set<string> {
+  return new Set([...totalsByTopic(knowledge)].flatMap(([topic, by]) => ((by.teacher?.bestMark ?? 0) >= atLeast ? [topic] : [])));
 }

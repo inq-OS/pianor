@@ -621,6 +621,9 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await lock.click();
     await lock.click();
     await expect(lock).toHaveAttribute('aria-checked', 'true');
+    // the lock says its state in a word, and the bars chosen stand as a range
+    await expect(lock).toHaveText('🔒 Locked');
+    await expect(parent.locator('.range')).toHaveText('2-3');
     await parent.screenshot({ path: 'test-results/errands-phone-piece-form.png', fullPage: true });
     await parent.getByRole('button', { name: 'Preview' }).click();
     await expect(parent.getByText(`2-3 R  ♩${goal - 20} → ♩${goal}  ✓×4`)).toBeVisible();
@@ -660,6 +663,8 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // the button's words start as the default
     await expect(parent.getByRole('textbox', { name: 'Words on the button' })).toHaveValue('Done');
     await parent.getByRole('button', { name: '15 min' }).click();
+    // the press's two choices: a check on the one in force
+    await expect(parent.getByRole('button', { name: '✓ Press waits for me' })).toBeVisible();
     await parent.screenshot({ path: 'test-results/errands-phone-block-form.png', fullPage: true });
     await parent.getByRole('button', { name: 'Preview' }).click();
     await expect(parent.locator('.blockPreview')).toContainText('Time to brush your teeth');
@@ -670,6 +675,17 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     expect((await list())?.errands[0]?.tick).toBeUndefined();
     // the open block on the page: its name, and how to lift it
     await expect(parent.getByRole('heading', { name: '⛔ Block the game' })).toBeVisible();
+    // AC44: whose block is on is said on every folder, whoever is picked
+    for (const folder of [/Stats/, /Errands/, /Routines/]) {
+      await parent.getByRole('tab', { name: folder }).click();
+      await expect(parent.locator('.blocked')).toHaveText('⛔ The game is blocked: Bo');
+    }
+    await parent.screenshot({ path: 'test-results/errands-phone-block-line.png', fullPage: true });
+    // the block goes, so it holds no other test's player
+    await parent.getByRole('tab', { name: /Block/ }).click();
+    await parent.getByRole('button', { name: 'Take back' }).click();
+    await parent.getByRole('button', { name: 'Yes' }).click();
+    await expect(parent.locator('.blocked')).toHaveCount(0);
     expectNoErrors(errors);
   });
 
@@ -705,6 +721,17 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const parent = await context.newPage();
     await parent.setViewportSize({ width: 390, height: 844 });
     await parent.goto(`http://127.0.0.1:${shown.status!.homePort}/?lang=en#k=${shown.key!}`);
+    await parent.getByRole('button', { name: 'Cy' }).click();
+    // a task being written is not thrown away by a stray press on another tab
+    await parent.getByRole('textbox', { name: 'task', exact: true }).fill('Water the plants');
+    await parent.locator('.boardTab').click();
+    await expect(parent.locator('.players .ask')).toContainText('thrown away');
+    await parent.screenshot({ path: 'test-results/errands-phone-leave-ask.png' });
+    await parent.locator('.players .ask').getByRole('button', { name: 'Cancel' }).click();
+    await expect(parent.getByRole('textbox', { name: 'task', exact: true })).toHaveValue('Water the plants');
+    await parent.locator('.boardTab').click();
+    await parent.locator('.players .ask').getByRole('button', { name: 'Go' }).click();
+    await expect(parent.locator('.boardTab')).toHaveAttribute('aria-pressed', 'true');
     await parent.getByRole('button', { name: 'Cy' }).click();
     // ✕ asks first, the words struck through; Cancel leaves the errand
     await parent.getByRole('button', { name: 'Remove Make the bed' }).click();

@@ -33,7 +33,7 @@ export abstract class PasswordGateScene extends PixelScene {
   /** The application layer (d338): its words in the sharp text, not the pixel font. */
   protected override sharpText = true;
   protected override toolbarPlayer = false;
-  /** Written in the teacher's register (d145): the field on the left page, the hint on the right. */
+  /** Written in the teacher's register (d145): one column, the hint under the field. */
   protected inRegister = false;
   private typed = '';
   private wrong = false;
@@ -112,7 +112,7 @@ export abstract class PasswordGateScene extends PixelScene {
 
   /**
    * The register's pages, ruled: on the left the heading, a box to write the password in (its stars typed) and Enter in an
-   * inked box; why it asks, on the right. A line of writing to a ruled line.
+   * inked box, and under them why it asks, in one column. A line of writing to a ruled line.
    */
   private drawInRegister(): void {
     const book = this.register();
@@ -120,7 +120,6 @@ export abstract class PasswordGateScene extends PixelScene {
     const line = (k: number) => top + k * REGISTER.row;
     this.ruleToFoot(book, line(1));
     const title = this.ruledText(left, top, this.title(), C.gold);
-    this.ruledText(right, top, t(this.hintKey), C.dim);
     const field = line(title + 1);
     this.ruledField(left.x, field, Math.min(left.w, FIELD_WIDTH), '*'.repeat(this.typed.length), true).setName(PASSWORD_FIELD);
     this.placeField(left.x, field, Math.min(left.w, FIELD_WIDTH));
@@ -128,6 +127,8 @@ export abstract class PasswordGateScene extends PixelScene {
     if (!this.bandShown) {
       this.button({ x: left.x - 3 + BUTTON_WIDTH / 4, y: field + 3 * REGISTER.row + 4, width: BUTTON_WIDTH / 2, height: REGISTER.row - 1, look: 'ink', inkBox: true, ...this.enter() });
     }
+    // the hint across both pages, so it stays a few lines under the button
+    this.ruledText({ x: left.x, w: right.x + right.w - left.x }, field + 5 * REGISTER.row, t(this.hintKey), C.dim);
   }
 
   protected override bandActions(): ToolbarItem[] {

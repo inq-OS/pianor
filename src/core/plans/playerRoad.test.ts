@@ -52,6 +52,23 @@ describe('the plans on the student\'s road (ft_1_45)', () => {
   });
 });
 
+describe('a lesson the teacher grades (core_16 rule 4)', () => {
+  const given = (grading: 'medal' | 'teacher', over: Partial<PlayerRoadInput>) =>
+    playerRoads(input({ assignments: [{ plan: 'scales', players: ['p1'], grading }] }, over))[0]!.road.nodes[0]!.state;
+  const marks = (...passed: string[]) => ({ passed: new Set(passed), topicOf: (l: string) => (l === 'half-step' ? 'D1' : undefined) });
+
+  it('is done by the teacher\'s mark of its topic, not by its medal; one graded by medal is done by its medal alone', () => {
+    expect(given('teacher', { medals: { 'half-step': 'gold' }, marks: marks() })).toBe('suggested');
+    expect(given('teacher', { marks: marks('D1') })).toBe('done');
+    expect(given('medal', { medals: { 'half-step': 'gold' }, marks: marks() })).toBe('done');
+    expect(given('medal', { marks: marks('D1') })).toBe('suggested');
+  });
+
+  it('keeps its medal when nobody can mark it: a lesson with no topic known', () => {
+    expect(given('teacher', { medals: { 'half-step': 'gold' }, marks: { passed: new Set(), topicOf: () => undefined } })).toBe('done');
+  });
+});
+
 describe('a review node done (ft_1_45 rule 4)', () => {
   const reviewed: Plan = checkPlan({
     schemaVersion: 1, id: 'scales', nodes: [{ id: 'l1', kind: 'lesson', ref: 'half-step' }, { id: 'r1', kind: 'review' }],

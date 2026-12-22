@@ -455,6 +455,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // Trial turns to the home trial (ft_1_21.AC36): a line per player, none played yet; Pairs turns back
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Trial'));
     await expect.poll(async () => (await sceneTexts(page, 'teacherHome')).some((text) => text.includes('no exchange yet'))).toBe(true);
+    expect(await sceneTexts(page, 'teacherHome')).toEqual(expect.arrayContaining(['Last', 'Echo', 'Early', 'Days', '✓ won', '✗ lost']));
     await page.screenshot({ path: 'test-results/power-user-exchange-trial.png' });
     await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', 'Pairs'));
     await expect.poll(async () => await sceneTexts(page, 'teacherHome')).toEqual(expect.arrayContaining(['Book', 'Ask', 'Today']));

@@ -2,6 +2,7 @@ import { pageOf } from '../core/layout/paging';
 import { flowLine, placeColumns, REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
+import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { language } from '../core/text/language';
@@ -17,7 +18,8 @@ import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import { C } from './ui/pixel/palette';
 import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { type ToolbarItem } from './ui/pixel/PixelScene';
+import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
@@ -49,6 +51,7 @@ const MEDAL_COLOUR: Readonly<Record<Medal, number>> = { bronze: C.orange, silver
 
 /** The colour of a status's dot (d139): purple under 3 plays, green by how near the target, strong green when retained. */
 const SWATCH_COLOUR: Readonly<Record<StatusColour, number>> = { purple: C.purple, green: C.leafLight, strongGreen: C.green };
+const STATUS_COLOURS = ['purple', 'green', 'strongGreen'] as const satisfies readonly StatusColour[];
 
 /** A number of a status, or a dash when there is none yet. */
 const shown = (value: number | null): string => (value === null ? '-' : String(Math.round(value)));
@@ -64,14 +67,12 @@ const shown = (value: number | null): string => (value === null ? '-' : String(M
  * the chosen one ringed in red ink; then a ruled line a piece, its status's dot, its name and its date on the left page and
  * its marks on the right, as a class register is kept.
  */
-export class TeacherScene extends PixelScene {
+export class TeacherScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
   protected override keepsToolbar = true;
   /** No player here (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
-  /** An administrative screen: the application layer, its words and icons sharp (d338). */
-  protected override sharpText = true;
   private player = '';
   private page = 0;
   /** The chosen player's curriculum and its statuses, most urgent first; null while they are read (or when they cannot be). */
@@ -130,11 +131,13 @@ export class TeacherScene extends PixelScene {
     const { statuses, curriculum } = this;
     if (statuses === null || curriculum === null) return;
     if (statuses.length === 0) {
-      this.label(left.x, below, t('teacher.empty'), C.dim, { maxWidth: left.w });
+      const lines = this.ruledText(left, below, t('teacher.empty'), C.dim);
+      this.note(left, below + lines * REGISTER.row, t('teacher.empty.add'), C.dim);
       return;
     }
     const first = below + REGISTER.row;
-    const fit = registerRows(first, book.bottom, REGISTER.row);
+    // a line kept under the list for the key of the dots
+    const fit = registerRows(first, book.bottom - REGISTER.row, REGISTER.row);
     const slice = pageOf(statuses.length, this.page, { singlePageMax: fit.single, perPage: fit.paged });
     const byPiece = new Map(curriculum.pieces.map((p) => [p.piece, p]));
     const rows = statuses.slice(slice.first, slice.first + slice.count).map((status) => {
@@ -162,7 +165,22 @@ export class TeacherScene extends PixelScene {
       this.label(at.deadline, y, cells.deadline, C.ink);
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
     });
+    this.drawKey(book.right, first + lines * REGISTER.row + 1);
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, page }));
+  }
+
+  /** What the dots before the names say, a dot and its word each, under the list on the right page. */
+  private drawKey(page: { x: number; w: number }, y: number): void {
+    const gap = 5;
+    const words = STATUS_COLOURS.map((colour) => t(`teacher.key.${colour}`));
+    const room = page.w - STATUS_COLOURS.length * DOT.cells - (words.length - 1) * gap;
+    const scale = Math.min(SMALLEST_SCALE, fitScale(words.reduce((sum, w) => sum + this.textWidth(w), 0), room, SMALLEST_BUTTON_SCALE));
+    let x = page.x;
+    STATUS_COLOURS.forEach((colour, i) => {
+      this.fineImage(x * 2, y * 2, inkDot(SWATCH_COLOUR[colour], DOT.fine));
+      this.scaled(x + DOT.cells, y, words[i]!, C.umberDark, scale);
+      x += DOT.cells + this.textWidth(words[i]!) * scale + gap;
+    });
   }
 
   /** The piece given from the manager's page, when one waits: add it to this player's curriculum, or not now. */
@@ -262,7 +280,7 @@ export class TeacherScene extends PixelScene {
       // the notes the player reads worst, from the trainer and played pieces, and their note drill (ft_1_51)
       { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player: this.player }) },
       // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
-      { label: t('teacher.snippet'), icon: TOOL_ICONS.section, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
+      { label: t('teacher.snippet'), icon: TOOL_ICONS.sectionShort, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
       // a helper for a few bars of a piece, with the game's three proposals (ft_1_55)
       { label: t('teacher.helper'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherHelper', { player: this.player }) },
       // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)

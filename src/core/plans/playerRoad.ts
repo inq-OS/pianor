@@ -7,7 +7,7 @@
 import { helperSeal } from './helper';
 import type { DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
-import { DEFAULT_PLAN_ID, defaultPlan, dueDays, roadPlanIds, type AssignedPlayer } from './assignment';
+import { assignedNodes, DEFAULT_PLAN_ID, defaultPlan, dueDays, roadPlanIds, type AssignedPlayer } from './assignment';
 import type { Plan } from './plan';
 import { reviewTopics } from './review';
 import { road, type Road } from './road';
@@ -25,6 +25,11 @@ export interface PlayerRoadInput {
   readonly piecesDone: ReadonlySet<string>;
   /** The test specs passed (`testsPassed`). */
   readonly tests: ReadonlySet<string>;
+  /**
+   * The topics the teacher's marks pass (`topicsMarked`), with each lesson's topic: a lesson an assignment has the teacher
+   * grade is done by them, not by its medal. A lesson whose topic is not known cannot be marked and keeps its medal.
+   */
+  readonly marks?: { readonly passed: ReadonlySet<string>; topicOf(lesson: string): string | undefined };
   /**
    * The topics the player holds recall cards of and those due (`cardTopics`), with each lesson's topic: a review node is
    * done once every topic it reviews (`reviewTopics`) holds a card and none is due. Absent, no review is done.
@@ -68,6 +73,11 @@ export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
         if (topics.length > 0 && topics.every((t) => cards.held.has(t) && !cards.due.has(t))) done.add(n.id);
       }
     }
-    return [{ plan, due, seals, road: road(plan, { medals: input.medals, done, due, today: input.today, tests: input.tests }) }];
+    const teacher: Record<string, boolean> = {};
+    for (const n of assignedNodes(curriculum, new Map([[plan.id, plan]]), input.who, input.today)) {
+      const topic = n.grading === 'teacher' && n.kind === 'lesson' && n.ref !== undefined ? input.marks?.topicOf(n.ref) : undefined;
+      if (topic !== undefined) teacher[n.node] = input.marks!.passed.has(topic);
+    }
+    return [{ plan, due, seals, road: road(plan, { medals: input.medals, teacher, done, due, today: input.today, tests: input.tests }) }];
   });
 }

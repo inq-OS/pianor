@@ -210,8 +210,9 @@ p.me { margin-top: -0.5rem; font-weight: 600; }
 .tabs .boardTab[aria-pressed='true'] { background: #ffc4d0; border-color: #ff8fa3; color: inherit; }
 .item.board { border-left: 6px solid #ff8fa3; padding-left: 8px; }
 .lock.pending { border-color: #b3261e; background: #f6d4d1; color: #b3261e; }
-.bars { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
-.bars button { flex: 1; min-width: 52px; }
+.bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin: 8px 0; }
+.bars button { min-width: 0; padding: 8px 2px; }
+.range { color: var(--ink); font-size: 18px; white-space: nowrap; }
 .bars button[aria-pressed='true'], .scale button[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); background: #fff; }
 
 /* the game blocked (ft_Y_17.AC38): the student's screen as it will look, before it is sent */
@@ -247,6 +248,9 @@ section textarea { width: 100%; box-sizing: border-box; font: inherit; }
 .taskline input:focus { border-color: var(--ink); background: #fff; outline: none; }
 .task .opts { display: flex; gap: 5px; align-items: flex-end; margin-top: 6px; min-height: 52px; }
 .task .opt { min-width: 44px; min-height: 44px; padding: 2px 8px; border: 1.5px solid rgba(31, 42, 58, 0.3); border-radius: 8px; background: #fff; font-size: 18px; }
+.task .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.task .opt .mark { display: inline-flex; align-items: center; min-height: 26px; }
+.task .opt .word { font-size: 12px; color: var(--ink); }
 .task .opt .pic { width: 30px; height: 30px; font-size: 22px; }
 .task .opt[aria-pressed='true'] { min-height: 52px; border-color: var(--sub-off); background: var(--sub-off); border-radius: 8px 8px 0 0; padding-bottom: 8px; }
 .task .opt.cancel { margin-left: auto; }
@@ -258,6 +262,17 @@ section textarea { width: 100%; box-sizing: border-box; font: inherit; }
 .errand > .row button.primary { flex: 2; }
 .errand > .row button.danger { flex: 1; }
 .listActions { margin-top: 14px; padding-top: 6px; border-top: 2px solid var(--rule); }
+/* who the page is for stays in sight however long the folder; a block on, for whomever, in one thin red line under it */
+.tabs.players { margin: 4px 0; padding: 6px 0; background: var(--paper); }
+.tabs.players button { min-height: 44px; padding: 4px 10px; font-size: 16px; }
+/* a phone on its side has no room to spare for it */
+@media (min-height: 560px) { .tabs.players { position: sticky; top: 0; z-index: 2; } }
+.blocked { margin: 0; padding: 2px 8px; border: solid var(--red); border-width: 1px 0; background: #f7e3dc; color: var(--red); font-size: 15px; text-align: center; }
+/* Preview, the way on, wider than Cancel */
+.bar.sticky button.primary { flex: 2; }
+/* chips of one size, four to a row */
+.tabs.scale.even { display: grid; grid-template-columns: repeat(4, 1fr); }
+.tabs.scale.even button { min-width: 0; padding: 8px 2px; }
 /* the desk on a laptop (ft_Y_17.AC45): the same page laid out for a wide screen; the errands folder's subtabs open side by
    side as columns, the list the widest; the other folders keep a readable width */
 @media (min-width: 1000px) {
@@ -267,8 +282,13 @@ section textarea { width: 100%; box-sizing: border-box; font: inherit; }
   :root[data-desk] .views .view .icon { font-size: 22px; }
   :root[data-desk] .folder { padding: 10px 14px 14px; }
   :root[data-desk] .folder:not(.f-errands) > * { max-width: 820px; }
-  :root[data-desk] .columns { display: grid; grid-template-columns: 1.8fr 1fr 1fr; gap: 14px; align-items: start; }
+  :root[data-desk] .columns { display: grid; grid-template-columns: 2.6fr 1fr 1fr; gap: 14px; align-items: start; }
   :root[data-desk] .column { min-width: 0; }
+  :root[data-desk] .column .scale button { padding: 8px 4px; white-space: nowrap; }
   :root[data-desk] .column > .columnHead { margin: 4px 0 0; padding: 8px 12px; border: 0; border-radius: 10px 10px 0 0; background: var(--sub-off); font-size: 17px; }
-  :root[data-desk] .column > .subpage { border-radius: 0 0 10px 10px; min-height: 420px; }
+  :root[data-desk] .column > .subpage { border-radius: 0 0 10px 10px; }
+  /* Take back away from Change list, at the row's other end; every Remind at the row's right end, so they line up */
+  :root[data-desk] .listActions .bar { justify-content: space-between; }
+  :root[data-desk] .listActions .bar button { flex: none; min-width: 160px; }
+  :root[data-desk] .errand > .row.after { justify-content: flex-end; }
 }

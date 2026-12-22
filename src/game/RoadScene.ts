@@ -1,4 +1,4 @@
-import { roadLayout, ROAD_NODE, type RoadLayout, type RoadLayoutNode } from '../core/layout/road';
+import { roadLayout, ROAD_GATE, ROAD_NODE, type RoadLayout, type RoadLayoutNode } from '../core/layout/road';
 import type { Medal } from '../core/curriculum/play';
 import { ART_DETAIL } from '../core/layout/frame';
 import { t } from '../core/text/strings';
@@ -100,7 +100,7 @@ export class RoadScene extends PixelScene {
       const spec = tests.find((t) => t.from === link.from && t.to === link.to)?.test;
       if (!a || !b || spec === undefined) continue;
       const name = t('road.test');
-      this.button({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: 12, height: 14, label: name, tooltip: name, picture: createBitmap(12, 14), onClick: () => openTest(this, spec) });
+      this.button({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: ROAD_GATE, height: ROAD_GATE, label: name, tooltip: name, picture: createBitmap(ROAD_GATE, ROAD_GATE), onClick: () => openTest(this, spec) });
     }
     // the foot: the page arrows and, with several plans, a button a plan, numbered
     const foot = box.h + 6;

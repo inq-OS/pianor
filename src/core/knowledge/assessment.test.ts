@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import knowledgeJson from '../../../content/curriculum/knowledge.json';
 import { loadTestSpec } from '../plans/plan.ts';
-import { keepTestResult, passShare, teacherMarkEvidence, testEvidence, testShare, testsPassed } from './assessment.ts';
+import { keepTestResult, passShare, teacherMarkEvidence, testEvidence, testShare, testsPassed, topicsMarked } from './assessment.ts';
 import { addEvidence, emptyKnowledge, type Knowledge } from './knowledge.ts';
 import { loadLadderRules, raiseLadder, rungOf, type LadderContext } from './ladder.ts';
 
@@ -77,5 +77,13 @@ describe('a teacher\'s mark as evidence (core_14 slice 4)', () => {
     expect(rungOf(high, 'P1', ctx)).toBe('mastered');
     const later = add(high, [teacherMarkEvidence({ at: at(2), topics: ['P1'], ref: 'touch', mark: 1 })]);
     expect(rungOf(later, 'P1', ctx)).toBe('mastered');
+  });
+
+  it('core_14.AC7 the topics marked are those whose best mark reaches the one asked, a folded record counted too', () => {
+    let k = add(emptyKnowledge(), [teacherMarkEvidence({ at: at(0), topics: ['P1'], ref: 'touch', mark: 3 }), teacherMarkEvidence({ at: at(1), topics: ['D1'], ref: 'touch', mark: 2 })]);
+    expect([...topicsMarked(k, 3)]).toEqual(['P1']);
+    k = addEvidence(k, [teacherMarkEvidence({ at: at(2), topics: ['P1'], ref: 'touch', mark: 1 })], { perTopic: 1, total: 1 });
+    expect(k.summaries['P1']?.teacher?.bestMark).toBe(3);
+    expect([...topicsMarked(k, 3)]).toEqual(['P1']);
   });
 });
