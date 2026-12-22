@@ -168,8 +168,18 @@ export abstract class PasswordChangeScene extends PixelScene {
 
   /** Box `i` under its name: framed, its stars in it, red with a caret while it is the one being typed in. */
   private passwordBox(x: number, y: number, w: number, i: number): void {
-    this.ruledField(x, y, w, '*'.repeat(this.fields[i]!.length), i === this.active).setName(`passwordBox:${i}`);
+    this.ruledField(x, y, w, '*'.repeat(this.fields[i]!.length), i === this.active).setName(`passwordBox:${i}`)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerup', () => { if (i !== this.active) this.writeIn(i); });
     if (i === this.active) this.placeField(x - 3, y - 1, w, REGISTER.row - 2);
+  }
+
+  /** Box `i` pressed: the letters typed next go into it, on a tablet with its keyboard up. */
+  private writeIn(i: number): void {
+    this.active = i;
+    this.status = '';
+    this.redraw();
+    this.field?.focus();
   }
 
   /** Printable keys go to the active box; Tab moves on; Backspace deletes; Enter goes on or saves; Esc goes back. */

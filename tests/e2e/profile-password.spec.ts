@@ -66,6 +66,20 @@ test.describe('a player\'s own password', () => {
     const canvas = (await page.locator('canvas').boundingBox())!;
     await page.mouse.click(canvas.x + canvas.width * 0.5, canvas.y + canvas.height * 0.8);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('password-change-field');
+    // a press on the other box writes there, and back
+    const pressBox = async (i: number) => {
+      const at = await page.evaluate((name) => {
+        const scene = window.__game.scene.getScene('profilePassword');
+        const box = (scene.root.list as { name: string; getBounds: () => { centerX: number; centerY: number } }[]).find((o) => o.name === name)!.getBounds();
+        return { x: box.centerX / scene.scale.width, y: box.centerY / scene.scale.height };
+      }, `passwordBox:${i}`);
+      await page.mouse.click(canvas.x + at.x * canvas.width, canvas.y + at.y * canvas.height);
+    };
+    await field.fill('47');
+    await pressBox(2);
+    await expect(field).toHaveValue('');
+    await pressBox(1);
+    await expect(field).toHaveValue('47');
     // a soft keyboard writes text, not key names; its Enter moves to the next box, which starts empty
     await field.fill('4711');
     await page.keyboard.press('Enter');

@@ -2183,6 +2183,7 @@ export abstract class PixelScene extends Phaser.Scene {
     // what a press off every button does (`bubblePress`): the option or the open choice in that direction, or nothing
     const sectorPick: ((() => void) | null)[] = [];
     const choicePick: ((() => void) | null)[] = [];
+    const choicePreview: ((on: boolean) => void)[] = [];
     const held: { slider?: OpenSlider | undefined } = {};
     catcher.on('pointerup', (p: Phaser.Input.Pointer) => {
       const slider = held.slider;
@@ -2222,6 +2223,19 @@ export abstract class PixelScene extends Phaser.Scene {
       if (pick) pick();
       else this.closeMenu();
     });
+    // a choice a press beside it would take previews as if pointed at (d286)
+    let near: number | null = null;
+    const pointNear = (at: number | null) => {
+      if (at === near) return;
+      if (near !== null) choicePreview[near]?.(false);
+      near = at;
+      if (at !== null) choicePreview[at]?.(true);
+    };
+    catcher.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const press = held.slider ? null : bubblePress(layout, this.artPoint(p));
+      pointNear(press?.kind === 'choice' && choicePick[press.choice] ? press.choice : null);
+    });
+    catcher.on('pointerout', () => pointNear(null));
     // nothing behind the ring: the staff reads between the plates, and faintly through them (ft_1_20 look)
     container.add(catcher);
     // an option's choices lie in one sausage curved along the outer ring, under their patches and pictures
@@ -2292,7 +2306,10 @@ export abstract class PixelScene extends Phaser.Scene {
       const r = layout.choices[j];
       if (!choice || !r) return;
       const preview = choice.preview && restingPreview(choice.preview, (ms, call) => { const timer = this.time.delayedCall(ms, call); return () => timer.remove(); });
-      if (preview) choicePreviews.push(preview);
+      if (preview) {
+        choicePreviews.push(preview);
+        choicePreview[j] = preview;
+      }
       const pick = () => {
         if (choice.stay && options.open !== undefined) {
           const open = options.open;
