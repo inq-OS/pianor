@@ -318,12 +318,20 @@ export async function closeBubble(page: Page, sceneKey: string): Promise<void> {
  * ("Note names", "Ear training"), which opens its trainer.
  */
 export async function openFromStand(page: Page, name: string): Promise<void> {
-  // a line of Kiur's can open as the room is read and take the first press: the stand is pressed again until its panel is open
+  await pressInPanel(page, 'profile', 'Exercises', name);
+}
+
+/**
+ * Press `opener`, which opens a panel of choices (the stand, the backpack), then the choice named `name`. A screen draws itself
+ * again as its save is read, which closes a panel opened just before, and a line of Kiur's can take the first press: the opener
+ * is pressed again until its panel stays open.
+ */
+export async function pressInPanel(page: Page, sceneKey: string, opener: string, name: string): Promise<void> {
   await expect(async () => {
-    if ((await sceneButton(page, 'profile', name)) < 0) await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => sceneButton(page, 'profile', name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
+    if ((await sceneButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
+    await expect.poll(() => sceneButton(page, sceneKey, name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
   }).toPass();
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', name));
+  await clickButton(page, sceneKey, await sceneButton(page, sceneKey, name));
 }
 
 /** From the piece list: the toolbar's Back goes to the player's room, and the room's Back to the main menu (d088). */

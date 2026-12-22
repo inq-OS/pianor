@@ -2,7 +2,7 @@
 // and won once, its records kept.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
 
 interface ExchangeView { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -71,9 +71,7 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
     await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
     await waitForScene(page, knoll);
     await expect.poll(() => sceneButton(page, knoll, 'Backpack')).toBeGreaterThanOrEqual(0);
-    await clickButton(page, knoll, await sceneButton(page, knoll, 'Backpack'));
-    await expect.poll(() => sceneButton(page, knoll, 'Phrase book')).toBeGreaterThanOrEqual(0);
-    await clickButton(page, knoll, await sceneButton(page, knoll, 'Phrase book'));
+    await pressInPanel(page, knoll, 'Backpack', 'Phrase book');
     await expect.poll(() => book(page)).not.toBeNull();
     const open = (await book(page))!;
     // a question and answer carries the home mark over its answer's last note, a pair that goes on none (d362)
