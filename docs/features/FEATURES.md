@@ -32,10 +32,10 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 70 | 64 | `#############.......` |
+| Iteration 1 | 4 of 71 | 63 | `#############.......` |
 | Core behaviour | 0 of 23 | 75 | `###############.....` |
 | Iteration not defined yet | 0 of 20 | 42 | `########............` |
-| Overall | 19 of 132 | 63 | `#############.......` |
+| Overall | 19 of 133 | 63 | `#############.......` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -174,6 +174,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_1_71](ft_1_71-simulated-learner.md) | Simulated learners | Simulated students who get better with practice, forget with days away and never stop slipping, under three rival theories of memory, living weeks and months with the game's own rules, so a change to levels, XP, the drill or Learn's gates can be tried on learners before a student meets it; the numbers behind them sit in one file that real play replaces when there is some | medium | 88 |  | slices 1 to 8 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), whole pieces through Learn's Notes, Pulse and Tempo stages (piece-trial-cli), with the finding on Learn's gates, and the fit to a player's play (learner-fit-cli), found again on simulated learners, steady hands included; not built: habits; no real play fitted yet |
 | [ft_1_72](ft_1_72-the-singer.md) | The singer: a known tune moved to where a tired voice can sing it | A trainer of transposing: four bars of a tune the student knows are too high or too low for the singer's voice today, and the student plays them where the voice can sing them; each right key writes its note on the singer's own line, so what is played always stands at its place on the staff; eleven steps from one missing note to a tune played straight off the page with the singer; opened from the stand, and later brought as a request by a character in an open scene | medium | 25 |  | slice 1 built: the steps, the rounds made from the shipped tunes, the voice, the joined page of two lines and the kinds of miss (src/core/singer); no screen yet; the design is approved by the maintainer |
 | [ft_1_73](ft_1_73-ailments-and-moods.md) | Ailments and moods: characters who ask the student for help | The world and its lore: a character is unwell in a way that comes from its own life (a sore throat, homesickness, a grey day, seasickness, no sleep) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last | large | 5 |  | designed and approved by the maintainer; of the ailments only the core of the sore throat (ft_1_72) is built |
+| [ft_1_74](ft_1_74-placing-round.md) | The placing round: a student who already reads starts at their level | About five minutes of short new tunes, each picked by how the last ones went, that set a student's first levels on the reading branches, note values and steps and leaps, so one who already reads does not climb from nothing for months; never a test, with no score and nothing to fail; Kiur brings it, the teacher starts it, switches it off or takes its levels back | medium | 35 |  | slice 1 built (the climb in the core, tried on simulated students, no screen yet) |
 <!-- /docs:index -->
 
 ## Iteration not defined yet (ft_Y_XX; outlines, write a plan before starting)

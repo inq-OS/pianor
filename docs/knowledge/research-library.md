@@ -362,6 +362,8 @@ Tools the game uses are in [dependencies.md](../dependencies.md); developer tool
 - **srs-simulator, expected-workload.** https://github.com/open-spaced-repetition/srs-simulator, https://github.com/open-spaced-repetition/expected-workload (no licence shown). Read: listed. For: core_15, ft_1_71: comparing review plans under several memory models, as an outside check on ours. Outcome: not tried.
 - **osu, Etterna.** https://github.com/ppy/osu, https://github.com/etternagame/etterna. Read: full (their difficulty code). Found: rhythm games rate a chart by its hardest moments, each further one counting less, and pay far more for accuracy than for length. For: core_08, progression. Etterna rates a chart as the lowest skill that still reaches a score goal, which our auto-player's grades could copy (ft_1_57). Outcome: background ([program-difficulty.md](../architect/program-difficulty.md) section 3.6).
 - **SASR, Piano Marvel's sight-reading test.** https://pianomarvel.com/feature/sasr. Read: part. Found: 18 levels of 5 steps, each excerpt picked by how the last one went. For: ft_1_49, core_22. Outcome: background, same section.
+- **ALEKS, placing a student in mathematics.** Papers on its placement check: https://doi.org/10.1007/s40593-019-00176-0, https://doi.org/10.1007/s40593-021-00240-8 (links not checked, titles not kept). Read: listed. For: ft_1_74: placing by what each skill needs first, picking the next question by the answers so far. Outcome: not tried; our own belief per ladder does the same on ladders this short.
+- **Duolingo's placement test.** https://blog.duolingo.com/partial-credit-improvements-to-duolingos-placement-test/ (link not checked). Read: listed. For: ft_1_74: a short adaptive start for a newcomer, with part credit. Outcome: not tried.
 - **IDyOM, the program.** https://code.soundsoftware.ac.uk/projects/idyom-project (link not checked). Read: listed. For: ft_1_70, core_21: the reference to check our small version against. Outcome: not tried.
 - **OATutor.** https://github.com/CAHLR/OATutor (MIT). Read: listed. For: ft_1_71. Outcome: not tried.
 - **student_simulator_policy.** https://github.com/kolchinski/student_simulator_policy (no licence shown). Read: listed. For: ft_1_71. Outcome: not tried.
@@ -394,4 +396,5 @@ Search again now and then; a find closes the line.
 - How well two people agree on how hard one piece is.
 - A measure of portato, and a test of stop-and-go practice against a steady pulse.
 - Notes of manouche solos under an open licence.
+- A round for a newcomer that finds which clefs, lengths and leaps they read at the keyboard, with its method published (ft_1_74); SASR gives one number for all.
 - An open trainer that teaches transposing at the keyboard (ZaneH/piano-trainer, MIT, has scales, chords and fifths only), and a measured singing range of young beginners, to size the voice of ft_1_72.
