@@ -5,8 +5,10 @@ import type { Chart } from '../chart';
 import { slipChoices } from '../variation';
 import { learnProgressSchema, DEFAULT_LEARN_SETTINGS, START_PROGRESS, startOver } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
-import { afterSlipRound, slipBarEnds, slipRowShown, SLIP_STEPS, slipStepNow, slipWon, START_SLIP, type SlipProgress, type SlipStep } from './slipProgress';
-import { SLIP_BARS, slipLit, slipQuestFits, slipQuestStatus, slipRound, slipSteps } from './slipQuest';
+import { ROUND_BARS } from './fourBars';
+import { barEnds, rowShown, rowWon, stepNow } from './rowQuest';
+import { afterSlipRound, SLIP_STEPS, START_SLIP, type SlipProgress, type SlipStep } from './slipProgress';
+import { slipLit, slipQuestFits, slipQuestStatus, slipRound, slipSteps } from './slipQuest';
 
 const RIGHT = 'C2 G2 | A2 E2 | F2 A2 | G4 | C2 G2 | A2 F2 | E2 D2 | C4 |]';
 const TWO = `V:RH\n${RIGHT}\nV:LH\nC,4 | F,4 | F,4 | [E,G,]4 | C,4 | F,4 | G,4 | C,4 |]`;
@@ -26,7 +28,7 @@ describe('a round of the Ear quest (ft_1_68 rule 4)', () => {
     for (const step of slipSteps(two)) {
       for (const seed of seeds) {
         const round = slipRound(two, step, seed)!;
-        expect(round.written.bars).toHaveLength(SLIP_BARS);
+        expect(round.written.bars).toHaveLength(ROUND_BARS);
         const written = round.written.notes[round.note]!;
         // the heard notes are the written ones of the hands that sound, but for the slip
         const sounding = round.written.notes.filter((n) => round.heard.notes.some((h) => h.track === n.track));
@@ -164,21 +166,21 @@ describe('what a round does to the quest (ft_1_68 rule 4)', () => {
   });
 
   it('ft_1_68.AC5 the found bar ends the round only with every key right', () => {
-    expect([slipBarEnds(0), slipBarEnds(1)]).toEqual([true, false]);
+    expect([barEnds(0), barEnds(1)]).toEqual([true, false]);
   });
 
   it('ft_1_68.AC6 the quest is won with every step of the piece cleared, and a round shows the row it made', () => {
     const cleared = (steps: SlipStep[]) => ({ ...START_SLIP, cleared: steps });
-    expect([slipWon(['outside', 'unlit'], cleared(['outside'])), slipWon(['outside', 'unlit'], cleared(['unlit', 'outside'])), slipWon([], START_SLIP)]).toEqual([false, true, false]);
+    expect([rowWon(['outside', 'unlit'], cleared(['outside'])), rowWon(['outside', 'unlit'], cleared(['unlit', 'outside'])), rowWon([], START_SLIP)]).toEqual([false, true, false]);
     // the third in a row shows as three, though the kept row has started again
-    expect([slipRowShown({ ...START_SLIP, row: 2 }, true), slipRowShown({ ...START_SLIP, row: 2 }, false)]).toEqual([3, 0]);
+    expect([rowShown({ ...START_SLIP, row: 2 }, true), rowShown({ ...START_SLIP, row: 2 }, false)]).toEqual([3, 0]);
   });
 
   it('ft_1_68.AC6 the step now is the first not cleared, then the last again; clearing the last wins the quest', () => {
     const steps = slipSteps(two);
-    expect(slipStepNow(steps, START_SLIP)).toBe('outside');
-    expect(slipStepNow(steps, { ...START_SLIP, cleared: ['outside'] })).toBe('unlit');
-    expect(slipStepNow(steps, { ...START_SLIP, cleared: [...steps] })).toBe(steps.at(-1));
+    expect(stepNow(steps, START_SLIP)).toBe('outside');
+    expect(stepNow(steps, { ...START_SLIP, cleared: ['outside'] })).toBe('unlit');
+    expect(stepNow(steps, { ...START_SLIP, cleared: [...steps] })).toBe(steps.at(-1));
     const status = (cleared: SlipStep[]) => slipQuestStatus(two, { ...START_PROGRESS, ear: { ...START_SLIP, cleared } });
     expect(status(['outside'])).toEqual({ won: false, numbers: [{ kind: 'count', done: 1, of: steps.length }] });
     expect(status([...steps]).won).toBe(true);

@@ -1421,6 +1421,7 @@ export const stringsEt: Record<StringKey, string> = {
   'pieceMap.layer.touch': 'Puudutus',
   'pieceMap.layer.home': 'Kodu',
   'pieceMap.layer.ear': 'Rebasekõrv',
+  'pieceMap.layer.mend': 'Parandamine',
   'pieceMap.swap': 'Teine lugu',
   'pieceMap.open': 'Loo kaart',
   'pieceMap.empty': 'Vali lugu, mida õppida',
@@ -2479,4 +2480,5 @@ export const stringsEt: Record<StringKey, string> = {
   'slip.stop': 'Peata',
   'slip.bar': '{n}. takt: vale noot on siin',
   'slip.next': 'Järgmine voor (või mis tahes klahv)',
+  'mend.listen': 'Kuula uuesti: mängi puuduvad noodid',
 };

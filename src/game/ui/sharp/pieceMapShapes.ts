@@ -1,5 +1,5 @@
 import { C } from '../pixel/palette';
-import { ellipse, line, loop, polygon, pt, type SharpIcon, type SharpPart } from './shapes';
+import { arc, ellipse, line, loop, polygon, pt, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The piece map's ink (ft_1_62, the application layer, d338): the colours its sharp words take on the map's paper, whose
@@ -64,4 +64,17 @@ export function questFox(size: number, won: boolean): SharpIcon {
       ...eyes.map((eye) => line(eye, 0.6, PAPER.ink)), ...waves.map((wave) => line(wave, 0.7, won ? C.blueDark : PAPER.path)),
     ],
   };
+}
+
+/**
+ * The Mend quest's mark (ft_1_68 rules 1 and 6): on its seal two staff lines with an empty dashed place between them, and the note
+ * that fell off under it; won, the note back in its place. TODO(painter, R2) in ft_1_62.
+ */
+export function questMend(size: number, won: boolean): SharpIcon {
+  const c = size / 2, u = size / 16;
+  const at = (x: number, y: number) => pt(c + x * u, c + y * u);
+  const lines = [-3.2, 0.2].map((y) => line([at(-5.2, y), at(5.2, y)], 0.5, PAPER.path));
+  const note = (x: number, y: number) => [ellipse(c + x * u, c + y * u, 1.9 * u, 1.4 * u, { fill: PAPER.ink }), line([at(x + 1.7, y), at(x + 1.7, y - 4.2)], 0.6, PAPER.ink)];
+  const place = Array.from({ length: 6 }, (_, i) => arc(c - 1.4 * u, c - 1.5 * u, 2 * u, (i * Math.PI) / 3, (i * Math.PI) / 3 + 0.6, 0.5 * u, PAPER.ink));
+  return { width: size, height: size, parts: [...seal(size, won), ...lines, ...(won ? note(-1, -1.5) : [...place, ...note(2, 4.4)])] };
 }

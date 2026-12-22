@@ -201,6 +201,10 @@ export const TUNABLES: readonly Tunable[] = [
     slipRow: { feature: 'ft_1_68', note: 'Ear quest: rounds found at the first press, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
     slipChoices: { feature: 'ft_1_68', note: 'Ear quest: a step needs this many different wrong notes in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
     slipLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
+    mendRow: { feature: 'ft_1_68', note: 'Mend quest: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+    mendChoices: { feature: 'ft_1_68', note: 'Mend quest: a step needs this many different answers in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
+    mendRight: { feature: 'ft_1_68', note: 'Mend quest: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.25, max: 1, step: 0.05 },
+    mendLitSteps: { feature: 'ft_1_68', note: 'Mend quest: the notes and the empty places light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
   }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },

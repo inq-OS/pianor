@@ -1,4 +1,4 @@
-// Covers ft_1_12.AC7.
+// Covers ft_1_12.AC7, ft_1_68.AC7.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
@@ -89,6 +89,17 @@ describe('the key that was played, on the staff (ft_1_12.AC7)', () => {
     const far = playedMark(deepLayout, deep, [0], 36)!;
     expect(far.beyond).toBe('below');
     expect(far.y).toBeCloseTo(awaited.y + space);
+  });
+
+  it('ft_1_68.AC7: against a missing note it stands in the empty place, with its accidental on its left the two in the middle', () => {
+    const plain = playedMark(layout, chart, [1], 69, true)!, black = playedMark(layout, chart, [1], 70, true)!;
+    const sign = (ACCIDENTAL_BOX.sharp.width * S) / 2;
+    expect(plain.x).toBe(glyph(1).column);
+    // its name stands under the staff, not on its lines
+    expect(plain.nameUnder).toBe(layout.systems[0]!.staves[0]!.bottomLineY);
+    expect(black.accidental).toBe(1);
+    expect(black.accidentalX + sign).toBeLessThan(black.x - black.rx);
+    expect((black.accidentalX - sign + black.x + black.rx) / 2).toBeCloseTo(glyph(1).column);
   });
 
   it('ft_1_12.AC7: is null when nothing is awaited or the note is not on the shown layout', () => {

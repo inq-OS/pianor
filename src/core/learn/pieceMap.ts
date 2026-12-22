@@ -1,5 +1,6 @@
 import type { Chart } from '../chart';
 import type { BarPlay } from '../progression/practiceLog';
+import { mendQuestFits } from './mendQuest';
 import { learnPlan, learnUnits } from './plan';
 import { goldenBars, learnedSince, learnHands, learnRewards, learnStepBars, type LearnProgress, type LearnSettings, type Medal } from './progress';
 import { pieceClef } from './route';
@@ -26,18 +27,18 @@ export interface LearnLayer {
    * What winning the layer gives the piece: the clef for Notes, the piece's own time signature for Pulse (d369), its metronome
    * mark for Tempo (ft_1_35 rule 13), its final double barline for Performance (ft_1_67 rule 8), an eye sign for the First
    * sight quest (ft_1_68 rule 2), the touch mark for the Touch quest (rule 3), a fox for the Ear
-   * quest (rule 4); the later one is to come.
+   * quest (rule 4), a note put back for the Mend quest (rule 6); the later one is to come.
    */
-  readonly prize: 'clef' | 'timeSignature' | 'metronomeMark' | 'finalBarline' | 'eye' | 'touch' | 'ear' | null;
+  readonly prize: 'clef' | 'timeSignature' | 'metronomeMark' | 'finalBarline' | 'eye' | 'touch' | 'ear' | 'mend' | null;
   /** Whether the game has the layer yet: only a built layer gives a gate, so the map never shows a dead gate. */
   readonly built: boolean;
 }
 
-export type LayerId = 'notes' | 'pulse' | 'tempo' | 'performance' | 'firstSight' | 'touch' | 'ear' | 'home';
+export type LayerId = 'notes' | 'pulse' | 'tempo' | 'performance' | 'firstSight' | 'touch' | 'ear' | 'mend' | 'home';
 
 /**
  * The stages in the order a piece is mastered (ft_1_62 rule 2, d373), then the side quests beside them (ft_1_68). Built now:
- * Notes, Pulse (ft_1_64), Tempo (ft_1_35) and Performance (ft_1_67), and the First sight, Touch and Ear quests.
+ * Notes, Pulse (ft_1_64), Tempo (ft_1_35) and Performance (ft_1_67), and the First sight, Touch, Ear and Mend quests.
  */
 export const LEARN_LAYERS: readonly LearnLayer[] = [
   { id: 'notes', kind: 'stage', prize: 'clef', built: true },
@@ -47,6 +48,7 @@ export const LEARN_LAYERS: readonly LearnLayer[] = [
   { id: 'firstSight', kind: 'sideQuest', beside: 'notes', prize: 'eye', built: true },
   { id: 'touch', kind: 'sideQuest', beside: 'pulse', prize: 'touch', built: true },
   { id: 'ear', kind: 'sideQuest', beside: 'tempo', prize: 'ear', built: true },
+  { id: 'mend', kind: 'sideQuest', beside: 'performance', prize: 'mend', built: true },
   { id: 'home', kind: 'sideQuest', beside: 'tempo', prize: null, built: false },
 ];
 
@@ -123,12 +125,14 @@ export interface SideQuest extends QuestStatus {
 }
 
 /**
- * Whether the side quest `layer` fits `piece` (ft_1_68 rules 1 to 4): First sight every piece with notes to read; Touch a piece
- * with enough marked notes or a touch chosen for it (`kept`, the piece's learning progress); Ear a piece that serves two of its steps.
+ * Whether the side quest `layer` fits `piece` (ft_1_68 rules 1 to 4, and 6): First sight every piece with notes to read; Touch a piece
+ * with enough marked notes or a touch chosen for it (`kept`, the piece's learning progress); Ear and Mend a piece
+ * that serves two of their steps.
  */
 export function sideQuestFits(layer: LayerId, piece: Chart, kept?: Pick<LearnProgress, 'touch'>): boolean {
   if (layer === 'touch') return touchQuestFits(piece, kept?.touch);
   if (layer === 'ear') return slipQuestFits(piece);
+  if (layer === 'mend') return mendQuestFits(piece);
   return layer === 'firstSight' && piece.notes.length > 0;
 }
 

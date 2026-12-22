@@ -3,6 +3,7 @@ import sightJson from '../../../content/trainer/sight.json';
 import type { Chart } from '../../core/chart';
 import { pieceDues, weekPiece } from '../../core/exchange/picker';
 import { notesStatus, pieceGates, pieceInHand, pieceQuests, sideQuestFits, type Gate, type LayerId, type LayerStatus, type QuestStatus, type SideQuest } from '../../core/learn/pieceMap';
+import { mendQuestStatus } from '../../core/learn/mendQuest';
 import { firstSightStatus } from '../../core/learn/sideQuests';
 import { slipQuestStatus } from '../../core/learn/slipQuest';
 import { touchQuestStatus } from '../../core/learn/touchQuest';
@@ -53,7 +54,7 @@ export async function readPieceInHand(context: Pick<GameContext, 'profiles' | 'p
 /** Each layer's name under its gate and in its tooltip. */
 export const LAYER_NAME: Readonly<Record<LayerId, StringKey>> = {
   notes: 'pieceMap.layer.notes', pulse: 'pieceMap.layer.pulse', tempo: 'pieceMap.layer.tempo', performance: 'pieceMap.layer.performance',
-  firstSight: 'pieceMap.layer.firstSight', touch: 'pieceMap.layer.touch', ear: 'pieceMap.layer.ear', home: 'pieceMap.layer.home',
+  firstSight: 'pieceMap.layer.firstSight', touch: 'pieceMap.layer.touch', ear: 'pieceMap.layer.ear', mend: 'pieceMap.layer.mend', home: 'pieceMap.layer.home',
 };
 
 const NOT_BEGUN: LayerStatus = { medal: null, started: false, numbers: [] };
@@ -83,7 +84,7 @@ export function questsOf(context: Pick<GameContext, 'profiles'>, chart: Chart): 
   const { profiles } = context;
   const kept = profiles.learnProgressOf(chart.id);
   const status = (layer: LayerId): QuestStatus =>
-    layer === 'firstSight' ? firstSightStatus(profiles.sightLog, chart.id, SIGHT_RULES, kept) : layer === 'touch' ? touchQuestStatus(kept) : layer === 'ear' ? slipQuestStatus(chart, kept) : NOT_PLAYED;
+    layer === 'firstSight' ? firstSightStatus(profiles.sightLog, chart.id, SIGHT_RULES, kept) : layer === 'touch' ? touchQuestStatus(kept) : layer === 'ear' ? slipQuestStatus(chart, kept) : layer === 'mend' ? mendQuestStatus(chart, kept) : NOT_PLAYED;
   return pieceQuests(status, (layer) => sideQuestFits(layer, chart, kept));
 }
 
@@ -91,7 +92,7 @@ export function questsOf(context: Pick<GameContext, 'profiles'>, chart: Chart): 
  * Open `layer` of the piece `chartId` (ft_1_62 rules 3 and 7): Notes is Kiur's learning bar by bar, Pulse its runs on the Pulse
  * clock (ft_1_64), Tempo the Autotrainer's runs up to the written tempo (ft_1_35), Performance the whole piece on the strict
  * clock (ft_1_67), the First sight quest First sight with its focus on the piece (ft_1_68 rule 2), the Touch quest its runs of the
- * piece (rule 3), the Ear quest its rounds (rule 4); Back and the layer won return to `from`.
+ * piece (rule 3), the Ear and Mend quests their rounds (rules 4 and 6); Back and the layer won return to `from`.
  */
 export function openLayer(scene: Phaser.Scene, layer: LayerId, chartId: string, from: 'pieceMap' | 'profile'): void {
   // only built layers give gates or side quests (`LEARN_LAYERS`); each new layer adds its screen here
@@ -99,6 +100,7 @@ export function openLayer(scene: Phaser.Scene, layer: LayerId, chartId: string, 
   else if (layer === 'pulse' || layer === 'tempo' || layer === 'performance' || layer === 'touch') startScene(scene, 'practice', { chartId, learn: true, layer, learnFrom: from });
   else if (layer === 'firstSight') startScene(scene, 'firstSight', { piece: chartId, from });
   else if (layer === 'ear') startScene(scene, 'spotTheSlip', { piece: chartId, from });
+  else if (layer === 'mend') startScene(scene, 'mend', { piece: chartId, from });
 }
 
 /** Grind the mistakes of the piece `chartId` (ft_1_67 rule 11), first those of `stage`'s gate; Back, and the last one cleared, return to `from`. */
