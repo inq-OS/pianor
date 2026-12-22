@@ -140,7 +140,8 @@ const pairFor = (s: Running, owner = 'p1', name = 'Ema') => onGame(s, 'POST', '/
 const json = (r: Reply) => JSON.parse(r.body) as Record<string, unknown>;
 
 function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
-  describe.skipIf(skip)(`the home protocol: ${name}`, () => {
+  // one server and one paired phone from first to last, as in a home: the tests are its story, told in order
+  describe.skipIf(skip)(`the home protocol: ${name}`, { shuffle: false }, () => {
     let s: Running;
     let key = '';
     beforeAll(async () => {
