@@ -82,10 +82,11 @@ export function stepField(
  * piece new on it or with another deadline is set now, so an earlier check-up does not count for it (ft_1_27.AC2).
  */
 export function withPiece(curriculum: Curriculum, given: CurriculumPiece, now: string): Curriculum {
-  const { setAt: _, ...rest } = given;
   const stored = curriculum.pieces.find((p) => p.piece === given.piece);
   const setAt = stored?.deadline === given.deadline ? stored.setAt : now;
-  const cp: CurriculumPiece = { ...rest, ...(setAt === undefined ? {} : { setAt }) };
+  const cp: { -readonly [K in keyof CurriculumPiece]: CurriculumPiece[K] } = { ...given };
+  if (setAt === undefined) delete cp.setAt;
+  else cp.setAt = setAt;
   const at = curriculum.pieces.findIndex((p) => p.piece === cp.piece);
   const pieces = at < 0 ? [...curriculum.pieces, cp] : curriculum.pieces.map((p, i) => (i === at ? cp : p));
   return { ...curriculum, pieces };

@@ -37,6 +37,34 @@ const bubbleOf = (page: Page, index: number) =>
 const MAP_CREDIT = 'Map: Maa- ja Ruumiamet orthophoto and base map, 2026';
 
 test.describe('the player room', () => {
+  test('a press on the piano goes on when the room draws itself again before the button is let go', async ({ page }) => {
+    const errors = await toRoom(page);
+    await tuckedMapDrawn(page);
+    const at = await buttonPoint(page, 'profile', 0);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { redraw(): void }).redraw());
+    await page.mouse.up();
+    await waitForScene(page, 'menu');
+    expectNoErrors(errors);
+  });
+
+  test('a press that waited while the room drew itself is not lost: the room is pressable before its next frame', async ({ page }) => {
+    const errors = await toRoom(page);
+    await tuckedMapDrawn(page);
+    const at = await buttonPoint(page, 'profile', 0);
+    // drawn again and pressed within one task, so no frame comes between
+    await page.evaluate(({ x, y }) => {
+      (window.__game.scene.getScene('profile') as unknown as { redraw(): void }).redraw();
+      const canvas = document.querySelector('canvas')!;
+      for (const [type, buttons] of [['mousemove', 0], ['mousedown', 1], ['mouseup', 0]] as const) {
+        canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons, detail: 1 }));
+      }
+    }, at);
+    await waitForScene(page, 'menu');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_18.AC2 the credits screen names the map\'s source, as the orthophoto\'s licence asks', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await pickUnderGear(page, 'Credits');

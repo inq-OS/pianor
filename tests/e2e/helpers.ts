@@ -120,19 +120,9 @@ export async function toScoreScreen(page: Page): Promise<void> {
   await waitForScene(page, 'results');
 }
 
-/**
- * In the room, press the piano and wait for the piece list. A press can be lost while the page is still fitting the game
- * to its size (the canvas moves under the pointer as the keyboard connects), so a press the room did not take is made
- * again; a second press the room took anyway does nothing, since a screen on its way out ignores it (`startScene`).
- */
+/** In the room, press the piano and wait for the piece list: one press, as the room keeps a press over its own redraws. */
 export async function openRoomPiano(page: Page): Promise<void> {
-  for (let tries = 0; tries < 3; tries++) {
-    await clickButton(page, 'profile', 0);
-    const left = await page.waitForFunction(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'menu'), null, { timeout: 5_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (left) break;
-  }
+  await clickButton(page, 'profile', 0);
   await waitForScene(page, 'menu');
 }
 

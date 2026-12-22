@@ -13,6 +13,7 @@ import { panelBitmap } from './frames';
 import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
+import { heldAgain, type PressPlace } from './heldPress';
 import { restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
 import type { RunPay, XpPay } from '../../../core/progression/trainerReward';
@@ -2082,7 +2083,6 @@ export abstract class PixelScene extends Phaser.Scene {
     this.longPress = null;
   }
 
-  /** Esc closes an open menu or bubble before the screen sees it; the context-menu key and Shift + F10 open the bubble at the focus. */
   /** With a slider open, left and right move its knob a step and keep the value (ft_1_20.AC26); true when taken. */
   private sliderKey(e: KeyboardEvent): boolean {
     const slider = this.menu?.slider;
@@ -2094,17 +2094,17 @@ export abstract class PixelScene extends Phaser.Scene {
     return true;
   }
 
-  private bubbleKey(e: KeyboardEvent): void {
-    if (this.sys.isPaused() || !this.scene.isActive()) return;
+  /** The keys the open menu or bubble takes before the screen sees them: Esc, the arrows, Enter and Space; true when taken. */
+  private openMenuKey(e: KeyboardEvent): boolean {
     if (e.key === 'Escape' && this.menuOpen) {
       e.preventDefault();
       e.stopImmediatePropagation();
       // with the keyboard on an option's choices Esc goes back to the option, and closes the bubble from there
       if (this.menu?.option && this.focusedButton && this.menu.outer?.includes(this.focusedButton)) this.menu.option();
       else this.closeMenu();
-      return;
+      return true;
     }
-    if (this.sliderKey(e)) return;
+    if (this.sliderKey(e)) return true;
     // in the bubble the arrows walk its options round the ring, or an open option's choices along the outer ring in their
     // order: right and down on, left and up back (ft_1_20, d282)
     const outer = this.menu?.outer?.filter((b) => !b.disabled) ?? [];
@@ -2115,15 +2115,21 @@ export abstract class PixelScene extends Phaser.Scene {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) this.focusedButton.press();
-      return;
+      return true;
     }
     if (walk !== undefined && ring.length > 0) {
       e.preventDefault();
       e.stopImmediatePropagation();
       const at = this.focusedButton ? ring.indexOf(this.focusedButton) : -1;
       this.focusOn(ring[at < 0 ? 0 : (at + walk + ring.length) % ring.length]);
-      return;
+      return true;
     }
+    return false;
+  }
+
+  /** An open menu's keys first; the context-menu key and Shift + F10 open the bubble at the focus. */
+  private bubbleKey(e: KeyboardEvent): void {
+    if (this.sys.isPaused() || !this.scene.isActive() || this.openMenuKey(e)) return;
     if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
       if (!this.screenFrame?.band || this.menuOpen || (!this.hasBubble && this.stripOverflow.length === 0)) return;
       e.preventDefault();
@@ -2321,9 +2327,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.buttons.push(...buttons);
     // the keyboard starts on the open option's choice in use, else on the option asked for
     if (options.keyboard || this.keyboardNavigation) {
-      const named = (of: readonly PixelButton[]) => of.find((b) => !b.disabled && options.focus !== undefined && b.labelText === options.focus);
-      const free = (of: readonly PixelButton[]) => of.find((b) => !b.disabled);
-      this.focusOn(named(outer) ?? (inUse?.disabled === false ? inUse : undefined) ?? free(outer) ?? named(ring) ?? free(ring) ?? buttons[0]);
+      this.focusOn(startFocus({ outer, ring, inUse, label: options.focus }) ?? buttons[0]);
     }
   }
 
@@ -2740,6 +2744,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const kept = options.keepBubble && this.menu?.reopen ? { reopen: this.menu.reopen, focus: this.focusedButton?.labelText, before: this.menu.focusBefore } : null;
     // an open backpack is opened again with what it holds now, the focus on the same thing (ft_1_20 rule 2)
     const bag = this.menu?.backpack && this.keepsBackpack() ? { focus: this.focusedButton?.labelText, before: this.menu.focusBefore } : null;
+    const press = this.heldPress();
     this.teardown();
     this.afterRebuild(previous);
     if (kept) {
@@ -2751,6 +2756,34 @@ export abstract class PixelScene extends Phaser.Scene {
       if (this.menu) this.menu.focusBefore = bag.before;
       if (bag.focus !== undefined) this.focusOn(this.focusables().find((b) => b.labelText === bag.focus));
     }
+    if (press) heldAgain(press.on, this.buttons.map(pressPlace))?.button.holdOn(press.since);
+    this.pressableNow();
+  }
+
+  /**
+   * Makes what was just drawn pressable at once. Phaser takes new objects into its hit test, and orders them by what lies over
+   * what, only at the next frame, so a press that waited while a slow machine drew the screen found nothing and was lost.
+   */
+  private pressableNow(): void {
+    const input = this.input as unknown as { _list: Phaser.GameObjects.GameObject[]; _pendingInsertion: Phaser.GameObjects.GameObject[] };
+    input._list = input._list.concat(input._pendingInsertion.splice(0));
+    this.children.depthSort();
+    const order: Phaser.GameObjects.GameObject[] = [];
+    const walk = (objects: readonly Phaser.GameObjects.GameObject[]): void => {
+      for (const o of objects) {
+        order.push(o);
+        if (o instanceof Phaser.GameObjects.Container) walk(o.list);
+      }
+    };
+    walk(this.children.list);
+    this.cameras.main.renderList = order;
+  }
+
+  /** The press now down on a button of this screen, so a redraw before its release does not lose it (`heldAgain`). */
+  private heldPress(): { on: PressPlace; since: number } | null {
+    const pointer = this.input.activePointer;
+    const on = pointer.isDown ? this.buttons.find((b) => b.heldSince === pointer.downTime) : undefined;
+    return on ? { on: pressPlace(on), since: pointer.downTime } : null;
   }
 
   private afterRebuild(previous: { x: number; y: number; width: number; height: number } | null): void {
@@ -2801,6 +2834,19 @@ export abstract class PixelScene extends Phaser.Scene {
     this.others = [];
     this.root?.destroy(true);
   }
+}
+
+/** Where the keyboard starts in a bubble: a choice of the open option first (the one asked for, else the one in use), then the ring. */
+function startFocus(of: { outer: readonly PixelButton[]; ring: readonly PixelButton[]; inUse: PixelButton | undefined; label: string | undefined }): PixelButton | undefined {
+  const free = (list: readonly PixelButton[]) => list.filter((b) => !b.disabled);
+  const named = (list: readonly PixelButton[]) => (of.label === undefined ? undefined : free(list).find((b) => b.labelText === of.label));
+  return named(of.outer) ?? (of.inUse?.disabled === false ? of.inUse : undefined) ?? free(of.outer)[0] ?? named(of.ring) ?? free(of.ring)[0];
+}
+
+/** A button's label and box, for a press held over a redraw. */
+function pressPlace(button: PixelButton): PressPlace & { readonly button: PixelButton } {
+  const { x, y, width, height } = button.rect;
+  return { label: button.labelText, box: { x, y, w: width, h: height }, button };
 }
 
 /** The colour a label is written in on parchment: ink for the light colours, red ink for the golds; the rest as they are. */
