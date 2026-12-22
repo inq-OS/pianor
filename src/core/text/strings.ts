@@ -1439,7 +1439,7 @@ export const strings = {
   'pieceMap.layer.firstSight': 'First sight',
   'pieceMap.layer.touch': 'Touch',
   'pieceMap.layer.home': 'Home',
-  'pieceMap.layer.ear': 'Ear',
+  'pieceMap.layer.ear': 'Fox ear',
   'pieceMap.layer.mend': 'Mend',
   'pieceMap.swap': 'Another piece',
   'pieceMap.open': 'The piece\'s map',
