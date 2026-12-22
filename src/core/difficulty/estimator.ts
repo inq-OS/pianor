@@ -156,10 +156,11 @@ export const DIFFICULTY_WEIGHTS = {
     length: 1.25,
   },
   /**
-   * Score at which each step of the scale from 2 to 10 starts: the Beginner grade (d138, d157). Refitted with the weights:
-   * each cut-off keeps the share of content's pieces (own, anchors, corpus) below it, and every Beginner anchor stays in its band.
+   * Score at which each step of the scale from 2 to 10 starts: the Beginner grade (d138, d157). Steps 2 to 6 are
+   * set by the anchors (every Beginner anchor lands in its band; a held fifth under a tune is step 5 at most), and steps 7 to
+   * 10 take equal ratios up to `beginnerEnd`, since no anchor scores between 10.3 and 19.8 yet.
    */
-  scaleStarts: [1.8, 2.75, 3.9, 6.6, 8.3, 9.7, 12.4, 13.9, 16.8],
+  scaleStarts: [1.8, 2.75, 3.9, 6.7, 10.4, 11.9, 13.6, 15.5, 17.8],
   /** Score at which the Beginner grade ends (20 points) and Intermediate starts. */
   beginnerEnd: 20.3,
   /**
