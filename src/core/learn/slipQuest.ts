@@ -64,7 +64,7 @@ function slipsOf(chart: Chart): Readonly<Record<SlipStep, readonly Slip[]>> {
   const known = found.get(chart);
   if (known) return known;
   const units = learnUnits(chart);
-  const slips: Record<SlipStep, Slip[]> = { outside: [], unlit: [], together: [], inside: [] };
+  const slips: Record<SlipStep, Slip[]> = { outside: [], unlit: [], together: [], inside: [], swapped: [] };
   const twoHands = hasTwoHands(chart);
   for (let first = 0; first + SLIP_BARS <= units.length; first++) {
     const four = units.slice(first, first + SLIP_BARS);
@@ -83,6 +83,8 @@ function slipsOf(chart: Chart): Readonly<Record<SlipStep, readonly Slip[]>> {
     const whole = onlyOdd(chart);
     if (twoHands) slips.together.push(...signs.map(slip).filter(whole));
     slips.inside.push(...slipChoices({ chart, bars }, 'scale').map(slip).filter(whole));
+    // the page alone tells this one, so a key of the piece's own outside the key is no second answer: only a note in every place is asked
+    slips.swapped.push(...slipChoices({ chart, bars }, 'leap').map(slip).filter((s) => hasNotes(chart, s)));
   }
   found.set(chart, slips);
   return slips;
@@ -93,9 +95,12 @@ function slipsOf(chart: Chart): Readonly<Record<SlipStep, readonly Slip[]>> {
  * piece's key, which would sound as wrong, and each place has a note to hear.
  */
 const onlyOdd = (heard: Chart) => ({ places, place }: Slip): boolean => places.every(({ from, to }, i) => {
-  const notes = heard.notes.filter((n) => n.bar >= from && n.bar <= to);
+  const notes = notesIn(heard, from, to);
   return notes.length > 0 && (i === place || notes.every((n) => atHome(heard, n)));
 });
+
+const notesIn = (chart: Chart, from: number, to: number): ChartNote[] => chart.notes.filter((n) => n.bar >= from && n.bar <= to);
+const hasNotes = (chart: Chart, { places }: Slip): boolean => places.every(({ from, to }) => notesIn(chart, from, to).length > 0);
 
 const markOf = ({ note, heard }: SlipChoice) => `${noteMark(note)}>${heard.step}${heard.alter}`;
 const noteMark = (note: ChartNote) => `${note.track}@${note.tick}`;

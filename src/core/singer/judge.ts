@@ -1,0 +1,46 @@
+/**
+ * What a wrong key on the singer's line missed (ft_1_72 rule 5), and whether a round counts (rule 6). The keys themselves are
+ * judged by the Wait judge on the moved line; this names the slip of moving a tune, which the plain reasons (a neighbour key, an
+ * octave off) do not. Pure.
+ */
+import type { Chart, ChartNote } from '../chart';
+import { isBlackKey, pitchClass, spellingToMidi } from '../chart/pitch.ts';
+
+/**
+ * - `sign`: the right letter without its sharp or flat (or with one it does not have);
+ * - `old-place`: the key the written line has there, so the tune was read and not moved;
+ * - `direction`: down where the tune goes up, or up where it goes down, or a move where it stays;
+ * - `too-far`, `too-near`: the right way by too much or too little (the key before struck again is no way at all: too near).
+ */
+export type MoveMiss = 'sign' | 'old-place' | 'direction' | 'too-far' | 'too-near';
+
+/** What the key `played` missed for note `index`, the same note in both lines; `null` for the right key. */
+export function moveMiss(written: Chart, moved: Chart, index: number, played: number): MoveMiss | null {
+  const awaited = moved.notes[index]!;
+  if (played === awaited.midi) return null;
+  if (isSignMiss(moved, awaited, played)) return 'sign';
+  const own = written.notes[index]!.midi;
+  if (played === own) return 'old-place';
+  const before = moved.notes.filter((n) => n.track === awaited.track && n.tick < awaited.tick).reduce<{ tick: number; midi: number } | null>((a, n) => (a && a.tick > n.tick ? a : n), null);
+  // the first note has none before it: it is moved from where the tune is written
+  const from = before?.midi ?? own;
+  const asked = awaited.midi - from, went = played - from;
+  if (went === 0) return 'too-near';
+  if (Math.sign(asked) !== Math.sign(went)) return 'direction';
+  return Math.abs(went) > Math.abs(asked) ? 'too-far' : 'too-near';
+}
+
+/** The awaited letter with its sharp or flat left out, or a white key's letter with one it does not have (a black key the tune has is another note of it). */
+function isSignMiss(moved: Chart, awaited: ChartNote, played: number): boolean {
+  if (awaited.spelling.alter !== 0) return played === spellingToMidi({ ...awaited.spelling, alter: 0 });
+  return Math.abs(played - awaited.midi) === 1 && isBlackKey(played) && !moved.notes.some((n) => pitchClass(n.midi) === pitchClass(played));
+}
+
+/** AX-3 provisional: the share of the asked notes that must be right at the first key for a round to count, and the counted rounds in a row that clear a step. */
+export const SINGER_RULES = { firstTry: 0.9, row: 3 } as const;
+
+/** Whether a round counts: of the notes asked, enough were right at the first key. The notes that stood on the line do not count, right or wrong. */
+export function singerCounts(asked: readonly number[], missed: ReadonlySet<number>, rules: { readonly firstTry: number } = SINGER_RULES): boolean {
+  const slips = asked.filter((i) => missed.has(i)).length;
+  return slips <= Math.floor(asked.length * (1 - rules.firstTry) + 1e-9);
+}

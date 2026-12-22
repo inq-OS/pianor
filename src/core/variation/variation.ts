@@ -7,7 +7,7 @@ import { CHANGE_KINDS, type Change, type KnownPhrase, type Refusal, type Variati
 import { dotted } from './dotted.ts';
 import { playable, soundable } from './gate.ts';
 import { held } from './held.ts';
-import { key, shift } from './move.ts';
+import { atHome, key, shift, type Home } from './move.ts';
 import type { Changed } from './parts.ts';
 import { slip } from './slip.ts';
 
@@ -41,4 +41,13 @@ export function variation(change: Change, phrase: KnownPhrase, seed: string, opt
   const refused = change.kind === 'slip' ? soundable(result) : playable(result, options);
   if (refused) return { ok: false, ...refused };
   return { ok: true, phrase: result, derivation: { change, seed, hand: changed.hand, moved: changed.moved, ...(changed.added ? { added: changed.added } : {}) } };
+}
+
+/** `phrase` at another home (rule 8), every interval kept, or refused with the reason; what is returned passed the gate. */
+export function moved(phrase: KnownPhrase, home: Home, options: VariationOptions = {}): { readonly ok: true; readonly phrase: KnownPhrase } | ({ readonly ok: false } & Refusal) {
+  const changed = atHome(phrase, home);
+  if ('reason' in changed) return { ok: false, ...changed };
+  const result = { chart: changed.chart, bars: phrase.bars };
+  const refused = playable(result, options);
+  return refused ? { ok: false, ...refused } : { ok: true, phrase: result };
 }
