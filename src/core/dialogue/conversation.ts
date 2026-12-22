@@ -40,6 +40,10 @@ export type Condition =
   | { readonly knowledge: boolean }
   /** Whether the student has enough pairs to be asked an exchange (ft_1_21.AC24, `minPairs`). */
   | { readonly exchange: boolean }
+  /** The character is unwell today and asks for help (ft_1_73). */
+  | { readonly unwell: boolean }
+  /** The student comes back from making the character well (ft_1_73). */
+  | { readonly helped: boolean }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
 
 export type Effect =
@@ -51,6 +55,8 @@ export type Effect =
   | { readonly tug: 1 | 2 | 3 }
   /** Starts the exchange of question and answer (ft_1_21.AC26). */
   | { readonly exchange: true }
+  /** Starts the rounds that help the character with its ailment (ft_1_73). */
+  | { readonly help: true }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
   /** Opens a knowledge topic. */
@@ -68,6 +74,8 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ taught: pieceIdSchema }),
     z.strictObject({ knowledge: z.boolean() }),
     z.strictObject({ exchange: z.boolean() }),
+    z.strictObject({ unwell: z.boolean() }),
+    z.strictObject({ helped: z.boolean() }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
   ]),
@@ -81,6 +89,7 @@ const effectSchema = z.union([
   z.strictObject({ teach: pieceIdSchema }),
   z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
+  z.strictObject({ help: z.literal(true) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),
   z.strictObject({ leave: z.literal(true) }),

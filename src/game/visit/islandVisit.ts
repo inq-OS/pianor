@@ -27,6 +27,8 @@ export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: 
 /** What a scene of Keri is started with: `visiting` when the screensaver shows it (ft_1_17.AC4). */
 export interface VisitData {
   visiting?: boolean;
+  /** The character the student has just made well (ft_1_73): it speaks as the student comes back to it. */
+  helped?: string;
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
 }

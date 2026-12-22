@@ -281,3 +281,26 @@ describe('a choice that leads to teaching a piece not in the game', () => {
     expect(startTalk(c, facts)!.choices.map((ch) => ch.next)).toEqual(['teach', 'bye']);
   });
 });
+
+describe('Puuvaim unwell (ft_1_73)', async () => {
+  const puuvaim = conversationSchema.parse((await import('../../../content/conversations/puuvaim.json')).default);
+  const met = { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] };
+
+  it('ft_1_73.AC1 unwell, he tells what broke and asks before anything else; helping starts the rounds, and something else is his menu', () => {
+    const asks = startTalk(puuvaim, { ...met, unwell: true })!;
+    expect(asks).toMatchObject({ node: 'unwell', line: 'talk.puuvaim.unwell' });
+    expect(asks.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askHelp', 'talk.puuvaim.askOther', 'talk.puuvaim.askLater']);
+    expect(continueTalk(puuvaim, asks, 0)).toMatchObject({ node: 'help', end: true, outcome: { help: true } });
+    expect(continueTalk(puuvaim, asks, 1)).toMatchObject({ node: 'menu' });
+    expect(continueTalk(puuvaim, asks, 2)).toMatchObject({ outcome: { leave: true } });
+  });
+
+  it('ft_1_73.AC1 made well, he says so once and the talk ends; well, he says nothing of it', () => {
+    expect(startTalk(puuvaim, { ...met, helped: true })).toMatchObject({ line: 'talk.puuvaim.helped', end: true });
+    expect(startTalk(puuvaim, met)).toMatchObject({ node: 'menu' });
+  });
+
+  it('ft_1_73.AC1 a student who has not met him is greeted first', () => {
+    expect(startTalk(puuvaim, { ...facts, unwell: true })).toMatchObject({ node: 'hello' });
+  });
+});

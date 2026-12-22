@@ -1,3 +1,5 @@
+import { AILMENT_RULES, helpRound, type AilmentPicture } from '../core/ailment/ailment';
+import type { CharacterId, DayString } from '../core/contracts';
 import type { NoteJudged, PlayState } from '../core/judge';
 import { DEFAULT_DURATION_HELP } from '../core/layout/durationHelp';
 import { gapSlots } from '../core/layout/gapSlots';
@@ -12,7 +14,9 @@ import { watchKeyBash } from './practice/bashDoor';
 import { ListenAlong } from './practice/ListenAlong';
 import { PlaySession } from './practice/PlaySession';
 import { LISTEN_AFTER_MS, MARK, STAFF_TOP } from './quests/FourBarsScene';
-import { startScene } from './scenes';
+import { isLeaving, startScene } from './scenes';
+import type { KeriScreen } from './visit/islandVisit';
+import { ailmentPicture } from './ui/pixel/ailmentArt';
 import { ICONS } from './ui/pixel/iconArt';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -43,16 +47,27 @@ const REMIND = { afterMs: 8000, times: 2 } as const;
 const A_STEP = 2;
 const STEP_CELL = { w: 16, h: 16 };
 
+/** A character who is unwell asks for the rounds (ft_1_73): who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to. */
+export interface TransposeData {
+  readonly ask: { readonly character: CharacterId; readonly picture: AilmentPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen };
+}
+
 /**
  * Transposing (ft_1_72): four bars of a tune the student knows stand over the same bars moved to another key, with notes missing
- * there. A violet band over both lines shows the keys the tune may use now. The student plays the missing notes; each right key writes its note; at the end the moved line sounds whole. The rules are in
- * `core/transpose/`; this scene draws and forwards.
+ * there. A violet band over both lines shows the keys the tune may use now. The student plays the missing notes; each right key
+ * writes its note; at the end the moved line sounds whole. Opened from the stand it is a plain exercise; opened by a character it
+ * shows that character's ailment and how far the help has come, and goes back to it. The rules are in `core/transpose/` and
+ * `core/ailment/`; this scene draws and forwards.
  */
 export class TransposeScene extends PixelScene {
   /** A screen of the application layer (d338). */
   protected override sharpText = true;
   protected override autoPlayHere = true;
 
+  /** The character who asks, its counted rounds so far and whether it is well now; null from the stand. */
+  private ask: (TransposeData['ask'] & { rounds: number; well: boolean }) | null = null;
+  /** The help being kept, so leaving waits for it. */
+  private keeping: Promise<unknown> = Promise.resolve();
   private round!: ChosenRound;
   private step!: TransposeStep;
   /** The step the student picked on the strip, until its row clears it; null: the first not cleared. */
@@ -81,6 +96,11 @@ export class TransposeScene extends PixelScene {
 
   constructor() {
     super('transpose');
+  }
+
+  init(data?: Partial<TransposeData>): void {
+    this.ask = data?.ask ? { ...data.ask, rounds: data.ask.helped, well: false } : null;
+    this.keeping = Promise.resolve();
   }
 
   override create(): void {
@@ -208,6 +228,7 @@ export class TransposeScene extends PixelScene {
     if (counted && next.row === 0) this.picked = null;
     void profiles.saveTranspose(next);
     this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp: profiles.linePay()(`transpose:${roundKey(round)}`, line) };
+    this.keepHelp(counted);
     this.phase = 'over';
     this.overAtMs = performance.now();
     this.session?.stop();
@@ -215,8 +236,24 @@ export class TransposeScene extends PixelScene {
     this.time.delayedCall(MOVED_AFTER_MS, () => { if (this.phase === 'over' && this.round === round) this.playLine('moved'); });
   }
 
+  /** A counted round helps the character who asked; the last one makes it well. Kept in the player's world at once. */
+  private keepHelp(counted: boolean): void {
+    const { ask } = this;
+    if (!ask || !counted || ask.well) return;
+    ask.rounds += 1;
+    ask.well = ask.rounds >= AILMENT_RULES.rounds;
+    const { profiles } = contextOf(this), player = profiles.profile.id;
+    const keep = async (): Promise<void> => {
+      const world = await profiles.worldOf(player);
+      // a save that cannot be read is never written over
+      if (world) await this.watchSave(`world:${player}`, profiles.saveWorld(player, helpRound(world, ask.character, counted, ask.day)));
+    };
+    this.keeping = this.keeping.then(keep);
+  }
+
   private next(): void {
-    if (this.newRound()) this.redraw();
+    if (this.ask?.well) this.leave();
+    else if (this.newRound()) this.redraw();
     else this.leave();
   }
 
@@ -271,11 +308,12 @@ export class TransposeScene extends PixelScene {
     this.drawMarks(this.overStaff().setName('transposeMarks'));
   }
 
-  /** The step, the row toward clearing it, and after a round its XP. */
+  /** The step and the row toward clearing it, or for a character what ails it and the rounds that helped; after a round its XP. */
   private drawCount(): void {
-    const { width } = this.px;
-    const step = this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: TRANSPOSE_OPEN.indexOf(this.step) + 1, of: TRANSPOSE_OPEN.length }))], C.white);
-    const row = slipRow(this.ended?.row ?? rowToward(contextOf(this).profiles.transposeProgress, this.step.id), TRANSPOSE_RULES.row, TICK);
+    const { width } = this.px, { ask } = this;
+    const step = ask
+      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture) }]) : this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: TRANSPOSE_OPEN.indexOf(this.step) + 1, of: TRANSPOSE_OPEN.length }))], C.white);
+    const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? rowToward(contextOf(this).profiles.transposeProgress, this.step.id), TRANSPOSE_RULES.row, TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
@@ -317,10 +355,19 @@ export class TransposeScene extends PixelScene {
     const label = t(listening ? 'slip.stop' : over ? 'transpose.moved' : 'transpose.listen');
     const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'moved' : 'written')) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
-    return [steps, listen, next];
+    // a character asks at the student's own step
+    return this.ask ? [listen, next] : [steps, listen, next];
   }
 
+  /** Back to the stand; or, once the help is kept, to the character who asked. */
   private leave(): void {
-    startScene(this, 'profile');
+    const { ask } = this;
+    if (!ask) {
+      startScene(this, 'profile');
+      return;
+    }
+    void this.keeping.then(() => {
+      if (!isLeaving(this)) startScene(this, ask.scene, ask.well ? { helped: ask.character } : undefined);
+    });
   }
 }
