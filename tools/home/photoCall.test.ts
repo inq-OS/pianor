@@ -1,10 +1,10 @@
 import { mkdtempSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
-import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encode as encodeJpeg } from 'jpeg-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { freePorts } from '../../tests/helpers/freePorts';
 import { encKey, open, seal } from '../../src/io/home/seal';
 import { macKey, newNonce, requestBase, sign } from '../../src/io/home/sign';
 import { MAX_PHOTOS_WAITING } from './photoCheck';
@@ -29,14 +29,6 @@ function call(port: number, method: string, path: string, headers: Record<string
     req.on('error', () => resolve({ status: 0, body: '' }));
     req.end(body);
   });
-}
-
-async function freePort(): Promise<number> {
-  const server = createNetServer();
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
-  const port = (server.address() as { port: number }).port;
-  await new Promise<void>((r) => server.close(() => r()));
-  return port;
 }
 
 const jpeg = (width: number, height: number) => Buffer.from(encodeJpeg({ data: Buffer.alloc(width * height * 4, 180), width, height }, 80).data);
@@ -81,8 +73,7 @@ describe('a sheet photo sent from the phone (ft_Y_18.AC3, ft_Y_18.AC4, SEC-14)',
   }
 
   beforeAll(async () => {
-    gamePort = await freePort();
-    homePort = await freePort();
+    [gamePort, homePort] = (await freePorts(2)) as [number, number];
     const dir = mkdtempSync(join(tmpdir(), 'pianor-photo-'));
     home = new HomeServer({ dataFile: join(dir, 'home.json'), pageDir: dir, localPort: gamePort, homePort, listenHost: '127.0.0.1', photos: inbox });
     game = createServer((req, res) => void home.local(req, res, () => res.end()));

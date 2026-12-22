@@ -40,7 +40,7 @@ All AX-3 provisional until built and tried.
 - **ft_Y_18.AC3** A sent photo is read on the laptop one at a time; the page shows waiting, reading, read with bars and key, or not read with the reason; a body that is not a JPEG or PNG, over 15 MB, or past 20 waiting gets no inbox place.
 - **ft_Y_18.AC4** Each photo from the phone is a row of the manager's piece maker, with its reading's result.
 - **ft_Y_18.AC5** A finished piece put in a player's curriculum from the manager's piece maker makes the telephone ring for it.
-- **ft_Y_18.AC6** The teacher's page shows each player's week (minutes a day, level and XP, curriculum pieces with deadline and progress) and when it was written.
+- **ft_Y_18.AC6** The teacher's page shows each player's week (minutes a day, level and XP, curriculum pieces with deadline and progress) and when it was written. A day keeps its minutes however much is played after it (the log's cap of bars takes none away).
 - **ft_Y_18.AC8** On the Lessons part, the teacher adds a piece to a player's curriculum from the pieces the game offers, changes a piece's deadline and priority, or takes it off; each change is shown as it will be held before it is sent, and waits, marked, in the home book.
 - **ft_Y_18.AC9** The game's room applies each waiting ask to its player's curriculum, drops it from the book and writes that player's week again, so the phone shows the result; an ask for a piece the game lacks, or a curriculum that cannot be read or saved, is refused with its reason and changes nothing.
 - **ft_Y_18.AC10** The game lists in the home book the pieces the teacher's Add offers on the laptop, written only when the list changed.

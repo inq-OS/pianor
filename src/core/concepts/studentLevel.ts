@@ -15,8 +15,8 @@ import { recordItemsOf, type Ladder } from './ladder.ts';
 export const LEVEL_RISE = {
   /** Answers on the level's items (everything it allows), counted from the newest day back. */
   answers: 40,
-  /** Of those, the answers on the level's new items: seven (a third of twenty), so a bigger sample asks for no more new keys. */
-  newAnswers: 7,
+  /** Of those, the answers on the level's new items: with seven, a student right on 8 new notes in 10 passed within ten days in 94 of 100 cases, with twenty in 58, and one right on 9 in 10 still in 97. */
+  newAnswers: 20,
   /** The share of the answers on the new items right at the first try: known notes never hide misses on the new one. */
   newFirstTry: 0.9,
   /** From this many answers on, one new item's own latest answers count alone: the others never hide an item always missed. AX-3 provisional. */
@@ -105,7 +105,7 @@ function fastEnough(record: PracticeRecord, added: ReadonlySet<string>, known: R
 }
 
 /**
- * Whether the record passes level `level` (rule 14): its latest forty answers over two days, 95 in 100 right, seven of them
+ * Whether the record passes level `level` (rule 14): its latest forty answers over two days, 95 in 100 right, twenty of them
  * on its new items and nine in ten of those right, none of the new items mostly missed, a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
  */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
@@ -113,7 +113,7 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   const added = new Set(addedItems(ladder, level));
   const allDays = new Set<string>();
   for (const item of allowed) for (const day of Object.keys(record.items[item]?.days ?? {})) allDays.add(day);
-  // the newest days back until they hold the level's forty answers and seven of those on its new items; clean play of
+  // the newest days back until they hold the level's forty answers and twenty of those on its new items; clean play of
   // other keys on those days no longer dilutes the new items' share (core_22 rule 14)
   const needNew = added.size > 0 ? LEVEL_RISE.newAnswers : 0;
   const window = new Set<string>();
