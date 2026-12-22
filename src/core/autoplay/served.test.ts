@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
 import type { Chart } from '../chart';
-import { payPerMinute, serveStudent, stepItems, sweepServed, type PhraseSource } from './served';
+import { easyOutEarns, payPerMinute, serveStudent, stepItems, sweepServed, type PhraseSource } from './served';
 import { coldRows } from '../concepts';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
@@ -74,11 +74,17 @@ describe('simulated students served made phrases (ft_1_57.AC20)', () => {
   });
 
   it('ft_1_57.AC20 the sweep names a ladder whose easiest phrases out-earn what is served', () => {
-    // from level 2 up the phrases take many times as long for a little more pay; the first two levels are not judged
+    // from level 2 up the phrases take many times as long for a little more pay
     const one: PhraseSource = ({ level, count }) => (count > 0 && level <= 3 ? [{ id: `${level}`, chart: phrase(level === 1 ? 'C D C D|C4' : Array.from({ length: 4 }, () => BY_LEVEL[1]![0]!).join('|')) }] : []);
     const short = { ...trunk, levels: trunk.levels.slice(0, 3) };
     const report = sweepServed(one, [short], { runs: 1, seed: 1, days: 2, minutes: 2, ...day });
     expect(report.settle.map((r) => r.reads)).toEqual([1, 2, 3]);
-    expect(report.findings.filter((f) => f.kind === 'xp').length).toBe(1);
+    expect(report.findings.filter((f) => f.kind === 'xp').map((f) => f.detail.split(' the easiest')[0])).toEqual(['at level 2', 'at level 3']);
+  });
+
+  it('ft_1_57.AC20 a small lead of the easiest phrases is let pass at levels 1 and 2 only', () => {
+    const at = (level: number, easy: number) => easyOutEarns({ level, easy, served: 10 });
+    expect([at(1, 12.5), at(2, 12.5), at(3, 10)]).toEqual([false, false, false]);
+    expect([at(1, 12.6), at(2, 12.6), at(3, 10.1)]).toEqual([true, true, true]);
   });
 });

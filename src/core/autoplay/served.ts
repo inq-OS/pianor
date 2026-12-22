@@ -268,10 +268,11 @@ export interface PayRow {
 }
 
 /**
- * The pay is judged from this level on: at the first two the phrases served are nearly the easiest ones, and the student stops
- * to think in the one of three from the level above, so easy may pay a little more a minute. AX-3 provisional.
+ * Whether easy phrases pay too well against what is served. At the first two levels the phrases served are nearly the easiest
+ * ones, and the student stops to think in the one of three from the level above, so easy may pay up to a quarter more a minute
+ * (a fifth measured); from level 3 on, no more at all. AX-3 provisional.
  */
-const PAY_FROM = 3;
+export const easyOutEarns = ({ level, easy, served }: PayRow): boolean => easy > (level < 3 ? 1.25 : 1) * served;
 
 /** Phrases drawn a level for the pay check. */
 const PAY_POOL = 12;
@@ -339,7 +340,7 @@ export function sweepServed(source: PhraseSource, ladders: readonly Ladder[], op
       if (row.held - row.truth > 1) add(ladder, 'level', `students who read level ${row.truth.toFixed(1)} were held at ${row.held.toFixed(1)}`);
       const earned = payPerMinute(source, ladder, reads, options);
       pay.push({ ladder: ladder.id, ...earned });
-      if (reads >= PAY_FROM && earned.easy > earned.served) add(ladder, 'xp', `at level ${reads} the easiest phrases pay ${earned.easy.toFixed(1)} XP a minute, the phrases served ${earned.served.toFixed(1)}`);
+      if (easyOutEarns(earned)) add(ladder, 'xp', `at level ${reads} the easiest phrases pay ${earned.easy.toFixed(1)} XP a minute, the phrases served ${earned.served.toFixed(1)}`);
     }
   }
   return { settle, pay, findings };
