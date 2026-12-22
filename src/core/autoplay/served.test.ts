@@ -60,9 +60,9 @@ describe('simulated students served made phrases (ft_1_57.AC20)', () => {
     expect(serveStudent(source, trunk, ladders, options)).toEqual(serveStudent(source, trunk, ladders, options));
   });
 
-  it('ft_1_57.AC20 the easiest phrase again and again pays far less a minute than the phrases served', () => {
+  it('ft_1_57.AC20 phrases of the easiest level pay less a minute than the phrases served', () => {
     const pay = payPerMinute(source, trunk, 3, { seed: 1, minutes: 6 });
-    expect(pay.served).toBeGreaterThan(2 * pay.same);
+    expect(pay.served).toBeGreaterThan(1.3 * pay.easy);
   });
 
   it('ft_1_57.AC20 the sweep reports the level held against the level read, and names a set held more than one too high', () => {
@@ -73,12 +73,12 @@ describe('simulated students served made phrases (ft_1_57.AC20)', () => {
     expect(report.findings.filter((f) => f.kind === 'level').map((f) => f.detail)).toEqual(['students who read level 1.0 were held at 3.0']);
   });
 
-  it('ft_1_57.AC20 the sweep names a ladder whose easiest phrase out-earns what is served', () => {
-    // a source with one phrase only: whatever is served is the easiest phrase again
-    const one: PhraseSource = ({ level, count }) => (count > 0 && level <= 2 ? [{ id: 'only', chart: phrase(BY_LEVEL[1]![0]!) }] : []);
-    const short = { ...trunk, levels: trunk.levels.slice(0, 2) };
+  it('ft_1_57.AC20 the sweep names a ladder whose easiest phrases out-earn what is served', () => {
+    // from level 2 up the phrases take many times as long for a little more pay; the first two levels are not judged
+    const one: PhraseSource = ({ level, count }) => (count > 0 && level <= 3 ? [{ id: `${level}`, chart: phrase(level === 1 ? 'C D C D|C4' : Array.from({ length: 4 }, () => BY_LEVEL[1]![0]!).join('|')) }] : []);
+    const short = { ...trunk, levels: trunk.levels.slice(0, 3) };
     const report = sweepServed(one, [short], { runs: 1, seed: 1, days: 2, minutes: 2, ...day });
-    expect(report.settle.map((r) => r.reads)).toEqual([1, 2]);
-    expect(report.findings.filter((f) => f.kind === 'xp').length).toBe(2);
+    expect(report.settle.map((r) => r.reads)).toEqual([1, 2, 3]);
+    expect(report.findings.filter((f) => f.kind === 'xp').length).toBe(1);
   });
 });

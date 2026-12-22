@@ -305,7 +305,7 @@ The checks, each with what it can and cannot show. Only those of 5.3 need a trai
 | Made ladders: a row of tiny passages, each with one thing more, scores strictly upwards in demand and never downwards in load | the rules find what they claim |
 | Ladder files: each level's rule fires on its example and on none below | a level means what its line says |
 | The bank's report: every level has enough phrases, each inside its band, none a copy | the levels are filled the same way everywhere |
-| Simulated students (labelled `synthetic`): players with set levels and set slip rates play served phrases; their levels must settle where they were set, the share right must sit in the aim, and replaying the easiest phrase must not out-earn moving on | the loop of serving, levelling and paying is sound. It shows nothing about real difficulty: no model of a young beginner exists (3.3) |
+| Simulated students (labelled `synthetic`): players with set levels and set slip rates play served phrases; their levels must settle where they were set, the share right must sit in the aim, and the easiest phrases must not out-earn moving on | the loop of serving, levelling and paying is sound. It shows nothing about real difficulty: no model of a young beginner exists (3.3) |
 
 ### 5.2 Against outside orders and real play
 

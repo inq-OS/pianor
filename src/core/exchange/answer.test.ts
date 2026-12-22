@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answer, exchangeRecord, exchangeXp, EXCHANGE_RULES, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
+import { answer, exchangeRecord, exchangeXp, EXCHANGE_RULES, madeXp, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
 
 const rules: ExchangeRules = { ...EXCHANGE_RULES };
 const questions = ['a', 'b', 'c', 'd', 'e'];
@@ -60,6 +60,21 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     let lost = start();
     for (const w of [2, 2, 2]) lost = answer(lost, turn(w, 6), rules);
     expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 12 });
+  });
+
+  it('ft_1_21.AC28 a made question pays by its level: a harder one always more, whatever its notes, a pair of the book by its notes', () => {
+    for (let level = 1; level < 20; level++) expect(madeXp(level + 1, 1)).toBeGreaterThan(madeXp(level, 1));
+    let s = start();
+    for (const t of [turn(0, 12), turn(0, 6), turn(1, 8)]) s = answer(s, t, rules);
+    const made = new Map([['a', { ladder: 'intervals', level: 3 }], ['b', { ladder: 'intervals', level: 10 }]]);
+    // 5 for twelve notes of level 3, 12 for six of level 10, and 7 notes right of the pair of the book
+    expect(exchangeRecord(s, '2000-01-10T08:00:00Z', made)!.xp).toBe(5 + 12 + 7);
+  });
+
+  it('ft_1_21.AC28 a made question pays the share right first try; one note right pays at least 1, none pays nothing', () => {
+    const made = new Map([['a', { ladder: 'intervals', level: 6 }]]);
+    const xp = (firstTry: number) => exchangeRecord(leave(answer(start(), { wrong: 3, firstTry, notes: 32 }, rules)), '2000-01-10T08:00:00Z', made)!.xp;
+    expect([32, 16, 1, 0].map(xp)).toEqual([8, 4, 1, 0]);
   });
 
   it('core_22.AC24 the record says for which ladder and level a question was made, and nothing for a pair of the book', () => {
