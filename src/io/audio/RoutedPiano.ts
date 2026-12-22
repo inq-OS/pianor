@@ -65,9 +65,9 @@ export class RoutedPiano implements PianoSound {
     else this.samples.noteOff(midi, atMs);
   }
 
-  allNotesOff(): void {
+  allNotesOff(keep?: number): void {
     this.keyboard.allNotesOff();
-    this.samples.allNotesOff();
+    this.samples.allNotesOff(keep);
   }
 
   setVolume(volume: number): void {

@@ -59,17 +59,17 @@ export class ChartPlayer {
     this.tick();
   }
 
-  /** Stop at once and silence the piano. Does not call `onEnd`. */
-  stop(): void {
-    this.halt();
+  /** Stop at once and silence the piano, but for the key `keep` the student has just struck. Does not call `onEnd`. */
+  stop(keep?: number): void {
+    this.halt(keep);
   }
 
-  private halt(): void {
+  private halt(keep?: number): void {
     if (this.handle === null) return;
     this.timers.clearInterval(this.handle);
     this.handle = null;
     this.onEnd = undefined;
-    this.piano.allNotesOff();
+    this.piano.allNotesOff(keep);
   }
 
   private tick(): void {

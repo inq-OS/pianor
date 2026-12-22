@@ -1440,6 +1440,7 @@ export const strings = {
   'pieceMap.layer.touch': 'Touch',
   'pieceMap.layer.home': 'Home',
   'pieceMap.layer.ear': 'Fox ear',
+  'pieceMap.layer.mend': 'Mend',
   'pieceMap.swap': 'Another piece',
   'pieceMap.open': 'The piece\'s map',
   'pieceMap.empty': 'Pick a piece to learn',
@@ -2504,6 +2505,7 @@ export const strings = {
   'slip.stop': 'Stop',
   'slip.bar': 'Bar {n}: the wrong note is here',
   'slip.next': 'Next round (or any key)',
+  'mend.listen': 'Listen again: play the missing notes',
 } as const;
 
 export type StringKey = keyof typeof strings;

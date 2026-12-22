@@ -29,7 +29,7 @@ const snap = (page: Page) => page.evaluate((key) => {
     phase: v.phase, step: round.step, place: round.place, missed: [...v.missed], playing: v.listenAlong?.isPlaying ?? false,
     sounded: (v.listenAlong?.notes ?? []).map((n) => n.midi), written: round.written.notes.map((n) => n.midi), slip: { note: round.note, midi: round.midi },
     bar: round.written.notes.filter((n) => n.bar >= place.from && n.bar <= place.to).map((n) => n.midi), ended: v.ended,
-    marks: v.children.getByName('slipMarks')?.list.map((o) => o.name).filter((n) => n.startsWith('slipMark:')) ?? [],
+    marks: v.children.getByName('questMarks')?.list.map((o) => o.name).filter((n) => n.startsWith('slipMark:')) ?? [],
   };
 }, SCENE);
 const kept = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.learnProgressOf(id), PIECE);
@@ -105,7 +105,7 @@ test.describe('Spot the slip (ft_1_68)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_68.AC6 the third round found in a row clears the last step: the quest is won, its ear gold on the map and on the card', async ({ page }) => {
+  test('ft_1_68.AC6 the third round found in a row clears the last step: the quest is won, its fox on the map and on the card', async ({ page }) => {
     const errors = await openQuest(page, { cleared: ['outside', 'unlit'], row: 2, rounds: 5 });
     const round = await snap(page);
     expect(round.step).toBe('swapped');
@@ -132,9 +132,9 @@ test.describe('Spot the slip (ft_1_68)', () => {
     await showMenuPageWith(page, 'Twinkle Twinkle Little Star');
     const signs = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
-      return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('earPrize'));
+      return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('foxPrize'));
     });
-    await expect.poll(signs).toEqual(['earPrize:won']);
+    await expect.poll(signs).toEqual(['foxPrize:won']);
     await shot(page, 'card');
     expectNoErrors(errors);
   });
