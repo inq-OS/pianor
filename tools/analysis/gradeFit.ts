@@ -7,7 +7,7 @@
 import { join } from 'node:path';
 import { DIFFICULTY_WEIGHTS, difficultyOf, upperPoints } from '../../src/core/difficulty';
 import { spearman } from './fitting';
-import { readScore, type Manifest, type ReadResult } from './labelledSet';
+import { atPrintedTempo, readScore, type Manifest, type ReadResult } from './labelledSet';
 
 /** One graded item: its label, its Rules score (the hardest movement of a work) and the points its label stands for. */
 export interface GradedScore {
@@ -58,7 +58,7 @@ export function scoreItems(manifest: Manifest, baseDir: string, read: (path: str
     const reasons = new Set<string>();
     for (const file of item.files) {
       const result = read(join(baseDir, file));
-      if (result.ok) scores.push(difficultyOf(result.chart).score);
+      if (result.ok) scores.push(difficultyOf(atPrintedTempo(result.chart, item.bpm)).score);
       else reasons.add(result.reason);
     }
     if (reasons.size > 0) skipped.push({ id: item.id, reason: [...reasons].join('; ') });

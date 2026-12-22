@@ -36,7 +36,7 @@ Every paper, dataset and tool our searches found, **used or not**: what does not
 - **How hard a rhythm is: a thesis and a rater study.** Titles not kept. https://escholarship.mcgill.ca/downloads/rn301491t, https://dergipark.org.tr/tr/pub/konservatoryum/article/1562373 (links not checked). Read: abstract. Found: of dozens of formulas for rhythm none tracks how hard it is to play; experts' own ratings foretold it best. For: core_08: a warning against trusting one rhythm formula. Outcome: not tried.
 - **Quantifying the Ease of Playing Song Chords on the Guitar.** Vélez Vásquez, Baelemans, Driedger, Zuidema, Burgoyne, 2023. https://archives.ismir.net/ismir2023/paper/000086.pdf. Read: listed. For: a second instrument, if one ever comes. Outcome: not tried.
 
-What we measured ourselves is in [core_08](../features/core_08-difficulty-estimator.md). **Still open:** long even runs and broken chords score too easy; look for work on endurance and repeated movement at the piano.
+What we measured ourselves is in [core_08](../features/core_08-difficulty-estimator.md). **Still open:** a few pieces of long even runs score too easy even at their printed tempo, and five features of our own did not help (core_08, the tag on the 305 pieces); look for work on endurance and repeated movement at the piano.
 
 ## 2. Graders, comparisons and ratings
 
@@ -343,6 +343,12 @@ What the repository holds is listed with its files; package and asset licences a
 - **Typeset prints on IMSLP.** https://imslp.org/wiki/Practical_Exercises_for_Beginners,_Op.599_(Czerny,_Carl), https://imslp.org/wiki/120_Handst%C3%BCcke_f%C3%BCr_angehende_Klavierspieler_(T%C3%BCrk,_Daniel_Gottlob) (links not checked). Read: part. Found: all of Czerny Op. 599 newly set as a sharp PDF, CC0 (IMSLP 856415); the first eleven Türk pieces, CC BY (IMSLP 847721). For: ft_Y_04, core_08: a typeset page reads far better by machine than a scan. Outcome: used for Czerny; Türk not tried.
 - **pianosyllabus.com.** https://pianosyllabus.com/x-help.php (link not checked). Read: abstract. Found: several boards' levels for one piece; no terms of use found. For: core_08. Outcome: not tried.
 - **Old teaching books nobody here has looked up as files.** Köhler Op. 151, 190, 218; Gurlitt Op. 101, 117; Berens Op. 70; Le Couppey Op. 17; Streabbog Op. 63; Kunz Op. 14; Loeschhorn Op. 84; Reinecke Op. 206; Diabelli Op. 125; Czerny Op. 139, 823; Mathews' graded course. Read: listed. For: core_08, ft_1_59: more books in an order their author chose. Outcome: not tried.
+
+### Printed tempos, for score files that carry none or a practice one
+
+- **The School of Velocity, Op. 299, Book 1** (Edition Wood). Czerny. https://imslp.org/wiki/The_School_of_Velocity,_Op.299_(Czerny,_Carl). Read: part. Found: its headings keep the original metronome marks (half note 104 to 108 for most), and its own note calls them 20 to 25% faster than clever pupils reach. For: core_08: files of these studies run at 37 to 61% of it or name none. Outcome: used, for the printed tempos of seven studies.
+- **Chopin National Edition, commentaries on the Études.** https://www.chopin-nationaledition.com/wp-content/uploads/2013/05/etudes_commentaries.pdf. Read: listed. For: core_08: which of Chopin's marks are his own. Outcome: not tried; the host is closed to cloud sessions.
+- **Schumann's metronome markings in his Kinderszenen: opportunity, not nuisance.** Struck, 2021. https://blog.henle.de/en/2021/12/06/schumanns-metronome-markings-in-his-kinderszenen-opportunity-not-nuisance/. Read: listed. For: core_08: it points to one table of all of Schumann's marks, which would give the printed tempos our Op. 68 files lack. Outcome: not tried; the host is closed to cloud sessions.
 
 ## 13. Tools and other people's trainers
 

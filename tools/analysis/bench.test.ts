@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import { PPQ } from '../../src/core/chart/time';
 import { difficultyOf } from '../../src/core/difficulty';
-import type { Manifest, ReadResult } from './labelledSet';
+import { manifestSchema, type Manifest, type ReadResult } from './labelledSet';
 import { fitFeaturesOf } from './fitFeatures';
 import { DEFAULT_BPM } from '../../src/core/import/musicxml';
 import { ASSUMED_BPM, benchItems, benchReport, benchRows, measuresOf, outliers, pairwiseAccuracy, setNotes, type BenchItem } from './bench';
@@ -127,6 +127,36 @@ describe('a tempo nobody wrote (core_08.AC31)', () => {
 
   it('core_08.AC31 a set of grades is scored as the game scores it, the piece still named', () => {
     expect(read().map((i) => [i.bpm, i.tempoAssumed])[0]).toEqual([DEFAULT_BPM, true]);
+  });
+});
+
+describe('a tempo the print gives (core_08.AC39)', () => {
+  const at = (...bpms: number[]): ReadResult => ({ ok: true, chart: { ...climb(16), tempoMap: bpms.map((bpm, i) => ({ tick: i * 4 * Q, bpm })) } });
+  const manifest = (item: object) => ({ schemaVersion: 1 as const, name: 'synthetic', licence: 'ours', publishable: false, label: { name: 'place', min: 1, max: 4 }, items: [{ id: 'study', group: 'g', book: 'A', label: 1, files: ['study.chart.json'], ...item }] });
+  const read = (chart: ReadResult, bpm?: number) => benchItems(manifestSchema.parse(manifest(bpm === undefined ? {} : { bpm })), '.', () => chart).items[0]!;
+
+  it('core_08.AC39 the printed tempo of an item stands in for a practice tempo or a missing one, and it is not called assumed', () => {
+    const printed = read(at(184));
+    for (const file of [at(84), at(DEFAULT_BPM)]) {
+      const item = read(file, 184);
+      expect([item.bpm, item.tempoAssumed, item.measures.score]).toEqual([184, false, printed.measures.score]);
+    }
+    expect(setNotes([read(at(84), 184)])[0]).toBe('Tempo: 0 of 1 pieces name none.');
+  });
+
+  it('core_08.AC39 the tempo most of the piece runs at is brought to the printed one, its slower and faster places keep their share', () => {
+    const item = read(at(30, 60, 60, 90), 120); // the file opens at half its own tempo
+    expect(item.measures.score).toBe(read(at(60, 120, 120, 180)).measures.score);
+    expect(item.bpm).toBe(120);
+  });
+
+  it('core_08.AC39 a work in several files has no one printed tempo', () => {
+    expect(manifestSchema.safeParse(manifest({ files: ['a.xml', 'b.xml'], bpm: 100 })).success).toBe(false);
+  });
+
+  it('core_08.AC39 one file listed with and without a printed tempo is scored each way', () => {
+    const items = manifestSchema.parse({ ...manifest({}), items: [...manifest({}).items, ...manifest({ id: 'as printed', bpm: 160 }).items] });
+    expect(benchItems(items, '.', () => at(80)).items.map((i) => i.bpm)).toEqual([80, 160]);
   });
 });
 
