@@ -4,7 +4,7 @@ import { midiToSpelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
 import { median } from '../median';
 import { payPoints } from './payRuler';
-import { MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness';
+import { MIN_BEAT_TIMES } from '../trainer/evenness';
 import { steadinessOf, steadinessShare, type Steadiness } from './trainerReward';
 
 /**
@@ -82,10 +82,10 @@ function gapsOf(chart: Chart, onsets: readonly PlayedOnset[]): Gap[] {
  */
 function timeKept(gaps: readonly Gap[]): { pace: number | null } & Steadiness {
   if (gaps.length < MIN_BEAT_TIMES) return { pace: null, spread: null, stops: 0 };
-  const spreadBy = (written: (g: Gap) => number) => spreadOf(gaps.map((g) => g.took / written(g))) ?? 0;
+  const steadyBy = (written: (g: Gap) => number) => steadinessShare(steadinessOf(gaps.map((g) => g.took / written(g))));
   const paceBy = (written: (g: Gap) => number) => median(gaps.map((g) => written(g) / g.took)) ?? 1;
   const [heard, even] = [(g: Gap) => g.heard, (g: Gap) => g.even];
-  const pace = paceBy(spreadBy(even) < spreadBy(heard) ? even : heard);
+  const pace = paceBy(steadyBy(even) > steadyBy(heard) ? even : heard);
   const nearer = (g: Gap) => nearerGapMs(g.heard, g.even, g.took * pace);
   return { pace: paceBy(nearer), ...steadinessOf(gaps.map((g) => g.took / nearer(g))) };
 }
