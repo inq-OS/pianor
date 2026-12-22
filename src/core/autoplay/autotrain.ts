@@ -2,13 +2,13 @@ import { sliceChart, type Chart } from '../chart';
 import { afterTempoRun, nextTempoRun, startTempo, tempoSitDown, tempoStop, type TempoContext, type TempoRun } from '../autotrain/director';
 import type { TempoProgress } from '../autotrain/progress';
 import { autotrainRulesFor, type AutotrainRules } from '../autotrain/rules';
-import { lapSection, playedBars, sectionWrittenBars, type TempoVerdict } from '../autotrain/verdict';
+import { lapSection, playedBars, type TempoVerdict } from '../autotrain/verdict';
 import { unrollRepeats } from '../chart/repeats';
 import { WaitMode } from '../judge/wait';
 import { pulseRun, START_PULSE } from '../learn/pulse';
 import { START_PROGRESS } from '../learn/progress';
 import type { AbilityGrade } from './grades';
-import { playPiece } from './run';
+import { playPiece, type PieceRun } from './run';
 
 /**
  * A simulated student through Learn's Tempo layer (ft_1_35 rule 20): the auto-player plays every run the director asks for, a
@@ -23,6 +23,32 @@ export interface JourneyOptions {
   /** Runs in one session at most: a session past it is a finding (`endless`), never a hang. */
   maxRuns?: number;
   rules?: AutotrainRules;
+  /** Runs stop for the day once this many steps are played; none: a session goes on until the director ends it. */
+  stepsADay?: number;
+}
+
+/** Whoever plays the runs: a student of one grade who never changes (`steadyStudent`), or one who learns from each run (ft_1_71). */
+export interface JourneyStudent {
+  /** Their own steady pace before the layer opens (quarter notes a minute), as their last Pulse run would show it; null: none. */
+  readonly bpm: number | null;
+  /** Plays a run on day `at` (from 0, with the part of the sitting gone), `written` the written bar behind each bar of the chart. */
+  play(run: { chart: Chart; written: readonly number[]; percent: number; timed: boolean; at: number }): PieceRun;
+  /** The run was played this far, in steps: the director may have stopped it. */
+  played(run: { chart: Chart; written: readonly number[]; at: number }, steps: number): void;
+}
+
+/** The part of a day a sitting's runs spread over. */
+const SITTING = 0.05;
+
+/** A student of `grade`, the same on the last day as on the first. */
+export function steadyStudent(piece: Chart, grade: AbilityGrade, firstSeed: number): JourneyStudent {
+  let seed = firstSeed;
+  const own = playPiece(piece, grade, { seed: seed++, mode: 'wait' });
+  return {
+    bpm: pulseRun(piece, own.events, null).bpm,
+    play: ({ chart, percent, timed }) => playPiece(chart, grade, timed ? { seed: seed++, mode: 'tempo', tempoPercent: percent, judge: (c) => new WaitMode(c) } : { seed: seed++, mode: 'wait', tempoPercent: percent }),
+    played: () => undefined,
+  };
 }
 
 export interface Journey {
@@ -49,22 +75,19 @@ const day = (n: number) => `2000-${String(1 + Math.floor(n / 28)).padStart(2, '0
 
 /** The chart the screen plays for `run`, and each of its played bars' written bar. */
 function runChart(piece: Chart, run: TempoRun): { chart: Chart; written: number[] } {
-  if (run.landing) {
-    const chart = lapSection(piece, run.firstBar, run.lastBar);
-    return { chart, written: unrollRepeats(chart).writtenBar.map((b) => b + run.firstBar) };
-  }
   const whole = run.firstBar === 0 && run.lastBar === piece.bars.length - 1;
-  return { chart: whole ? piece : sliceChart(piece, run.firstBar, run.lastBar), written: sectionWrittenBars(piece, run.firstBar, run.lastBar) };
+  const section = run.landing ? lapSection(piece, run.firstBar, run.lastBar) : whole ? piece : sliceChart(piece, run.firstBar, run.lastBar);
+  const { chart, writtenBar } = unrollRepeats(section);
+  return { chart, written: writtenBar.map((b) => b + run.firstBar) };
 }
 
-export function autotrainJourney(piece: Chart, grade: AbilityGrade, options: JourneyOptions): Journey {
+export function autotrainJourney(piece: Chart, who: AbilityGrade | JourneyStudent, options: JourneyOptions): Journey {
   const rules = options.rules ?? autotrainRulesFor(undefined);
   const ctx: TempoContext = { piece, rules };
   const maxRuns = options.maxRuns ?? 2000;
-  let seed = options.seed;
-  // the student's own steady pace, as their last Pulse run would show it
-  const own = playPiece(piece, grade, { seed: seed++, mode: 'wait' });
-  const bpm = pulseRun(piece, own.events, null).bpm;
+  const student = 'play' in who ? who : steadyStudent(piece, who, options.seed);
+  const { bpm } = student;
+  const stepsADay = options.stepsADay ?? Infinity;
   let p = startTempo(piece, { ...START_PROGRESS, ...(bpm === null ? {} : { pulse: { ...START_PULSE, bpm } }) }, null);
   const start = p.pass;
   let passes = 0;
@@ -79,18 +102,22 @@ export function autotrainJourney(piece: Chart, grade: AbilityGrade, options: Jou
     const today = day(s);
     p = tempoSitDown(ctx, p, today);
     let inSession = 0;
-    for (let run = nextTempoRun(ctx, p); run !== null; run = nextTempoRun(ctx, p)) {
+    let steps = 0;
+    for (let run = nextTempoRun(ctx, p); run !== null && steps < stepsADay; run = nextTempoRun(ctx, p)) {
       if (inSession++ >= maxRuns) {
         endless++;
         break;
       }
       const { chart, written } = runChart(piece, run);
-      const played = playPiece(chart, grade, run.timed ? { seed: seed++, mode: 'tempo', tempoPercent: run.percent, judge: (c) => new WaitMode(c) } : { seed: seed++, mode: 'wait', tempoPercent: run.percent });
+      const at = s + (SITTING * steps) / stepsADay;
+      const played = student.play({ chart, written, percent: run.percent, timed: run.timed, at });
       const clockBpm = (chart.tempoMap[0]!.bpm * run.percent) / 100;
       const pulse = pulseRun(chart, played.events, clockBpm, run.clock === 'fixed' ? { fixedBpm: clockBpm } : {});
       const bars = playedBars(chart, pulse, run.percent, written, rules, null);
       const stop = tempoStop(ctx, p, run, bars);
       const notes = stop ? pulse.notes.filter((n) => n.bar <= stop.at) : pulse.notes;
+      student.played({ chart, written, at }, notes.length);
+      steps += notes.length;
       const countIn = run.countIn ? (240_000 * chart.meterMap[0]!.num) / chart.meterMap[0]!.den / clockBpm : 0;
       ms += countIn + (notes.length > 1 ? notes.at(-1)!.timeMs - notes[0]!.timeMs : 0);
       if (run.kind === 'pass') for (const b of bars.slice(0, stop ? stop.at + 1 : bars.length)) verdicts[b.verdict ?? 'none']++;

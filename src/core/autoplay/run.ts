@@ -38,6 +38,8 @@ export interface PieceRunOptions {
   judge?: (chart: Chart, transport: Transport | null) => PlayMode;
   /** The player at each step where it differs (a student who reads some keys and not yet others); `grade` where it says nothing. */
   playerAt?: (stepIndex: number) => AbilityGrade | undefined;
+  /** Read after every key with what the judge said of it: true and the screen ends the run there (a learning run at its first wrong key). */
+  endsAt?: (judged: readonly JudgeEvent[]) => boolean;
 }
 
 /**
@@ -104,10 +106,12 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     const judged = mode.handle(event);
     for (const e of judged) if (e.type === 'NoteJudged' && e.verdict === 'correct') open = openOrnament(open, ornaments[e.stepIndex] ?? new Set(), e.midi);
     events.push(...judged);
+    if (options.endsAt?.(judged)) ended = true;
   };
+  let ended = false;
 
   announce();
-  while (!mode.getState().done && now <= maxMs) {
+  while (!ended && !mode.getState().done && now <= maxMs) {
     queue.sort((a, b) => a.atMs - b.atMs || a.order - b.order);
     const next = queue.shift();
     // nothing left to press: in Tempo mode the clock runs on and closes what was missed; in Wait mode the run is stuck
@@ -138,6 +142,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
     } else if (down.delete(next.midi)) send('off', next.midi, 0);
     announce();
   }
+  if (ended) return { events, keys, completed: false, heldAtEnd: [...down], strays, strayAt, stuckAt };
   if (stuckAt === null && !mode.getState().done) stuckAt = mode.getState().stepIndex;
   // the last keys are still held when the piece completes: let the model's own releases play out
   for (const q of queue.filter((q) => q.kind === 'off').sort((a, b) => a.atMs - b.atMs || a.order - b.order)) {

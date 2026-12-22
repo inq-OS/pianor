@@ -66,11 +66,20 @@ export function pairedGate(items: readonly BenchItem[], score: string, reference
     }
     return count > 0 ? sum / count : Number.NaN;
   };
-  const books = [...new Set(items.map((it) => it.book))].map((book) => items.flatMap((it, i) => (it.book === book ? [i] : [])));
+  const books = new Set(items.map((it) => it.book)).size;
+  // what is drawn again: a piece with every grade it has. Pieces of a book are drawn from that book, a piece under several graders from all
+  const pieces = new Map<string | number, { from: string; at: number[] }>();
+  items.forEach((it, i) => {
+    const key = it.piece === undefined ? i : it.piece;
+    const known = pieces.get(key);
+    if (known) known.at.push(i);
+    else pieces.set(key, { from: it.piece === undefined ? it.book : '', at: [i] });
+  });
+  const pools = [...new Set([...pieces.values()].map((p) => p.from))].map((from) => [...pieces.values()].filter((p) => p.from === from).map((p) => p.at));
   const random = new Random(seed);
   for (let draw = 0; draw < draws; draw++) {
     const times = items.map(() => 0);
-    for (const book of books) for (let k = 0; k < book.length; k++) times[random.pick(book)]!++;
+    for (const pool of pools) for (let k = 0; k < pool.length; k++) for (const i of random.pick(pool)) times[i]!++;
     for (const s of stretches) {
       const gain = gainWith(s, times);
       if (!Number.isNaN(gain)) s.drawn.push(gain);
@@ -83,6 +92,6 @@ export function pairedGate(items: readonly BenchItem[], score: string, reference
     const at = (share: number) => sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? Number.NaN;
     return { name: s.name, pieces: s.pieces, pairs: s.differs.length, gain: gainWith(s, once), low: at(GATE_LUCK), high: at(1 - GATE_LUCK), harmed: s.pieces >= GATE_MIN_PIECES && at(1 - GATE_HARM / looks) < 0 };
   });
-  const whole = books.length > 1 ? gains.at(-1)! : gains[0]!;
+  const whole = books > 1 ? gains.at(-1)! : gains[0]!;
   return { accepted: whole.low > 0 && !gains.some((g) => g.harmed), whole, stretches: gains };
 }

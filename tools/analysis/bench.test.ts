@@ -1,4 +1,4 @@
-// Covers core_08.AC16, core_08.AC17.
+// Covers core_08.AC16, core_08.AC17, core_08.AC34.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import { PPQ } from '../../src/core/chart/time';
@@ -63,6 +63,18 @@ describe('the bench over books (core_08.AC16)', () => {
     expect(all.items).toBe(8);
     expect(all.measures.notes!.accuracy).toBe(1); // longer is later in this synthetic set
     expect(all.measures.notes!.rho).toBeCloseTo(1);
+  });
+
+  it('core_08.AC34 a piece graded by three boards is read once, is an item of each and is not called a double', () => {
+    const graded = (book: string, label: number) => ({ id: `tune @ ${book}`, group: 'x', book, piece: 'tune', label, files: ['tune.xml'] });
+    const manifest: Manifest = { schemaVersion: 1, name: 'synthetic', licence: 'none', publishable: false, label: { name: 'level', min: 1, max: 10 }, items: [graded('First', 2), graded('Second', 3), graded('Third', 2)] };
+    let reads = 0;
+    const { items } = benchItems(manifest, '.', (): ReadResult => ({ ok: true, chart: climb(8 + reads++) }));
+    expect(reads).toBe(1);
+    expect(items.map((i) => [i.book, i.piece, i.label, i.measures.notes])).toEqual([['First', 'tune', 2, 8], ['Second', 'tune', 3, 8], ['Third', 'tune', 2, 8]]);
+    expect(setNotes(items)).toHaveLength(1);
+    expect(items.map((i) => [i.bpm, i.tempoAssumed])).toEqual(Array(3).fill([ASSUMED_BPM, true])); // only the order counts, so as in a book
+    expect(setNotes([...items, { ...items[0]!, id: 'other @ First', piece: 'other' }])[1]).toContain('Double? other @ First');
   });
 
   it('core_08.AC16 pools only pairs inside one book when each book has its own scale', () => {
