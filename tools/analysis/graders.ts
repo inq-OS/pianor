@@ -90,5 +90,7 @@ export function graderOrders(items: readonly BenchItem[], measure = 'score'): Gr
 export function graderOrderReport(orders: readonly GraderOrder[]): string[] {
   if (orders.length === 0) return [];
   const share = (x: number) => x.toFixed(3);
-  return ['Pairs of pieces two graders both tell apart: in the same order for both, and for the grader and our score (0.500 is a coin):', ...orders.map((o) => `  ${o.grader}: the other graders ${share(o.others)}, our score ${share(o.score)}; ${o.pieces} pieces, ${o.pairs} pairs`)];
+  const total = orders.reduce((n, o) => n + o.pairs, 0);
+  const pooled = (of: 'others' | 'score') => share(orders.reduce((sum, o) => sum + o[of] * o.pairs, 0) / total);
+  return ['Pairs of pieces two graders both tell apart: in the same order for both, and for the grader and our score (0.500 is a coin):', ...orders.map((o) => `  ${o.grader}: the other graders ${share(o.others)}, our score ${share(o.score)}; ${o.pieces} pieces, ${o.pairs} pairs`), `  every grader: the other graders ${pooled('others')}, our score ${pooled('score')}`];
 }

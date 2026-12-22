@@ -52,7 +52,9 @@ describe('one piece under several graders (core_08.AC34)', () => {
     const [first, second] = graderOrders(items);
     expect(first).toEqual({ grader: 'First', pieces: 4, others: 0.8, score: 1, pairs: 5 });
     expect(second).toEqual({ grader: 'Second', pieces: 5, others: 0.8, score: 0.8, pairs: 5 });
-    expect(graderOrderReport([first!])[1]).toBe('  First: the other graders 0.800, our score 1.000; 4 pieces, 5 pairs');
+    const lines = graderOrderReport([first!, second!]);
+    expect(lines[1]).toBe('  First: the other graders 0.800, our score 1.000; 4 pieces, 5 pairs');
+    expect(lines[3]).toBe('  every grader: the other graders 0.800, our score 0.900');
   });
 
   it('core_08.AC34 says nothing of a set where no piece has two graders', () => {
