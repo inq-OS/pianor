@@ -125,6 +125,27 @@ describe('LearnSession', () => {
     expect(kept.progress.bpm?.at(-1)).toBe(75);
   });
 
+  it('ft_1_32.AC2 the last play of the whole piece is won with a slip, its fix not read as a stop; with one slip more it is played to its end and asked again', async () => {
+    const { kept, session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, medals: ['gold'], lastDay: '1998-11-22' });
+    const press = (run: LearnSession, keys: readonly (readonly [number, number])[]) => {
+      const mode = new WaitMode(run.chart);
+      return keys.map(([midi, timeMs]) => run.push(mode.handle({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' }), run.chart)).at(-1)!;
+    };
+    const twice = session();
+    expect(press(twice, [[60, 0], [61, 800], [62, 1000], [63, 1800], [64, 2000], [65, 2800]])).toEqual({ state: 'flawed', slips: 2 });
+    const tooMany = twice.outcomeOf(twice.chart, false);
+    expect(tooMany).toEqual({ outcome: 'stopped' });
+    await twice.finish(tooMany.outcome);
+    expect(kept.progress).toMatchObject({ step: 1, wholeStreak: 2, misses: 1 });
+    const once = session();
+    press(once, [[60, 0], [62, 800], [61, 1600], [64, 5600], [65, 6400]]);
+    const counted = once.outcomeOf(once.chart, false);
+    expect(counted).toEqual({ outcome: 'slipped', bpm: 75 });
+    await once.finish(counted.outcome, counted.bpm);
+    expect(once.learned).toBe(true);
+    expect(kept.progress).toMatchObject({ bpm: [75], medals: ['gold', 'silver'] });
+  });
+
   it('ft_1_32.AC19 the prizes stay on the staff at the moment the piece is learned, the clef earned and nothing more aimed at', async () => {
     const { session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22' });
     const last = session();
