@@ -300,15 +300,22 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { scale: number } | null } }).playSession.clef?.scale ?? 0)).toBe(2);
   // the won moment stays until a key: then the book opens
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
-  await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
-  await waitForScene(page, 'menu');
-  const signs = () => page.evaluate(() => {
-    const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
-    return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('clefFlight') || n.startsWith('signaturePrize'));
+  // the flight can be over within a few frames on a busy machine: the book's signs are noted at every frame, from before the key
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __signs: string[] }).__signs = seen;
+    const look = () => {
+      const scene = window.__game.scene.getScenes(true).find((x) => x.scene.key === 'menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } } | undefined;
+      const names = scene?.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n === 'clefFlight' || /^signaturePrize:(gold|silver|bronze)$/.test(n)).join(' ') ?? '';
+      if (names !== '' && names !== seen.at(-1)) seen.push(names);
+      requestAnimationFrame(look);
+    };
+    look();
+    window.__virtualDevice!.press(60, 80);
+    window.__virtualDevice!.release(60);
   });
-  await expect.poll(signs).toContain('clefFlight');
-  await expect.poll(signs, { timeout: 5_000 }).not.toContain('clefFlight');
-  expect((await signs()).filter((n) => /^signaturePrize:(gold|silver|bronze)$/.test(n))).toHaveLength(1);
+  // it flies, then lands as the one time signature on the card
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __signs: string[] }).__signs)).toEqual(['clefFlight', expect.stringMatching(/^signaturePrize:\w+$/)]);
   // then back to the map, Pulse's stage its beacon painted in the medal
   await waitForScene(page, 'pieceMap');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { stagesShown: { look: string; prize: string }[] }).stagesShown[1])).toEqual(expect.objectContaining({ look: 'won', prize: 'beacon' }));
