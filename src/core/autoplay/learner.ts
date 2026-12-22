@@ -30,7 +30,7 @@ export const learnerNumbersSchema = z.strictObject({
   note: z.string(),
   numbers: z.strictObject({
     slipShare: share, startRight: share, startSpread: share, speedSpread: number(0, 2), steadyRate: number(0, 5),
-    spreadMsNew: number(0, 1000), spreadMsKnown: number(0, 1000), thinkShareNew: share, thinkShareKnown: share,
+    spreadMsNew: number(0, 1000), spreadMsKnown: number(0, 1000), thinkShareNew: share, thinkShareKnown: share, comfortNew: number(0.1, 30), comfortKnown: number(0.1, 30),
   }),
   memories: z.strictObject({ facts: memoriesSchema, fingers: memoriesSchema }),
 });
@@ -39,6 +39,18 @@ export type LearnerNumbers = z.infer<typeof learnerNumbersSchema>;
 
 /** The numbers of `content/dev/learners.json`, checked. */
 export const loadLearnerNumbers = (json: unknown): LearnerNumbers => learnerNumbersSchema.parse(json);
+
+/** The numbers with some set otherwise (`spreadMsKnown=30`), to see whether an answer hangs on an invented one. */
+export function withLearnerNumbers(numbers: LearnerNumbers, changes: readonly string[]): LearnerNumbers {
+  const known = new Map(Object.entries(numbers.numbers));
+  const changed = changes.map((change) => {
+    const [name = '', value = ''] = change.split('=');
+    const before = known.get(name);
+    if (!before || value.trim() === '' || !Number.isFinite(Number(value))) throw new Error(`set one of ${[...known.keys()].join(', ')} to a number, such as spreadMsKnown=30, not ${change}`);
+    return [name, { ...before, value: Number(value), from: 'invented' }] as const;
+  });
+  return loadLearnerNumbers({ ...numbers, numbers: { ...numbers.numbers, ...Object.fromEntries(changed) } });
+}
 
 /** How well each thing is remembered: 0 as when first met, 1 as good as it gets. */
 interface Memory {
