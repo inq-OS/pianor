@@ -142,7 +142,7 @@ export class LessonRun {
    * The finger marks to draw now (ft_1_44 rules 3 to 6): every step's marks as one chord of the progression, the number of
    * chords placed up to this step (the focus, shown as its index) and the mode of the last step that placed one; a step
    * with no marks of its own keeps that picture. Null before the first marks and when the lesson is done.
-   * `AX-3 provisional:` a step's marks fade the ones before by default (TODO(R3) in ft_1_44).
+   * `AX-3 provisional:` a step's marks fade the ones before by default.
    */
   fingers(): { chords: FingerMarkBlock[][]; focus: number; mode: MarksMode } | null {
     if (this.stepIndex >= this.steps.length) return null;

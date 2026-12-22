@@ -41,7 +41,7 @@ AX-0: every run reads the whole piece from the staff, and its slips send the stu
 | 3 | The final barline drawn in the prize column and dropped onto the book card; its mark on the piece map (built) | small |
 | 4 | Mistakes per stage: each slip's cause and spot from every stage, the shared sore-bar record, the counts on the gates, the two-choice press, the grind screen with its proposed loops and the director; a sketch and an ergonomics review first (built) | large |
 
-- TODO(R2): a fermata stops the strict clock until the student plays on (core_09's open fermata TODO); no bundled piece has one yet, and until then a fermata's step is only left unjudged.
+- TODO(R2): waits on core_09 (its open fermata): a fermata stops the strict clock until the student plays on; no bundled piece has one yet, and until then a fermata's step is only left unjudged.
 - TODO(R2): the keyboard's delay drifts between sessions (up to 52 ms, docs/hardware-notes.md) and Tempo mode cuts a step's window to half the gap to its neighbour, so a lag left after calibration slips fast notes: the sweep finds a steady player clean with 30 ms left over where steps are 150 ms apart or more, but not in the Fantaisie-Impromptu at its written tempo, even at 10 ms. Proposed: the run takes off the student's own steady offset as well (the median timing error of their latest Performance run), a phase the silent clock cannot hear.
 - TODO(painter, R2): the final barline prize, the three cause symbols and the count's pushpin are plain shapes until painted.
 - TODO(painter, R2): the grind's chips, tags, rings and triangles and the two round choices on a gate are plain shapes until painted.
@@ -49,7 +49,6 @@ AX-0: every run reads the whole piece from the staff, and its slips send the stu
 - TODO(painter, R2): the counts-from step on the settings bar (the `↶` icon with a medal chip under it, its place 1, 2 or 3 on the chip so one ink tells them apart, the teacher's hat with theirs when greyed) and the `↶` mark are plain until painted.
 - IDEA: a Keri character as the audience, so a counted performance is also a showcase; the teacher's switch for a click through the run.
 - NEEDS-HUMAN: the student's first Performance runs on the EZ-220, and whether the accuracy lines feel right.
-- TODO(R2): Notes' and Pulse's gates read the same accuracy lines (outside review, point 7): TODO(R2) in ft_1_32 and ft_1_64.
 
 ## Acceptance criteria
 

@@ -54,8 +54,9 @@ Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets ke
 - TODO(R2): after a session with its XP lines the score screen's development graph can have less than `GRAPH_MIN_HEIGHT` rows left, so it is left out (AC4); the graph still shows on a piece's stats page. Give it room (the play-again and pieces buttons are in the strip, so the left column's foot is free), with the painter's results look.
 - TODO(painter, R2): a card's own level (ft_1_13) stands only after its title on the title's line, and a long title or many signs leave it no room there; find it a place.
 - TODO(painter, R2): the difficulty insignia (ft_1_12.AC17) is a sharp sketch: paint its stars, laurel and wings finer (a highlight on the metal, oak or laurel leaves by eye).
-- TODO(R2): AX-3 provisional (ft_1_12.AC14): the title's one small size (`TITLE_SCALES`, 0.6), the composer's size, ink and surname fallback (`COMPOSER` in `MenuScene.ts`); a card of a song shows no composer yet (songs have no `composer`). Confirm with the maintainer after a look on the laptop.
+- `AX-3 provisional:` (ft_1_12.AC14): the title's one small size (`TITLE_SCALES`, 0.6), the composer's size, ink and surname fallback (`COMPOSER` in `MenuScene.ts`).
+- TODO(R2): a card of a song shows no composer yet (songs have no `composer`).
 - TODO(painter, R2): the composer filter's quill (ft_1_12.AC15) is a plain ink sketch; paint it finer.
 - TODO(R2): ergonomics review of the details screen (ft_1_12.AC16): the two tabs stand far from what they switch.
 - TODO(R2): on the details screen a long title's ribbon runs into the numbers column's first line ("Not played yet ...").
-- TODO(R3): AX-3 provisional (ft_1_12.AC10, AC11, AC15): the book's bookmark, order and composer are kept for this visit of the game only (not saved). Confirm with the maintainer.
+- `AX-3 provisional:` (ft_1_12.AC10, AC11, AC15): the book's bookmark, order and composer are kept for this visit of the game only (not saved).

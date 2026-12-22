@@ -51,4 +51,4 @@ A person writes a piece by clicking on the staff, hears it, tries it and saves i
 ## Open
 
 - TODO(R2): ergonomics review of AC18: the free bar looks like any empty bar; a lighter or dashed free bar would read as "write here".
-- TODO(R2): ergonomics review of AC18: Insert after the last written bar adds nothing that stays (the bars are fitted at once); a piece of a set length (a 12-bar exercise) has no way to keep its empty end bars, an end mark could give one.
+- IDEA(Later): ergonomics review of AC18: Insert after the last written bar adds nothing that stays (the bars are fitted at once); a piece of a set length (a 12-bar exercise) has no way to keep its empty end bars, an end mark could give one.
