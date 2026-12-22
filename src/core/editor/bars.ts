@@ -227,27 +227,41 @@ export function pasteAt(
   return { edit, range: edit.ok ? { from, to: from + clip.bars - 1 } : null };
 }
 
+/** What an edit did to the bars' places: at bar `at` (from 0) `removed` bars went and `added` came in. */
+export interface BarShift {
+  at: number;
+  removed: number;
+  added: number;
+}
+
+/** Bar numbers (from 1, in order) after `shift`: the later ones move with their bars, one whose bar went or was pasted over is gone. */
+export function shiftedNumbers(numbers: readonly number[], { at, removed, added }: BarShift): number[] {
+  return numbers.filter((n) => n <= at || n > at + removed).map((n) => (n <= at ? n : n - removed + added));
+}
+
 /**
  * A paste x1, x2 or x4 as one edit (ft_1_02d.AC28): the pastes go one after another, each after the bars the one before put
  * in. `piece` is the piece with them (null when the first is refused), `span` all the bars they took, `last` the bars of the
- * last one, and `refused` why the pastes stopped early.
+ * last one, `shift` what became of the bars' places, and `refused` why the pastes stopped early.
  */
 export function pasteTimes(
   piece: EditorPiece, selection: BarRange | null, fresh: boolean, lastClicked: number | null, clip: Clip, times: number,
-): { piece: EditorPiece | null; span: BarRange | null; last: BarRange | null; refused: Refusal | null } {
+): { piece: EditorPiece | null; span: BarRange | null; last: BarRange | null; shift: BarShift | null; refused: Refusal | null } {
   let made: EditorPiece | null = null;
   let span: BarRange | null = null;
   let last: BarRange | null = null;
+  let shift: BarShift | null = null;
   for (let i = 0; i < times; i++) {
     // copied empty bars at the piece's end are bars too: the next copy goes after them
     const base: EditorPiece = made && last ? { ...made, bars: Math.max(made.bars, last.to + 1) } : piece;
     const { edit, range } = pasteAt(base, last ?? selection, last ? true : fresh, lastClicked, clip);
-    if (!edit.ok) return { piece: made, span, last, refused: edit.reason };
+    if (!edit.ok) return { piece: made, span, last, shift, refused: edit.reason };
     made = edit.piece;
     last = range!;
     span = { from: i === 0 || !span ? last.from : span.from, to: last.to };
+    shift = { at: span.from, removed: selection && !fresh ? selection.to - selection.from + 1 : 0, added: span.to - span.from + 1 };
   }
-  return { piece: made, span, last, refused: null };
+  return { piece: made, span, last, shift, refused: null };
 }
 
 /** The bars a paste x1, x2 or x4 would take, first to last (d286, ft_1_02d.AC28). Null when the first is refused; a later refusal ends the span where the pastes stop. */

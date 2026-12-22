@@ -10,7 +10,7 @@ import { setLanguage } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { fixAnswerOf, type FixAsk, type FixState } from './fix';
 import { managerOpen } from './gate';
-import { keyName, sortRows, type ManagerRow } from './view';
+import { keyName, sortRows, whyKey, type ManagerRow } from './view';
 
 const API = '/__pianor/manager/rows';
 const params = new URLSearchParams(location.search);
@@ -154,8 +154,8 @@ function rowItem(row: ManagerRow): HTMLElement {
     h('div', {},
       h('div', { class: 'title' }, row.title),
       h('div', { class: `state state-${row.state}` }, t(`manager.state.${row.state}`)),
-      // the reading's own words (Audiveris, the import), in English; TODO(R3) in ft_Y_19
-      row.state === 'failed' && row.reason ? h('div', { class: 'note' }, row.reason) : null,
+      // the reading's own English words (Audiveris, the import) stay in its tooltip, for whoever helps
+      row.state === 'failed' ? h('div', { class: 'note', title: row.reason }, t(whyKey(row))) : null,
       facts(row)),
     h('div', { class: 'actions' },
       !asking && row.state === 'read' && h('button', { class: 'primary', onclick: () => void fix(row), disabled: state.fixing !== null }, t('manager.fix')),

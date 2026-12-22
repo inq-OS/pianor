@@ -3119,6 +3119,23 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     expectNoErrors(errors);
   });
 
+  test('ft_Y_19.AC4 the bars to fix move with their bars when one is put in, and Undo brings them back', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await clickNote(page, 0, 0, 'E');
+    await clickNote(page, 1, 0, 'G');
+    const bars = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { fix: { bars: number[] } }).fix.bars);
+    await page.evaluate(() => ((window.__game.scene.getScene('editor') as unknown as { fix: unknown }).fix = { bars: [1, 2], back: 'teacherHome' }));
+    await selectNote(page, 1, 0, 'G');
+    await page.keyboard.press('Insert');
+    expect(await bars()).toEqual([1, 3]);
+    await page.keyboard.press('Control+KeyZ');
+    expect(await bars()).toEqual([1, 2]);
+    await page.keyboard.press('Control+KeyY');
+    expect(await bars()).toEqual([1, 3]);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02d.AC37 the vim paste over selected bars warns first too, and p again writes over them', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);

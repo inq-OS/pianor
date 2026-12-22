@@ -1,5 +1,6 @@
 /** What the manager's page shows of a row (ft_Y_19.AC3): the order of the rows and the key's name. */
 import type { Language } from '../core/text/language';
+import type { StringKey } from '../core/text/strings';
 
 export interface ManagerRow {
   id: string;
@@ -7,7 +8,9 @@ export interface ManagerRow {
   title: string;
   kind: 'image' | 'score';
   state: 'waiting' | 'reading' | 'read' | 'failed';
+  /** The reading's own English words, and the kind of trouble the page words itself. */
   reason?: string;
+  code?: 'unread' | 'untaken' | 'several';
   read?: {
     bars: number;
     beats: number;
@@ -21,6 +24,11 @@ export interface ManagerRow {
   };
   /** Where its piece went (ft_Y_19.AC5). */
   out?: { kind: 'own'; id: string };
+}
+
+/** Why a row was not read, in the page's language; a row from before the kind was kept says only that it could not be read. */
+export function whyKey(row: Pick<ManagerRow, 'code'>): StringKey {
+  return `manager.why.${row.code ?? 'unread'}`;
 }
 
 /** The rows as added, or the most ready first (rows not read yet after them, as added). */

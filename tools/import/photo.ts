@@ -241,8 +241,11 @@ export function isSeveral(charts: readonly Chart[]): boolean {
   return charts.length > 1 || charts.some((c) => c.meterMap.length > 1 || c.keyMap.length > 1);
 }
 
-/** What reading one sheet gave: the piece and its report, several numbers to cut, or why there is none. */
-export type SheetResult = { ok: true; imported: Imported; lines: string[]; saved: string; stavesUneven?: boolean } | { ok: true; several: SeveralRead } | { ok: false; reason: string };
+/**
+ * What reading one sheet gave: the piece and its report, several numbers to cut, or why there is none (`code`: the reader gave
+ * nothing, or the piece maker cannot hold what it read).
+ */
+export type SheetResult = { ok: true; imported: Imported; lines: string[]; saved: string; stavesUneven?: boolean } | { ok: true; several: SeveralRead } | { ok: false; code: 'unread' | 'untaken'; reason: string };
 
 /**
  * Reads one sheet into an own piece file and its report in `outDir` (and, for a cleaned photo, the bar map beside the
@@ -254,19 +257,19 @@ export async function readSheet(io: Pick<MenuIo, 'recognise' | 'readScore' | 'wr
   const dir = join(outDir, ownIdFor(title));
   if (sheetKind(path) === 'image') {
     const run = await io.recognise(path, dir);
-    if (!run.ok) return { ok: false, reason: `The sheet could not be read: ${run.reason}` };
+    if (!run.ok) return { ok: false, code: 'unread', reason: `The sheet could not be read: ${run.reason}` };
     score = run.score;
     cleaned = run.cleaned;
     const reads = (run.scores ?? [run.score]).map((s) => io.readScore(s));
     const first = reads[0];
-    if (first && !first.ok) return { ok: false, reason: `Not taken: ${first.reason}` };
+    if (first && !first.ok) return { ok: false, code: 'untaken', reason: `Not taken: ${first.reason}` };
     // a later number the reader could not take is left out with a warning, never the whole sheet
     const dropped = reads.flatMap((r, i) => (r.ok ? [] : [`number ${i + 1} left out: ${r.reason}`]));
     const movements = reads.flatMap((r, i) => (r.ok ? [{ chart: r.chart, marks: r.marks, warnings: i === 0 ? [...r.warnings, ...dropped] : r.warnings }] : []));
     if (isSeveral(movements.map((m) => m.chart))) return { ok: true, several: { movements, picture: cleaned?.file ?? path } };
   }
   const result = importScore(io.readScore(score), title);
-  if (!result.ok) return { ok: false, reason: `Not taken: ${result.reason}` };
+  if (!result.ok) return { ok: false, code: 'untaken', reason: `Not taken: ${result.reason}` };
   const saved = join(outDir, result.imported.fileName);
   const lines = reportLines(result.imported, saved);
   io.write(saved, result.imported.file);

@@ -9,7 +9,7 @@ import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
 import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
 import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor/keyEdits';
-import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, replaceBars, type BarRange, type Clip, type PasteWarning } from '../core/editor/bars';
+import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, replaceBars, shiftedNumbers, type BarRange, type BarShift, type Clip, type PasteWarning } from '../core/editor/bars';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
@@ -389,6 +389,8 @@ export class EditorScene extends PixelScene {
    * A step with no record (none is expected: every push records one) leaves the time as it is.
    */
   private autoAt = new WeakMap<EditorPiece, boolean>();
+  /** The bars to fix at each step of the history (ft_Y_19.AC4): they follow their bars, and Undo and Redo bring them back. */
+  private fixAt = new WeakMap<EditorPiece, readonly number[]>();
   private meterAsk: Beats | null = null;
   /**
    * A new time tried on a written piece (ft_1_02d.AC56): the piece it was tried on and the re-barred piece, shown on the staff
@@ -1169,7 +1171,7 @@ export class EditorScene extends PixelScene {
     this.repeatDrag = null;
     this.repeatGhost?.clear();
     if (!drag || drag.copies === 0) return;
-    this.apply(insertBars(this.piece, drag.range.to + 1, copyBars(this.piece, drag.range), drag.copies), null);
+    this.apply(insertBars(this.piece, drag.range.to + 1, copyBars(this.piece, drag.range), drag.copies), null, { at: drag.range.to + 1, removed: 0, added: drag.copies * (drag.range.to - drag.range.from + 1) });
   }
 
   /**
@@ -1946,8 +1948,8 @@ export class EditorScene extends PixelScene {
 
   // ------------------------------------------------------------------------------------------------------------ edits
 
-  /** Keep an edit (and select `select`), or say why it was refused and flash the note it was about. */
-  private apply(edit: Edit, select: NoteRef | null): void {
+  /** Keep an edit (and select `select`), or say why it was refused and flash the note it was about. `shift`: the bars it put in or took out. */
+  private apply(edit: Edit, select: NoteRef | null, shift?: BarShift): void {
     // ft_Y_15: one test of `on` while the debug log is off
     if (debugLog.on) debugLog.log('edit', `${edit.ok ? 'ok' : `refused ${edit.reason}`}${select ? ` ${select.hand} bar ${select.bar} at ${select.start}` : ''}`);
     if (!edit.ok) {
@@ -1964,14 +1966,24 @@ export class EditorScene extends PixelScene {
     // any other edit (an item pressed) ends the repeat's pick, so later clicks write again
     if (this.repeatPick) this.disarm();
     if ((this.arcFrom && !findNote(edit.piece, this.arcFrom)) || (this.graceFor && !findNote(edit.piece, this.graceFor))) this.disarm();
+    this.keepFixBars();
     this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
     this.autoAt.set(this.history.present, this.meterAuto);
+    if (shift && this.fix) this.fixAt.set(this.history.present, shiftedNumbers(this.fix.bars, shift));
     this.resync();
     this.selected = select && findNote(this.piece, select) ? select : null;
     this.say(this.pickMessage());
     // the A time: a first bar written to its end asks for its time at once
     if (this.askMeter(0)) return;
     this.refreshStaff();
+  }
+
+  /** The bars to fix are those kept for the piece shown; a piece with none kept has the ones in use. */
+  private keepFixBars(): void {
+    if (!this.fix) return;
+    const kept = this.fixAt.get(this.history.present);
+    if (kept) this.fix = { ...this.fix, bars: kept };
+    else this.fixAt.set(this.history.present, this.fix.bars);
   }
 
   private change(next: EditorPiece): void {
@@ -2245,13 +2257,13 @@ export class EditorScene extends PixelScene {
    */
   private cutSelection(): void {
     if (!this.barSel) return this.say(t('editor.cut.none'), MESSAGE_MS);
-    const from = this.barSel.from;
+    const { from, to } = this.barSel;
     const { clip, piece } = cutBars(this.piece, this.barSel);
     this.barClip = clip;
     this.clipRange = null;
     this.barSel = null;
     this.barAnchor = from;
-    this.apply({ ok: true, piece }, null);
+    this.apply({ ok: true, piece }, null, { at: from, removed: to - from + 1, added: 0 });
     this.say(t('editor.cut.done'), MESSAGE_MS);
   }
 
@@ -2265,7 +2277,7 @@ export class EditorScene extends PixelScene {
     const fresh = !!sel && !!this.clipRange && sel.from === this.clipRange.from && sel.to === this.clipRange.to;
     if (!this.pasteMayGo(sel, fresh)) return;
     const made = pasteTimes(this.piece, sel, fresh, this.barAnchor, this.barClip, times);
-    if (made.piece) this.apply({ ok: true, piece: made.piece }, null);
+    if (made.piece && made.shift) this.apply({ ok: true, piece: made.piece }, null, made.shift);
     if (made.refused) this.apply({ ok: false, reason: made.refused }, null);
     if (!made.last) return;
     this.barSel = made.last;
@@ -2298,7 +2310,7 @@ export class EditorScene extends PixelScene {
     if (at === null) return this.say(t('editor.insert.none'), MESSAGE_MS);
     const count = this.barSel ? this.barSel.to - this.barSel.from + 1 : 1;
     const edit = insertBlankBars(this.piece, at, count);
-    this.apply(edit, null);
+    this.apply(edit, null, { at, removed: 0, added: count });
     if (!edit.ok) return;
     this.barSel = { from: at, to: at + count - 1 };
     this.barAnchor = at;
@@ -2722,6 +2734,7 @@ export class EditorScene extends PixelScene {
   /** An edit that is not a played key (a mouse edit, undo, redo, the title) starts the entry state again from the piece shown. */
   private resync(): void {
     this.entryState = startEntry(this.history.present);
+    this.keepFixBars();
   }
 
   /** Backspace takes back the last note or rest written by playing; with none, it deletes the selected note as Delete does. */
@@ -2928,7 +2941,7 @@ export class EditorScene extends PixelScene {
         if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
         const at = command.before ? c.bar : c.bar + 1;
         const edit = insertBars(this.piece, at, this.barClip, command.count);
-        this.apply(edit, null);
+        this.apply(edit, null, { at, removed: 0, added: command.count * this.barClip.bars });
         if (edit.ok) this.setKeyCursor({ ...c, bar: at, start: 0 }, true);
         return;
       }
@@ -2953,7 +2966,7 @@ export class EditorScene extends PixelScene {
         }
         this.barSel = null;
         if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
-        if (sel) this.apply(replaceBars(this.piece, sel, this.barClip), null);
+        if (sel) this.apply(replaceBars(this.piece, sel, this.barClip), null, { at: sel.from, removed: sel.to - sel.from + 1, added: this.barClip.bars });
         return this.refreshStaff();
       }
       case 'visualPitch': {
@@ -3036,7 +3049,7 @@ export class EditorScene extends PixelScene {
     if (where === 'after') return this.setKeyCursor(moveInTime(this.piece, c, 1, this.length));
     const at = where === 'barAfter' ? c.bar + 1 : c.bar;
     const edit = insertBlankBars(this.piece, at, 1);
-    this.apply(edit, null);
+    this.apply(edit, null, { at, removed: 0, added: 1 });
     if (edit.ok) this.setKeyCursor({ ...c, bar: at, start: 0 }, true);
   }
 
@@ -4260,6 +4273,8 @@ export class EditorScene extends PixelScene {
         const named = setTitle(piece, input.value);
         const auto = this.autoAt.get(piece);
         if (auto !== undefined) this.autoAt.set(named, auto);
+        const fix = this.fixAt.get(piece);
+        if (fix) this.fixAt.set(named, fix);
         return named;
       });
       if (this.titleTaken && titleProblem(input.value, this.takenTitles()) !== 'taken') {

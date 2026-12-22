@@ -1,7 +1,7 @@
 // Covers ft_1_02d.AC28, ft_1_02d.AC37. Covers the bar editing of the piece editor: copy, cut, paste, drag-repeat, replace, clear and move by step or octave.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, isValidRange, moveBars, pasteAt, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, PASTE_CONFIRM_MS, replaceBars, type BarRange } from './bars';
+import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, isValidRange, moveBars, pasteAt, pasteOverwrites, pasteSpan, pasteStep, pasteTimes, PASTE_CONFIRM_MS, replaceBars, shiftedNumbers, type BarRange } from './bars';
 import { MAX_BARS, emptyPiece, pieceProblem, type Edit, type EditorNote, type EditorPiece } from './model';
 
 const piece = (over: Partial<EditorPiece> = {}): EditorPiece => ({ ...emptyPiece({ title: 'Test', hands: 'RH', beats: 4, bars: 8 }), ...over });
@@ -382,6 +382,24 @@ describe('the bar an undo or redo changes (ft_1_02a.AC11)', () => {
     expect(changedBar(a, { ...a, bars: 12 })).toBe(8);
     expect(changedBar(a, { ...a, title: 'Other', bpm: 90 })).toBeNull();
     expect(changedBar(a, a)).toBeNull();
+  });
+});
+
+describe('bar numbers that follow their bars (ft_Y_19.AC4)', () => {
+  it('ft_Y_19.AC4 numbers after an insert or a cut move with their bars, and those of bars cut or pasted over go', () => {
+    // two bars put in before bar 3 (its place from 0 is 2)
+    expect(shiftedNumbers([1, 3, 6], { at: 2, removed: 0, added: 2 })).toEqual([1, 5, 8]);
+    // bars 2 and 3 cut
+    expect(shiftedNumbers([1, 3, 6], { at: 1, removed: 2, added: 0 })).toEqual([1, 4]);
+    // bar 3 pasted over by two bars
+    expect(shiftedNumbers([1, 3, 6], { at: 2, removed: 1, added: 2 })).toEqual([1, 7]);
+  });
+
+  it('ft_Y_19.AC4 a paste says where the bars went', () => {
+    const p = piece({ notes: [note(), note({ bar: 2 })] });
+    const clip = copyBars(p, range(0));
+    expect(pasteTimes(p, range(0), true, null, clip, 2).shift).toEqual({ at: 1, removed: 0, added: 2 });
+    expect(pasteTimes(p, range(1, 2), false, null, clip, 2).shift).toEqual({ at: 1, removed: 2, added: 2 });
   });
 });
 
