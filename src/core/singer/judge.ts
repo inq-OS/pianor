@@ -36,8 +36,12 @@ function isSignMiss(moved: Chart, awaited: ChartNote, played: number): boolean {
   return Math.abs(played - awaited.midi) === 1 && isBlackKey(played) && !moved.notes.some((n) => pitchClass(n.midi) === pitchClass(played));
 }
 
-/** AX-3 provisional: the share of the asked notes that must be right at the first key for a round to count, and the counted rounds in a row that clear a step. */
-export const SINGER_RULES = { firstTry: 0.9, row: 3 } as const;
+/**
+ * `AX-3 provisional`, tunables of the System config page: the share of the asked notes that must be right at the first key for a
+ * round to count, the counted rounds in a row that clear a step, and from how many tunes that serve the step one is drawn before
+ * easier ones the student has not learned come in.
+ */
+export const SINGER_RULES = { firstTry: 0.9, row: 3, tunes: 3 };
 
 /** Whether a round counts: of the notes asked, enough were right at the first key. The notes that stood on the line do not count, right or wrong. */
 export function singerCounts(asked: readonly number[], missed: ReadonlySet<number>, rules: { readonly firstTry: number } = SINGER_RULES): boolean {

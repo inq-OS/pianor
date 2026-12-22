@@ -3,8 +3,8 @@ id: "ft_1_72"
 title: "The singer: a known tune moved to where a tired voice can sing it"
 scope: "A trainer of transposing: four bars of a tune the student knows are too high or too low for the singer's voice today, and the student plays them where the voice can sing them; each right key writes its note on the singer's own line, so what is played always stands at its place on the staff; eleven steps from one missing note to a tune played straight off the page with the singer; opened from the stand, and later brought as a request by a character in an open scene"
 effort: "medium"
-status: "slice 1 built: the steps, the rounds made from the shipped tunes, the voice, the joined page of two lines and the kinds of miss (src/core/singer); no screen yet; the design is approved by the maintainer"
-completeness: 25
+status: "slices 1 and 2 built: steps 1 to 5 played from the stand (src/core/singer, src/game/SingerScene.ts), with the voice's band, the marks of a miss, the count, the teacher's switch and Estonian; steps 6 to 11 and the oak spirit's request open; verified on the virtual device only"
+completeness: 50
 depends_on: ["core_19", "core_18"]
 ---
 # ft_1_72: The singer
@@ -16,14 +16,14 @@ A singer has lost part of the voice and cannot reach the notes of a tune. The st
 ## Rules
 
 1. **Read what you play.** Until step 10 a key the student plays is always the note written at its place: a right key writes its note on the singer's line. The student is never shown one note and asked for another, which would undo note reading. Steps 10 and 11 ask exactly that, as an accompanist does, and come only after every other step.
-2. **A round** is four bars of a tune the student knows, with a melody of single notes. The staff has two lines: the bars as the piece writes them, and under them the same bars at another home (core_19 rule 8), each interval kept. A band over both lines shows the keys the voice reaches: the moved tune lies inside it, and some of the written one always lies outside, so the reason is seen without words. The student plays the notes that are missing on the lower line at their own pace, the written line sounds first when asked, and at the end the singer's line sounds whole.
+2. **A round** is four bars of a tune the student knows, with a melody of single notes. The staff has two lines: the bars as the piece writes them, and under them the same bars at another home (core_19 rule 8), each interval kept. A band over both lines shows the keys the voice reaches: the moved tune lies inside it, and some of the written one always lies outside, so the reason is seen without words. The student plays the notes that are missing on the lower line at their own pace; the written line sounds once at the start, until a key is struck, and again when asked, and at the end the singer's line sounds whole.
 3. **The steps** (`SINGER_STEPS`), one new thing each: 1, one note is missing, white keys to white keys under the same hand shape; 2, one whole bar; 3, all but the first note; 4, a key with one sharp or flat, its signature drawn; 5, the same with no signature, so the ear finds the black key; 6, nothing stands, and the student finds a first key that brings the whole tune into the voice (several do); 7, a tune wider than five fingers; 8, two or three sharps or flats; 9, both hands; 10, no singer's line: the written line is read and the moved one played; 11, the same in time with the singer. Beginners carry a tune over only where the hands do the same thing again, so the hand shape stays through step 3 and the new black key waits until then.
-4. **Which tunes:** those the student has learned; with too few, the shipped tunes at or below their level. Never the piece in hand: playing it in a second key while the first is being learned would blur both.
-5. **A wrong key** costs nothing and the round waits. The key shows as the faint red head a wrong key always has, with a symbol of what the move missed (`moveMiss`): the right letter without its sharp or flat, the old place (the tune was read and not moved), the wrong way, too far, or too near (the key before struck again is too near).
-6. **What counts:** a round counts when at least `firstTry` of the notes asked were right at the first key, so a round of one missing note allows none. `row` counted rounds in a row clear a step; a round not counted starts the row again and takes no step away. Any step can be opened at any time.
-7. **Where it is met:** a boxed trainer opened from the stand, whole without any character. A character in an open scene then brings the same trainer as a request. It is not a side quest of Learn (rule 4) and not a turn of the exchange (ft_1_21), which is too short for a tune. A teacher can switch it off per player.
+4. **Which tunes:** those the student has learned; with too few, the shipped tunes at or below their level. Never the piece in hand: playing it in a second key while the first is being learned would blur both. With fewer than `tunes` learned ones that serve the step, tunes at or below the level come in, then harder ones; never the same bars twice running unless no others serve.
+5. **A wrong key** costs nothing and the round waits. The key shows as the faint red head a wrong key always has, with a symbol of what the move missed (`moveMiss`): the right letter without its sharp or flat (the note's own sign), the old place (the tune was read and not moved: a note and the arrow the tune was moved), the wrong way (an arrow the right way), too far (two arrow heads toward each other), or too near (two apart; the key before struck again is too near).
+6. **What counts:** a round counts when at least `firstTry` of the notes asked were right at the first key, so a round of one missing note allows none. `row` counted rounds in a row clear a step; a round not counted starts the row again and takes no step away. Any step can be opened at any time, from the strip; its own row starts then.
+7. **Where it is met:** a boxed trainer opened from the stand, whole without any character. A character in an open scene then brings the same trainer as a request. It is not a side quest of Learn (rule 4) and not a turn of the exchange (ft_1_21), which is too short for a tune. A teacher can switch it off per player, on the Learn help page (`singer` in the learning settings, absent reads as on).
 
-`AX-3 provisional:` the order of the steps, `SINGER_RULES` (`firstTry` 0.9, `row` 3), `ROUND_BARS` (four), the fewest and most melody notes of a round (6 and 32) and its fewest different keys (three), and the voice's room where the student finds the start (two semitones).
+`AX-3 provisional:` the order of the steps, `SINGER_RULES` (`firstTry` 0.9, `row` 3, `tunes` 3; in the Learn group of the System config page), `ROUND_BARS` (four), the fewest and most melody notes of a round (6 and 32) and its fewest different keys (three), and the voice's room where the student finds the start (two semitones).
 
 The singer is any character with a sore throat, the first of the ailments ([ft_1_73](ft_1_73-ailments-and-moods.md)); the oak spirit asks first, for it stands in an open scene. The rules above hold with no singer at all.
 
@@ -32,12 +32,13 @@ The singer is any character with a sore throat, the first of the ailments ([ft_1
 | Slice | What | Effort |
 |---|---|---|
 | 1 | The steps, the rounds, the voice, the page and the misses in the core (built) | medium |
-| 2 | The screen: steps 1 to 5 from the stand, the band, the miss symbols, the count, the teacher's switch, Estonian; an ergonomics review and tester runs | medium |
+| 2 | The screen: steps 1 to 5 from the stand, the band, the miss symbols, the count, the teacher's switch, Estonian; an ergonomics review and tester runs (built) | medium |
 | 3 | Steps 6 to 9: the start found by the student, wide tunes, both hands | small |
 | 4 | The oak spirit asks for it on the knoll, and sings the line at the end | medium |
 | 5 | Steps 10 and 11: off the page, then on the clock | medium |
 
 - In the 52 shipped pieces that hold a tune for it, steps 1 to 3 find a round in 28, step 4 in 27, step 5 in 26, step 6 in 36, step 9 in 37 and the others in all.
+- TODO(painter, R2): the plain first shapes painted: the picture on the stand (`soreThroat` in `ui/pixel/standArt.ts`), the singer's three faces and the marks of a miss (`ui/sharp/singerShapes.ts`).
 - IDEA: the border guard's saxophone sounds in another key than it reads, the same need for a grown-up reason; after he is built.
 - IDEA: the voice changes from day to day, so the same tune comes back in another key.
 
@@ -52,3 +53,4 @@ The singer is any character with a sore throat, the first of the ailments ([ft_1
 - **ft_1_72.AC7** From the menu a student opens the trainer on the stand, plays a round of step 1 to its end, and sees it counted (slice 2).
 - **ft_1_72.AC8** A right key writes its note at its own place on the singer's line; a wrong one writes nothing there and shows its symbol (slice 2).
 - **ft_1_72.AC9** Any key that brings the whole tune into the voice is taken as the start, and the line is judged from there (slice 3).
+- **ft_1_72.AC10** The singer stands among the stand's exercises unless the teacher switched it off for the player (slice 2).

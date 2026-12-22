@@ -70,6 +70,13 @@ describe('the teacher\'s Learn help page', () => {
     }
   });
 
+  it('ft_1_72.AC10 the singer stands among the exercises unless the teacher turns it off for the player', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'singer', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, singer: false });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'singer'), helpOn(off, 'singer')]).toEqual([true, false]);
+    expect(setLearnHelp(off, 'singer', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_67.AC4 sets the player\'s lowest counting medal over the student\'s, or leaves it to the student, and says it changed', () => {
     expect(TEACHER_COUNTS).toEqual([null, 'gold', 'silver', 'bronze']);
     expect(teacherCountsOf(DEFAULT_LEARN_SETTINGS)).toBeNull();

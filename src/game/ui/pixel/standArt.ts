@@ -350,6 +350,35 @@ export function touchSlur(): Bitmap {
   return bitmap;
 }
 
+/**
+ * The singer (ft_1_72 rule 7): a round face with a wool scarf up to its chin, its mouth turned down, and a note beside it higher
+ * than it can sing. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_72).
+ */
+export function soreThroat(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 3; y < 46; y++) for (let x = 6; x < 46; x++) if (within(x, y, 25, 22, 17.5, 18)) pen(x, y, within(x, y, 20, 16, 9, 8) ? C.white : C.cream);
+  // the eyes, sorry, and the brows turned up in the middle
+  for (const side of [-1, 1]) {
+    const cx = 25 + side * 7;
+    for (let y = 16; y <= 21; y++) for (let x = cx - 2; x <= cx + 2; x++) if (within(x, y, cx, 18.5, 1.8, 2.6)) pen(x, y, C.ink);
+    for (let i = 0; i < 6; i++) for (const d of [0, 1]) pen(cx + side * (i - 2), 11 + Math.floor(i / 2) + d, C.umberDark);
+  }
+  for (let x = 19; x <= 31; x++) for (const d of [0, 1]) pen(x, Math.round(27 + ((x - 25) / 6) ** 2 * 3) + d, C.umberDark);
+  // the scarf, with its fold and its hanging end
+  for (let x = 8; x < 43; x++) for (let y = 33; y < 43; y++) {
+    const bow = Math.round(3 * (1 - ((x - 25) / 18) ** 2));
+    pen(x, y + bow, y < 35 ? C.redLight : y > 39 ? C.redDark : C.red);
+  }
+  for (let y = 38; y < 47; y++) for (let x = 33; x < 41; x++) pen(x, y, y > 44 && x % 2 === 0 ? C.redDark : C.red);
+  // the note out of reach
+  for (let y = 14; y <= 20; y++) for (let x = 48; x <= 57; x++) if (within(x, y, 52.5, 17, 4.6, 3.2)) pen(x, y, C.ink);
+  for (let y = 3; y <= 17; y++) for (const x of [56, 57]) pen(x, y, C.ink);
+  for (let i = 0; i < 5; i++) for (const d of [0, 1, 2]) pen(57 + i, 3 + i + d, C.ink);
+  const dark: Record<number, number> = { [C.red]: C.redDark, [C.redLight]: C.redDark, [C.cream]: C.brownLight, [C.white]: C.brownLight };
+  rimmed(bitmap, (c) => dark[c] ?? c);
+  return bitmap;
+}
+
 /** The colour row (ft_1_61 slice 3): three fat coloured dots on a line on a card, red, gold and green, each with its glint. */
 export function colourDots(): Bitmap {
   const { bitmap, pen } = canvas();

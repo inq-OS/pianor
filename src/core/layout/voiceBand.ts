@@ -1,0 +1,37 @@
+import { midiToSpelling, staffPosition, type Chart, type Spelling } from '../chart';
+import { keyAt } from '../chart/key';
+import type { StaffLayout } from './staffTypes';
+
+/**
+ * The band of the keys a voice reaches (ft_1_72 rule 2), on every line of the staff: from the lowest key's place to the
+ * highest's, so a note inside it can be sung and one outside it cannot. Pure, in layout pixels.
+ */
+export interface VoiceBand {
+  readonly system: number;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** In staff spaces: the band starts so far left of its line's first note, and its edges lie half way from its outer keys' places to the next ones. */
+const LEFT = 1.4;
+const EDGE = 0.25;
+
+/** `voice` on each line of `layout`, the staff of `chart`: on the first staff of a line, where the melody stands. */
+export function voiceBands(layout: StaffLayout, chart: Chart, voice: { readonly low: number; readonly high: number }): VoiceBand[] {
+  const S = layout.staffSpace;
+  // as a note of the tune writes the key, so the band's edge is that note's own place
+  const written = (midi: number): Spelling => chart.notes.filter((n) => n.midi === midi).at(-1)?.spelling ?? midiToSpelling(midi, keyAt(chart.keyMap, chart.notes.at(-1)!.tick).fifths < 0);
+  const low = written(voice.low), high = written(voice.high);
+  return layout.systems.flatMap((system, s) => {
+    const staff = system.staves[0]!;
+    const notes = layout.notes.filter((n) => n.system === s);
+    if (notes.length === 0) return [];
+    const x = Math.min(...notes.map((n) => n.column)) - LEFT * S;
+    const right = Math.max(...layout.staffLines.filter((l) => l.system === s).map((l) => l.x2));
+    const at = (spelling: Spelling) => staff.bottomLineY - (staffPosition(spelling, staff.clef) * S) / 2;
+    const y = at(high) - EDGE * S;
+    return [{ system: s, x, y, w: right - x, h: at(low) + EDGE * S - y }];
+  });
+}

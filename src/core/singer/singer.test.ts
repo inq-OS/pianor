@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartSchema, type Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
-import { melodyIn, moveMiss, outOfVoice, singerBars, singerCounts, singerPage, singerRound, singerRounds, SINGER_STEPS, type SingerRound, type SingerStep } from './index';
+import { melodyIn, moveMiss, nextSingerRound, outOfVoice, roundKey, singerBars, singerCounts, singerPage, singerRound, singerRounds, SINGER_OPEN, SINGER_RULES, SINGER_STEP_IDS, SINGER_STEPS, type SingerRound, type SingerStep } from './index';
 
 const WHOLE = { from: 0, to: 3 };
 const [missingNote, missingBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands] = SINGER_STEPS as [SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep, SingerStep];
@@ -186,5 +186,45 @@ describe('what a wrong key missed (ft_1_72 rule 5)', () => {
     expect(singerCounts([4], new Set([5]))).toBe(true); // a note that stood on the line
     expect(singerCounts(ten, new Set([1]))).toBe(true);
     expect(singerCounts(ten, new Set([1, 2]))).toBe(false);
+  });
+});
+
+describe('which tune the singer brings (ft_1_72 rule 4)', () => {
+  const named = (id: string, abc: string): Chart => ({ ...tune(abc), id });
+  const ups = ['C D E F | G2 E2 | F E D E | C4 |]', 'C E G E | F2 D2 | E D C D | C4 |]', 'G F E D | C2 E2 | D E F D | C4 |]', 'E D C D | E2 G2 | F E D E | C4 |]'];
+  const tunes = (learned: number, level = () => 3) => ups.map((abc, i) => ({ chart: named(`t${i}`, abc), learned: i < learned, level: level() }));
+  const drawn = (from: ReturnType<typeof tunes>, who: Parameters<typeof nextSingerRound>[1], step = firstOnly) => new Set(Array.from({ length: 40 }, (_, i) => nextSingerRound(from, who, step, `s${i}`)!.piece));
+
+  it('ft_1_72.AC5 the same tunes, step and seed bring the same round', () => {
+    const one = () => nextSingerRound(tunes(4), { level: 3, inHand: null }, firstOnly, 's');
+    expect(one()).toEqual(one());
+  });
+
+  it('ft_1_72.AC5 brings learned tunes while enough of them serve the step, never the piece in hand', () => {
+    expect(SINGER_RULES.tunes).toBe(3);
+    expect(drawn(tunes(3), { level: 3, inHand: null })).toEqual(new Set(['t0', 't1', 't2']));
+    expect(drawn(tunes(4), { level: 3, inHand: 't1' })).toEqual(new Set(['t0', 't2', 't3']));
+  });
+
+  it('ft_1_72.AC5 with too few learned, tunes of the level come in, and harder ones only when those do not do', () => {
+    expect(drawn(tunes(1), { level: 3, inHand: null }).size).toBeGreaterThan(1);
+    const [a, b, c, d] = tunes(0);
+    const mixed = [a!, b!, c!, { ...d!, level: 9 }];
+    expect(drawn(mixed, { level: 3, inHand: null })).toEqual(new Set(['t0', 't1', 't2']));
+    expect(drawn(mixed, { level: 1, inHand: null }).size).toBeGreaterThan(1);
+  });
+
+  it('ft_1_72.AC5 never the same bars twice running, unless no others serve the step', () => {
+    const last = roundKey({ piece: 't0', bars: WHOLE });
+    expect(drawn(tunes(4), { level: 3, inHand: null, last })).not.toContain('t0');
+    expect(drawn(tunes(1).slice(0, 1), { level: 3, inHand: null, last })).toEqual(new Set(['t0']));
+    expect(nextSingerRound([], { level: 3, inHand: null, last }, firstOnly, 's')).toBeNull();
+  });
+});
+
+describe('the steps by name', () => {
+  it('ft_1_72.AC6 each step has the name it is saved by, and the screen opens the first five', () => {
+    expect(SINGER_STEPS.map((s) => s.id)).toEqual([...SINGER_STEP_IDS]);
+    expect(SINGER_OPEN.map((s) => s.id)).toEqual(['note', 'bar', 'line', 'sign', 'ear']);
   });
 });

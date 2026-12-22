@@ -1,3 +1,4 @@
+import { START_SINGER, type SingerProgress } from '../../core/singer/progress';
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
@@ -271,6 +272,17 @@ export class ProfileService {
     this.active = outcome.profile;
     this.derived = outcome.after;
     return { saved: await this.persist(), levelUp: outcome.levelUp };
+  }
+
+  /** Where the active player stands with the singer (ft_1_72 rule 6); the start for a new player. */
+  get singerProgress(): SingerProgress {
+    return this.active.singer ?? START_SINGER;
+  }
+
+  /** Keep where the active player stands with the singer, and save; false when the save failed (it still holds for this session). */
+  async saveSinger(progress: SingerProgress): Promise<boolean> {
+    this.active = { ...this.active, singer: progress };
+    return this.persist();
   }
 
   /** The First sight log (ft_1_49): counted passages, the staircase's frame and the baselines; empty for a new player. */
