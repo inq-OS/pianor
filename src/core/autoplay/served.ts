@@ -6,7 +6,7 @@
  * replaying the easiest phrase can be held against moving on. Pure and seeded.
  *
  * AX-3 provisional: how much worse a student plays what they do not read yet (`UNREAD`), and how fast they learn it
- * (`learnsAfter`); no measured student is behind them (TODO(R2) in ft_1_57).
+ * (`learnsAfter`); no measured student is behind them.
  */
 import type { Chart } from '../chart';
 import { demandOf, gapFactor, itemDemand, itemOfThing, recordItemsOf, riseLevel, thingsByPlace, type Ladder } from '../concepts';

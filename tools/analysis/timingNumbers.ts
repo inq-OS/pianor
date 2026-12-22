@@ -27,15 +27,19 @@ export interface TimedSession {
 
 const NOTE_ON = 0x90;
 
+/** A judged key carries its press's own time less the delay taken off, to this much (ms). */
+const SAME_TIME = 20;
+
 /** The session without the judged keys that no press of a MIDI keyboard stands behind. */
 export function keyedOnly(session: LogSession): LogSession {
-  const open = new Map<number, number>();
+  const taken = Number(session.context.midiLateMs ?? 0), open: LogRow[] = [];
   const rows = session.rows.filter((r) => {
-    if (r.kind === ROW_KIND.midi && (r.b0 & 0xf0) === NOTE_ON && r.b2 > 0) open.set(r.b1, (open.get(r.b1) ?? 0) + 1);
+    if (r.kind === ROW_KIND.midi && (r.b0 & 0xf0) === NOTE_ON && r.b2 > 0) open.push(r);
     if (r.kind !== ROW_KIND.correct && r.kind !== ROW_KIND.wrong) return true;
-    const pressed = open.get(r.b1) ?? 0;
-    open.set(r.b1, Math.max(0, pressed - 1));
-    return pressed > 0;
+    const press = open.findIndex((p) => p.b1 === r.b1 && Math.abs(p.songMs - taken - r.songMs) <= SAME_TIME + taken);
+    if (press < 0) return false;
+    open.splice(press, 1);
+    return true;
   });
   return { ...session, rows };
 }

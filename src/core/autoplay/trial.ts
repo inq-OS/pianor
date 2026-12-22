@@ -40,18 +40,18 @@ const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0
 /** How a learner plays a step of a phrase: right as often as they know what it asks, and stopping to think where they do not. */
 class LearnerMind implements ServedMind {
   private readonly draw: () => number;
-  constructor(readonly learner: Learner, private readonly ladder: Ladder, private readonly slips: number, seed: number, private readonly asked: ReadonlySet<string>) {
+  constructor(readonly learner: Learner, private readonly ladder: Ladder, seed: number, private readonly asked: ReadonlySet<string>) {
     this.draw = mulberry32(seed);
   }
 
   player(items: readonly string[], day: number): AbilityGrade {
-    if (items.length === 0) return { ...abilityGrade(4), rightShare: 1 - this.slips, slipShare: 0, earlyReleaseShare: 0, hesitateShare: 0 };
+    if (items.length === 0) return { ...abilityGrade(4), rightShare: 1 - this.learner.slips, slipShare: 0, earlyReleaseShare: 0, hesitateShare: 0 };
     const as = this.learner.player(items, day);
     // slips are the fingers', drawn by the player at the key; what is not known is drawn here
-    const known = this.draw() < as.rightShare / (1 - this.slips);
+    const known = this.draw() < as.rightShare / (1 - this.learner.slips);
     // a length not known is held wrong (the next key comes late), its key is not; where it is known, thinking would make it late
-    if (this.ladder.kind === 'values') return { ...as, rightShare: 1 - this.slips, hesitateShare: known ? 0 : 1, hesitateMs: [1500, 3000] };
-    return known ? { ...as, rightShare: 1 - this.slips } : { ...as, rightShare: 0, hesitateShare: 1 };
+    if (this.ladder.kind === 'values') return { ...as, rightShare: 1 - this.learner.slips, hesitateShare: known ? 0 : 1, hesitateMs: [1500, 3000] };
+    return known ? { ...as, rightShare: 1 - this.learner.slips } : { ...as, rightShare: 0, hesitateShare: 1 };
   }
 
   meet(items: readonly string[], day: number): void {
@@ -137,7 +137,7 @@ export function trialLevels(source: PhraseSource, ladder: Ladder, ladders: reado
   const asked = new Set(askedByLevel(source, ladder).flatMap((items) => [...items]));
   const live = (theory: LearnerTheory, seed: number, choose: 'served' | 'easiest', length: number): ServedRun =>
     serveMind(source, ladder, ladders, {
-      mind: new LearnerMind(new Learner(numbers, { theory, seed }), ladder, numbers.numbers.slipShare.value, seed * 104_729 + 7, asked),
+      mind: new LearnerMind(new Learner(numbers, { theory, seed }), ladder, seed * 104_729 + 7, asked),
       press: seed * 15_485_863 + 11, seed, days: length, atLevel: options.atLevel, above: options.above, choose, plays: (day) => day < days || day >= days + away,
     });
   const perMinute = (run: ServedRun) => {
