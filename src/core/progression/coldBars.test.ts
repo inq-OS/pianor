@@ -29,6 +29,14 @@ describe('each bar\'s first play of a day (core_22.AC24)', () => {
     expect(practiceLogSchema.parse(JSON.parse(JSON.stringify(log)))).toEqual(log);
   });
 
+  it('core_22.AC24 a bar played while nothing new is kept reads at most one day of the kept ones', () => {
+    const coldBars = Array.from({ length: 30 }, (_, i) => ({ at: '1997-01-01T00:00:00Z', pieceId: `p${i}`, bar: 0, notes: 1, firstTry: 1 }));
+    let asked = 0;
+    const next = appendBarPlays({ bars: [], coldBars }, [play(0, 1, 0)], (iso) => { asked++; return dayOf(iso); });
+    expect(next.coldBars).toEqual(coldBars);
+    expect(asked).toBeLessThanOrEqual(1);
+  });
+
   it('core_22.AC24 the auto-player\'s plays are none, a hand alone is told, and each piece keeps its newest', () => {
     const log: PracticeLog = { bars: [play(0, 1, 0, { auto: true }), play(0, 1, 1, { firstTry: 2, hands: { RH: { notes: 4, firstTry: 2 } } })] };
     expect(coldBarsOf(log, 'a', dayOf)).toMatchObject([{ firstTry: 2, hand: 'RH' }]);

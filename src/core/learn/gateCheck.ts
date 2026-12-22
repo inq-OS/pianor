@@ -32,9 +32,10 @@ export function gateRows(chart: Chart, plan: readonly LearnStep[], progress: Lea
   const written = chart.bars.map((_, bar) => handsIn(chart, bar, bar));
   for (const play of cold) {
     const day = dayOf(play.at);
-    // one hand of a bar written for two checks only a step of that hand
-    const alone = play.hand !== undefined && (written[play.bar] ?? []).length > 1 ? play.hand : undefined;
-    const gate = [...won].reverse().find((w) => w.day < day && w.plan.firstBar <= play.bar && play.bar <= w.plan.lastBar && w.plan.hand === alone);
+    // a bar written for one hand was passed by a step of that hand or of both; one written for two only by a step of the hands that play it
+    const hands = written[play.bar] ?? [];
+    const passes = ({ hand }: LearnStep) => (hands.length > 1 ? hand === play.hand : hand === undefined || hand === hands[0]);
+    const gate = [...won].reverse().find((w) => w.day < day && w.plan.firstBar <= play.bar && play.bar <= w.plan.lastBar && passes(w.plan));
     if (!gate) continue;
     gate.asked++;
     if (play.firstTry === play.notes) gate.right++;

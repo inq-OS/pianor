@@ -6,34 +6,47 @@ import { MAX_COLD_BARS_PER_PIECE, type BarPlay, type ColdBar, type PracticeLog }
  * `dayOf` turns a play's ISO time into the player's local day.
  */
 
-const keyOf = (play: { at: string; pieceId: string; bar: number }, dayOf: (iso: string) => DayString): string => `${dayOf(play.at)}|${play.bar}|${play.pieceId}`;
-
 function coldBarOf(play: BarPlay): ColdBar {
   const hands = (['LH', 'RH'] as const).filter((hand) => play.hands?.[hand] !== undefined);
   return { at: play.at, pieceId: play.pieceId, bar: play.bar, notes: play.notes, firstTry: play.firstTry, ...(hands.length === 1 ? { hand: hands[0]! } : {}) };
 }
 
-/** The first plays of a day among `bars`, a bar already in `known` that day left out. The auto-player's plays and empty bars are none. */
+/**
+ * The first plays of a day among `bars` (oldest first), after those in `known`. A bar's newest known day says whether a play is
+ * another of that day, so only that one is looked up. The auto-player's plays and empty bars are none.
+ */
 function firstsOf(bars: readonly BarPlay[], known: readonly ColdBar[], dayOf: (iso: string) => DayString): ColdBar[] {
-  const seen = new Set(known.map((cold) => keyOf(cold, dayOf)));
+  const lastDay = new Map<string, DayString | null>();
   return bars.flatMap((play) => {
-    const key = keyOf(play, dayOf);
-    if (play.auto || play.notes === 0 || seen.has(key)) return [];
-    seen.add(key);
+    if (play.auto || play.notes === 0) return [];
+    const key = `${play.bar}|${play.pieceId}`, day = dayOf(play.at);
+    if (!lastDay.has(key)) {
+      let last = known.length - 1;
+      while (last >= 0 && (known[last]!.bar !== play.bar || known[last]!.pieceId !== play.pieceId)) last--;
+      lastDay.set(key, last < 0 ? null : dayOf(known[last]!.at));
+    }
+    if (lastDay.get(key) === day) return [];
+    lastDay.set(key, day);
     return [coldBarOf(play)];
   });
 }
 
-/** The first plays kept in `log` with those among `dropped` (the bar plays the cap takes out, oldest first), the newest `MAX_COLD_BARS_PER_PIECE` a piece. */
-export function keepColdBars(log: PracticeLog, dropped: readonly BarPlay[], dayOf: (iso: string) => DayString): ColdBar[] {
+/**
+ * The first plays kept in `log` with those among `dropped` (the bar plays the cap takes out, oldest first), the newest
+ * `MAX_COLD_BARS_PER_PIECE` a piece. It runs after every bar played, so nothing is read again when nothing new is kept.
+ */
+export function keepColdBars(log: PracticeLog, dropped: readonly BarPlay[], dayOf: (iso: string) => DayString): readonly ColdBar[] {
   const before = log.coldBars ?? [];
-  const all = [...before, ...firstsOf(dropped, before, dayOf)];
-  const perPiece = new Map<string, number>();
-  return all.reverse().filter((cold) => {
-    const kept = perPiece.get(cold.pieceId) ?? 0;
-    perPiece.set(cold.pieceId, kept + 1);
-    return kept < MAX_COLD_BARS_PER_PIECE;
-  }).reverse();
+  const added = firstsOf(dropped, before, dayOf);
+  if (added.length === 0) return before;
+  const all = [...before, ...added];
+  const over = new Map<string, number>();
+  for (const { pieceId } of all) over.set(pieceId, (over.get(pieceId) ?? -MAX_COLD_BARS_PER_PIECE) + 1);
+  return all.filter(({ pieceId }) => {
+    const tooMany = over.get(pieceId)!;
+    over.set(pieceId, tooMany - 1);
+    return tooMany <= 0;
+  });
 }
 
 /** Every bar's first play of each day of one piece, oldest first: those the cap dropped and those still among the bars. */

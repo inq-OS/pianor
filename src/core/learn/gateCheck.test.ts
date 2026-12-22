@@ -33,6 +33,15 @@ describe('what Learn passed, played cold later (core_22.AC24)', () => {
     expect(gateRows(chart, plan, { ...wonOn([1]), medalDays: [null] }, [cold(0, 2)], dayOf)).toEqual([]);
   });
 
+  it('core_22.AC24 in a piece for two hands, a bar written for one is checked by a step of that hand', () => {
+    const mixed = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 1920, dur: 480, midi: 62 }, { tick: 1920, dur: 480, midi: 48, track: 'lh' }]);
+    const right = learnPlan(mixed, 1, 'RH');
+    expect(right.every((s) => s.hand === 'RH')).toBe(true);
+    const won = wonOn(right.map(() => 1));
+    expect(gateRows(mixed, right, won, [cold(0, 2, true, { hand: 'RH' }), cold(1, 2, true, { hand: 'RH' })], dayOf).reduce((n, r) => n + r.asked, 0)).toBe(2);
+    expect(gateRows(mixed, right, won, [cold(1, 2)], dayOf)).toEqual([]);
+  });
+
   it('core_22.AC24 steps of one kind and medal are judged together: nine in ten right hold, fewer slip, a few say nothing', () => {
     const row = (medal: GateRow['medal'], asked: number, right: number): GateRow => ({ step: 0, kind: 'grow', medal, day: day(1), asked, right });
     expect(gateSums([row('gold', 5, 5), row('gold', 5, 4), row('silver', 10, 8), row('bronze', 6, 0)]).map((s) => [s.medal, s.steps, s.asked, s.right, s.verdict])).toEqual([
