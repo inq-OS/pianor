@@ -46,7 +46,7 @@ export const LEARN_LAYERS: readonly LearnLayer[] = [
   { id: 'performance', kind: 'stage', prize: 'finalBarline', built: true },
   { id: 'firstSight', kind: 'sideQuest', beside: 'notes', prize: 'eye', built: true },
   { id: 'touch', kind: 'sideQuest', beside: 'pulse', prize: 'touch', built: true },
-  { id: 'ear', kind: 'sideQuest', beside: 'notes', prize: 'ear', built: true },
+  { id: 'ear', kind: 'sideQuest', beside: 'tempo', prize: 'ear', built: true },
   { id: 'home', kind: 'sideQuest', beside: 'tempo', prize: null, built: false },
 ];
 

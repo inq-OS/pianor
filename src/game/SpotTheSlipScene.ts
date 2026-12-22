@@ -26,11 +26,12 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { slipMark, slipRow, type SlipMark } from './ui/sharp/slipShapes';
 
-/** The count's line and the staff under it, in art pixels from the main area's top; the staff leaves room for a bar's mark over it. */
+/** The count's line and the staff under it, in art pixels from the main area's top; the staff's sheet starts under it. */
 const COUNT_Y = 4;
 const STAFF_TOP = 20;
-/** A bar's mark and a tick of the count, in art pixels, and how far a bar's press reaches past its staff (staff spaces). */
+/** A bar's mark and a tick of the count, in art pixels; the mark's gap over the notes and how far a bar's press reaches past its staff (staff spaces). */
 const MARK = 12;
+const MARK_GAP = 0.5;
 const TICK = 7;
 const REACH = 3;
 /** The round sounds once the screen has been seen, and again after a wrong press once its cross has (ms). */
@@ -263,12 +264,11 @@ export class SpotTheSlipScene extends PixelScene {
   /** The bar came out with every key right: the round is counted, kept and paid. */
   private finish(): void {
     const { round, line } = this;
-    const { profiles } = contextOf(this);
     const next = afterSlipRound(this.progress, round.step, this.missed.size === 0, round.slip);
     const row = next.row === 0 && this.missed.size === 0 ? SIDE_QUEST_RULES.slipRow : next.row;
     const won = this.keep(next);
     const played: PlayedLine = { notes: line.notes, ms: line.ms, misses: line.misses };
-    const xp = profiles.linePay()(`slip:${this.piece.id}:${round.bars.from + round.places[round.place]!.from}`, played);
+    const xp = this.linePay()(`slip:${this.piece.id}:${round.bars.from + round.places[round.place]!.from}`, played);
     this.phase = 'over';
     this.overAtMs = performance.now();
     this.session?.stop();
@@ -297,7 +297,8 @@ export class SpotTheSlipScene extends PixelScene {
     this.session.drawStaff({ top, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, { staffSettings: { ...staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels });
     if (this.phase === 'find') this.session.staffView?.setCursor(null);
     this.listenAlong?.relight();
-    this.round.places.forEach((_, place) => this.drawPlace(place));
+    const marks = this.overStaff().setName('slipMarks');
+    this.round.places.forEach((_, place) => this.drawPlace(place, marks));
   }
 
   /** The step of the piece's steps, the row toward it, and after a round its XP. */
@@ -308,11 +309,12 @@ export class SpotTheSlipScene extends PixelScene {
     const row = slipRow(this.ended?.row ?? this.progress.row, SIDE_QUEST_RULES.slipRow, TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('slipRow'));
-    if (this.ended) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
+    // a bar is worth less than a point: what it paid shows when a whole one moved on
+    if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
   }
 
   /** What stands over a place, and the press on it while the bar is looked for. */
-  private drawPlace(place: number): void {
+  private drawPlace(place: number, layer: Phaser.GameObjects.Container): void {
     const box = this.placeBox(place);
     if (!box) return;
     const here = place === this.round.place && this.phase !== 'find';
@@ -321,11 +323,11 @@ export class SpotTheSlipScene extends PixelScene {
       const label = t('slip.bar', { n: place + 1 });
       this.button({ x: box.x + box.w / 2, y: box.y + box.h / 2, label, tooltip: label, width: box.w, height: box.h, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => this.press(place) });
     }
-    if (mark) this.root.add(new SharpImage(this, box.x + (box.w - MARK) / 2, box.y, slipMark(mark, MARK), new Map(), this.root.scaleX).setName(`slipMark:${place}:${mark}`));
+    if (mark) layer.add(new SharpImage(this, box.x + (box.w - MARK) / 2, box.markY, slipMark(mark, MARK), new Map(), this.root.scaleX).setName(`slipMark:${place}:${mark}`));
   }
 
-  /** A place on the screen, in art pixels: its bars from over the staff to under it. */
-  private placeBox(place: number): { x: number; y: number; w: number; h: number } | null {
+  /** A place on the screen, in art pixels: its bars from over the staff to under it, and the top of its mark, over the notes there. */
+  private placeBox(place: number): { x: number; y: number; w: number; h: number; markY: number } | null {
     const layout = this.session?.layout;
     if (!layout) return null;
     const { from, to } = this.round.places[place]!;
@@ -336,8 +338,11 @@ export class SpotTheSlipScene extends PixelScene {
     const { topLineY, bottomLineY } = layout.systems[system]!;
     const { scale } = this.px, reach = REACH * layout.staffSpace;
     const left = Math.min(...own.map((b) => b.x)), right = Math.max(...own.map((b) => b.x + b.width));
-    const top = Math.max(0, STAFF_TOP + (topLineY - reach) / scale - MARK / 2);
-    return { x: left / scale, y: top, w: (right - left) / scale, h: STAFF_TOP + (bottomLineY + reach) / scale - top };
+    const middle = (left + right) / 2, near = (MARK * scale) / 2 + layout.staffSpace;
+    const under = layout.notes.filter((n) => n.system === system && Math.abs(n.x - middle) < near).flatMap((n) => [n.y - layout.staffSpace / 2, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]);
+    const markY = Math.max(STAFF_TOP + 1, STAFF_TOP + (Math.min(topLineY, ...under) - MARK_GAP * layout.staffSpace) / scale - MARK);
+    const y = Math.min(markY, Math.max(STAFF_TOP, STAFF_TOP + (topLineY - reach) / scale));
+    return { x: left / scale, y, w: (right - left) / scale, h: STAFF_TOP + (bottomLineY + reach) / scale - y, markY };
   }
 
   protected override stripActions(): ToolbarItem[] {

@@ -20,8 +20,8 @@ export function slipMark(mark: SlipMark, size: number): SharpIcon {
 
 const tickParts = (cx: number, cy: number, size: number, ink: number): SharpPart[] => [line([pt(cx - size / 2, cy), pt(cx - size * 0.12, cy + size * 0.36), pt(cx + size / 2, cy - size * 0.4)], size * 0.2, ink)];
 
-/** The row toward a step: `of` ticks, the first `done` green and the rest faint. */
+/** The row toward a step: `of` places, the first `done` ticked green and the rest empty rings. */
 export function slipRow(done: number, of: number, size: number): SharpIcon {
   const pitch = size * 1.4;
-  return { width: pitch * of, height: size, parts: Array.from({ length: of }, (_, i) => tickParts(pitch * (i + 0.5), size / 2, size * 0.8, i < done ? C.green : C.dim)).flat() };
+  return { width: pitch * of, height: size, parts: Array.from({ length: of }, (_, i) => (i < done ? tickParts(pitch * (i + 0.5), size / 2, size * 0.8, C.green) : [ellipse(pitch * (i + 0.5), size / 2, size * 0.32, size * 0.32, { stroke: C.dim, width: size * 0.12 })])).flat() };
 }

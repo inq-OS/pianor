@@ -94,7 +94,11 @@ function oneHand(chart: Chart, note: ChartNote): Chart {
   const hand = handOf(chart, note);
   const tracks = new Set(chart.tracks.filter((t) => t.role === 'play' && (t.hand === 'LH' ? 'LH' : 'RH') === hand).map((t) => t.id));
   const its = <T extends { track: string }>(list: readonly T[]) => list.filter((n) => tracks.has(n.track));
-  return { ...chart, notes: its(chart.notes), ...(chart.graces ? { graces: its(chart.graces) } : {}), ...(chart.ornaments ? { ornaments: its(chart.ornaments) } : {}) };
+  return {
+    ...chart, notes: its(chart.notes), rests: its(chart.rests),
+    ...(chart.slurs ? { slurs: its(chart.slurs) } : {}), ...(chart.tuplets ? { tuplets: its(chart.tuplets) } : {}),
+    ...(chart.graces ? { graces: its(chart.graces) } : {}), ...(chart.ornaments ? { ornaments: its(chart.ornaments) } : {}),
+  };
 }
 
 /**

@@ -5,7 +5,7 @@ import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, sceneTexts, showMenuPageWith, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'spotTheSlip';
-const PIECE = 'twinkle-twinkle';
+const PIECE = process.env.SLIP_PIECE ?? 'twinkle-twinkle';
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
 const shot = async (page: Page, name: string) => {
@@ -19,6 +19,7 @@ type View = {
   listenAlong: { isPlaying: boolean; notes: { midi: number }[] } | null;
   ended: { row: number; xp: number; won: boolean } | null;
   root: { list: { name: string }[] };
+  children: { getByName(name: string): { list: { name: string }[] } | null };
 };
 /** The round on screen, read in one go. */
 const snap = (page: Page) => page.evaluate((key) => {
@@ -28,7 +29,7 @@ const snap = (page: Page) => page.evaluate((key) => {
     phase: v.phase, step: round.step, place: round.place, missed: [...v.missed], playing: v.listenAlong?.isPlaying ?? false,
     sounded: (v.listenAlong?.notes ?? []).map((n) => n.midi), written: round.written.notes.map((n) => n.midi), slip: { note: round.note, midi: round.midi },
     bar: round.written.notes.filter((n) => n.bar >= place.from && n.bar <= place.to).map((n) => n.midi), ended: v.ended,
-    marks: v.root.list.map((o) => o.name).filter((n) => n.startsWith('slipMark:')),
+    marks: v.children.getByName('slipMarks')?.list.map((o) => o.name) ?? [],
   };
 }, SCENE);
 const kept = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.learnProgressOf(id), PIECE);
@@ -36,7 +37,7 @@ const pressBar = async (page: Page, place: number) => clickButton(page, SCENE, a
 
 /** Open the piece map with the piece in hand, and its Ear quest. */
 const openQuest = async (page: Page, ear?: unknown) => {
-  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
   await waitForScene(page, 'profile');
   await page.evaluate(async ([id, progress]) => {
@@ -119,7 +120,12 @@ test.describe('Spot the slip (ft_1_68)', () => {
       window.__game.scene.start('menu');
     });
     await waitForScene(page, 'menu');
-    await showMenuPageWith(page, 'Twinkle');
+    await showMenuPageWith(page, 'Twinkle Twinkle Little Star');
+    const signs = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } };
+      return scene.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n.startsWith('earPrize'));
+    });
+    await expect.poll(signs).toEqual(['earPrize:won']);
     await shot(page, 'card');
     expectNoErrors(errors);
   });
