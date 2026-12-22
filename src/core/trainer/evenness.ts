@@ -16,15 +16,20 @@ export interface Onset {
   beats: number;
 }
 
-/** The spread of the time one beat took between the onsets, or null with fewer than `MIN_BEAT_TIMES` times. */
-export function beatSpread(onsets: readonly Onset[]): number | null {
+/** The time one beat took between each two onsets (ms). */
+export function beatTimes(onsets: readonly Onset[]): number[] {
   const times: number[] = [];
   for (let i = 1; i < onsets.length; i++) {
     const beats = onsets[i]!.beats - onsets[i - 1]!.beats;
     const ms = onsets[i]!.ms - onsets[i - 1]!.ms;
     if (beats > 0 && ms > 0) times.push(ms / beats);
   }
-  return spreadOf(times);
+  return times;
+}
+
+/** The spread of the time one beat took between the onsets, or null with fewer than `MIN_BEAT_TIMES` times. */
+export function beatSpread(onsets: readonly Onset[]): number | null {
+  return spreadOf(beatTimes(onsets));
 }
 
 /** The spread of some times (their standard deviation over their mean), or null with fewer than `MIN_BEAT_TIMES`. */

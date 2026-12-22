@@ -7,6 +7,7 @@ import progressionJson from '../../../content/curriculum/progression.json';
 import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import { deriveProgress, emptyProfile, recordAttempt } from './profile';
+import { SHAPE_REWARD } from './trainerReward';
 import { computePassXp } from './xp';
 import { PLAY_REWARD, READING_BPM, backFromAway, lineXp, playMeasure, playXp, playedTempoRatio, readingLine, type PlayedOnset } from './playXp';
 
@@ -75,6 +76,21 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
     const steady = played(quarters, 90);
     const chord: PlayedOnset[] = [...steady.slice(0, 6), { ...steady[5]!, ms: steady[5]!.ms + 60_000, ...backFromAway }, ...steady.slice(6).map((o) => ({ ...o, ms: o.ms + 60_000 }))];
     expect(playMeasure(quarters, chord).spread).toBeCloseTo(0, 5);
+  });
+
+  it('ft_0_10.AC9 one stop in a swing piece costs a tenth wherever it falls, a second never pays more', () => {
+    for (const count of [17, 32]) {
+      const chart = chartWith(Array.from({ length: count }, (_, i) => ({ tick: i * (PPQ / 2), dur: PPQ / 2, midi: STEPS[i % STEPS.length]! })), { tempoMap: [{ tick: 0, bpm: 90 }], swing: true });
+      for (const at of [(tick: number) => tickToMs(chart.tempoMap, tick, chart.ppq), (tick: number) => heardMs(chart, tick)]) {
+        const pay = (stops: number[]) => playXp(playMeasure(chart, chart.notes.map((n, i) => ({ tick: n.tick, ms: at(n.tick) + 5_000 * stops.filter((s) => i >= s).length }))), 1);
+        const steady = pay([]);
+        for (let stop = 1; stop < count; stop++) {
+          const one = pay([stop]);
+          expect(one / steady).toBeCloseTo(SHAPE_REWARD.stopShare, 5);
+          expect(pay([stop, 1 + (stop % (count - 1))])).toBeLessThan(one + 1e-9);
+        }
+      }
+    }
   });
 
   it('core_09.AC80 a swing piece pays the same played swung as played even, at any pace', () => {

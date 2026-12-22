@@ -4,8 +4,8 @@ import { midiToSpelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
 import { median } from '../median';
 import { payPoints } from './payRuler';
-import { MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness';
-import { evennessFactor } from './trainerReward';
+import { MIN_BEAT_TIMES } from '../trainer/evenness';
+import { steadinessOf, steadinessShare, type Steadiness } from './trainerReward';
 
 /**
  * What a play of written music pays the player (ft_0_10.AC9, d356): the difficulty of what was played, at the tempo the
@@ -13,7 +13,7 @@ import { evennessFactor } from './trainerReward';
  * quarters at an uneven beat pay about 1, two clean bars of eighth triplets in 3/4 at 90 bpm about 10. Pure.
  *
  * AX-3 provisional: `perPoint`, one XP per point of the pay ruler (`payRuler.ts`), with the evenness curve the scales use
- * (`evennessFactor`: full to a spread of 0.1, a quarter from 0.5). TODO(R2) in ft_0_10: tune after a playtest.
+ * (`evennessFactor`: full to a spread of 0.1, a quarter from 0.5; a stop costs a tenth, `steadinessOf`). TODO(R2) in ft_0_10: tune after a playtest.
  */
 export const PLAY_REWARD = { perPoint: 1 } as const;
 
@@ -32,6 +32,8 @@ export const backFromAway = { resumed: true } as const;
 export interface PlayMeasure {
   points: number;
   spread: number | null;
+  /** Stops, each left out of the spread and paid for on its own (`steadinessOf`); none when absent. */
+  stops?: number;
   /** The tempo played over the written tempo, at most 1; 1 when too few notes said. */
   ratio: number;
   /** The gap rule's factor (`gapFactor`, ft_0_10.AC12): a bonus for a passage above the student's level; 1 when absent. */
@@ -74,18 +76,18 @@ function gapsOf(chart: Chart, onsets: readonly PlayedOnset[]): Gap[] {
 }
 
 /**
- * How the student kept time: `pace`, the median over the gaps of written time over time taken, and `spread` (`spreadOf`) of the
- * time taken against the written time. A swing piece's eighths count at either place (core_09.AC80): the pace is read from the
+ * How the student kept time: `pace`, the median over the gaps of written time over time taken, and how steady (`steadinessOf`) the
+ * time taken was against the written time. A swing piece's eighths count at either place (core_09.AC80): the pace is read from the
  * reading, all swung or all even, that is the steadier one, then each gap from the place nearer to it at that pace.
  */
-function timeKept(gaps: readonly Gap[]): { pace: number | null; spread: number | null } {
-  if (gaps.length < MIN_BEAT_TIMES) return { pace: null, spread: null };
-  const spreadBy = (written: (g: Gap) => number) => spreadOf(gaps.map((g) => g.took / written(g))) ?? 0;
+function timeKept(gaps: readonly Gap[]): { pace: number | null } & Steadiness {
+  if (gaps.length < MIN_BEAT_TIMES) return { pace: null, spread: null, stops: 0 };
+  const steadyBy = (written: (g: Gap) => number) => steadinessShare(steadinessOf(gaps.map((g) => g.took / written(g))));
   const paceBy = (written: (g: Gap) => number) => median(gaps.map((g) => written(g) / g.took)) ?? 1;
   const [heard, even] = [(g: Gap) => g.heard, (g: Gap) => g.even];
-  const pace = paceBy(spreadBy(even) < spreadBy(heard) ? even : heard);
+  const pace = paceBy(steadyBy(even) > steadyBy(heard) ? even : heard);
   const nearer = (g: Gap) => nearerGapMs(g.heard, g.even, g.took * pace);
-  return { pace: paceBy(nearer), spread: spreadBy(nearer) };
+  return { pace: paceBy(nearer), ...steadinessOf(gaps.map((g) => g.took / nearer(g))) };
 }
 
 /**
@@ -102,17 +104,17 @@ function retimed(chart: Chart, ratio: number): Chart {
   return ratio === 1 ? chart : { ...chart, tempoMap: chart.tempoMap.map((t) => ({ ...t, bpm: t.bpm * ratio })) };
 }
 
-/** Measure a play: the difficulty points of the chart at the tempo played, the beat's spread, the tempo ratio. */
+/** Measure a play: the difficulty points of the chart at the tempo played, how steady the beat was, the tempo ratio. */
 export function playMeasure(chart: Chart, onsets: readonly PlayedOnset[]): PlayMeasure {
   const ratio = playedTempoRatio(chart, onsets) ?? 1;
-  const { spread } = timeKept(gapsOf(chart, onsets));
-  return { points: payPoints(retimed(chart, ratio)), spread, ratio };
+  const { spread, stops } = timeKept(gapsOf(chart, onsets));
+  return { points: payPoints(retimed(chart, ratio)), spread, ...(stops > 0 ? { stops } : {}), ratio };
 }
 
 /** The XP a play earns before how new or due it is: its points by `perPoint`, by its grade (0 to 1) and by its steadiness; 0 or more. */
 export function playXp(measure: PlayMeasure, grade: number): number {
   const share = Math.min(1, Math.max(0, grade));
-  return PLAY_REWARD.perPoint * Math.max(0, measure.points) * share * evennessFactor(measure.spread) * Math.max(0, measure.weight ?? 1);
+  return PLAY_REWARD.perPoint * Math.max(0, measure.points) * share * steadinessShare({ spread: measure.spread, stops: measure.stops ?? 0 }) * Math.max(0, measure.weight ?? 1);
 }
 
 /**
