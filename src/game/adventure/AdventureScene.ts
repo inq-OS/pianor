@@ -5,7 +5,7 @@ import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
 import { actorFrame, actorStateOf, placeActor } from '../../core/scene/actorRuntime';
 import type { SceneData, StandingPlace } from '../../core/scene/scene';
-import type { ItemId, ScriptId } from '../../core/contracts';
+import type { CharacterId, ItemId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
@@ -40,7 +40,7 @@ import type { ScriptView } from '../../core/scene/scriptRunner';
 import { ACTORS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
-import { inHours, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { inHours, keptStanding, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
@@ -54,6 +54,9 @@ import { WORDED_GAP, standPanel } from '../../core/layout/standPanel';
 import { panelBitmap } from '../ui/pixel/frames';
 import { learnBook } from '../ui/pixel/standArt';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
+import { helpedWith, unwellToday, type AilmentNeed } from '../../core/ailment/ailment';
+import { transposeOn } from '../../core/learn/progress';
+import { ailmentThought, THOUGHT_SIZE } from '../ui/pixel/ailmentArt';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { backpackOf, keptEntries } from './backpack';
@@ -99,6 +102,8 @@ const PAN_MS = 900;
 const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
 const WANDERER_WORD_ROWS = 11;
+/** How long an unwell character's thought stands before it rises or sinks. */
+const THOUGHT_BOB_MS = 700;
 /** How often a place looks whether a character's hours opened or closed (ft_1_50.AC8). */
 const HOURS_LOOK_MS = 20_000;
 /** A second press this soon after a wanderer's ask showed is a double tap, never an answer (d293). */
@@ -187,6 +192,11 @@ export class AdventureScene extends PixelScene {
   private today: CastToday | null = null;
   /** The day `today` was read for. */
   private castDay = '';
+  /** The character unwell today (ft_1_73), once the world is read, and the one just made well. */
+  private unwell: CharacterId | null = null;
+  private helped: CharacterId | null = null;
+  /** The one made well stays for this visit, its hours over or not, so its thanks is heard. */
+  private stays: CharacterId | null = null;
   /** Back from a wanderer's ask: the play it hears once the documents are read (ft_1_37.AC7). */
   private wandererBack: NonNullable<AdventureData['wanderer']> | null = null;
   /** The line a wanderer says now over its head, whether it is its ask (a press then opens the piece), and its timer. */
@@ -230,6 +240,13 @@ export class AdventureScene extends PixelScene {
     this.visiting = data?.visiting === true;
     this.scriptId = data?.script ?? null;
     this.wandererBack = data?.wanderer ?? null;
+    this.helped = this.stays = data?.helped ?? null;
+  }
+
+  /** Back from Settings the place opens as it was started, but a thanks once heard is not said again (ft_1_73). */
+  protected override settingsReturnData(): object | undefined {
+    const data = super.settingsReturnData();
+    return this.stays !== null && this.helped === null ? { ...data, helped: undefined } : data;
   }
 
   /** The script of this visit: whether one runs, is done, what it gave and the line said now. For the demo and the tests. */
@@ -260,6 +277,7 @@ export class AdventureScene extends PixelScene {
     this.lookImage = null;
     this.curriculum = null;
     this.today = null;
+    this.unwell = null;
     this.wandererLine = null;
     this.helperAsking = false;
     this.wandererTimer = null;
@@ -269,7 +287,11 @@ export class AdventureScene extends PixelScene {
     this.dueRead = null;
     // Kiur once more with the cards still due, once the scene has read who stands here (ft_1_46 rule 1)
     const visit = this.talkVisit;
-    void this.worldRead.then(() => this.askOnShoulder(visit));
+    void this.worldRead.then(async () => {
+      if (visit === this.talkVisit && this.helped && this.sys.isActive()) await this.talkTo(this.helped);
+      this.helped = null;
+      void this.askOnShoulder(visit);
+    });
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
       // under Kiur's door the keys are the door's
@@ -844,10 +866,15 @@ export class AdventureScene extends PixelScene {
     this.animators.push(show);
   }
 
+  /** A power user (ft_Y_20) and the dev switches see every character. */
+  private get everyoneHere(): boolean {
+    const { flags } = contextOf(this);
+    return flags.actors || flags.autoplay || fullAccess(this);
+  }
+
   /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
-    const { flags } = contextOf(this);
-    const everyone = flags.actors || flags.autoplay || fullAccess(this);
+    const everyone = this.everyoneHere;
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.sceneData.id).map(([id]) => id);
     if (everyone || here.length > 0) this.characters(origin, everyone ? null : new Set(here));
     this.wanderers(origin, at);
@@ -877,7 +904,10 @@ export class AdventureScene extends PixelScene {
         return [state, images] as const;
       }));
       let shown: ActorState = 'idle';
+      let thought: PixelImage | null = null, thoughtY = 0;
       const step = (time: number): void => {
+        // it rises and sinks a little, so the eye finds it
+        thought?.setVisible(shown === 'idle').setY(thoughtY - (motionAllowed() && Math.floor(time / THOUGHT_BOB_MS) % 2 === 1 ? 1 : 0));
         const frame = motionAllowed() ? actorFrame(actor, actorStateOf(actor, shown), time) : 0;
         for (const [state, images] of byState) images.forEach((image, i) => image.setVisible(state === shown && i === frame % images.length));
       };
@@ -886,10 +916,19 @@ export class AdventureScene extends PixelScene {
       this.figures.set(def.id, (state) => { shown = state === 'talk' ? 'talk' : 'idle'; step(this.time.now); });
       const box: Rect = { x: (origin.x + at.x) / ART_DETAIL, y: (origin.y + at.y) / ART_DETAIL, w: (actor.size.w * at.scale) / ART_DETAIL, h: (actor.size.h * at.scale) / ART_DETAIL };
       const head = { x: Math.round((origin.x + place.x) / ART_DETAIL), y: Math.round(box.y) };
+      // what it is unwell with stands over its head as a thought, but where its words stand while it speaks (ft_1_73)
+      const ailment = this.unwell === def.id ? own.ailment : undefined;
+      if (ailment) {
+        const picture = ailmentThought(ailment.picture);
+        thought = this.fineImage(head.x * ART_DETAIL - Math.round(picture.width / 2), Math.round(box.y * ART_DETAIL) - picture.height, picture).setName(`ailment:${def.id}`);
+        thoughtY = thought.y;
+      }
       // "???" until the student has asked who it is (ft_1_22.AC10); the world is read on the first talk of a visit
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const name = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
-      this.button({ ...rectCentre(box), label: name, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick: () => void this.openTalk(def, head) });
+      // its thought is pressed as itself is
+      const press = thought ? { x: Math.min(box.x, head.x - THOUGHT_SIZE.w / 2 / ART_DETAIL), y: box.y - THOUGHT_SIZE.h / ART_DETAIL, w: Math.max(box.w, THOUGHT_SIZE.w / ART_DETAIL), h: box.h + THOUGHT_SIZE.h / ART_DETAIL } : box;
+      this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
       this.characterSpots.set(def.id, { head });
     }
   }
@@ -922,7 +961,7 @@ export class AdventureScene extends PixelScene {
     this.prepareMade();
     const before = this.world;
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
-    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null };
+    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, unwell: this.unwell === def.id, helped: this.helped === def.id };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
@@ -943,6 +982,7 @@ export class AdventureScene extends PixelScene {
         if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;
         if (outcome && 'teach' in outcome && this.openTeach(def, head, outcome.teach)) return;
         if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
+        if (outcome && 'help' in outcome && this.openHelp(def)) return;
         this.talkLayer?.destroy();
         this.talkLayer = null;
       },
@@ -955,6 +995,28 @@ export class AdventureScene extends PixelScene {
     // the student met the character: only once its talk has opened (A.8 `firstDay`, `lastDay`)
     this.world = meetCharacter(this.world ?? before, def.id, this.todayString());
     save();
+    return true;
+  }
+
+  /**
+   * Who is unwell today on the island (ft_1_73): among everyone who comes to it today, at whatever hours, for a need the student can answer. Transposing
+   * needs a tune the student has learned, and the teacher's switch on.
+   */
+  private unwellNow(): CharacterId | null {
+    const { profiles, pieces } = contextOf(this);
+    if (!this.world) return null;
+    const can = new Set<AilmentNeed>();
+    if (transposeOn(profiles.learnSettings) && pieces.list().some(({ chart }) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings))) can.add('reach');
+    const stands = new Set(Object.keys(this.today?.picked ?? {}));
+    const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && c.scenes.includes(this.sceneData.id)));
+    return unwellToday(cast, this.world, this.todayString(), can, profiles.profile.id);
+  }
+
+  /** The rounds that help `def` with its ailment, then back here (ft_1_73.AC1). */
+  private openHelp(def: CharacterDef): boolean {
+    const scene = SCENE_SCREENS[this.sceneData.id]?.scene, own = CHARACTERS.get(def.id)?.ailment;
+    if (!scene || !own || !this.world) return false;
+    startScene(this, 'transpose', { ask: { character: def.id, picture: own.picture, helped: helpedWith(this.world, def.id), day: this.todayString(), scene } });
     return true;
   }
 
@@ -1024,8 +1086,9 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit || !this.world) return;
     const curriculum = here.curriculum;
     this.curriculum = curriculum;
-    this.today = here.cast;
+    this.today = { ...here.cast, characters: keptStanding(here.cast.characters, here.cast.picked, this.stays) };
     this.castDay = this.todayString();
+    this.unwell = this.unwellNow();
     this.keepLearnedTaught();
     const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;
     const back = this.wandererBack;
@@ -1056,7 +1119,7 @@ export class AdventureScene extends PixelScene {
   private followHours(): void {
     const { today, curriculum } = this;
     if (!today || !curriculum || this.todayString() !== this.castDay || !this.free || this.menuOpen) return;
-    const characters = inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES);
+    const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays);
     const here = (of: CastToday['characters']) => Object.keys(of).filter((id) => of[id] === this.sceneData.id).sort().join();
     const changed = here(characters) !== here(today.characters);
     this.today = { ...today, characters };

@@ -5,7 +5,8 @@ import { characterDefSchema } from '../character/character';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { setCast } from './cast';
-import { castToday, inHours, wandererPlay, type CastTodayInput } from './castToday';
+import { AILMENT_RULES, helpRound, unwellToday } from '../ailment/ailment';
+import { castToday, inHours, keptStanding, wandererPlay, type CastTodayInput } from './castToday';
 import { DEFAULT_PRESENCE_RULES } from './presenceRules';
 import { DEFAULT_WANDERER_RULES, sendWanderer } from './wanderer';
 import type { WorldState } from './worldState';
@@ -34,6 +35,21 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(castToday(input({ curriculum: always, openScenes: ['knoll'] }), rules).characters).toEqual({ puuvaim: 'knoll' });
     // not enough practice yet: nobody
     expect(castToday(input({ curriculum: always, log: { bars: [] } }), rules).characters).toEqual({});
+  });
+
+  it('ft_1_73.AC2 its hours decide when a character stands in its scene, never whether it is the one unwell today; just made well, it stays while the student is with it', () => {
+    const hours = setCast(plain, 'puuvaim', { chance: 1, hours: { 3: [[9, 10]] } });
+    const cast = (minute: number) => castToday(input({ curriculum: hours, minute }), rules);
+    const inside = cast(9 * 60 + 30), over = cast(11 * 60);
+    expect(over.characters.puuvaim).toBeUndefined();
+    const unwell = (today: typeof inside) => unwellToday([puuvaim, fisherman].filter((c) => today.picked[c.id] !== undefined), empty, '1998-11-18', new Set(['reach']), 'p');
+    expect([unwell(inside), unwell(over)]).toEqual(['puuvaim', 'puuvaim']);
+    expect(keptStanding(over.characters, over.picked, 'puuvaim')).toEqual({ ...over.characters, puuvaim: 'knoll' });
+    expect(keptStanding(over.characters, over.picked, null)).toBe(over.characters);
+    // one not here at all today is not brought by it
+    expect(keptStanding({}, {}, 'puuvaim')).toEqual({});
+    const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'puuvaim', true, '1998-11-18'), empty);
+    expect(unwellToday([puuvaim], well, '1998-11-18', new Set(['reach']), 'p')).toBeNull();
   });
 
   it('ft_1_50.AC8 a character picked for the day stands in its scene only inside its hours; with no minute given, all day', () => {

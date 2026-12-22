@@ -7,6 +7,7 @@
  * and written into the rules object once when a page starts (`applyTunables`). A tunable's field must never be copied into
  * another constant at load (`tunables.test.ts` checks the ones it can).
  */
+import { AILMENT_RULES } from '../ailment/ailment';
 import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
@@ -251,6 +252,10 @@ export const TUNABLES: readonly Tunable[] = [
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'AILMENT_RULES', 'ailment', AILMENT_RULES, {
+    rounds: { feature: 'ft_1_73', note: 'A character who is unwell is well after this many counted rounds', unit: 'count', min: 1, max: 9, step: 1 },
+    wellDays: { feature: 'ft_1_73', note: 'A character made well asks again this many days later at the earliest', unit: 'days', min: 1, max: 30, step: 1 },
+  }, { context: ['TRANSPOSE_RULES'] }),
 ];
 
 /**

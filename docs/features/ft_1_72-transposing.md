@@ -3,8 +3,8 @@ id: "ft_1_72"
 title: "Transposing: a known tune moved to another key"
 scope: "A trainer of transposing: four bars of a tune the student knows lie partly outside the keys it may use now, and the student plays them where the whole tune fits; each right key writes its note on the moved line, so what is played always stands at its place on the staff; eleven steps from one missing note to a tune played straight off the page in time; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "medium"
-status: "slices 1 and 2 built: steps 1 to 5 played from the stand (src/core/transpose, src/game/TransposeScene.ts), with the band of the keys within reach, the marks of a miss, the count, the teacher's switch and Estonian; steps 6 to 11 and the first character's request open; verified on the virtual device only"
-completeness: 50
+status: "slices 1 and 2 built: steps 1 to 5 played from the stand (src/core/transpose, src/game/TransposeScene.ts), with the band of the keys within reach, the marks of a miss, the count, the teacher's switch and Estonian; the oak spirit asks for it on the knoll (slice 4, ft_1_73); steps 6 to 11 open; verified on the virtual device only"
+completeness: 60
 depends_on: ["core_19", "core_18"]
 ---
 # ft_1_72: Transposing
@@ -32,7 +32,7 @@ Some keys of a tune are out of reach, and the student moves the tune to where al
 | 1 | The steps, the rounds, the reach, the page and the misses in the core (built) | medium |
 | 2 | The screen: steps 1 to 5 from the stand, the band, the miss symbols, the count, the teacher's switch, Estonian; an ergonomics review and tester runs (built) | medium |
 | 3 | Steps 6 to 9: the start found by the student, wide tunes, both hands; the mark of a move that keeps the letter (a semitone up is not a 1) | small |
-| 4 | The oak spirit asks for it on the knoll with its broken branch (ft_1_73), and the moved line sounds from it at the end | medium |
+| 4 | (built) The oak spirit asks for it on the knoll with its broken branch (ft_1_73) | medium |
 | 5 | Steps 10 and 11: off the page, then on the clock | medium |
 
 - In the 52 shipped pieces that hold a tune for it, steps 1 to 3 find a round in 28, step 4 in 27, step 5 in 26, step 6 in 36, step 9 in 37 and the others in all.
