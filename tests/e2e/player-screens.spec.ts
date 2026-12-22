@@ -1054,7 +1054,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       piece.composer = 'J. S. Bach';
       menu.scene.restart();
     }, long);
-    await waitForScene(page, 'menu');
+    // a restart takes effect on the next frame: until then the old book still stands, and it counts as the menu
+    await expect.poll(() => page.evaluate((title) => (window.__game.scene.getScene('menu') as unknown as { pieceButtons: { labelText: string }[] }).pieceButtons.some((b) => b.labelText === title), long)).toBe(true);
     const card = await page.evaluate((title) => {
       const menu = window.__game.scene.getScene('menu') as unknown as {
         pieceButtons: { labelText: string; rect: { x: number; y: number; width: number; height: number }; textLines(): { x: number; y: number; width: number; height: number }[] }[];
