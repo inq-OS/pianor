@@ -69,12 +69,13 @@ test.describe('The bars mixed up (ft_1_68)', () => {
     await expect.poll(() => snap(page).then((s) => [s.placed, s.marks.includes('partMark:0:tick')])).toEqual([1, true]);
     if (SHOTS) await page.waitForTimeout(400);
     await shot(page, 'mix-one');
-    // slow keys are not played over: only after a while with none the bar sounds again, and then it is played from its start
-    for (const key of round.parts[1]!.slice(0, 2)) {
+    // slow keys, a slip among them, are not played over: only after a while with none the bar sounds again, and then it is played from its start
+    const [first, second] = round.parts[1]!, slip = 37;
+    for (const [i, key] of [first!, slip, second!].entries()) {
       await playWithVirtualPiano(page, [key]);
       await page.waitForTimeout(3_000);
+      expect(await snap(page)).toMatchObject({ playing: false, played: i < 2 ? 1 : 2 });
     }
-    expect(await snap(page)).toMatchObject({ playing: false, played: 2 });
     await expect.poll(() => snap(page).then((s) => [s.playing, s.played]), { timeout: 8_000 }).toEqual([true, 0]);
     for (const [i, part] of round.parts.slice(1).entries()) {
       await playWithVirtualPiano(page, part);

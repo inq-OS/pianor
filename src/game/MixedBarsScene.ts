@@ -116,7 +116,10 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
     // nothing marks the bar asked while no key of it was played: that would tell which it is
     if (this.played.size > 0) this.session?.feedback(event, state);
     if (other === null) {
-      if (this.played.size > 0) return;
+      if (this.played.size > 0) {
+        this.goOn(event.midi);
+        return;
+      }
       this.soundAgain(event.midi);
       this.tweens.add({ targets: this.asks, alpha: 0.2, duration: BLINK_MS, yoyo: true, repeat: 1 });
       return;
