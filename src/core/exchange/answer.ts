@@ -110,13 +110,27 @@ export function answer(state: ExchangeState, played: { wrong: number; firstTry: 
 /** Esc or Back: what was played stays played. */
 export const leave = (state: ExchangeState): ExchangeState => (state.done ? state : { ...state, done: 'left' });
 
-/** 1 XP a note right first try, win, lose or left (ft_1_21.AC28, the lesson rule ft_0_10.AC10). */
-export const exchangeXp = (state: Pick<ExchangeState, 'turns'>): number => state.turns.reduce((sum, t) => sum + t.firstTry, 0);
+/**
+ * What a made question pays (ft_1_21.AC28, d356: paid for what was hard, never for how many notes): this much and one more for
+ * each level of its ladder, all of it for an answer right at the first keys. AX-3 provisional: with 2 an exchange's made
+ * questions pay on average over a ladder about what their notes paid at 1 XP each.
+ */
+export const MADE_PAY = { base: 2, perLevel: 1 } as const;
+
+/** The XP of a made question of `level` with `share` (0 to 1) of its answer's notes right first try; a fraction, rounded once an exchange. */
+export const madeXp = (level: number, share: number): number => (MADE_PAY.base + MADE_PAY.perLevel * level) * Math.min(1, Math.max(0, share));
+
+/** What the turns pay, win, lose or left: a pair of the book 1 XP a note right first try, a made one by its level (`madeXp`); a note right pays at least 1. */
+export function exchangeXp({ turns }: { readonly turns: readonly ExchangeTurn[] }): number {
+  const xp = turns.reduce((sum, t) => sum + (t.made ? madeXp(t.made.level, t.firstTry / Math.max(1, t.notes)) : t.firstTry), 0);
+  return turns.some((t) => t.firstTry > 0) ? Math.max(1, Math.round(xp)) : 0;
+}
 
 /** The profile's record of a finished exchange, a left one too (the trial reads it, ft_1_21.AC36); null while it runs. `made` says which pairs were made, and for what level. */
 export function exchangeRecord(state: ExchangeState, at: string, made: ReadonlyMap<string, MadeAt> = new Map()): ExchangeRecord | null {
   if (state.done === undefined) return null;
-  return { at, visitor: state.visitor, outcome: state.done, turns: state.turns.map((turn) => ({ ...turn, ...(made.has(turn.pair) ? { made: made.get(turn.pair)! } : {}) })), xp: exchangeXp(state) };
+  const turns = state.turns.map((turn) => ({ ...turn, ...(made.has(turn.pair) ? { made: made.get(turn.pair)! } : {}) }));
+  return { at, visitor: state.visitor, outcome: state.done, turns, xp: exchangeXp({ turns }) };
 }
 
 /** An answer's count from the judge's events (Learn's Wait judge): wrong keys, notes right at the first key, notes. */
