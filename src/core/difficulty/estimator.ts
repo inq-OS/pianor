@@ -7,6 +7,7 @@
  */
 import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
+import { isBlackKey } from '../chart/pitch.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { sliceChart } from '../chart/section.ts';
 import { complexityOf } from '../properties/complexity.ts';
@@ -26,6 +27,8 @@ export interface BarFeatures {
   shifts: number;
   /** Notes whose sharp, flat or natural is not the key signature's. */
   accidentals: number;
+  /** The share of the bar's sounding time, over its pressed notes, that is on black keys, 0 to 1: a note split in two changes nothing. */
+  blackKeys: number;
   /** Extra keys one hand presses together (a three-note chord is 2). */
   chordNotes: number;
   /**
@@ -63,6 +66,7 @@ const BAR_DIMENSION: Record<keyof typeof DIFFICULTY_WEIGHTS.bar, Dimension> = {
   leapPoints: 'pitch',
   shifts: 'hands',
   accidentals: 'reading',
+  blackKeys: 'reading',
   chordNotes: 'texture',
   handsParallel: 'hands',
   handsOverHeld: 'hands',
@@ -121,54 +125,62 @@ export interface Difficulty {
 }
 
 /**
- * The weights are fitted on the page order of the old books (program-difficulty 4.4, ft_1_59 slice 2: first halves,
- * `npx tsx tools/analysis/fit-books-cli.ts --accept`), then all multiplied by one factor (1.23) so a score keeps the size
- * it had (the median piece of content scores as before; XP paid by the score keeps its meaning). Bars are joined by their
- * plain mean, which ordered the held-out books best. Nobody tunes them by hand: a new fit replaces them.
+ * The weights are fitted on the page order of the old books (core_08 rules 18 and 24, `npx tsx
+ * tools/analysis/fit-books-cli.ts --accept`), over what each feature adds (`featureLoad`). They stand at the size that keeps
+ * the median piece's score where it was before the first fit. Bars are joined by their plain mean, which ordered the
+ * held-out books best. Nobody tunes them by hand: a new fit replaces them. XP does not read them (`progression/payRuler.ts`).
  */
 export const DIFFICULTY_WEIGHTS = {
   bar: {
-    onsetsPerSecond: 1.08,
-    rhythm: 1.11,
-    leapPoints: 0.11,
-    shifts: 1.59,
-    accidentals: 0.97,
-    chordNotes: 0.43,
-    /** Fitted; the fit kept the order of core_08 rule 2: parallel, over a held note, contrary, two rhythms. */
-    handsParallel: 0.66,
-    handsOverHeld: 1.78,
-    handsContrary: 2.45,
-    handsTwoRhythms: 3.69,
-    extraVoices: 2.47,
-    graces: 1.23,
+    onsetsPerSecond: 1.53,
+    rhythm: 1.2,
+    leapPoints: 0.18,
+    shifts: 2.13,
+    accidentals: 1.68,
+    blackKeys: 10.95,
+    chordNotes: 0.66,
+    /** The books ask nothing for the first three beyond their notes; they keep a little, so the order of core_08 rule 2 holds. */
+    handsParallel: 0.1,
+    handsOverHeld: 0.3,
+    handsContrary: 0.6,
+    handsTwoRhythms: 3.26,
+    extraVoices: 3.74,
+    graces: 1.88,
   },
   piece: {
     /** How much the hardest bar counts above the mean of the bars: none, the plain mean ordered the held-out books best (4.4). */
     peak: 0,
-    meterChanges: 1.24,
-    keyChanges: 1.86,
-    tempoChanges: 0.62,
-    keySignature: 0.73,
+    meterChanges: 1.28,
+    keyChanges: 1.93,
+    tempoChanges: 0.64,
+    keySignature: 0.84,
     /** Per semitone beyond a five-finger span (7 semitones). */
-    range: 0.33,
-    bothClefs: 1.34,
+    range: 0.22,
+    bothClefs: 1.81,
     /** Per doubling of the length beyond 4 bars. */
-    length: 1.25,
+    length: 1.79,
   },
   /**
    * Score at which each step of the scale from 2 to 10 starts: the Beginner grade (d138, d157). Steps 2 to 6 are
    * set by the anchors (every Beginner anchor lands in its band; a held fifth under a tune is step 5 at most), and steps 7 to
-   * 10 take equal ratios up to `beginnerEnd`, since no anchor scores between 10.3 and 19.8 yet.
+   * 10 take equal ratios up to `beginnerEnd`, since no anchor scores in between yet.
    */
-  scaleStarts: [1.8, 2.75, 3.9, 6.7, 10.4, 11.9, 13.6, 15.5, 17.8],
+  scaleStarts: [2.5, 3.9, 5.3, 7.1, 10.0, 11.5, 13.3, 15.3, 17.6],
   /** Score at which the Beginner grade ends (20 points) and Intermediate starts. */
   beginnerEnd: 20.3,
   /**
-   * How fast the points above Beginner climb towards 100: 20 + 80 (1 - e^(-(score - beginnerEnd) / tail)). Fitted to the
-   * publisher's levels of CIPI's works (core_08 rule 15). AX-3 provisional: the mapping of those levels onto the points.
+   * How fast the points above Beginner climb towards 100: 20 + 80 (1 - e^(-(score - beginnerEnd) / tail)). Set so
+   * the points fitted to the publisher's levels of CIPI's works (core_08 rule 15) stay where they were. AX-3 provisional: the
+   * mapping of those levels onto the points.
    */
-  tail: 40.6,
+  tail: 42,
 } as const;
+
+/**
+ * What a bar's feature counts: its power of three quarters (core_08 rule 24), so each further shift, leap or note of a bar
+ * adds less than the one before it. A broken chord that only changes its notes is one thing to learn, however many keys it takes.
+ */
+export const featureLoad = (value: number): number => value ** 0.75;
 
 type LengthKind = 'plain' | 'dotted' | 'tuplet';
 
@@ -212,6 +224,8 @@ export function difficultyOf(chart: Chart): Difficulty {
     leapPoints: 0,
     shifts: 0,
     accidentals: 0,
+    noteTicks: 0,
+    blackTicks: 0,
     chordNotes: 0,
     motion: { parallel: 0, overHeld: 0, contrary: 0, twoRhythms: 0 },
     voices: new Map<string, Set<number>>(),
@@ -232,6 +246,8 @@ export function difficultyOf(chart: Chart): Difficulty {
     b.presses++;
     b.onsets.add(`${handOf(n.track)}|${n.tick}`);
     if (n.spelling.alter !== keyAlters(keyAt(n.tick).fifths)[n.spelling.step]) b.accidentals++;
+    b.noteTicks += n.dur;
+    if (isBlackKey(n.midi)) b.blackTicks += n.dur;
     const voices = b.voices.get(handOf(n.track)) ?? new Set<number>();
     b.voices.set(handOf(n.track), voices.add(n.voice));
   }
@@ -280,6 +296,7 @@ export function difficultyOf(chart: Chart): Difficulty {
       leapPoints: b.leapPoints,
       shifts: b.shifts,
       accidentals: b.accidentals,
+      blackKeys: b.noteTicks > 0 ? round(b.blackTicks / b.noteTicks) : 0,
       chordNotes: b.chordNotes,
       handsParallel: b.presses > 0 ? round(b.motion.parallel / b.presses) : 0,
       handsOverHeld: b.presses > 0 ? round(b.motion.overHeld / b.presses) : 0,
@@ -289,7 +306,7 @@ export function difficultyOf(chart: Chart): Difficulty {
       graces: b.graces,
     };
     const raw = noParts();
-    if (b.presses > 0) for (const key of Object.keys(BAR_DIMENSION) as (keyof typeof BAR_DIMENSION)[]) raw[BAR_DIMENSION[key]] += w.bar[key] * features[key];
+    if (b.presses > 0) for (const key of Object.keys(BAR_DIMENSION) as (keyof typeof BAR_DIMENSION)[]) raw[BAR_DIMENSION[key]] += w.bar[key] * featureLoad(features[key]);
     return { bar: { index: b.bar.index, printed: b.bar.index + (pickup ? 0 : 1), score: round(sumParts(raw)), parts: roundParts(raw), features }, raw };
   });
   const barResults = scored.map((s) => s.bar);
@@ -326,6 +343,13 @@ export function difficultyOf(chart: Chart): Difficulty {
   const score = sumParts(parts);
 
   return { scale: scaleOf(score), points: pointsOf(score), score: round(score), parts: roundParts(parts), bars: barResults, hardest, piece };
+}
+
+/** Where the steps and the points of a score are cut (the fields of `DIFFICULTY_WEIGHTS`). */
+export interface PointLimits {
+  readonly scaleStarts: readonly number[];
+  readonly beginnerEnd: number;
+  readonly tail: number;
 }
 
 /** The half star (1 to 50, d157) for an estimator score; 1 to 10 are the steps of d138. A higher score never gets a lower one. */
@@ -368,10 +392,14 @@ export function upperPoints(score: number, beginnerEnd: number, tail: number): n
  * (`tail`, AX-3 provisional). A higher score never gets fewer points.
  */
 export function pointsOf(score: number): number {
-  const w = DIFFICULTY_WEIGHTS;
-  if (score >= w.beginnerEnd) return upperPoints(score, w.beginnerEnd, w.tail);
-  const starts = [0, ...w.scaleStarts, w.beginnerEnd];
-  const step = scaleOf(score);
+  return pointsWithin(score, DIFFICULTY_WEIGHTS);
+}
+
+/** `pointsOf` for a score that is cut at limits of its own. */
+export function pointsWithin(score: number, limits: PointLimits): number {
+  if (score >= limits.beginnerEnd) return upperPoints(score, limits.beginnerEnd, limits.tail);
+  const starts = [0, ...limits.scaleStarts, limits.beginnerEnd];
+  const step = 1 + limits.scaleStarts.filter((start) => score >= start).length;
   const within = (score - starts[step - 1]!) / (starts[step]! - starts[step - 1]!);
   return 2 * step - (within >= 0.5 ? 0 : 1);
 }

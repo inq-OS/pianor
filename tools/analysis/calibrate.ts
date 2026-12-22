@@ -6,7 +6,7 @@
  * curriculum order and the confirmed numbers (`tests/content/pieceDifficulty.test.ts`). `calibrate-cli.ts` is the command.
  */
 import type { Chart } from '../../src/core/chart';
-import { DIFFICULTY_WEIGHTS, difficultyOf } from '../../src/core/difficulty';
+import { DIFFICULTY_WEIGHTS, difficultyOf, featureLoad } from '../../src/core/difficulty';
 import { measuredDifficulty } from '../../src/core/progression/measuredDifficulty';
 import { practiceLogSchema, type BarPlay, type PracticeLog } from '../../src/core/progression/practiceLog';
 import { fitRidge, spearman } from './fitting';
@@ -20,7 +20,7 @@ export interface BarSample {
   pieceId: string;
   /** 0-based bar of the piece. */
   bar: number;
-  /** The bar's features in `WEIGHT_KEYS` order. */
+  /** What the bar's features count (`featureLoad`), in `WEIGHT_KEYS` order. */
   raw: number[];
   /** The same minus their mean over the piece's measured bars: the gap is relative to the piece, so are the features. */
   x: number[];
@@ -42,7 +42,7 @@ export function barSamples(log: readonly BarPlay[], chartOf: (pieceId: string) =
     const measured = measuredDifficulty(log, pieceId, prior);
     const rows = measured.bars.flatMap((m) => {
       const bar = prior.bars.find((b) => b.index === m.bar);
-      return m.gap === null || !bar || bar.features.presses === 0 ? [] : [{ bar: m.bar, raw: WEIGHT_KEYS.map((k) => bar.features[k]), y: m.gap }];
+      return m.gap === null || !bar || bar.features.presses === 0 ? [] : [{ bar: m.bar, raw: WEIGHT_KEYS.map((k) => featureLoad(bar.features[k])), y: m.gap }];
     });
     const mean = WEIGHT_KEYS.map((_, j) => rows.reduce((s, r) => s + r.raw[j]!, 0) / Math.max(1, rows.length));
     for (const r of rows) samples.push({ pieceId, bar: r.bar, raw: r.raw, x: r.raw.map((v, j) => v - mean[j]!), y: r.y });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
-import { difficultyOf } from '../difficulty';
+import { payPoints } from './payRuler';
 import progressionJson from '../../../content/curriculum/progression.json';
 import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
@@ -44,7 +44,7 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
     expect(crawled.ratio).toBeCloseTo(0.25, 2);
     // paid as the same notes written at the crawled tempo, at least three tenths below the written tempo's pay
     const writtenSlow = { ...sixteenths, tempoMap: [{ tick: 0, bpm: 22.5 }] };
-    expect(crawled.points).toBe(difficultyOf(writtenSlow).points);
+    expect(crawled.points).toBe(payPoints(writtenSlow));
     expect(crawled.points).toBeLessThanOrEqual(atTempo.points * 0.7);
   });
 
@@ -58,7 +58,7 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
   it('ft_0_10.AC9 playing faster than written pays no more than the written tempo', () => {
     const fast = playMeasure(triplets, played(triplets, 180));
     expect(fast.ratio).toBe(1);
-    expect(fast.points).toBe(difficultyOf(triplets).points);
+    expect(fast.points).toBe(payPoints(triplets));
   });
 
   it('ft_0_10.AC9 the pass grade scales the pay, and nothing is ever below 0', () => {
@@ -77,7 +77,7 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
   it('a chord counts once, and too few onsets read the written tempo and no spread', () => {
     expect(playedTempoRatio(quarters, [{ tick: 0, ms: 0 }, { tick: 0, ms: 5 }, { tick: PPQ, ms: 1000 }])).toBeNull();
     const m = playMeasure(quarters, [{ tick: 0, ms: 0 }]);
-    expect(m).toEqual({ points: difficultyOf(quarters).points, spread: null, ratio: 1 });
+    expect(m).toEqual({ points: payPoints(quarters), spread: null, ratio: 1 });
   });
 });
 
