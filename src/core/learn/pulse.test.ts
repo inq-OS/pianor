@@ -305,7 +305,7 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     expect(pulseStartBpm({ ...START_PULSE, bpm: 104 }, [70, 80, 90])).toBe(104);
   });
 
-  it.each([['faster', 300], ['slower', 2200]])('ft_1_64.AC6 a student who now plays far %s than the kept pace is met there by the next run, never held at the step', (_, quarterMs) => {
+  it.each([['faster', 300], ['slower', 2500]])('ft_1_64.AC6 a student who now plays far %s than the kept pace is met there by the next run, never held at the step', (_, quarterMs) => {
     const piece = quarters(4);
     const plan = pulsePlan(piece);
     const notes = [75]; // learned at 800 ms a quarter
@@ -315,10 +315,20 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     expect(evenRun(first)).toMatchObject({ streak: 1 });
   });
 
+  it.each([['far too fast', 200], ['of stops only', 9000]])('ft_1_64.AC6 one odd run %s spoils no even run after it', (_, quarterMs) => {
+    const piece = quarters(1);
+    const plan = pulsePlan(piece);
+    const kept: PulseProgress = { ...START_PULSE, bpm: 100 };
+    const after = (progress: PulseProgress, ms: number) => afterPulseRun(plan, progress, pulseRun(piece, played(piece, steady(piece, ms)), pulseStartBpm(progress, [])), '2000-01-03');
+    const odd = after(kept, quarterMs);
+    expect(odd.streak).toBe(0);
+    expect(after(odd, 600).streak).toBe(1);
+  });
+
   it('ft_1_64.AC6 a run a little off the kept pace moves no start: the lock-on reaches it', () => {
     const at = (bpm: number) => pulseStartBpm({ ...START_PULSE, bpm: 100, tests: [{ day: '2000-01-03', step: 0, kind: 'whole', firstBar: 0, bpm, spread: 30, drift: 0, stops: 0, counts: false, bars: [] }] }, []);
     expect([60, 100, 145].map(at)).toEqual([100, 100, 100]);
-    expect([40, 160].map(at)).toEqual([40, 160]);
+    expect([40, 160].map(at)).toEqual([null, null]);
   });
 });
 
