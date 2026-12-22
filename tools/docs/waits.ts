@@ -19,14 +19,16 @@ export interface Wait {
 }
 
 const ID = String.raw`(?:ft_[\dY]_\d{2}[a-z]?|core_\d{2})`;
-const PERSON = /\b(?:maintainer|painter|home trial|playtest|players?|parent|real (?:keyboard|piano|play|scores)|EZ-220|photos?)\b/i;
+const PERSON = /\b(?:maintainer|home trial|playtest|players?|parent|real (?:keyboard|piano|play|scores)|EZ-220|photos?)\b/i;
 const OPEN = new Set(['ASAP', 'TODO', 'NEEDS-HUMAN', 'IDEA', 'KERI-TODO']);
+
+/** The text without its link targets. */
+const plain = (text: string): string => text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
 
 const ownId = (file: string): string | undefined => new RegExp(`/(${ID})-`).exec(file)?.[1];
 
 export function waitsOf(item: TagItem): Wait[] {
-  const plain = item.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
-  return [...plain.matchAll(/\bwaits on ((?:"[^"]*"|\.(?=AC\d)|[^".;:])+)/g)].map((m) => {
+  return [...plain(item.text).matchAll(/\b[Ww]aits on ((?:"[^"]*"|\.(?=AC\d)|[^".;:])+)/g)].map((m) => {
     const clause = m[1]!.trim();
     const own = ownId(item.file);
     const criteria = [...clause.matchAll(new RegExp(String.raw`(?:\b(${ID})\.|(?<![\w.]))(AC\d+)\b`, 'g'))].flatMap((c) => (c[1] ?? own ? [`${c[1] ?? own}.${c[2]}`] : []));
@@ -39,10 +41,11 @@ export function waitsOf(item: TagItem): Wait[] {
 /** The waits that are over, and those that nothing would ever end. One on a person's part ends by that person's answer. */
 export function lintWaits(items: readonly TagItem[], criteria: readonly Criterion[]): Issue[] {
   const byId = new Map(criteria.map((c) => [c.id, c]));
-  const texts = new Map<string, TagItem[]>();
+  // what a tag says of its own work: the words it quotes from the tag it waits on keep no one waiting
+  const texts = new Map<string, string[]>();
   for (const i of items) {
     const id = ownId(i.file);
-    if (id !== undefined && OPEN.has(i.kind)) texts.set(id, [...(texts.get(id) ?? []), i]);
+    if (id !== undefined && OPEN.has(i.kind)) texts.set(id, [...(texts.get(id) ?? []), waitsOf(i).reduce((text, wait) => text.replace(wait.clause, ''), plain(i.text))]);
   }
   return items.flatMap((item) => {
     const problem = (message: string): Issue => ({ severity: 'error', file: item.file, line: item.line, message: `${message} (docs/how-we-work.md, "Waiting")` });
@@ -52,7 +55,7 @@ export function lintWaits(items: readonly TagItem[], criteria: readonly Criterio
         if (!c) return [problem(`this tag waits on ${id}, which no feature file lists: say what it waits on`)];
         return !c.human && c.coveredBy.some((f) => /\.(?:test|spec)\.ts$/.test(f)) ? [problem(`${id} is built, so this tag is free: do the work, or say what it still waits on`)] : [];
       }),
-      ...wait.tags.filter((t) => !(texts.get(t.id) ?? []).some((i) => i !== item && i.text.includes(t.words)))
+      ...wait.tags.filter((t) => !(texts.get(t.id) ?? []).some((text) => text.includes(t.words)))
         .map((t) => problem(`no open tag of ${t.id} says "${t.words}" any more, so this tag is free: do the work, or say what it still waits on`)),
       ...(wait.person ? [] : wait.bare).map((id) => problem(`this tag waits on ${id} but not on which part: name its criterion (${id}.AC1) or the words of its open tag (${id} "…")`)),
       ...(wait.criteria.length + wait.tags.length + wait.bare.length === 0 && !wait.person ? [problem(`nothing tells when "waits on ${wait.clause}" is over: name a criterion, the words of an open tag, or whose part it is`)] : []),

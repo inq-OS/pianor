@@ -92,5 +92,4 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
 - **ft_Y_25.AC5** A run played through a listener has no hold in its score, and its results neither add nor take away
   for holds.
 - **ft_Y_25.AC6** Notes the game sounds itself (a phrase, a demo, a click) are not reported as the student's.
-- **ft_Y_25.AC7** On a real acoustic piano in a quiet room, a level 1 piece in Wait mode is played through to the end
-  with the built-in microphone and with a USB microphone, with no right note marked wrong [human].
+- **ft_Y_25.AC7** On a real acoustic piano in a quiet room, a level 1 piece in Wait mode is played through to the end with the built-in microphone and with a USB microphone, with no right note marked wrong [human].

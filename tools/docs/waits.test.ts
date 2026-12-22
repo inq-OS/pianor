@@ -29,6 +29,8 @@ describe('what a work tag waits on', () => {
     expect(messages([...waiting, ...tags('ft_1_32', '- TODO(R2): a song in levels, one a day')])).toEqual([]);
     expect(messages([...waiting, ...tags('ft_1_32', '- TODO(R2): another')])[0]).toMatch(/no open tag of ft_1_32 says "a song in levels" any more/);
     expect(messages(tags('ft_1_21', '- TODO(R2): x; waits on ft_1_21 "the first".'))).toHaveLength(1);
+    // two that wait on the same gone tag do not keep each other waiting
+    expect(messages(tags('ft_1_21', '- TODO(R2): x; waits on ft_1_21 "the first".\n- TODO(R2): y. Waits on ft_1_21 "the first".'))).toHaveLength(2);
   });
 
   it('refuses a wait nothing would end: a feature with no part named, or no one\'s part', () => {
