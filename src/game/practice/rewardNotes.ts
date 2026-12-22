@@ -152,15 +152,17 @@ export function eyePrize(won: boolean): Bitmap {
   return fromAscii(EYE, { '.': C.clear, ...(won ? { d: C.ink, f: C.blue } : COLOURS.todo) });
 }
 
-/** The Ear quest's ear: its rim, the fold inside; 10 rows as the clef. d: the line; f: the inside. */
-const EAR = ['...dddd..', '..dffffd.', '.dffddffd', '.dfdffdfd', '..dffdffd', '...dfdfd.', '...dffd..', '..dffd...', '..dfd....', '...d.....'];
+/** The Ear quest's fox: its head from the front, the eyes closed to listen; 10 rows as the clef. d: the line and the eyes; f: the fur. */
+const FOX = [
+  'd.........d', 'dd.......dd', 'dfd.....dfd', 'dffdddddffd', 'dfffffffffd', 'dfddfffddfd', '.dfffffffd.', '..dfffffd..', '...dfdfd...', '....ddd....',
+];
 
 /**
- * The Ear quest's prize on a piece's card (ft_1_68 rule 4): an ear, gold in the book's dark ink once the quest is won (it has no
- * medal), only its outline before. TODO(painter, R2) in ft_1_32.
+ * The Ear quest's prize on a piece's card (ft_1_68 rule 4), "Fox ear" to the student: a listening fox, orange in the book's dark ink
+ * once the quest is won (it has no medal), only its outline before. TODO(painter, R2) in ft_1_32.
  */
-export function earPrize(won: boolean): Bitmap {
-  return fromAscii(EAR, { '.': C.clear, ...(won ? { d: C.ink, f: C.gold } : COLOURS.todo) });
+export function foxPrize(won: boolean): Bitmap {
+  return fromAscii(FOX, { '.': C.clear, ...(won ? { d: C.ink, f: C.orange } : COLOURS.todo) });
 }
 
 /** The Mend quest's note put back: a head and its stem between the two halves of the line it fell from; 10 rows as the clef. d: the line; f: the head. */

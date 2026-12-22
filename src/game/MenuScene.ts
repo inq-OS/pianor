@@ -15,7 +15,7 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { barlinePrize, clefPrize, earPrize, eyePrize, mendPrize, touchPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { barlinePrize, clefPrize, eyePrize, foxPrize, mendPrize, touchPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
 import { performanceRewards } from '../core/learn/performance';
 import { tempoRewards } from '../core/autotrain/prizes';
 import { autotrainRulesFor } from '../core/autotrain/rules';
@@ -1225,7 +1225,7 @@ export class MenuScene extends PixelScene {
     return [...this.questSigns(piece), ...signs];
   }
 
-  /** The side quests' prizes on a card, outside the stages' (ft_1_68): the Mend quest's note, the Ear quest's ear, Touch's sign, then First sight's eye, each an outline once begun. */
+  /** The side quests' prizes on a card, outside the stages' (ft_1_68): the Mend quest's note, the Ear quest's fox, Touch's sign, then First sight's eye, each an outline once begun. */
   private questSigns(piece: Piece): CardSign[] {
     const { profiles } = contextOf(this);
     const kept = profiles.learnProgressOf(piece.chart.id);
@@ -1240,10 +1240,10 @@ export class MenuScene extends PixelScene {
       const won = kept.quests?.touch !== undefined;
       signs.unshift({ bitmap: touchPrize(won, kept.touch.medal ?? null), name: `touchPrize:${won ? 'won' : 'empty'}`, kind: 'touch' });
     }
-    // and the Ear quest's ear once a round of it was played (ft_1_68 rule 4): its outline, then won
+    // and the Ear quest's fox once a round of it was played (ft_1_68 rule 4): its outline, then won
     if (kept.ear && kept.ear.rounds > 0) {
       const won = kept.quests?.ear !== undefined;
-      signs.unshift({ bitmap: earPrize(won), name: `earPrize:${won ? 'won' : 'empty'}`, kind: 'ear' });
+      signs.unshift({ bitmap: foxPrize(won), name: `foxPrize:${won ? 'won' : 'empty'}`, kind: 'ear' });
     }
     // and the Mend quest's note once a round of it was played (ft_1_68 rule 6): its outline, then won
     if (kept.mend && kept.mend.rounds > 0) {

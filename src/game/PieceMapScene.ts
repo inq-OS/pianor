@@ -33,7 +33,7 @@ import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { PAPER, questEar, questEye, questMend, questTouch } from './ui/sharp/pieceMapShapes';
+import { PAPER, questEye, questFox, questMend, questTouch } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect, type SharpIcon } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
@@ -44,7 +44,7 @@ const TITLE = { xHeight: 5.5, least: 4, baseline: ROOM_MAP.title.baseline } as c
 const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', touch: 'disc', ear: 'disc', mend: 'disc', none: 'disc' };
 
 /** Each side quest's mark on its seal (ft_1_68 rule 1). */
-const QUEST_MARK: Partial<Record<LayerId, (size: number, won: boolean) => SharpIcon>> = { firstSight: questEye, touch: questTouch, ear: questEar, mend: questMend };
+const QUEST_MARK: Partial<Record<LayerId, (size: number, won: boolean) => SharpIcon>> = { firstSight: questEye, touch: questTouch, ear: questFox, mend: questMend };
 
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
