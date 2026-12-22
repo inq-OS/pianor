@@ -89,4 +89,20 @@ describe('a played rhythm sorted among its rivals (core_22.AC23)', () => {
     expect(sortRhythm(run([[3, 3], [2, 2], [1, 1], [3, 2], [2, 2], [1, 1]], QUARTER, 3 * QUARTER))[3]).not.toBe('right');
     expect(sortRhythm(run([[2, 2], [1, 1], [3, 2], [2, 2], [1, 1], [3, 2]], QUARTER, 3 * QUARTER))[2]).toBe('wrong');
   });
+
+  it('core_22.AC23 a dotted quarter and its eighth played as a quarter and an eighth are wrong, at one place and at all', () => {
+    const bars = (longs: readonly number[]) => sortRhythm(run([[2, 2], [2, 2], ...longs.flatMap((long) => [[1.5, long], [0.5, 0.5], [2, 2]] as const)]));
+    const dotted = (verdicts: readonly unknown[]) => verdicts.filter((_, i) => i >= 2 && (i - 2) % 3 < 2);
+    expect(dotted(bars([1]))).toEqual(['wrong', 'wrong']);
+    expect(dotted(bars([1, 1, 1]))).toEqual(Array(6).fill('wrong'));
+    expect(dotted(bars([1.5, 1.4, 1.5]))).toEqual(Array(6).fill('right'));
+    expect(sortRhythm(run([[2, 2], [2, 2], [3, 2], [1, 1], [2, 2], [2, 2]])).slice(2, 4)).toEqual(['wrong', 'wrong']);
+  });
+
+  it('core_22.AC23 a triplet is read against the plain notes: played as plain quarters it is not right, even where most notes are triplets', () => {
+    const plain = (written: readonly number[]) => sortRhythm(run(written.map((w) => [w, 1] as const))).filter((_, i) => written[i] !== 1);
+    const Q = 2 * T;
+    expect(plain([1, 1, Q, Q, Q, 1, 1, Q, Q, Q])).not.toContain('right');
+    expect(plain([Q, Q, Q, Q, Q, Q, 1, 1, Q, Q, Q])).not.toContain('right');
+  });
 });

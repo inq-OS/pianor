@@ -9,7 +9,7 @@ import { PPQ } from '../chart';
  *   quarter) are one figure, read by the ratio of the two on a log scale. The written ratio's rival is the even pair, and an
  *   even pair's rival is the swung one inside a beat (2 to 1) and the dotted one over beats (3 to 1).
  * - **Size.** A figure or a gap alone is read by its length against the pace of the figures beside it, a stop left out. The
- *   rival is half or twice the length; for a dotted length alone and a triplet it is half as long again.
+ *   rival is half or twice the length, but the dot left out for what holds a dot, and three plain notes for a triplet.
  *
  * A three (a triplet, or a beat's three eighths in 6/8) is one figure, read by its size; the eighths of 6/8, which no
  * size tells from another rhythm in the beat, are also read each against the other two. The boundary stands half-way between the written value and its rival, with an unsure band round
@@ -22,8 +22,11 @@ export const RHYTHM_SORT = {
   unsure: 0.1,
   /** The rival of a figure's or a gap's size: this many times as long, or as short. */
   sizeRival: 2,
-  /** The rival of a dotted length alone (the dot left out) and of a triplet (three eighths in place of three in a beat). */
-  nearRival: 1.5,
+  /** The shorter rival of a dotted length alone, and of a pair that holds one: the dot left out. */
+  dotAlone: 3 / 2,
+  dotInPair: 4 / 3,
+  /** The longer rival of a triplet: three plain eighths in place of three in a beat. */
+  tripletAsPlain: 3 / 2,
   /** A place as far off as this share of the way to its rival is wrong whatever the run's other places say, and no part of their pool. */
   mistake: 1,
   /** The rival inside a 6/8 beat's three eighths: one of them this many times as long as the other two. */
@@ -140,26 +143,47 @@ function shapeOff({ gaps }: Figure): number[] {
 
 const paceOf = (gaps: readonly PlayedGap[], heard = 0): number => sum(gaps.map((g) => g.playedMs ?? 0)) / sum(gaps.map((g) => g.writtenMs[heard] ?? g.writtenMs[0]!));
 
-/** Whether a figure's pace is that of the gaps around it, each counted once: a stop is no pace to read its neighbours by. */
-function keepsPace(figures: readonly Figure[], i: number): boolean {
-  const around = figures.slice(Math.max(0, i - RHYTHM_SORT.around), i + RHYTHM_SORT.around + 1).flatMap((f) => f.gaps);
-  const usual = weightedMedian(around.map((g) => ({ value: paceOf([g]), weight: 1 })));
-  return Math.abs(Math.log(paceOf(figures[i]!.gaps) / usual)) < Math.log(RHYTHM_SORT.sizeRival) / 2;
+/** Up to `count` figures on each side of one, from those within `RHYTHM_SORT.around` that `use` lets in, nearest first. */
+function besideOf(figures: readonly Figure[], i: number, count: number, use: (figure: Figure) => boolean): Figure[] {
+  const { around } = RHYTHM_SORT;
+  return [...figures.slice(Math.max(0, i - around), i).filter(use).slice(-count), ...figures.slice(i + 1, i + 1 + around).filter(use).slice(0, count)];
 }
 
-/** The size rival of a figure: a dot left out or a triplet as plain notes is half as long again, any other value twice. */
-const sizeRivalOf = ({ gaps }: Figure): number =>
-  isTuplet(gaps[0]!.ticks) || (gaps.length === 1 && isDotted(gaps[0]!.ticks)) ? RHYTHM_SORT.nearRival : RHYTHM_SORT.sizeRival;
+const isPlain = ({ gaps }: Figure): boolean => !isTuplet(gaps[0]!.ticks);
 
-/** A figure's size against the pace of the figures beside it; empty when they give none. */
-function sizeOff(figures: readonly Figure[], steady: readonly boolean[], i: number): number[] {
+/** The figures whose pace is that of the gaps around them, each gap counted once: a stop is no pace to read its neighbours by. */
+function steadyFigures(figures: readonly Figure[]): Set<Figure> {
+  const steady = figures.filter((figure, i) => {
+    const around = [figure, ...besideOf(figures, i, RHYTHM_SORT.around, (f) => isPlain(f) === isPlain(figure))].flatMap((f) => f.gaps);
+    const usual = weightedMedian(around.map((g) => ({ value: paceOf([g]), weight: 1 })));
+    return Math.abs(Math.log(paceOf(figure.gaps) / usual)) < Math.log(RHYTHM_SORT.sizeRival) / 2;
+  });
+  return new Set(steady);
+}
+
+/**
+ * The size rivals of a figure, how many times as short and as long: a value of twice or half the length, but for a dot left out
+ * (alone, or in a pair, a dotted quarter and an eighth played as a quarter and an eighth) and a triplet played as plain notes.
+ */
+function sizeRivalsOf({ gaps }: Figure): { shorter: number; longer: number } {
+  const { sizeRival, dotAlone, dotInPair, tripletAsPlain } = RHYTHM_SORT;
+  const [a, b] = gaps;
+  if (isTuplet(a!.ticks)) return { shorter: sizeRival, longer: tripletAsPlain };
+  if (!b) return { shorter: isDotted(a!.ticks) ? dotAlone : sizeRival, longer: sizeRival };
+  return { shorter: gaps.length === 2 && ratioOf(a!, b) === 3 ? dotInPair : sizeRival, longer: sizeRival };
+}
+
+/** A figure's size against the pace of the figures beside it, plain ones where there are any (a triplet is read against the beat); empty when they give none. */
+function sizeOff(figures: readonly Figure[], steady: ReadonlySet<Figure>, i: number): number[] {
   const figure = figures[i]!;
-  const from = Math.max(0, i - RHYTHM_SORT.beside);
-  const beside = figures.slice(from, i + RHYTHM_SORT.beside + 1).filter((f, j) => f !== figure && steady[from + j]);
+  const plain = besideOf(figures, i, RHYTHM_SORT.beside, (f) => isPlain(f) && steady.has(f));
+  const beside = plain.length > 0 ? plain : besideOf(figures, i, RHYTHM_SORT.beside, (f) => steady.has(f));
   if (beside.length === 0) return [];
   const pace = weightedMedian(beside.map((f) => ({ value: paceOf(f.gaps), weight: ticksOf(f) })));
   const written = figure.gaps[0]!.writtenMs.map((_, heard) => Math.log(playedOf(figure) / paceOf(figure.gaps, heard)));
-  return [off(Math.log(playedOf(figure) / pace), written, sizeRivalOf(figure))];
+  const played = Math.log(playedOf(figure) / pace);
+  const { shorter, longer } = sizeRivalsOf(figure);
+  return [off(played, written, played < Math.min(...written) ? shorter : longer)];
 }
 
 const verdictOf = (share: number): RhythmVerdict => {
@@ -198,7 +222,7 @@ export function sortRhythm(gaps: readonly PlayedGap[]): (RhythmVerdict | null)[]
   const figures = figuresOf(gaps);
   // where a lone gap stands in its pair of beats is part of its key, or a long and a short one would cancel out
   const keyOf = (f: Figure) => `${f.gaps.map((g) => g.ticks).join('+')}@${f.gaps[0]!.start % (2 * ticksOf(f))}`;
-  const steady = figures.map((_, i) => keepsPace(figures, i));
+  const steady = steadyFigures(figures);
   const sorted = verdicts(figures.map((f, i) => [
     ...shapeOff(f).map((share, part) => ({ key: `${keyOf(f)} shape ${part}`, share })),
     ...sizeOff(figures, steady, i).map((share) => ({ key: `${keyOf(f)} size`, share })),

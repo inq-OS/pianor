@@ -48,6 +48,7 @@ const phrase = (bar: string, places: number) => `${HALVES} ${Array(places).fill(
 
 export const CASES = {
   dotted: { name: 'dotted pair', target: 'C3/2 D/2 G2', items: ['value:dottedQuarter', 'value:eighth'], bar: 1, wrong: { 3: 1, 4: 1 }, dotted: { first: 3, span: 2 } },
+  dotLeftOut: { name: 'dotted pair, the dot left out', target: 'C3/2 D/ G2', items: ['value:dottedQuarter', 'value:eighth'], bar: 1, wrong: { 3: 1 }, dotted: { first: 3, span: 2 } },
   even: { name: 'even pair', target: 'C D G2', items: ['value:quarter'], bar: 1, wrong: { 3: 1.5, 4: 0.5 } },
   triplet: { name: 'triplet', target: '(3C/D/E/ G G2', items: ['value:triplet'], bar: 1, wrong: { 3: 0.5, 4: 0.5, 5: 0.5 } },
   eighths: { name: 'two eighths', target: 'C/ D/ G G2', items: ['value:eighth'], bar: 1, wrong: { 3: 2 / 3, 4: 1 / 3 } },
