@@ -60,9 +60,10 @@ Props, not known on Keri (the maintainer may take any out): the lantern on the t
 The hut gets two scenes of its own, an outside and an inside. They are at the pencil stage: the view is chosen from sketches first, then painted. What the maintainer decided:
 
 - **Outside:** seen from the sea beside the walk, looking back at the island, with the end of the docks in the picture and room for a boat there. The lighthouse stands at the left, the hut right of the middle, and the stair fills the right side; no house and no road back in the picture.
-- **The wooden walk hugs the boulder in one round sweep** and ends under the overhang; there is no straight landing beside it, and a boat lies in the open water at its edge.
+- **The wooden walk hugs the boulder in one round sweep** and ends under the overhang, with room to stand there: characters use it as cover from sun and rain; there is no straight landing beside it, and a boat lies in the open water at its edge.
 - **The hut is round:** its base and its railing are circles, not a square.
 - **The floor is one flat stone with mysterious engravings,** circles of runes, part of a later puzzle: three layers of runes in the middle of the floor (out to about 1.5 m, the floor being about 2.3 m), bare stone around them. What the signs mean is not decided.
+- **Calm paint:** the wood, thatch and stone are laid in few flat tones and long strokes, with no pixel grain over them.
 - **The underside of the overhang is the other side of the runes** on the floor above it, for the same later puzzle or adventure. At first a thin crust of dirt and moss covers it, which the player scrapes away; no pile of stones, the hollow under the overhang stays open.
 - **The stair is carved into the boulder itself,** on the seaward side, and is not visible from the shore. It must look robustly hacked out of the rock: uneven worn steps in a rough cleft, never a neat stair built round the boulder.
 - **The boulder is carved away on one side** (the left, seen from the sea), so the hut stands at the edge over empty space.
