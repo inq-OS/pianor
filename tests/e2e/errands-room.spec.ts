@@ -318,26 +318,28 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('Make the bed');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('+ Tidy up 0/2');
     // one press asks (the box ringed) and alone ticks nothing: the ring goes out again
-    const asking = expect.arrayContaining([expect.stringMatching(/:asking$/u)]);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tick Make the bed'));
-    await expect.poll(names).toEqual(asking);
-    await expect.poll(names, { timeout: 30_000 }).not.toEqual(asking);
+    await expect.poll(names).toContain('desk:box:0:open:asking');
+    await expect.poll(names, { timeout: 30_000 }).not.toContain('desk:box:0:open:asking');
     expect(await states()).toEqual(['open', 'open,open,open']);
     // the second press within the ring's time ticks: made at once where the box stands, as a slow machine takes seconds to look for it
-    const pressTwice = async (label: string) => {
+    const pressTwice = async (label: string, row: number) => {
       const box = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', label));
+      const frame = await page.evaluate(() => window.__game.loop.frame);
       await page.mouse.click(box.x, box.y);
-      await expect.poll(names, { intervals: [50] }).toEqual(asking);
+      await expect.poll(names, { intervals: [50] }).toContain(`desk:box:${row}:open:asking`);
+      // the box drawn again takes a press from the next frame on
+      await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
       await page.mouse.click(box.x, box.y);
     };
-    await pressTwice('Tick Make the bed');
+    await pressTwice('Tick Make the bed', 0);
     await expect.poll(states).toEqual(['ticked', 'open,open,open']);
     // the task of steps opens: its steps under it, each ticked from its own box
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Open Tidy up'));
     await expect.poll(async () => (await sceneTexts(page, 'profile')).join(' ')).toContain('Books');
     expect((await sceneTexts(page, 'profile')).join(' ')).toContain('- Tidy up 0/2');
-    for (const [step, after] of [['Toys', 'open,ticked,open'], ['Books', 'ticked,ticked,ticked']] as const) {
-      await pressTwice(`Tick ${step}`);
+    for (const [step, row, after] of [['Toys', 2, 'open,ticked,open'], ['Books', 3, 'ticked,ticked,ticked']] as const) {
+      await pressTwice(`Tick ${step}`, row);
       await expect.poll(states).toEqual(['ticked', after]);
     }
     await letGameRun(page, 5, 200);
