@@ -70,7 +70,8 @@ describe('a round of the mixed-up bars (ft_1_68 rule 6)', () => {
   });
 
   it('ft_1_68.AC10 a bar of three beats has no halves, and a piece with no four bars to mix has none either', () => {
-    expect(mixCount(chartFromAbc('C D E | F E D | G F A | E D B |]', { meter: '3/4' }), 'halves')).toBe(0);
+    // each half with notes of its own: only the odd number of beats leaves them out
+    expect(mixCount(chartFromAbc('C C/ E/ E | F F/ G/ G | A A/ B/ B | D3 |]', { meter: '3/4' }), 'halves')).toBe(0);
     const halves = 'C C E E | F F G G | A A B B | D4 |]';
     expect(mixCount(chartFromAbc(halves), 'halves')).toBeGreaterThan(0);
     // the first bar twice: no four bars that differ

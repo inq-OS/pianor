@@ -13,7 +13,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 type View = {
-  phase: string; open: boolean; placed: number; missed: Set<number>; again: boolean;
+  phase: string; open: boolean; placed: number; played: Set<number>; missed: Set<number>; again: boolean;
   round: { step: string; lies: number[]; parts: { from: number; to: number }[]; written: { notes: { tick: number; midi: number }[] } };
   listenAlong: { isPlaying: boolean; notes: { midi: number }[] } | null;
   ended: { row: number; won: boolean } | null;
@@ -24,7 +24,7 @@ type View = {
 const snap = (page: Page) => page.evaluate((key) => {
   const v = window.__game.scene.getScene(key) as unknown as View, { round } = v, { notes } = round.written;
   return {
-    phase: v.phase, step: round.step, open: v.open, placed: v.placed, missed: [...v.missed], playing: v.listenAlong?.isPlaying ?? false, lies: round.lies, ended: v.ended,
+    phase: v.phase, step: round.step, open: v.open, placed: v.placed, played: v.played.size, missed: [...v.missed], playing: v.listenAlong?.isPlaying ?? false, lies: round.lies, ended: v.ended,
     sounded: (v.listenAlong?.notes ?? []).map((n) => n.midi), written: notes.map((n) => n.midi),
     parts: round.parts.map((p) => notes.filter((n) => n.tick >= p.from && n.tick < p.to).map((n) => n.midi)),
     cursor: [...(v.session?.staffView?.cursors ?? [])],
@@ -69,11 +69,19 @@ test.describe('The bars mixed up (ft_1_68)', () => {
     await expect.poll(() => snap(page).then((s) => [s.placed, s.marks.includes('partMark:0:tick')])).toEqual([1, true]);
     if (SHOTS) await page.waitForTimeout(400);
     await shot(page, 'mix-one');
+    // slow keys are not played over: only after a while with none the bar sounds again, and then it is played from its start
+    for (const key of round.parts[1]!.slice(0, 2)) {
+      await playWithVirtualPiano(page, [key]);
+      await page.waitForTimeout(3_000);
+    }
+    expect(await snap(page)).toMatchObject({ playing: false, played: 2 });
+    await expect.poll(() => snap(page).then((s) => [s.playing, s.played]), { timeout: 8_000 }).toEqual([true, 0]);
     for (const [i, part] of round.parts.slice(1).entries()) {
       await playWithVirtualPiano(page, part);
       if (i < 2) await expect.poll(() => snap(page).then((s) => s.placed)).toBe(i + 2);
     }
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
+    expect((await snap(page)).missed).toEqual([0]);
     await shot(page, 'mix-play');
     await playWithVirtualPiano(page, round.written);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');

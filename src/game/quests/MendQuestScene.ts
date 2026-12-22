@@ -37,6 +37,8 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   protected abstract askedBars(): { readonly from: number; readonly to: number } | null;
   /** The tick of `written` where what is asked now ends: what sounds again stops there. */
   protected abstract askedUntil(): number;
+  /** Something is about to sound: what is asked is played from its start after it. */
+  protected beforeSound(): void {}
   /** What is asked sounded again to its end. */
   protected askedHeard(): void {}
   /** How many choices the round asks. */
@@ -64,6 +66,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   }
 
   protected listen(): void {
+    this.beforeSound();
     this.soundsFrom = 0;
     // a hidden tab stops the timer below, not the sound
     this.playOut(this.round.written, () => { this.openKeys(); this.remind(); });
@@ -112,6 +115,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   private hearAsked(): void {
     const asked = this.askedBars();
     if (!asked) return;
+    this.beforeSound();
     const { written } = this.round, from = Math.max(0, asked.from - 1);
     this.soundsFrom = written.bars[from]!.startTick;
     const bars = sliceChart(written, from, asked.to), until = this.askedUntil() - this.soundsFrom;

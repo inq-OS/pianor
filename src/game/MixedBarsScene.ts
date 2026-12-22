@@ -62,6 +62,7 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
       chart: judged, section: { whole: this.shown, first: 0 }, shown: { chart: this.shown, faint: [] }, noCursor: true,
       done: written.notes.flatMap((_, i) => { const part = partOf(this.round, i); return part >= 0 && part < this.placed ? [place[i]!] : []; }),
       keyboard: this.open ? contextOf(this).keyboard : NO_KEYS,
+      ...(this.open ? { awaitedKeys: (step) => contextOf(this).awaited?.(step) } : {}),
       callbacks: { onJudged: (event, state) => this.answered(event, state), onCompleted: () => undefined },
     });
   }
@@ -79,6 +80,13 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
 
   protected askedUntil(): number {
     return this.round.parts[this.placed]!.to;
+  }
+
+  /** A part left half way sounds again from its start, and so it is played: its notes are open again. */
+  protected override beforeSound(): void {
+    if (this.played.size === 0) return;
+    this.played = new Set();
+    this.showStaff();
   }
 
   /** A bar played too soon may be the next one: its cross goes once the right one was heard again. */
@@ -100,7 +108,7 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
       this.played.add(noteOf(event.noteIndex));
       const whole = written.notes.every((_, i) => partOf(this.round, i) !== this.placed || this.played.has(i));
       if (whole) this.settle(event.midi);
-      else if (this.played.size === 1) this.goOn(event.midi);
+      else this.goOn(event.midi);
       return;
     }
     const note = noteOf(state.awaiting[0]!);
