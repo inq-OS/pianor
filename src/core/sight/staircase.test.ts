@@ -63,6 +63,20 @@ describe('the First sight staircase', () => {
     expect(low).toMatchObject({ level: 3, bars: rules.bars.min, bpm: rules.bpm.min });
   });
 
+  it('ft_1_49.AC6 a chosen long passage like a piece gets slower, then shorter, down to the easiest frame', () => {
+    let frame: Frame = { level: 1, bars: rules.bars.max, bpm: 50, climb: 0 };
+    for (let i = 0; i < 6; i++) frame = nextFrame(frame, at(frame, [0, 0, 0]), rules, MAX_LEVEL, 'piece').frame;
+    expect(frame).toMatchObject({ level: 1, bars: rules.bars.min, bpm: rules.bpm.min });
+  });
+
+  it('ft_1_49.AC6 after a step only the passages played since count, so one good passage does not step back', () => {
+    const higher: Frame = { ...start, bpm: 65, climb: 1 };
+    const before = [...at(start, [1, 1, 1]), ...at(higher, [0, 0, 0])];
+    expect(nextFrame(higher, before, rules, MAX_LEVEL)).toEqual({ frame: start, step: 'down' });
+    expect(nextFrame(start, [...before, ...at(start, [0.8])], rules, MAX_LEVEL).step).toBeNull();
+    expect(nextFrame(start, [...before, ...at(start, [1, 1, 1])], rules, MAX_LEVEL).step).toBe('up');
+  });
+
   it('keeps a frame the student set: a step goes from it and stays inside the limits', () => {
     const chosen: Frame = { level: 7, bars: 8, bpm: 144, climb: 0 };
     const up = nextFrame(chosen, at(chosen, [1, 1, 1]), rules, MAX_LEVEL);

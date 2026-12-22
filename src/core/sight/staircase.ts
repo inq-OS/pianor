@@ -74,11 +74,12 @@ function upLikePiece(frame: Frame, rules: SightRules): Frame | null {
   return { ...frame, bars: frame.climb === 2 ? Math.max(bars.min, frame.bars - bars.step) : frame.bars, bpm: frame.bpm + bpm.step, climb: 1 };
 }
 
-/** One step easier in passages like a piece: shorter, then slower. */
+/** One step easier in passages like a piece: shorter, then slower; a long passage the student chose is slowed first, then shortened. */
 function downLikePiece(frame: Frame, rules: SightRules): Frame | null {
   const { bpm, bars } = rules;
   if (frame.climb === 2 && frame.bars > bars.min) return { ...frame, bars: Math.max(bars.min, frame.bars - bars.step), climb: 1 };
-  return frame.bpm - bpm.step >= bpm.min ? { ...frame, bpm: frame.bpm - bpm.step, climb: 0 } : null;
+  if (frame.bpm - bpm.step >= bpm.min) return { ...frame, bpm: frame.bpm - bpm.step, climb: 0 };
+  return frame.bars > bars.min ? { ...frame, bars: Math.max(bars.min, frame.bars - bars.step), climb: 0 } : null;
 }
 
 /** What a step moves: all three in the level's own passages, the tempo and the length alone in passages like a piece. */
@@ -86,7 +87,8 @@ export type Climbing = 'level' | 'piece';
 
 /** The frame of the next passage, from the counted passages so far (oldest first), and which way it stepped. */
 export function nextFrame(frame: Frame, history: readonly FrameResult[], rules: SightRules, maxLevel: number, climbing: Climbing = 'level'): { frame: Frame; step: 'up' | 'down' | null } {
-  const here = history.filter((r) => same(r.frame, frame));
+  // the passages since the student came to this frame: what was played here before a step is no evidence for the next one
+  const here = history.slice(history.map((r) => same(r.frame, frame)).lastIndexOf(false) + 1);
   const latestUp = here.slice(-rules.up.of);
   if (latestUp.filter((r) => r.rightOnTime >= rules.up.rightOnTime && r.pulse >= rules.up.pulse).length >= rules.up.need) {
     const next = climbing === 'piece' ? upLikePiece(frame, rules) : up(frame, rules, maxLevel);

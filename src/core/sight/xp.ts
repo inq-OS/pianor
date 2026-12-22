@@ -60,7 +60,7 @@ export function sightXp(passage: { level: number; worth?: number; rightOnTime: n
   if (now.length >= rules.gainWindow) {
     const best = bestMedian(before, rules.gainWindow);
     const latest = median(now.slice(-rules.gainWindow))!;
-    if (best === null || latest > best) gain = Math.round(rules.gainPerLevel * worth);
+    if (best === null || latest > best) gain = Math.round(rules.gainPerLevel * Math.min(worth, passage.level));
   }
   return { passage: paid, later, gain, total: paid + gain };
 }
