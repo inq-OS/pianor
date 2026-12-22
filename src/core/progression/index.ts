@@ -7,5 +7,6 @@ export * from './migrate';
 export * from './repository';
 export * from './stats';
 export * from './pieceHistory';
+export * from './coldBars';
 export * from './practiceLog';
 export * from './recordBars';

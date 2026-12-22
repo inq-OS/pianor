@@ -111,8 +111,28 @@ export const playSummarySchema = z.object({
 
 export type PlaySummary = z.infer<typeof playSummarySchema>;
 
+/**
+ * The first play of a bar on a day (core_22 rule 22): nothing practised that day helped it, so it says what the student keeps.
+ * Kept when the cap drops the bar play it was; those still among the bars are read from them (`coldBarsOf`).
+ */
+export const coldBarSchema = z.object({
+  /** When the bar was finished (ISO 8601). */
+  at: z.string().min(1),
+  pieceId: z.string().min(1),
+  bar: count,
+  notes: count,
+  /** Notes right the first time; all of them, and no wrong key, is a clean bar. */
+  firstTry: count,
+  /** Played by this hand alone; absent for both hands, or in a play kept before the hands. */
+  hand: z.enum(['LH', 'RH']).exactOptional(),
+});
+
+export type ColdBar = z.infer<typeof coldBarSchema>;
+
 export const practiceLogSchema = z.object({
   bars: z.array(barPlaySchema),
+  /** First plays of a day whose bars the cap dropped (core_22 rule 22); absent in older saves and while none were dropped (d069.3). */
+  coldBars: z.array(coldBarSchema).exactOptional(),
   /** Whole plays whose bars the cap dropped (core_12); absent in older saves and while none were dropped (d069.3). */
   wholePlays: z.array(playSummarySchema).exactOptional(),
 });
@@ -132,3 +152,6 @@ export const MAX_BAR_PLAYS_PER_PIECE = 600;
 
 /** The most play summaries kept per piece, newest first; far above the evaluator's window of 10. Provisional (AX-3). */
 export const MAX_PLAY_SUMMARIES_PER_PIECE = 300;
+
+/** The most dropped first plays kept per piece, newest first: a month of a twenty-bar piece played daily. Provisional (AX-3). */
+export const MAX_COLD_BARS_PER_PIECE = 600;

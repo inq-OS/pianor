@@ -62,7 +62,7 @@ import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type Exchang
 import { madeQuestionsHere } from './madeQuestions';
 import { GENERATOR_LADDERS } from '../generatorContent';
 import { tugStaff } from './tugStaff';
-import { exchangeRecord, type ExchangeState } from '../../core/exchange/answer';
+import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
 import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from '../../core/exchange/exchangePlay';
 import { PhraseBookView, type BookPairEntry } from './phraseBookView';
@@ -1578,6 +1578,13 @@ export class AdventureScene extends PixelScene {
     return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: y + strip }, [], { x: 0, width: this.scale.width, above: strip }), layout, area: { x: 0, y, w: this.scale.width, h: height } };
   }
 
+  /** The ladder and level each made question of an exchange was made for (core_22 rule 22). */
+  private madeAt({ questions, concept }: AskedExchange): Map<string, MadeAt> {
+    if (!concept) return new Map();
+    const level = askedLevel(concept.level, concept.top);
+    return new Map(questions.flatMap((q) => (q.made ? [[q.pair, { ladder: concept.concept.ladder, level: q.made === 'next' ? level + 1 : level }]] : [])));
+  }
+
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
   private async keepExchange(def: CharacterDef, state: ExchangeState, asked: AskedExchange, player: string): Promise<void> {
     const { profiles } = contextOf(this);
@@ -1585,7 +1592,7 @@ export class AdventureScene extends PixelScene {
     const at = new Date().toISOString();
     // every exchange is kept, a left one too, even before its first answer: the trial reads it (ft_1_21.AC36); a left one
     // keeps its XP as a lesson's notes do (AX-1)
-    const record = exchangeRecord(state, at);
+    const record = exchangeRecord(state, at, this.madeAt(asked));
     if (record) await profiles.completeExchange({ ...record, turns: record.turns.map((turn) => ({ ...turn })) });
     if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
     const before = this.world.items.length;
