@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
 import { complexityOf } from '../properties/complexity';
-import { DIFFICULTY_WEIGHTS, DIMENSIONS, confirmedPoints, difficultyOf, featureLoad, shownPoints, difficultyOfPassage, difficultySummary, lengthKind, partDifficulties, pointsOf, scaleOf } from '../difficulty';
+import { changesLoad, DIFFICULTY_WEIGHTS, DIMENSIONS, confirmedPoints, difficultyOf, featureLoad, shownPoints, difficultyOfPassage, difficultySummary, lengthKind, partDifficulties, pointsOf, scaleOf } from '../difficulty';
 
 const Q = PPQ;
 const BAR = 4 * Q;
@@ -130,6 +130,19 @@ describe('difficultyOf, per bar', () => {
     // four accidentals in a bar cost less than four times one
     const reading = (midis: number[]) => bar0(run(midis)).parts.reading - DIFFICULTY_WEIGHTS.bar.blackKeys * featureLoad(bar0(run(midis)).features.blackKeys);
     expect(reading([61, 63, 66, 68])).toBeLessThan(4 * reading([61, 62, 64, 65]));
+  });
+
+  it('core_08.AC36 a piece’s changes of tempo, key and meter add less and less: a hundred never outweigh the notes', () => {
+    const load = (tempoChanges: number, keyChanges = 0, meterChanges = 0) => changesLoad({ tempoChanges, keyChanges, meterChanges });
+    expect(load(0)).toBe(0);
+    const doublings = [1, 2, 4, 8, 16, 32, 64].map((n) => load(2 * n) - load(n));
+    for (const add of doublings) {
+      expect(add).toBeGreaterThan(0);
+      expect(add).toBeLessThanOrEqual(1);
+    }
+    expect(load(100)).toBeLessThan(load(1) * 10);
+    expect(load(1, 1)).toBeGreaterThan(load(1));
+    expect(load(1, 1, 1)).toBeGreaterThan(load(1, 1));
   });
 
   it('a tied-on note is not pressed again; a grace note is', () => {

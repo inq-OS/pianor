@@ -150,6 +150,7 @@ export const DIFFICULTY_WEIGHTS = {
   piece: {
     /** How much the hardest bar counts above the mean of the bars: none, the plain mean ordered the held-out books best (4.4). */
     peak: 0,
+    /** What one change of each kind counts inside `changesLoad`. */
     meterChanges: 1.28,
     keyChanges: 1.93,
     tempoChanges: 0.64,
@@ -181,6 +182,15 @@ export const DIFFICULTY_WEIGHTS = {
  * adds less than the one before it. A broken chord that only changes its notes is one thing to learn, however many keys it takes.
  */
 export const featureLoad = (value: number): number => value ** 0.75;
+
+/**
+ * What a piece's changes of meter, key and tempo count together (core_08 rule 24): each doubling of them adds the same. A
+ * late romantic score writes a hundred changes of tempo; they are one way of playing, not a hundred things to learn.
+ */
+export function changesLoad(piece: Pick<PieceFeatures, 'meterChanges' | 'keyChanges' | 'tempoChanges'>): number {
+  const w = DIFFICULTY_WEIGHTS.piece;
+  return Math.log2(1 + w.meterChanges * piece.meterChanges + w.keyChanges * piece.keyChanges + w.tempoChanges * piece.tempoChanges);
+}
 
 type LengthKind = 'plain' | 'dotted' | 'tuplet';
 
@@ -335,8 +345,7 @@ export function difficultyOf(chart: Chart): Difficulty {
   };
   const parts = noParts();
   for (const d of DIMENSIONS) parts[d] = meanParts[d] + w.piece.peak * ((peakBar?.raw[d] ?? 0) - meanParts[d]);
-  parts.structure +=
-    w.piece.meterChanges * piece.meterChanges + w.piece.keyChanges * piece.keyChanges + w.piece.tempoChanges * piece.tempoChanges;
+  parts.structure += changesLoad(piece);
   parts.length += w.piece.length * Math.log2(Math.max(1, piece.bars / 4));
   parts.reading += w.piece.keySignature * piece.keySignature + (piece.bothClefs ? w.piece.bothClefs : 0);
   parts.hands += w.piece.range * Math.max(0, piece.range - 4);
