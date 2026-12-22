@@ -158,7 +158,7 @@ function renameBox(id: string, name: string): NameData {
     title: t('admin.renameAsk', { name }),
     save: (scene, name) => contextOf(scene).profiles.renamePlayer(id, name).then((result) => {
       if (result === 'ok') startScene(scene, 'adminPlayer', { id, status: t('admin.renamed') });
-      return result === 'ok' ? null : t(result === 'taken' ? 'name.taken' : result === 'blank' ? 'admin.nameBlank' : 'admin.failed');
+      return result === 'ok' ? null : t(result === 'taken' ? 'name.taken' : result === 'blank' ? 'admin.nameBlank' : result === 'busy' ? 'menu.playerBusy' : 'admin.failed');
     }),
     back: (scene) => startScene(scene, 'adminPlayer', { id }),
   };
