@@ -855,7 +855,7 @@ export class PracticeScene extends PixelScene {
   /**
    * The key-light hints (ft_Y_06) on a plain practice pass, when the player turned them on: the awaited key lights on the
    * on-screen keyboard while it is shown. AX-3 provisional: not in a learning run, the intro or a draft preview, where the
-   * student learns to read the note (AX-0). TODO(R2) in ft_Y_06.
+   * student learns to read the note (AX-0).
    */
   private keyLightOption(): { keyLights?: NonNullable<PlaySessionOptions['keyLights']> } {
     const context = contextOf(this);
