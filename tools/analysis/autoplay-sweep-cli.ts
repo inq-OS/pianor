@@ -16,7 +16,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, type PhraseSource, type ServedPhrase, type ServedReport, sweepServed, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, type ServedReport, sweepServed, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
 import { readingBranches } from '../../src/core/concepts';
@@ -27,13 +27,13 @@ import { timingTruthRun } from '../../src/core/autoplay/timingTruth';
 import { humanRuns } from '../../src/core/autoplay/human';
 import { pieceFoldersOf, readCheckInputs, type Shard } from './autoplayInputs';
 import type { Chart } from '../../src/core/chart';
-import { Random } from '../../src/core/random';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { MADE_LADDERS, poolFor } from '../../src/core/templates';
 import { loadLevelsFile } from '../piece/levels';
 import { loadLadders } from '../piece/ladders';
 import { loadFoundLoads, loadRepository } from './madePairSheet';
 import { compileMade, madePieces } from './madePieces';
+import { pooledSource } from './pooledSource';
 
 const args = process.argv.slice(2);
 const arg = (name: string, fallback: string) => {
@@ -46,8 +46,6 @@ const dir = arg('pieces', 'content/pieces');
 
 /** How many findings a worker cuts down to a repro: the first few say enough, and each costs a few checks of its own. */
 const REPROS = 5;
-/** Phrases a level the served students draw from: enough for weeks at one level with few back twice in a week. */
-const SERVED_POOL = 40;
 const REPRO_DIR = join('test-logs', 'autoplay-repro');
 
 const check = args.includes('--check');
@@ -128,7 +126,7 @@ if (check) {
   const only = arg('ladder', '');
   const asked = ladders.filter((l) => (only ? l.id === only : l.kind === 'reading' || l.kind === 'values' || l.kind === 'intervals'));
   const started = Date.now();
-  const report = sweepServed(pooledSource(ladders), asked, { runs, seed, days, atLevel: 4, above: 2, minutes: 10 });
+  const report = sweepServed(pooledSource(ladders, seed), asked, { runs, seed, days, atLevel: 4, above: 2, minutes: 10 });
   process.stdout.write(renderServed(report, days, (Date.now() - started) / 1000));
   process.exitCode = report.findings.length > 0 ? 1 : 0;
 } else if (args.includes('--laps')) {
@@ -177,21 +175,6 @@ function changedPieces(): string[] {
     throw new Error('--changed compares with origin/main: run git fetch origin main first', { cause: error });
   }
   return pieceFoldersOf([...git('diff', '--name-only', base), ...git('ls-files', '--others', '--exclude-standard', 'content')]).filter((f) => existsSync(f));
-}
-
-/** Made phrases for the served students: one pool a level, made when first asked, each request a seeded slice of it. */
-function pooledSource(ladders: ReturnType<typeof loadLadders>): PhraseSource {
-  const { levels } = loadLevelsFile('content/curriculum/levels.json');
-  const styles = parseStyleList(JSON.parse(readFileSync('content/pieces/styles.json', 'utf8')));
-  const repo = loadRepository('content/templates');
-  const pools = new Map<string, ServedPhrase[]>();
-  return ({ ladder, level, count, seed: ask }) => {
-    const key = `${ladder}:${level}`;
-    let pool = pools.get(key);
-    if (!pool) pools.set(key, (pool = poolFor({ ladder, level, count: SERVED_POOL, seed: `served-${seed}` }, { ladders, repo, levels, styles, maxAttempts: 200, selfBand: false }).pairs.map((p) => ({ id: p.id, chart: p.chart }))));
-    const from = new Random(ask).int(0, Math.max(0, pool.length - 1));
-    return Array.from({ length: Math.min(count, pool.length) }, (_, i) => pool[(from + i) % pool.length]!);
-  };
 }
 
 /** `count` pairs made at every level of the made ladders, every `shard.count`th level from `shard.index`. */
