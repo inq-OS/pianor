@@ -1,5 +1,5 @@
 // Covers ft_0_06.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ACTIVE_SENSING, DATA_MASK, NOTE_OFF, NOTE_ON, STATUS_BIT, TYPE_MASK } from './bytes';
 import { parseMidiMessage } from './parse';
@@ -42,8 +42,8 @@ describe('parseMidiMessage', () => {
     expect(parseMidiMessage(Uint8Array.from([0x90, 72, 90]), 1, 'midi')).toMatchObject({ midi: 72, velocity: 90 });
   });
 
-  it('never throws and only returns valid events for any 3 bytes (property)', () => {
-    fc.assert(
+  it('never throws and only returns valid events for any 3 bytes (property)', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 0, max: 255 }), { maxLength: 4 }), (bytes) => {
         const event = parse(bytes);
         if (event) {

@@ -1,5 +1,5 @@
 // Covers ft_1_02c.AC7.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { DRAWER_SIZE, cabinetLayout, libraryDrawers, openDrawerLayout } from './libraryDrawers';
 
@@ -48,9 +48,9 @@ describe('libraryDrawers (ft_1_02c.AC7)', () => {
     expect(libraryDrawers([])).toEqual([]);
   });
 
-  it('puts every piece in exactly one drawer of at most five, the drawers in order', () => {
+  it('puts every piece in exactly one drawer of at most five, the drawers in order', async () => {
     const title = fc.stringMatching(/^[A-Za-zÕÄÖÜõäöü0-9 ]{1,8}$/);
-    fc.assert(fc.property(fc.array(title, { maxLength: 40 }), (titles) => {
+    await fc.assert(fc.property(fc.array(title, { maxLength: 40 }), (titles) => {
       const drawers = libraryDrawers(titles.map((t, i) => ({ id: `p${i}`, title: t })));
       const ids = drawers.flatMap((d) => d.pieces.map((p) => p.id)).sort();
       expect(ids).toEqual(titles.map((_, i) => `p${i}`).sort());

@@ -1,5 +1,5 @@
 // Covers core_03.AC1, core_03.AC3.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../../../tests/helpers/charts';
@@ -69,8 +69,8 @@ describe('sliceChart', () => {
     expect(() => sliceChart(chart, 0.5, 1)).toThrow(/a section is bars/);
   });
 
-  it('any section is a valid chart with exactly the notes of its bars, in the same order', () => {
-    fc.assert(
+  it('any section is a valid chart with exactly the notes of its bars, in the same order', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 3 }), fc.integer({ min: 0, max: 3 }), (a, b) => {
         const [first, last] = [Math.min(a, b), Math.max(a, b)];
         const section = sliceChart(chart, first, last);

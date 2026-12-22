@@ -1,5 +1,5 @@
 // Covers core_08.AC8.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
@@ -26,9 +26,9 @@ describe('parseBarList', () => {
     expect(parseBarList('2-5', fourBars)).toEqual({ error: '2-5: this piece has bars 1 to 4' });
   });
 
-  it('reads back what formatBarList writes (property)', () => {
+  it('reads back what formatBarList writes (property)', async () => {
     const range = fc.tuple(fc.integer({ min: 0, max: 3 }), fc.integer({ min: 0, max: 3 })).map(([a, b]) => ({ first: Math.min(a, b), last: Math.max(a, b) }));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(range, { minLength: 1, maxLength: 5 }), fc.boolean(), (ranges, pickup) => {
         const chart = pickup ? withPickup : fourBars;
         expect(parseBarList(formatBarList(ranges, chart), chart)).toEqual({ ranges });

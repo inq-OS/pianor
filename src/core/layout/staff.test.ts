@@ -1,5 +1,5 @@
 // Covers core_09.AC1, ft_0_02.AC2, ft_0_05.AC1, ft_0_05.AC2, ft_0_05.AC3.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema, type Chart } from '../chart';
@@ -435,9 +435,9 @@ describe('sizing', () => {
     expect(l.bars.every((b) => b.width === l.bars[0]!.width)).toBe(true);
   });
 
-  it('never fails to lay out any C-position melody at any supported viewport (property)', () => {
+  it('never fails to lay out any C-position melody at any supported viewport (property)', async () => {
     const stepsArb = fc.array(fc.constantFrom('C', 'D', 'E', 'F', 'G'), { minLength: 4, maxLength: 16 });
-    fc.assert(
+    await fc.assert(
       fc.property(stepsArb, fc.constantFrom(...VIEWPORTS), (steps, viewport) => {
         const events: { tick: number; dur: number; step: string; octave: number; rest?: boolean }[] =
           steps.map((step, i) => ({ tick: i * 480, dur: 480, step, octave: 4 }));
@@ -808,9 +808,9 @@ describe('chords on one staff (core_09.AC1)', () => {
     expect(Math.min(...four.map((n) => n.scoreY))).toBeGreaterThanOrEqual(S);
   });
 
-  it('with room for scores, every stacked tempo score of a chord stays on its page, for chords of up to five notes on every screen', () => {
+  it('with room for scores, every stacked tempo score of a chord stays on its page, for chords of up to five notes on every screen', async () => {
     const PITCHES: [string, number][] = [['A', 3], ['C', 4], ['E', 4], ['G', 4], ['B', 4], ['D', 5], ['F', 5], ['A', 5], ['C', 6]];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.integer({ min: 0, max: PITCHES.length - 1 }), { minLength: 1, maxLength: 5 }),
         fc.constantFrom([800, 400], [960, 540], [1024, 600], [1366, 768], [1280, 720]),

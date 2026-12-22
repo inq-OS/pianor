@@ -1,5 +1,5 @@
 // Covers core_09.AC16, ft_1_02a.AC1, ft_1_02a.AC4, ft_1_02a.AC5, ft_1_02a.AC6, ft_1_02d.AC2, ft_1_02d.AC3, ft_1_02d.AC7, core_09.AC55.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepChord, stepPitch,
@@ -320,8 +320,8 @@ describe('edits keep the piece sound (property)', () => {
     return edit.ok ? edit.piece : p;
   };
 
-  it('every note stays inside its bar, notes of a hand overlap only as chords, and rests fill the rest exactly', () => {
-    fc.assert(fc.property(fc.constantFrom<2 | 3 | 4>(2, 3, 4), fc.array(op, { maxLength: 40 }), (beats, ops) => {
+  it('every note stays inside its bar, notes of a hand overlap only as chords, and rests fill the rest exactly', async () => {
+    await fc.assert(fc.property(fc.constantFrom<2 | 3 | 4>(2, 3, 4), fc.array(op, { maxLength: 40 }), (beats, ops) => {
       let p = emptyPiece({ title: 'P', hands: 'both', beats, bars: 4 });
       for (const o of ops) p = apply(p, o);
       const bar = barTicks(p);
@@ -351,8 +351,8 @@ describe('edits keep the piece sound (property)', () => {
     }));
   });
 
-  it('undo returns exactly the piece before an edit, and redo the one after', () => {
-    fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 25 }), (ops) => {
+  it('undo returns exactly the piece before an edit, and redo the one after', async () => {
+    await fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 25 }), (ops) => {
       let history = startHistory(emptyPiece({ title: 'P', hands: 'both', beats: 4, bars: 4 }));
       const seen: EditorPiece[] = [history.present];
       for (const o of ops) {
@@ -429,8 +429,8 @@ describe('automatic length', () => {
     expect(at(q, 1200, 'quarter')).toBe('quarter');
   });
 
-  it('any sequence of adds keeps bars full (ft_1_02d.AC2)', () => {
-    fc.assert(fc.property(
+  it('any sequence of adds keeps bars full (ft_1_02d.AC2)', async () => {
+    await fc.assert(fc.property(
       fc.constantFrom(2, 3, 4), fc.constantFrom(...LENGTHS),
       fc.array(fc.record({ bar: fc.integer({ min: 0, max: 1 }), slot: fc.integer({ min: 0, max: 7 }), selected: fc.constantFrom(...LENGTHS) }), { maxLength: 30 }),
       (beats, _l, adds) => {

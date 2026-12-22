@@ -1,5 +1,5 @@
 // Covers ft_0_16.AC1.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { pageOf, stepItem } from './paging';
 
@@ -31,8 +31,8 @@ describe('pageOf', () => {
     expect(pageOf(10, 1, { singlePageMax: 9, perPage: 4 })).toEqual({ page: 1, pages: 3, first: 4, count: 4, paged: true });
   });
 
-  it('shows every piece exactly once across the pages (property)', () => {
-    fc.assert(
+  it('shows every piece exactly once across the pages (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 200 }), (total) => {
         const first = pageOf(total, 0);
         const shown: number[] = [];
@@ -76,8 +76,8 @@ describe('stepItem (ft_Y_13.AC5)', () => {
     expect(stepItem(4, 2, 1, { ...book, pages: true })).toBe(2);
   });
 
-  it('never leaves the list', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 60 }), fc.integer({ min: 0, max: 59 }), fc.integer({ min: -3, max: 3 }), fc.boolean(), (total, at, step, pages) => {
+  it('never leaves the list', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 60 }), fc.integer({ min: 0, max: 59 }), fc.integer({ min: -3, max: 3 }), fc.boolean(), (total, at, step, pages) => {
       const index = stepItem(total, Math.min(at, total - 1), step, { ...book, pages })!;
       expect(index).toBeGreaterThanOrEqual(0);
       expect(index).toBeLessThan(total);

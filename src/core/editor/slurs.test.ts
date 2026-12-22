@@ -1,6 +1,6 @@
 // Covers core_09.AC30 (d120: slurs in the editor, the piece file, bar copy and paste, the ABC text and the chart).
 import { compilePiece } from '../piece/compile';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import v2 from '../../../tests/fixtures/pieceFiles/piece-file.v2.json';
 import { PPQ } from '../chart/time';
@@ -287,8 +287,8 @@ describe('slurs in the editor (core_09.AC30)', () => {
       expect(pieceProblem(p)).toBeNull();
     }
 
-    it('core_09.AC30 every stored slur stays sound, and the ABC and the chart show the written ones (property)', () => {
-      fc.assert(fc.property(fc.array(step, { maxLength: 25 }), (steps) => {
+    it('core_09.AC30 every stored slur stays sound, and the ABC and the chart show the written ones (property)', async () => {
+      await fc.assert(fc.property(fc.array(step, { maxLength: 25 }), (steps) => {
         let piece = run();
         for (const s of steps) {
           piece = apply(piece, s);

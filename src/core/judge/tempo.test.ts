@@ -1,5 +1,5 @@
 // Covers core_01.AC2.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
@@ -279,8 +279,8 @@ describe('TempoMode: tied notes', () => {
 });
 
 describe('TempoMode: properties', () => {
-  it('any jitter inside the windows leaves every note right, with the mean error as the sum of the jitter', () => {
-    fc.assert(
+  it('any jitter inside the windows leaves every note right, with the mean error as the sum of the jitter', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: -250, max: 250 }), { minLength: 11, maxLength: 11 }), (jitter) => {
         const { events } = playAll(chart, (i) => jitter[i]!);
         const result = piece(events)!.result;
@@ -294,8 +294,8 @@ describe('TempoMode: properties', () => {
     );
   });
 
-  it('how often the scene calls advance changes nothing: the same results either way', () => {
-    fc.assert(
+  it('how often the scene calls advance changes nothing: the same results either way', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.boolean(), { minLength: 11, maxLength: 11 }), fc.integer({ min: 7, max: 300 }), (play, every) => {
         const run = (frameMs: number | null) => {
           const { mode, at } = started();
@@ -314,8 +314,8 @@ describe('TempoMode: properties', () => {
     );
   });
 
-  it('every note ends either played or missed, never both, and the piece completes exactly once', () => {
-    fc.assert(
+  it('every note ends either played or missed, never both, and the piece completes exactly once', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.option(fc.integer({ min: -600, max: 600 }), { nil: null }), { minLength: 11, maxLength: 11 }), (offsets) => {
         const { mode, at } = started();
         const events: JudgeEvent[] = [];

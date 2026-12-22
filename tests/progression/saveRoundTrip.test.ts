@@ -1,5 +1,5 @@
 // Covers core_11.AC6: whatever is played, at any speed and with any pause, the save it makes opens again as it was.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import { TempoMode, WaitMode, type JudgeEvent, type PlayMode, type WrongNoteJudged } from '../../src/core/judge';
@@ -56,7 +56,7 @@ const asKept = (profile: ProfileData): ProfileData => JSON.parse(JSON.stringify(
 
 describe('core_11.AC6 any play makes a save that opens again', () => {
   it('core_11.AC6 the bars and attempts of random plays, at any fraction of a tempo and with pauses of days, come back as they were (property)', async () => {
-    await fc.assert(fc.asyncProperty(fc.array(play, { minLength: 1, maxLength: 3 }), async (plays) => {
+    await fc.assert(fc.property(fc.array(play, { minLength: 1, maxLength: 3 }), async (plays) => {
       const dropped: DroppedEntry[] = [];
       const repository = new ProfileRepository(new MemoryStore(), config, { now: () => new Date(Date.UTC(1998, 10, 17, 10)), idFactory: () => 'id-1', onDropped: (_, d) => dropped.push(...d) });
       let profile: ProfileData = await repository.createProfile('Mia');

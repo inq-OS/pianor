@@ -12,8 +12,8 @@ import { PPQ } from '../chart/time.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { payScore } from '../progression/payRuler.ts';
-import { flatRunPay, shapeRunBase, type RunPay } from '../progression/trainerReward.ts';
-import { beatSpread, evenPercent, type Onset } from './evenness.ts';
+import { flatRunPay, shapeRunBase, steadinessOf, type RunPay } from '../progression/trainerReward.ts';
+import { beatSpread, beatTimes, evenPercent, type Onset } from './evenness.ts';
 import { beatMs, lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
 
 /** The touches the trainer asks so far: the ones the staff can mark (tenuto and staccatissimo need their marks, slice 3). */
@@ -195,7 +195,7 @@ export class TouchRound {
     this.isSettled = true;
     const { right } = touchCount(this.touches());
     if (right === 0) return 0;
-    this.xp = this.pay(this.item, shapeRunBase(this.score, right / this.chart.notes.length, beatSpread(this.onsets)));
+    this.xp = this.pay(this.item, shapeRunBase(this.score, right / this.chart.notes.length, steadinessOf(beatTimes(this.onsets))));
     return this.xp;
   }
 
