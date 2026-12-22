@@ -57,7 +57,7 @@ export const flatXpPay: XpPay = (xp) => xp;
  * hard its chart is (`payScore`: more sharps or flats, more leaps and shifts, a longer chart), by how even the tempo
  * was (`evennessFactor`) and by how new or due the shape is (`familiarity`, a run counts as one answer of the shape).
  * AX-3 provisional: `perScore` is chosen so a clean, even C major scale pays about 10 XP (a tenth of player level 2) and the
- * hardest scale about 18; `evenFine`, `evenWorst`, `evenFloor` are the spread of the beat-to-beat time (its standard
+ * hardest scale about 25; `evenFine`, `evenWorst`, `evenFloor` are the spread of the beat-to-beat time (its standard
  * deviation over its mean) that still pays in full, that pays the least, and the share paid then (never 0: no punishment).
  * TODO(R2) in ft_1_29.
  */
