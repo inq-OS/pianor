@@ -7,7 +7,7 @@ import { answersOf, checkPlayed, joinedReport, joinPlayed, playedReport } from '
 
 const dayOf = (iso: string): DayString => iso.slice(0, 10);
 const BARS = 40;
-const check = (options: { students: number; days: number; seed: string }) => {
+const check = (options: { students: number; days: number; seed: string; dayNoise?: number }) => {
   const planted = plantedPlays({ bars: BARS, ...options });
   const answers = planted.logs.flatMap((log, i) => answersOf(`${i}`, log, dayOf, 'auto').answers);
   return { planted, answers, check: checkPlayed(answers, (bar) => { const at = Number(bar.split('#')[1]); return { planted: planted.hard[at]!, place: at }; }) };
@@ -80,8 +80,8 @@ describe('difficulty measured from play (core_08 rule 23, synthetic students)', 
     });
   });
 
-  const joinedOf = (days: number, seed: string, noise = 0.75) => {
-    const { planted, answers, check: alone } = check({ students: 1, days, seed });
+  const joinedOf = (days: number, seed: string, noise = 0.75, dayNoise = 0.5) => {
+    const { planted, answers, check: alone } = check({ students: 1, days, seed, dayNoise });
     const scores = new Map(roughScore(planted.hard, seed, noise).map((score, bar) => [`planted#${bar}`, score]));
     const joined = joinPlayed(answers, scores);
     const found = (of: (bar: string) => number) => spearman(planted.hard, planted.hard.map((_, bar) => of(`planted#${bar}`)));
@@ -101,7 +101,24 @@ describe('difficulty measured from play (core_08 rule 23, synthetic students)', 
     expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.plays)) - 0.02);
   });
 
-  it('core_08.AC38 a bar never played stays where its score puts it, with a wider error', () => {
+  it('core_08.AC38 a poor score does not hold back a week of plays', () => {
+    const runs = SEEDS.map((seed) => joinedOf(7, seed, 1.5));
+    expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.plays)));
+  });
+
+  it('core_08.AC38 plays that swing from day to day are trusted less and do not spoil the score', () => {
+    const runs = SEEDS.map((seed) => joinedOf(7, seed, 0.75, 2.5));
+    expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.score)) - 0.06);
+  });
+
+  it('core_08.AC38 one half of the days is told by the other half alone, never by itself', () => {
+    const told = SEEDS.map((seed) => joinedOf(7, seed).joined.foretells!);
+    expect(mean(told.map((t) => t.joined))).toBeGreaterThan(mean(told.map((t) => t.score)));
+    // the half being told agrees with the joined places at about 0.7 when it is let in
+    expect(mean(told.map((t) => t.joined))).toBeLessThan(0.6);
+  });
+
+  it('core_08.AC38 a bar never played keeps its score’s order, with a wider error', () => {
     const { planted, answers } = check({ students: 1, days: 14, seed: 'a' });
     const scores = new Map(roughScore(planted.hard, 'a').map((score, bar) => [`planted#${bar}`, score]));
     const [low, high] = [Math.min(...scores.values()), Math.max(...scores.values())];

@@ -167,7 +167,8 @@ export interface JoinedPlay {
 /**
  * The plays joined with the score the notes give (core_08 rule 25): from the first day on each bar has a difficulty, near the
  * score while plays are few and near the plays once they are many. Nothing has to be collected first, and no rule changes when
- * a real player's export takes the place of a simulated one. A bar with no play keeps the place its score gives.
+ * a real player's export takes the place of a simulated one. A bar with no play is placed by its score alone.
+ * The errors are somewhat narrow while there are only two or three days of play (TODO in core_08).
  */
 export function joinPlayed(answers: readonly Answer[], scores: ReadonlyMap<string, number>): JoinedPlay {
   const halves = halvesOf(answers).map(fitPlayed) as [Played, Played];

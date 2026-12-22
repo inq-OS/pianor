@@ -15,11 +15,14 @@ export interface Planted {
 
 const gauss = (r: Random) => Math.sqrt(-2 * Math.log(1 - r.next())) * Math.cos(2 * Math.PI * r.next());
 
+/** How far a day's play of a bar strays from what the student can (logits). */
+const DAY_NOISE = 0.5;
+
 /**
  * `students` play every bar of one piece once a day for `days` days, slower at first where a bar is hard for them, as people do. Every
  * day is a little better or worse for each bar, bars get easier with days, and a few keys in a hundred go wrong whatever is known.
  */
-export function plantedPlays({ bars, students, days, seed, pieceId = 'planted' }: { bars: number; students: number; days: number; seed: string; pieceId?: string }): Planted {
+export function plantedPlays({ bars, students, days, seed, pieceId = 'planted', dayNoise = DAY_NOISE }: { bars: number; students: number; days: number; seed: string; pieceId?: string; dayNoise?: number }): Planted {
   const random = new Random(seed);
   const hard = Array.from({ length: bars }, () => gauss(random));
   const logs = Array.from({ length: students }, (): PracticeLog => {
@@ -30,7 +33,7 @@ export function plantedPlays({ bars, students, days, seed, pieceId = 'planted' }
       const slow = random.next() < 0.7;
       hard.forEach((h, bar) => {
         const tempoPercent = slow && h > 0 ? 50 : 100;
-        const logit = level - h - 0.9 * Math.log2(tempoPercent / 100) + learns * Math.log1p(day) + 0.5 * gauss(random);
+        const logit = level - h - 0.9 * Math.log2(tempoPercent / 100) + learns * Math.log1p(day) + dayNoise * gauss(random);
         const right = 0.97 / (1 + Math.exp(-logit));
         const notes = random.int(3, 9);
         const firstTry = Array.from({ length: notes }, () => random.chance(right)).filter(Boolean).length;

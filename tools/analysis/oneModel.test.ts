@@ -52,9 +52,15 @@ describe('one place from every source (core_08 rule 25, synthetic sources)', () 
   it('core_08.AC37 a hidden source is ordered better by the others joined than by the score alone, and one that shares too few pieces is not asked', () => {
     const { ratings } = synthetic('a');
     const few = [...Array(HIDDEN_MIN - 1).keys()].map((i): Rating => ({ thing: `p${i}`, source: 'few', value: i }));
-    const hidden = hiddenSources([...ratings, ...few], 'score');
+    const all = [...ratings, ...few];
+    const hidden = hiddenSources(all, 'score');
     expect(hidden.map((h) => h.source)).toEqual(['mild', 'rare', 'strict']);
-    for (const h of hidden) expect(h.joined).toBeGreaterThan(h.alone + 0.03);
+    for (const h of hidden) {
+      expect(h.joined).toBeGreaterThan(h.alone + 0.03);
+      // truly hidden: turned upside down, its order is told exactly as badly as it was told well
+      const turned = all.map((r) => (r.source === h.source ? { ...r, value: -r.value } : r));
+      expect(hiddenSources(turned, 'score').find((t) => t.source === h.source)!.joined).toBeCloseTo(1 - h.joined, 6);
+    }
   });
 
   it('core_08.AC37 a piece the score reads far too hard is named first, and a set with one grader prints nothing', () => {
