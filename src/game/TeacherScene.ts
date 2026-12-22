@@ -2,6 +2,7 @@ import { pageOf } from '../core/layout/paging';
 import { flowLine, placeColumns, REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
+import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { language } from '../core/text/language';
@@ -50,6 +51,7 @@ const MEDAL_COLOUR: Readonly<Record<Medal, number>> = { bronze: C.orange, silver
 
 /** The colour of a status's dot (d139): purple under 3 plays, green by how near the target, strong green when retained. */
 const SWATCH_COLOUR: Readonly<Record<StatusColour, number>> = { purple: C.purple, green: C.leafLight, strongGreen: C.green };
+const STATUS_COLOURS = ['purple', 'green', 'strongGreen'] as const satisfies readonly StatusColour[];
 
 /** A number of a status, or a dash when there is none yet. */
 const shown = (value: number | null): string => (value === null ? '-' : String(Math.round(value)));
@@ -134,7 +136,8 @@ export class TeacherScene extends TeacherPage {
       return;
     }
     const first = below + REGISTER.row;
-    const fit = registerRows(first, book.bottom, REGISTER.row);
+    // a line kept under the list for the key of the dots
+    const fit = registerRows(first, book.bottom - REGISTER.row, REGISTER.row);
     const slice = pageOf(statuses.length, this.page, { singlePageMax: fit.single, perPage: fit.paged });
     const byPiece = new Map(curriculum.pieces.map((p) => [p.piece, p]));
     const rows = statuses.slice(slice.first, slice.first + slice.count).map((status) => {
@@ -162,7 +165,22 @@ export class TeacherScene extends TeacherPage {
       this.label(at.deadline, y, cells.deadline, C.ink);
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
     });
+    this.drawKey(book.right, first + lines * REGISTER.row + 1);
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, page }));
+  }
+
+  /** What the dots before the names say, a dot and its word each, under the list on the right page. */
+  private drawKey(page: { x: number; w: number }, y: number): void {
+    const gap = 5;
+    const words = STATUS_COLOURS.map((colour) => t(`teacher.key.${colour}`));
+    const room = page.w - STATUS_COLOURS.length * DOT.cells - (words.length - 1) * gap;
+    const scale = Math.min(SMALLEST_SCALE, fitScale(words.reduce((sum, w) => sum + this.textWidth(w), 0), room, SMALLEST_BUTTON_SCALE));
+    let x = page.x;
+    STATUS_COLOURS.forEach((colour, i) => {
+      this.fineImage(x * 2, y * 2, inkDot(SWATCH_COLOUR[colour], DOT.fine));
+      this.scaled(x + DOT.cells, y, words[i]!, C.umberDark, scale);
+      x += DOT.cells + this.textWidth(words[i]!) * scale + gap;
+    });
   }
 
   /** The piece given from the manager's page, when one waits: add it to this player's curriculum, or not now. */
