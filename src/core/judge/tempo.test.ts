@@ -400,6 +400,16 @@ describe('TempoMode: grace notes are never required and never wrong (core_09.AC3
     expect(piece(events)!.result).toMatchObject({ notes: 5, mistakes: 0 });
   });
 
+  it('core_09.AC65 a trill goes on over an upper key that is also the next written note, pressed too early for it', () => {
+    const left = [48, 50, 52].map((midi, i) => ({ tick: i * 960, dur: 960, midi, track: 'lh' }));
+    const into = chartWith([{ tick: 0, dur: 1920, midi: 72 }, { tick: 1920, dur: 1920, midi: 74 }, ...left], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 74).pitch }] });
+    const s = started(into);
+    const trill = Array.from({ length: Math.ceil((s.at(1) - s.at(0)) / 300) }, (_, i) => ({ midi: i % 2 === 0 ? 72 : 74, timeMs: s.at(0) + i * 300 }));
+    const keys = [...trill, ...left.map((n, i) => ({ midi: n.midi, timeMs: s.at(i + 2) + 10 })), { midi: 74, timeMs: s.at(1) + 12 }].sort((a, b) => a.timeMs - b.timeMs);
+    const events = [...keys.flatMap((k) => [...s.mode.handle(on(k.midi, k.timeMs)), ...s.mode.handle(off(k.midi, k.timeMs + 5))]), ...s.mode.advance(s.at(1) + 9000)];
+    expect(judged(events).filter((e) => e.verdict === 'wrong')).toEqual([]);
+  });
+
   it('core_09.AC33 up to 250 ms before the onset is ignored; earlier in the window, or after the onset, the key is wrong (AX-3 provisional: 250 ms)', () => {
     const at250 = toTheE(graced);
     expect(at250.mode.handle(on(65, at250.at(2) - 250))).toEqual([]);
