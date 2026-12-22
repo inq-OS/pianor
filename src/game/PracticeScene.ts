@@ -3,6 +3,7 @@ import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { sharePercent } from '../core/text/sharePercent';
 import { backFromAway, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
@@ -2705,7 +2706,7 @@ export class PracticeScene extends PixelScene {
     for (const bar of this.paneData.bars) this.label(0, bar.count.y, String(bar.mistakes), bar.mistakes > 0 ? C.redLight : C.green).centerAt(bar.count.x);
     const latest = this.paneData.bars.at(-1);
     if (latest) {
-      const text = t('practice.paneLatest', { percent: Math.round(latest.accuracy * 100) });
+      const text = t('practice.paneLatest', { percent: sharePercent(latest.accuracy) });
       this.label(latest.x + latest.w + 3, Math.max(top + 2, latest.y - 3), text, C.white);
     }
   }
