@@ -16,8 +16,8 @@ describe('the tests kept out of mutation testing (docs/testing.md section 12)', 
     expect(SLOW_UNDER_MUTATION.filter((pattern) => !pattern.endsWith('.test.ts') || globSync(pattern).length === 0)).toEqual([]);
   });
 
-  it('leaves the slow whole-library tests out of the run itself, so they are not run again for every mutant', async () => {
-    const { test } = await config({ command: 'serve', mode: 'test' });
+  it('leaves the slow whole-library tests out of the run itself, so they are not run again for every mutant', () => {
+    const { test } = config({ command: 'serve', mode: 'test' });
     expect(test?.exclude).toEqual(expect.arrayContaining([...NOT_UNDER_MUTATION, ...SLOW_UNDER_MUTATION]));
   });
 });
