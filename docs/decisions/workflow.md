@@ -237,4 +237,6 @@ Check: untestable: a rule of the work
 
 The `researcher` agent (`.claude/agents/researcher.md`, by the `search-before-building` skill) searches the repo, open code, open data and research for the job, and returns a reuse table: what each candidate is, its licence, what we would take, the expected gain, and adopt, try or skip. The budget is spent only on what the table leaves; anything adopted is benchmarked first.
 
+Every search, by the agent or done directly, starts from the research library ([research-library.md](../knowledge/research-library.md)) and adds every relevant paper, dataset and tool it finds, used or not: a paper with no use today may have one later. Developer tools, packages and MCP servers go to [tools-tried.md](../knowledge/tools-tried.md) with their verdict; one that stands there is not looked at again without a new reason.
+
 Check: untestable: a rule of the work

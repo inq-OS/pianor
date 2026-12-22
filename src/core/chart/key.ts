@@ -66,6 +66,8 @@ export function printedAccidentals(notes: readonly PrintableNote[], keyOrMap: nu
   let seen = new Map<string, number>();
   /** Pitches whose latest note is tied on: their accidental holds across the bar line into the tied-to note. */
   const tiedOut = new Set<string>();
+  /** Pitches a tie carried an accidental to in this bar: it is the tied note's alone, so the next note there prints its own. */
+  let carriedIn = new Set<string>();
   let bar: number | undefined;
   return notes.map((note, i) => {
     const key = `${note.step}${note.octave}`;
@@ -73,12 +75,16 @@ export function printedAccidentals(notes: readonly PrintableNote[], keyOrMap: nu
       const carried = new Map<string, number>();
       for (const k of tiedOut) if (seen.has(k)) carried.set(k, seen.get(k)!);
       seen = carried;
+      carriedIn = new Set(carried.keys());
     }
     bar = note.bar;
     const current = seen.get(key) ?? signatures.get(keyAt(keyMap, note.tick).fifths)![note.step];
+    const tiedTo = tiedOut.has(key);
     if (note.tieNext) tiedOut.add(key);
     else tiedOut.delete(key);
-    if (note.alter === current) return null;
+    // the first note after a tied one starts from the signature again
+    const again = !tiedTo && carriedIn.delete(key) && note.alter !== signatures.get(keyAt(keyMap, note.tick).fifths)![note.step];
+    if (note.alter === current && !again) return null;
     seen.set(key, note.alter);
     return note.alter;
   });
