@@ -26,8 +26,8 @@ describe('who is unwell today (ft_1_73 rule 3)', () => {
   });
 
   it('ft_1_73.AC2 days away change nothing: a character not helped asks the same after a year', () => {
-    const begun = after(empty, 'oak', DAY, 1);
-    expect(unwellToday([oak], begun, '2001-05-10', can, 'p')).toBe('oak');
+    const begun = after(empty, 'oak', '1999-05-10', 1);
+    expect(unwellToday([oak], begun, DAY, can, 'p')).toBe('oak');
     expect(helpedWith(begun, 'oak')).toBe(1);
   });
 
