@@ -10,6 +10,7 @@ import type { DayString } from '../../src/core/contracts';
 import { coldBarsOf, type ColdPlayer } from '../../src/core/progression/coldBars';
 import type { ColdBar, PracticeLog } from '../../src/core/progression/practiceLog';
 import { solve, spearman } from './fitting';
+import { fitPlaces, type Rating } from './oneModel';
 
 /** AX-3 provisional: first plays a bar needs before it is measured, measured bars before anything is concluded, and how alike the two halves of the days must rank them. */
 export const PLAYED_RULES = { minPlays: 5, minBars: 30, minAlike: 0.5 } as const;
@@ -62,8 +63,8 @@ const SPEED_COST = { from: -0.5, within: 0.4 } as const;
 const STEPS = 12;
 
 export interface Played {
-  /** Each bar's difficulty, 0 the middle, above it harder (logits), and its first plays of a day, all players together. */
-  bars: Map<string, { hard: number; plays: number }>;
+  /** Each bar's difficulty, 0 the middle, above it harder (logits), its first plays of a day, all players together, and how much they told about it (one over the square of the error they alone would leave). */
+  bars: Map<string, { hard: number; plays: number; told: number }>;
   players: Map<string, number>;
   /** What one doubling of speed, the clock and an e-fold of days on a bar add to the chance of a right key (logits). */
   speed: number;
@@ -101,13 +102,89 @@ export function fitPlayed(answers: readonly Answer[]): Played {
     move.forEach((m, i) => (w[i]! += m * Math.min(1, 2 / longest)));
     if (longest < 1e-6) break;
   }
+  const told = new Map<string, number>();
+  for (const r of rows) {
+    const p = 1 / (1 + Math.exp(-r.at.reduce((s, i, k) => s + w[i]! * r.x[k]!, 0)));
+    const bar = bars[r.at[2]! - 1 - players.length]!;
+    told.set(bar, (told.get(bar) ?? 0) + r.weight * p * (1 - p));
+  }
   const plays = new Map<string, number>();
   for (const a of answers) plays.set(a.bar, (plays.get(a.bar) ?? 0) + 1);
   return {
-    bars: new Map(bars.map((b) => [b, { hard: w[barAt.get(b)!]!, plays: plays.get(b)! }])),
+    bars: new Map(bars.map((b) => [b, { hard: w[barAt.get(b)!]!, plays: plays.get(b)!, told: told.get(b)! }])),
     players: new Map(players.map((p) => [p, w[playerAt.get(p)!]!])),
     speed: w[first]!, timed: w[first + 1]!, seen: w[first + 2]!,
   };
+}
+
+/** Each bar's own answers dealt in turn to two halves, so both see every bar, early and late. */
+function halvesOf(answers: readonly Answer[]): [Answer[], Answer[]] {
+  const dealt = new Map<string, number>();
+  const halves: [Answer[], Answer[]] = [[], []];
+  for (const a of answers) {
+    const n = dealt.get(a.bar) ?? 0;
+    dealt.set(a.bar, n + 1);
+    halves[(n % 2) as 0 | 1].push(a);
+  }
+  return halves;
+}
+
+/** The source of the plays' ratings, and of our own bar score, in the joined model (core_08 rule 25). */
+export const PLAYS = 'the plays';
+const OURS = 'our bar score';
+
+/** What the plays alone say of each bar, the pull towards the middle taken out again: the joined model does its own weighing. */
+function playRatings(played: Played, stray: number): Rating[] {
+  return [...played.bars].flatMap(([bar, { hard, told }]) => (told > 0 ? [{ thing: bar, source: PLAYS, value: hard * (1 + 1 / (told * SPREAD ** 2)), error: Math.sqrt(stray / told) }] : []));
+}
+
+/** AX-3 provisional: how much wider the plays are taken to stray before any bar was played on two days. */
+const UNKNOWN_STRAY = 3;
+
+/**
+ * How many times wider (squared) the plays stray than chance on the keys alone would make them (a bar has its good and bad days), from how far two halves of the days part.
+ */
+function strayOf(a: Played, b: Played): number {
+  let parted = 0, expected = 0;
+  for (const [bar, x] of a.bars) {
+    const y = b.bars.get(bar);
+    if (!y || !(x.told > 0) || !(y.told > 0)) continue;
+    // both halves are pulled to the middle; their distance is compared with what the pull leaves of the error
+    const left = (told: number) => told / (told + 1 / SPREAD ** 2) ** 2;
+    parted += (x.hard - y.hard) ** 2;
+    expected += left(x.told) + left(y.told);
+  }
+  return expected > 0 ? Math.max(1, parted / expected) : UNKNOWN_STRAY;
+}
+
+export interface JoinedPlay {
+  /** Each bar's place from its score and its plays together (middle 0, spread 1), and how far it may be off. */
+  bars: Map<string, { place: number; error: number }>;
+  /** How well one half of the days is told beforehand by the score, by the other half's plays, and by the two joined (rank correlation); null before any bar was played on two days. */
+  foretells: { score: number; plays: number; joined: number } | null;
+}
+
+/**
+ * The plays joined with the score the notes give (core_08 rule 25): from the first day on each bar has a difficulty, near the
+ * score while plays are few and near the plays once they are many. Nothing has to be collected first, and no rule changes when
+ * a real player's export takes the place of a simulated one. A bar with no play keeps the place its score gives.
+ */
+export function joinPlayed(answers: readonly Answer[], scores: ReadonlyMap<string, number>): JoinedPlay {
+  const halves = halvesOf(answers).map(fitPlayed) as [Played, Played];
+  const stray = strayOf(...halves);
+  const ours = [...scores].map(([thing, value]): Rating => ({ thing, source: OURS, value }));
+  const join = (played: Played) => fitPlaces([...ours, ...playRatings(played, stray).filter((r) => scores.has(r.thing))], { exact: PLAYS });
+  const told = halves.flatMap((from, i) => {
+    const to = halves[1 - i]!;
+    const bars = [...to.bars.keys()].filter((b) => scores.has(b) && from.bars.has(b));
+    if (bars.length < 2) return [];
+    const later = bars.map((b) => to.bars.get(b)!.hard);
+    const { things } = join(from);
+    return [{ score: spearman(bars.map((b) => scores.get(b)!), later), plays: spearman(bars.map((b) => from.bars.get(b)!.hard), later), joined: spearman(bars.map((b) => things.get(b)!.place), later) }];
+  });
+  const mean = (of: 'score' | 'plays' | 'joined') => told.reduce((s, t) => s + t[of], 0) / told.length;
+  const { things } = join(fitPlayed(answers));
+  return { bars: new Map([...things].map(([bar, { place, error }]) => [bar, { place, error }])), foretells: told.length === 0 ? null : { score: mean('score'), plays: mean('plays'), joined: mean('joined') } };
 }
 
 export interface PlayedCheck {
@@ -128,17 +205,9 @@ export function checkPlayed(answers: readonly Answer[], measuresOf: (bar: string
     const measures = plays >= rules.minPlays ? measuresOf(bar) : null;
     return measures ? [{ bar, hard, plays, measures }] : [];
   });
-  // each bar's own answers dealt in turn to two halves, so both see every bar, early and late
-  const dealt = new Map<string, number>();
-  const halves: [Answer[], Answer[]] = [[], []];
-  for (const a of answers) {
-    const n = dealt.get(a.bar) ?? 0;
-    dealt.set(a.bar, n + 1);
-    halves[(n % 2) as 0 | 1].push(a);
-  }
   let alike = Number.NaN;
   if (bars.length >= 2) {
-    const [a, b] = halves.map(fitPlayed) as [Played, Played];
+    const [a, b] = halvesOf(answers).map(fitPlayed) as [Played, Played];
     const half = spearman(bars.map((x) => a.bars.get(x.bar)!.hard), bars.map((x) => b.bars.get(x.bar)!.hard));
     alike = half > 0 ? (2 * half) / (1 + half) : half; // halves that disagree are not stepped up: there is nothing in them to add up
   }
@@ -163,4 +232,20 @@ export function playedReport(check: PlayedCheck, options: { whose: ColdPlayer; p
   const hard = place((b) => b.hard), scored = place((b) => b.measures[measure]!);
   const apart = bars.map((b) => ({ ...b, by: (hard.get(b.bar)! - scored.get(b.bar)!) / bars.length })).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, most);
   return [...lines, '', `Farthest from ${measure} (places among the bars, in hundredths):`, ...apart.map((b) => `  ${b.bar}: ${b.by > 0 ? 'harder' : 'easier'} to play than scored, by ${Math.round(Math.abs(b.by) * 100)}; ${b.plays} plays`)];
+}
+
+/** What joining the plays with the score gives; with `enough` plays to judge the score the bars they moved farthest are named, `most` of them. */
+export function joinedReport(joined: JoinedPlay, scores: ReadonlyMap<string, number>, enough: boolean, most = 10): string[] {
+  const { bars, foretells } = joined;
+  if (!foretells) return ['Joined with the score: no bar was played on two days yet, so nothing can be told beforehand.'];
+  const told = `One half of the days told beforehand (1 is perfect): by the score ${foretells.score.toFixed(2)}, by the other half's plays ${foretells.plays.toFixed(2)}, by both joined ${foretells.joined.toFixed(2)}.`;
+  if (!enough) return [told];
+  const values = [...scores.values()];
+  const middle = values.reduce((s, v) => s + v, 0) / values.length;
+  const spread = Math.sqrt(values.reduce((s, v) => s + (v - middle) ** 2, 0) / values.length) || 1;
+  const moved = [...bars].map(([bar, b]) => ({ bar, ...b, by: b.place - (scores.get(bar)! - middle) / spread })).filter((b) => Math.abs(b.by) > 2 * b.error).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, most);
+  return [
+    told,
+    ...(moved.length === 0 ? ['No bar is moved clearly away from its score yet.'] : ['Moved farthest from the score by the plays (1 is the spread of the bars):', ...moved.map((b) => `  ${b.bar}: ${b.by > 0 ? 'harder' : 'easier'} by ${Math.abs(b.by).toFixed(1)}, give or take ${b.error.toFixed(1)}`)]),
+  ];
 }

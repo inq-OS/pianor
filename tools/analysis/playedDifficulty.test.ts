@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { DayString } from '../../src/core/contracts';
 import type { PracticeLog } from '../../src/core/progression/practiceLog';
 import { spearman } from './fitting';
-import { plantedPlays } from './plantedPlays';
-import { answersOf, checkPlayed, playedReport } from './playedDifficulty';
+import { plantedPlays, roughScore } from './plantedPlays';
+import { answersOf, checkPlayed, joinedReport, joinPlayed, playedReport } from './playedDifficulty';
 
 const dayOf = (iso: string): DayString => iso.slice(0, 10);
 const BARS = 40;
@@ -78,5 +78,45 @@ describe('difficulty measured from play (core_08 rule 23, synthetic students)', 
         { player: 'x', bar: 'p#0 LH', day: '2000-01-03', notes: 4, right: 3, speed: 0, timed: 1, seen: 0 },
       ],
     });
+  });
+
+  const joinedOf = (days: number, seed: string, noise = 0.75) => {
+    const { planted, answers, check: alone } = check({ students: 1, days, seed });
+    const scores = new Map(roughScore(planted.hard, seed, noise).map((score, bar) => [`planted#${bar}`, score]));
+    const joined = joinPlayed(answers, scores);
+    const found = (of: (bar: string) => number) => spearman(planted.hard, planted.hard.map((_, bar) => of(`planted#${bar}`)));
+    return { scores, joined, score: found((b) => scores.get(b)!), plays: found((b) => alone.played.bars.get(b)?.hard ?? 0), both: found((b) => joined.bars.get(b)!.place) };
+  };
+  const SEEDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const mean = (values: number[]) => values.reduce((s, v) => s + v, 0) / values.length;
+
+  it('core_08.AC38 a week of plays joined with a rough score finds the planted difficulty better than either alone', () => {
+    const runs = SEEDS.map((seed) => joinedOf(7, seed));
+    expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.score)) + 0.03);
+    expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.plays)) + 0.03);
+  });
+
+  it('core_08.AC38 after four weeks even a poor score costs the plays nothing', () => {
+    const runs = SEEDS.map((seed) => joinedOf(28, seed, 1.5));
+    expect(mean(runs.map((r) => r.both))).toBeGreaterThan(mean(runs.map((r) => r.plays)) - 0.02);
+  });
+
+  it('core_08.AC38 a bar never played stays where its score puts it, with a wider error', () => {
+    const { planted, answers } = check({ students: 1, days: 14, seed: 'a' });
+    const scores = new Map(roughScore(planted.hard, 'a').map((score, bar) => [`planted#${bar}`, score]));
+    const [low, high] = [Math.min(...scores.values()), Math.max(...scores.values())];
+    const { bars } = joinPlayed(answers, new Map([...scores, ['new#easy', low], ['new#hard', high]]));
+    expect(bars.get('new#easy')!.place).toBeLessThan(-0.5);
+    expect(bars.get('new#hard')!.place).toBeGreaterThan(0.5);
+    expect(bars.get('new#easy')!.error).toBeGreaterThan(bars.get('planted#0')!.error);
+  });
+
+  it('core_08.AC38 before a second day the report says nothing can be told, and with too few plays it names no bar', () => {
+    const first = joinedOf(1, 'a');
+    expect(first.joined.foretells).toBeNull();
+    expect(joinedReport(first.joined, first.scores, false)).toEqual([expect.stringContaining('nothing can be told')]);
+    const long = joinedOf(28, 'a');
+    expect(joinedReport(long.joined, long.scores, false).join('\n')).not.toContain('planted#');
+    expect(joinedReport(long.joined, long.scores, true).join('\n')).toContain('planted#');
   });
 });

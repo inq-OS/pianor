@@ -41,3 +41,9 @@ export function plantedPlays({ bars, students, days, seed, pieceId = 'planted' }
   });
   return { hard, logs };
 }
+
+/** A score of the planted bars that is off by `noise` of their spread, on a scale of its own: what the plays have to mend. */
+export function roughScore(hard: readonly number[], seed: string, noise = 0.75): number[] {
+  const random = new Random(`score ${seed}`);
+  return hard.map((h) => 10 + 4 * (h + noise * gauss(random)));
+}
