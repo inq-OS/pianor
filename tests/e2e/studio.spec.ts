@@ -91,6 +91,17 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
     await studio.getByRole('button', { name: /My lessons/ }).click();
     await expect(studio.locator('[data-part="mine"] [data-lesson]')).toContainText('version 2');
+
+    // a lesson still open on the desk when the tab goes: the edit is kept, and the next start makes its version, once
+    await studio.locator('[data-part="mine"] [data-lesson] button').click();
+    await studio.locator('.stepTools select').selectOption('explain');
+    await expect(studio.locator('[data-step]')).toHaveCount(8);
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    for (let start = 0; start < 2; start++) {
+      await studio.reload();
+      await expect(studio.locator('[data-part="mine"] [data-lesson]')).toContainText('version 3');
+      await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    }
     expectNoErrors(errors);
   });
 

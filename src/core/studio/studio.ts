@@ -19,6 +19,8 @@ export const studioLessonSchema = z.object({
   source: lessonSourceSchema,
   /** A copy of a shipped lesson: which, and the version copied (rule 9: a newer one is offered beside the copy, never applied). */
   from: fromSchema.exactOptional(),
+  /** Edited since its version was made: a draft of the next one, until `saveLesson` makes it (optional, d069.3). */
+  draft: z.literal(true).exactOptional(),
 }).strict();
 export type StudioLesson = z.infer<typeof studioLessonSchema>;
 
@@ -68,17 +70,28 @@ export function saveLesson(studio: Studio, lesson: LessonSource): Studio {
   const held = studioLesson(studio, lesson.id);
   if (!held) throw new Error(`the studio holds no lesson ${lesson.id}`);
   const source = lessonSourceSchema.parse({ ...lesson, version: held.source.version + 1 });
-  return { ...studio, lessons: studio.lessons.map((l) => (l === held ? { ...l, source } : l)) };
+  return { ...studio, lessons: studio.lessons.map((l) => (l === held ? { ...withoutDraft(l), source } : l)) };
+}
+
+function withoutDraft(lesson: StudioLesson): StudioLesson {
+  const kept = { ...lesson };
+  delete kept.draft;
+  return kept;
+}
+
+/** The next version of every lesson left as a draft (a tab closed on the desk): what the desk makes when it starts. The same studio when there is none. */
+export function saveDrafts(studio: Studio): Studio {
+  return studio.lessons.filter((l) => l.draft).reduce((s, l) => saveLesson(s, l.source), studio);
 }
 
 /**
  * The lesson as the teacher is writing it, kept without a new version (each edit is saved as it is made, rule 8 of ft_1_43);
  * `saveLesson` makes the version when the teacher leaves the lesson. `AX-3 provisional:` a version per visit to the lesson,
- * not per keystroke. TODO(R3) in core_17.
+ * not per keystroke; a tab closed on the desk leaves the draft, which `saveDrafts` makes a version of on the next start.
  */
 export function draftLesson(studio: Studio, lesson: LessonSource): Studio {
   const held = studioLesson(studio, lesson.id);
   if (!held) throw new Error(`the studio holds no lesson ${lesson.id}`);
   const source = lessonSourceSchema.parse({ ...lesson, version: held.source.version });
-  return { ...studio, lessons: studio.lessons.map((l) => (l === held ? { ...l, source } : l)) };
+  return { ...studio, lessons: studio.lessons.map((l) => (l === held ? { ...l, source, draft: true as const } : l)) };
 }
