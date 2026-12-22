@@ -8,7 +8,7 @@ import { noteAnswerItem, PieceNoteTally, type ItemAnswer } from '../../core/trai
 import { PieceReachTally } from '../../core/trainer/reachRecord';
 import { PieceLadderTally } from '../../core/trainer/ladderTally';
 import { levelsFileSchema } from '../../core/chart';
-import { handShiftMap } from '../../core/fingering/shifts';
+import { handShiftMap, sectionShiftMap } from '../../core/fingering/shifts';
 import type Phaser from 'phaser';
 import { tieLinks } from '../../core/chart/ties';
 import { TouchWatch } from '../../core/trainer/touchWatch';
@@ -659,7 +659,7 @@ export class PlaySession {
     this.view.setDurationMarks(durationMarks(layout, drawn, prefs.durationHelp));
     this.view.setLanes(this.laneLooks.map((look) => ({ dots: laneDots(layout, drawn, look.place, look.offset), look })), drawn.ppq);
     // where the hand moves, shown with the finger numbers (ft_1_30.AC10)
-    this.view.setHandShifts(handShiftMap(drawn, LEVELS.find((l) => l.level === drawn.level)));
+    this.view.setHandShifts(this.handShiftsOf(drawn));
     this.view.veil(this.options.shown?.faint ?? [], this.options.shown?.look);
     this.view.setFollow(followOf(settings));
     // the sheet drawn again stands where it stood (ft_0_16 rule 10); the play's line then decides from there
@@ -676,6 +676,13 @@ export class PlaySession {
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
+  }
+
+  /** Where the hand moves on the staff `drawn`: a practised section shows the whole piece's moves (ft_1_30.AC10). */
+  private handShiftsOf(drawn: Chart): ReturnType<typeof handShiftMap> {
+    const level = LEVELS.find((l) => l.level === drawn.level);
+    const { section, shown } = this.options;
+    return section && !shown ? sectionShiftMap(section.whole, drawn, section.first, level) : handShiftMap(drawn, level);
   }
 
   /** After a Pulse run, the piece's uneven bars marked under the staff (ft_1_64 rule 12), kept for every staff drawn again. */
