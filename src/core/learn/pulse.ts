@@ -186,7 +186,7 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
   // a run played to its end judges its lock-on against the pace it reached
   if (complete) clock.finish();
   const wrong = [...wrongSteps].map(([step, bar]) => ({ step, bar })).sort((a, b) => a.step - b.step);
-  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { gaps, complete, clean: wrongBars.size === 0, wrongSteps: wrong, paces: clock.paces, quarterMs: clock.quarterMs(notes.at(-1)) });
+  return summary(chart, notes, pulseBars(chart, notes, wrongBars), { gaps, complete, clean: wrongBars.size === 0, wrongSteps: wrong, paces: clock.paces, earlySearches: clock.earlySearches(), quarterMs: clock.quarterMs(notes.at(-1)) });
 }
 
 /**
@@ -223,6 +223,8 @@ class PulseClock {
   private locked: number | null = null;
   private readonly lockSpeeds: { value: number; weight: number }[] = [];
   private readonly pending: Pending[] = [];
+  /** The waits for a right key before the clock had a pace, by which each is told a search or not. */
+  private readonly early: { played: number; written: number }[] = [];
   /** Each gap followed: played ms per written ms. */
   readonly paces: { x: number; pace: number }[] = [];
 
@@ -239,7 +241,10 @@ class PulseClock {
     const written = writtenGapMs(chart, a, b, played);
     if (!(played > 0) || !(written > 0)) return;
     // the wait for a right key is no pace to start at: with none yet, the gap waits unjudged
-    if (slipped && this.scale === null) return;
+    if (slipped && this.scale === null) {
+      this.early.push({ played, written });
+      return;
+    }
     this.scale ??= played / written;
     const scale = this.scale;
     const beat = writtenBeatMs(chart, b.tick);
@@ -282,6 +287,12 @@ class PulseClock {
     p.note.band = bandOf(p.note.deviation, beat);
   }
 
+  /** The waits before the first pace that were as long as a stop at it; every one of them in a run that never had a pace. */
+  earlySearches(): number {
+    const { scale } = this;
+    return this.early.filter(({ played, written }) => scale === null || played >= TEMPO_RULES.haltFactor * written * scale).length;
+  }
+
   /** A quarter note on the clock at `note` (ms), or null before it has a pace. */
   quarterMs(note: PulseNote | undefined): number | null {
     if (this.scale === null || !note) return null;
@@ -291,7 +302,7 @@ class PulseClock {
 }
 
 /** The run's verdict from its notes and bars (rule 8). */
-function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { gaps: number; complete: boolean; clean: boolean; wrongSteps: PulseRun['wrongSteps']; paces: readonly { x: number; pace: number }[]; quarterMs: number | null }): PulseRun {
+function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { gaps: number; complete: boolean; clean: boolean; wrongSteps: PulseRun['wrongSteps']; paces: readonly { x: number; pace: number }[]; earlySearches: number; quarterMs: number | null }): PulseRun {
   const { paces } = run;
   const judged = notes.filter((n) => isMedal(n.band) || n.band === 'out');
   const trend = theilSen(paces.map(({ x, pace }) => ({ x, y: Math.log(pace) })));
@@ -309,7 +320,7 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
     notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop' && !slipped.has(n.step)).length,
-    searches: notes.filter((n) => n.band === 'stop' && slipped.has(n.step)).length,
+    searches: notes.filter((n) => n.band === 'stop' && slipped.has(n.step)).length + run.earlySearches,
     quarterMs: run.quarterMs,
     bpm: paces.length === 0 ? null : Math.max(1, Math.round(chart.tempoMap[0]!.bpm / median(paces.map((p) => p.pace)))),
     counts, medal: counts ? lowest([accuracy, ...asked.filter(isMedal)]) : null,

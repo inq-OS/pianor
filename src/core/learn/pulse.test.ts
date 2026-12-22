@@ -11,6 +11,7 @@ import {
   afterPulseRun, bandOf, currentPulseRun, pulsePrizeFocus, notesSpread, PULSE_FOLLOW, PULSE_RULES, pulseHelpDue, pulsePlan, pulseProgressSchema, pulseRewards, pulseRun,
   pulseSitDown, pulseStartBpm, pulseStatus, pulseWon, START_PULSE, type PulseProgress, type PulseRun,
 } from './pulse';
+import { focusHints, statsTests } from './stats';
 
 /** `bars` bars of four quarter notes, C D E F, at 120 BPM as written. */
 const quarters = (bars: number): Chart =>
@@ -367,6 +368,17 @@ describe('the Pulse gate (ft_1_64 rule 14)', () => {
     const run = pulseRun(piece, played(piece, times, [1, 2, 3].map((step) => ({ step, atMs: times[step]! - 3000 }))), 100);
     expect(run).toMatchObject({ stops: 0, searches: 3, bpm: null, counts: false });
     expect(pulseStartBpm(afterPulseRun(pulsePlan(piece), kept, run, '2000-01-03'), [])).toBe(100);
+  });
+
+  // eighths with no pace to start from, each wait for the right key six times the note
+  it.each([['before the first pace', 16, [1, 2, 3, 4, 5, 6, 7, 8], 8], ['at every note', 4, [1, 2, 3], 3]])('ft_1_64.AC10 long searches %s are stops in the statistics, never an even run', (_, count, searched, halts) => {
+    const piece = chartWith(Array.from({ length: count }, (_x, i) => ({ tick: i * 240, dur: 240, midi: [60, 62, 64, 65][i % 4]! })));
+    let at = 1000;
+    const times = Array.from({ length: count }, (_x, i) => (at += searched.includes(i) ? 1800 : 300));
+    const run = pulseRun(piece, played(piece, times, searched.map((step) => ({ step, atMs: times[step]! - 1500 }))), null);
+    expect(run).toMatchObject({ stops: 0, searches: halts, counts: false });
+    const kept = afterPulseRun(pulsePlan(piece), START_PULSE, run, '2000-01-03');
+    expect(focusHints(statsTests({ pulse: kept }, 'pulse'))).toEqual([{ kind: 'stops', halts, bar: null }]);
   });
 
   it('ft_1_64.AC6 a run a little off the kept pace moves no start: the lock-on reaches it', () => {

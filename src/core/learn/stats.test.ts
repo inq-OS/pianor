@@ -51,7 +51,7 @@ describe('Pulse runs in the stats (ft_1_64 rule 13)', () => {
     const searched = statsTests({ pulse: { tests: [{ ...lost, searches: 3 }, { ...lost, searches: 2 }] } }, 'pulse');
     expect(focusHints(searched)).toEqual([{ kind: 'stops', halts: 5, bar: null }]);
     expect(measureSeries(searched, 'bpm').map((point) => point.value)).toEqual([null, null]);
-    expect(focusHints(statsTests({ pulse: { tests: [lost] } }, 'pulse'))).toEqual([]);
+    expect(focusHints(statsTests({ pulse: { tests: [lost] } }, 'pulse'))).toEqual([{ kind: 'again' }]);
   });
 });
 

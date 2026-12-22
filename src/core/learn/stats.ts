@@ -66,6 +66,7 @@ export function measureSeries(tests: readonly LearnTest[], measure: Measure): Se
   return tests.map((test) => {
     const at = { steady: test.steady, day: test.day };
     if (measure === 'hands') return { ...at, value: test.hands?.RH ?? null, other: test.hands?.LH ?? null };
+    // a run with no gap to measure has no pace and no drift
     if (test.bpm === NO_PACE && (measure === 'bpm' || measure === 'drift')) return { ...at, value: null };
     if (measure === 'bpm') return { ...at, value: test.bpm, reach: (test.bpm * test.sd) / 100 };
     return { ...at, value: test[measure] };
@@ -136,11 +137,12 @@ export type Focus =
   | { kind: 'uneven'; spread: number }
   | { kind: 'hand'; hand: 'RH' | 'LH'; spread: number; other: number }
   | { kind: 'tempoVaries'; from: number; to: number }
-  | { kind: 'steady'; bpm: number };
+  | { kind: 'steady'; bpm: number }
+  | { kind: 'again' };
 
 /**
  * What to focus on, the most telling first, at most `FOCUS_RULES.most`: stops, then a slow bar, a drifting tempo, an uneven
- * hand, uneven playing, an unsettled tempo; when none of them shows, that the playing is even (with its tempo). Empty with no run.
+ * hand, uneven playing, an unsettled tempo; when none of them shows, that the playing is even (with its tempo), or with no steady run yet, to play it again. Empty with no run.
  */
 export function focusHints(tests: readonly LearnTest[]): Focus[] {
   const rules = FOCUS_RULES;
@@ -161,8 +163,8 @@ export function focusHints(tests: readonly LearnTest[]): Focus[] {
   if (paces.length >= 2 && (Math.max(...paces) - Math.min(...paces)) / median(paces) > rules.tempoVaries / 100) {
     out.push({ kind: 'tempoVaries', from: Math.min(...paces), to: Math.max(...paces) });
   }
-  const measured = latest.map((test) => test.bpm).filter((bpm) => bpm !== NO_PACE);
-  if (out.length === 0 && measured.length > 0) return [{ kind: 'steady', bpm: Math.round(median(measured)) }];
+  // only a run that was steady (in Pulse: that counted) says that the playing is even
+  if (out.length === 0) return paces.length > 0 ? [{ kind: 'steady', bpm: Math.round(median(paces)) }] : [{ kind: 'again' }];
   return out.slice(0, rules.most);
 }
 
