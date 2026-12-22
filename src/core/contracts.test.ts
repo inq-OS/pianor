@@ -163,6 +163,7 @@ describe('the other contracts can be imported and built', () => {
       empty: () => ({ flags: [], items: [], met: {}, teacherVisits: [] }),
       parse: (text) => (text === null ? save.empty() : (JSON.parse(text) as WorldState)),
       serialize: (value) => JSON.stringify({ schemaVersion: 1, ...value }),
+      checkedText: (value) => save.serialize(value),
     };
     expect(save.parse(save.serialize(world))).toMatchObject(world);
     expect([play.score, presence.characters['placeholder']?.phase, exchange.turns[0]?.share, input.statuses[0]?.colour]).toEqual([81, 'present', 0.875, 'green']);

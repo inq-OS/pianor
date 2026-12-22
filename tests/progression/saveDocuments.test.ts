@@ -1,4 +1,4 @@
-// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_14.AC7, core_15 rule 7, core_16.AC6, core_17 rule 9.
+// Covers core_11.AC1, core_11.AC2, core_11.AC3, core_11.AC4, core_11.AC5, core_11.AC6, core_14.AC7, core_15 rule 7, core_16.AC6, core_17 rule 9.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import curriculumV1 from '../fixtures/saves/documents/curriculum.v1.json';
@@ -26,8 +26,10 @@ import {
 } from '../../src/core/progression';
 import {
   PROFILE_DOCUMENT_V1_HOLDS, SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument,
-  splitProfile, studioDocument, worldDocument,
+  splitProfile, studioDocument, worldDocument, type DroppedEntry,
 } from '../../src/core/save/documents';
+import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
+import { DEFAULT_RAMP, rampAfterLap } from '../../src/core/transport';
 import { emptyStudio } from '../../src/core/studio/studio';
 import type { WorldState } from '../../src/core/island/worldState';
 import type { Curriculum } from '../../src/core/curriculum/curriculum';
@@ -42,9 +44,17 @@ const fixtures = import.meta.glob<unknown>('../fixtures/saves/profile.v*.json', 
 
 function setup(store = new MemoryStore()) {
   let id = 0;
-  return { store, repository: new ProfileRepository(store, config, { now: () => new Date(Date.UTC(1998, 10, 17, 10)), idFactory: () => `id-${++id}` }) };
+  const told: string[] = [];
+  const onDropped = (_: string, dropped: readonly { where: string }[]) => told.push(...dropped.map((d) => d.where));
+  return { store, told, repository: new ProfileRepository(store, config, { now: () => new Date(Date.UTC(1998, 10, 17, 10)), idFactory: () => `id-${++id}`, onDropped }) };
 }
 
+const perfect = (chartId: string) => ({
+  chartId, contentVersion: 1, notes: 4, firstTryCorrect: 4, mistakes: 0, accuracy: 1, rhythmErrorMs: null, hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 },
+});
+const bar = (n: number, tempoPercent: number) => ({
+  at: `1998-11-17T10:00:0${n}.000Z`, pieceId: 'a', bar: n, notes: 4, firstTry: 4, timing: null, mode: 'wait' as const, tempoPercent, section: null, misses: [],
+});
 const key = (id: string, name: string) => `pianor/v1/player/${id}/${name}`;
 const pretty = (text: string | null) => `${JSON.stringify(JSON.parse(text!), null, 2)}\n`;
 const fileText = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
@@ -86,6 +96,9 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
+      const dropped: DroppedEntry[] = [];
+      expect(pretty((doc as typeof worldDocument).checkedText(value, new WeakSet(), dropped)), doc.name).toBe(fileText(fixture)); // core_11.AC6
+      expect(dropped).toEqual([]);
     }
   });
 
@@ -382,6 +395,95 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect(await store.get(copies[0]!)).toBe('{ nope');
     expect(await store.get(key(p.id, 'profile'))).toBe(profileText);
     expect((await repository.listProfiles()).map((s) => s.name)).toEqual(['Mia']);
+  });
+
+  it('core_11.AC6 a play at a fraction of a percent, as a ramp in BPM gives, is saved as a whole one and opens again', async () => {
+    const { repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const percent = rampAfterLap({ ...DEFAULT_RAMP, step: 5 }, 96, 70, 0, true).percent;
+    expect(Number.isInteger(percent)).toBe(false);
+    const { profile } = recordAttempt(p, perfect('a'), config, new Date('1998-11-17T10:00:00.000Z'), { mode: 'wait', tempoPercent: percent });
+    await repository.save({ ...profile, practice: { bars: [bar(0, 100)] } });
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && loaded.profile.attempts[0]!.play.tempoPercent).toBe(75);
+  });
+
+  it('core_11.AC6 a save written with a fraction of a percent before that was rounded opens, with every bar and attempt', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const { profile } = recordAttempt(p, perfect('a'), config, new Date('1998-11-17T10:00:00.000Z'), { mode: 'wait', tempoPercent: 100 });
+    await repository.save({ ...profile, practice: { bars: [bar(0, 100), bar(1, 100)] } });
+    for (const name of ['profile', 'practiceLog']) await store.set(key(p.id, name), (await store.get(key(p.id, name)))!.replaceAll('"tempoPercent":100', '"tempoPercent":79.16666666666666'));
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && [loaded.profile.attempts.length, loaded.profile.practice.bars.map((b) => b.tempoPercent)]).toEqual([1, [79, 79]]);
+  });
+
+  it('core_11.AC6 one bar and one attempt that cannot be read cost only themselves; the damaged texts are copied aside', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    let profile = p;
+    for (const id of ['a', 'b', 'c']) profile = recordAttempt(profile, perfect(id), config, new Date('1998-11-17T10:00:00.000Z')).profile;
+    await repository.save({ ...profile, practice: { bars: [bar(0, 100), bar(1, 100), bar(2, 100)] } });
+    await store.set(key(p.id, 'practiceLog'), (await store.get(key(p.id, 'practiceLog')))!.replace('"bar":1,', '"bar":-1,'));
+    await store.set(key(p.id, 'profile'), (await store.get(key(p.id, 'profile')))!.replace('"at":"1998-11-17T10:00:00.000Z","pieceId":"b"', '"at":"","pieceId":"b"'));
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && loaded.profile.practice.bars.map((b) => b.bar)).toEqual([0, 2]);
+    expect(loaded.ok && loaded.profile.attempts.map((a) => [a.n, a.pieceId])).toEqual([[1, 'a'], [2, 'c']]);
+    expect(await store.keys(`pianor/v1/corrupt/${p.id}-`)).toHaveLength(2);
+  });
+
+  it('core_11.AC6 a save never writes what it could not read back: a bad entry is left out, copied aside and told of once, a bad setting refuses the save', async () => {
+    const { store, repository, told } = setup();
+    const p = await repository.createProfile('Mia');
+    const practice = { bars: [bar(0, 100), { ...bar(1, 100), notes: 0.5 }, bar(2, 100)] };
+    await repository.save({ ...p, practice });
+    await repository.save({ ...p, practice }); // the player in memory still holds it: told of once, one copy
+    expect(told).toEqual(['bars.1']);
+    const [copy] = await store.keys(`pianor/v1/corrupt/${p.id}-`);
+    expect(JSON.parse((await store.get(copy!))!)).toEqual([expect.objectContaining({ entry: expect.objectContaining({ bar: 1, notes: 0.5 }) as unknown })]);
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && loaded.profile.practice.bars.map((b) => b.bar)).toEqual([0, 2]);
+    const before = await store.get(key(p.id, 'profile'));
+    await expect(repository.save({ ...p, trainerXp: Number.NaN })).rejects.toThrow('trainerXp');
+    const lane = { place: 'above' as const, offset: 0, dots: { ghost: 0, beat: 1, top: 1, bottom: 1 }, wave: { height: 0, reach: 0 } };
+    const learn = { ...DEFAULT_LEARN_SETTINGS, beatLanes: Array.from({ length: 4 }, () => lane) };
+    await expect(repository.save({ ...p, settings: { ...p.settings, learn } })).rejects.toThrow('beatLanes'); // a list with a rule over all of it
+    expect(await store.get(key(p.id, 'profile'))).toBe(before);
+  });
+
+  it('core_11.AC6 an attempt of another piece\'s result or out of its number never locks the player out, on writing or on reading', async () => {
+    const { store, repository, told } = setup();
+    let profile = await repository.createProfile('Mia');
+    for (const id of ['a', 'b', 'c']) profile = recordAttempt(profile, perfect(id), config, new Date('1998-11-17T10:00:00.000Z')).profile;
+    const [a, b, c] = profile.attempts as [(typeof profile.attempts)[0], (typeof profile.attempts)[0], (typeof profile.attempts)[0]];
+    await repository.save({ ...profile, attempts: [a, { ...b, pieceId: 'x' }, { ...c, n: 7 }] });
+    const loaded = await repository.load(profile.id);
+    expect(loaded.ok && loaded.profile.attempts.map((x) => [x.n, x.pieceId])).toEqual([[1, 'a'], [2, 'c']]);
+    await store.set(key(profile.id, 'profile'), (await store.get(key(profile.id, 'profile')))!.replace('"n":2', '"n":9').replace('"pieceId":"a"', '"pieceId":"x"'));
+    const again = await repository.load(profile.id);
+    expect(again.ok && again.profile.attempts.map((x) => [x.n, x.pieceId])).toEqual([[1, 'c']]);
+    expect(told).toEqual(['attempts.1', 'attempts.0']);
+  });
+
+  it('core_11.AC6 one bad entry in any list or table (a first sight passage, a learned piece, a character met, a calendar day, a practised item) costs only itself', async () => {
+    const { store, repository, told } = setup();
+    const p = await repository.createProfile('Mia');
+    const learned = { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: null };
+    const passage = { at: '1998-11-17T10:00:00.000Z', day: '1998-11-17', seed: 's', frame: { level: 1, bars: 4, bpm: 60, climb: 0 as const }, focus: 'all', level: 1, cover: 'none' as const, notes: 4, rightOnTime: 4, beats: 8, beatsKept: 8, slips: 0, recovered: 0, xp: 5 };
+    await repository.save({ ...p, sight: { passages: [passage, { ...passage, beats: 0.5 }] }, learning: { a: learned, b: { ...learned, step: -1 }, '': learned }, ladderLevels: { 'note-values': 2, shapes: 0.5 } });
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && [loaded.profile.sight!.passages.length, Object.keys(loaded.profile.learning!), loaded.profile.ladderLevels]).toEqual([1, ['a'], { 'note-values': 2 }]);
+    await repository.saveDocument(p.id, 'world', { ...world, met: { ...world.met, x: { ...world.met.puuvaim!, firstDay: 'soon' } } });
+    expect(await repository.loadDocument(p.id, 'world')).toEqual({ ok: true, value: world });
+    await store.set(key(p.id, 'curriculum'), JSON.stringify({ schemaVersion: 1, ...curriculum, calendar: [...curriculum.calendar, { day: 'soon', kind: 'note' }] }));
+    expect(await repository.loadDocument(p.id, 'curriculum')).toEqual({ ok: true, value: curriculum });
+    const seen = { days: { '1998-11-17': [1, 0] as const }, times: [], lates: [] };
+    await repository.saveDocument(p.id, 'knowledge', { ...knowledge, tests: { a: 1.5, b: 0.5 }, record: { items: { 'note:60': seen, 'NOTE 61': seen, 'note:62': { ...seen, times: [['1998-11-17', -1]] } }, drill: [] } });
+    const read = await repository.loadKnowledge(p.id);
+    expect([Object.keys(read.record!.items), read.tests]).toEqual([['note:60'], { b: 0.5 }]);
+    await store.set(key(p.id, 'knowledge'), (await store.get(key(p.id, 'knowledge')))!.replace('"half-step":"gold"', '"half-step":"gold","x":"tin"'));
+    expect((await repository.loadKnowledge(p.id)).medals).toEqual({ 'half-step': 'gold' });
+    expect([...told].sort()).toEqual(['calendar.1', 'ladderLevels.shapes', 'learning.', 'learning.b', 'medals.x', 'met.x', 'record.items.NOTE 61', 'record.items.note:62', 'sight.passages.1', 'tests.a']);
   });
 
   it('a damaged profile document is reported and copied aside; the player is listed as damaged, by the name the text still holds', async () => {

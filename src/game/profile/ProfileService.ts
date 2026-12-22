@@ -595,13 +595,7 @@ export class ProfileService {
     const before = this.hiddenPieces;
     if (pieces.hidden.length === before.length && pieces.hidden.every((id, i) => id === before[i])) return { changed: false, saved: true };
     this.active = { ...this.active, settings: { ...this.active.settings, pieces } };
-    if (this.standIn) return { changed: true, saved: false };
-    try {
-      await this.options.repository.save(this.active);
-      return { changed: true, saved: true };
-    } catch {
-      return { changed: true, saved: false };
-    }
+    return { changed: true, saved: await this.persist() };
   }
 
   /** The ids of the pieces the active player bumped to the top of the book, latest first (ft_1_12.AC13). */
@@ -706,7 +700,8 @@ export class ProfileService {
     try {
       await this.options.repository.save(this.active);
       return true;
-    } catch {
+    } catch (error) {
+      console.error('the save failed', error);
       return false;
     }
   }

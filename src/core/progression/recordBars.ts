@@ -1,6 +1,6 @@
 import { type Chart, heardMs, msToTick } from '../chart';
 import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed, WrongNoteJudged } from '../judge';
-import type { DayString } from '../contracts';
+import { wholePercent, type DayString } from '../contracts';
 import { keepColdBars } from './coldBars';
 import { barRuns, summarize } from './playRuns';
 import { MAX_BAR_PLAYS_PER_PIECE, MAX_PLAY_SUMMARIES_PER_PIECE, type BarMiss, type BarPlay, type BarReasons, type HandBar, type PlaySummary, type PracticeLog } from './practiceLog';
@@ -62,6 +62,9 @@ export function reasonsOf(wrongs: readonly WrongNoteJudged[], bar: number): BarR
 
 const isMiss = (e: NoteEvent): e is MissEvent => e.type === 'NoteMissed' || !e.firstTry;
 
+/** A gap this far off its written length is a pause (the student was away), no rhythm to measure. */
+const PAUSE_MS = 60_000;
+
 /**
  * The bar's notes per hand (core_12.AC2), by the hand of each note's track. In Tempo mode also the notes on time and the
  * onset deviation of every note pressed in time, turned from played milliseconds into ticks at the written tempo (the
@@ -90,7 +93,7 @@ function handsOf(notes: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): 
       if (timing.verdict === 'on-time') onTime = (onTime ?? 0) + 1;
     }
     // Wait mode (d069.3): the judge's interval error of the step's first key, kept per hand in whole milliseconds
-    if (info.mode === 'wait' && e.type === 'NoteJudged' && e.intervalErrorMs !== null) {
+    if (info.mode === 'wait' && e.type === 'NoteJudged' && e.intervalErrorMs !== null && Math.abs(e.intervalErrorMs) <= PAUSE_MS) {
       const ms = Math.round(e.intervalErrorMs);
       const was = intervals ?? { n: 0, sum: 0, sumSq: 0 };
       intervals = { n: was.n + 1, sum: was.sum + ms, sumSq: was.sumSq + ms * ms };
@@ -132,7 +135,7 @@ function barPlayOf(event: BarCompleted, pending: readonly NoteEvent[], chart: Ch
     firstTry: result.firstTryCorrect,
     timing: info.mode === 'tempo' && result.timing ? Math.round(result.timing.score) : null,
     mode: info.mode,
-    tempoPercent: info.tempoPercent,
+    tempoPercent: wholePercent(info.tempoPercent),
     section: info.section,
     misses,
     ...(info.mode === 'tempo' && result.timing?.holds ? { short: result.timing.holds.short } : {}),

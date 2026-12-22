@@ -16,7 +16,7 @@ const STAGE = {
   pulse: { title: 'Pulse', won: 'the stage is won', not: 'not won', kept: 'The piece right and with no stop to think the day after it was won', before: 'the notes' },
 } as const;
 
-const GATE_NAME: Readonly<Record<LearnGate, string>> = { perfect: 'as built', whole: 'last whole play by the line', long: 'joins and whole by the line', every: 'every run by the line' };
+const GATE_NAME: Readonly<Record<LearnGate, string>> = { perfect: 'every run perfect', whole: 'last whole play by the line', long: 'the game: joins and whole by the line', every: 'every run by the line' };
 /** The steps named for a gate: the ones that take the most runs. */
 const HELD_SHOWN = 4;
 
@@ -49,7 +49,7 @@ export function renderPieces(setup: PieceTrialSetup, trials: readonly PieceTrial
     `${crowdLine(setup)}${comingTo(setup, before, trials.map((t) => ({ piece: t.piece, rows: t.gates.perfect.rows })))} The line is the silver accuracy line. ${INVENTED}`, '',
     `Pieces: ${trials.map((t) => `${t.piece} (${t.bars} bars, ${t.steps} steps)`).join(', ')}.`, '',
     `## Days until ${won}: the middle learner / the slowest tenth`, '',
-    ...table(['piece', 'a run counts', ...names, 'as built costs days for nothing?'], gates((t, gate) => [...each((theory) => days(t.gates[gate].rows[theory])), gate === 'perfect' ? '' : t.costsForNothing[gate] ?? 'too few won it'])),
+    ...table(['piece', 'a run counts', ...names, 'do perfect runs cost days for nothing?'], gates((t, gate) => [...each((theory) => days(t.gates[gate].rows[theory])), gate === 'perfect' ? '' : t.costsForNothing[gate] ?? 'too few won it'])),
     `## ${kept} / a week after with no play`, '',
     ...table(['piece', 'a run counts', ...names], gates((t, gate) => each((theory) => `${percent(t.gates[gate].rows[theory].nextDay)} / ${percent(t.gates[gate].rows[theory].weekLater)}`))),
     ...(held.length > 0 ? [

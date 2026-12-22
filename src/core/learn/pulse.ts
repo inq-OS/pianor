@@ -6,7 +6,8 @@ import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import { followRate, DEFAULT_FOLLOW_RULES } from '../judge/timing';
 import type { JudgeEvent } from '../judge/types';
-import { LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
+import { slipLines } from './accuracy';
+import { isLongStep, LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
 import type { GateNumber, LayerStatus } from './pieceMap';
 import type { ChunkNote, LearnProgress, Medal } from './progress';
 import { baselineBpm, TEMPO_RULES } from './tempo';
@@ -97,7 +98,7 @@ export interface PulseRun {
   quarterMs: number | null;
   /** The student's pace, quarter notes a minute at the piece's first tempo mark (as `RunTempo.bpm`); null with no gap. */
   bpm: number | null;
-  /** The run counts (rule 8): complete, clean, every bar even and the drift within `driftMax`. */
+  /** The run counts at any step (rule 8): complete, clean, every bar even and the drift within `driftMax`; a long step's counts by `pulseByLine` too. */
   counts: boolean;
   /** The tightest band every note met, when the run counts. */
   medal: Medal | null;
@@ -493,15 +494,30 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
 }
 
 /**
+ * A run as the step it was of reads it (rule 8, d300): a join and the whole piece also count with wrong keys and keys off the
+ * beat, each kind counted apart and within the silver accuracy line, when the run never stopped and its tempo held. Such a run
+ * is silver at most, and no better than the notes that were in time.
+ */
+export function pulseByLine(at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
+  if (run.counts || at.kind === 'recall' || !isLongStep(at.step) || !run.complete || run.stops > 0 || Math.abs(run.drift) >= PULSE_RULES.driftMax) return run;
+  const allowed = slipLines(run.notes.length).silver;
+  const off = run.notes.filter((n) => n.band === 'out').length;
+  const inTime = run.notes.map((n) => n.band).filter(isMedal);
+  return run.wrongSteps.length > allowed || off > allowed || inTime.length === 0 ? run : { ...run, counts: true, medal: lowest([...inTime, 'silver']) };
+}
+
+/**
  * A Pulse run of the current run (`currentPulseRun`) played to its end. Every bar that was even paints its unit's quarter
  * rest or raises it (rule 9); a run that counts moves the step on, paints its chunk's rest when the step is one chunk, and
  * the time signature once the whole piece counted `wholeRuns` times; a run that does not count is asked again. `helped`: the
- * click was on, so every prize of the run is bronze at most (rule 10).
+ * click was on, so every prize of the run is bronze at most (rule 10). `read` is how a step reads its runs, for trying another
+ * rule than the game's (ft_1_71).
  */
-export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgress, run: PulseRun, today: DayString, options: { helped?: boolean } = {}): PulseProgress {
+export function afterPulseRun(plan: readonly LearnStep[], progress: PulseProgress, played: PulseRun, today: DayString, options: { helped?: boolean; read?: typeof pulseByLine } = {}): PulseProgress {
   // a run left before its end paints and counts nothing
-  if (plan.length === 0 || !run.complete) return progress;
+  if (plan.length === 0 || !played.complete) return progress;
   const at = currentPulseRun(plan, progress);
+  const run = (options.read ?? pulseByLine)(at, played);
   const cap = (medal: Medal): Medal => (options.helped ? 'bronze' : medal);
   const barsOf = unitBars(plan);
   const units = [...progress.units];
