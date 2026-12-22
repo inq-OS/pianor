@@ -20,5 +20,4 @@ The rules of `docs/authoring/au05-linter.md` with `content/curriculum/levels.jso
 
 Work tags ([how-we-work.md](../how-we-work.md)).
 
-- TODO(R2): whole real pieces (level 7, classics as written): the `phrase-length` rule still asks parts of 2 to 8 bars at every level; let it follow the level, parts of any length that nest at level 7 (a synthetic 64-bar two-hand piece with chords and a 16-bar part lints clean there and builds). AX-0: real music is what school teaches.
 - TODO(R2): the piece maker's `MAX_BARS` (32) raised to match, with pages, so a longer piece is written or re-barred without losing bars.
