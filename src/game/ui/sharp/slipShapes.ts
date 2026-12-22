@@ -24,9 +24,9 @@ const againParts = (c: number, r: number): SharpPart[] => {
   return [arc(c, c, r, 0.25 * Math.PI, 1.9 * Math.PI, r * 0.32, C.umberDark), polygon([pt(c + r - head, c - head * 0.4), pt(c + r + head, c - head * 0.4), pt(c + r, c + head * 0.8)], C.umberDark)];
 };
 
-/** The frame round a bar that can be pressed, `w` by `h` cells. */
-export function slipFrame(w: number, h: number): SharpIcon {
-  return { width: w, height: h, parts: [loop([pt(0.5, 0.5), pt(w - 0.5, 0.5), pt(w - 0.5, h - 0.5), pt(0.5, h - 0.5)], 0.6, C.umberDark)] };
+/** The frame round a bar that can be pressed, `w` by `h` cells; `found`, green and thicker, round one that is going to its place. */
+export function slipFrame(w: number, h: number, found = false): SharpIcon {
+  return { width: w, height: h, parts: [loop([pt(0.5, 0.5), pt(w - 0.5, 0.5), pt(w - 0.5, h - 0.5), pt(0.5, h - 0.5)], found ? 1 : 0.6, found ? C.leafDark : C.umberDark)] };
 }
 
 const tickParts = (cx: number, cy: number, size: number, ink: number): SharpPart[] => [line([pt(cx - size / 2, cy), pt(cx - size * 0.12, cy + size * 0.36), pt(cx + size / 2, cy - size * 0.4)], size * 0.2, ink)];

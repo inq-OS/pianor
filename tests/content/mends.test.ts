@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
 import { spellingToMidi } from '../../src/core/chart/pitch';
+import { isMix } from '../../src/core/learn/mendProgress';
 import { gapCharts } from '../../src/core/learn/gaps';
 import { fallenChart, mendQuestFits, mendRound, mendSteps } from '../../src/core/learn/mendQuest';
+import { liesNow, mixedChart, mixRound } from '../../src/core/learn/mixQuest';
 import { compilePiece } from '../../src/core/piece/compile';
 import { listPieceFolders } from '../../tools/piece/folder';
 
@@ -13,7 +15,7 @@ import { listPieceFolders } from '../../tools/piece/folder';
 const LEAST_PIECES = 50;
 const SEEDS = 8;
 
-it('ft_1_68.AC7 ft_1_68.AC9 every step of every shipped piece with a Mend quest gives rounds whose missing notes stand among the notes that sound', () => {
+it('ft_1_68.AC7 ft_1_68.AC9 ft_1_68.AC10 every step of every shipped piece with a Mend quest gives rounds whose missing notes stand among the notes that sound, and whose mixed bars go back as written', () => {
   let withQuest = 0;
   for (const id of listPieceFolders('content/pieces')) {
     const read = (file: string) => readFileSync(join('content/pieces', id, file), 'utf-8');
@@ -21,6 +23,17 @@ it('ft_1_68.AC7 ft_1_68.AC9 every step of every shipped piece with a Mend quest 
     if (!chart || !mendQuestFits(chart)) continue;
     withQuest++;
     for (const step of mendSteps(chart)) {
+      if (isMix(step)) {
+        for (let seed = 0; seed < SEEDS; seed++) {
+          const round = mixRound(chart, step, `${id}-${seed}`)!, where = `${id} ${step} ${seed}`;
+          const { written, parts, lies } = round;
+          expect(chartSchema.safeParse(written).success, where).toBe(true);
+          const mixed = mixedChart(written, parts, lies);
+          expect(chartSchema.safeParse({ ...mixed, notes: [...mixed.notes].sort((a, b) => a.tick - b.tick) }).error?.issues ?? [], where).toEqual([]);
+          expect(mixedChart(written, parts, liesNow(round, parts.length)).notes, where).toEqual(written.notes);
+        }
+        continue;
+      }
       const gaps = new Set<string>();
       let last: string | undefined;
       for (let seed = 0; seed < SEEDS; seed++) {

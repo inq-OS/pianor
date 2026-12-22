@@ -461,7 +461,7 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   });
   await waitForScene(page, 'pieceMap');
   // beside Notes with its count, never a gate: the lit next gate is still Notes
-  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
+  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }, { layer: 'mend', beside: 'performance', won: false, count: expect.stringMatching(/^0\/\d$/) }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
   if (QUEST_SHOTS) {
     // the map's words show once it has swung open
     await page.waitForTimeout(1_000);
@@ -494,7 +494,7 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   // Back returns to the map: the quest won, the gates as they were
   await clickToolbar(page, 'back');
   await waitForScene(page, 'pieceMap');
-  await expect.poll(() => mapQuests(page)).toMatchObject({ quests: [{ layer: 'firstSight', won: true, count: '10/10' }], next: 'notes', open: false, won: true });
+  await expect.poll(() => mapQuests(page)).toMatchObject({ quests: [{ layer: 'firstSight', won: true, count: '10/10' }, { layer: 'mend', won: false }], next: 'notes', open: false, won: true });
   if (QUEST_SHOTS) {
     // the map's words show once it has swung open
     await page.waitForTimeout(1_000);
