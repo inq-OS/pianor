@@ -4,6 +4,8 @@ import { heatColour } from '../core/layout/analyzeLayout';
 import { difficultyMarks } from '../core/layout/difficultyMarks';
 import { formatBarList, parseBarList } from '../core/piece/barList';
 import { learnedSummary, type LearnedModel } from '../core/piece/learnedModel';
+import { demandOf } from '../core/concepts';
+import { HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../game/profile/ladders';
 import { DIMENSIONS, difficultyOf, difficultyOfPassage, difficultySummary, partDifficulties, type BarDifficulty, type BarRange, type Difficulty, type DimensionParts } from '../core/difficulty';
 
 /**
@@ -21,6 +23,23 @@ export interface DifficultyPanel {
 
 /** One line per learned model, for the piece or the passage. */
 const learnedLines = (models: readonly LearnedModel[], d: Difficulty) => models.map((m) => learnedSummary(m, d)).join('\n');
+
+/** The ladders a piece is held against (core_22), in the order they are listed; the ear ladder is asked by the ear trainer, not by a piece. */
+const LADDERS = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, HANDS_LADDER];
+
+/** The level a piece needs on each ladder, with the thing and the printed bar that set it; then what no ladder holds. */
+function demandLines(chart: Chart, bars: readonly BarDifficulty[]): string {
+  const { demand, why, beyond } = demandOf(chart, LADDERS);
+  const bar = (index: number) => `bar ${bars.find((b) => b.index === index)?.printed ?? index + 1}`;
+  const width = Math.max(...LADDERS.map((l) => l.id.length));
+  return [
+    ...LADDERS.flatMap((l) => {
+      const set = why[l.id];
+      return set ? [`${l.id.padEnd(width)}  level ${String(demand[l.id]).padStart(2)}  ${set.thing}, ${bar(set.bar)}`] : [];
+    }),
+    ...beyond.map((b) => `on no ladder: ${b.thing}, ${bar(b.bar)}`),
+  ].join('\n');
+}
 
 const DIM = '#9a9ab8';
 const BAR_WIDTH = 24;
@@ -89,7 +108,9 @@ export function createDifficultyPanel(onMarks: (marks: SectionMarks | null) => v
   const learned = el('pre', `margin:4px 0;font:11px/14px monospace;color:${DIM};white-space:pre-wrap`);
   learned.dataset.testid = 'difficulty-learned';
   const passageLearned = el('pre', `margin:4px 0;font:11px/14px monospace;color:${DIM};white-space:pre-wrap`);
-  element.append(heading, whole, wholeParts, learned, parts, strip, hint, row, passage, passageLearned, passageParts, perBar);
+  const demand = el('pre', 'margin:4px 0;font:11px/14px monospace;color:#ccc;white-space:pre-wrap');
+  demand.dataset.testid = 'demand';
+  element.append(heading, whole, wholeParts, demand, learned, parts, strip, hint, row, passage, passageLearned, passageParts, perBar);
 
   let chart: Chart | null = null;
   let piece: Difficulty | null = null;
@@ -161,6 +182,7 @@ export function createDifficultyPanel(onMarks: (marks: SectionMarks | null) => v
       if (!next || !piece) {
         whole.textContent = 'The piece does not compile, so it has no difficulty yet.';
         wholeParts.textContent = '';
+        demand.textContent = '';
         parts.textContent = '';
         ranges = [];
         renderLearned();
@@ -169,6 +191,7 @@ export function createDifficultyPanel(onMarks: (marks: SectionMarks | null) => v
       }
       whole.textContent = difficultySummary(piece, confirmed);
       wholeParts.textContent = partsLines(piece.parts);
+      demand.textContent = `Needs, by ladder:\n${demandLines(next, piece.bars)}`;
       renderLearned();
       const named = partDifficulties(next);
       parts.textContent = named.length > 0 ? `Parts: ${named.map((p) => `${p.name} ${p.difficulty.points}/100`).join(', ')}` : '';
