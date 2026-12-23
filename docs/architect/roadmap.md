@@ -14,10 +14,10 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Learning a new piece | ft_1_32, ft_1_35, ft_1_62, ft_1_64, ft_1_67, ft_1_68 | all four stages and the side quests are built; their numbers are not set by real play; a song taught in levels |
 | The world of Keri | ft_1_14, ft_1_17 to ft_1_19, ft_1_24, ft_1_25, ft_1_38, ft_1_66, ft_Y_14, ft_Y_16 | the walkers on the map held; the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
 | The EZ-220 | ft_0_01, ft_Y_06, ft_Y_27, ft_1_60, core_23 | the key lights are built, on the screen and on the keyboard, and not yet seen lighting in the game on the real EZ-220; Tempo latency calibration |
-| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_1_75, ft_1_76, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); transposing off the page and in time, steps 10 and 11 (ft_1_72) |
+| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_1_75, ft_1_76, ft_1_78, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); the rhythm trainer (ft_1_78, designed); transposing off the page and in time, steps 10 and 11 (ft_1_72) |
 | The piece maker | ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d, ft_1_02e, ft_1_02f, ft_1_30, ft_1_33, ft_1_69 | per-player helper-mark strength and touch; the dev-server save; held items from ft_1_20 |
 | Screens and controls | ft_0_00, ft_0_03, ft_0_04, ft_0_18, ft_1_08, ft_1_20, ft_1_31, ft_1_61, ft_1_63, ft_Y_12, ft_Y_13, core_11 | held items on the pointer (ft_1_20.AC4); the young player's colour notes and key light not tried |
-| Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01 to core_04, core_10, core_13, ft_1_11, ft_1_12, ft_1_49, ft_Y_21, ft_Y_25 | rhythm practice (the next save round); First sight still composes on the page itself, not in a worker; the acoustic piano |
+| Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01 to core_04, core_10, core_13, ft_1_11, ft_1_12, ft_1_49, ft_Y_21, ft_Y_25 | First sight still composes on the page itself, not in a worker; the acoustic piano |
 | Progress and rewards | ft_0_10, ft_1_09, ft_1_13 | earned trophies (Later) |
 | Sound and mood | ft_1_15, ft_1_40 to ft_1_42 | levels not set by ear on the real speakers |
 | Tools and tests | core_24, ft_1_57, ft_1_71, ft_Y_07, ft_Y_09, ft_Y_15 | the report on Learn's gates and the fit to real play (ft_1_71); content packs not started |
@@ -72,7 +72,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | ft_1_39 | Slice 2: the picture layout's preview tool and the medals | medium |
 | ft_Y_19 | The manager's piece maker after step 2a | medium |
 | ft_1_20 | Held items on the pointer (AC4); waits on the painter's cursor that carries an item | medium |
-| – | The next save round: rhythm practice (core_01), the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
+| – | The next save round: the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
 | core_01 slice d | Tempo latency calibration: a short tap-along at the start of each Tempo session (spike: 77 to 129 ms between runs, steady inside a run; `docs/hardware-notes.md`) | simple |
 | ft_Y_06 | The real key lights are built (channel 0, velocity 1): the maintainer checks them on the keyboard | simple |
 | ft_1_07 | The bare piano (AC11) | medium |
@@ -81,7 +81,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 
 **Gate in:** R1 done and the first playtest written. Met: R1 is done, because the game is already played and watched for bugs; playtest notes follow as they come.
 
-**Save bump:** the next one is shared by rhythm practice, the opacity steps, the editor's wheel setting and the text settings; it lands as the profile document's next version (core_11). The first pull request to land owns it (d069).
+**Save bump:** the next one is shared by the opacity steps, the editor's wheel setting and the text settings; it lands as the profile document's next version (core_11). The first pull request to land owns it (d069).
 
 **Design rule:** the hand-zone setting is a **list of zones**, so a USB drum kit later needs no save change.
 
@@ -139,7 +139,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | close-ups on Keri (ft_1_38) | its slice A turned into criteria | vision and slices written |
 | the sea chart beyond Keri (ft_Y_16) | the world of Keri played | vision written |
 | photo import in the Windows release (ft_Y_18 step 6) | the teacher's phone built | Audiveris on Windows, the photo calls in `pianor.ps1` |
-| rhythm clock, USB drum kit | rhythm practice done; a drum kit tested (needs human) | Zones as a list (R2) make the kit cheap |
+| rhythm clock, USB drum kit | the rhythm trainer (ft_1_78) done; a drum kit tested (needs human) | Zones as a list (R2) make the kit cheap |
 | ft_Y_14 seasonal and holiday looks for Keri's scenes | ft_1_14 built | Layers on the day phase through `sceneLook` (d097); weigh a seasonal public-domain piece first (AX-0) |
 | EZ-220 command keys (hold an edge key, [key] labels on buttons, mode indicator), record in tempo | recording by playing done; a spec with the maintainer | the vim keys (ft_1_02e) can read its latched mode |
 | earned trophies, medals, paintings in the room; piano upgrades with rank | the rank diploma done; a design pass (earned only, AX-2) | Awards as content, derived from progress so no save bump if possible |

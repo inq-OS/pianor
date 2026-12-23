@@ -36,7 +36,7 @@ const STATE_INSET = 6;
 /** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
 const DRAWER_LABEL_INSET = 4;
 /** A drawer's label may be smaller than other plates': a book's numbers (`Be 9-10`) stay whole. */
-const DRAWER_LABEL_SCALE = 0.62;
+const DRAWER_LABEL_SCALE = 0.58;
 /** An own piece's bin button on its card, in cells. */
 const BIN_WIDTH = 12;
 

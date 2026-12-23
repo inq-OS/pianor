@@ -1707,7 +1707,7 @@ export class AdventureScene extends PixelScene {
     const player = context.profiles.profile.id;
     const show = this.world ? showWanted(this.world) : false;
     const warmUp = this.warmUpWith(def.id, asked, show);
-    const startedMs = performance.now();
+    let startedMs = performance.now();
     context.placeSounds?.setPlaying(true);
     this.exchange = ExchangeView.open(this, this.talkLayer, {
       visitor: def.id,
@@ -1741,6 +1741,8 @@ export class AdventureScene extends PixelScene {
         if (context.profiles.profile.id !== player) return;
         void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
         if (firstTry > 0) void context.profiles.addTrainerXp(firstTry);
+        // its XP is its own, so the exchange's time begins after it (core_24)
+        startedMs = performance.now();
       },
       ended: (state) => {
         this.exchange = null;
