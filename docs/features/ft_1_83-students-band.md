@@ -13,6 +13,8 @@ Release R4. Index: [FEATURES.md](FEATURES.md). Decision: [d380](../decisions/gam
 
 The band is not there at the start: the student builds it over time, it is another one in every game, and at the end the student conducts it, having come to master music as its musicians do. AX-0: the only way to a bigger band is to read and play more parts of music. AX-2: the reward is heard, and it is the student's own.
 
+This is the role play of the game, and its result is real: the party is the band, its strengths are what the student can play, and what is won stays in the student's hands when the game is off. So nothing in it is a number made up for the game: a musician or a step of conducting opens by a skill the game has heard, and each of them can be shown to somebody at a piano without the game.
+
 ## How it works
 
 Everything here is a proposal, `AX-3 provisional:`.
