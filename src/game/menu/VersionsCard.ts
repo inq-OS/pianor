@@ -8,7 +8,7 @@ import { pieceTitle } from '../../core/text/pieceTitle';
 import { t } from '../../core/text/strings';
 import type { GameContext } from '../context';
 import type { Piece } from '../pieceList';
-import { songVersions, versionFacts, versionLabel, versionPieces } from '../songVersions';
+import { songVersions, versionFacts, versionLabel, versionPieces, wholeSong } from '../songVersions';
 import { panelBitmap } from '../ui/pixel/frames';
 import { LINE_HEIGHT, sharpMeasure } from '../ui/pixel/font';
 import { C } from '../ui/pixel/palette';
@@ -84,7 +84,7 @@ export function drawVersionsCard(host: VersionsCardHost, view: VersionsView): Ve
   // the card shows the outcome of the change by the rules that will hold after it, never a guess of its own
   const stay = view.show === 'apart' ? own.filter((v) => v !== view.other) : own;
   const changed = view.show === 'join' ? withJoined(record, [...own, ...(groups.get(view.other) ?? [view.other])])
-    : view.show === 'apart' ? withSeparated(record, view.other, stay) : record;
+    : view.show === 'apart' ? withSeparated(record, view.other, wholeSong(context, view.other).filter((v) => v !== view.other)) : record;
   const after = (v: string): readonly string[] => versionGroups(offered, changed).get(v) ?? [v];
   const ids = view.show === 'pick' ? pickList(id, offered, groups, own) : view.show === 'apart' ? [...after(stay[0]!), view.other] : after(id);
   const pieces = ids.flatMap((v) => context.pieces.find(v) ?? []);

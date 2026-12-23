@@ -196,7 +196,7 @@ export class ResultsScene extends OutcomeScene {
 
   override create(): void {
     this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
-      if (dy !== 0 && !this.pointerOnInventory(p)) this.turnVersionsPage?.(dy > 0 ? 1 : -1);
+      if (dy !== 0 && !this.menuOpen && !this.pointerOnInventory(p)) this.turnVersionsPage?.(dy > 0 ? 1 : -1);
     });
     super.create();
   }
@@ -208,8 +208,12 @@ export class ResultsScene extends OutcomeScene {
     return true;
   }
 
+  private secondPress(): boolean {
+    return this.time.now - this.versionsKeptAt < DOUBLE_PRESS_MS;
+  }
+
   private showVersions(view: VersionsView): void {
-    if (this.time.now - this.versionsKeptAt < DOUBLE_PRESS_MS) return;
+    if (this.secondPress()) return;
     this.versionsView = view;
     this.versionsFailed = false;
     this.redraw();
@@ -222,7 +226,11 @@ export class ResultsScene extends OutcomeScene {
     const { buttons, turnPage } = drawVersionsCard({
       scene: this, root: this.root, width, height, context, id: this.chartId, mayChange: fullAccess(this), failed: this.versionsFailed,
       view: (next) => this.showVersions(next),
-      turn: (id) => { this.chartId = id; this.showTab('stats'); },
+      turn: (id) => {
+        if (this.secondPress()) return;
+        this.chartId = id;
+        this.showTab('stats');
+      },
       keep: (next) => void this.keepVersions(next, context.versionsByHand.now()),
       undo: before && (() => void this.keepVersions(before, null)),
       close: () => this.back(),

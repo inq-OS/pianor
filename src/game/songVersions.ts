@@ -5,10 +5,20 @@ import type { GameContext } from './context';
 import { piecesThatAreOn, type Piece } from './pieceList';
 import { versionsLookAlike, type VersionFacts } from './ui/sharp/versionShapes';
 
-/** The pieces that can be versions of a song (ft_1_80): those the active player has on, but the parts of a song (ft_1_36). */
+/** The pieces that can be versions of a song (ft_1_80) for the active player: those that are on. */
 export function versionPieces(context: Pick<GameContext, 'pieces' | 'songs' | 'profiles'>): VersionPiece[] {
+  return asVersions(context, piecesThatAreOn(context.pieces.list(), context.profiles.hiddenPieces));
+}
+
+/** Every version of the piece's song, those the active player turned off too: what is joined by hand holds for every player. */
+export function wholeSong(context: Pick<GameContext, 'pieces' | 'songs' | 'versionsByHand'>, id: string): readonly string[] {
+  return versionGroups(asVersions(context, context.pieces.list()), context.versionsByHand.now()).get(id) ?? [id];
+}
+
+/** The parts of a song (ft_1_36) are never versions. */
+function asVersions(context: Pick<GameContext, 'songs'>, pieces: readonly Piece[]): VersionPiece[] {
   const inSongs = context.songs.pieceIds();
-  return piecesThatAreOn(context.pieces.list(), context.profiles.hiddenPieces).filter((p) => !inSongs.has(p.chart.id))
+  return pieces.filter((p) => !inSongs.has(p.chart.id))
     .map((p) => ({ id: p.chart.id, title: p.chart.title, composer: p.composer, points: p.difficulty ?? null }));
 }
 

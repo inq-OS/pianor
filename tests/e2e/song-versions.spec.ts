@@ -125,6 +125,9 @@ const pressTab = async (page: Page, tab: string) => press(page, await page.evalu
 /** Presses the versions card's button of this name (the `nth` of them) with the real mouse. */
 const pressOn = async (page: Page, label: string, nth = 0) => press(page, await page.evaluate(([l, n]) => (window.__game.scene.getScene('results') as unknown as Results).versionButtons.filter((b) => b.options.label === l)[n]!.screenCenter(), [label, nth] as const));
 
+/** Waits until a press no longer counts as the second of a double one on the button that kept the last change. */
+const settled = (page: Page) => expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { secondPress(): boolean }).secondPress())).toBe(false);
+
 test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates it again, each shown before it is done', async ({ page }) => {
   await page.clock.setFixedTime(E2E_FIXED_TIME).catch(() => undefined);
   const errors = await openGame(page);
@@ -164,7 +167,7 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   // one press takes the join back, whatever it brought along
   await pressOn(page, 'Undo');
   await expect.poll(async () => (await details(page)).buttons.filter((b) => b.includes('River')).length).toBe(2);
-  await page.waitForTimeout(450);
+  await settled(page);
   await pressOn(page, 'Join another piece to this song');
   await expect.poll(async () => (await details(page)).show).toBe('pick');
   await page.keyboard.press('PageDown');
@@ -176,6 +179,7 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   await pressOn(page, 'Do it');
   await expect.poll(async () => (await details(page)).buttons.filter((b) => b.includes('River')).length).toBe(3);
 
+  await settled(page);
   // a press on a version turns the screen to it, and Play makes the song open at it
   await pressOn(page, 'Down the River');
   await expect.poll(async () => (await details(page)).id).toBe(VERSIONS[1]);
@@ -183,7 +187,7 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   await shot(page, '11-turned');
   await pressTab(page, 'versions');
   await expect.poll(async () => (await details(page)).buttons.length).toBeGreaterThan(3);
-  await page.waitForTimeout(450);
+  await settled(page);
   await pressOn(page, 'Make it a song of its own', 1);
   await expect.poll(async () => (await details(page)).show).toBe('apart');
   await shot(page, '10-apart');
