@@ -23,6 +23,10 @@ describe('the worshipper of the seas', () => {
     for (let y = 26; y < 52; y++) for (let x = 250; x < 360; x++) expect(has(x, y) || !(has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1)), `sky at ${x},${y}`).toBe(true);
   });
 
+  it('has hair of the same rock: no sky between plaits, throat and shoulders', () => {
+    for (let y = 104; y < 160; y++) for (let x = 286; x < 322; x++) expect(laid.has(`${x},${y}`), `sky at ${x},${y}`).toBe(true);
+  });
+
   it('shows no gap in the boulder', () => {
     for (let y = 270; y < 305; y++) for (let x = 250; x < 370; x++) expect(laid.has(`${x},${y}`)).toBe(true);
   });
