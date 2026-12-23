@@ -11,12 +11,12 @@ import type { Wind } from '../sky/wind';
 /** What the student did, the strongest first: a character opens with the first it has a line for. */
 const MEMORIES = ['mine', 'learned', 'newTune', 'healed', 'answers', 'unfinished', 'away'] as const;
 /** The moment of the meeting; which of those that hold is said is drawn. */
-const MOMENTS = ['again', 'storm', 'calm', 'night', 'dawn', 'dusk', 'plain'] as const;
+const MOMENTS = ['waits', 'again', 'storm', 'calm', 'night', 'dawn', 'dusk', 'plain'] as const;
 export const RECALL_KINDS = [...MEMORIES, ...MOMENTS] as const;
 export type RecallKind = (typeof RECALL_KINDS)[number];
 
 /** The placeholders a kind's lines may name. */
-export const RECALL_WORDS: Partial<Record<RecallKind, readonly string[]>> = { learned: ['piece'], answers: ['right', 'total'], away: ['days'] };
+export const RECALL_WORDS: Partial<Record<RecallKind, readonly string[]>> = { learned: ['piece'], answers: ['right', 'total'], away: ['days'], waits: ['left'] };
 
 export interface Recall {
   readonly kind: RecallKind;
@@ -45,6 +45,8 @@ export interface RecallInput {
   readonly mineOn?: readonly DayString[];
   /** The day the student last made the character well (ft_1_73). */
   readonly wellOn?: DayString | undefined;
+  /** The pieces still to learn before the character begins to go elsewhere (`tunesAwaited`, ft_1_25.AC9); null when it waits for none. */
+  readonly tunesLeft?: number | null;
   readonly dayOf: (iso: string) => DayString;
 }
 
@@ -78,11 +80,11 @@ function memories(input: RecallInput, met: MetRecord): Recall[] {
   return found;
 }
 
-function moments({ phase, wind }: RecallInput, again: boolean): Recall[] {
+function moments({ phase, wind, tunesLeft }: RecallInput, again: boolean): Recall[] {
   const holds: Record<(typeof MOMENTS)[number], boolean> = {
-    again, storm: wind === 3, calm: wind === 0, night: phase === 'night', dawn: phase === 'dawn', dusk: phase === 'dusk', plain: true,
+    waits: !!tunesLeft, again, storm: wind === 3, calm: wind === 0, night: phase === 'night', dawn: phase === 'dawn', dusk: phase === 'dusk', plain: true,
   };
-  return MOMENTS.filter((kind) => holds[kind]).map((kind) => ({ kind }));
+  return MOMENTS.filter((kind) => holds[kind]).map((kind) => (kind === 'waits' ? { kind, words: { left: tunesLeft! } } : { kind }));
 }
 
 /** Whether a kind is of the moment: one of those is drawn, while a memory goes by its rank. */

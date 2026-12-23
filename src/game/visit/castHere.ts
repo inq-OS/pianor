@@ -65,9 +65,9 @@ export function needsAnswered(scene: Phaser.Scene): Set<AilmentNeed> {
  * Who stands where today for the player, as the scenes and the room show it (ft_1_37, ft_1_66): the curriculum with the
  * admin's cast defaults under it, the pieces learned, the scenes open to the player. Played, never saved.
  */
-export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly cast: CastToday; readonly curriculum: Curriculum }> {
-  const { at, curriculum, outing } = await standing(scene, input);
-  return { cast: at(outing), curriculum };
+export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly cast: CastToday; readonly curriculum: Curriculum; readonly learned: number }> {
+  const { at, curriculum, outing, learned } = await standing(scene, input);
+  return { cast: at(outing), curriculum, learned };
 }
 
 /** Who walks over the map as the student opens it (ft_1_24.AC5): those who moved since `last`, what they saw there before (`outOnMap`). */
@@ -77,7 +77,7 @@ export async function walksHere(scene: Phaser.Scene, input: CastHereInput, last:
 }
 
 /** What `castHere` reads, the outing under way, and the cast of an outing. */
-async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly at: (outing: Outing) => CastToday; readonly curriculum: Curriculum; readonly outing: Outing }> {
+async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly at: (outing: Outing) => CastToday; readonly curriculum: Curriculum; readonly outing: Outing; readonly learned: number }> {
   const settled = outings.read();
   const { profiles, pieces, castDefaults } = contextOf(scene);
   const defaults = await castDefaults.read();
@@ -88,5 +88,5 @@ async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ re
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
     curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
-  return { at, curriculum, outing: settled(input.player, input.day, () => outingNow(scene, input, learned.length)) };
+  return { at, curriculum, learned: learned.length, outing: settled(input.player, input.day, () => outingNow(scene, input, learned.length)) };
 }

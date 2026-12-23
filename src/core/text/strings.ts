@@ -1746,6 +1746,7 @@ export const strings = {
   'talk.fisherman.recall.unfinished1': 'Last time one of my questions slipped off the hook.',
   'talk.fisherman.recall.unfinished2': 'We have a song left to finish, you and I.',
   'talk.fisherman.recall.away': '{days} days. In that time I mended every net.',
+  'talk.fisherman.recall.waits': 'Learn {left} more {left|tune|tunes}, and I will visit the village more often.',
   'talk.fisherman.recall.again': 'Back again? The fish have not gone anywhere either.',
   'talk.fisherman.recall.storm': 'No boats go out today. The sea is in a bad mood.',
   'talk.fisherman.recall.calm': 'The sea is flat as a plate. Sound carries far.',
