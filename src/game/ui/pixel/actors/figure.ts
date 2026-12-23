@@ -3,6 +3,8 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { KERI_HOURS, lit } from '../keri/keriPalette';
 import { lookFromFeatures } from './features';
 import { BODY_A, BODY_CHILD, castFigure, type Body, type Look } from './figureModel';
+import { castFacing, facingWalk, type Facing } from './figureFacing';
+import { seated, type Seat } from './seats';
 import { TEMPLATE_STATES } from './states';
 
 /** MI2's own grid: the figure is sampled on blocks of 2 x 2 fine pixels (d144). */
@@ -27,6 +29,12 @@ export interface FigureOptions {
   readonly hour?: SkyPhase;
   /** The body; by default body A, or the student's for a child (d154). */
   readonly body?: Body;
+  /** Seen from the front (coming nearer) or from behind (going into the distance); without it, from the side, facing right. */
+  readonly facing?: Facing;
+  /** Seated, seen from the side: on a log, or on a ledge with the legs over it (the anchor is then the ledge). */
+  readonly seat?: Seat;
+  /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
+  readonly water?: number;
 }
 
 function scaled(body: Body, scale: number): Body {
@@ -49,8 +57,10 @@ export function figureFrames(person: Look | Readonly<Record<string, string>>, st
   const reach = body.upperArm + body.foreArm;
   let poses = TEMPLATE_STATES[state].frames(look, reach);
   if (poses.length === 0) poses = TEMPLATE_STATES.idle.frames(look, reach);
+  if (options.facing !== undefined && state === 'walk') poses = facingWalk();
+  else if (options.facing === undefined && options.seat !== undefined) poses = seated(poses, options.seat, look, body, options.water);
   return poses.map((pose) => {
-    const coarse = castFigure(body, look, pose, grid);
+    const coarse = options.facing === undefined ? castFigure(body, look, pose, grid) : castFacing(body, look, options.facing, pose, grid);
     const frame = doubled(coarse, grid);
     return options.hour && options.hour !== 'day' && !look.ghost ? atHour(frame, options.hour) : frame;
   });

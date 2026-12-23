@@ -15,8 +15,17 @@ export function mapWay({ map }: Pick<KeriMapPlan, 'map'>, from: string, to: stri
   return wayBetween(paths, { x: a.x, y: a.y }, { x: b.x, y: b.y });
 }
 
-/** The feet after `part` (0 to 1) of the way, in the picture's fine pixels, and whether the walker goes to the right. */
-export function feetOnMap({ view }: Pick<KeriMapPlan, 'view'>, way: readonly WorldPoint[], part: number): { x: number; y: number; right: boolean } {
-  const { at, east } = alongWay(way, wayLength(way) * Math.min(1, Math.max(0, part)));
-  return { ...view.toScreen(at), right: east };
+/** How far before and after the feet (metres) the way is read to see which way a walker turns. */
+const TURN_METRES = 2;
+
+/**
+ * The feet after `part` (0 to 1) of the way, in the picture's fine pixels, whether the walker goes to the right, and how it
+ * is seen: from behind where the way climbs the picture more than it crosses it, from the front where it comes down.
+ */
+export function feetOnMap({ view }: Pick<KeriMapPlan, 'view'>, way: readonly WorldPoint[], part: number): { x: number; y: number; right: boolean; seen: 'side' | 'toward' | 'away' } {
+  const long = wayLength(way), gone = long * Math.min(1, Math.max(0, part));
+  const { at, east } = alongWay(way, gone);
+  const a = view.toScreen(alongWay(way, Math.max(0, gone - TURN_METRES)).at), b = view.toScreen(alongWay(way, Math.min(long, gone + TURN_METRES)).at);
+  const down = b.y - a.y;
+  return { ...view.toScreen(at), right: east, seen: Math.abs(down) <= Math.abs(b.x - a.x) ? 'side' : down > 0 ? 'toward' : 'away' };
 }

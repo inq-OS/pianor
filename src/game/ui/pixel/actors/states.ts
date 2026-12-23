@@ -1,5 +1,8 @@
 import type { ActorState } from '../../../../core/scene/actor';
-import type { Look, Pose } from './figureModel';
+import { BODY_A, BODY_CHILD, type Look, type Pose } from './figureModel';
+
+const GROWN_REACH = BODY_A.upperArm + BODY_A.foreArm;
+const CHILD_REACH = BODY_CHILD.upperArm + BODY_CHILD.foreArm;
 
 /**
  * The template character's states (ActorDef A.4): each a short loop of poses at a low frame rate, as the 1991 game's
@@ -55,22 +58,24 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
   walk: {
     fps: 8,
     loop: true,
-    frames: (_look, reach) =>
+    frames: (look, reach) =>
       Array.from({ length: 6 }, (_, i): Pose => {
         const t = (i / 6) * Math.PI * 2;
-        const stride = 7;
-        const nearUp = Math.max(0, -Math.cos(t)) * 2.6;
-        const farUp = Math.max(0, Math.cos(t)) * 2.6;
+        // the step keeps the body's proportion at every standing place's size
+        const size = reach / (look.child ? CHILD_REACH : GROWN_REACH);
+        const stride = 7 * size;
+        const nearUp = Math.max(0, -Math.cos(t)) * 2.6 * size;
+        const farUp = Math.max(0, Math.cos(t)) * 2.6 * size;
         return {
           bob: -Math.abs(Math.sin(t)) * 1.2 + 0.6,
           lean: 1.6,
           headFwd: 1.0,
-          nearFoot: [Math.sin(t) * stride + 1.2, nearUp],
-          farFoot: [-Math.sin(t) * stride - 0.2, farUp],
+          nearFoot: [Math.sin(t) * stride + 1.2 * size, nearUp],
+          farFoot: [-Math.sin(t) * stride - 0.2 * size, farUp],
           nearToe: nearUp > 0.5 ? -0.8 : 0,
           farToe: farUp > 0.5 ? -0.8 : 0,
-          near: { at: [-Math.sin(t) * 4.5 + 2, -reach * 0.86], bend: -1 },
-          far: { at: [Math.sin(t) * 4.5 + 1.5, -reach * 0.86], bend: -1 },
+          near: { at: [(-Math.sin(t) * 4.5 + 2) * size, -reach * 0.86], bend: -1 },
+          far: { at: [(Math.sin(t) * 4.5 + 1.5) * size, -reach * 0.86], bend: -1 },
         };
       }),
   },
