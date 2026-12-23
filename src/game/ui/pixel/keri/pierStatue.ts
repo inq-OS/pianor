@@ -1,5 +1,6 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { along, bend, blockAt, cut as cutPx, hand, idx, inside, LIGHT, limb as limbPx, off, plait as plaitPx, plane, set, type Block, type Bone, type Point } from './carving.ts';
 import { F, of, R } from './pierInks.ts';
 
 /**
@@ -13,10 +14,6 @@ import { F, of, R } from './pierInks.ts';
  */
 
 type Put = (x: number, y: number, colour: number) => void;
-type Point = readonly [number, number];
-/** A point of a limb: its column, its row and the limb's half width there. */
-type Bone = readonly [number, number, number];
-
 /** Pixels to one of her own measure, and from her measure to the picture's pixels and back (to the middle of a pixel). */
 const U = 10 / 13;
 const pxOf = (x: number): number => (x + 96) * U, pyOf = (y: number): number => (y + 95) * U;
@@ -27,60 +24,11 @@ const X0 = 226, Y0 = 72, W = 164, H = 264;
 function over(x0: number, y0: number, x1: number, y1: number, at: (x: number, y: number, px: number, py: number) => void): void {
   for (let py = Math.floor(pyOf(y0)); py < pyOf(y1); py++) for (let px = Math.floor(pxOf(x0)); px < pxOf(x1); px++) at(hx(px), hy(py), px, py);
 }
-const LIGHT = [-0.62, -0.6, 0.5] as const;
-
-/** What each pixel of her is: which part, how light (0 to 1), and whether it is iron. `low`: the parts in low relief, cut with no line round them. */
-interface Block { part: Uint8Array; tone: Float32Array; iron: Uint8Array; parts: number; low: Set<number> }
-const idx = (x: number, y: number): number => (x < X0 || y < Y0 || x >= X0 + W || y >= Y0 + H ? -1 : (y - Y0) * W + x - X0);
-
-const bend = (a: number, b: number, c: number, d: number, f: number): number => 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f);
-/** The place at `t` (0 to 1) along a line of places, smooth from one to the next. */
-function along(line: readonly (readonly number[])[], t: number): number[] {
-  const n = line.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, q = (k: number): readonly number[] => line[Math.max(0, Math.min(n, k))]!;
-  return line[0]!.map((_, k) => bend(q(i - 1)[k]!, q(i)[k]!, q(i + 1)[k]!, q(i + 2)[k]!, f));
-}
-const inside = (cut: readonly Point[], x: number, y: number): boolean => {
-  let odd = false;
-  for (let i = 0, j = cut.length - 1; i < cut.length; j = i++) { const [ax, ay] = cut[i]!, [bx, by] = cut[j]!; if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) odd = !odd; }
-  return odd;
-};
-const off = (x: number, y: number, [ax, ay]: Point, [bx, by]: Point): number => { const t = clamp01(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)); return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)); };
-
-/** The flat tones a carver's planes take, by how a place is turned to the light. */
-const plane = (l: number): number => (l > 0.86 ? 0.95 : l > 0.62 ? 0.84 : l > 0.34 ? 0.7 : l > 0.04 ? 0.54 : l > -0.28 ? 0.38 : 0.25);
-
-function set(b: Block, x: number, y: number, part: number, tone: number, iron = 0): void {
-  const i = idx(x, y);
-  if (i < 0) return;
-  b.part[i] = part; b.tone[i] = tone; b.iron[i] = iron;
-}
-
 const inPixels = ([x, y, r]: Bone): Bone => [pxOf(x), pyOf(y), r * U];
-/** A limb along its bones: a lit side, a broad face, a shaded side, their borders brushed along it. */
-function limb(b: Block, bones: readonly Bone[], lift = 0, part = ++b.parts): number {
-  const near = new Float32Array(W * H).fill(9), run = bones.map(inPixels);
-  for (let t = 0; t <= 1; t += 0.003) {
-    const [x, y, r] = along(run, t) as [number, number, number], [qx, qy] = along(run, Math.min(1, t + 0.02)) as [number, number, number], len = Math.hypot(qx - x, qy - y) || 1, dx = (qx - x) / len, dy = (qy - y) / len;
-    for (let py = Math.floor(y - r); py <= y + r + 1; py++) for (let px = Math.floor(x - r); px <= x + r + 1; px++) {
-      const i = idx(px, py), nx = (px + 0.5 - x) / r, ny = (py + 0.5 - y) / r, d = Math.hypot(nx, ny);
-      if (i < 0 || d > 1 || d >= near[i]!) continue;
-      near[i] = d;
-      const side = nx * -dy + ny * dx, k = d < 0.4 ? 0.35 : 0.86 / (d || 1) * Math.min(1, 0.55 + d * 0.5), ax = nx * k, ay = ny * k, az = Math.sqrt(Math.max(0, 1 - ax * ax - ay * ay));
-      const brush = 0.3 * (fbm((px * dx + py * dy) / 9 + part * 7, side * r / 2.2, 2, 31) - 0.5);
-      set(b, px, py, part, clamp01(plane(ax * LIGHT[0] + ay * LIGHT[1] + az * LIGHT[2] + lift + brush)));
-    }
-  }
-  return part;
-}
-
-/** A line cut into the stone, `tone` deep; it lies on whatever part is there. */
-function cut(b: Block, line: readonly Point[], tone: number, broken = 0): void {
-  for (let t = 0; t <= 1; t += 0.002) {
-    const [x, y] = along(line, t) as [number, number], i = idx(Math.floor(pxOf(x)), Math.floor(pyOf(y)));
-    if (i >= 0 && b.part[i] && hash2(Math.floor(x / 2), Math.floor(y / 2), 41) >= broken) b.tone[i] = tone;
-  }
-}
-
+// the carver's tools, taking her own measure
+const limb = (b: Block, bones: readonly Bone[], lift = 0): number => limbPx(b, bones.map(inPixels), lift);
+const cut = (b: Block, line: readonly Point[], tone: number, broken = 0): void => cutPx(b, line.map(([x, y]): Point => [pxOf(x), pyOf(y)]), tone, broken);
+const plait = (b: Block, bones: readonly Bone[], lift: number, broken = false): void => plaitPx(b, bones.map(inPixels), lift, 7, broken);
 /**
  * She is seen from about 25 degrees to the left of straight ahead: what lies toward the front of her (nose, throat, knot) stands to the
  * right of her middle, her far side is narrow, her near arm is the bigger one and her far hand reaches round behind the pan.
@@ -113,7 +61,7 @@ function pan(b: Block): void {
     set(b, px, py, part, seam ? 0.06 : clamp01((l > 0.62 ? 0.72 : l > 0.42 ? 0.5 : l > 0.24 ? 0.34 : 0.18) + glow), 1);
   });
   // rust weeps from a few rivets and dries out as broken stains
-  for (const [x, long, wide] of [[290, 10, 2], [305, 6, 1], [325, 11, 2], [318, 4, 1]] as const) for (let y = 93; y < 93 + long; y++) for (let k = 0; k < wide; k++) { const i = idx(x + k + Math.round(1.4 * (noise2(y / 5, x, 56) - 0.5)), y); if (i >= 0 && b.part[i] === part && b.iron[i] && hash2(x + k, y, 57) > 0.25 + (0.6 * (y - 93)) / long) b.iron[i] = 2; }
+  for (const [x, long, wide] of [[290, 10, 2], [305, 6, 1], [325, 11, 2], [318, 4, 1]] as const) for (let y = 93; y < 93 + long; y++) for (let k = 0; k < wide; k++) { const i = idx(b, x + k + Math.round(1.4 * (noise2(y / 5, x, 56) - 0.5)), y); if (i >= 0 && b.part[i] === part && b.iron[i] && hash2(x + k, y, 57) > 0.25 + (0.6 * (y - 93)) / long) b.iron[i] = 2; }
 }
 
 /**
@@ -170,36 +118,6 @@ const FAR_HAND = [
   '.ddcccb',
   'ddcccbb',
 ] as const;
-const CARVED: Readonly<Record<string, number>> = { f: 0.95, e: 0.84, d: 0.7, c: 0.54, b: 0.38, a: 0.25, '#': 0.12 };
-function hand(b: Block, rows: readonly string[], x0: number, y0: number, part: number): void {
-  rows.forEach((row, y) => [...row].forEach((ch, x) => { const tone = CARVED[ch]; if (tone) set(b, x0 + x, y0 + y, part, tone); }));
-}
-
-/**
- * A plait in low relief: it was never hair, it is the same rock as what it lies on, so it has no line round it and nothing shows behind it.
- * The mason cut two rows of slanting grooves and let the cloth beside it fall into shade. `broken`: its end is a rough break.
- */
-function plait(b: Block, bones: readonly Bone[], lift: number, broken = false): void {
-  const line = bones.map(inPixels), part = ++b.parts, near = new Float32Array(W * H).fill(9), shade: number[] = [], pitch = 7; let far = 0, [ox, oy] = along(line, 0) as [number, number, number];
-  b.low.add(part);
-  for (let t = 0; t <= 1; t += 0.002) {
-    const [x, y, r] = along(line, t) as [number, number, number], [qx, qy] = along(line, Math.min(1, t + 0.02)) as [number, number, number], len = Math.hypot(qx - x, qy - y) || 1, dx = (qx - x) / len, dy = (qy - y) / len;
-    far += Math.hypot(x - ox, y - oy); [ox, oy] = [x, y];
-    for (let py = Math.floor(y - r - 2); py <= y + r + 2; py++) for (let px = Math.floor(x - r - 2); px <= x + r + 2; px++) {
-      const i = idx(px, py), ax = px + 0.5 - x, ay = py + 0.5 - y, d = Math.hypot(ax, ay) / r, v = (ax * -dy + ay * dx) / -r, s = far + ax * dx + ay * dy, side = v < 0 ? 0 : 0.5;
-      if (i < 0 || !b.part[i]) continue;
-      const q = (((s / pitch + side - Math.abs(v) * 0.5) % 1) + 1) % 1, edge = 1 - 0.2 * Math.max(0, 1 - 4 * Math.min(q, 1 - q));
-      if (d > edge) { if (d < edge + 0.34 && (ax > 0 || (broken && ay > r * 0.6)) && b.part[i] !== part) shade.push(i); continue; }
-      if (d >= near[i]!) continue;
-      if (broken && t > 0.985 && noise2(px / 2, py / 2, 71) > 0.5) continue;
-      near[i] = d;
-      set(b, px, py, part, clamp01(q < 0.15 ? 0.4 + lift : Math.abs(v) < 0.09 ? 0.5 + lift : plane(0.74 - 0.5 * q - 0.42 * v) + lift));
-    }
-  }
-  // the bed it was cut out of: a step of shade along its right side
-  for (const i of shade) if (b.part[i] !== part) b.tone[i] = Math.min(b.tone[i]!, 0.36);
-}
-
 const EDGE = (line: readonly Point[], y: number): number => { if (y <= line[0]![0]) return line[0]![1]; for (let i = 1; i < line.length; i++) if (y <= line[i]![0]) { const q = (k: number): number => line[Math.max(0, Math.min(line.length - 1, k))]![1]; return bend(q(i - 2), q(i - 1), q(i), q(i + 1), (y - line[i - 1]![0]) / (line[i]![0] - line[i - 1]![0])); } return line[line.length - 1]![1]; };
 
 /** Her bodice: cloth that hangs wet from her shoulders and is gathered at the rope; above it her throat. Rows, then the left and the right edge. */
@@ -209,7 +127,7 @@ function bodice(b: Block, skin: number, part: number): void {
     const l = EDGE(BODY_L, y), r = EDGE(BODY_R, y), u = (x + 0.5 - l) / (r - l);
     if (u < 0 || u > 1) return;
     const deep = 141 - (x < 311 ? 0.024 : 0.07) * (x - 311) ** 2 - 0.5 * Math.abs(x - 311);
-    if (y < deep) { if (b.part[idx(px, py)] === skin && y < 119 - 0.09 * (x - 305) ** 2) return; const lit = (0.42 - u) * 1.3; set(b, px, py, skin, plane(0.44 + lit * 0.7 - (x > 305 && y < 121 - 0.02 * (x - 312) ** 2 ? 0.5 : 0) + 0.12 * (noise2(x / 6, y / 4, 61) - 0.5))); return; }
+    if (y < deep) { if (b.part[idx(b, px, py)] === skin && y < 119 - 0.09 * (x - 305) ** 2) return; const lit = (0.42 - u) * 1.3; set(b, px, py, skin, plane(0.44 + lit * 0.7 - (x > 305 && y < 121 - 0.02 * (x - 312) ** 2 ? 0.5 : 0) + 0.12 * (noise2(x / 6, y / 4, 61) - 0.5))); return; }
     // the folds run from each shoulder in to the rope; under her breast they fall into shade
     const side = u < 0.66 ? -1 : 1, down = (y - 116) / 52, to = 0.68 + side * (0.05 + 0.3 * (Math.abs(u - 0.66) * 2)), lane = (u - to * down * 0.35) * 31 + 1.2 * noise2(y / 14, side + 3, 62), ridge = Math.sin(lane), breast = Math.hypot((u - (side < 0 ? 0.42 : 0.88)) / 0.25, (y - 139) / 13);
     let t = 0.46 + (0.44 - u) * 0.95 + 0.2 * ridge;
@@ -241,7 +159,7 @@ function sleeve(b: Block, { edge, hem, mouth: [mx, my, wide], folds, light }: Sl
     const x = ax + 0.5, y = ay + 0.5;
     if (!inside(at, x, y)) {
       // the open mouth, dark behind the arm
-      if (Math.hypot((x - MIDDLE - mx) / wide, (y - my) / 2.8) < 1 && !b.part[idx(px, py)]) set(b, px, py, part, 0.16);
+      if (Math.hypot((x - MIDDLE - mx) / wide, (y - my) / 2.8) < 1 && !b.part[idx(b, px, py)]) set(b, px, py, part, 0.16);
       return;
     }
     const lip = Math.min(...at.slice(0, hem - 1).map((q, k) => off(x, y, q, at[k + 1]!)));
@@ -364,9 +282,9 @@ function mane(b: Block): void {
 /** The shade her face throws on hair and throat: it keeps the long line of her cheek and jaw. */
 function jaw(b: Block, face: number): void {
   over(284, 80, 324, 118, (_, y, x, py) => {
-    const i = idx(x, py), own = b.part[i]!;
+    const i = idx(b, x, py), own = b.part[i]!;
     if (!own || own === face) return;
-    const at = (dx: number, dy: number): boolean => b.part[idx(x + dx, py + dy)] === face;
+    const at = (dx: number, dy: number): boolean => b.part[idx(b, x + dx, py + dy)] === face;
     if (at(1, 0) || at(0, -1) || at(-1, 0)) b.tone[i] = y < 97 && at(1, 0) ? 0.42 : 0.2; else if (y > 100 && (at(0, -2) || at(-1, -2) || at(1, -2))) b.tone[i] = Math.min(b.tone[i]!, 0.38);
   });
 }
@@ -394,7 +312,7 @@ function head(b: Block): void {
   });
   jaw(b, face);
   // from here on pixel by pixel, before she bows
-  const dab = (tone: number, ...at: readonly (readonly [number, number, number?])[]): void => { for (const [x, y, n = 1] of at) for (let k = 0; k < n; k++) { const i = idx(x + k + Math.round(bowed(hy(y)) * U), y); if (b.part[i] === face) b.tone[i] = tone; } };
+  const dab = (tone: number, ...at: readonly (readonly [number, number, number?])[]): void => { for (const [x, y, n = 1] of at) for (let k = 0; k < n; k++) { const i = idx(b, x + k + Math.round(bowed(hy(y)) * U), y); if (b.part[i] === face) b.tone[i] = tone; } };
   // the brows: thin high arches, the near one running on into the nose
   dab(0.46, [300, 138], [301, 137, 4], [305, 138]); dab(0.46, [312, 137, 2], [314, 138]);
   // the sockets, then the lids, round and pale
@@ -429,7 +347,7 @@ const ROCK_RIM: readonly Point[] = [[268, 212], [278, 222], [290, 239], [304, 25
 const EDGE_OF_ROCK = (x: number): number => EDGE(ROCK_RIM, x);
 
 function carve(): { b: Block; stone: number } {
-  const b: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: 0, low: new Set() };
+  const b = blockAt(X0, Y0, W, H);
   // the arms: from the shoulder out to the elbow and in again to the wrist under the pan; the robe's edge lies over them
   const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [MIDDLE + out, y, r]), lift);
   // the far arm and hand first: the pan's bowl stands before them
@@ -450,7 +368,7 @@ function carve(): { b: Block; stone: number } {
   head(b); wreath(b);
   // no pinholes: a lone pixel of sky between two parts is a cut in the stone
   for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }
-  const base: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: b.parts, low: new Set() };
+  const base = blockAt(X0, Y0, W, H, b.parts);
   boulder(base);
   b.parts = base.parts;
   // where the carving stops: her folds flatten, stroke by stroke, and are the raw boulder
@@ -478,7 +396,7 @@ function weathered(x: number, y: number, tone: number): number {
 export function paintStatue(put: Put): void {
   const { b, stone } = carve();
   for (let y = Y0; y < Y0 + H; y++) for (let x = X0; x < X0 + W; x++) {
-    const i = idx(x, y), own = b.part[i]!, mx = hx(x), my = hy(y);
+    const i = idx(b, x, y), own = b.part[i]!, mx = hx(x), my = hy(y);
     if (!own) continue;
     const beside = [x > X0 ? b.part[i - 1]! : 0, b.part[i + 1] ?? 0, b.part[i - W] ?? 0, b.part[i + W] ?? 0], run = b.iron[i] ? F.iron : F.crag;
     // no line where the pier runs into the rock: there stone goes over into stone

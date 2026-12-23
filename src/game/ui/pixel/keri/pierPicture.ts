@@ -3,17 +3,16 @@ import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
-import { add, dot, mul, rayOf, seen, Stage, viewFrom, type Tri, type V3, type View } from '../paint/stage.ts';
+import { Stage } from '../paint/stage.ts';
 import { paintBowBoat } from './bowBoat.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
-import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
-import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
+import { brushOn } from './kit/kit.ts';
 import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
-import { buildPier, EYE, HORIZON, MADE, openArch, pierView, rimAt, STATUE, statueShape, SUN, underPier } from './pierShape.ts';
+import { buildPier, EYE, HORIZON, openArch, pierView, statueShape } from './pierShape.ts';
 import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
+import { closed, dryOn, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { paintStatue, split } from './pierStatue.ts';
-import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 import type { Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
 
@@ -29,15 +28,6 @@ export const PIER_W = 640, PIER_H = 360;
 const W = PIER_W, H = PIER_H;
 type Put = (x: number, y: number, c: number) => void;
 
-/** What the sun does not reach, asked of the same shapes seen from the sun: once for the near part of the pier and once for the far one. */
-function shadeOf(tris: readonly Tri[]): (p: V3) => boolean {
-  const maps = ([[[44, 1, -82], 5200], [[72, 1, -44], 5200]] as const).map(([middle, k]) => { const s = new Stage(1100, 1100, viewFrom(add(middle, mul(SUN, 300)), middle, k, 550, 550)); s.lay(tris, openArch); return s; });
-  return (p) => {
-    const s = maps[p[2] < -58 ? 0 : 1]!, q = seen(s.view, p), x = Math.floor(q[0]), y = Math.floor(q[1]);
-    return x >= 0 && y >= 0 && x < 1100 && y < 1100 && s.far[y * 1100 + x]! < q[2] - 0.22;
-  };
-}
-
 /** The picture without its fire, and what the fire lights (`pierFire.ts` lays it over for each moment). */
 export interface PierPicture extends Bitmap { fire: PierFire }
 
@@ -46,24 +36,18 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   const view = pierView(), stage = new Stage(W, H, view), pic = new Uint8Array(W * H);
   const { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
   stage.lay(tris, openArch);
-  closed(stage);
+  closed(stage, HORIZON);
   const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < W && py < H) pic[py * W + px] = c; };
   const brush = brushOn({ width: W, height: H, pixels: pic }, SHARED, phase, -0.7);
-  // what lies under the water is not seen: there the sea shows
-  const dry = (i: number): boolean => stage.made[i]! > 0 && stage.at[i * 3 + 1]! >= 0;
-  const water = new Array<V3 | undefined>(W * H);
-  for (let y = HORIZON + 1; y < H; y++) for (let x = 0; x < W; x++) if (!dry(y * W + x)) {
-    const d = rayOf(view, x, y);
-    water[y * W + x] = add(EYE, mul(d, -EYE[1] / d[1]));
-  }
+  const dry = dryOn(stage), water = seaUnder(stage, HORIZON), frame = { w: W, h: H, horizon: HORIZON };
   paintSky(put);
   clouds(put);
-  paintSea(brush, pic, water, phase === 'day' ? F.deep : F.sea.slice(0, 2));
-  mirrored(pic, tris, view, water, shaded);
+  paintSea(brush, pic, water, { ...frame, glint: 308, stands: ROCKS.filter(([, , wide]) => wide > 9).map(([x, y, r]) => ({ x, y, r, leg: false })), trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
+  mirrored(pic, tris, view, water, shaded, frame);
   sunken(pic, stage);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
   outline(stage, pic, dry);
-  lapped(stage, pic, dry, water);
+  lapped(stage, pic, dry, water, HORIZON);
   rocks(put);
   raw(put);
   const ring = boat(put);
@@ -83,17 +67,6 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   // against the burning sky and the lit sea she stands darker
   if (pierFireBurns(phase)) pic.forEach((c, i) => { const k = apart[i] ? F.crag.indexOf(c) : -1; if (k > 1) pic[i] = F.crag[Math.max(1, k - (i > 100 * W ? 3 : 2))]!; });
   return { width: W, height: H, pixels: pic, fire: pierFire(pic, W, stage, water, (i) => !apart[i]) };
-}
-
-/** Closes the hair cracks where two shapes of stone meet: a pixel of sea between stone above and below it, or left and right of it, is stone. */
-function closed(stage: Stage): void {
-  const stone = (i: number): boolean => stage.made[i]! >= MADE.deck && stage.made[i]! <= MADE.lip && stage.at[i * 3 + 1]! > 0.3, three = (a: Float32Array, i: number): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!];
-  for (let y = HORIZON + 40; y < H - 2; y++) for (let x = 1; x < W - 1; x++) {
-    const i = y * W + x;
-    if (stage.made[i] && stage.at[i * 3 + 1]! >= 0) continue;
-    const from = stone(i + W) && (stone(i - W) || stone(i - 2 * W)) ? i + W : stone(i - 1) && stone(i + 1) ? i - 1 : -1;
-    if (from >= 0) stage.set(i, stage.far[from]!, stage.made[from]!, stage.part[from]!, stage.uv[from * 2]!, stage.uv[from * 2 + 1]!, three(stage.n, from), three(stage.at, from));
-  }
 }
 
 // ---- sky and sea
@@ -209,112 +182,6 @@ const COIL = ['...lllllm....', '.lmddddddml..', 'lmdlmkkmldml.', 'mdlmkkkkdmdm.'
 function gear(put: Put): void {
   creels((x, y, c) => put(x, y, fromVillage(c)), 218, 233);
   COIL.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') put(352 + x, 331 + y, c === 'k' ? of(F.crag, 0.2) : of(F.tan, c === 'l' ? 0.98 : c === 'm' ? 0.72 : 0.3)); }));
-}
-
-function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], trough: readonly number[]): void {
-  const stands: SeaStand[] = ROCKS.filter(([, , wide]) => wide > 9).map(([x, y, r]) => ({ x, y, r, leg: false }));
-  const ground: SeaGround = {
-    width: W, height: H, horizon: HORIZON, glint: 308, stands,
-    place(x, y) {
-      const g = x >= 0 && x < W && y > HORIZON && y < H ? water[Math.floor(y) * W + Math.floor(x)] : undefined;
-      return g ? { shore: 200, gx: g[0], gz: g[2] } : null;
-    },
-  };
-  for (let y = HORIZON; y < H; y++) for (let x = 0; x < W; x++) if (water[y * W + x] || y === HORIZON) brush.put(x, y, of(F.sea, y < HORIZON + 2 ? 0.12 : 0.6));
-  const o = optionsOf(sea, undefined, { band: 40, way: 1, mix: 0 });
-  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, ground, o, 0);
-  rings.paint(brush, ground, o, 0);
-  nearSwell(brush, pic, water, trough);
-}
-/** The nearer the sea, the longer and thicker its strokes; and round the platform the swell comes back in broken pale bands. */
-function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], trough: readonly number[]): void {
-  for (let y = 219; y < H; y++) for (let x = 0; x < W; x++) {
-    const g = water[y * W + x];
-    if (!g) continue;
-    const near = (y - 219) / 141, k = F.sea.indexOf(pic[y * W + x]!);
-    if (k < 0) continue;
-    const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
-    const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
-    // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
-    const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.8 && out < 12 && wave > 0.2 + out * 0.038;
-    if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
-    else if (reach && f < 0.36) brush.put(x, y, out < 6 ? of(trough, 0.5 + out * 0.09) : of(F.sea, 0.3 + out * 0.02));
-    else if (lift) brush.put(x, y, F.sea[Math.max(1, Math.min(F.sea.length - 2, k + lift))]!);
-  }
-}
-/** The dark of the pier on the water, mirrored and broken along the swell, and its shade: each a few steps down the sea's run. */
-function mirrored(pic: Uint8Array, tris: readonly Tri[], view: View, water: readonly (V3 | undefined)[], shaded: (p: V3) => boolean): void {
-  const under = new Stage(W, H, view), down = (c: Tri['a']): Tri['a'] => ({ ...c, p: [c.p[0], -c.p[1], c.p[2]] }), place = new Map(F.sea.map((c, k) => [c, k]));
-  under.lay(tris.map((t) => ({ ...t, a: down(t.a), b: down(t.b), c: down(t.c) })), openArch);
-  for (let y = HORIZON + 40; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, g = water[i], k = place.get(pic[i]!);
-    if (!g || k === undefined) continue;
-    // the swell pushes the image aside row by row
-    const wave = Math.round(7 * (noise2(x / 13, y / 1.5, 755) - 0.5)), j = y * W + Math.max(0, Math.min(W - 1, x + wave)), hit = under.made[j]! > 0 && under.at[j * 3 + 1]! < 0;
-    const deep = hit ? -under.at[j * 3 + 1]! : 0, seenThere = hit && noise2(x / 9, y / 1.3, 756) > 0.2 + 0.12 * deep, dim = shaded([g[0] + 0.5 * (noise2(x / 9, y / 1.6, 757) - 0.5), 0.02, g[2]]);
-    const steps = (seenThere ? 3 : 0) + (dim ? 2 : 0) + (underPier(g[0], g[2]) ? 4 : 0);
-    if (steps) pic[i] = F.sea[Math.max(0, k - steps)]!;
-  }
-}
-
-/** The stair that goes on under the water: pale treads and dark faces in the sea's own tones, deeper and dimmer until the sea has them. */
-function sunken(pic: Uint8Array, stage: Stage): void {
-  const last = F.sea.length - 1;
-  for (let i = 0; i < pic.length; i++) {
-    const made = stage.made[i]!, deep = -stage.at[i * 3 + 1]!, k = F.sea.indexOf(pic[i]!);
-    if (made < MADE.hewn || deep <= 0 || k < 0) continue;
-    const x = i % W, y = Math.floor(i / W), wave = noise2(x / 7, y / 1.4, 798) - 0.5, clear = clamp01(1.12 - deep / 2.4 + 0.3 * wave);
-    const own = made === MADE.hewn ? 1 - 0.2 * deep : made === MADE.hewnRise ? 0.34 - 0.08 * deep : 0.2;
-    pic[i] = F.sea[Math.round(clamp01((k / last) * (1 - clear) + (own + 0.2 * wave) * clear) * last)]!;
-  }
-}
-
-// ---- what stands on the stage
-
-function tone(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
-  const made = stage.made[i]!, u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
-  const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!];
-  const dark = dot(n, SUN) <= 0.02 || shaded(add(p, mul(n, 0.14)));
-  if (made >= MADE.hewn) return hewnTone(made === MADE.hewn ? 'top' : made === MADE.hewnRise ? 'face' : 'side', u, v, p[1], dark);
-  if (made === MADE.post) return of(F.crag, (dark ? 0.34 : n[1] > 0.5 ? 0.98 : 0.74) + 0.16 * (noise2((p[0] + p[2]) * 5, p[1] * 6, 774) - 0.5));
-  return stoneTone(made, stage.part[i]!, u, v, n, p, dark);
-}
-function stoneTone(made: number, part: number, u: number, v: number, n: V3, p: V3, dark: boolean): number {
-  const sun = dot(n, SUN);
-  switch (made) {
-    case MADE.deck: return deckTone(u, v, dark);
-    case MADE.wall: return wallTone(u, v, sun, dark, part % 2);
-    case MADE.vault: return vaultTone(u, v);
-    case MADE.parapet: return parapetTone(u, v, dark);
-    case MADE.coping: return copingTone(u, v, dark);
-    case MADE.tread: return treadTone(u, v, dark);
-    case MADE.riser: return riserTone(u, v, dark);
-    case MADE.side: return sideTone(u, v, sun, dark);
-    case MADE.floor: return floorTone(u, Math.hypot(p[0] - STATUE[0], p[2] - STATUE[1]), rimAt(u), dark);
-    case MADE.lip: return rimTone(u, v, sun, dark);
-    default: return bollardTone(u, v, sun);
-  }
-}
-/** A dark line where one thing stands before another, in the nearer thing's own darkest tone, open here and there toward the sun. The flat stones take none. */
-function outline(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean): void {
-  const bare = new Set<number>([MADE.hewn, MADE.hewnRise, MADE.hewnSide, MADE.vault, MADE.tread, MADE.riser, MADE.deck, MADE.floor]);
-  const line = (i: number): number | undefined => { const made = stage.made[i]!; return bare.has(made) ? undefined : (made === MADE.bollard ? F.iron : F.crag)[0]; };
-  const { w, h } = stage;
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x, made = stage.made[i]!, ink = dry(i) ? line(i) : undefined;
-    if (ink === undefined) continue;
-    for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(made === MADE.lip && stage.made[j] === MADE.floor) && (stage.far[j]! > stage.far[i]! + 0.3 || stage.made[j] !== made) && !((j === i - w || j === i - 1) && hash2(x >> 2, y >> 2, 95) < 0.5)) { pic[i] = ink; break; }
-  }
-}
-/** The pale broken line where the water laps at the stone. */
-function lapped(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean, water: readonly (V3 | undefined)[]): void {
-  for (let y = HORIZON + 40; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const i = y * W + x;
-    if (dry(i) || !dry(i - W) || stage.at[(i - W) * 3 + 1]! > 0.3) continue;
-    // in the dark under the arches it is only a little lighter than the water
-    if (stage.made[i - W] === MADE.vault || underPier(water[i]![0], water[i]![2])) { pic[i] = of(F.sea, 0); if (noise2(x / 3, y, 134) > 0.4) pic[i - W] = of(noise2(x / 4, 2, 135) > 0.5 ? F.bush : F.crag, 0.24); if (!dry(i + W) && noise2(x / 5, y, 136) > 0.35) pic[i + W] = of(F.sea, 0.06); continue; }
-    if (noise2(x / 6, y / 3, 132) > 0.34) pic[i] = of(F.sea, hash2(x >> 2, y, 133) > 0.4 ? 0.94 : 0.74);
-  }
 }
 
 /** Two gulls over the sea. */
