@@ -1,0 +1,15 @@
+X:118
+T:Night Boats
+M:4/4
+L:1/8
+Q:1/4=69
+K:Am
+% A slow tune that sinks a step at a time over rolling eighths in the left hand.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!E4 A2 B2 | c4 A4 | D4 G2 A2 | B4 G4 |
+!f!C4 F2 G2 | A4 F4 | !p!E4 ^G2 B2 | A8 |]
+V:LH
+E,A,CA, E,A,CA, | E,A,CA, E,A,CA, | D,G,B,G, D,G,B,G, | E,G,B,G, E,G,B,G, |
+F,A,CA, F,A,CA, | F,A,DA, F,A,DA, | E,^G,B,^G, E,G,B,G, | E,A,CA, A,4 |]

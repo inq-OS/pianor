@@ -1,0 +1,43 @@
+{
+  "id": "sur-le-pont",
+  "title": "On the Bridge of Avignon",
+  "titles": {
+    "et": "Avignoni sillal"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "On the bridge",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "All in a ring",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "bass-clef",
+    "left-hand-tune",
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody (France, \"Sur le pont d'Avignon\", in its 19th-century form), public domain; set for the left hand, the key and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,19 @@
+X:120
+T:Little Sonatina
+M:4/4
+L:1/8
+Q:1/4=112
+K:C
+% In the manner of an old sonatina: a theme over broken chords, runs for the left hand in the middle, the theme again.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!G2 c2 e2 c2 | d3 c B2 G2 | F2 A2 c2 A2 | G3 F E4 |
+!p!G2 c2 e2 c2 | dcBA G2 B2 | !f!cdec d2 B2 | c6 z2 |
+!p!B4 d4 | e4 c4 | d4 B4 | c2 A2 B4 |
+!f!G2 c2 e2 c2 | f2 e2 d2 c2 | cdec d2 B2 | c8 |]
+V:LH
+C,G,E,G, C,G,E,G, | D,G,F,G, D,G,F,G, | C,A,F,A, C,A,F,A, | C,G,E,G, C,G,E,G, |
+C,G,E,G, C,G,E,G, | D,G,F,G, D,G,F,G, | C,G,E,G, D,G,F,G, | C,G,E,G, C,4 |
+G,A,B,C D2 G,2 | CB,A,B, C2 C,2 | G,A,B,C D2 G,2 | F,2 ^F,2 G,4 |
+C,G,E,G, C,G,E,G, | C,A,F,A, C,A,F,A, | C,G,E,G, D,G,F,G, | C,G,E,G, C,4 |]

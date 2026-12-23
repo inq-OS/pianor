@@ -1,0 +1,58 @@
+{
+  "id": "up-she-rises-both-hands",
+  "title": "Up She Rises, Both Hands",
+  "titles": {
+    "et": "Üles ta tõuseb, kahe käega"
+  },
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Early in the morning",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Early, the answer",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Up she rises",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Up, the answer",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-minor",
+    "eighths",
+    "two-hands",
+    "hands-in-turn",
+    "loud-and-soft"
+  ],
+  "source": "Traditional sea shanty (\"What Shall We Do with the Drunken Sailor\", 19th century), public domain; the two-hand setting and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

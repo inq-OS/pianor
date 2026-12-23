@@ -1,0 +1,44 @@
+{
+  "id": "brother-john",
+  "title": "Brother John",
+  "titles": {
+    "et": "Vennas Jaakob"
+  },
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Are you sleeping",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Morning bells",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "eighths",
+    "two-hands",
+    "hands-in-turn",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody (France, \"Frère Jacques\", 18th century), public domain; the key, the hands in turn and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

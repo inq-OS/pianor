@@ -1,0 +1,62 @@
+{
+  "id": "little-sonatina",
+  "title": "Little Sonatina",
+  "titles": {
+    "et": "Väike sonatiin"
+  },
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Theme",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Theme, home",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The left hand runs",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Theme again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "eighths",
+    "two-hands",
+    "broken-chords",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "a first sonatina movement",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+X:110
+T:On the Bridge of Avignon
+M:2/4
+L:1/8
+Q:1/4=72
+K:F
+% The refrain in the left hand, two beats a bar: eighths in pairs on every line.
+!f!F,F, F,2 | G,G, G,2 | A,B, CF, | E,F, G,C, |
+!p!F,F, F,2 | G,G, G,2 | !f!A,B, CF, | G,E, F,2 |]

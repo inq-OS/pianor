@@ -1,0 +1,19 @@
+X:119
+T:Minuet in G
+M:3/4
+L:1/8
+Q:1/4=116
+K:G
+% The first half as written, without the ornaments. The left hand has its own line, with eighths at the turns.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!d2 GABc | d2 G2 G2 | e2 cdef | g2 G2 G2 |
+c2 dcBA | B2 cBAG | F2 GABG | A6 |
+!p!d2 GABc | d2 G2 G2 | e2 cdef | g2 G2 G2 |
+!f!c2 dcBA | B2 cBAG | A2 BAGF | G6 |]
+V:LH
+[G,B,D]4 A,2 | B,6 | C6 | B,6 |
+A,6 | G,6 | D2 B,2 G,2 | D2 D,C B,A, |
+B,4 A,2 | G,2 B,2 G,2 | C6 | B,2 CB,A,G, |
+A,4 F,2 | G,4 B,2 | C2 D2 D,2 | G,4 G,,2 |]

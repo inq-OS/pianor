@@ -1,0 +1,59 @@
+{
+  "id": "auld-lang-syne",
+  "title": "Auld Lang Syne",
+  "titles": {
+    "et": "Auld Lang Syne"
+  },
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Old friends",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Old times",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "For auld lang syne",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "A cup of kindness",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "eighths",
+    "dotted-quarter",
+    "two-hands",
+    "pick-up",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody (Scotland; printed with these words by George Thomson, 1799), public domain; the left hand and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

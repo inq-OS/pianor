@@ -1,0 +1,49 @@
+{
+  "id": "night-boats",
+  "title": "Night Boats",
+  "titles": {
+    "et": "Öised paadid"
+  },
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Out",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "a-minor",
+    "eighths",
+    "two-hands",
+    "broken-chords",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "boats rocking at night",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
