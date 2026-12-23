@@ -12,6 +12,7 @@ import type { PracticeLog } from '../progression/practiceLog';
 import { practiceMinutes } from '../progression/practiceTime';
 import { helperToday, type Helper } from '../plans/helper';
 import { castSettingOf } from './cast';
+import type { Outing } from './habits';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
 import { presence, type PresenceRules } from './presenceRules';
@@ -34,6 +35,8 @@ export interface CastTodayInput {
   readonly learned: readonly PieceId[];
   /** The minute of the player's day now: a character stands in its scene only inside its hours (ft_1_50.AC8); absent, the whole day. */
   readonly minute?: number;
+  /** What the student's walk out is settled by (ft_1_25.AC8); absent, a plain day's first. */
+  readonly outing?: Outing | undefined;
   /** The player's id: with it the helper the teacher sent (ft_1_55) is placed; absent, none. */
   readonly player?: string;
   /** The needs the student can answer (ft_1_73): a wanderer comes by itself only with one of them; absent, only when sent. */
@@ -73,6 +76,7 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   const today = presence({
     day: input.day, practiceMinutes: minutes.total, practiceMinutesToday: minutes.today, characters: input.characters, openScenes: input.openScenes,
     world: input.world, curriculum: input.curriculum, statuses: [], cleanPlaysSinceLostTug: clean,
+    outing: input.outing,
   }, rules.presence);
   const picked: Record<CharacterId, string> = {};
   for (const [id, c] of Object.entries(today.characters)) {
@@ -82,7 +86,7 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   const wanderers: Record<string, { scene: string; piece: PieceId }> = {};
   const alone = input.player === undefined || !input.answers ? undefined
     : wanderersAlone(input.curriculum, input.day, input.characters.filter((c) => picked[c.id] !== undefined), input.world, input.answers, input.player, rules.wanderers);
-  for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers, alone))) {
+  for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers, alone, input.outing))) {
     const piece = wandererPiece(input.curriculum, id, input.day, input.learned, alone);
     if (piece !== undefined) wanderers[id] = { scene, piece };
   }

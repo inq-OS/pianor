@@ -366,3 +366,20 @@ describe('The fisherman under a grey sky (ft_1_73)', async () => {
     }
   });
 });
+
+describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
+  const fisherman = conversationSchema.parse((await import('../../../content/conversations/fisherman.json')).default);
+  const known: TalkFacts = { ...facts, flags: ['met-fisherman', 'known-fisherman', 'fisherman-taught-said'], met: ['fisherman'] };
+  const turns = (now: Partial<TalkFacts>) => {
+    const menu = startTalk(fisherman, { ...known, ...now })!;
+    const at = menu.choices.findIndex((c) => c.text === 'talk.fisherman.askTug');
+    return at < 0 ? null : continueTalk(fisherman, menu, at);
+  };
+
+  it('ft_1_70.AC9 taking turns is the exchange once there are pairs to ask, the tug of his song without them, and not offered with neither', () => {
+    expect(turns({ taught: ['fisherman-1'], exchange: true })).toMatchObject({ node: 'exchange', outcome: { exchange: true } });
+    expect(turns({ exchange: true })).toMatchObject({ node: 'exchange' });
+    expect(turns({ taught: ['fisherman-1'] })).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
+    expect(turns({})).toBeNull();
+  });
+});
