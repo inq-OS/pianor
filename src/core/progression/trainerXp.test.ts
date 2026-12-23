@@ -82,19 +82,30 @@ describe('a finished lesson line is paid once by its line and how new or due its
   const leaps = { notes: [60, 67, 64, 72, 55, 65, 59, 71], ms: [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000], misses: 0 };
   const steps = { notes: [60, 62, 64, 62], ms: [0, 1000, 2000, 3000], misses: 0 };
 
-  it('ft_0_10.AC10 records the item and adds the line\'s XP; a line read again and again the same day pays less each time', () => {
-    const first = payLine(profile(), 'lesson:x:leaps', leaps, DAY, config);
+  it('ft_0_10.AC10 records the item and adds the line\'s XP; a question asked again and again the same day pays less each time', () => {
+    const first = payLine(profile(), 'recall:leaps', leaps, DAY, config);
     expect(first.xp).toBe(Math.floor(lineXp(leaps)));
-    expect(first.profile.trainerItems?.['lesson:x:leaps']).toEqual({ n: 1, day: DAY, today: 1 });
+    expect(first.profile.trainerItems?.['recall:leaps']).toEqual({ n: 1, day: DAY, today: 1 });
     let p = first.profile;
     const paid: number[] = [first.xp];
     for (let i = 0; i < 5; i++) {
-      const out = payLine(p, 'lesson:x:leaps', leaps, DAY, config);
+      const out = payLine(p, 'recall:leaps', leaps, DAY, config);
       paid.push(out.xp);
       p = out.profile;
     }
     expect(paid[5]!).toBeLessThan(paid[0]! / 4);
     expect(deriveProgress(p, config).totalXp).toBe(paid.reduce((a, b) => a + b, 0));
+  });
+
+  it('ft_0_10.AC17 a line of a lesson or of the test pays once: read again on any day, only what it is better by', () => {
+    for (const key of ['lesson:x:leaps', 'test:x:0']) {
+      let p = payLine(profile(), key, { ...leaps, misses: 1 }, DAY, config).profile;
+      p = payLine(p, key, leaps, DAY, config).profile;
+      const once = deriveProgress(p, config).totalXp;
+      expect(once).toBe(Math.floor(lineXp(leaps)));
+      for (const day of [DAY, '1998-10-28', '1999-03-01']) p = payLine(p, key, { ...leaps, misses: day === DAY ? 2 : 0 }, day, config).profile;
+      expect(deriveProgress(p, config).totalXp).toBe(once);
+    }
   });
 
   it('ft_0_10.AC10 thirty reads of an easy line pay little, never per note', () => {

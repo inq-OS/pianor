@@ -68,6 +68,8 @@ test.describe('A steady beat (ft_1_77)', () => {
     expect(over).toMatchObject({ off: 0, pace: 120, ended: { row: 1 }, marks: ['roundMark:tick'] });
     expect(new Set(over.sides)).toEqual(new Set(['even']));
     expect(await kept(page)).toMatchObject({ cleared: [], row: 1, rounds: 1 });
+    // the step holds 20 XP and has paid the first two (ft_0_10.AC15, AC17)
+    expect(await sceneTexts(page, SCENE)).toContain('2/20 XP');
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
     await shot(page, '3-even');
     expectNoErrors(errors);

@@ -14,6 +14,8 @@ import { recordTrainerItem, type TrainerItems, type TrainerItemSeen } from './tr
 export const EXERCISE_PAY = {
   /** What a note name and an ear question hold; a chord holds as many times its own XP. */
   full: 10,
+  /** What a step of a tune trainer holds (transposing, endings, major or minor, a steady beat): its first counted row pays about what its rounds paid by their notes. */
+  step: 20,
   /** The share paid out by the item's own run of right answers: none, one, two, three. */
   run: [0, 0.1, 0.2, 0.4],
   /** The share added by each later day in a row whose first answer to the item was right: what is learned has to stay. */
@@ -47,6 +49,14 @@ export interface ExerciseAnswer {
   /** The answer shows all there is to know of the item (a change of two chords in time): at its best it pays all the item holds. */
   readonly whole?: boolean;
 }
+
+/**
+ * A round of a tune trainer as an answer to its step: the tunes change and only carry the step's rule, so the step is the item
+ * (`steady:halves`). A round that counts is right; one that does not is worth less with each wrong key.
+ */
+export const stepAnswer = (counted: boolean, wrongKeys: number): ExerciseAnswer =>
+  ({ how: counted ? 'right' : 'missed', full: EXERCISE_PAY.step, share: counted ? 1 : 0.5 ** Math.max(1, wrongKeys) });
+export const stepWorth = (item: string): ExerciseWorth => ({ [item]: EXERCISE_PAY.step });
 
 /** What the practice record says of an item before today, and of today's first answer to it (null: none yet). */
 export interface ExerciseHistory {

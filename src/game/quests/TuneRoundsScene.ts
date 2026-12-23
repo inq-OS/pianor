@@ -10,6 +10,7 @@ import type { BarSpan } from '../../core/phrases';
 import { roundAnswers, type Round as KeptRound } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
+import { stepAnswer, stepWorth, type ExercisePay } from '../../core/progression/exercisePay';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
 import { contextOf } from '../context';
 import { tunePieces } from '../pieceList';
@@ -90,6 +91,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private line: { notes: number[]; ms: number[]; misses: number } = { notes: [], ms: [], misses: 0 };
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
+  private pay!: ExercisePay;
   private ended: { row: number; xp: number; rose: readonly MarkPart[] } | null = null;
   /** For the round log (core_24 rule 6): when the round began, its missing notes, those that had a wrong key by their place in the round, and how often what is asked sounded. */
   private startedMs = 0;
@@ -176,6 +178,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
+    this.pay = this.exercisePay();
     this.tunes = transposeTunes(tunePieces(pieces.list()), profiles.learningRecords, profiles.learnSettings);
     // back from Settings with the character already well, or no tune to play: nothing more to ask here
     if (this.ask?.well || !this.newRound()) {
@@ -331,8 +334,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
     void this.keep(next);
-    const { progress: before } = contextOf(this).profiles;
-    const xp = this.linePay()(`${this.kind.pay}:${roundKey(round)}`, line);
+    const { profiles } = contextOf(this), before = profiles.progress;
+    // the step is what pays, and its record tells on which days it was known (ft_0_10.AC17)
+    const item = this.stepItem;
+    const xp = this.pay(item, stepAnswer(counted, line.misses));
+    void profiles.keepAnswers([{ item, firstTry: counted }], false);
     this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp, rose: this.risen(before) ?? [] };
     this.logRound({ counted, xp: this.ended.xp });
     this.keepHelp(counted);
@@ -341,6 +347,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.session?.stop();
     this.redraw();
     this.time.delayedCall(WHOLE_AFTER_MS, () => { if (this.phase === 'over' && this.round === round) this.playLine('whole'); });
+  }
+
+  /** What the round's step is paid and recorded by: `steady:halves`. */
+  private get stepItem(): string {
+    return `${this.kind.pay}:${this.step.id}`;
   }
 
   /** What the round asked, beside its piece and step: its first bar; a trainer that moves the tune says how far. */
@@ -442,6 +453,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The step and the row toward clearing it, or for a character what ails it and the rounds that helped; after a round its XP. */
   private drawCount(): void {
     const { width } = this.px, { ask } = this, { steps, row: need } = this.kind;
+    // a character's ailment shows its own picture and count, not the exercise's pot
+    this.drawPot(ask ? null : stepWorth(this.stepItem));
     const sign = this.stepSign ? ['  ', this.stepSign] : [];
     const step = ask
       ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
