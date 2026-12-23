@@ -35,7 +35,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |
 | [d021](saves.md#d021) | Progression is an event-sourced attempt log with XP numbers in `content/curriculum/progression.json`; trainer XP is kept beside it | ft_0_10, ft_0_15, ft_0_17 |
 | [d022](notation.md#d022) | `layoutStaff` draws a grand staff for two played tracks, with one time axis and the cursor on the outer side | ft_0_15 |
-| [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and only a human approves one, in the preview tool at `/?demo=preview` | ft_0_11, ft_0_12, ft_Y_04 |
+| [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and are approved as d262 says, in the preview tool at `/?demo=preview` or in a pull request that names the review | ft_0_11, ft_0_12, ft_Y_04 |
 | [d026](workflow.md#d026) | Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it | all |
 | [d029](game.md#d029) | The staff shows one line of the piece at a time, so the notes stay big | ft_0_16 |
 | [d032](play.md#d032) | The staff shows one line at a time by default, with per-player settings in the save | ft_0_16 |
@@ -47,7 +47,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request |  |
 | [d043](play.md#d043) | A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen | core_02, core_03 |
 | [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored, and each attempt records how it was played | core_04, core_03 |
-| [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by the generator |  |
+| [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by `npm run features` |  |
 | [d050](notation.md#d050) | An own piece is one versioned `<id>.pianor-piece.json` file, and licence `NaN` is allowed only for private pieces | ft_1_02b |
 | [d058](saves.md#d058) | Profile settings added by save bumps: `pieces.hidden` (v6), `keyboard.onScreen` (v9), `barNumbers.mode` (v10), `noteNaming`, `staffGap` and `keyLights` (v11) | ft_1_02c, ft_Y_12, ft_0_16, ft_0_17, ft_Y_06, core_03 |
 | [d059](saves.md#d059) | Every attempt stores per-note timing scores in `noteTimings` (v12) and the ids of the helps in force in `helps` (v13) | core_01, core_07 |
@@ -58,7 +58,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d068](stack.md#d068) | Pianor is never hosted: it runs locally, every third-party part is FOSS-licensed, laptops are the target | ft_0_14 |
 | [d069](saves.md#d069) | One shared save-format bump per round: the first pull request to land owns the version | core_04 |
 | [d070](stack.md#d070) | Scene flow: screens are modules, start switches, overlays push and return a typed result, input goes through intents | ft_Y_13 |
-| [d073](notation.md#d073) | Editor pieces carry a key and a per-note alter, stored as own-piece record 2 and piece file 2 | core_09 |
+| [d073](notation.md#d073) | Editor pieces carry a key and a per-note alter, stored in the own-piece record and the piece file | core_09 |
 | [d077](stack.md#d077) | The pure piece compiler and linter live in src/core/piece; tools/piece keeps the CLIs and file access | ft_0_03, ft_0_04, core_08, ft_1_02b |
 | [d078](notation.md#d078) | The piece maker writes notes in order on shadow notes, on a staff that never resizes; a new piece opens on its staff, multi-choice tools open a drop-down, and entry items stay few, each cycling | ft_1_02a, ft_1_02d |
 | [d080](saves.md#d080) | Saves live in IndexedDB behind KeyValueStore, copied once from localStorage |  |

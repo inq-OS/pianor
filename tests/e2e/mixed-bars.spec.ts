@@ -94,7 +94,7 @@ test.describe('The bars mixed up (ft_1_68)', () => {
   });
 
   test('ft_1_68.AC10 the halves of two bars, unlit: a wrong key never shows which half is asked', async ({ page }) => {
-    const errors = await openQuest(page, ['far', 'near', 'follow', 'heard', 'order']);
+    const errors = await openQuest(page, ['far', 'near', 'follow', 'flagged', 'heard', 'order', 'key', 'two']);
     await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
     const round = await snap(page);
     expect(round).toMatchObject({ step: 'halves', cursor: [] });
@@ -114,10 +114,10 @@ test.describe('The bars mixed up (ft_1_68)', () => {
   });
 
   test('ft_1_68.AC9 a step of the other kind opens by itself: the third round of mixed bars leads on to a missing note', async ({ page }) => {
-    const errors = await openQuest(page, ['far', 'near']);
+    const errors = await openQuest(page, ['far', 'near', 'flagged']);
     await page.evaluate(([id]) => {
       const { profiles } = window.__game.registry.get('context');
-      return profiles.saveLearnProgress(id!, { ...profiles.learnProgressOf(id!), mend: { cleared: ['far', 'near'], row: 2, rounds: 8 } });
+      return profiles.saveLearnProgress(id!, { ...profiles.learnProgressOf(id!), mend: { cleared: ['far', 'near', 'flagged'], row: 2, rounds: 8 } });
     }, [PIECE]);
     await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
     const round = await snap(page);
@@ -131,7 +131,7 @@ test.describe('The bars mixed up (ft_1_68)', () => {
     await page.waitForTimeout(1600);
     await playWithVirtualPiano(page, [60]);
     await waitForScene(page, 'mend');
-    expect(await sceneTexts(page, 'mend')).toContain('4/7');
+    expect(await sceneTexts(page, 'mend')).toContain('5/10');
     expectNoErrors(errors);
   });
 });

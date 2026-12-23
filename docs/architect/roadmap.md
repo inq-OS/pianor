@@ -2,47 +2,25 @@
 
 ## The barrel
 
-The game is a barrel: it holds only as much as its shortest stave (d153). Each area of the game has a level, the mean `completeness` of its features weighted by effort, printed lowest first by `npm run docs:index`; how it feels in play can rank an area lower than its number. What comes next is raising the shortest stave the maintainer feels in play, chosen with the maintainer, never a fixed goal for a week.
+The game is a barrel: it holds only as much as its shortest stave (d153). Each area of the game has a level, the mean `completeness` of its features weighted by effort, printed lowest first by `npm run features`; how it feels in play can rank an area lower than its number. What comes next is raising the shortest stave the maintainer feels in play, chosen with the maintainer, never a fixed goal for a week.
 
 | Area | Features | What holds it back |
 |---|---|---|
 | Getting it to a player | ft_0_14, [release.md](../release.md) | the Windows zip never run on a real PC, so 0.1b is not released |
-| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_Y_23, ft_Y_24 | 54 approved pieces, but only 7 at levels 1 to 4; the character songs (R3) not written; about 400 numbers of the old teaching books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
+| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_Y_23, ft_Y_24 | 64 approved pieces, but only 12 at levels 1 to 4; the character songs (R3) not written; about 400 numbers of the old teaching books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
 | Home and family | ft_1_07, ft_1_16, ft_Y_17 to ft_Y_20, ft_Y_26 | roles, turn and mark and the Windows photo import of the teacher's phone; errands from home not tried on a real phone or behind the Windows firewall; the bare piano |
 | Characters and challenges | ft_1_21 to ft_1_23, ft_1_37, ft_1_50, ft_1_52, ft_1_55, ft_1_70, ft_1_73 | the exchange that replaces the tug ([program-concepts.md](program-concepts.md)) is built with one visitor, and the oak spirit's concept exchange (ft_1_52): both wait on a home trial; then the later rules, the phrase book and the other characters |
-| The teacher and the curriculum | core_12, core_14 to core_17, ft_1_26, ft_1_27, ft_1_34, ft_1_43 to ft_1_47 | statistics, calendar and requests; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) is built plain: the rest of the studio document, the lessons desk's other blocks and the look are open |
+| The teacher and the curriculum | core_12, core_14 to core_17, ft_1_26, ft_1_27, ft_1_34, ft_1_43 to ft_1_47, ft_1_74 | statistics, calendar and requests; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) is built plain: the rest of the studio document, the lessons desk's other blocks and the look are open |
 | Learning a new piece | ft_1_32, ft_1_35, ft_1_62, ft_1_64, ft_1_67, ft_1_68 | all four stages and the side quests are built; their numbers are not set by real play; a song taught in levels |
 | The world of Keri | ft_1_14, ft_1_17 to ft_1_19, ft_1_24, ft_1_25, ft_1_38, ft_1_66, ft_Y_14, ft_Y_16 | the walkers on the map held; the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
 | The EZ-220 | ft_0_01, ft_Y_06, ft_Y_27, ft_1_60, core_23 | the key lights are built, on the screen and on the keyboard, and not yet seen lighting in the game on the real EZ-220; Tempo latency calibration |
-| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); transposing off the page and in time, steps 10 and 11 (ft_1_72) |
+| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_1_75, ft_1_76, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); transposing off the page and in time, steps 10 and 11 (ft_1_72) |
 | The piece maker | ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d, ft_1_02e, ft_1_02f, ft_1_30, ft_1_33, ft_1_69 | per-player helper-mark strength and touch; the dev-server save; held items from ft_1_20 |
 | Screens and controls | ft_0_00, ft_0_03, ft_0_04, ft_0_18, ft_1_08, ft_1_20, ft_1_31, ft_1_61, ft_1_63, ft_Y_12, ft_Y_13, core_11 | held items on the pointer (ft_1_20.AC4); the young player's colour notes and key light not tried |
-| Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01 to core_04, core_10, core_13, ft_1_11, ft_1_12, ft_1_49, ft_Y_21, ft_Y_25 | rhythm practice (the v18 save round); First sight still composes on the page itself, not in a worker; the acoustic piano |
+| Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01 to core_04, core_10, core_13, ft_1_11, ft_1_12, ft_1_49, ft_Y_21, ft_Y_25 | rhythm practice (the next save round); First sight still composes on the page itself, not in a worker; the acoustic piano |
 | Progress and rewards | ft_0_10, ft_1_09, ft_1_13 | earned trophies (Later) |
 | Sound and mood | ft_1_15, ft_1_40 to ft_1_42 | levels not set by ear on the real speakers |
-| Tools and tests | ft_1_57, ft_1_71, ft_Y_07, ft_Y_09, ft_Y_15 | the report on Learn's gates and the fit to real play (ft_1_71); content packs not started |
-
-<!-- docs:areas docs/architect/roadmap.md -->
-| Area | Level |
-|---|---|
-| Getting it to a player | 0 |
-| Tools and tests | 39 |
-| The world of Keri | 41 |
-| Characters and challenges | 55 |
-| Home and family | 59 |
-| Pieces to play | 61 |
-| Theory and ear | 63 |
-| The teacher and the curriculum | 65 |
-| Screens and controls | 72 |
-| Learning a new piece | 74 |
-| Reading and playing | 77 |
-| The piece maker | 80 |
-| The EZ-220 | 82 |
-| Sound and mood | 83 |
-| Progress and rewards | 95 |
-
-In no area: core_24, ft_1_74, ft_1_75, ft_1_76.
-<!-- /docs:areas -->
+| Tools and tests | core_24, ft_1_57, ft_1_71, ft_Y_07, ft_Y_09, ft_Y_15 | the report on Learn's gates and the fit to real play (ft_1_71); content packs not started |
 
 The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [how-we-work.md](../how-we-work.md#merging).
 
@@ -59,7 +37,7 @@ Open work is a doc tag (d116). `npm run todo` counts and lists a release's work 
 | R1 | **Done** |
 | R2 | **Open now.** Count its tags with `npm run todo`. The open work, by area, is the R2 table below |
 | R3 | ft_1_21 (challenges with characters, d129), each character's learn, practise, show in the scenes of ft_1_19, the admin settings page, four character songs, harder challenge defaults, EZ-220 sounds; per-piece XP built, try-out open |
-| R4 | "Living characters" (d132): the phrase book, the knowledge layer, question and answer, the birth month (ft_1_22, ft_1_23) |
+| R4 | "Living characters" (d132): the rest of the phrase book, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |
 | Later | the trainers' two-player split (ft_1_29), the rhythm clock, earned trophies, seasonal looks (ft_Y_14, now with the motion kit's weather seam), EZ-220 command keys |
 | Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks, the crossroads and the village plaza are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour and terrace are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
@@ -94,7 +72,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | ft_1_39 | Slice 2: the picture layout's preview tool and the medals | medium |
 | ft_Y_19 | The manager's piece maker after step 2a | medium |
 | ft_1_20 | Held items on the pointer (AC4); waits on the painter's cursor that carries an item | medium |
-| – | The v18 save round: rhythm practice (core_01), the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
+| – | The next save round: rhythm practice (core_01), the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
 | core_01 slice d | Tempo latency calibration: a short tap-along at the start of each Tempo session (spike: 77 to 129 ms between runs, steady inside a run; `docs/hardware-notes.md`) | simple |
 | ft_Y_06 | The real key lights are built (channel 0, velocity 1): the maintainer checks them on the keyboard | simple |
 | ft_1_07 | The bare piano (AC11) | medium |
@@ -103,11 +81,11 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 
 **Gate in:** R1 done and the first playtest written. Met: R1 is done, because the game is already played and watched for bugs; playtest notes follow as they come.
 
-**Save bump:** v18 is shared by rhythm practice, the opacity steps, the editor's wheel setting and the text settings; it lands as the profile document's version 2 (core_11.AC5). The first pull request to land owns it (d069).
+**Save bump:** the next one is shared by rhythm practice, the opacity steps, the editor's wheel setting and the text settings; it lands as the profile document's next version (core_11). The first pull request to land owns it (d069).
 
 **Design rule:** the hand-zone setting is a **list of zones**, so a USB drum kit later needs no save change.
 
-**The maintainer by hand:** run the 0.1b zip once on a Windows PC; take one photo of a printed beginner sheet with the phone and read it through the piece maker's Import (ft_Y_18 step 0); the silent-light test on the EZ-220 (ft_Y_06); try learning a piece, Tempo mode and errands from home with the student; confirm the heatmap colours for a student.
+**The maintainer by hand:** run the 0.1b zip once on a Windows PC; take one photo of a printed beginner sheet with the phone and read it through the piece maker's Import (ft_Y_18 step 0); the key lights seen in the game on the EZ-220 (ft_Y_06); try learning a piece, Tempo mode and errands from home with the student; confirm the heatmap colours for a student.
 
 ## R3 "Characters"
 
@@ -120,7 +98,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | ft_1_21 | The piece pick of AC20 | medium |
 | ft_1_21, ft_1_22 (d129, d132) | The other characters after Puuvaim and the Prangli fisherman, the border guard, the painter's look of each (after the maintainer says who they are) | large |
 | ft_1_07 | Gameplay numbers on the admin hub; they override the content defaults | medium |
-| – | Four original character songs of 8, 16, 24 and 32 bars, taught in levels by ft_1_32; the maintainer approves them | simple + human |
+| – | Four original character songs of 8, 16, 24 and 32 bars, taught in levels by ft_1_32 | simple |
 | ft_0_07, if the spike says yes | `SoundOutput` interface; gameplay sounds and drums from the EZ-220 | medium |
 | ft_Y_18 | The teacher's phone: roles on the home port, the camera and the inbox, phone photos as rows of the manager's piece maker, into a curriculum, the week's summary | large |
 | ft_Y_04 | MIDI import | medium |
@@ -131,11 +109,11 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 
 **Done when:** ft_1_21 AC1 to AC10 and AC19 to AC21 pass; a character's learn, practise, show plays end to end in the scenes of ft_1_19 with the virtual player (the demo's `challenge` scenario does for Puuvaim); ft_1_21.AC22 (the student understands learn, practise and show) is a playtest.
 
-**The maintainer by hand:** confirm the challenge defaults; say who the characters are on Keri (ft_1_21); approve the four character songs; playtest, tuning on the admin page; the teacher's phone with a real sheet (ft_Y_18.AC7).
+**The maintainer by hand:** confirm the challenge defaults; say who the characters are on Keri (ft_1_21); playtest, tuning on the admin page; the teacher's phone with a real sheet (ft_Y_18.AC7).
 
 ## R4 "Living characters"
 
-**d132:** characters teach phrases of their style into a phrase book, the knowledge layer per player, question and answer as the advanced challenge, the birth month (ft_1_22 slices B and C, ft_1_23); one shared save round.
+**d132:** characters teach phrases of their style into a phrase book, question and answer as the advanced challenge, the birth month (ft_1_22 slices B and C, ft_1_23); one shared save round.
 
 ## R5 "The world"
 
@@ -158,7 +136,6 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | Item | Gate | Note |
 |---|---|---|
 | two-player split, lit keys for the trainers (ft_1_29) | ft_Y_06's real output | |
-| the autotrainer (ft_1_35) | the maintainer's word, once the core features are polished | designed |
 | close-ups on Keri (ft_1_38) | its slice A turned into criteria | vision and slices written |
 | the sea chart beyond Keri (ft_Y_16) | the world of Keri played | vision written |
 | photo import in the Windows release (ft_Y_18 step 6) | the teacher's phone built | Audiveris on Windows, the photo calls in `pianor.ps1` |
@@ -173,7 +150,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 
 | Gate | Unblocks | Who |
 |---|---|---|
-| EZ-220 spike results (ft_0_01) | core_01 d (sections 1 to 6 done), ft_Y_06 lighting (needs the silent-light test), EZ-220 sounds, the trainers' lit-key games | the maintainer |
+| EZ-220 spike results (ft_0_01) | core_01 d (sections 1 to 6 done), EZ-220 sounds, the trainers' lit-key games | the maintainer |
 | Playtest after each release | the next release's priorities | the maintainer |
 | The 0.1b zip run once on a Windows PC | the 0.1b draft release ([release.md](../release.md)) | the maintainer |
 | One photo of a printed sheet read through Import (ft_Y_18 step 0) | the teacher's phone (R3) | the maintainer |
