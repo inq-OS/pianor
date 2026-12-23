@@ -27,6 +27,15 @@ function brush(out: Uint8Array, stage: Stage, phase: SkyPhase, over: ReadonlySet
   };
 }
 
+/** A clump rooted in a little turf of its own, so it never stands on a drawn line. */
+function tuft(b: KitBrush, x: number, y: number, tall: number, dry: boolean, seed: number, depth: 1 | 2 = 1): void {
+  const wide = 2 + tall * 0.34;
+  for (let dx = -Math.ceil(wide); dx <= wide; dx++) for (let dy = -2; dy <= 2; dy++) {
+    if ((dx / wide) ** 2 + (dy / 2.2) ** 2 + 0.9 * (hash2(x + dx, y + dy, 770) - 0.5) < 1) b.put(x + dx, y + dy, (dy > 0 ? b.run.near! : b.run.grass!)[dy > 0 ? 1 + (hash2(dx, y, 772) > 0.6 ? 1 : 0) : 1 + Math.floor(2 * hash2(x + dx, dy, 771))]!);
+  }
+  clump.paint({ ...b, put: (px, py, c) => { if (py <= y) b.put(px, py, c); } }, x, y, optionsOf(clump, 'middle', { tall: Math.round(tall), dry, depth }), seed);
+}
+
 /** Whether a place at the wall's foot lies out of the sun. */
 export type Shaded = (turn: number) => boolean;
 
@@ -41,31 +50,32 @@ export function grasses(out: Uint8Array, stage: Stage, view: View, phase: SkyPha
     const r = reach(0) + 0.05 + (edge - reach(0) - 0.02) * far, [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)] as V3);
     rows.push({ x: Math.round(x), y: Math.round(y) + 1, k, turn, out: far });
   }
+  // the turf climbs the wall's foot in swells, so that no straight line parts them
+  for (let k = 0; k < 1500; k++) {
+    const turn = DOOR + (k / 1500 - 0.5) * 1.3, swell = noise2((turn + salt) * 15, 1, 773) * noise2((turn + salt) * 60, 2, 774);
+    if (side === 'doors' && Math.abs(turn - DOOR) * 8.6 < 1.2) continue;
+    const [x, y] = seen(view, [reach(0) * Math.cos(turn), 0, reach(0) * Math.sin(turn)] as V3), b = shaded(turn) ? dim : lit, tall = 1 + 17 * swell + 5 * hash2(k, 1, 775) ** 2, bend = 3 * (hash2(k, 2, 775) - 0.6);
+    for (let s = 0; s <= tall; s++) b.put(x + bend * (s / tall) ** 2, y + 2 - s, b.run.grass![Math.min(5, Math.floor(1 + 3.4 * (s / tall) * (0.6 + 0.7 * hash2(k, 3, 775))))]!);
+  }
   rows.sort((a, b) => a.y - b.y);
   for (const { x, y, k, turn, out: far } of rows) {
     const shade = shaded(turn), lush = noise2((turn + salt) * 8, 5, 753), tall = 4 + 26 * hash2(k, 3, 751) ** 2.4 * (0.4 + lush) + 3 * far, dry = !shade && hash2(k, 4, 751) > 0.82;
-    clump.paint(shade ? dim : lit, x, y, optionsOf(clump, 'middle', { tall: Math.round(tall), dry }), k);
+    tuft(shade ? dim : lit, x, y, tall, dry, k);
   }
 }
 
-/** The grass that has grown up round the sunk anchor and over its lowest iron since it came to lie there. */
+/** The earth the sunk anchor pushed up before it, heaped over its lowest iron, and the grass that has grown on it since. */
 export function overgrown(out: Uint8Array, stage: Stage, view: View, phase: SkyPhase): void {
-  const b = brush(out, stage, phase, null, false);
-  const tufts = Array.from({ length: 52 }, (_, k) => ({ k, at: grownOver(hash2(k, 1, 758), 0.2 * (hash2(k, 2, 758) - 0.6)) })).sort((p, q) => p.at[1] - q.at[1]);
-  for (const { k, at: [turn, r] } of tufts) {
-    const [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)] as V3);
-    if (noise2(k * 0.37, 1, 759) > 0.3) clump.paint(b, Math.round(x), Math.round(y) + 1, optionsOf(clump, 'middle', { tall: 5 + Math.round(17 * hash2(k, 3, 758) ** 1.8), dry: hash2(k, 4, 758) > 0.7 }), 700 + k);
+  const b = brush(out, stage, phase, null, false), spot = (k: number, off: number): [number, number] => { const [turn, r] = grownOver(k, off); const [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)] as V3); return [Math.round(x), Math.round(y)]; };
+  for (let k = 0; k < 1; k += 0.0012) {
+    const [x, y] = spot(k, 0.06), end = Math.min(1, Math.sin(Math.PI * k) * 2.4), high = Math.round(end * (2 + 12 * noise2(x / 17, 1, 776) + 2.5 * noise2(x / 5, 2, 777)));
+    for (let s = -2; s <= high; s++) {
+      const clod = noise2(x / 6, (y - s) / 2.6, 778), top = s > high - 2;
+      b.put(x, y - s, of(F.moor, clod < 0.2 && !top ? 0.08 : (top ? 0.46 : 0.2 + 0.1 * (s / (high + 1))) + 0.12 * (clod - 0.4) + 0.05 * (hash2(x, y - s, 779) - 0.5)));
+    }
   }
-}
-
-/** A few short blades that came up between the stones of the way, never where people tread most. */
-export function strays(out: Uint8Array, stage: Stage, view: View, phase: SkyPhase, side: Side, from: number, to: number): void {
-  const b = brush(out, stage, phase, new Set([MADE.anchor, MADE.step]), false);
-  for (let k = 0; k < 26; k++) {
-    const turn = DOOR + (hash2(k, 1, 755) - 0.5) * 1.1 + 0.01 * saltOf(side), r = from + (to - from) * hash2(k, 2, 755), [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)] as V3);
-    if (side === 'doors' && Math.abs(turn - DOOR) * 8.6 < 1.5) continue;
-    clump.paint(b, Math.round(x), Math.round(y), optionsOf(clump, 'short', { tall: 4 + Math.round(5 * hash2(k, 3, 755)), dry: hash2(k, 4, 755) > 0.6 }), 400 + k);
-  }
+  const tufts = Array.from({ length: 44 }, (_, k) => ({ k, at: spot(hash2(k, 1, 758), 0.02 + 0.12 * hash2(k, 2, 758)) })).filter(({ at: [x] }) => noise2(x / 26, 3, 759) > 0.3).sort((p, q) => p.at[1] - q.at[1]);
+  for (const { k, at: [x, y] } of tufts) tuft(b, x, y - 1, 5 + 19 * hash2(k, 3, 758) ** 1.7, hash2(k, 4, 758) > 0.74, 700 + k);
 }
 
 /** A yellow flower's stalk: it bends once, a few long leaves droop from it, and small heads crowd in loose uneven bunches toward its tip. */
@@ -76,17 +86,12 @@ function plume(b: KitBrush, x: number, foot: number, long: number, lean: number,
     const t = 0.1 + 0.52 * ((n + h(n)) / 4), hand = h(n + 5) > 0.5 ? 1 : -1, wide = (10 + 8 * h(n + 9)) * (1 - 0.4 * t), rise = 5 + 5 * h(n + 13);
     for (let s = 0; s <= wide; s += 0.5) { const k = s / wide, y = foot - long * t - rise * Math.sin(k * 2.5), tone = hand > 0 ? 0.66 : 0.44; b.put(way(t) + hand * s, y, of(F.bush, tone)); if (k > 0.12 && k < 0.72) b.put(way(t) + hand * s, y + 1, of(F.bush, tone - 0.24)); }
   }
-  // the bunches: from the lowest and widest to the tip, each a handful of small heads, lit above and dull below
-  const bunches = 4 + Math.floor(4 * h(40));
-  for (let n = 0; n < bunches; n++) {
-    const t = 0.58 + (0.44 * (n + 0.5 * h(50 + n))) / bunches, wide = (7.5 - (5.5 * n) / bunches) * (0.7 + 0.6 * h(20 + n)), cx = way(t) + (h(30 + n) - 0.5) * wide * 1.3, cy = foot - long * t;
-    for (let k = 0; k < 5 + wide * 2.2; k++) {
-      const a = hash2(seed * 9 + n, k, 762) * Math.PI * 2, far = Math.sqrt(hash2(seed * 9 + n, k, 763)), px = Math.round(cx + Math.cos(a) * far * wide), py = Math.round(cy + Math.sin(a) * far * wide * 0.62);
-      const low = Math.sin(a) * far > 0.25;
-      b.put(px, py + 1, of(F.moor, low ? 0.4 : 0.62));
-      b.put(px, py, low ? of(F.moor, 0.68) : R.bloom[1]!);
-      if (k % 3 === 0) b.put(px + 1, py, low ? R.bloom[1]! : of(F.moor, 0.98));
-    }
+  // the heads: small round dabs, each on its own shade, that crowd low on the spike and thin out to its tip, green showing between
+  const heads = Math.round(9 + long * 0.16);
+  for (let n = 0; n < heads; n++) {
+    const k = (n + 0.7 * h(50 + n)) / heads, t = 0.56 + 0.47 * k, wide = 7.5 * (1 - 0.8 * k), x0 = Math.round(way(t) + (h(20 + n) + h(80 + n) - 1) * wide), y0 = Math.round(foot - long * t + 2.4 * Math.abs(x0 - way(t)) * 0.3), big = h(110 + n) > 0.35 ? 1 : 0;
+    for (let dx = 0; dx <= 1 + big; dx++) { b.put(x0 + dx, y0 + 2, of(F.moor, 0.42)); b.put(x0 + dx, y0 + 1, dx === 0 ? of(F.moor, 0.66) : R.bloom[1]!); if (!big || dx > 0 || n % 2) b.put(x0 + dx, y0, R.bloom[1]!); }
+    if (big) b.put(x0 + 2, y0, of(F.moor, 0.98));
   }
 }
 
@@ -103,15 +108,27 @@ function cane(b: KitBrush, x: number, y: number, long: number, way: number, seed
 /** What stands right before the viewer, cut by the picture's lower corners: the plants push the tower back. */
 export function nearPlants(out: Uint8Array, stage: Stage, phase: SkyPhase, side: Side): void {
   const b = brush(out, stage, phase, null, false), doors = side === 'doors', seed = doors ? 0 : 7;
-  const wide = doors ? 176 : 146, high = doors ? 128 : 104, foot = FOOT_H + 14;
+  const wide = doors ? 176 : 146, high = doors ? 128 : 104, foot = FOOT_H + 14, petals = new Set<number>([...b.run.rose!, R.bloom[1]!]);
   for (let k = 0; k < 9; k++) cane(b, 6 + (wide * 0.62 * (k + hash2(k, 1, 765 + seed))) / 9, foot - high * (0.95 - 0.5 * clamp01((k - 3) / 6)), 26 + 20 * hash2(k, 2, 765 + seed), hash2(k, 3, 765 + seed) > 0.3 ? 0.7 : -0.5, k + seed);
-  rose.paint(b, wide / 2 - 26, foot, optionsOf(rose, 'low', { wide, high, lumps: doors ? 9 : 7, keep: 0.42, deep: 120 }), seed);
+  // the kit's thicket with its leaves a step lighter, for it stands before a dark wall; its flowers are laid after, in groups
+  const leafy = { ...b, put: (x: number, y: number, c: number): void => { if (!petals.has(c)) b.put(x, y, c); }, run: { ...b.run, near: [F.bush[0]!, F.bush[0]!], bush: [0.14, 0.32, 0.54, 0.8].map((t) => of(F.bush, t)) } };
+  rose.paint(leafy, wide / 2 - 26, foot, optionsOf(rose, 'low', { wide, high, lumps: doors ? 9 : 7, keep: 0.42, deep: 120 }), seed);
+  const sunny = new Set(leafy.run.bush.slice(2)), open = (x: number, y: number): boolean => x > 2 && y < FOOT_H - 2 && [[0, 0], [2, 0], [-2, 0], [0, 2]].filter(([dx, dy]) => sunny.has(out[(y + dy!) * FOOT_W + x + dx!]!)).length > 2;
+  for (let k = 0; k < 46; k++) {
+    const cx = wide * hash2(k, 1, 791 + seed), cy = foot - high * 1.12 * hash2(k, 2, 791 + seed);
+    for (let n = 0; n < 6; n++) { const x = Math.round(cx + 20 * (hash2(k, n, 792) - 0.5)), y = Math.round(cy + 13 * (hash2(k, n, 793) - 0.5)); if (open(x, y)) roseFlower(b, x, y, n === 5 && k % 3 === 0, true); }
+  }
   // grass at the thicket's foot, where it comes down to the way
-  for (let k = 0; k < 16; k++) clump.paint(b, 92 + Math.round(66 * hash2(k, 1, 771 + seed)), FOOT_H + 5 - Math.round(9 * hash2(k, 2, 771 + seed)), optionsOf(clump, 'middle', { tall: 9 + Math.round(18 * hash2(k, 3, 771 + seed) ** 2), depth: k % 3 ? 1 : 2, dry: k % 5 === 0 }), 500 + k + seed);
+  for (let k = 0; k < 16; k++) tuft(b, 92 + Math.round(66 * hash2(k, 1, 771 + seed)), FOOT_H + 5 - Math.round(9 * hash2(k, 2, 771 + seed)), 9 + 18 * hash2(k, 3, 771 + seed) ** 2, k % 5 === 0, 500 + k + seed, k % 3 ? 1 : 2);
   // the yellow flowers, higher toward the picture's edge, in grass of their own
   const plumes = Array.from({ length: doors ? 17 : 21 }, (_, k) => ({ x: 640 - (doors ? 78 : 96) * hash2(k, 1, 781 + seed) ** 1.25, k })).map(({ x, k }) => ({ x, k, high: 34 + 66 * clamp01((x - 548) / 92) * (0.55 + 0.6 * hash2(k, 2, 781 + seed)) })).sort((p, q) => q.high - p.high);
   for (const [i, p] of plumes.entries()) {
-    plume(b, p.x, FOOT_H + 4, p.high, 13 * (hash2(p.k, 3, 781 + seed) - 0.62), p.k + 30 * seed);
-    if (i % 2) clump.paint(b, Math.round(p.x - 4), FOOT_H + 3, optionsOf(clump, 'middle', { tall: 14 + Math.round(20 * hash2(p.k, 4, 781 + seed)), depth: i % 4 === 1 ? 2 : 1, dry: i % 6 === 3 }), 600 + p.k + seed);
+    plume(b, p.x, FOOT_H + 4, p.high, 26 * (hash2(p.k, 3, 781 + seed) - 0.6), p.k + 30 * seed);
+    if (i % 2) tuft(b, Math.round(p.x - 4), FOOT_H + 3, 14 + 20 * hash2(p.k, 4, 781 + seed), i % 6 === 3, 600 + p.k + seed, i % 4 === 1 ? 2 : 1);
+  }
+  // their foot is closed by broad dark leaves that run below the picture
+  for (let k = 0; k < 70; k++) {
+    const h = (n: number): number => hash2(k, n, 795 + seed), x = 640 - (doors ? 84 : 102) * h(1), long = 12 + 15 * h(2), up = FOOT_H + 6 - 16 * h(3) * clamp01((x - 540) / 50), lean = 1.5 * (h(4) - 0.5);
+    for (let s = 0; s <= long; s += 0.5) { const t = s / long, half = 2.6 * Math.sin(Math.PI * t ** 0.8); for (let q = -half; q <= half; q += 0.5) b.put(x + lean * s + q, up - s + 0.3 * t * long * Math.abs(lean), of(F.bush, clamp01(0.06 + 0.2 * h(5) + (q > 0.4 ? 0.16 : 0) + 0.12 * t))); }
   }
 }

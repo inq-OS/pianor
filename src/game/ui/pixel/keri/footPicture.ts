@@ -9,7 +9,7 @@ import { anchorTone, layBack, roundAnchor } from './footBack.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
 import { burns, LAMP, lampLight, litPane, stars } from './footLamp.ts';
-import { grasses, nearPlants, overgrown, strays } from './footPlants.ts';
+import { grasses, nearPlants, overgrown } from './footPlants.ts';
 import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, saltOf, type Side, SMALL, SUN } from './footSet.ts';
 import { layTower, paneHeight, paneTone, towerTone } from './footTower.ts';
 import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
@@ -56,15 +56,16 @@ function castOn(turn: number, y: number): boolean {
  */
 const WAY = { from: 8.95, to: 11.1 } as const;
 function groundTone(p: V3, x: number, y: number, side: Side): number {
-  const r = Math.hypot(p[0], p[2]), real = Math.atan2(p[2], p[0]), round = side === 'back' ? roundAnchor(real, r) : null, turn = real + saltOf(side), cast = side === 'doors' ? Math.abs(real - DOOR) < 0.3 && castGround(p) : round === 'shade', left = 0.4 * (noise2(turn * 9, r * 2, 681) - 0.5) + (DOOR - real) * 2.6 - 0.42;
+  const r = Math.hypot(p[0], p[2]), real = Math.atan2(p[2], p[0]), round = side === 'back' ? roundAnchor(real, r) : null, turn = real + saltOf(side), cast = side === 'doors' ? Math.abs(real - DOOR) < 0.3 && castGround(p) : false, left = 0.2 * (noise2(turn * 9, r * 2, 681) - 0.5) + (DOOR - real) * 2.6 - 0.42;
   // its edge is broken by the blades and stones it falls over
-  const torn = 0.26 * (noise2(turn * 26, r * 4, 692) - 0.5) + 0.07 * (noise2(x / 3, y / 2, 693) - 0.5);
+  const torn = 0.07 * (noise2(turn * 26, r * 4, 692) - 0.5) + 0.05 * (noise2(x / 5, y / 3, 693) - 0.5);
   const shade = cast || (left + torn > 0 && r < 10.2 + 0.5 * left + torn);
   // the anchor's weight burst the ground: dark crumbled earth lies heaped round it
-  if (round === 'heap') return of(F.moor, clamp01(0.36 + 0.5 * (noise2(turn * 90, r * 16, 758) - 0.5) + 0.3 * (hash2(x >> 1, y >> 1, 759) - 0.5) - (shade ? 0.16 : 0)));
+  if (round === 'pit') return of(F.moor, clamp01(0.13 + 0.16 * (noise2(x / 7, y / 2.4, 760) - 0.4)));
+  if (round === 'heap') return of(F.moor, clamp01(0.36 + 0.4 * (noise2(turn * 60, r * 12, 758) - 0.5) + 0.12 * (hash2(x >> 1, y >> 1, 759) - 0.5) - (shade ? 0.16 : 0)));
   // blades lean in over the way's edge, unevenly
   const rag = 0.5 * (noise2(turn * 13, 3, 682) - 0.5) + 0.22 * (noise2(x / 3.2, y / 9, 683) - 0.5);
-  const inside = Math.min(r - WAY.from, WAY.to - r) + rag;
+  const inside = Math.min(r - WAY.from + 0.62 * (0.5 - noise2(turn * 7, 1.5, 703)), WAY.to - r) + rag;
   if (inside < 0) {
     // the turf under the blades: low swells, dry where it is worn at the way's edge
     const field = 0.5 * (fbm(turn * 22, r * 4, 3, 684) - 0.5) + 0.3 * (hash2(x, y >> 1, 685) - 0.5);
@@ -146,6 +147,8 @@ function outline(stage: Stage, out: Uint8Array): void {
       // a dressed stone has its line on its shady side only
       if (made >= MADE.jamb && made <= MADE.sill && made !== MADE.step && (dy < 0 || dx > 0)) continue;
       if ((dy < 0 || dx > 0) && noise2(x / 14, y / 14, 695) < 0.46) continue;
+      // the sun, and at night the moon, runs along the anchor's one edge
+      if (made === MADE.anchor && dx > 0 && stage.part[i]! < 236 && stage.part[i] !== 231) { out[i] = noise2(x / 9, y / 9, 696) > 0.26 ? of(F.iron, 0.96) : of(F.iron, 0.5); break; }
       out[i] = made === MADE.iron ? F.paint[0]! : made === MADE.door || made === MADE.anchor ? F.iron[0]! : made >= MADE.jamb && made <= MADE.sill && made !== MADE.step ? of(F.dusky, 0.42) : F.crag[1]!;
       break;
     }
@@ -189,7 +192,6 @@ export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
   if (burns(phase)) lampLight(out, stage, phase);
   outline(stage, out);
   grasses(out, stage, view, phase, side, WAY.from, (turn) => (side === 'doors' && castOn(turn, 0.1)) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1);
-  strays(out, stage, view, phase, side, WAY.from, WAY.to);
   if (over) overgrown(out, stage, view, phase);
   const bare = out.slice();
   nearPlants(out, stage, phase, side);

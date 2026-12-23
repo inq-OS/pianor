@@ -1,6 +1,7 @@
+import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, mul, norm, type V3 } from '../paint/stage.ts';
-import { F, of } from './footInks.ts';
+import { brushed, F, of } from './footInks.ts';
 import { DOOR, MADE, reach } from './footSet.ts';
 
 /**
@@ -65,36 +66,49 @@ export function anchorShade(turn: number, y: number): boolean {
   return up < 1.6 && (Math.abs(x) < 0.1 - 0.02 * up || (Math.abs(up - 1.3 + 0.07 * x) < 0.07 && x > -0.6 && x < 0.48) || (up < 0.72 && Math.abs(arm - 0.62) < 0.09) || (up > 0.5 && up < 0.98 && Math.abs(Math.abs(x) - 0.64) < 0.2 * (1 - (up - 0.5) / 0.52)));
 }
 
-/** How the ground lies round the sunk anchor: in its shade close under it, heaped round where it went in, or untouched. */
-export function roundAnchor(turn: number, r: number): 'shade' | 'heap' | null {
+/** How the ground lies round the sunk anchor: broken open and dark close under it, heaped round that, or untouched. */
+export function roundAnchor(turn: number, r: number): 'pit' | 'heap' | null {
   const x = along(turn) - ANCHOR.x, ragged = 0.3 * (noise2(turn * 60, r * 7, 745) - 0.5) + 0.16 * (noise2(turn * 170, r * 22, 746) - 0.5), z = r - reach(0) - 0.6;
   const far = Math.hypot((x - 0.04) / 0.98, z / 0.36) + ragged;
-  if (far < 0.62 || (z < 0.02 && Math.hypot((x + 0.24) / 1.05, (z + 0.05) / 0.3) + ragged < 1)) return 'shade';
+  if (far < 0.62 || (z < 0.02 && Math.hypot((x + 0.24) / 1.05, (z + 0.05) / 0.3) + ragged < 1)) return 'pit';
   return far < 1 ? 'heap' : null;
 }
-/** Where grass has grown up round the anchor since: a turn and a distance from the tower's middle for each `k` from 0 to 1. */
-export const grownOver = (k: number, off: number): readonly [number, number] => [DOOR + (ANCHOR.x + 0.04 + 1.02 * Math.cos(Math.PI * k)) / 8.35, reach(0) + 0.6 + 0.4 * Math.sin(Math.PI * k) + off];
+/** The line before the anchor where the earth it pushed up lies highest: a turn and a distance from the tower's middle for each `k` from 0 to 1. */
+export const grownOver = (k: number, off: number): readonly [number, number] => [DOOR + (ANCHOR.x + 0.04 + 1.02 * Math.cos(Math.PI * k)) / 8.35, reach(0) + 0.62 + 0.3 * Math.sin(Math.PI * k) + off];
 
-/** Timber gone silver-grey with age, split along its grain, hardly any straw colour left in it. */
+/** Old timber as the 1991 game paints it: warm, a few boards round the beam, each its own tone with a pale edge and a near-black gap, and strokes along the grain. */
 function timberTone(u: number, v: number, sun: number): number {
-  if (u < 0) return of(F.crag, 0.24 + 0.2 * noise2(v * 30, 1, 748));
-  const grain = noise2(u * 2.4, v * 26, 749), light = (sun > 0.3 ? 0.6 : sun > -0.15 ? 0.42 : 0.22) + 0.1 * (noise2(u * 6, v * 5, 750) - 0.5);
-  if (grain > 0.68) return of(F.dusky, 0.1);
-  return grain < 0.24 ? of(F.moor, light) : of(F.crag, light - (grain > 0.56 ? 0.12 : 0));
+  if (u < 0) return of(F.moor, 0.14 + 0.24 * noise2(v * 30, 1, 748));
+  const at = v * 6 + 0.3 * noise2(u * 3, 2, 749), board = Math.floor(at), over = at - board;
+  if (over < 0.13 || noise2(u * 1.6 + board * 7, v * 30, 750) > 0.84) return of(F.moor, 0.04);
+  const light = (sun > 0.45 ? 0.62 : sun > 0 ? 0.42 : sun > -0.4 ? 0.24 : 0.1) + 0.14 * (hash2(board, 1, 751) - 0.5) + (over > 0.82 && sun > 0 ? 0.16 : 0);
+  return of(F.moor, clamp01(brushed(clamp01(light), u * 5, v * 40, 752, 11, 2) + fleck(u, v)));
 }
 /**
- * Ancient iron, never rust: three flat tones by the light, scaled off in flat patches with a dark lower lip, pitted, and
- * crusted here and there with the pale shells it brought up from the sea. `u` runs along a bar; on a fluke from its one edge to the other.
+ * Ancient iron, never rust, painted as the 1991 game paints iron: a near-black cool mass with one cold sheen along its sunny side,
+ * laid in dry strokes along the bar and pitted where the sea ate it.
+ * `u` runs along a bar; on a fluke from its one edge to the other.
  */
 export function anchorTone(part: number, u: number, v: number, sun: number): number {
   if (part === 231) return timberTone(u, v, sun);
-  const palm = part === 233, a = palm ? u * 0.32 : u, w = palm ? v * 0.7 : v;
-  const scale = noise2(a * 5 + part, w * 4.5, 742), below = noise2(a * 5 + part + 0.16, w * 4.5 + 0.1, 742), off = scale > 0.55;
-  const body = palm ? (Math.abs(u + 0.1) < 0.1 ? 0.7 : u > 0 ? 0.4 : 0.22) - (v < 0.1 ? 0.16 : 0) : sun > 0.35 ? 0.6 : sun > -0.1 ? 0.36 : 0.12;
-  // the shells: small pale dabs in thick crowds on the bars, where the light finds them
-  const crowd = noise2(a * 3.4 + part * 3, w * 3.2, 754), i = Math.floor(a / 0.03), j = Math.floor(w * 30);
-  if (!palm && part < 236 && sun > -0.1 && crowd + 0.24 * (hash2(i, j, 756 + part) - 0.5) > 0.8) return hash2(i, j, 755) > 0.3 ? of(F.crag, (sun > 0.3 ? 0.7 : 0.5) + 0.16 * hash2(j, i, 753)) : of(F.dusky, 0.3);
-  if (noise2(a * 30, w * 17, 757 + part) > 0.83) return of(F.iron, body * 0.35);
-  if (off !== below > 0.55) return of(F.iron, off ? body + 0.16 : body * 0.4);
-  return of(F.iron, body - (off ? 0.1 : 0));
+  if (part === 233) return palmTone(u, v);
+  if (part >= 236) return of(F.iron, brushed(sun > 0.3 ? 0.6 : 0.12, u * 20, v * 8, 760, 9, 2));
+  const eaten = noise2(u * 14, v * 12, 757 + part) + 0.6 * noise2(u * 2.4, v * 2, 761 + part);
+  if (eaten > 1.24) return of(F.iron, sun > 0 ? 0.1 : 0);
+  // under a pit the metal's torn lip catches the light
+  const worn = sun + 0.34 * (noise2(u * 2.2, v * 3, 762 + part) - 0.5), light = worn > 0.86 ? 0.66 : worn > 0.62 ? 0.42 : worn > 0.28 ? 0.26 : worn > -0.15 ? 0.13 : 0.02;
+  return of(F.iron, clamp01(brushed(clamp01(light + (eaten > 1.14 && sun > 0 ? 0.2 : 0)), u * 7, v * 22, 763 + part, 11, 2.6) + fleck(u, v)));
+}
+/** The scanned paint's grain: a tone up or down on a few scattered spots. */
+function fleck(u: number, v: number): number {
+  const h = hash2(Math.floor(u * 75), Math.floor(v * 60), 769);
+  return h > 0.9 ? 0.09 : h < 0.08 ? -0.09 : 0;
+}
+/** A fluke's palm: two planes that meet in a worn bright ridge, the sunny one lighter, hammered in strokes that run out to the edges, its foot in its own shade. */
+function palmTone(u: number, v: number): number {
+  const ridge = u + 0.08 + 0.1 * (noise2(v * 4, 1, 764) - 0.5);
+  if (Math.abs(ridge) < 0.055) return of(F.iron, noise2(v * 11, 2, 765) > 0.36 ? 0.86 : 0.4);
+  const plane = ridge > 0 ? 0.34 - 0.1 * v : 0.08 + 0.06 * v, eaten = noise2(u * 6, v * 10, 766) + 0.6 * noise2(u * 1.4, v * 2, 767);
+  if (eaten > 1.28) return of(F.iron, 0.03);
+  return of(F.iron, clamp01(brushed(clamp01(plane - (v < 0.12 ? 0.16 : 0)), Math.abs(ridge) * 3 + v * 2, v * 11 - Math.abs(ridge) * 5, 768, 11, 2.8) + fleck(u * 0.3, v * 0.6)));
 }

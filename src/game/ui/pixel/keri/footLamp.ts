@@ -37,24 +37,31 @@ function lifted(colour: number, by: number): number {
   return colour;
 }
 
+/** How much the beam lights the air at a place, from 1 at its root to 0; its edges are straight, its core twice as strong as its rim. */
+function beamAt(dx: number, dy: number): number {
+  const d = -dx / LAMP.x, off = Math.abs(dy + d * 96) / (7 + d * 30);
+  return d <= 0 || off >= 1 ? 0 : (off < 0.5 ? 1 : 0.6) * (1 - 0.62 * d);
+}
+
 /**
- * The lamp's light on what is round it: a halo of two flat steps on the bare sky, warmth on the eaves' underside, and at
- * night the beam, one flat wedge of lit air out over the student's left shoulder (as on the main menu's lantern).
+ * The lamp's light on what is round it: a halo of two flat steps on the bare sky, warm close to the glass, warmth on the eaves'
+ * underside and on the rails that face it, and at night the beam, one flat wedge of lit air out over the student's left
+ * shoulder (as on the main menu's lantern), warm at its root and cooling outward.
  */
 export function lampLight(out: Uint8Array, stage: Stage, phase: SkyPhase): void {
-  const night = phase === 'night', reach = night ? 96 : 74;
+  const night = phase === 'night', reach = night ? 92 : 74;
   for (let y = 0; y < LAMP.y + reach; y++) for (let x = 0; x < LAMP.x + reach; x++) {
-    const i = y * FOOT_W + x, dx = x - LAMP.x, dy = y - LAMP.y, far = Math.hypot(dx, dy * 1.08);
-    if (stage.made[i] === MADE.none) {
-      const edge = 3 * (noise2(Math.atan2(dy, dx) * 7, 3, 733) - 0.5);
-      let by = far + edge < reach * 0.68 ? 5 : far + edge < reach ? 2 : 0;
-      if (night && dx < 0) {
-        const d = -dx / LAMP.x, mid = LAMP.y - d * 96, half = 7 + d * 30, off = Math.abs(y - mid) / half;
-        if (off < 1) by = Math.max(by, Math.round((off < 0.5 ? 9 : 6) * (1 - 0.55 * d) + 0.8 * (hash2(x >> 3, y >> 1, 734) - 0.5)));
-      }
-      if (by) out[i] = lifted(out[i]!, by);
-    } else if ((stage.part[i] === PART.soffit || stage.part[i] === PART.eave) && stage.n[i * 3 + 1]! < -0.5) {
-      out[i] = of(R.ember.slice(1, 4), clamp01(1.1 - far / 46));
-    }
+    const i = y * FOOT_W + x, dx = x - LAMP.x, dy = y - LAMP.y, rag = 4 * (noise2(Math.atan2(dy, dx) * 7, 3, 733) - 0.5) + 9 * Math.max(0, hash2(x, y, 735) - 0.72), far = Math.hypot(dx, dy * 1.08) + rag, made = stage.made[i]!, part = stage.part[i]!;
+    if (made === MADE.none) {
+      // the beam's warmth gives out in long streaks along it, never at a line
+      const streak = 0.16 * (noise2(dx / 16, (dy - (dx * 96) / LAMP.x) / 2.2, 736) - 0.5), beam = night ? beamAt(dx, dy) : 0, near = far < reach * 0.64;
+      if (beam + streak > 0.9) out[i] = R.glow[2]!;
+      else if (beam + streak > 0.72 || (night && far < 46)) out[i] = R.glow[1]!;
+      else if (night && near) out[i] = R.glow[0]!;
+      else if (near || far < reach || beam > 0) out[i] = lifted(out[i]!, Math.max(near ? 5 : far < reach ? 2 : 0, Math.round(9 * beam + 4 * streak)));
+    } else if ((part === PART.soffit || part === PART.eave) && stage.n[i * 3 + 1]! < -0.5) out[i] = of(R.ember.slice(1, 4), clamp01(1.1 - far / 46));
+    // the rail's far bars and the gallery's inner edge look the lamp in the face
+    else if (made === MADE.rail && far < 72 && Math.abs(dx) > 40 && stage.n[i * 3]! * dx + stage.n[i * 3 + 1]! * dy < 0) out[i] = R.ember[far < 54 ? 2 : 1]!;
+    else if (part === PART.floor && stage.n[i * 3 + 1]! > 0.5 && far < 110) out[i] = R.ember[1]!;
   }
 }

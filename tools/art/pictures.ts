@@ -105,7 +105,7 @@ function hut(picture: HutLayers, horizon: number, fire: { bitmap: Bitmap; x: num
 /** One side of the lighthouse's foot. */
 function footOf(phase: SkyPhase, side: Side): ToolPicture {
   const picture = paintFoot(phase, side);
-  return { bitmap: picture.bitmap, palette: picture.palette, day: footPalette('day'), horizon: FOOT_HORIZON, clouds: picture.clouds.map((c) => c.bitmap), runs: footRuns(), kinds: SHARED_KINDS, apart: APART, shared: true, moving: [] };
+  return { bitmap: picture.bitmap, palette: picture.palette, day: footPalette('day'), horizon: FOOT_HORIZON, clouds: picture.clouds.map((c) => c.bitmap), runs: footRuns(), kinds: { ...SHARED_KINDS, glow: 'light' }, apart: APART, shared: true, moving: [] };
 }
 
 export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
