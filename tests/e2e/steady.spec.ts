@@ -108,4 +108,23 @@ test.describe('A steady beat (ft_1_77)', () => {
     await shot(page, '6-hands-over');
     expectNoErrors(errors);
   });
+
+  for (const lang of ['en', 'et'] as const) {
+    test(`ft_1_77.AC6 the teacher finds its switch and what each switch of the page does, in ${lang}`, async ({ page }) => {
+      const errors = await openGame(page, '?device=virtual', lang);
+      await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('teacherGate'); });
+      await waitForScene(page, 'teacherGate');
+      await page.keyboard.type('pianor');
+      await page.keyboard.press('Enter');
+      await waitForScene(page, 'teacher');
+      await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
+      await waitForScene(page, 'teacherLearnHelp');
+      await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
+      await page.evaluate(() => { const v = window.__game.scene.getScene('teacherLearnHelp') as unknown as { page: number; redraw(): void }; v.page = 2; v.redraw(); });
+      // a note with no room for it is left out: the end of the last one stands
+      await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(lang === 'en' ? 'plays it evenly' : 'ühtlaselt');
+      await shot(page, `teacher-${lang}`);
+      expectNoErrors(errors);
+    });
+  }
 });
