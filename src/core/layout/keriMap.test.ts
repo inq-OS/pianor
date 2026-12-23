@@ -167,7 +167,9 @@ describe('the painted map of Keri: its plan (ft_1_18.AC2)', () => {
   });
 
   it('ft_1_19.AC2 every scene of the world model has a button round its place, clear of the other buttons', () => {
-    expect(plan.scenes.map((s) => s.id)).toEqual((KERI.scenes ?? []).map((s) => s.id));
+    // a part of a place (the docks' hut) has no place of its own on the map
+    expect(plan.scenes.map((s) => s.id)).toEqual((KERI.scenes ?? []).filter((s) => s.within === undefined).map((s) => s.id));
+    expect(plan.scenes.map((s) => s.id)).not.toContain('docks-hut');
     expect(plan.scenes.length).toBeGreaterThan(0);
     for (const scene of plan.scenes) {
       const at = fine(scene.at);

@@ -125,6 +125,8 @@ export class WaitMode implements PlayMode {
   /** The tick of the step `lastExpectedMs` belongs to (a swing piece measures its even gap from it too). */
   private lastTick: number | null = null;
   private stepOnsetMs: number | null = null;
+  /** The student was away while the open step was half played: its onset says nothing about the next step's rhythm. */
+  private stepSplit = false;
   private stepLastPressMs = 0;
   private readonly togetherWindowMs: number;
   private readonly moveOnWrong: boolean;
@@ -271,10 +273,17 @@ export class WaitMode implements PlayMode {
     return events;
   }
 
+  /** The student was away (Kiur's door, the teacher playing): the pause is no gap of the rhythm, which is measured again from the next played step. */
+  resumed(): void {
+    this.lastOnsetMs = null;
+    this.stepSplit = this.stepOnsetMs !== null;
+  }
+
   /** The step is over (all its keys, or a wrong key with `moveOnWrong`): the cursor goes to the next one. */
   private finishStep(step: (typeof this.steps)[number], timeMs: number): JudgeEvent[] {
     // a step left by a wrong key has no onset of its own: the rhythm is measured again from the next played step
-    this.lastOnsetMs = this.stepOnsetMs;
+    this.lastOnsetMs = this.stepSplit ? null : this.stepOnsetMs;
+    this.stepSplit = false;
     this.lastExpectedMs = this.stepOnsetMs === null ? null : heardMs(this.chart, step.tick);
     this.lastTick = this.stepOnsetMs === null ? null : step.tick;
     this.stepOnsetMs = null;
