@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema, type PiecesSettings } from './pieceSwitch';
-import { TIDY_RULES, WORKSET_RULES, firstFill, isInWorkset, lastWorkset, tidyCandidates, tidyDueToday, withFirstFill, withInWorkset, withOutOfWorkset, withTidyShown, withWorksetOpened, worksetIds, worksetsMade, type TidyFrom } from './worksets';
+import { TIDY_RULES, WORKSET_RULES, firstFill, isInWorkset, lastWorkset, tidyCandidates, tidyDueToday, withFirstFill, withInWorkset, withOutOfWorkset, withTidyShown, withWorksetOpened, worksetIds, worksetsMade, type TidyFrom, tidySongs } from './worksets';
 
 const at = (day: number) => new Date(Date.UTC(2000, 0, day)).toISOString();
 
@@ -101,5 +101,25 @@ describe('worksets (ft_1_65)', () => {
       expect(tidyDueToday(s, '2000-01-06')).toBe(true);
       expect(tidyDueToday(DEFAULT_PIECES_SETTINGS, '2000-01-05')).toBe(true);
     });
+  });
+});
+
+describe('the tidy card and the versions of a song', () => {
+  const now = new Date('2000-03-01T12:00:00Z');
+  const versionsOf = (id: string): readonly string[] => (id.startsWith('a-') ? ['a-easy', 'a-full'] : [id]);
+  const from = (over: Partial<TidyFrom> = {}): TidyFrom => ({ ids: ['a-easy', 'b', 'a-full'], lastPlayed: () => undefined, added: {}, mastered: new Set(), kept: new Set(), now, ...over });
+
+  it('ft_1_80.AC6 a song is one row, and rests only when none of its versions was played lately', () => {
+    const songs = tidySongs(from({ lastPlayed: (id) => ({ 'a-easy': '2000-01-01T12:00:00Z', 'a-full': '2000-02-29T12:00:00Z' })[id] }), versionsOf);
+    expect(songs.ids).toEqual(['a-easy', 'b']);
+    expect(songs.lastPlayed('a-easy')).toBe('2000-02-29T12:00:00Z');
+    expect(songs.lastPlayed('b')).toBeUndefined();
+  });
+
+  it('ft_1_80.AC6 a song is kept for any version of it, and mastered only with all', () => {
+    const songs = tidySongs(from({ kept: new Set(['a-full']), mastered: new Set(['a-full', 'b']), added: { 'a-easy': '2000-01-01T12:00:00Z', 'a-full': '2000-02-01T12:00:00Z' } }), versionsOf);
+    expect([...songs.kept]).toEqual(['a-easy']);
+    expect([...songs.mastered]).toEqual(['b']);
+    expect(songs.added).toEqual({ 'a-easy': '2000-02-01T12:00:00Z' });
   });
 });

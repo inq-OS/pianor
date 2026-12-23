@@ -52,7 +52,7 @@ import { SharpText, type SceneText } from './SharpText';
 import { iconNameOf } from './iconId';
 import { SharpImage } from '../sharp/SharpImage';
 import { sharpIcon } from '../sharp/sharpIcons';
-import { iconColours } from '../sharp/shapes';
+import { iconColours, type SharpIcon } from '../sharp/shapes';
 import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
@@ -225,6 +225,8 @@ export interface MenuItem {
   /** Shown but cannot be picked (a length the bar cannot hold). */
   disabled?: boolean;
   keepCase?: boolean;
+  /** A sharp drawing in place of an icon (d338), centred on the choice: a line of signs too wide for one. */
+  drawing?: SharpIcon;
   /** The icon is on the fine grid (d110): an item's picture (`itemArt.ts`). */
   fineIcon?: boolean;
   /** The key that picks this choice while the menu is open from the keyboard (a digit): drawn on its cell. */
@@ -1206,7 +1208,8 @@ export abstract class PixelScene extends Phaser.Scene {
     items.forEach((item, i) => {
       if (!item) return;
       const button = new PixelButton(this, container, {
-        ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined,
+        ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined || item.drawing !== undefined,
+        ...(item.drawing ? { icon: createBitmap(1, 1) } : {}),
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
@@ -1216,6 +1219,12 @@ export abstract class PixelScene extends Phaser.Scene {
         },
       });
       if (item.active) button.setActive(true);
+      if (item.drawing) {
+        const middle = rectCentre(layout.cells[i]!);
+        const drawing = new SharpImage(this, middle.x - item.drawing.width / 2, middle.y - item.drawing.height / 2, item.drawing, new Map(), this.px.scale);
+        container.add(drawing);
+        button.attach(drawing);
+      }
       if (item.marked) {
         const cell = layout.cells[i]!;
         const pip = new PixelImage(this, cell.x + cell.w - MARK_PIP.width - 1, cell.y + 1, MARK_PIP);
