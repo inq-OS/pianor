@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +23,7 @@ const shell = (jobText: string, step: string): string => {
   return body.replace(/^ {10}/gm, '');
 };
 /** Runs a step's shell with a stand-in `gh` (a bash body) first on the path; gives its exit code and what it wrote to GITHUB_OUTPUT. */
-const runStep = (script: string, gh: string, env: Record<string, string>): { status: number; output: string } => {
+const runStep = (script: string, gh: string, env: Record<string, string>, cwd = process.cwd()): { status: number; output: string } => {
   const dir = mkdtempSync(join(tmpdir(), 'pianor-ci-'));
   try {
     writeFileSync(join(dir, 'gh'), `#!/usr/bin/env bash\n${gh}\n`);
@@ -31,7 +31,7 @@ const runStep = (script: string, gh: string, env: Record<string, string>): { sta
     const out = join(dir, 'out');
     writeFileSync(out, '');
     const status = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
-      env: { ...process.env, PATH: `${dir}${delimiter}${process.env['PATH'] ?? ''}`, GITHUB_OUTPUT: out, GITHUB_REPOSITORY: 'x/y', ...env }, encoding: 'utf8',
+      cwd, env: { ...process.env, PATH: `${dir}${delimiter}${process.env['PATH'] ?? ''}`, GITHUB_OUTPUT: out, GITHUB_REPOSITORY: 'x/y', ...env }, encoding: 'utf8',
     }).status ?? -1;
     return { status, output: readFileSync(out, 'utf8') };
   } finally {
@@ -181,6 +181,57 @@ describe('the CI workflows (d042, d090)', () => {
     const alert = job('ci.yml', 'nightly-alert');
     expect(alert).toContain("github.event.schedule == '0 2 * * *'");
     expect(alert).toContain('gh issue create');
+  });
+});
+
+describe('the update of open pull requests after a merge to main', () => {
+  it('pushes only to one GitHub cannot merge because of a generated table, never to one that merges as it is', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pianor-update-'));
+    const work = join(dir, 'work');
+    const git = (...args: string[]): string => {
+      const run = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: args[0] === 'init' ? dir : work, encoding: 'utf8' });
+      if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`);
+      return run.stdout.trim();
+    };
+    /** A page: hand-written text above and below a generated table, and a line far from both. */
+    const page = (text: string, row: string, last = 'end'): string =>
+      `${text}\n\n<!-- docs:index authoring -->\n${row}\n<!-- /docs:index -->\n\n1\n2\n3\n4\n5\n${last}\n`;
+    const commit = (body: string): void => {
+      writeFileSync(join(work, 'PAGE.md'), body);
+      git('commit', '-qam', 'change');
+    };
+    try {
+      git('init', '-q', '--bare', '-b', 'main', 'origin.git');
+      git('init', '-q', '-b', 'main', 'work');
+      git('remote', 'add', 'origin', join(dir, 'origin.git'));
+      writeFileSync(join(work, '.gitattributes'), 'PAGE.md merge=docs-index\n');
+      writeFileSync(join(work, '.gitignore'), 'tools\n');
+      symlinkSync(join(process.cwd(), 'tools'), join(work, 'tools'));
+      writeFileSync(join(work, 'PAGE.md'), page('text', 'row'));
+      git('add', '.gitattributes', '.gitignore', 'PAGE.md');
+      git('commit', '-qm', 'start');
+      const bodies = { clean: page('text', 'row', 'end of the branch'), table: page('text', 'row of the branch'), text: page('text of the branch', 'row') };
+      for (const [name, body] of Object.entries(bodies)) {
+        git('checkout', '-q', '-b', name, 'main');
+        commit(body);
+      }
+      git('checkout', '-q', 'main');
+      commit(page('text of main', 'row of main'));
+      git('push', '-q', 'origin', 'main', 'clean', 'table', 'text');
+      git('fetch', '-q', 'origin');
+      const before = Object.fromEntries(Object.keys(bodies).map((name) => [name, git('rev-parse', `origin/${name}`)]));
+
+      const script = shell(job('update-prs.yml', 'update'), 'Merge main into each open pull request');
+      expect(runStep(script, 'printf "clean\\ntable\\ntext\\n"', {}, work).status).toBe(0);
+      git('fetch', '-q', 'origin');
+      expect(git('rev-parse', 'origin/clean')).toBe(before['clean']);
+      expect(git('rev-parse', 'origin/text')).toBe(before['text']);
+      expect(git('rev-parse', 'origin/table')).not.toBe(before['table']);
+      expect(git('merge-base', 'origin/table', 'origin/main')).toBe(git('rev-parse', 'origin/main'));
+      expect(git('show', 'origin/table:PAGE.md')).toContain('text of main');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
