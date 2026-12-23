@@ -1,10 +1,10 @@
-// Covers ft_1_24.AC10: characters walk inside a scene: one strolls to another place, waits while the pointer is on it, is
+// Covers ft_1_24.AC10 and AC11: characters walk inside a scene: one strolls to another place, waits while the pointer is on it, is
 // spoken to where it stands and goes on after; with reduced motion everybody stays.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
 
-interface Stance { x: number; y: number; walking: boolean }
+interface Stance { x: number; y: number; walking: boolean; seat?: string }
 interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
 
 const him = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman')!);
@@ -111,6 +111,24 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
   await letGameRun(page, 3, 100);
   await clickButton(page, 'crossroads', await sceneButton(page, 'crossroads', '???'));
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Scene).talkState !== null)).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('ft_1_24.AC11 on the knoll one sits down on a log and talks sitting', async ({ page }) => {
+  const errors = await openGame(page, '?actors=1');
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('knoll'); });
+  await waitForScene(page, 'knoll');
+  await page.waitForFunction(() => (window.__game.scene.getScene('knoll') as unknown as Scene).warm.has('fisherman'));
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('knoll') as unknown as Scene;
+    for (let t = 0; t < 3_600_000 && !scene.stanceOf('fisherman')!.seat; t += 50) scene.walkers.tick(50);
+  });
+  const seated = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Scene).stanceOf('fisherman'));
+  expect(await seated()).toMatchObject({ walking: false, seat: 'log' });
+  await letGameRun(page, 3, 100);
+  await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???'));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Scene).talkState !== null)).toBe(true);
+  expect(await seated()).toMatchObject({ seat: 'log' });
   expectNoErrors(errors);
 });
 

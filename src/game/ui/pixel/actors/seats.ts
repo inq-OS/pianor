@@ -12,6 +12,9 @@ const UNDER = 4.5;
 /** A log's top over the ground at size 1: knee high for a child, low for a grown-up. */
 export const LOG_TOP = 14;
 
+/** How much lower the head of a grown-up on a log is than when it stands, in fine pixels at size 1. */
+export const LOG_DROP = 36 - LOG_TOP - UNDER;
+
 /**
  * A state's poses, seated: the state keeps the head, the mouth and the eyes, the seat takes the legs and the back. Hands
  * that hold a rod or a stick stay on it. `water` is how far below the ledge the float lies.

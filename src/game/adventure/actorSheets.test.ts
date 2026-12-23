@@ -6,6 +6,7 @@ import { unknownFeatures } from '../ui/pixel/actors/features';
 import { actorFrames, actorPose, castAhead, castSize } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
+import { sceneDataSchema } from '../../core/scene/scene';
 import knollScene from '../../../content/scenes/knoll.json';
 
 const dir = new URL('../../../content/actors/', import.meta.url);
@@ -55,6 +56,8 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     const rgba = (seen: 'side' | 'toward' | 'away') => { const { art } = actorPose(villager, 'walk', 'dawn', 1, 1, seen)!; return 'rgba' in art ? art.rgba : null; };
     expect(rgba('side')).not.toEqual(rgba('toward'));
     expect(rgba('away')).not.toEqual(rgba('toward'));
+    const sits = actorPose(villager, 'idle', 'dawn', 0, 1, 'side', 'log')!.art;
+    expect(sits).not.toEqual(actorPose(villager, 'idle', 'dawn', 0)!.art);
     let cast = 0;
     while (castAhead(villager, 'dusk', 1)) cast += 1;
     expect(cast).toBe(3 * villager.states.walk!.frames);
@@ -75,7 +78,7 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
       for (const frame of frames) expect([frame.width, frame.height]).toEqual([puuvaim.size.w, puuvaim.size.h]);
     }
     // standing on the knoll's place in the tree, the frame lies exactly over the face the picture paints
-    const place = knollScene.places.find((p) => p.id === 'in-the-tree')!;
+    const place = sceneDataSchema.parse(knollScene).places.find((p) => p.id === 'in-the-tree')!;
     const at = placeActor(puuvaim, { ...place, facing: 'right' });
     expect({ x: at.x, y: at.y }).toEqual({ x: PUUVAIM_SPRITE.x, y: PUUVAIM_SPRITE.y });
   });
