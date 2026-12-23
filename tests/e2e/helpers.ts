@@ -75,6 +75,8 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   // a new piece is learned bar by bar first (ft_1_32); the tests that play whole pieces open them as before, and a test of
   // the learning asks for it with `learn=1`
   if (!params.has('learn')) params.set('learn', '0');
+  // a new piece opened in Learn is played once first (ft_1_32 rule 25): only its own tests ask for it, with `hear=1`
+  if (!params.has('hear')) params.set('hear', '0');
   // Without a GPU, Chrome copies every frame the game draws on an animation frame back from its software GPU before the page
   // may run anything else, so each step of a save or a load waited a whole frame (about 80 ms; listing the players took 2 s).
   // Stepped on a timer the game draws as many frames and the page stays free between them (`?loop=timer`, src/config.ts).
