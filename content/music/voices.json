@@ -5,6 +5,7 @@
  "voices": [
   {
    "character": "fisherman",
+   "tunes": "fisherman",
    "instrument": "harmonica",
    "home": 77,
    "steps": "scale",
@@ -36,6 +37,7 @@
   },
   {
    "character": "puuvaim",
+   "tunes": "oak-spirit",
    "instrument": "harp",
    "home": 60,
    "steps": "chord",

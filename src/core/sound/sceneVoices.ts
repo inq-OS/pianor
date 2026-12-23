@@ -1,7 +1,8 @@
 /**
  * The voices of those present (ft_1_41): each character standing in a scene now and then plays a short figure of its own
  * over the quiet music, so the music tells who is there. The figures are data (`content/music/voices.json`), written as
- * steps from a note of the chord sounding, so any voice fits any tune; here are their schema and whose turn it is. Pure.
+ * steps from a note of the chord sounding, so any voice fits any tune; here are their schema and whose turn it is. A
+ * character with tunes of its own makes its figures up from them instead (`Hum`, ft_1_82). Pure.
  */
 import { z } from 'zod';
 import { pitchClass } from '../chart/pitch';
@@ -29,6 +30,8 @@ const figureNoteSchema = z.object({
 
 const voiceSchema = z.object({
   character: z.string().min(1),
+  /** The voice (`content/voices/`) out of whose tunes it makes its figures (ft_1_82); the ones written here are for where it cannot. */
+  tunes: z.string().min(1).optional(),
   instrument: z.enum(['harmonica', 'harp', 'guitar']),
   /** The key its figures start near. */
   home: z.int().min(48).max(84),
@@ -72,12 +75,28 @@ export interface VoiceTurn {
   readonly notes: readonly VoiceNote[];
 }
 
-/** Who played last, and how many figures each has played. */
+/** Who played last, how many written figures each has played, and what each that makes up its own has said. */
 export interface VoiceState {
   last: string | null;
   readonly played: Map<string, number>;
+  readonly said: Map<string, string[]>;
 }
-export const startVoices = (): VoiceState => ({ last: null, played: new Map() });
+export const startVoices = (): VoiceState => ({ last: null, played: new Map(), said: new Map() });
+
+/** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds there are, and what it said before. */
+export interface HumRequest {
+  readonly chord: Tune['chords'][number];
+  readonly chords: Tune['chords'];
+  readonly alone: boolean;
+  readonly seconds: number;
+  readonly heard: readonly string[];
+}
+/** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string } | null;
+/** How many made-up figures back are remembered; a character forgets sooner (ft_1_82). */
+const SAID_KEPT = 12;
+/** The most seconds a made-up figure lasts, alone and in company. */
+const HUM_S = { alone: 8, company: 6 } as const;
 
 /** The key nearest to `near` whose pitch class is in `of`; the lower one on a tie. */
 function nearest(near: number, of: ReadonlySet<number>): number {
@@ -99,7 +118,7 @@ function walk(from: number, steps: number, of: ReadonlySet<number>): number {
  * The scale a voice walks over `chord`: the chord's own notes, then the other chords' by how many hold them, but never three
  * half steps in a row. So where one chord of the tune has F and another F sharp, each chord keeps its own.
  */
-export function scaleOver(tune: Tune, chord: Tune['chords'][number]): ReadonlySet<number> {
+export function scaleOver(tune: Pick<Tune, 'chords'>, chord: Tune['chords'][number]): ReadonlySet<number> {
   const scale = new Set(chord.notes.map(pitchClass));
   const held = tune.chords.map((c) => new Set(c.notes.map(pitchClass)));
   const count = (pc: number) => held.filter((c) => c.has(pc)).length;
@@ -136,9 +155,10 @@ function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tu
  * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s). They take turns, one to a
  * chord; every second chord, where it is long enough, has room for another once the first has said its figure. The first chord of each round is the
  * piano's alone, so more characters give more colours, never more sound at once. `state` moves on.
- * One whose recordings are not here yet (`ready`) keeps silent, and is company all the same.
+ * One whose recordings are not here yet (`ready`) keeps silent, and is company all the same. One with tunes makes its
+ * figures up (`hum`).
  */
-export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, ready: (instrument: VoiceInstrument) => boolean = () => true): VoiceTurn[] {
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined } = {}): VoiceTurn[] {
   const company = voices.filter((v) => present.includes(v.character));
   const here = company.filter((v) => ready(v.instrument));
   const place = played % tune.chords.length;
@@ -148,13 +168,18 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   let start = at + ENTERS.least + rng() * ENTERS.range;
   for (const most = here.length > 1 && place % 2 === 0 ? 2 : 1; turns.length < most;) {
     const voice = here[(here.findIndex((v) => v.character === state.last) + 1) % here.length]!;
+    const alone = company.length === 1;
+    const ends = at + tune.chordSeconds - CLEAR_S;
+    const said = state.said.get(voice.character) ?? [];
+    const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: Math.min(HUM_S[alone ? 'alone' : 'company'], ends - start), heard: said }, rng);
     const count = state.played.get(voice.character) ?? 0;
-    const figures = company.length === 1 ? voice.alone ?? voice.figures : voice.figures;
-    const notes = figureOver(voice, figures[count % figures.length]!, tune, chord, start);
-    if (Math.max(...notes.map((n) => n.at + n.length)) > at + tune.chordSeconds - CLEAR_S) break;
+    const figures = alone ? voice.alone ?? voice.figures : voice.figures;
+    const notes = own ? own.notes.map((n) => ({ ...n, at: start + n.at, slide: 0 })) : figureOver(voice, figures[count % figures.length]!, tune, chord, start);
+    if (Math.max(...notes.map((n) => n.at + n.length)) > ends) break;
     turns.push({ character: voice.character, instrument: voice.instrument, notes });
     state.last = voice.character;
-    state.played.set(voice.character, count + 1);
+    if (own) state.said.set(voice.character, [...said.slice(1 - SAID_KEPT), own.said]);
+    else state.played.set(voice.character, count + 1);
     start = notes.at(-1)!.at + APART_S;
   }
   return turns;

@@ -101,7 +101,8 @@ describe('a figure over the chord (ft_1_82)', () => {
     for (const { notes, said } of made) {
       const rubs = notes.some((n, i) => notes.slice(i + 1).some((m) => Math.abs(m.midi - n.midi) === 1 && m.at < n.at + n.length - 1e-9));
       expect(rubs, said).toBe(false);
-      for (const n of notes.filter((x) => [0, 4, 7, 11].includes(pitchClass(x.midi)))) {
+      // but for one a half step beside a note of the chord, which would rub against that
+      for (const n of notes.filter((x) => [0, 4, 7, 11].includes(pitchClass(x.midi)) && !chord.notes.some((c) => Math.abs(c - x.midi) === 1))) {
         const free = Math.min(request.seconds, ...notes.filter((m) => m.at > n.at && Math.abs(m.midi - n.midi) <= 1).map((m) => m.at)) - n.at;
         expect(n.length, said).toBeGreaterThanOrEqual(Math.min(free, FIGURE_RULES.ring) - 1e-9);
       }

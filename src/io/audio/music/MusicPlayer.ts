@@ -6,7 +6,7 @@
 import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound } from '../../audio';
-import { planVoices, startVoices, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
+import { planVoices, startVoices, type Hum, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
 import { SAMPLE_MIDIS, nearestSample, playbackRate } from '../mapping';
 import { ScenePlayers } from './ScenePlayers';
 import { hallOf } from './hall';
@@ -141,6 +141,8 @@ export interface MusicPlayerOptions {
   sample: (midi: number) => Promise<ArrayBuffer>;
   /** The characters' voices, and an instrument's recordings, fetched the first time its character is there (none: no voices). */
   voices?: readonly SceneVoice[];
+  /** Makes up the figures of the characters who have tunes of their own (ft_1_82); without it all play the written ones. */
+  hum?: Hum | undefined;
   voiceSample?: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>;
   /** Where the music goes; the context's speakers by default. */
   output?: AudioNode;
@@ -190,6 +192,11 @@ export class MusicPlayer implements MusicSound {
   /** Who the scene says is there now, null while somebody talks, for the tests. */
   get whoIsHere(): readonly string[] | null {
     return this.present();
+  }
+
+  /** Who has played something made up from tunes of its own (ft_1_82), for the tests. */
+  get hummed(): readonly string[] {
+    return [...this.turns.said.keys()];
   }
 
   /** Whether the voices are silent because somebody talks, for the tests. */
@@ -285,7 +292,7 @@ export class MusicPlayer implements MusicSound {
     if (!present) return;
     const here = (this.options.voices ?? []).filter((v) => present.includes(v.character));
     for (const { instrument } of here) void this.players.load(instrument);
-    for (const turn of planVoices(tune, played, at, present, here, this.turns, this.rng, (instrument) => this.players.has(instrument))) this.players.play(turn);
+    for (const turn of planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum })) this.players.play(turn);
   }
 
   private follow(): void {
