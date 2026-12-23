@@ -5,7 +5,7 @@ import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mul, norm, rayOf, Stage, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 import { foreground } from './hutProps.ts';
-import { bent, collar, collarTone, floorPainter, rotten, shadeIn, timber } from './hutRoom.ts';
+import { bent, collar, collarTone, floorPainter, shadeIn, sunk, timber } from './hutRoom.ts';
 import { growth, house, land, lighthouse, of, paintClouds, paintSea, paintSky, seaOf, SHARED, shoreOf, TIN, type Lens } from './hutScene.ts';
 import { buildHut, DEG, EAVES, FLOOR, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
@@ -123,7 +123,7 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
     const at: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
     const stands = made === MADE.pole && at[1] < FLOOR + 0.5 ? (at[1] - FLOOR) / Math.max(0.001, collar(at)) : 9;
     if (stands < 1) { out[i] = collarTone(at, stands, shaded(at, n)); continue; }
-    out[i] = made === MADE.pole ? rotten(timber(u, v, sideOf(view, at, n), shaded(at, n), stage.part[i]!, stage.far[i]! < 2.2 && x > w / 2), at) : made === MADE.rope ? netTone(u, v) : straw(made, u, v);
+    out[i] = made === MADE.pole ? sunk(timber(u, v, sideOf(view, at, n), shaded(at, n), stage.part[i]!, stage.far[i]! < 2.2 && x > w / 2), at) : made === MADE.rope ? netTone(u, v) : straw(made, u, v);
   }
   // the floor's far edge is broken rock: teeth of it stand up against the sea
   for (let x = 0; x < w; x++) {
@@ -133,7 +133,6 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
   }
   edges(stage, own, out);
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });
-  grain(out, w, [WOODS], { seed: 8, strength: 0.05 });
   grain(out, w, [STRAW, ROCK, MOSS], { seed: 9, strength: 0.05 });
   foreground((x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) out[py * w + px] = c; });
   return { width: w, height: h, pixels: out };

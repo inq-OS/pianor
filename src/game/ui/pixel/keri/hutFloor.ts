@@ -2,7 +2,7 @@ import type { Bitmap } from '../bitmap.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, noise2 } from '../paint/noise.ts';
 import { Build, dot, rayOf, Stage, type V3, type View } from '../paint/stage.ts';
-import { bent, collar, collarTone, floorPainter, rotten, shadeIn, timber } from './hutRoom.ts';
+import { bent, collar, collarTone, floorPainter, shadeIn, sunk, timber } from './hutRoom.ts';
 import { of, SHARED } from './hutScene.ts';
 import { buildHut, DEG, FLOOR, MADE } from './hutTimber.ts';
 
@@ -39,7 +39,7 @@ export function paintHutFloor(shown: ReadonlySet<number> = new Set()): Bitmap {
       const at: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], u = stage.uv[i * 2]!;
       const stands = at[1] < FLOOR + 0.5 ? (at[1] - FLOOR) / Math.max(0.001, collar(at)) : 9;
       if (stands < 1) { out[i] = collarTone(at, stands, shaded(at, n)); continue; }
-      out[i] = rotten(timber(u, stage.uv[i * 2 + 1]!, Math.max(-1, Math.min(1, 1.1 * dot(n, above.right) + 0.3 * n[1])), shaded(at, n), stage.part[i]!, false), at);
+      out[i] = sunk(timber(u, stage.uv[i * 2 + 1]!, Math.max(-1, Math.min(1, 1.1 * dot(n, above.right) + 0.3 * n[1])), shaded(at, n), stage.part[i]!, false), at);
       continue;
     }
     const rim = 2.62 + 0.16 * (noise2(deg / 14 + 30, 2, 163) - 0.5) + 0.05 * (noise2(deg / 2.5 + 90, 5, 164) - 0.5);
@@ -50,6 +50,6 @@ export function paintHutFloor(shown: ReadonlySet<number> = new Set()): Bitmap {
     const i = y * w + x;
     if (stage.made[i] && (!stage.made[i - 1] || !stage.made[i + w] || !stage.made[i - w])) out[i] = WOODS[1]!;
   }
-  grain(out, w, [ROCK, WOODS], { seed: 9, strength: 0.05 });
+  grain(out, w, [ROCK], { seed: 9, strength: 0.05 });
   return { width: w, height: h, pixels: out };
 }

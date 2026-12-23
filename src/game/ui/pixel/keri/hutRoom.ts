@@ -120,17 +120,16 @@ function joint(x: number, z: number, r: number, deg: number, dark: boolean, c: n
   if (foot < 0.1 * rag - 0.005) return of(ROCK, 0.03 + 0.08 * rag);
   const bit = face(x + 20, z + 11, 0.085);
   if (foot < 0.34 * hash2(bit.id, 1, 204) + 0.05 && hash2(bit.id, 2, 204) > 0.45) return of(ROCK, bit.edge < 0.16 ? 0.08 : clamp01((dark ? 0.24 : 0.62) + (dark ? 0.2 : 0.4) * (hash2(bit.id, 3, 204) - 0.4)));
-  if (foot < 0.42 && damp + 0.3 * (0.42 - foot) > 0.63) return of(dark ? F.bush : MOSS, clamp01((dark ? 0.12 : 0.18) + 0.5 * noise2(x * 26, z * 26, 205)));
+  if (foot > 0.12 && foot < 0.42 && damp > 0.62) return of(dark ? F.bush : MOSS, clamp01((dark ? 0.12 : 0.18) + 0.5 * noise2(x * 26, z * 26, 205)));
   if (foot < 0.24 + 0.16 * rag) return of(ROCK, clamp01(c - (dark ? 0.1 : 0.26)));
-  return r > 1.65 && damp > 0.73 ? of(dark ? F.bush : MOSS, clamp01((dark ? 0.16 : 0.25) + 0.5 * noise2(x * 26, z * 26, 205))) : undefined;
+  return r > 1.65 && foot > 0.12 && damp > 0.73 ? of(dark ? F.bush : MOSS, clamp01((dark ? 0.16 : 0.25) + 0.5 * noise2(x * 26, z * 26, 205))) : undefined;
 }
 
-/** Timber near its foot: black with damp where it goes into the rock, split, green in places. `c` is its colour as dry wood. */
-export function rotten(c: number, p: V3): number {
-  const deg = Math.atan2(p[2], p[0]) / DEG, up = p[1] - FLOOR, k = WOODS.indexOf(c), wet = 0.1 + 0.34 * noise2(deg / 1.4 + 60, up * 2, 211);
-  if (up > wet || k < 0) return c;
-  if (up < 0.4 * (noise2(deg / 7 + 40, 2, 212) - 0.55) + 0.05 * noise2(deg * 1.4, 9, 218)) return of(F.bush, 0.08 + 0.3 * noise2(deg * 2, up * 30, 213));
-  return WOODS[Math.max(1, Math.round(k * (up < wet * 0.6 ? 0.42 : 0.66)))]!;
+/** Timber near its foot: a step darker in the last hand's breadth where it goes into the rock, all round alike; no blotches and no green, they read as mould. `c` is its colour as dry wood. */
+export function sunk(c: number, p: V3): number {
+  const deg = Math.atan2(p[2], p[0]) / DEG, k = WOODS.indexOf(c);
+  if (k < 0 || p[1] - FLOOR > 0.05 + 0.03 * noise2(deg / 3 + 60, 2, 211)) return c;
+  return WOODS[Math.max(1, Math.round(k * 0.7))]!;
 }
 
 /** The rock where it still stands up round the timber's foot, `v` from its own foot (0) to its broken top (1). */
@@ -150,6 +149,6 @@ export function timber(u: number, v: number, lit: number, dark: boolean, part: n
   let c = dark ? (side < 0.34 ? 0.05 : side < 0.6 ? 0.14 : side < 0.84 ? 0.27 : 0.52) : side < 0.3 ? 0.12 : side < 0.52 ? 0.36 : side < 0.8 ? 0.64 : 0.9;
   if (strand > 0.27) c += 0.13;
   else if (strand < -0.3) c -= 0.14;
-  if (noise2(u * 1.6 + part * 3, v * 3, 158) > 0.86) c -= 0.14; // a knot, a split
+  if (noise2(u * 1.1 + part * 3, v * 16, 158) > 0.84) c -= 0.12; // a long split along the grain, never a round spot
   return of(WOODS, clamp01(banded(c + 0.06 * (hash2(part, 1, 91) - 0.5), 14)));
 }
