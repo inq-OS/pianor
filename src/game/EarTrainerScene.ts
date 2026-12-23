@@ -184,6 +184,10 @@ export class EarTrainerScene extends PixelScene {
     this.pay = this.exercisePay(() => this.asked.waited(keyClock()));
     this.book = null;
     this.drill = null;
+    // each visit starts on the step reached (ft_1_10.AC13)
+    this.chosenStep = null;
+    this.session = null;
+    this.good = 0;
     void this.readBook();
     this.events.once('shutdown', () => {
       contextOf(this).awaited?.(null);

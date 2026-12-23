@@ -145,6 +145,8 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
     await expect.poll(() => sceneTexts(page, 'profile')).toContain('Rank 1');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Theory'));
+    // its detail opens, whose button is Kiur's asking while cards on it are due, once they are read
+    await expect.poll(() => sceneButton(page, 'profile', 'Kiur asks: Theory')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur asks: Theory'));
     await waitForScene(page, 'kiurAsks');
     expect((await now(page)).current?.phase).toBe('ask');

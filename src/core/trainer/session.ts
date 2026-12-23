@@ -30,6 +30,9 @@ export const trainerSessionSchema = z.object({
 });
 export type TrainerSessionRecord = z.infer<typeof trainerSessionSchema>;
 
+/** When a finished session began: one that runs past midnight belongs to the day it was opened on. */
+export const sessionStart = ({ at, ms }: Pick<TrainerSessionRecord, 'at' | 'ms'>): Date => new Date(Date.parse(at) - ms);
+
 /**
  * AX-3 provisional: fewer items than this are a look at the trainer, not a session: nothing is kept or shown. Of the latest
  * `window` sessions in a trainer, an average needs at least `minPast`; a value within `same` (a share, at least 1 point)

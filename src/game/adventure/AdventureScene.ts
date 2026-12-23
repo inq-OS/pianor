@@ -1,5 +1,5 @@
 import { ART_DETAIL } from '../../core/layout/frame';
-import { fullAccess } from '../fullAccess';
+import { seesAllOfKeri } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
@@ -145,6 +145,15 @@ export class AdventureScene extends PixelScene {
   protected override keyboardNavigation = true;
   /** The power user's hand (ft_1_57): the tug and the exchange open over the scene, so a grade can be set before one starts. */
   protected override autoPlayHere = true;
+  protected override onAsStudent = (turn: () => void): void => {
+    turn();
+    this.redraw();
+    // other scenes are open to a student, so its characters may stand elsewhere
+    void this.readCast(this.talkVisit);
+  };
+  protected override asStudentWaits(): boolean {
+    return !this.free || this.menuOpen;
+  }
   private look: SceneLook | null = null;
   /** Shown by the screensaver (ft_1_17.AC4): any input goes back to the room, and Back does too. */
   private visiting = false;
@@ -420,6 +429,8 @@ export class AdventureScene extends PixelScene {
   }
 
   protected override clear(): void {
+    // what is drawn anew has no pan under way
+    this.panning = false;
     this.figures.clear();
     this.characterSpots.clear();
     this.talk?.clear();
@@ -897,7 +908,7 @@ export class AdventureScene extends PixelScene {
   /** A power user (ft_Y_20) and the dev switches see every character. */
   private get everyoneHere(): boolean {
     const { flags } = contextOf(this);
-    return flags.actors || flags.autoplay || fullAccess(this);
+    return flags.actors || flags.autoplay || seesAllOfKeri(this);
   }
 
   /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers here today (ft_1_37). */
@@ -1109,7 +1120,7 @@ export class AdventureScene extends PixelScene {
    */
   private teachable(def: CharacterDef): string[] {
     const context = contextOf(this);
-    const drafts = context.flags.draftsShown || fullAccess(this);
+    const drafts = context.flags.draftsShown || seesAllOfKeri(this);
     const offer = (piece: string): 'approved' | 'draft' | undefined => {
       const found = context.pieces.find(piece);
       if (!found) return undefined;

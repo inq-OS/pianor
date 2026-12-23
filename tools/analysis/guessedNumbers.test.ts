@@ -146,6 +146,7 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
     const taken = random.chance(truth);
     return [0, 1].map((d) => ({ day: dayOf(at(2 * i + d)), piece: `piece-${i}`, step: 8, ...(taken && d === 1 ? { taken: true as const } : {}) }));
   }).flat() } }),
+  'suggest.exercise': (truth, random) => backup({ profile: { suggestedExercises: Array.from({ length: DAYS }, (_, i) => ({ day: dayOf(at(i)), trainer: 'note' as const, lag: 4, ...(random.chance(truth) ? { taken: true as const } : {}) })) } }),
   'suggest.step': (truth, random) => {
     const pieces = Array.from({ length: 30 }, (_, i) => `piece-${i}`);
     const met = pieces.flatMap((pieceId, i) => Array.from({ length: 8 }, (_, b) => bar(i, b, { pieceId, notes: 8, firstTry: right(8, truth, random) })));

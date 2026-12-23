@@ -127,7 +127,8 @@ export class NoteTrainerScene extends PixelScene {
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0) this.againIfOver();
     });
-    this.startRound(this.stepIndex);
+    // each visit starts at the student's reading level (ft_0_17.AC14)
+    this.startRound(LEVEL_STEP);
     super.create();
   }
 

@@ -7,11 +7,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { GAME_GATE, learnPiece, type LearnerNumbers, type LearnerTheory } from '../../src/core/autoplay';
 import type { Chart } from '../../src/core/chart';
-import { demandOf, type Ladder } from '../../src/core/concepts';
+import { demandOf, readingBranches, type Ladder } from '../../src/core/concepts';
 import { difficultyOf } from '../../src/core/difficulty';
 import { shiftDay } from '../../src/core/plans/give';
 import { Random } from '../../src/core/random';
-import { suggestable, suggestToday, withTaken, workedOn, type OfferedPiece, type Suggested } from '../../src/core/suggest';
+import { exerciseToday, lagsOf, suggestable, suggestToday, withDone, withTaken, workedOn, type OfferedPiece, type Suggested, type SuggestedExercise } from '../../src/core/suggest';
+import { nextNoteLevel } from '../../src/core/trainer/readingRound';
 import { isStudy } from '../../src/game/pieceList';
 import { pieceChart } from './labelledSet';
 
@@ -58,12 +59,19 @@ export interface SuggestRow {
   readonly biggest: number;
   readonly leftHand: number | null;
   readonly twoHands: number | null;
+  /** Days with an exercise suggested beside the piece, and how many levels the reading and the ear still lag at the end. */
+  readonly exerciseDays: number;
+  readonly noteLag: number;
+  readonly earLag: number;
 }
+
+/** Sessions of a trainer that raise its skill a level. `AX-3 provisional`: invented; a level asks forty answers over two days (`LEVEL_RISE`). */
+export const SESSIONS_A_LEVEL = 3;
 
 /** The share of a piece right at first sight, the less the bigger the step. `AX-3 provisional`: invented. */
 const firstSight = (step: number) => Math.max(0.4, 0.85 - 0.015 * step);
 
-export function suggestJourney(offered: readonly (OfferedPiece & { readonly chart: Chart })[], ladders: readonly Ladder[], student: SuggestStudent, options: { readonly days: number; readonly seed: number; readonly theory: LearnerTheory; readonly numbers: LearnerNumbers }): SuggestRow {
+export function suggestJourney(offered: readonly (OfferedPiece & { readonly chart: Chart })[], ladders: readonly Ladder[], student: SuggestStudent, options: { readonly days: number; readonly seed: number; readonly theory: LearnerTheory; readonly numbers: LearnerNumbers; readonly exercises?: boolean }): SuggestRow {
   const { days, seed, theory, numbers } = options;
   const random = new Random(`suggest#${seed}`);
   const levelled = new Set(ladders.filter((l) => l.kind !== 'hands').map((l) => l.id));
@@ -73,13 +81,34 @@ export function suggestJourney(offered: readonly (OfferedPiece & { readonly char
   let log: readonly Suggested[] = [], hand: { piece: string; learnedOn: number } | null = null;
   let empty = 0, biggest = 0, sameInARow = 0, row = 0, before = '';
   const first: Record<string, number> = {};
+  const levels: Record<string, number> = { ...student.levels }, sessions = { note: 0, ear: 0 };
+  const branches = readingBranches(ladders.filter((l) => l.kind === 'reading')), ears = ladders.find((l) => l.kind === 'ear')!;
+  const tops = { reading: branches.map((l) => ({ id: l.id, top: l.levels.length })), ear: { id: ears.id, top: ears.levels.length } };
+  const lagging = () => ({ played: offered.filter((p) => known.has(p.id) || p.id === hand?.piece).map((p) => p.demand), levels, ...tops });
+  let exercises: readonly SuggestedExercise[] = [], exerciseDays = 0;
+  /** The day's exercise beside a piece being worked on, done as often as a suggestion is taken. */
+  const exercise = (today: string) => {
+    const asked = exerciseToday({ ...lagging(), left: () => true, doneToday: () => false, log: exercises, today });
+    if (asked === null) return;
+    exercises = asked.log;
+    exerciseDays++;
+    if (random.next() >= student.takes) return;
+    const { trainer } = asked.shown;
+    exercises = withDone(exercises, trainer, today);
+    if (++sessions[trainer] % SESSIONS_A_LEVEL !== 0) return;
+    const next = trainer === 'ear' ? { ladder: ears.id, level: Math.min(tops.ear.top, (levels[ears.id] ?? 0) + 1) } : nextNoteLevel(branches, levels);
+    if (next) levels[next.ladder] = next.level;
+  };
   for (let day = 0; day < days; day++) {
     if (hand && hand.learnedOn <= day) known.add(hand.piece);
     const done = wins.get(day);
     if (done) won.add(done);
     const today = shiftDay(start, day);
-    if (hand && workedOn({ lastDay: shiftDay(start, Math.min(day, hand.learnedOn)), won: won.has(hand.piece) }, today)) continue;
-    const found = suggestToday({ offered, levels: student.levels, levelled, known, won, inHand: hand?.piece, log, today });
+    if (hand && workedOn({ lastDay: shiftDay(start, Math.min(day, hand.learnedOn)), won: won.has(hand.piece) }, today)) {
+      if (options.exercises !== false) exercise(today);
+      continue;
+    }
+    const found = suggestToday({ offered, levels, levelled, known, won, inHand: hand?.piece, log, today });
     if (found === null) { empty++; continue; }
     log = found.log;
     row = found.shown.piece === before ? row + 1 : 1;
@@ -95,5 +124,5 @@ export function suggestJourney(offered: readonly (OfferedPiece & { readonly char
     hand = { piece: piece.id, learnedOn: day + took };
     if (student.stagesIn !== null) wins.set(day + Math.max(1, took + student.stagesIn), piece.id);
   }
-  return { days, empty, learned: [...known], sameInARow, named: new Set(log.map((s) => s.piece)).size, biggest, leftHand: first.left ?? null, twoHands: first.two ?? null };
+  return { days, empty, learned: [...known], sameInARow, named: new Set(log.map((s) => s.piece)).size, biggest, leftHand: first.left ?? null, twoHands: first.two ?? null, exerciseDays, noteLag: lagsOf(lagging()).note, earLag: lagsOf(lagging()).ear };
 }

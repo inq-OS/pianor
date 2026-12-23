@@ -1,5 +1,5 @@
 // The suggestion of what to play next on simulated students (core_26). Usage:
-//   npx tsx tools/analysis/suggest-trial-cli.ts [--days 90] [--seeds 4] [--jobs N] [--order]
+//   npx tsx tools/analysis/suggest-trial-cli.ts [--days 90] [--seeds 4] [--jobs N] [--order] [--no-exercises]
 // Per kind of student, the middle of the seeds and memory theories and the worst of them in brackets. --order prints the order
 // each student is led through the pieces instead, as if every piece were learned at once.
 import { availableParallelism } from 'node:os';
@@ -39,7 +39,7 @@ if (args.includes('--order')) {
 } else if (args.includes('--part')) {
   const [name, theory] = args[args.indexOf('--part') + 1]!.split('|') as [string, (typeof LEARNER_THEORIES)[number]];
   const offered = offeredPieces(ladders), numbers = readNumbers(NUMBERS_HOME);
-  process.stdout.write(JSON.stringify(Array.from({ length: seeds }, (_, i) => suggestJourney(offered, ladders, students.find((s) => s.name === name)!, { days, seed: i + 1, theory, numbers }))));
+  process.stdout.write(JSON.stringify(Array.from({ length: seeds }, (_, i) => suggestJourney(offered, ladders, students.find((s) => s.name === name)!, { days, seed: i + 1, theory, numbers, exercises: !args.includes('--no-exercises') }))));
 } else {
   const parts = await runParts([...process.execArgv, process.argv[1]!, ...args], students.flatMap((s) => LEARNER_THEORIES.map((t) => `${s.name}|${t}`)), count('jobs', availableParallelism()));
   const rows = students.map(({ name }) => {
@@ -49,7 +49,7 @@ if (args.includes('--order')) {
       const shown = (v: number) => (v === Infinity ? 'never' : String(Math.round(v * 10) / 10));
       return `${shown(median(values)!)} (${shown(Math.max(...values))})`;
     };
-    return [name, cell((r) => r.empty), cell((r) => r.learned.length), cell((r) => r.named), cell((r) => r.sameInARow), cell((r) => r.biggest), cell((r) => r.leftHand), cell((r) => r.twoHands)];
+    return [name, cell((r) => r.empty), cell((r) => r.learned.length), cell((r) => r.named), cell((r) => r.sameInARow), cell((r) => r.biggest), cell((r) => r.leftHand), cell((r) => r.twoHands), cell((r) => r.exerciseDays), cell((r) => r.noteLag), cell((r) => r.earLag)];
   });
-  out([`# What to play next, ${days} days, ${seeds * LEARNER_THEORIES.length} simulated students a row: the middle one (the most of any)`, '', ...table(['student', 'days with nothing to play', 'pieces learned', 'pieces suggested', 'same one days in a row', 'biggest step taken', 'left hand from day', 'two hands from day'], rows)].join('\n'));
+  out([`# What to play next, ${days} days, ${seeds * LEARNER_THEORIES.length} simulated students a row: the middle one (the most of any)`, '', ...table(['student', 'days with nothing to play', 'pieces learned', 'pieces suggested', 'same one days in a row', 'biggest step taken', 'left hand from day', 'two hands from day', 'days with an exercise', 'reading lags at the end', 'ear lags at the end'], rows)].join('\n'));
 }
