@@ -242,9 +242,9 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
       const { service, ann, ben, inner, open } = await setup();
       // the other window's nth read of the store waits until the player is deleted
       let left = Infinity;
-      let deleted: Promise<boolean> | null = null;
+      const deleted: boolean[] = [];
       const get = async (key: string) => {
-        if (--left === 0) await (deleted = service.deletePlayer(ann));
+        if (--left === 0) deleted.push(await service.deletePlayer(ann));
         return inner.get(key);
       };
       const other = await open({ get, keys: (p) => inner.keys(p), set: (k, v) => inner.set(k, v), remove: (k) => inner.remove(k) });
@@ -252,9 +252,9 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
       await service.switchTo(ben);
       left = nth;
       const opened = await other.switchTo(ann);
-      if (deleted === null) break;
+      if (deleted.length === 0) break;
       answers.push(opened);
-      expect(opened !== 'ok', `read ${nth}`).toBe(await deleted);
+      expect(deleted, `read ${nth}`).toEqual([opened !== 'ok']);
       expect(await other.addEarPoints(1), `read ${nth}`).toBe(true);
       expect((await inner.keys(`pianor/v1/player/${ann}/`)).length > 0, `read ${nth}`).toBe(opened === 'ok');
     }
