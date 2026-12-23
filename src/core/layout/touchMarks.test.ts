@@ -5,11 +5,13 @@ import { chartWith } from '../../../tests/helpers/charts';
 import { touchBand, touchMarks, touchTarget } from './touchMarks';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { touchChart } from '../trainer/touchTrainer';
-import type { NoteTouch } from '../trainer/touch';
+import { TOUCH_RULES, TOUCHES, touchOf, type NoteTouch } from '../trainer/touch';
 
 const chart = touchChart({ touch: 'portato', hand: 'RH' });
 const layout = layoutStaff(chart, { viewport: { width: 1366, height: 600 } });
-const judged = (share: number, verdict: 'right' | 'short' | 'long'): NoteTouch => ({ kind: 'judged', share, gapMs: 100, touch: 'portato', verdict });
+/** A slow note's slot (ms): no gap rule ends its band sooner. */
+const SLOT_MS = 600;
+const judged = (share: number, verdict: 'right' | 'short' | 'long'): NoteTouch => ({ kind: 'judged', share, gapMs: (1 - share) * SLOT_MS, touch: 'portato', verdict });
 
 describe('touchMarks (ft_1_60.AC5)', () => {
   it('a bar over every note: those not played yet empty, with their band', () => {
@@ -44,6 +46,27 @@ describe('touchMarks (ft_1_60.AC5)', () => {
     expect(touchBand('staccato').to).toBe(touchBand('portato').from);
     expect(touchBand('portato').to).toBe(touchBand('tenuto').from);
     expect(touchBand('legato').to).toBe(1);
+  });
+
+  it('ft_1_60.AC5 at any speed a band holds the shares the judge calls that touch, so a green bar is never judged too long', () => {
+    for (const slotMs of [160, 200, 240, 300, 400, 500, 700, 1500]) {
+      for (let share = 0.005; share < 1; share += 0.01) {
+        const touch = touchOf(share, slotMs * (1 - share));
+        expect(TOUCHES.filter((t) => { const b = touchBand(t, TOUCH_RULES, slotMs); return share >= b.from && share < b.to; }), `${share.toFixed(3)} of ${slotMs} ms`).toEqual([touch]);
+      }
+      expect(touchTarget('portato', TOUCH_RULES, slotMs)).toBeLessThanOrEqual(touchBand('portato', TOUCH_RULES, slotMs).to);
+    }
+  });
+
+  it('ft_1_60.AC5 a judged note is drawn with the band of its own slot, one to come with that of the pace so far', () => {
+    const touches: (NoteTouch | null)[] = chart.notes.map(() => null);
+    touches[0] = { kind: 'judged', share: 0.8, gapMs: 60, touch: 'portato', verdict: 'right' };
+    const marks = touchMarks(layout, chart, touches, 'portato', new Set(), { live: new Map() }, 200);
+    expect(marks[0]!.band.to).toBeCloseTo(0.8);
+    expect(marks[1]!.band.to).toBeCloseTo(0.7);
+    expect(marks[1]!.target).toBeCloseTo(0.7);
+    // the line's last note is a half: a slot of 400 ms
+    expect(marks.at(-1)!.band.to).toBeCloseTo(0.85);
   });
 
   it('on a grand staff each staff\'s bars stand over it; a chord\'s bars stack; a note\'s bar reaches the step where it ends', () => {

@@ -133,7 +133,7 @@ export class TouchTrainerScene extends PixelScene {
     if (!this.staff || !this.layoutNow) return;
     this.filling = live.size > 0;
     const help = this.help ? { live } : null;
-    this.staff.setTouchMarks(touchMarks(this.layoutNow, this.round.chart, this.round.state().touches, this.choice.touch, new Set(), help));
+    this.staff.setTouchMarks(touchMarks(this.layoutNow, this.round.chart, this.round.state().touches, this.choice.touch, new Set(), help, this.round.paceMs));
   }
 
   /** A new round of the current choice: the cursor on the first note, nothing paid. */

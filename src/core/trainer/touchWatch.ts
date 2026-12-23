@@ -77,6 +77,11 @@ export class TouchWatch {
     return pieceTouches(this.chart, this.played, asked, this.over, rules);
   }
 
+  /** The pass's usual time per beat so far (ms); null before it is known. */
+  get paceMs(): number | null {
+    return pieceFrame(this.chart, this.played, TOUCH_RULES).usual;
+  }
+
   /** The live fill of the notes whose keys are down now (`pieceLive`). */
   live(nowMs: number, beatMs: number | null = null): Map<number, number> {
     return this.over ? new Map<number, number>() : pieceLive(this.chart, this.played, nowMs, beatMs);

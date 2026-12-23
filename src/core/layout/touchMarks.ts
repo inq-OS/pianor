@@ -56,23 +56,33 @@ export function touchRoomAbove(size: number): number {
   return SLUR_ROOM + ABOVE + HEIGHT + (Math.max(1, size) - 1) * (HEIGHT + STACK_GAP);
 }
 
-/** The band of held share each touch asks, as drawn (legato drawn to the bar's end). */
-export function touchBand(touch: Touch, rules: TouchRules = TOUCH_RULES): { from: number; to: number } {
+/**
+ * The band of held share each touch asks, as drawn (legato drawn to the bar's end), in a slot of `slotMs`: at speed the gaps
+ * the ear needs (`portatoGapMs`, `legatoGapMs`) end a band sooner, as the judge ends it (`touchOf`).
+ */
+export function touchBand(touch: Touch, rules: TouchRules = TOUCH_RULES, slotMs = Infinity): { from: number; to: number } {
+  const legato = Math.max(rules.portatoFrom, Math.min(rules.legatoFrom, 1 - rules.legatoGapMs / slotMs));
+  const tenuto = Math.max(rules.portatoFrom, Math.min(rules.tenutoFrom, legato, 1 - rules.portatoGapMs / slotMs));
   switch (touch) {
     case 'staccatissimo': return { from: 0, to: rules.staccatoFrom };
     case 'staccato': return { from: rules.staccatoFrom, to: rules.portatoFrom };
-    case 'portato': return { from: rules.portatoFrom, to: rules.tenutoFrom };
-    case 'tenuto': return { from: rules.tenutoFrom, to: rules.legatoFrom };
-    case 'legato': return { from: rules.legatoFrom, to: 1 };
+    case 'portato': return { from: rules.portatoFrom, to: tenuto };
+    case 'tenuto': return { from: tenuto, to: legato };
+    case 'legato': return { from: legato, to: 1 };
   }
+}
+
+/** The slot a judged note was held against, from its share and gap; null for one not judged, or held through it. */
+function slotOf(touch: NoteTouch | null): number | null {
+  return touch?.kind === 'judged' && touch.share < 1 ? touch.gapMs / (1 - touch.share) : null;
 }
 
 /**
  * Where the key should come up under `touch`, as a share of the bar (ft_1_60 rule 7): where the game's own playback lets go
  * (`touchShare`, so Listen and the tick agree), kept inside the band when a tuned share strays out of it.
  */
-export function touchTarget(touch: Touch, rules: TouchRules = TOUCH_RULES): number {
-  const band = touchBand(touch, rules);
+export function touchTarget(touch: Touch, rules: TouchRules = TOUCH_RULES, slotMs = Infinity): number {
+  const band = touchBand(touch, rules, slotMs);
   return Math.min(band.to, Math.max(band.from, touchShare(touch)));
 }
 
@@ -80,9 +90,10 @@ export function touchTarget(touch: Touch, rules: TouchRules = TOUCH_RULES): numb
  * A mark over every note of `chart` drawn in `layout` (`touches` by chart note; `asked` one touch or one per note, a note asked none has no bar): a note
  * not played or not known yet has an empty bar with its band, so the student sees from the start where to let go. `skip`
  * leaves notes out (a tied note's continuation, which is never pressed). `help` (rule 7, a switch): each bar gets its target
- * point, and a note whose key is down its live share.
+ * point, and a note whose key is down its live share. `paceMs`: the time a beat is expected to take, for the band of a note
+ * not judged yet (null: not known, the bands of a slow note); a judged note's band is that of its own slot.
  */
-export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly (Touch | null)[], skip: ReadonlySet<number> = new Set(), help: TouchHelp | null = null): TouchMark[] {
+export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly (Touch | null)[], skip: ReadonlySet<number> = new Set(), help: TouchHelp | null = null, paceMs: number | null = null): TouchMark[] {
   const S = layout.staffSpace;
   const heads = [...layout.notes].sort((a, b) => a.system - b.system || a.column - b.column);
   // the top of each staff's room: over its lines, its notes, their stems and a slur bowing above them
@@ -113,14 +124,15 @@ export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly 
     const k = stacked.get(column) ?? 0;
     stacked.set(column, k + 1);
     const touch = touches[n.index] ?? null;
+    const slotMs = slotOf(touch) ?? (paceMs === null ? Infinity : (paceMs * note.dur) / chart.ppq);
     marks.push({
       system: n.system, note: n.index, x: n.column, width: Math.max(S, right - n.column),
       y: tops.get(`${n.system}:${n.staff}`)! - (ABOVE + HEIGHT) * S - k * (HEIGHT + STACK_GAP) * S, height: HEIGHT * S,
       held: touch?.kind === 'judged' ? Math.max(0, Math.min(1, touch.share)) : null,
-      band: touchBand(want),
+      band: touchBand(want, TOUCH_RULES, slotMs),
       verdict: touch?.kind === 'judged' ? touch.verdict : null,
       unjudged: touch?.kind === 'paused',
-      target: help ? touchTarget(want) : null,
+      target: help ? touchTarget(want, TOUCH_RULES, slotMs) : null,
       live: help && touch === null ? help.live.get(n.index) ?? null : null,
     });
   }
