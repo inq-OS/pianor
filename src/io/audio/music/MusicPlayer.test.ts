@@ -110,6 +110,29 @@ describe('the music player (ft_1_41)', () => {
     expect(sung()).toBeGreaterThan(before);
   });
 
+  it('figures missed while the timer was held back are let go, not played at once', async () => {
+    const { context, player, runTo } = setup();
+    player.setPresent(() => ['fisherman', 'puuvaim']);
+    player.play(() => 'night');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(30);
+    context.currentTime = 90;
+    const before = context.sources.length;
+    player.tick();
+    const late = context.sources.slice(before).filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE);
+    for (const s of late) expect(s.startedAt).toBeGreaterThan(90);
+  });
+
+  it('ft_1_41.AC8 the voices are silent while somebody talks, also when the student has just played', async () => {
+    const { player, runTo } = setup();
+    player.setPresent(() => null);
+    player.play(() => 'day');
+    player.setLevel(0);
+    await runTo(1);
+    expect(player.voicesHushed).toBe(true);
+  });
+
   it('ft_1_41.AC8 with the music off nobody\'s instrument is fetched', async () => {
     const { player, instruments, runTo } = setup();
     player.setPresent(() => ['fisherman', 'puuvaim']);

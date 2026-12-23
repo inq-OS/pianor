@@ -22,6 +22,8 @@ const OVERLAP_S = 0.02;
 const PAST_ATTACK_S = 0.16;
 /** Seconds the voices take to fall silent when someone talks, and to come back. */
 const HUSH_S = 0.8;
+/** A figure this many seconds late, after a hidden tab held the timer back, is let go. */
+const LATE_S = 0.2;
 
 interface Recording { readonly midi: number; readonly buffer: AudioBuffer; readonly startS: number }
 
@@ -32,6 +34,8 @@ export class ScenePlayers {
   private readonly loading = new Map<VoiceInstrument, Promise<void>>();
   private readonly sources = new Set<AudioScheduledSourceNode>();
   private hushed = false;
+  /** Until when a stop fades: the voices come back only after it. */
+  private stopping = 0;
 
   constructor(private readonly context: BaseAudioContext, private readonly output: AudioNode, private readonly fetchNote: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>, private readonly rng: Rng) {
     this.bus = context.createGain();
@@ -68,10 +72,14 @@ export class ScenePlayers {
   hush(on: boolean): void {
     if (on === this.hushed) return;
     this.hushed = on;
-    this.fade(on ? 0 : BUS, HUSH_S);
+    // a stop still fading ends first, so what it drops is never heard again
+    if (!on && this.context.currentTime < this.stopping) this.bus.gain.setValueAtTime(BUS, this.stopping);
+    else this.fade(on ? 0 : BUS, HUSH_S);
   }
 
   play(turn: VoiceTurn): void {
+    // the whole figure goes: half of it, or all at once, would be no figure
+    if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return;
     this.openHall();
     turn.notes.forEach((note, i) => (turn.instrument === 'harp' ? this.pluck(note) : this.blow(note, turn.notes[i - 1], turn.notes[i + 1])));
   }
@@ -81,7 +89,8 @@ export class ScenePlayers {
     const now = this.context.currentTime;
     for (const source of this.sources) source.stop(now + seconds);
     this.fade(0, seconds);
-    this.bus.gain.setValueAtTime(this.hushed ? 0 : BUS, now + seconds + 0.05);
+    this.stopping = now + seconds + 0.05;
+    if (!this.hushed) this.bus.gain.setValueAtTime(BUS, this.stopping);
   }
 
   private fade(to: number, seconds: number): void {

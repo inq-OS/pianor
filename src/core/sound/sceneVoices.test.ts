@@ -76,6 +76,11 @@ describe('the voices of those present (ft_1_41)', () => {
     expect(planVoices(tune, 3, 32, ALL, voices, state, rng)[0]!.character).toBe(ALL[1]);
   });
 
+  it('a chord with neither root, third nor fifth still gives a figure', () => {
+    const odd: Tune = { ...tunes[0]!, chords: [{ bass: 36, notes: [62, 65] }, { bass: 36, notes: [62, 65] }] };
+    expect(planVoices(odd, 1, 0, ALL, voices, startVoices(), mulberry32(1))[0]!.notes.length).toBeGreaterThan(0);
+  });
+
   it('refuses a file with two voices for one character', () => {
     expect(voicesFileSchema.safeParse({ ...voicesJson, voices: [voices[0], voices[0]] }).success).toBe(false);
   });

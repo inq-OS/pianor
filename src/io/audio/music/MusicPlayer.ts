@@ -250,8 +250,7 @@ export class MusicPlayer implements MusicSound {
    */
   tick(now: number = this.context.currentTime): void {
     if (this.hour === null) return;
-    const present = this.level > 0 ? this.present() : [];
-    this.players.hush(present === null);
+    this.players.hush(this.present() === null);
     if (this.current) {
       this.scheduleTune(this.current, now);
       if (this.current.done && now >= this.current.end + RING_S) {

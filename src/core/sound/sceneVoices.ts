@@ -105,7 +105,9 @@ export function scaleOver(tune: Tune, chord: Tune['chords'][number]): ReadonlySe
 function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tune: Tune, chord: Tune['chords'][number], start: number): VoiceNote[] {
   const root = pitchClass(chord.bass);
   // the chord's plain notes: its root, third and fifth, of those the tune gives it
-  const plain = new Set(chord.notes.map(pitchClass).filter((pc) => [0, 3, 4, 7].includes(pitchClass(pc - root))));
+  const own = chord.notes.map(pitchClass);
+  const triad = own.filter((pc) => [0, 3, 4, 7].includes(pitchClass(pc - root)));
+  const plain = new Set(triad.length > 0 ? triad : own);
   const scale = scaleOver(tune, chord);
   const home = nearest(voice.home, plain);
   return figure.map((n) => {
@@ -116,7 +118,7 @@ function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tu
 
 /**
  * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s). They take turns, one to a
- * chord; every second chord has room for another once the first has said its figure. The first chord of each round is the
+ * chord; every second chord, where it is long enough, has room for another once the first has said its figure. The first chord of each round is the
  * piano's alone, so more characters give more colours, never more sound at once. `state` moves on.
  */
 export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng): VoiceTurn[] {
