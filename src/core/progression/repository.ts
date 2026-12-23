@@ -9,7 +9,9 @@ import {
 import type { Curriculum } from '../curriculum/curriculum';
 import type { Knowledge } from '../knowledge/knowledge';
 import type { WorldState } from '../island/worldState';
-import type { PracticeLog } from './practiceLog';
+import type { BarPlay, PracticeLog } from './practiceLog';
+import { appendBarPlays } from './recordBars';
+import type { DayString } from '../contracts';
 import { parseProfile } from './migrate';
 import { emptyProfile, type ProfileData } from './profile';
 
@@ -53,6 +55,8 @@ export interface RepositoryOptions {
    * for the first player's name instead (ft_1_07.AC1).
    */
   seedNames?: readonly string[];
+  /** The player's local day of an ISO time, for the bars read from the log's parts (`appendBarPlays`); the UTC day without it. */
+  dayOf?: (iso: string) => DayString;
   /** Told of the entries a save or a load left out because they cannot be read; a copy of them is kept by then. */
   onDropped?: (player: string, dropped: readonly DroppedEntry[]) => void;
 }
@@ -111,8 +115,30 @@ type OtherDocuments = Pick<PlayerDocuments, 'world' | 'curriculum'> & { knowledg
 const documentKey = (id: string, name: SaveDocumentName) => `${PLAYER_PREFIX}${id}/${name}`;
 /** Beside a player's practice log: a random text set anew before each write of the log, whatever window writes it. */
 const stampKey = (id: string) => `${PLAYER_PREFIX}${id}/practiceLogStamp`;
+/**
+ * The bars finished since the log was last written whole lie beside it in parts, each a small practice log document of its own
+ * (`{ schemaVersion, bars }`), so a finished bar writes a few kB and not the log of years. A part belongs to the log that
+ * carries its stamp (`stampedText`): a log written whole gets a new stamp and holds them all, and the old parts count no more,
+ * wherever the writing was cut.
+ */
+const partPrefix = (id: string, stamp = '') => `${PLAYER_PREFIX}${id}/practiceLogPart/${stamp ? `${stamp}/` : ''}`;
+/** The most bars in one part: a full one is about 20 kB. */
+const PART_BARS = 64;
+/** With this many bars in parts the log is written whole when the player is next opened (`foldLog`), about two days of practice. */
+const FOLD_BARS = 512;
+
+/** A log's text with the stamp ahead of its fields; the document's schema passes over it. */
+const stampedText = (text: string, stamp: string) => `{"stamp":"${stamp}",${text.slice(1)}`;
+const stampIn = (text: string) => /^\{"stamp":"([\w-]+)"/.exec(text)?.[1] ?? null;
 
 const newStamp = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+/** A log as the store holds it: written whole under `stamp`, then `parts` (the bars of each) beside it. */
+interface StoredLog {
+  readonly log: PracticeLog;
+  readonly stamp: string;
+  readonly parts: readonly (readonly BarPlay[])[];
+}
 
 /**
  * Profile saves on top of a `KeyValueStore`: one key per player and document (so players never mix and each document
@@ -125,6 +151,7 @@ export class ProfileRepository {
   private readonly now: () => Date;
   private readonly idFactory: () => string;
   private readonly seedNames: readonly string[];
+  private readonly dayOf: (iso: string) => DayString;
   /** The list entries already found readable, so a save checks only what is new. */
   private readonly checked = new WeakSet<object>();
   /**
@@ -132,7 +159,7 @@ export class ProfileRepository {
    * leaves it alone: after a year of practice it is some 13 MB, and a trainer's answer or a setting changes none of it. The
    * stamp was in the store then (`stampKey`); another one there, or none, means another window wrote or removed the log since.
    */
-  private readonly storedLogs = new Map<string, { readonly log: PracticeLog; readonly stamp: string }>();
+  private readonly storedLogs = new Map<string, StoredLog>();
   /** Saves go one after another, so an older one, slower because it writes the log, never lands on a newer one. */
   private saving: Promise<unknown> = Promise.resolve();
   /** The unreadable entries already copied aside and told of: the player in memory still holds them, and is saved again and again. */
@@ -148,6 +175,7 @@ export class ProfileRepository {
     this.now = options.now ?? (() => new Date());
     this.idFactory = options.idFactory ?? (() => `p-${this.now().getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     this.seedNames = options.seedNames ?? [];
+    this.dayOf = options.dayOf ?? ((iso) => iso.slice(0, 10));
     this.onDropped = options.onDropped ?? (() => {});
     this.docs = { profile: profileDocument(), practiceLog: practiceLogDocument, world: worldDocument, curriculum: curriculumDocument, knowledge: knowledgeDocument };
   }
@@ -210,6 +238,7 @@ export class ProfileRepository {
       await this.store.remove(documentKey(id, name));
       if (name === 'practiceLog') await this.store.remove(stampKey(id));
     }
+    await this.removeParts(id);
   }
 
   async createProfile(name: string): Promise<ProfileData> {
@@ -229,7 +258,7 @@ export class ProfileRepository {
     await this.saving; // what was asked to be saved before is read
     const profileText = await this.store.get(documentKey(id, 'profile'));
     if (profileText === null) return this.moveRecord(id);
-    const stamp = await this.store.get(stampKey(id)); // before the log: a log written between the two then counts as another one
+    const stamp = await this.store.get(stampKey(id));
     const practiceLogText = await this.store.get(documentKey(id, 'practiceLog'));
     // The profile document is written last, so without its log this is not a finished save: move again from the record, if there is one.
     if (practiceLogText === null && (await this.store.get(PROFILE_PREFIX + id)) !== null) {
@@ -240,10 +269,39 @@ export class ProfileRepository {
     if (!core.ok) return { ok: false, reason: 'corrupt', errors: core.errors, backupKey: core.backupKey };
     // A missing or unreadable practice log costs the bar history, never the player: the player loads with an
     // empty log, a damaged log is copied aside first, and the next save writes a fresh one.
-    const log = practiceLogText === null ? null : await this.readMended('practiceLog', id, practiceLogText);
-    if (log?.ok && !log.mended && stamp !== null) this.storedLogs.set(id, { log: log.value, stamp });
-    else this.storedLogs.delete(id);
-    return { ok: true, profile: joinProfile(core.value, log?.ok ? log.value : this.docs.practiceLog.empty()) };
+    return { ok: true, profile: joinProfile(core.value, await this.readLog(id, stamp, practiceLogText)) };
+  }
+
+  /** The practice log: its text (null: none yet) and the bars of its parts. `stamp` is the one that stood beside it before it was read. */
+  private async readLog(id: string, stamp: string | null, text: string | null): Promise<PracticeLog> {
+    this.storedLogs.delete(id);
+    if (text === null) return this.docs.practiceLog.empty();
+    const read = await this.readMended('practiceLog', id, text);
+    const own = stampIn(text);
+    const parts: BarPlay[][] = [];
+    let whole = read.ok && !read.mended;
+    for (const key of own === null ? [] : await this.partKeys(id, own)) {
+      const partText = await this.store.get(key);
+      const part = partText === null ? null : await this.readMended('practiceLog', id, partText); // null: another window has just taken it in
+      whole &&= part !== null && part.ok && !part.mended;
+      if (part?.ok) parts.push(part.value.bars);
+    }
+    const base = read.ok ? read.value : this.docs.practiceLog.empty();
+    const log = parts.length > 0 ? appendBarPlays(base, parts.flat(), this.dayOf) : base;
+    if (whole && own !== null && own === stamp) this.storedLogs.set(id, { log, stamp, parts });
+    return log;
+  }
+
+  /** The keys of the parts beside the log of `stamp`, oldest first. */
+  private async partKeys(id: string, stamp: string): Promise<string[]> {
+    const prefix = partPrefix(id, stamp);
+    const at = (key: string) => Number(key.slice(prefix.length));
+    return (await this.store.keys(prefix)).sort((x, y) => at(x) - at(y));
+  }
+
+  /** Removes the parts of every log but the one of `stamp`. */
+  private async removeParts(id: string, stamp?: string): Promise<void> {
+    for (const key of await this.store.keys(partPrefix(id))) if (stamp === undefined || !key.startsWith(partPrefix(id, stamp))) await this.store.remove(key);
   }
 
   /**
@@ -313,9 +371,51 @@ export class ProfileRepository {
    * else that would not read back throws and leaves the save as it was. A log the store holds already is not written again.
    */
   save(profile: ProfileData): Promise<void> {
-    const saved = this.saving.then(() => this.write(profile));
+    return this.inTurn(() => this.write(profile));
+  }
+
+  /**
+   * Saves bars just finished: `profile` is the player with `plays` added to the log `before`. Only those bars are written, to a
+   * part beside the log; when the store does not hold `before` any more (or never did), the player is saved whole.
+   */
+  savePlays(profile: ProfileData, before: PracticeLog, plays: readonly BarPlay[]): Promise<void> {
+    return this.inTurn(async () => {
+      if (!(await this.writePart(profile, before, plays))) await this.write(profile);
+    });
+  }
+
+  /** Writes the log whole again when many bars lie in its parts; for a moment when nobody plays (a player just opened). */
+  foldLog(profile: ProfileData): Promise<void> {
+    return this.inTurn(async () => {
+      const held = this.storedLogs.get(profile.id);
+      if (held?.log !== profile.practice || held.parts.reduce((n, part) => n + part.length, 0) < FOLD_BARS) return;
+      if (held.stamp === (await this.store.get(stampKey(profile.id)))) await this.writeLog(profile.id, held.log);
+    });
+  }
+
+  private inTurn(work: () => Promise<void>): Promise<void> {
+    const saved = this.saving.then(work);
     this.saving = saved.catch(() => undefined);
     return saved;
+  }
+
+  /** False, with nothing that counts written, when the store does not hold the log the bars were added to or a bar cannot be read back. */
+  private async writePart(profile: ProfileData, before: PracticeLog, plays: readonly BarPlay[]): Promise<boolean> {
+    const { id } = profile;
+    const held = this.storedLogs.get(id);
+    if (held?.log !== before || held.stamp !== (await this.store.get(stampKey(id)))) return false;
+    const last = held.parts.at(-1);
+    const joins = last !== undefined && last.length + plays.length <= PART_BARS;
+    const bars = joins ? [...last, ...plays] : [...plays];
+    const parts = [...(joins ? held.parts.slice(0, -1) : held.parts), bars];
+    const dropped: DroppedEntry[] = [];
+    const text = this.docs.practiceLog.checkedText({ bars }, this.checked, dropped);
+    if (dropped.length > 0) return false;
+    await this.store.set(`${partPrefix(id, held.stamp)}${parts.length}`, text);
+    // another window wrote the log meanwhile: the part is no part of it
+    if (held.stamp !== (await this.store.get(stampKey(id)))) return false;
+    this.storedLogs.set(id, { log: profile.practice, stamp: held.stamp, parts });
+    return true;
   }
 
   private async write(profile: ProfileData): Promise<void> {
@@ -324,20 +424,27 @@ export class ProfileRepository {
     const [droppedBars, dropped]: [DroppedEntry[], DroppedEntry[]] = [[], []];
     const held = this.storedLogs.get(id);
     const stored = held?.log === practiceLog && held.stamp === (await this.store.get(stampKey(id)));
-    const log = stored ? null : this.docs.practiceLog.checkedText(practiceLog, this.checked, droppedBars);
     const text = this.docs.profile.checkedText(core, this.checked, dropped);
+    const log = stored ? null : this.docs.practiceLog.checkedText(practiceLog, this.checked, droppedBars);
     await this.keepDropped(id, 'practiceLog', droppedBars);
     await this.keepDropped(id, 'profile', dropped);
-    if (log !== null) {
-      const stamp = newStamp();
-      this.storedLogs.delete(id); // until it is written, nobody knows what the store holds
-      await this.store.set(stampKey(id), stamp);
-      await this.store.set(documentKey(id, 'practiceLog'), log);
-      // another window wrote at the same moment: either log may be the one that stands, so no window may take it for its own
-      if ((await this.store.get(stampKey(id))) === stamp) this.storedLogs.set(id, { log: practiceLog, stamp });
-      else await this.store.set(stampKey(id), newStamp());
-    }
+    if (log !== null) await this.writeLog(id, practiceLog, log);
     await this.store.set(documentKey(id, 'profile'), text);
+  }
+
+  /** The whole log under a new stamp; the parts it takes in are removed after it. */
+  private async writeLog(id: string, practiceLog: PracticeLog, text = this.docs.practiceLog.checkedText(practiceLog, this.checked, [])): Promise<void> {
+    const stamp = newStamp();
+    this.storedLogs.delete(id); // until it is written, nobody knows what the store holds
+    await this.store.set(stampKey(id), stamp);
+    await this.store.set(documentKey(id, 'practiceLog'), stampedText(text, stamp));
+    // another window wrote at the same moment: either log may be the one that stands, so no window may take it for its own
+    if ((await this.store.get(stampKey(id))) !== stamp) {
+      await this.store.set(stampKey(id), newStamp());
+      return;
+    }
+    this.storedLogs.set(id, { log: practiceLog, stamp, parts: [] });
+    await this.removeParts(id, stamp);
   }
 
   /** Copies the entries a save leaves out aside before it is written, each once, and tells of them. */
