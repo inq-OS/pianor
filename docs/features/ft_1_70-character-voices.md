@@ -49,7 +49,7 @@ Each slice puts something in the game that can be heard, and the analysers come 
 - NEEDS-HUMAN: listen to the oak spirit's exchange on the knoll and say whether it sounds like old folk music (AC7).
 - TODO(R2): a voiced question takes three to four times as long to make as a plain one (0.2 s at the first notes, 0.8 with eighths, 2.4 with dotted notes on the cloud machine); they are made ahead and the book's pairs stand in until then. Share the plain draws of `voicedPool` between the questions of one visit.
 - TODO(R2): the oak spirit's nine Dorian tunes are drawn in natural minor until slice 2.
-- TODO(R2): regilaul lines for the fisherman: no open set with clear terms was found ([the research library](../knowledge/research-library.md)); the Finnish and Estonian archives' own pages are not looked through.
+- NEEDS-HUMAN: regilaul lines for the fisherman wait for permission: no melodies free to use were found ([the research library](../knowledge/research-library.md)). A letter to the Estonian Folklore Archives could ask for some twenty old song lines with their notes.
 - IDEA: two voices in one phrase when characters stand together as a party.
 
 ## Acceptance criteria
