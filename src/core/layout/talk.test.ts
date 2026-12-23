@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_ROWS } from './frame';
-import { TALK, choiceLayout, lineSpot, studentHead, talkPages } from './talk';
+import { TALK, choiceLayout, lineSpot, studentHead, talkPages, thoughtSpot } from './talk';
 
 /** A stand-in for the game's font: every letter 6 cells wide, words split at spaces. */
 const wrapBy = (perRow: number) => (text: string, width: number): string[] => {
@@ -16,6 +16,21 @@ const wrapBy = (perRow: number) => (text: string, width: number): string[] => {
 };
 const wrap = wrapBy(6);
 const AREA = { w: 320, h: 124 };
+
+describe('a thought over a character (ft_1_73 look)', () => {
+  const size = { w: 26, h: 23 }, area = { x: 64, y: 18, w: 320, h: 180 };
+
+  it('stands over the head where the picture has room above it', () => {
+    expect(thoughtSpot({ headX: 200, box: { x: 180, y: 90, w: 36, h: 52 }, size, area, facing: 'left' })).toEqual({ x: 187, y: 67 });
+  });
+
+  it('stands beside a head near the picture\'s top, at the character\'s back, and never leaves the picture', () => {
+    const box = { x: 270, y: 24, w: 72, h: 104 };
+    expect(thoughtSpot({ headX: 308, box, size, area, facing: 'left' })).toEqual({ x: 320, y: 24 });
+    expect(thoughtSpot({ headX: 308, box, size, area, facing: 'right' })).toEqual({ x: 270, y: 24 });
+    expect(thoughtSpot({ headX: 370, box: { ...box, y: 4 }, size, area, facing: 'left' })).toEqual({ x: 358, y: 18 });
+  });
+});
 
 describe('the spoken line, in pages (ft_1_22.AC1 look)', () => {
   it('a short line is one page of one row', () => {

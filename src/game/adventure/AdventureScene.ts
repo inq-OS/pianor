@@ -5,7 +5,7 @@ import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
 import { actorFrame, actorStateOf, behindWay, placeActor } from '../../core/scene/actorRuntime';
 import type { SceneData, StandingPlace } from '../../core/scene/scene';
-import type { CharacterId, ItemId, PieceId, ScriptId } from '../../core/contracts';
+import type { CharacterId, Facing, ItemId, PieceId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
@@ -33,7 +33,7 @@ import { sprayAt } from '../ui/pixel/motes';
 import { GULL_FLIGHT, SCHOOL_SWIM, surfPoints } from './sceneAir';
 import { actorAt, actorFrames } from './actorSheets';
 import { lineText, SceneScript } from './sceneScript';
-import { lineSpot, TALK } from '../../core/layout/talk';
+import { lineSpot, TALK, thoughtSpot } from '../../core/layout/talk';
 import { readingMs } from '../../core/scene/scriptRunner';
 import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { ScriptView } from '../../core/scene/scriptRunner';
@@ -899,7 +899,7 @@ export class AdventureScene extends PixelScene {
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const everyone = this.everyoneHere;
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.castScene).map(([id]) => id);
-    if (everyone || here.length > 0) this.characters(origin, everyone ? null : new Set(here));
+    if (everyone || here.length > 0) this.characters(origin, at, everyone ? null : new Set(here));
     this.wanderers(origin, at);
     this.helperFigure(origin, at);
   }
@@ -910,7 +910,7 @@ export class AdventureScene extends PixelScene {
    * AX-3 provisional: a character stands on the scene's last place (the knoll's is in the tree, Puuvaim's), see the TODO
    * in ft_1_22. One who stands behind a way (the hut seen from the docks) is only looked at.
    */
-  private characters(origin: { x: number; y: number }, only: ReadonlySet<string> | null): void {
+  private characters(origin: { x: number; y: number }, area: Rect, only: ReadonlySet<string> | null): void {
     const last = this.sceneData.places[this.sceneData.places.length - 1];
     if (!last) return;
     for (const own of CHARACTERS.values()) {
@@ -937,7 +937,7 @@ export class AdventureScene extends PixelScene {
       const box: Rect = { x: (origin.x + at.x) / ART_DETAIL, y: (origin.y + at.y) / ART_DETAIL, w: (actor.size.w * at.scale) / ART_DETAIL, h: (actor.size.h * at.scale) / ART_DETAIL };
       const head = { x: Math.round((origin.x + place.x) / ART_DETAIL), y: Math.round(box.y) };
       // what it is unwell with stands over its head as a thought, but where its words stand while it speaks (ft_1_73)
-      const press = this.thoughtOver(own, head.x, box, () => shown === 'idle');
+      const press = this.thoughtOver(own, { headX: head.x, box, area, facing: place.facing }, () => shown === 'idle');
       // "???" until the student has asked who it is (ft_1_22.AC10); the world is read on the first talk of a visit
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const name = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
@@ -1064,21 +1064,22 @@ export class AdventureScene extends PixelScene {
   }
 
   /**
-   * What `who` is unwell with as a thought over its head (ft_1_73), shown while `shows`; it rises and sinks a little, so the eye finds
+   * What `who` is unwell with as a thought over its head, or beside one with no room above (`thoughtSpot`, ft_1_73), shown while `shows`; it rises and sinks a little, so the eye finds
    * it. Once the student has made it well it thinks of that for the rest of the visit. Gives the box to press: the figure's with the
    * thought's, or the figure's alone when it thinks of neither.
    */
-  private thoughtOver(who: Ailing, headX: number, box: Rect, shows: () => boolean): Rect {
+  private thoughtOver(who: Ailing, { headX, box, area, facing }: { headX: number; box: Rect; area: Rect; facing: Facing }, shows: () => boolean): Rect {
     const { id } = who, well = this.stays === id, ailment = this.ailmentNow(who);
     if (!ailment) return box;
-    const picture = ailmentThought(ailment.picture, well), top = Math.round(box.y * ART_DETAIL) - picture.height;
-    const image = this.fineImage(headX * ART_DETAIL - Math.round(picture.width / 2), top, picture).setName(`${well ? 'well' : 'ailment'}:${id}`);
+    const size = { w: THOUGHT_SIZE.w / ART_DETAIL, h: THOUGHT_SIZE.h / ART_DETAIL }, spot = thoughtSpot({ headX, box, size, area, facing });
+    const picture = ailmentThought(ailment.picture, well);
+    const image = this.fineImage(Math.round(spot.x * ART_DETAIL), Math.round(spot.y * ART_DETAIL), picture).setName(`${well ? 'well' : 'ailment'}:${id}`);
     const { y } = image;
     const step = (time: number): void => void image.setVisible(shows()).setY(y - (motionAllowed() && Math.floor(time / THOUGHT_BOB_MS) % 2 === 1 ? 1 : 0));
     step(this.time.now);
     this.animators.push(step);
-    const [w, h] = [THOUGHT_SIZE.w / ART_DETAIL, THOUGHT_SIZE.h / ART_DETAIL];
-    return { x: Math.min(box.x, headX - w / 2), y: box.y - h, w: Math.max(box.w, w), h: box.h + h };
+    const x = Math.min(box.x, spot.x), y0 = Math.min(box.y, spot.y);
+    return { x, y: y0, w: Math.max(box.x + box.w, spot.x + size.w) - x, h: Math.max(box.y + box.h, spot.y + size.h) - y0 };
   }
 
   /** The rounds that help `id` with what it is unwell with today, then back here (ft_1_73.AC1). */
@@ -1224,7 +1225,7 @@ export class AdventureScene extends PixelScene {
       this.animators.push(step);
       const box: Rect = { x: (origin.x + spot.x) / ART_DETAIL, y: (origin.y + spot.y) / ART_DETAIL, w: (actor.size.w * spot.scale) / ART_DETAIL, h: (actor.size.h * spot.scale) / ART_DETAIL };
       const headX = Math.round((origin.x + place.x) / ART_DETAIL), who: Ailing = { id, ...(def.unwell ? { ailments: def.unwell.ailments.map((a) => a.ailment) } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
-      const press = this.thoughtOver(who, headX, box, () => this.wandererLine?.id !== id);
+      const press = this.thoughtOver(who, { headX, box, area: at, facing: place.facing }, () => this.wandererLine?.id !== id);
       this.button({ ...rectCentre(press), label: lineText(def.name), picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => this.pressWanderer(id) });
       const line = this.wandererLine;
       if (line?.id === id) {

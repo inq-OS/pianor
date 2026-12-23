@@ -195,6 +195,22 @@ describe('the template character', () => {
 describe('a figure larger than life size', () => {
   const guard = SAMPLE_PEOPLE[1]!.features;
 
+  it('has the face and outline it has at life size, the nose too', () => {
+    const one = figureFrames(guard, 'idle')[0]!, two = figureFrames(guard, 'idle', { scale: 2 })[0]!;
+    const solid = (f: FigureFrame, x: number, y: number) => f.rgba[(y * f.w + x) * 4 + 3]! > 0;
+    // every pixel of the small one beside the pixel at its place in the large one, both counted from the feet
+    let differs = 0, all = 0;
+    for (let y = 0; y < one.h; y++) for (let x = 0; x < one.w; x++) {
+      const X = Math.round((x + 0.5 - one.anchor.x) * 2 + two.anchor.x), Y = Math.round((y + 0.5 - one.anchor.y - 1) * 2 + two.anchor.y + 1);
+      const big = X >= 0 && Y >= 0 && X < two.w && Y < two.h && solid(two, X, Y), small = solid(one, x, y);
+      if (small) all++;
+      if (small !== big) differs++;
+    }
+    expect(differs / all).toBeLessThan(0.15);
+    const reach = (f: FigureFrame) => { const b = box(f), low = b.minY + Math.round((b.maxY - b.minY) * 0.18); let most = 0; for (let y = b.minY; y < low; y++) for (let x = 0; x < f.w; x++) if (solid(f, x, y)) most = Math.max(most, x - f.anchor.x); return most; };
+    expect(Math.abs(reach(two) / 2 - reach(one))).toBeLessThanOrEqual(1.5);
+  });
+
   it('is the same figure sampled finer: its build and stance grow with it, at any size', () => {
     const one = box(figureFrames(guard, 'idle')[0]!);
     for (const scale of [1.3, 1.7, 2]) {

@@ -333,7 +333,7 @@ const CHILD_FACE_LOW = 0.2;
 const CHILD_NOSE = { len: 1.1, drop: 1.9, tip: 1.3 };
 
 function headShapes(r: Rig): P {
-  const { k, g, b, shY, neckTop, hr, hw, head, add } = r;
+  const { k, b, shY, neckTop, hr, hw, head, add } = r;
   // --- neck, head, face shapes
   add({ kind: 'cap', z: 5, mat: 'skin', a: [neckTop[0] - 0.6, shY - 1], b: [neckTop[0] - 0.2, neckTop[1] + 1.5], r1: 2.0 * Math.min(b, 1.2), r2: 1.8 });
   add({ kind: 'ell', z: 6, mat: 'skin', gloss: true, c: head, rx: hw, ry: hr });
@@ -348,9 +348,9 @@ function headShapes(r: Rig): P {
     hook: { len: 3.0, drop: 4.6, tip: 1.0 },
     bulb: { len: 2.4, drop: 4.0, tip: 1.9 },
   }[k.nose];
-  // on MI2's grid the nose is drawn bigger, as the 1991 game's are, or it melts into the cheek
-  const nz = g > 1 ? 1.5 : 1;
-  const tip: P = [nb[0] + nose.len * nz + (nz - 1) * 1.2, nb[1] - nose.drop * (g > 1 ? 1.15 : 1)];
+  // the nose is drawn bigger, as the 1991 game's are, or it melts into the cheek; alike at every size
+  const nz = 1.5;
+  const tip: P = [nb[0] + nose.len * nz + (nz - 1) * 1.2, nb[1] - nose.drop * 1.15];
   add({ kind: 'poly', z: 6.5, mat: 'skin', gloss: true, pts: [[nb[0] - 1.6, nb[1] + 0.5], [nb[0] + 0.2, nb[1] + 0.5], [tip[0] + (k.nose === 'hook' ? 0.6 : 0), tip[1] + 0.8], [tip[0] - 0.2, tip[1] - 0.6], [nb[0] - 1.6, tip[1] - 0.8]] });
   add({ kind: 'ell', z: 6.55, mat: 'skin', gloss: true, c: [tip[0] - 0.5, tip[1] - 0.1], rx: nose.tip * nz, ry: nose.tip * 0.9 * nz });
 
