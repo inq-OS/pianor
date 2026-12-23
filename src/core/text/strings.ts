@@ -908,6 +908,10 @@ export const strings = {
   'practice.markFrom': '▶',
   'practice.pagePrevious': 'Previous page',
   'practice.pageNext': 'Next page',
+  // the versions of one song at different difficulty (ft_1_80): the button beside the title, and a choice's bars in its tooltip
+  'practice.versions': 'Versions of this song',
+  'practice.versionBars': '{n} {n|bar|bars}',
+  'practice.versionNotes': '{n} {n|note|notes}',
   'key.space': 'Space',
   'practice.hotkey': '{label} [{key}]',
   'practice.wholeShort': 'Whole',
