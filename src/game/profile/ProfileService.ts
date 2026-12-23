@@ -405,7 +405,8 @@ export class ProfileService {
 
   /** The cleared step a tune trainer asks again today, null when none is due (ft_0_10.AC18). */
   stepToAskAgain<S extends string>(trainer: string, cleared: readonly S[]): S | null {
-    return stepToAskAgain(trainer, cleared, this.active.trainerItems ?? {}, dayString(this.options.now?.() ?? new Date()));
+    const today = dayString(this.options.now?.() ?? new Date()), { id, day } = this.sitting;
+    return stepToAskAgain(trainer, cleared, this.active.trainerItems ?? {}, today, (item) => id === this.active.id && day.day === today && day.has(item));
   }
 
   /** The trainers' finished sessions, the latest last. */

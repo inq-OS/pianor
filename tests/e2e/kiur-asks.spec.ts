@@ -77,6 +77,23 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_79.AC7 a skill level the answers reach stands on the screen after the last card, never beside a question', async ({ page }) => {
+    const errors = await openRoomWithDueCards(page);
+    await waitForScene(page, 'kiurAsks');
+    await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { addTrainerXp(skill: string, xp: number): Promise<unknown> } }).profiles.addTrainerXp('theory', 49.95));
+    const first = (await now(page)).current!;
+    for (const midi of first.item.answer.slice(first.played)) await press(page, midi);
+    await expect.poll(async () => (await sceneTexts(page, 'kiurAsks')).filter((text) => text === '•')).toHaveLength(1);
+    await expect.poll(async () => (await now(page)).current?.phase).toBe('ask');
+    expect(await sceneTexts(page, 'kiurAsks')).not.toContain('2');
+    const last = (await now(page)).current!;
+    for (const midi of last.item.answer.slice(last.played)) await press(page, midi);
+    await expect.poll(() => sceneTexts(page, 'kiurAsks')).toContain('2');
+    await page.screenshot({ path: 'test-results/skills-risen-asks.png' });
+    await waitForScene(page, 'profile');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_46.AC3 Esc sends Kiur off at once and the unanswered cards stay due; he does not come again this day', async ({ page }) => {
     const errors = await openRoomWithDueCards(page);
     await waitForScene(page, 'kiurAsks');

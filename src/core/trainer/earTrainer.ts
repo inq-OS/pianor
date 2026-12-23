@@ -22,9 +22,9 @@ export function pointsForMisses(misses: number): number {
   return misses < POINTS_BY_MISSES.length ? POINTS_BY_MISSES[misses]! : 0;
 }
 
-/** Ear level N needs 5 + N stars. */
-export function starsNeeded(level: number): number {
-  return 5 + level;
+/** The step after step N is reached by 5 + N stars. */
+export function starsNeeded(step: number): number {
+  return 5 + step;
 }
 
 export interface EarLevel {
@@ -94,7 +94,7 @@ function checkStep(step: number, tableLength: number): void {
 
 /**
  * The step (row number, from 1) the questions come from (ft_1_10.AC13): the one the student chose, or with no choice the row
- * the ear level earned. Levels never lock a row: any row can be chosen, up or down.
+ * reached by points. Points never lock a row: any row can be chosen, up or down.
  */
 export function earStepOf(level: number, chosen: number | null, tableLength: number): number {
   if (chosen !== null) {
@@ -104,7 +104,7 @@ export function earStepOf(level: number, chosen: number | null, tableLength: num
   return Math.min(level, tableLength);
 }
 
-/** The choice kept when the student picks `step`: null (follow the ear level again) for the earned row, else the step. */
+/** The choice kept when the student picks `step`: null (follow the points again) for the row reached, else the step. */
 export function chooseEarStep(step: number, level: number, tableLength: number): number | null {
   checkStep(step, tableLength);
   return step === earStepOf(level, null, tableLength) ? null : step;

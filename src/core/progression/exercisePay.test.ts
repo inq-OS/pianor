@@ -27,6 +27,10 @@ class Student {
     return Math.round(xp * 100) / 100;
   }
 
+  answered(item: string, day: number): boolean {
+    return this.sitting.day === at(day) && this.sitting.has(item);
+  }
+
   many(n: number, answer: ExerciseAnswer, day: number, ms = SLOW): number[] {
     return Array.from({ length: n }, () => this.play(answer, day, ms));
   }
@@ -57,13 +61,17 @@ describe('an exercise pays for showing that an item is known (ft_0_10.AC11)', ()
   it('ft_0_10.AC18 a cleared step that still holds XP is asked again on a later day, until it has paid all', () => {
     const student = new Student();
     const cleared = ['beats', 'waits', 'halves'] as const;
-    const due = (day: number) => stepToAskAgain('steady', cleared, student.items, at(day));
+    const due = (day: number) => stepToAskAgain('steady', cleared, student.items, at(day), (item) => student.answered(item, day));
     // 'beats' was cleared before the rule, 'waits' with never a miss, 'halves' after one
     for (let i = 0; i < 3; i++) student.play(stepAnswer(true, 0), 0, null, 'steady:waits');
     for (const counted of [false, true, true, true]) student.play(stepAnswer(counted, 1), 0, null, 'steady:halves');
     expect(due(0)).toBeNull();
     let days = 0;
-    for (let day = 1; due(day) !== null; day++, days++) {
+    // a miss waits for another day: today's rounds would pay nothing
+    expect(due(1)).toBe('halves');
+    expect(student.play(stepAnswer(false, 1, true), 1, null, 'steady:halves')).toBe(0);
+    expect(due(1)).toBeNull();
+    for (let day = 2; due(day) !== null; day++, days++) {
       expect(due(day)).toBe('halves');
       student.play(stepAnswer(true, 0, true), day, null, 'steady:halves');
       expect(due(day)).toBeNull();

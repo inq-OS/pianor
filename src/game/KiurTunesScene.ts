@@ -208,8 +208,8 @@ export class KiurTunesScene extends PixelScene {
     this.session = null;
     contextOf(this).awaited?.(null);
     const round = this.keep();
-    // nothing found is nothing to show: a beginner is back in the room
-    if (Object.keys(round.levels).length === 0) return this.toRoom();
+    // nothing found or raised is nothing to show: a beginner is back in the room
+    if (Object.keys(round.levels).length === 0 && this.roseOnVisit().length === 0) return this.toRoom();
     this.found = round;
     this.redraw();
   }
@@ -247,6 +247,8 @@ export class KiurTunesScene extends PixelScene {
   /** Each ladder that rose: its symbol or its branch's note, the level, and a dot for each level read, the found ones half gold; not how many are left (AX-2.1). */
   private drawFound(round: PlacedRound): void {
     const rows = contextOf(this).profiles.conceptRows.filter((row) => round.levels[row.id] !== undefined);
+    // tunes that raised only a skill or the rank (ft_1_79)
+    if (rows.length === 0) return void this.markLine(this.px.width / 2, this.mainRows / 2, this.roseOnVisit(), C.gold);
     const symbols = rows.map((row) => symbolBitmap(row.kind, true, 'card'));
     const symbolRoom = Math.max(...symbols.map((b) => b.width)) + 4;
     const dots = rows.map((row) => ladderDots(row.reached, row.reached, FOUND.dot, FOUND.gap, row.earned));

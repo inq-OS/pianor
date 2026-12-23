@@ -61,11 +61,12 @@ export const stepWorth = (item: string): ExerciseWorth => ({ [item]: EXERCISE_PA
 
 /**
  * The first of a trainer's cleared steps to ask again today (ft_0_10.AC18): it was last right on an earlier day and still holds
- * XP, which only a later day begun right pays. Null when none is.
+ * XP, which only a later day begun right pays; so one `answered` today, missed too, waits for another day. Null when none is.
  */
-export function stepToAskAgain<S extends string>(trainer: string, cleared: readonly S[], items: TrainerItems, today: DayString): S | null {
+export function stepToAskAgain<S extends string>(trainer: string, cleared: readonly S[], items: TrainerItems, today: DayString, answered: (item: string) => boolean): S | null {
   return cleared.find((step) => {
-    const seen = items[`${trainer}:${step}`];
+    const item = `${trainer}:${step}`, seen = items[item];
+    if (answered(item)) return false;
     return seen?.paid !== undefined && seen.day < today && seen.paid < EXERCISE_PAY.step;
   }) ?? null;
 }
@@ -104,6 +105,11 @@ export class ExerciseSitting {
   private readonly asked = new Map<string, Asked>();
 
   constructor(readonly day: DayString) {}
+
+  /** Whether the item was answered in this sitting, right or wrong. */
+  has(item: string): boolean {
+    return this.asked.has(item);
+  }
 
   /**
    * What an answer is worth, as a share of what its item holds: 0 for a wrong one shown or the end of a run, up to 1 for an item

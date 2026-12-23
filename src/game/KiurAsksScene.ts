@@ -149,9 +149,8 @@ export class KiurAsksScene extends PixelScene {
     const kiurW = Math.ceil(KIUR_SIZE.w / ART_DETAIL);
     this.fineImage(4 * ART_DETAIL, (STAFF_TOP - 2) * ART_DETAIL, KIUR_PERCHED).setName('kiurShoulder');
     this.drawDots();
-    // what the answers raised, left of the card's mark, to the end of the visit (ft_1_79)
-    this.markLine(width * 0.3, LINE_Y, this.roseOnVisit(), C.gold);
-    if (!now) return;
+    // what the answers raised, once the last card is done, so it is never read as part of a question (ft_1_79)
+    if (!now) return void this.markLine(width / 2, LINE_Y, this.roseOnVisit(), C.gold);
     this.markLine(width / 2, LINE_Y, this.lineParts(now.card, now.phase), C.white);
     const asked = now.phase === 'ask';
     // the ask: the given note and the "?"; the copy: the given note and the whole answer, the cursor on the awaited one
