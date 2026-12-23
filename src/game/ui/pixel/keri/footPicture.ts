@@ -3,13 +3,15 @@ import { blit, type Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { add, dot, mul, rayOf, seen, Stage, type V3, type View } from '../paint/stage.ts';
+import { add, dot, mul, rayOf, Stage, type V3 } from '../paint/stage.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { anchorTone, layBack, underAnchor } from './footBack.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
+import { burns, LAMP, lampLight, litPane, stars } from './footLamp.ts';
+import { grasses, nearPlants, strays } from './footPlants.ts';
 import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, saltOf, type Side, SMALL, SUN } from './footSet.ts';
-import { layTower, paneTone, towerTone } from './footTower.ts';
+import { layTower, paneHeight, paneTone, towerTone } from './footTower.ts';
 import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
 
 /**
@@ -55,19 +57,23 @@ function castOn(turn: number, y: number): boolean {
 const WAY = { from: 8.95, to: 11.1 } as const;
 function groundTone(p: V3, x: number, y: number, side: Side): number {
   const r = Math.hypot(p[0], p[2]), real = Math.atan2(p[2], p[0]), turn = real + saltOf(side), cast = side === 'doors' ? Math.abs(real - DOOR) < 0.3 && castGround(p) : underAnchor(real, r), left = 0.4 * (noise2(turn * 9, r * 2, 681) - 0.5) + (DOOR - real) * 2.6 - 0.42;
-  const shade = cast || (left > 0 && r < 10.2 + 0.5 * left);
+  // its edge is broken by the blades and stones it falls over
+  const torn = 0.26 * (noise2(turn * 26, r * 4, 692) - 0.5) + 0.07 * (noise2(x / 3, y / 2, 693) - 0.5);
+  const shade = cast || (left + torn > 0 && r < 10.2 + 0.5 * left + torn);
   // blades lean in over the way's edge, unevenly
   const rag = 0.5 * (noise2(turn * 13, 3, 682) - 0.5) + 0.22 * (noise2(x / 3.2, y / 9, 683) - 0.5);
   const inside = Math.min(r - WAY.from, WAY.to - r) + rag;
   if (inside < 0) {
-    const field = 0.4 * (fbm(turn * 26, r * 4, 3, 684) - 0.5) + 0.34 * (hash2(x, y >> 1, 685) - 0.5) + (inside > -0.07 ? -0.16 : 0);
-    return of(shade ? F.bush : F.grass, clamp01((shade ? 0.18 : 0.34) + field));
+    // the turf under the blades: low swells, dry where it is worn at the way's edge
+    const field = 0.5 * (fbm(turn * 22, r * 4, 3, 684) - 0.5) + 0.3 * (hash2(x, y >> 1, 685) - 0.5);
+    if (!shade && noise2(turn * 40, r * 9, 696) + 0.5 * hash2(x, y, 697) > (inside > -0.12 ? 0.8 : 1.12)) return of(F.moor, clamp01(0.62 + field));
+    return of(shade ? F.bush : F.grass, clamp01((shade ? 0.18 : 0.36) + field));
   }
   // a sunk stone here and there: a flat worn face, its far edge light, its near one in a thin shade
   const u = (turn * 9.6) / 0.62, v = (r - WAY.from) / 0.44, k = Math.floor(u + 0.5 * (Math.floor(v) & 1)), m = Math.floor(v), h = (n: number): number => hash2(k, m * 7 + n, 686);
   const dx = (u + 0.5 * (m & 1) - k - 0.5 - 0.2 * (h(1) - 0.5)) / (0.34 + 0.12 * h(2)), dy = (v - m - 0.5) / (0.36 + 0.08 * h(3)), far = Math.abs(dx) ** 3.4 + Math.abs(dy) ** 3.4 + 0.9 * (noise2(turn * 60, r * 9, 687) - 0.5);
   const run = shade ? F.dusky : F.crag, dab = brushed(shade ? 0.36 : 0.78, turn * 26, r * 5, 688, 9, 1.7);
-  if (h(4) > 0.3 && far < 1) return of(shade ? run : h(5) > 0.7 ? F.slate : F.crag, clamp01((shade ? 0.44 : h(5) > 0.7 ? 0.68 : 0.87) + 0.08 * (h(6) - 0.5) + 0.05 * (noise2(turn * 30, r * 7, 689) - 0.5)));
+  if (h(4) > 0.3 && far < 1) return of(run, clamp01((shade ? 0.44 : 0.87 - 0.1 * h(5)) + 0.08 * (h(6) - 0.5) + 0.05 * (noise2(turn * 30, r * 7, 689) - 0.5)));
   if (h(4) > 0.3 && far < 1.5 && dy > 0) return of(run, shade ? 0.24 : 0.6);
   return of(!shade && noise2(turn * 12, r * 3, 690) > (side === 'doors' ? 0.6 : 0.74) ? F.moor : run, dab - (inside < 0.08 ? 0.14 : 0));
 }
@@ -82,8 +88,9 @@ function castGround(p: V3): boolean {
 }
 
 /** The sky as one looks up into it: very deep overhead, pale low down, laid in long level strokes. */
-function sky(out: Uint8Array): void {
-  const run = [...F.zenith, ...F.sky.slice(1)];
+function sky(out: Uint8Array, phase: SkyPhase): void {
+  // the zenith's own blue is the day's: at the other hours the shared sky is deep enough overhead
+  const run = phase === 'day' ? [...F.zenith, ...F.sky.slice(1)] : F.sky;
   for (let y = 0; y < FOOT_H; y++) for (let x = 0; x < FOOT_W; x++) {
     const stroke = 0.75 * noise2(x / 260 + y / 70, y / 26, 691) + 0.25 * noise2(x / 90, y / 7, 690) - 0.5;
     out[y * FOOT_W + x] = of(run, clamp01(0.9 * (y / 860) ** 0.95 + 0.17 * stroke));
@@ -91,7 +98,7 @@ function sky(out: Uint8Array): void {
 }
 
 /** The tone of what the stage holds at a pixel. */
-function toneAt(stage: Stage, i: number, x: number, side: Side): number {
+function toneAt(stage: Stage, i: number, x: number, side: Side, lit: boolean): number {
   const made = stage.made[i]!, part = stage.part[i]!, u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun = dot(n, SUN);
   const step = (j: number, k: number): number => (stage.made[j] === made ? Math.abs(stage.uv[j * 2 + k]! - stage.uv[i * 2 + k]!) : 0);
   switch (made) {
@@ -100,7 +107,7 @@ function toneAt(stage: Stage, i: number, x: number, side: Side): number {
     case MADE.rim: return rimTone(u, v);
     case MADE.rail: return of(F.iron, sun > 0.2 ? 0.5 : 0.14);
     case MADE.iron: return towerTone(part, u, v, sun, side);
-    case MADE.glass: return paneTone(u, v);
+    case MADE.glass: return lit ? litPane((x - LAMP.x) / 48, paneHeight(v)) : paneTone(u, v);
     case MADE.lamp: return of(F.iron, sun > 0.28 ? 0.62 : 0.2);
     case MADE.anchor: return anchorTone(part, u, v, sun);
     case MADE.door: return doorTone(u, v);
@@ -143,53 +150,6 @@ function outline(stage: Stage, out: Uint8Array): void {
   }
 }
 
-/** Grass at the wall's foot: blades that lean together, rooted in a dark line. The wall itself is clean. */
-function tufts(out: Uint8Array, stage: Stage, view: View, side: Side): void {
-  const put = (x: number, y: number, c: number): void => { if (x >= 0 && y >= 0 && x < FOOT_W && y < FOOT_H && stage.made[y * FOOT_W + x] !== MADE.anchor) out[y * FOOT_W + x] = c; };
-  const blade = (x: number, y: number, tall: number, lean: number, tone: number, run: readonly number[]): void => {
-    for (let k = 0; k <= tall; k++) put(Math.round(x + lean * (k / tall) ** 2), Math.round(y - k), of(run, clamp01(tone + 0.3 * (k / tall))));
-  };
-  for (let k = 0; k < 1100; k++) {
-    const turn = DOOR + (hash2(k, 1, 701) - 0.5) * 1.3, off = Math.abs(turn - DOOR) * 8.6, thick = noise2((turn + saltOf(side)) * 13, 2, 702);
-    if ((side === 'doors' && off < 1.22) || thick < 0.36) continue;
-    const r = reach(0) + 0.04 + 0.28 * hash2(k, 3, 701) ** 2, [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)]);
-    const shade = (side === 'doors' && castOn(turn, 0.1)) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1;
-    blade(x, y + 1, (4 + 17 * hash2(k, 4, 701) ** 2) * (0.5 + thick), 7 * (hash2(k, 5, 701) - 0.62), shade ? 0.12 : 0.08 + 0.36 * hash2(k, 6, 701), shade ? F.bush : F.grass);
-  }
-}
-
-/**
- * What stands right before the viewer, cut by the picture's lower corners (`docs/keri.md`: the dog rose and the yellow
- * flowers grow thick round the lighthouse): dark flat shapes that push the tower back. The middle stays free to walk.
- */
-function nearPlants(out: Uint8Array): void {
-  const put = (x: number, y: number, c: number): void => { const i = Math.round(x), j = Math.round(y); if (i >= 0 && j >= 0 && i < FOOT_W && j < FOOT_H) out[j * FOOT_W + i] = c; };
-  /** A pointed leaf from its stalk's end, folded along its rib: one half takes a little light. */
-  const leaf = (x: number, y: number, way: number, long: number, tone: number): void => {
-    const c = Math.cos(way), s = Math.sin(way);
-    for (let a = 0; a <= long; a += 0.5) { const half = long * 0.31 * Math.sin(Math.PI * (a / long) ** 0.8); for (let b = -half; b <= half; b += 0.5) put(x + a * c - b * s, y + a * s + b * c, of(F.bush, tone + (Math.abs(b) > half - 0.6 ? -0.2 : b * c < -0.4 ? 0.2 : 0))); }
-  };
-  // the dog rose, low in the left corner: arching canes with leaves in threes, darkest inside
-  for (let k = 0; k < 20; k++) {
-    const h = (n: number): number => hash2(k, n, 711), root = -26 + 74 * h(1), long = 46 + 58 * h(2), lean = 0.15 + 0.75 * h(3), tone = 0.02 + 0.26 * (k / 20) * h(4);
-    for (let t = 0; t < 1; t += 0.012) {
-      const x = root + lean * long * t ** 1.5, y = FOOT_H + 6 - long * (t - 0.34 * lean * t * t);
-      put(x, y, of(F.bush, tone)); put(x + 1, y, of(F.bush, 0));
-      if (Math.floor(t / 0.012) % 13 === 5) for (const d of [-1, 0, 1]) leaf(x, y, -Math.PI / 2 + lean * 0.8 + d * (0.9 + 0.3 * h(5)) + 0.5 * (hash2(k, Math.floor(t * 90), 712) - 0.5), 12 + 8 * hash2(k, Math.floor(t * 90), 713), tone + 0.14 * (hash2(k, Math.floor(t * 90), 714) - 0.4));
-    }
-  }
-  // the yellow flowers, tall in the right corner: thin stalks, small heads in loose bunches
-  for (let k = 0; k < 17; k++) {
-    const h = (n: number): number => hash2(k, n, 721), root = 566 + 86 * h(1), long = 44 + 72 * h(2) * (0.45 + 0.55 * clamp01((root - 560) / 60)), lean = 16 * (h(3) - 0.6);
-    for (let t = 0; t < 1; t += 0.006) { const x = root + lean * t * t, y = FOOT_H - long * t; put(x, y, of(F.bush, 0.12 + 0.3 * t)); if (t < 0.6) put(x + 1, y, of(F.bush, 0.04)); }
-    for (let n = 0; n < 3; n++) leaf(root + lean * 0.05 * n, FOOT_H - long * (0.12 + 0.17 * n), n % 2 ? -0.5 : Math.PI + 0.5, 13 - 2 * n, 0.08 + 0.1 * h(6));
-    for (let n = 0; n < 15; n++) {
-      const a = hash2(k, n, 722), t = 0.7 + 0.32 * hash2(k, n, 723), x = root + lean * t * t + (a - 0.5) * 17 * (1.25 - t), y = FOOT_H - long * t + 2 * (a - 0.5);
-      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]] as const) if (dx + dy < 2 || a > 0.4) put(x + dx, y + dy, dx + dy > 0 ? of(F.moor, 0.62) : F.bloom[1]!);
-    }
-  }
-}
-
 export interface FootPicture { bitmap: Bitmap; clouds: { x: number; y: number; bitmap: Bitmap }[]; palette: readonly number[]; stage: Stage }
 
 /** Turns a picture over, left to right. */
@@ -206,7 +166,8 @@ export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
   if (over) layBack(set);
   layTower(set);
   stage.lay(set.tris);
-  sky(out);
+  sky(out, phase);
+  if (phase === 'night') stars(out, 860);
   const clouds = cloudsOf(side);
   // the clouds are told as they stand in the finished picture: the wind blows one way
   for (const c of clouds) if (over) blit(bitmap, turnedOver(c.bitmap), FOOT_W - c.x - c.bitmap.width, c.y); else blit(bitmap, c.bitmap, c.x, c.y);
@@ -214,11 +175,13 @@ export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
     const i = y * FOOT_W + x;
     const d = rayOf(view, x, y), t = d[1] < 0 ? -view.eye[1] / d[1] : Infinity;
     if (t < stage.far[i]! - 0.01 && t < 1e3) { stage.made[i] = MADE.none; stage.part[i] = 999; stage.far[i] = t; out[i] = groundTone(add(view.eye, mul(d, t)), x, y, side); }
-    else if (stage.made[i]) out[i] = toneAt(stage, i, x, side);
+    else if (stage.made[i]) out[i] = toneAt(stage, i, x, side, burns(phase));
   }
+  if (burns(phase)) lampLight(out, stage, phase);
   outline(stage, out);
-  tufts(out, stage, view, side);
-  nearPlants(out);
+  grasses(out, stage, view, phase, side, WAY.from, (turn) => (side === 'doors' && castOn(turn, 0.1)) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1);
+  strays(out, stage, view, phase, side, WAY.from, WAY.to);
+  nearPlants(out, stage, phase, side);
   grain(out, FOOT_W, [F.crag, F.dusky, F.grass, F.bush, F.slate, F.moor], { seed: 41, strength: 0.18 });
   return { bitmap: over ? turnedOver(bitmap) : bitmap, clouds, palette: footPalette(phase), stage };
 }

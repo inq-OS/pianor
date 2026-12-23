@@ -16,7 +16,7 @@ import { DEG, DOOR, IRON_FROM, lathe, MADE, rail, type Side, TO_TOWER } from './
 /** The heights where one part ends and the next begins. */
 const BRACKET = 3.7, FLOOR = 5.1, WATCH = 6.72, GLASS = 6.86, EAVE = 8.36;
 const PANES = 10, PANE = (Math.PI * 2) / PANES, FIRST = DOOR - PANE * 0.62;
-const PART = { column: 5, floor: 6, watch: 8, under: 9, ring: 10, eave: 12, dome: 13, vent: 14, soffit: 15, bracket: 20, mullion: 40, arm: 60, horn: 80 } as const;
+export const PART = { column: 5, floor: 6, watch: 8, under: 9, ring: 10, eave: 12, dome: 13, vent: 14, soffit: 15, bracket: 20, mullion: 40, arm: 60, horn: 80 } as const;
 
 const at = (turn: number, r: number, y: number): V3 => [r * Math.cos(turn), y + IRON_FROM, r * Math.sin(turn)];
 
@@ -145,9 +145,12 @@ export function towerTone(part: number, u: number, v: number, sun: number, side:
   }
 }
 
+/** How high on the lamp room's panes a place is, 0 at the sill to 1 under the eaves. */
+export const paneHeight = (v: number): number => (v - GLASS) / (EAVE - GLASS);
+
 /** The lamp room's panes: the sky stands in the lower part, the dark roof in the upper; a white glint slants over the sunny ones, and the lamp shows inside. */
 export function paneTone(u: number, v: number): number {
-  const k = Math.floor(u), over = u - k, y = (v - GLASS) / (EAVE - GLASS), light = sideOf(u);
+  const k = Math.floor(u), over = u - k, y = paneHeight(v), light = sideOf(u);
   if (y < 0.05) return of(F.paint, 0.05);
   if (Math.abs(y - 0.42) < 0.018) return of(F.iron, 0.1);
   // the lamp on its foot, behind the pane before the viewer

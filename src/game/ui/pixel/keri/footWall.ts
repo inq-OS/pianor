@@ -1,6 +1,6 @@
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { anchorShade, backTone, underRung } from './footBack.ts';
+import { anchorShade, backTone } from './footBack.ts';
 import { brushed, F, of } from './footInks.ts';
 import { bent, DOOR, FIELD_STONES, footView, HOOPS, reach, saltOf, type Side, SUN, TOP, WINDOW } from './footSet.ts';
 import { seen } from '../paint/stage.ts';
@@ -150,7 +150,7 @@ const shadeAt = (turn: number, y: number, side: Side): number => (underHoop(turn
 export function wallTone(spot: WallSpot): number {
   const { turn, y, wide, tall, side } = spot, k = brushAt(y), flat = sheetTurn(turn) + saltOf(side), along = flat * 26 * k, up = y * 16 * k, s = stoneAt(flat, sheetHeight(turn, y)), h = (n: number): number => hash2(s.id * 7 + n, s.row, 625);
   // the light's border bends a little to the stones it crosses
-  const cast = spot.cast || underLip(turn, y, h(6)) || (side === 'back' && underRung(turn, y)), light = lightAt(turn + 0.35 * (s.turn - flat), y, cast, side), dark = light === 'dark' || light === 'glow';
+  const cast = spot.cast || underLip(turn, y, h(6)), light = lightAt(turn + 0.35 * (s.turn - flat), y, cast, side), dark = light === 'dark' || light === 'glow';
   const other = (side === 'back' ? backTone(turn, y) : windowTone({ ...spot, cast })) ?? hoopTone(spot, !dark);
   if (other !== null) return other;
   // a stone is of one colour, and nearly all of them of one family
