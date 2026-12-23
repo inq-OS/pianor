@@ -2784,9 +2784,9 @@ export class PracticeScene extends PixelScene {
   /** Whether the switch was offered when the screen was last drawn. */
   private keyLightDrawn = false;
 
-  /** The bar is always in sight, so an offer that comes or goes (the teacher's policy read, a sanctuary) draws it again. */
+  /** The bar is always in sight, so an offer that comes or goes (the teacher's policy read, a sanctuary) draws it again, after a wrong press has flashed. */
   private followKeyLightOffer(): void {
-    if (this.leaving || this.playSession.getState().done || this.keyLightOffered === this.keyLightDrawn) return;
+    if (this.leaving || this.playSession.flashing || this.playSession.getState().done || this.keyLightOffered === this.keyLightDrawn) return;
     this.redraw();
   }
 
