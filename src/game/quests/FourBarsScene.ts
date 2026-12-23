@@ -412,7 +412,10 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     // a bar is worth less than a point: what it paid shows when a whole one moved on
-    if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose], C.white);
+    if (this.ended && this.ended.xp > 0) {
+      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+      this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
+    }
   }
 
   /** What kind of thing the round asks, left of the count that begins at `x`; nothing where the quest has one kind only. */

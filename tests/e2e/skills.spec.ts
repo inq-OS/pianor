@@ -1,6 +1,6 @@
 // Covers ft_1_79.AC5 to AC7 and ft_0_10.AC13.
 import type { Page } from '@playwright/test';
-import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, toScoreScreen, waitForScene } from './helpers';
+import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playAtPace, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, toScoreScreen, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
 
 /** The six skills on the player's card (ft_1_79): each with its level and bar, and what a pressed one is made of. */
@@ -94,6 +94,22 @@ test.describe('the six skills (ft_1_79)', () => {
     await playWithVirtualPiano(page, (await ear()).notes);
     await expect.poll(async () => (await ear()).rose).toBe('2');
     await page.screenshot({ path: 'test-results/skills-risen-ear.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_79.AC7 a tune round shows the rank and the skill it raised, beside the row and the XP', async ({ page }) => {
+    const errors = await openRoom(page, { reading: 50, rhythm: 49.95 });
+    await page.evaluate(async () => {
+      await window.__game.registry.get('context').profiles.saveSteady({ cleared: [], row: 2, rowOf: 'beats', rounds: 2 });
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('steady');
+    });
+    await waitForScene(page, 'steady');
+    const notes = await page.evaluate(() => (window.__game.scene.getScene('steady') as unknown as { round: { tune: { notes: { midi: number; tick: number }[] } } }).round.tune.notes.map(({ midi, tick }) => ({ midi, tick })));
+    await playAtPace(page, notes, 400);
+    const rose = () => page.evaluate(() => (window.__game.scene.getScene('steady') as unknown as { ended: { rose: unknown[] } | null }).ended?.rose.filter((part) => typeof part === 'string') ?? null);
+    await expect.poll(rose).toEqual(['2', ' ', '2']);
+    await page.screenshot({ path: 'test-results/skills-risen-round.png' });
     expectNoErrors(errors);
   });
 
