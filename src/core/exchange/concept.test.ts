@@ -143,6 +143,11 @@ describe('the concept character (ft_1_52)', () => {
       expect(madeRequests(input)).toEqual(asked);
       expect(asked.length).toBeGreaterThan(0);
     }
+    // a character with a voice asks every made pair in it (ft_1_70 rule 2), and the record keeps which it was
+    const voice = { id: 'oak-spirit', share: 0.75 };
+    expect(madeRequests({ concept, level: 4, top: 15, rules, seed: 's', voice }).map((r) => r.voice)).toEqual([voice, voice]);
+    const [voiced] = source().made({ ladder: 'intervals', level: 4, count: 1, seed: 's' });
+    expect([...madeLevelsOf(concept, [{ kind: 'made', made: { ...voiced!, voice } }]).values()]).toEqual([{ ladder: 'intervals', level: 4, voice: 'oak-spirit', voiceShare: 0.75 }]);
     expect(madeRequests({ concept: { ...concept, madeQuestions: 0 }, level: 4, top: 15, rules, seed: 's' })).toEqual([]);
   });
 
