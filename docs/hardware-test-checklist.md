@@ -4,7 +4,7 @@ For the person at the real keyboard (ft_0_01). It takes about 45 minutes. The sp
 
 For another keyboard (the YDP-166) the same sections apply but key lights (section 4); write its results in its own section of `docs/hardware-notes.md`.
 
-Done so far: sections 1 to 6 in Chrome (results in `docs/hardware-notes.md`; not tried there: C2 and C7, the pedal, power off and on with the page open, section 4 steps 2 and 3). Open: sections 7, 8, 10 and 11, and the go or no-go.
+Done so far: sections 1 to 6 in Chrome (results in `docs/hardware-notes.md`; not tried there: power off and on with the page open, section 4 steps 2 and 3), and the go (d334). Open: sections 7, 8, 10 and 11.
 
 ## Before you start
 

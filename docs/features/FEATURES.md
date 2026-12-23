@@ -1,6 +1,6 @@
 # Features
 
-Quick reference for every feature: what it is, its scope, how much effort it is and where it stands. Each feature has its own file with the full scope, acceptance criteria and status; this page is the index. **The tables are generated** from the front matter of the feature files (`npm run docs:index`); to change a row, change the file. Feature ids follow `docs/decisions/workflow.md#d037`. <!-- docs:ignore -->
+Quick reference for every feature: what it is, its scope, and how much effort it is. Each feature has its own file with the full scope, acceptance criteria and status; this page is the index. Where each stands, and how far the whole is: `npm run features` (`-- --list` for one line a feature, `-- --in ft_1_3` for some). **The tables are generated** from the front matter of the feature files (`npm run docs:index`); to change a row, change the file. Feature ids follow `docs/decisions/workflow.md#d037`. <!-- docs:ignore -->
 
 **Ids:**
 - `ft_Y_XX` is a feature of iteration Y, number XX inside it. **Iteration 0 is the MVP**; 1 is the next one (the editor, Keri and its characters). `ft_Y_XX` with a letter `Y` is a feature whose iteration is **not decided yet**; when its scope is defined it gets its number (`ft_2_NN`, and so on). Ids change as we go; `d037` keeps the map.
@@ -22,21 +22,11 @@ Legend: **Human** = needs the student, the keyboard or the maintainer's eyes; th
 
 ## Completeness
 
-Every feature file carries `completeness: N` (an integer, 0 to 100) in its front matter: how much of **its own scope** is built and checked by the means an agent has (code, tests, the virtual keyboard). Work only a person can do (`[human]` criteria, the student, the real keyboard) does not lower it; the **Human** column counts the tagged `[human]` criteria of a feature. How to rate (`docs/decisions/workflow.md#d048`):
+Every feature file carries `completeness: N` (an integer, 0 to 100) in its front matter: how much of **its own scope** is built and checked by the means an agent has (code, tests, the virtual keyboard). Work only a person can do (`[human]` criteria, the student, the real keyboard) does not lower it; `npm run features -- --list` counts a feature's `[human]` criteria beside its percent. How to rate (`docs/decisions/workflow.md#d048`):
 
 - A feature with slices: the built slices weighted by effort (trivial 1, simple 2, medium 4, large 8) over all slices. Without slices: the share of its numbered scope items that are built (a half-built item counts a half). Nothing built is 0; a preliminary prototype gets what its built scope is worth.
 - `effort: done` means 100, and 100 needs a done effort and, through `npm run docs:criteria`, a test for every criterion that is not `[human]` (`docs:check` fails otherwise). A split feature has no value: it is the effort-weighted mean of its parts.
 - The summary is the mean of the features weighted by the effort they were planned with (a done feature has no rating left and weighs like a simple one, 2; high friction weighs 16); parts count, their split parent does not.
-
-<!-- docs:completeness -->
-| Scope | Features at 100 | Done % |  |
-|---|---|---|---|
-| MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 73 | 66 | `#############.......` |
-| Core behaviour | 0 of 23 | 75 | `###############.....` |
-| Iteration not defined yet | 0 of 20 | 42 | `########............` |
-| Overall | 19 of 135 | 64 | `#############.......` |
-<!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
 
