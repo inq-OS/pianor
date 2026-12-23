@@ -72,10 +72,10 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    trainer screens show a crossed-microphone symbol (d312), so a student is never left playing to a game that cannot
    hear (ergonomics review of slice 1). It waits on a sketch the maintainer has seen (d282). Until then only the admin
    page says it.
-1d. TODO(R2): a hole in the sound is heard as keys nobody struck. On a machine that cannot keep up, the stream goes silent
-   or loses samples; `NoteListener` takes the edge for a strike (a synthetic C4 with 11 ms of silence cut in: false keys
-   at 34 of 44 places). It must know a hole (samples missing by the chunk's own time, or exact zeros inside a sounding
-   note) and start its onset detector anew behind it. It also turns `microphone.spec.ts` red on CI's slow machines.
+1d. **Built.** A hole in the sound is no strike. On a machine that cannot keep up, the stream goes silent (exact zeros) or
+   loses samples (the chunk's own time jumps); `NoteListener` leaves the hole out, joins the sound on both sides and holds the
+   first whole frame behind the join against the last one before it, so a note that goes on is no rise and one struck in the
+   hole is. After 200 ms of exact zeros it is a true silence and the keys are let go. Tested on synthetic sound only.
 2. TODO(R3): the calibration page (rule 5), sketched for the maintainer first; the game's own sound (rule 6).
 3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
