@@ -2834,6 +2834,7 @@ export class PracticeScene extends PixelScene {
     const tools: MenuItem[] = this.preview ? [] : [
       { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
       { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
+      { label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() },
     ];
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
@@ -3690,6 +3691,13 @@ export class PracticeScene extends PixelScene {
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
     const { section, hand, ramp, fromSong } = this.startData;
     startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
+  }
+
+  /** The piece's chords and backing track (ft_1_81 rule 10); Back opens the piece again as it was being practised. */
+  private openBacking(): void {
+    this.stopMetronome();
+    this.loopTimer?.remove();
+    startScene(this, 'backing', { piece: { ...this.startData, chartId: this.fullChart.id, percent: this.percent } });
   }
 
   /** The strip under the top bar: the metronome click, the tempo percent, and marking a section to practise. */

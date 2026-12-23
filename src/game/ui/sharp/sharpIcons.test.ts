@@ -31,6 +31,7 @@ const PRACTICE_TOOLS: readonly ToolIconId[] = [
   'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'handsPair', 'triad', 'scale', 'play', 'stop', 'staff',
   'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'keyLightOn', 'analyse', 'speed', 'wobble', 'spread', 'trash',
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph', 'drill',
+  'guitar', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk',
 ];
 /** The practice bubble's settings that show their value under their picture (`valueIcon`). */
 const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];

@@ -651,7 +651,8 @@ export class PixelButton {
     const align = this.options.align ?? 'center';
     if (this.disabled) return { color: C.lock, maxWidth, align };
     if (this.active) return { color: C.ink, maxWidth, align };
-    return { color: C.dim, maxWidth, align };
+    // written on parchment, the button's own ink: the plates' dim buff is lost on it
+    return { color: this.options.look === 'ink' ? this.inkColour() : C.dim, maxWidth, align };
   }
 
   /** The ink of a line written on parchment: faded when locked, red under the pointer, black for the one switched on. */

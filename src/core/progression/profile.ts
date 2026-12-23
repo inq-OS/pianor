@@ -34,6 +34,7 @@ import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
 import { suggestedExerciseSchema } from '../suggest/exercise';
 import { suggestedSchema } from '../suggest/suggestLog';
+import { backingBookSchema } from '../backing/book';
 import { roundSchema } from './roundLog';
 import { storedDaySchema, storedPercentSchema, wholePercent, type DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
@@ -300,6 +301,8 @@ export const profileSchema = z
     modes: modeProgressSchema.optional(),
     /** A steady beat (ft_1_77 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
     steady: steadyProgressSchema.optional(),
+    /** Backing tracks (ft_1_81 rule 9): the player's own, and songs' chords set right. Optional, no version bump (d069): absent reads as none. */
+    backings: backingBookSchema.optional(),
     /**
      * What the player has answered right in the trainers and lessons, by item (ft_0_10 reward signals): the XP of a right
      * answer falls for an item answered right many times today. Optional, no version bump (d069): absent reads as none.

@@ -8,9 +8,9 @@ import { startScene } from './scenes';
 const MARGIN = 24;
 /** Under the top left corner vine's arm, as on the main menu. */
 const TITLE_Y = 14;
-/** The four paragraphs: the first starts at FIRST_Y, one every PARAGRAPH_STEP, wrapped at most this wide. */
+/** The five paragraphs: the first starts at FIRST_Y, one every PARAGRAPH_STEP, wrapped at most this wide. */
 const FIRST_Y = 42;
-const PARAGRAPH_STEP = 28;
+const PARAGRAPH_STEP = 23;
 const TEXT_MAX_WIDTH = 260;
 /** Kiur in the top right corner (24 art pixels wide), under and left of the corner vine. */
 const MASCOT_WIDTH = 24;
@@ -21,7 +21,7 @@ const BAND_TITLE_Y = 5;
 const BAND_FIRST_Y = 32;
 /** The card's foot is kept this many rows clear of writing, its torn edge and a line's descenders. */
 const BAND_CARD_FOOT = 10;
-const PARAGRAPHS = 4;
+const PARAGRAPHS = 5;
 /** Back at the bottom left: centre this far above the bottom. */
 
 /**
@@ -60,7 +60,7 @@ export class CreditsScene extends PixelScene {
     this.ribbon({ x: title.x, y: title.y, w: title.width * 2, h: title.height * 2 });
     this.root.bringToTop(title);
     const wrap = Math.min(width - 2 * MARGIN, TEXT_MAX_WIDTH);
-    const lines = [[t('menu.credits'), C.white], [t('credits.art'), C.white], [t('credits.map'), C.white], [t('credits.thanks'), C.dim]] as const;
+    const lines = [[t('menu.credits'), C.white], [t('credits.band'), C.white], [t('credits.art'), C.white], [t('credits.map'), C.white], [t('credits.thanks'), C.dim]] as const;
     lines.forEach(([text, colour], i) => {
       const label = this.label(MARGIN, firstY + i * step, text, colour, { maxWidth: wrap });
       // with the band each paragraph stands in the middle of its share of the card
