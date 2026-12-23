@@ -27,27 +27,49 @@ export function songTitleKey(title: string): string {
 const byDifficulty = (a: VersionPiece, b: VersionPiece): number =>
   (a.points ?? Infinity) === (b.points ?? Infinity) ? a.id.localeCompare(b.id) : (a.points ?? Infinity) - (b.points ?? Infinity);
 
-/**
- * The songs of more than one version among `pieces`: each version's id to all ids of its song, easiest first. Versions have the
- * same title (`songTitleKey`) and no two composers: when pieces of one title name different composers, only those of one
- * composer belong together, and a piece that names none stays alone, as nobody can say whose it is.
- */
-export function versionGroups(pieces: readonly VersionPiece[]): Map<string, readonly string[]> {
-  const songs = new Map<string, VersionPiece[]>();
+/** What was joined and separated by hand (`versionsByHand.ts`): it comes before the titles. */
+export interface VersionLinks {
+  readonly joined: readonly (readonly string[])[];
+  readonly apart: readonly string[];
+}
+
+/** The sets of pieces that are one song by their title, single pieces too: same title (`songTitleKey`), no two composers. */
+function songsByTitle(pieces: readonly VersionPiece[]): VersionPiece[][] {
+  const titles = new Map<string, VersionPiece[]>();
+  const songs: VersionPiece[][] = [];
   for (const piece of pieces) {
     const key = songTitleKey(piece.title);
-    if (key !== '') songs.set(key, [...(songs.get(key) ?? []), piece]);
+    if (key === '') songs.push([piece]);
+    else titles.set(key, [...(titles.get(key) ?? []), piece]);
   }
-  const groups = new Map<string, readonly string[]>();
-  for (const same of songs.values()) {
+  for (const same of titles.values()) {
     const composerOf = (p: VersionPiece): string => (p.composer === undefined ? '' : songTitleKey(p.composer));
     const composers = [...new Set(same.map(composerOf).filter((c) => c !== ''))];
-    const sets = composers.length <= 1 ? [same] : composers.map((c) => same.filter((p) => composerOf(p) === c));
-    for (const set of sets) {
-      if (set.length < 2) continue;
-      const ids = [...set].sort(byDifficulty).map((p) => p.id);
-      for (const id of ids) groups.set(id, ids);
-    }
+    if (composers.length <= 1) songs.push(same);
+    else songs.push(...composers.map((c) => same.filter((p) => composerOf(p) === c)), ...same.filter((p) => composerOf(p) === '').map((p) => [p]));
+  }
+  return songs;
+}
+
+/**
+ * The songs of more than one version among `pieces`: each version's id to all ids of its song, easiest first. Versions have the
+ * same title and no two composers: when pieces of one title name different composers, only those of one composer belong
+ * together, and a piece that names none stays alone, as nobody can say whose it is. What was done by hand comes first: a
+ * piece set apart has no version by its title, and pieces joined are one song with all their versions.
+ */
+export function versionGroups(pieces: readonly VersionPiece[], byHand: VersionLinks = { joined: [], apart: [] }): Map<string, readonly string[]> {
+  const apart = new Set(byHand.apart);
+  // the composers of a title are counted with the pieces set apart, so one that leaves never makes a song of two others
+  let songs = songsByTitle(pieces).flatMap((song) => [song.filter((p) => !apart.has(p.id)), ...song.filter((p) => apart.has(p.id)).map((p) => [p])]);
+  for (const set of byHand.joined) {
+    const held = songs.filter((song) => song.some((p) => set.includes(p.id)));
+    if (held.length > 1) songs = [...songs.filter((song) => !held.includes(song)), held.flat()];
+  }
+  const groups = new Map<string, readonly string[]>();
+  for (const song of songs) {
+    if (song.length < 2) continue;
+    const ids = [...song].sort(byDifficulty).map((p) => p.id);
+    for (const id of ids) groups.set(id, ids);
   }
   return groups;
 }
