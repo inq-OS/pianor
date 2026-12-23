@@ -73,7 +73,7 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   await waitForScene(page, 'teacherPiece');
   const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
   await clickButton(page, 'teacherPiece', first);
-  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '100%', 'Sore bars']));
+  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '100%', 'Bars missed most']));
   const piece: string = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { piece: string } }).draft.piece);
   const target = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { tempoTarget: number | null }).tempoTarget);
   await press(page, 'teacherPiece', '-5');
@@ -94,7 +94,7 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
     window.__game.scene.start('teacherPiece', { player: id, piece: p });
   }, { id: player, p: piece });
   await waitForScene(page, 'teacherPiece');
-  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '90%', 'Sore bars', expect.stringMatching(/^[0-9]+ [0-9]+$/)]));
+  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '90%', 'Bars missed most', expect.stringMatching(/^[0-9]+ [0-9]+$/)]));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-tempo-target.png` });
   expectNoErrors(errors);
 });

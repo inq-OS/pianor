@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -1176,6 +1176,19 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
     await clickButton(page, 'menu', songs);
     await waitForScene(page, 'songs');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_12.AC11 a press on the tools bookmark that the pointer has just drawn out leaves it out; the next press shuts it', async ({ page }) => {
+    const errors = await openGame(page);
+    const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
+    const pressHere = async () => { await page.mouse.down(); await page.mouse.up(); };
+    await bookTool(page, 'Songs'); // the pointer comes over the handle and draws the ribbon out
+    await pressHere();
+    await letGameRun(page, 5, 300);
+    expect(await out()).toBe(true);
+    await pressHere();
+    await expect.poll(out).toBe(false);
     expectNoErrors(errors);
   });
 

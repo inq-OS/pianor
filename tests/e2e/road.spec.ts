@@ -7,8 +7,8 @@ import { expect, test } from './fixtures';
  * the room. The teacher's pieces are the default plan, so a curriculum with two pieces gives a road of two nodes.
  */
 
-async function toRoom(page: Page) {
-  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+async function toRoom(page: Page, query = '?device=virtual') {
+  const errors = await openGame(page, query, 'en', 'profiles');
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
   return errors;
@@ -65,12 +65,17 @@ test.describe('the student\'s road (ft_1_45)', () => {
   });
 
   test('ft_1_45.AC2 the suggested node is one press from the room: the tucked map\'s mark opens it', async ({ page }) => {
-    const errors = await toRoom(page);
+    const errors = await toRoom(page, '?device=virtual&learn=1');
     await withPieces(page);
     await expect.poll(() => roadButton(page)).toBe(true);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Next on your road'));
     await waitForScene(page, 'practice');
-    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { chart: { id: string } }).chart.id)).toBe('breeze-run');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe('breeze-run');
+    // the piece opens where its stages stand, to be learned and in hand, not as a plain play; Back returns to the room
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { learn?: boolean } }).startData.learn)).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.chosenInHand as string | undefined)).toBe('breeze-run');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profile');
     expectNoErrors(errors);
   });
 

@@ -636,15 +636,25 @@ export class StaffView {
   /**
    * The screen y of the marks over a line's bars (a section's letters, a song's part names): just over the top staff, or
    * over the beat lane's dots when they would stand on them, so the words never sit on the dots; on a line with no room
-   * above its dots they stay where they were.
+   * above its dots they stay where they were. `span`: the mark's own left and right on the staff; it also stands over a
+   * mistake ring there (`setMarkers`), so neither hides the other.
    */
-  private markY(system: number): number {
+  private markY(system: number, span?: { left: number; right: number }): number {
     const S = this.layout.staffSpace;
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
-    const near = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system && Math.abs(d.y - base) < MARK_CLEAR * S).map((d) => d.y);
+    const rings = span === undefined ? [] : this.markers.filter((m) => m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
+    const near = [...this.lanes.flatMap((lane) => lane.dots), ...rings].filter((d) => d.system === system && Math.abs(d.y - base) < MARK_CLEAR * S).map((d) => d.y);
     if (near.length === 0) return this.origin.y + base;
     const above = Math.min(...near) - MARK_CLEAR * S;
     return this.origin.y + (above >= MARK_TOP * S ? Math.min(base, above) : base);
+  }
+
+  /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it. */
+  private placeSectionMarks(): void {
+    for (const { text, system } of this.markTexts) {
+      const left = text.x - this.origin.x;
+      text.setY(this.markY(system, { left, right: left + text.displayWidth }));
+    }
   }
 
   setSectionMarks(marks: SectionMarks | null): void {
@@ -673,6 +683,7 @@ export class StaffView {
       }
       used.set(index, end + 0.6 * S);
     }
+    this.placeSectionMarks();
     this.drawRunMark();
     this.drawStaff();
     this.setHints(this.hints);
@@ -968,6 +979,7 @@ export class StaffView {
       const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
       this.markers.push({ x: n.column, y: markerRingY(top, n.y, S), shade: Math.min(1, shade), system: n.system });
     }
+    this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
     this.drawMarkers();
   }
@@ -1156,7 +1168,7 @@ export class StaffView {
     }
     this.drawLane(true);
     // the marks over the bars keep clear of the dots
-    for (const mark of this.markTexts) mark.text.setY(this.markY(mark.system));
+    this.placeSectionMarks();
     for (const mark of this.partTexts) if (mark.bar !== undefined) mark.text.setY(this.markY(mark.system)); // a fold's words stay under the staff
     if (this.partMarks) this.drawStaff();
     this.drawRunMark();

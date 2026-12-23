@@ -14,7 +14,8 @@ export function guardLocked(scene: Phaser.Scene, lock: PasswordLock, gate: 'admi
     startScene(scene, gate);
     return;
   }
-  scene.time.delayedCall(left, () => startScene(scene, gate));
+  // a window renewed meanwhile runs on
+  scene.time.delayedCall(left, () => guardLocked(scene, lock, gate));
 }
 
 /** Keeps an admin screen behind the admin password (ft_1_07.AC8). */
@@ -22,9 +23,15 @@ export function guardAdmin(scene: Phaser.Scene): void {
   guardLocked(scene, contextOf(scene).admin, 'adminGate');
 }
 
-/** Keeps a teacher's screen behind her own password (ft_1_26.AC1, d140). */
+/**
+ * Keeps a teacher's screen behind her own password (ft_1_26.AC1, d140). Her 30 minutes start again with every page opened and
+ * every press, so they never run out on a page in use in the middle of a lesson.
+ */
 export function guardTeacher(scene: Phaser.Scene): void {
-  guardLocked(scene, contextOf(scene).teacher.lock, 'teacherGate');
+  const { lock } = contextOf(scene).teacher;
+  lock.renew();
+  guardLocked(scene, lock, 'teacherGate');
+  scene.input.on('pointerdown', () => lock.renew());
 }
 
 /** Where the Admin button goes: straight in while the admin features are open, else to the password gate. */

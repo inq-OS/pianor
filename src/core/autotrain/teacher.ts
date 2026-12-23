@@ -1,12 +1,14 @@
+import { pieceHeat, weakestSections } from '../analysis/barHeat';
 import type { Chart } from '../chart';
 import { printedBar } from '../chart/time';
 import type { LearnProgress } from '../learn/progress';
+import type { BarPlay } from '../progression/practiceLog';
 import { MIN_TEMPO_PERCENT, startTempo } from './director';
 import { soreBars } from './spots';
 
 /**
  * What the teacher sets and reads of a player's Tempo layer per piece (ft_1_35 rules 10, 12, 18): the target, kept in the
- * Tempo progress, and the sore bars. Pure; the teacher's piece page draws it.
+ * Tempo progress, and the bars missed most. Pure; the teacher's piece page draws it.
  */
 
 /** The player's target for the piece, percent of the written tempo: 100 unless the teacher set a lower one (rule 12). */
@@ -28,9 +30,13 @@ export function withTempoTarget(progress: LearnProgress, piece: Chart, percent: 
   return { ...progress, tempo: target === 100 ? next : { ...next, target } };
 }
 
-/** The piece's sore bars (rule 10), read from the shared mistake record, as printed bar numbers in order; none before a plateau. */
-export function soreBarNumbers(progress: Pick<LearnProgress, 'spots'>, piece: Chart): number[] {
-  return soreBars(progress.spots).map((bar) => printedBar(piece, bar));
+/**
+ * The bars missed most lately (ft_1_26.AC11), as printed bar numbers in order: the weakest sections of the practice log, as on
+ * the Analyze screen, and the sore bars of the shared mistake record (ft_1_35 rule 10); `plays` are the piece's own, oldest first.
+ */
+export function missedMost(progress: Pick<LearnProgress, 'spots'>, plays: readonly BarPlay[], piece: Chart): number[] {
+  const hot = weakestSections(pieceHeat(plays, piece.bars.length)).flatMap((s) => Array.from({ length: s.last - s.first + 1 }, (_, i) => s.first + i));
+  return [...new Set([...hot, ...soreBars(progress.spots)])].sort((a, b) => a - b).map((bar) => printedBar(piece, bar));
 }
 
 /** A target `by` percent from `target`, kept whole from the slowest tempo to 100 (the teacher's steps, rule 12). */
