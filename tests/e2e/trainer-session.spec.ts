@@ -141,7 +141,7 @@ test.describe('trainer XP runs and session summaries', () => {
     await leave(page);
     await waitForScene(page, 'trainerSummary');
     // the XP of six right names in a row, seven items asked, six of them right the first time, the longest run six; nothing to compare with yet
-    expect(await summaryLines(page)).toEqual([`+${paid.total} XP`, '7', '✓86%', '✓×6']);
+    expect(await summaryLines(page)).toEqual([`+${paid.total} XP`, 'reading 1', '7', '✓86%', '✓×6']);
     expect(await sessions(page)).toEqual([expect.objectContaining({ trainer: 'note', items: 7, firstTry: 6, xp: paid.total, best: 6 })]);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
@@ -170,7 +170,7 @@ test.describe('trainer XP runs and session summaries', () => {
     // the share right 100 % against 90 %, a run of 6 against 9; the XP against nothing: a step pays less the more of it is known
     const [xp, ...rest] = await summaryLines(page);
     expect(xp).toMatch(/^\+\d+ XP$/);
-    expect(rest).toEqual(['6', '✓100% ▲ 90', '✓×6 ▼ 9']);
+    expect(rest).toEqual(['reading 1', '6', '✓100% ▲ 90', '✓×6 ▼ 9']);
     expect(await sessions(page)).toHaveLength(3);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
@@ -192,7 +192,7 @@ test.describe('trainer XP runs and session summaries', () => {
     // the same note asked again pays more than a new one (ft_0_10.AC11), so the sum varies with the questions
     const [xp, ...rest] = await summaryLines(page);
     expect(xp).toMatch(/^\+\d+ XP$/);
-    expect(rest).toEqual(['5', '✓100%', '✓×5']);
+    expect(rest).toEqual(['ear 1', '5', '✓100%', '✓×5']);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
     await waitForScene(page, 'profile');
@@ -206,8 +206,9 @@ test.describe('trainer XP runs and session summaries', () => {
     await leave(page);
     await waitForScene(page, 'trainerSummary');
     const lines = await summaryLines(page);
+    await page.screenshot({ path: 'test-results/trainer-summary.png' });
     expect(lines[0]).toMatch(/^\+\d+ XP$/);
-    expect(lines.slice(1, 3)).toEqual(['15', '✓100%']);
+    expect(lines.slice(1, 4)).toEqual(['technique 1', '15', '✓100%']);
     expect(lines.at(-1)).toMatch(/^♩\d+%$/);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
@@ -224,7 +225,7 @@ test.describe('trainer XP runs and session summaries', () => {
     }
     await leave(page);
     await waitForScene(page, 'trainerSummary');
-    expect((await summaryLines(page))[1]).toBe('5');
+    expect((await summaryLines(page)).slice(1, 3)).toEqual(['theory 1', '5']);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
     await waitForScene(page, 'profile');

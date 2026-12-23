@@ -19,6 +19,7 @@
   "likes": { "water": 6, "nature": 3 },
   "habits": [
     { "after": { "well": true }, "likes": { "village": 4 } },
+    { "after": { "learned": 5 }, "likes": { "village": 6 } },
     { "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 12 } },
     { "when": { "winds": [3] }, "likes": { "water": 0, "fire": 1, "village": 8 } }
   ],

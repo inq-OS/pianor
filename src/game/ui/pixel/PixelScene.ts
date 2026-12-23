@@ -19,6 +19,8 @@ import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
 import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/exercisePay';
 import type { LinePay } from '../../../core/progression/playXp';
+import type { ProgressSummary } from '../../../core/progression/profile';
+import { risenMarks } from './risenMarks';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -66,6 +68,11 @@ import { startScene } from '../../scenes';
 /** The pale box behind the "?" where an answer goes, and the same box after a wrong key. */
 export const QUESTION_FILL = 0xe3ecf7;
 const WRONG_FILL = 0xf4c7c3;
+
+/** Between two parts of a line of marks. */
+const MARK_GAP = 2;
+/** A part of a line of marks (`markLine`): text, an icon, or art on the fine grid. */
+export type MarkPart = string | Bitmap | { fine: Bitmap };
 
 /** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its bottom, one staff space. */
 export interface AnswerSlot {
@@ -545,19 +552,23 @@ export abstract class PixelScene extends Phaser.Scene {
    * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
    * Returns the line's left edge and width in art pixels.
    */
-  protected markLine(cx: number, y: number, parts: readonly (string | Bitmap | { fine: Bitmap })[], color: number = C.white): { x: number; width: number } {
-    const GAP = 2;
-    const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
-    const width = parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? GAP : 0), 0);
+  protected markLine(cx: number, y: number, parts: readonly MarkPart[], color: number = C.white): { x: number; width: number } {
+    const width = this.markWidth(parts);
     let x = Math.floor(cx - width / 2);
     const left = x;
     for (const part of parts) {
       if (typeof part === 'string') this.label(x, y, part, color);
       else if ('fine' in part) this.fineImage(x * ART_DETAIL, Math.round((y + CAP_HEIGHT / 2) * ART_DETAIL - part.fine.height / 2), part.fine);
       else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
-      x += widthOf(part) + GAP;
+      x += this.markWidth([part]) + MARK_GAP;
     }
     return { x: left, width };
+  }
+
+  /** How wide `markLine` draws `parts`. */
+  protected markWidth(parts: readonly MarkPart[]): number {
+    const widthOf = (part: MarkPart) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
+    return parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? MARK_GAP : 0), 0);
   }
 
   /** Draw the scene into `this.root` for the current `this.px`. Called again after every resize. */
@@ -1693,6 +1704,12 @@ export abstract class PixelScene extends Phaser.Scene {
   protected exercisePay(answerMs?: () => number | null): ExercisePay {
     const { profiles } = contextOf(this);
     return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  }
+
+  /** What rose since `before`, all in one line: a new rank, then each skill (`risenMarks`); null when nothing did. */
+  protected risen(before: ProgressSummary): readonly MarkPart[] | null {
+    const risen = risenMarks(before, contextOf(this).profiles.progress);
+    return risen.length === 0 ? null : risen.flatMap((marks, i) => (i === 0 ? marks : [' ', ...marks]));
   }
 
   /** The step's pot as drawn, for tests; null while a screen shows none. */

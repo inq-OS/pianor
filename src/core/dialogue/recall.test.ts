@@ -121,6 +121,12 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
 });
 
 describe('what a character says of the moment (ft_1_22.AC14)', () => {
+  it('ft_1_25.AC10 it may say how many pieces it still waits for, after anything it remembers', () => {
+    expect(recallsOf({ ...base, tunesLeft: 2 })).toEqual([{ kind: 'waits', words: { left: 2 } }, { kind: 'plain' }]);
+    expect(kinds({ tunesLeft: 2, exchanges: [at('2000-01-10', 'won')] })[0]).toBe('answers');
+    expect(kinds({ tunesLeft: null })).toEqual(['plain']);
+  });
+
   it('ft_1_22.AC14 speaks of a storm, a calm and the hour that is on the picture', () => {
     expect(kinds({ wind: 3, phase: 'night' }).sort()).toEqual(['night', 'plain', 'storm']);
     expect(kinds({ wind: 0, phase: 'dusk' }).sort()).toEqual(['calm', 'dusk', 'plain']);

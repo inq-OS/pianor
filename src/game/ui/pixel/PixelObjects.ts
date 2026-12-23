@@ -838,7 +838,7 @@ export class PixelButton {
   }
 
   private tooltipText(): string | null {
-    return this.options.tooltip ?? (this.options.iconOnly || this.options.picture ? this.options.label : null);
+    return (this.options.tooltip ?? (this.options.iconOnly || this.options.picture ? this.options.label : null)) || null;
   }
 
   private scheduleTooltip(): void {

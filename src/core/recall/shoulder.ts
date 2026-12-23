@@ -15,6 +15,7 @@
 import type { NoteEvent } from '../judge/types';
 import type { LessonItem } from '../lessons/lesson';
 import { flatPay, type LinePay } from '../progression/playXp';
+import { skillOfTopic } from '../progression/skillLevels';
 import { recallItem, type RecallCard } from './cards';
 import type { RecallAnswer } from './recall';
 
@@ -121,7 +122,7 @@ export class ShoulderRun {
     this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', cardDone: false };
     // the card pays once, as a line read (ft_0_10.AC10): the copied short form after a miss, with the miss counted
-    this.pay(`recall:${card.id}`, { notes: item.answer, ms: this.rightMs, misses: this.misses });
+    this.pay(`recall:${card.id}`, { notes: item.answer, ms: this.rightMs, misses: this.misses }, skillOfTopic(card.topic));
     this.misses = 0;
     this.rightMs = [];
     if (this.phase === 'ask') this.keep(card, true);

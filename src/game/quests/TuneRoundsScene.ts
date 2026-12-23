@@ -21,7 +21,7 @@ import { ailmentPicture } from '../ui/pixel/ailmentArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from '../ui/pixel/PixelScene';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { gapSlot } from '../ui/sharp/gapShapes';
 import type { SharpIcon } from '../ui/sharp/shapes';
@@ -90,7 +90,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private line: { notes: number[]; ms: number[]; misses: number } = { notes: [], ms: [], misses: 0 };
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
-  private ended: { row: number; xp: number } | null = null;
+  private ended: { row: number; xp: number; rose: readonly MarkPart[] } | null = null;
   /** For the round log (core_24 rule 6): when the round began, its missing notes, those that had a wrong key by their place in the round, and how often what is asked sounded. */
   private startedMs = 0;
   private total = 0;
@@ -331,7 +331,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
     void this.keep(next);
-    this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp: contextOf(this).profiles.linePay()(`${this.kind.pay}:${roundKey(round)}`, line) };
+    const { progress: before } = contextOf(this).profiles;
+    const xp = this.linePay()(`${this.kind.pay}:${roundKey(round)}`, line);
+    this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp, rose: this.risen(before) ?? [] };
     this.logRound({ counted, xp: this.ended.xp });
     this.keepHelp(counted);
     this.phase = 'over';
@@ -447,7 +449,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? rowToward(this.progress, this.step.id), need(), TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
-    if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
+    if (this.ended && this.ended.xp > 0) {
+      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+      this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
+    }
   }
 
   /** What is asked sounds, or is about to. */

@@ -8,6 +8,7 @@ import { characterDefSchema } from '../../src/core/character/character';
 import { castProblems, characterProblems, type CharacterFacts } from '../../src/core/character/rules';
 import { conversationSchema } from '../../src/core/dialogue/conversation';
 import { RECALL_KINDS, RECALL_WORDS, TITLE_FITS, type RecallKind } from '../../src/core/dialogue/recall';
+import { tunesAwaited } from '../../src/core/island/habits';
 import { parseItems } from '../../src/core/item/item';
 import { strings, type StringKey } from '../../src/core/text/strings';
 import { stringsEt } from '../../src/core/text/strings.et';
@@ -77,12 +78,12 @@ describe('every character keeps the character rules (content/characters)', () =>
     for (const def of characters) {
       const long: string[] = [];
       const { recalls = {} } = conversations.get(def.conversation)!;
-      expect(Object.keys(recalls).sort(), def.id).toEqual([...RECALL_KINDS].sort());
+      expect(Object.keys(recalls).sort(), def.id).toEqual(RECALL_KINDS.filter((kind) => kind !== 'waits' || tunesAwaited(def, 0) !== null).sort());
       for (const [kind, keys] of Object.entries(recalls)) {
         for (const text of keys.flatMap((key) => [strings[key as StringKey], stringsEt[key as StringKey]])) {
           const names = [...text.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!);
           expect([...new Set(names)].sort(), text).toEqual([...(RECALL_WORDS[kind as RecallKind] ?? [])].sort());
-          for (const said of text.includes('{piece}') ? titles.map((title) => text.replace('{piece}', title)) : [text]) if (spokenPages(said).length > 1) long.push(said);
+          for (const said of text.includes('{piece}') ? titles.map((title) => text.replace('{piece}', title)) : [text.replace(/\{\w+\|[^|]*\|([^}]*)\}/g, '$1')]) if (spokenPages(said).length > 1) long.push(said);
         }
       }
       expect(long, def.id).toEqual([]);

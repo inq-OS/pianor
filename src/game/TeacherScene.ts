@@ -182,7 +182,7 @@ export class TeacherScene extends TeacherPage {
 
   /** The three pages at the head, the one open filled, and the lesson studio, for every player at once, at the right end (ft_1_43 rule 2). */
   private drawTabs(book: RegisterLayout): number {
-    // high enough for a letter below the line ("Settings")
+    // two rows higher than a ruled line, for the letters that hang under it
     const y = book.top + 6, height = REGISTER.row + 2;
     let x = book.left.x;
     for (const view of VIEWS) {

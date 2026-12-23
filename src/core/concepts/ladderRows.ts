@@ -1,6 +1,6 @@
 /**
- * The player level (ft_0_10.AC13, d361): the sum of the student's levels on the concept ladders, and each ladder's row as
- * the player's card draws it (a dot per level, the reached ones and the next). XP keeps its own rank (ft_1_09). Pure.
+ * Each concept ladder's row as the player's card draws it (ft_0_10.AC13, d361): a dot per level, the reached ones and the
+ * next, under the skill the ladder belongs to (ft_1_79). Pure.
  */
 import type { Ladder } from './ladder.ts';
 
@@ -22,9 +22,4 @@ export function ladderRows(ladders: readonly Ladder[], levels: Readonly<Record<s
     const within = (level: number | undefined) => Math.max(0, Math.min(top, Math.floor(level ?? 0)));
     return { id: ladder.id, kind: ladder.kind, ...(ladder.branch ? { mark: ladder.branch.mark } : {}), top, reached: within(levels?.[ladder.id]), earned: Math.min(within(levels?.[ladder.id]), within(earned?.[ladder.id])) };
   });
-}
-
-/** The player level: the sum of the levels reached on the ladders' rows. */
-export function playerLevel(rows: readonly LadderRow[]): number {
-  return rows.reduce((sum, row) => sum + row.reached, 0);
 }

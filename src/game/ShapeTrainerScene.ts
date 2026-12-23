@@ -5,8 +5,7 @@ import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
 import { playedMark } from '../core/layout/playedMark';
 import { noteLabel } from '../core/text/noteName';
-import { rankBadge } from './ui/pixel/rankArt';
-import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { roundResultLine } from '../core/trainer/trainerResult';
 import { switcherChart } from '../core/trainer/scaleSwitcher';
 import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
@@ -19,7 +18,7 @@ import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
 import { heartRow, heartRowWidth } from './ui/pixel/hearts';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 import { watchKeyBash } from './practice/bashDoor';
@@ -92,7 +91,7 @@ export class ShapeTrainerScene extends PixelScene {
   /** The one-time tip naming the mark just shown, until the next press (d312); null with none. */
   markTip: string | null = null;
   /** The level this round's XP took the player up to, shown until the next round; null when it stayed. */
-  private level: number | null = null;
+  private level: readonly MarkPart[] | null = null;
   private overAtMs: number | null = null;
   private unsubscribe: (() => void) | null = null;
   private flashTimer: Phaser.Time.TimerEvent | null = null;
@@ -153,7 +152,7 @@ export class ShapeTrainerScene extends PixelScene {
     }
     if (state.outcome === 'playing' && this.markTip !== null) this.markTipAt(width / 2, WORDS_Y + 10, this.markTip);
     // a new level: its rank shield and number at the right (d312)
-    if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
+    if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, this.level, C.gold);
 
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
@@ -255,16 +254,16 @@ export class ShapeTrainerScene extends PixelScene {
 
   /**
    * Pay the round once, whether it ended or is being left (`ShapeRound.settle`): its XP goes to the profile and the session.
-   * Returns the player level the XP reached, null when it reached none or the round was already paid.
+   * Returns the rank or skill level the XP reached, null when it reached none or the round was already paid.
    */
-  private settle(): number | null {
+  private settle(): readonly MarkPart[] | null {
     if (!this.round || this.round.settled) return null;
     const { profiles } = contextOf(this);
-    const before = profiles.progress.level.level;
+    const before = profiles.progress;
     const paid = this.round.settle();
     this.keeper.session.pay(paid);
     this.keeper.session.even(this.round.state().even);
-    return levelReached(before, profiles.progress.level.level);
+    return this.risen(before);
   }
 
   /** The key on screen, as fifths: the switcher's bar the cursor is in, else the chosen key. The held chord is spelled in it. */

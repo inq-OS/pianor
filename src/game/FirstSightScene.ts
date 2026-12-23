@@ -16,7 +16,6 @@ import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
 import type { SightLog } from '../core/sight/log';
 import { parseSightRules } from '../core/sight/rules';
 import { heldFrame, type Frame } from '../core/sight/staircase';
-import { levelReached } from '../core/trainer/trainerResult';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import type { PoolContext } from '../core/templates';
@@ -28,8 +27,7 @@ import { CANCELLED, openOverlay, startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
-import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
-import { rankBadge } from './ui/pixel/rankArt';
+import { PixelScene, type MarkPart, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { SIGHT_ICONS } from './ui/pixel/sightArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
@@ -76,7 +74,7 @@ interface FocusChoice {
 interface PlayResult {
   measures: SightMeasures;
   counted: CountedPassage | null;
-  levelUp: number | null;
+  levelUp: readonly MarkPart[] | null;
 }
 
 /** The phrase generator's content with the runs of eight notes of the hand-written pieces (`referenceWindows`), read once a page load. */
@@ -175,7 +173,7 @@ export class FirstSightScene extends PixelScene {
     const result = this.result;
     if (result) this.drawNumbers(result);
     else if (this.baseline) this.markLine(width / 2, NUMBERS_Y, [SIGHT_ICONS.baseline, displayText(t('sight.count', { n: this.baseline.done, of: RULES.baseline.passages }))], C.white);
-    if (result?.levelUp != null) this.markLine(width - LEVEL_RIGHT, NUMBERS_Y, [{ fine: rankBadge(result.levelUp) }, String(result.levelUp)], C.gold);
+    if (result?.levelUp != null) this.markLine(width - LEVEL_RIGHT, NUMBERS_Y, result.levelUp, C.gold);
     if (!this.session) return;
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
@@ -304,9 +302,9 @@ export class FirstSightScene extends PixelScene {
     if (counted) {
       this.frame = counted.next;
       if (set) this.baseline = set.done + 1 >= RULES.baseline.passages ? null : { ...set, done: set.done + 1 };
-      const before = profiles.progress.level.level;
+      const before = profiles.progress;
       void profiles.saveSight(counted.log, counted.xp.total).then(() => this.keepQuest(counted.log)).then(() => {
-        const reached = levelReached(before, profiles.progress.level.level);
+        const reached = this.risen(before);
         if (reached !== null && this.result && this.scene.isActive()) {
           this.result = { ...this.result, levelUp: reached };
           this.redraw();
