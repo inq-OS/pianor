@@ -39,9 +39,19 @@ The players look like a young student. Three proportions on the template were sh
 - The student's outfit: a striped shirt, like a seaman's, and a red hat. Drawn as navy stripes on off-white (`sail`) and a red stocking cap with its tip flopped back, kept clear of known characters (no red-and-white stripes, no bobble, no brimmed red cap: that read as a famous plumber in the first try).
 - The other two sample children (`SAMPLE_CHILDREN`) are outfits only.
 
+## The other views: away, toward the viewer, seated, and the small one on the map
+
+One person, one `Look`: every view takes the same features, ramps, grid and hour as the side view.
+
+- **Away and toward** (`figureFacing.ts`, `figureFrames(..., { facing })`): built symmetric about one column of blocks. From the 1991 people: arms held off the sides, a wide stance with the feet turned out, big boots, the coat open on its lining in front and plain with a half belt behind. A step reads by the near boot lying lower and lighter and the far one higher and in shade; the body drops one block at each contact, in step with the side walk's six frames. A rod is carried on the shoulder.
+- **Seated** (`seats.ts`, `{ seat: 'log' | 'ledge' }`): seen from the side in idle, talk and listen. On a log the anchor is the ground, on a ledge the ledge itself, with the legs over it; `water` says how far below it the fishing line's float lies. `held: fish` is a herring on a stick, for the knoll's fire.
+- **The map walker** (`mapWalker.ts`): 12 to 13 blocks tall (about 25 fine pixels), drawn by hand in rows of letters, four steps, three views; hat and coat keep their colours and their outline, a child is two blocks shorter. Never the large figure scaled down.
+- The walk's step grows and shrinks with the place's size, so a far figure does not stride.
+- What is too thin to shade (a line) is `flat`; what is small and must be known (the fish) is set by hand, or the shaded edge eats it.
+
 ## Still to do
 
-- The small map version for the walkers of ft_1_24 (walkers on the map).
+- TODO(R3): put the new views in the scenes and the map walker on the map (ft_1_24); nothing in the game shows them yet.
 - `ActorDef.template` in the core contract (the 10x dev, d142).
 - From the student's art review 1, for when figures stand in scenes for real: the red ramp's light tone is salmon and reads as a pink stripe on a red sweater; a bonfire or lamp beside a figure should warm it at dusk and night; the template lights from the upper front, so at dusk a figure can be lit from the side away from the sun.
 - More held things as characters need them (a rake, a fishing net, an accordion), each when its character is built.
