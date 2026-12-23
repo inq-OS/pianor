@@ -553,14 +553,22 @@ export class ProfileService {
     return this.persist();
   }
 
-  /** Keep where the active player is in learning a piece, and save; false when the save failed (it still holds for this session). */
-  async saveLearnProgress(pieceId: string, progress: LearnProgress): Promise<boolean> {
+  /**
+   * Keep where the active player is in learning a piece, with the XP of a part just secured (`xp`, ft_0_10.AC16), and save; false
+   * when the save failed (it still holds for this session).
+   */
+  async saveLearnProgress(pieceId: string, progress: LearnProgress, xp = 0): Promise<boolean> {
     // the measured runs are stats: if they do not parse, the progress is saved without them, never lost
     const whole = learnProgressSchema.safeParse(progress);
     const bare = { ...progress };
     delete bare.tests;
     const checked = whole.success ? whole.data : learnProgressSchema.parse(bare);
     this.active = { ...this.active, learning: { ...this.active.learning, [pieceId]: checked } };
+    if (xp > 0) {
+      const paid = addTrainerXp(this.active, xp, this.options.config);
+      this.active = paid.profile;
+      this.derived = paid.after;
+    }
     return this.persist();
   }
 

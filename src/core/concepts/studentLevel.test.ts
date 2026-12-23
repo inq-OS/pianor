@@ -192,7 +192,7 @@ describe('a key\'s reading demand and the gap rule (ft_0_10.AC12, d356)', () => 
     expect(LEVEL_RISE.answers).toBe(40);
   });
 
-  it('ft_0_10.AC12 a passage above the level of the student pays a bonus, capped; one at it or below it pays as it is', () => {
+  it('ft_0_10.AC12 a passage above the level of the student pays a bonus, capped, and one at it or below it pays as it is', () => {
     expect(gapFactor(4, 4)).toBe(1);
     expect(gapFactor(20, 5)).toBe(1);
     expect(gapFactor(4, 12)).toBeCloseTo(1 + 8 * GAP_RULE.bonusPerLevel, 5);
