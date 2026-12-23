@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectNoErrors, openGame, openPiece, pressPracticeButton as press } from './helpers';
+import { clickButton, expectNoErrors, openGame, openPiece, pressPracticeButton as press, sceneButton, waitForScene } from './helpers';
 
 /** A simulated EZ-220 behind the browser's own Web MIDI (not `?device=virtual`), named as the real port is, keeping what it is sent. */
 interface FakeKeyboard {
@@ -82,6 +82,20 @@ test('ft_0_07.AC6 a keyboard the game does not know gets neither: the computer p
   const errors = await openGame(page, '?');
   await openPiece(page, 'Little Steps');
   await press(page, 'Click');
+  await expect.poll(async () => (await clicks(page)).speakers).toBeGreaterThan(1);
+  expect((await clicks(page)).keyboard).toBe(0);
+  expectNoErrors(errors);
+});
+
+test('ft_0_07.AC7 the clicks before a backing track stay on the computer, where its band plays', async ({ page }) => {
+  await attachKeyboard(page, 'Digital Keyboard');
+  await countSpeakerClicks(page);
+  const errors = await openGame(page, '?');
+  await openPiece(page, 'Jingle Bells');
+  await press(page, 'Chords and backing track');
+  await waitForScene(page, 'backing');
+  await expect.poll(() => sceneButton(page, 'backing', 'Play')).toBeGreaterThanOrEqual(0);
+  await clickButton(page, 'backing', await sceneButton(page, 'backing', 'Play'));
   await expect.poll(async () => (await clicks(page)).speakers).toBeGreaterThan(1);
   expect((await clicks(page)).keyboard).toBe(0);
   expectNoErrors(errors);
