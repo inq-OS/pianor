@@ -164,13 +164,19 @@ export function notesStatus(piece: Chart, kept: LearnProgress, settings: LearnSe
   return { medal: pieceClef(piece, kept, settings, practice), started: kept.lastDay !== null, numbers };
 }
 
+/** Where the piece in hand came from, the first that has one: the student's last chosen piece, the teacher's week piece, a plan's next step, the suggestion (core_26). */
+export const IN_HAND_FROM = ['chosen', 'week', 'plan', 'suggested'] as const;
+export type InHandFrom = (typeof IN_HAND_FROM)[number];
+
 /**
- * The piece in hand (ft_1_62 rule 1): the student's last chosen piece, else the teacher's week piece, else none; a piece the
- * library no longer has is as none. `AX-3 provisional:` the student's own choice wins over a newer week piece.
+ * The piece in hand (ft_1_62 rule 1), by the order of `IN_HAND_FROM`; a piece the library no longer has is as none. `AX-3
+ * provisional:` the student's own choice wins over a newer week piece.
  */
-export function pieceInHand(input: { chosen?: string | undefined; week?: string | undefined; has: (id: string) => boolean }): { piece: string; from: 'chosen' | 'week' } | null {
-  if (input.chosen !== undefined && input.has(input.chosen)) return { piece: input.chosen, from: 'chosen' };
-  if (input.week !== undefined && input.has(input.week)) return { piece: input.week, from: 'week' };
+export function pieceInHand(input: Partial<Record<InHandFrom, string | undefined>> & { has: (id: string) => boolean }): { piece: string; from: InHandFrom } | null {
+  for (const from of IN_HAND_FROM) {
+    const piece = input[from];
+    if (piece !== undefined && input.has(piece)) return { piece, from };
+  }
   return null;
 }
 

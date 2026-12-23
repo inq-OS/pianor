@@ -17,7 +17,11 @@ export interface FigureFrame {
 }
 
 export interface FigureOptions {
-  /** The size at a standing place (`StandingPlace.scale`): the figure is drawn at that size, never scaled as a bitmap. */
+  /**
+   * The size at a standing place (`StandingPlace.scale`): the figure is drawn at that size, never scaled as a bitmap. A small
+   * one is cast with smaller limbs; one larger than life size is the same figure sampled finer, so it keeps its build, its
+   * stance and what it holds.
+   */
   readonly scale?: number;
   /** The scene's hour: the figure takes the same light as the picture (d123); a ghost keeps its own glow. */
   readonly hour?: SkyPhase;
@@ -40,19 +44,20 @@ function asLook(person: Look | Readonly<Record<string, string>>): Look {
 /** The frames of a state; a state the person has no frames for (play without an instrument) is idle (A.4). */
 export function figureFrames(person: Look | Readonly<Record<string, string>>, state: ActorState, options: FigureOptions = {}): FigureFrame[] {
   const look = asLook(person);
-  const body = scaled(options.body ?? (look.child ? BODY_CHILD : BODY_A), options.scale ?? 1);
+  const scale = options.scale ?? 1, grid = FIGURE_GRID / Math.max(1, scale);
+  const body = scaled(options.body ?? (look.child ? BODY_CHILD : BODY_A), Math.min(1, scale));
   const reach = body.upperArm + body.foreArm;
   let poses = TEMPLATE_STATES[state].frames(look, reach);
   if (poses.length === 0) poses = TEMPLATE_STATES.idle.frames(look, reach);
   return poses.map((pose) => {
-    const coarse = castFigure(body, look, pose, FIGURE_GRID);
-    const frame = doubled(coarse);
+    const coarse = castFigure(body, look, pose, grid);
+    const frame = doubled(coarse, grid);
     return options.hour && options.hour !== 'day' && !look.ghost ? atHour(frame, options.hour) : frame;
   });
 }
 
-/** Every pixel of a figure cast on MI2's grid as a block of 2 x 2 fine pixels. */
-function doubled(f: ReturnType<typeof castFigure>): FigureFrame {
+/** Every pixel of a figure cast on a grid of `cell` as a block of 2 x 2 fine pixels, MI2's grid; the anchor's row is the lowest whose middle is over the ground. */
+function doubled(f: ReturnType<typeof castFigure>, cell: number): FigureFrame {
   const g = FIGURE_GRID;
   const w = f.w * g;
   const h = f.h * g;
@@ -62,7 +67,7 @@ function doubled(f: ReturnType<typeof castFigure>): FigureFrame {
       const from = (Math.floor(y / g) * f.w + Math.floor(x / g)) * 4;
       rgba.set(f.rgba.subarray(from, from + 4), (y * w + x) * 4);
     }
-  return { w, h, rgba, anchor: { x: Math.round(f.ox), y: Math.round(f.oy) } };
+  return { w, h, rgba, anchor: { x: Math.round((f.ox / cell) * g), y: Math.floor(f.oy / cell - 0.5 + 1e-6) * g + 1 } };
 }
 
 /** A frame under an hour's light, as the painted pictures take it (`lit` in keriPalette.ts). */

@@ -1,0 +1,99 @@
+/**
+ * The suggestion of what to play next tried on simulated students (core_26): whether every day has something to play, whether
+ * it repeats itself, how big its steps are and whether it leaves a skill behind. How long a piece takes is played out by the
+ * simulated learner (`learnPiece`, ft_1_71); who takes a suggestion and when the later stages are won are set per student.
+ * Invented students (AX-3 provisional): read a direction, not a day count.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { GAME_GATE, learnPiece, type LearnerNumbers, type LearnerTheory } from '../../src/core/autoplay';
+import type { Chart } from '../../src/core/chart';
+import { demandOf, type Ladder } from '../../src/core/concepts';
+import { difficultyOf } from '../../src/core/difficulty';
+import { shiftDay } from '../../src/core/plans/give';
+import { Random } from '../../src/core/random';
+import { suggestable, suggestToday, withTaken, workedOn, type OfferedPiece, type Suggested } from '../../src/core/suggest';
+import { isStudy } from '../../src/game/pieceList';
+import { pieceChart } from './labelledSet';
+
+/** The approved pieces the suggestion may name, as the game offers them. */
+export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces'): (OfferedPiece & { readonly chart: Chart })[] {
+  return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().flatMap((id) => {
+    const meta = JSON.parse(readFileSync(`${dir}/${id}/piece.meta.json`, 'utf8')) as { status: string; tags?: string[]; styles?: string[] };
+    const chart = meta.status === 'approved' && suggestable(meta) ? pieceChart(id) : null;
+    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta) }] : [];
+  });
+}
+
+export interface SuggestStudent {
+  readonly name: string;
+  readonly levels: Readonly<Record<string, number>>;
+  /** The share of days with a suggestion on which it is taken. */
+  readonly takes: number;
+  /** Days after its notes a piece's later stages are all won; null: never. */
+  readonly stagesIn: number | null;
+}
+
+export function suggestStudents(ladders: readonly Ladder[]): SuggestStudent[] {
+  const all = Object.fromEntries(ladders.filter((l) => l.kind !== 'hands').map((l) => [l.id, l.levels.length]));
+  const book = { 'reading-c4': 8, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 5, values: 8, intervals: 6 };
+  return [
+    { name: 'new, wins every stage at once', levels: {}, takes: 1, stagesIn: 0 },
+    { name: 'new, never wins the later stages', levels: {}, takes: 1, stagesIn: null },
+    { name: 'new, takes one in five', levels: {}, takes: 0.2, stagesIn: 3 },
+    { name: 'read a first book', levels: book, takes: 1, stagesIn: 3 },
+    { name: 'reads everything', levels: all, takes: 1, stagesIn: 0 },
+  ];
+}
+
+export interface SuggestRow {
+  readonly days: number;
+  /** Days with neither a piece being worked on nor a suggestion. */
+  readonly empty: number;
+  readonly learned: readonly string[];
+  /** The most days in a row the same piece was suggested. */
+  readonly sameInARow: number;
+  /** Pieces suggested, each once. */
+  readonly named: number;
+  /** The biggest step taken, and the day, from 1, the first piece of each skill was taken; null for never. */
+  readonly biggest: number;
+  readonly leftHand: number | null;
+  readonly twoHands: number | null;
+}
+
+/** The share of a piece right at first sight, the less the bigger the step. `AX-3 provisional`: invented. */
+const firstSight = (step: number) => Math.max(0.4, 0.85 - 0.015 * step);
+
+export function suggestJourney(offered: readonly (OfferedPiece & { readonly chart: Chart })[], ladders: readonly Ladder[], student: SuggestStudent, options: { readonly days: number; readonly seed: number; readonly theory: LearnerTheory; readonly numbers: LearnerNumbers }): SuggestRow {
+  const { days, seed, theory, numbers } = options;
+  const random = new Random(`suggest#${seed}`);
+  const levelled = new Set(ladders.filter((l) => l.kind !== 'hands').map((l) => l.id));
+  const start = '1999-01-01';
+  const known = new Set<string>(), won = new Set<string>();
+  const wins = new Map<number, string>();
+  let log: readonly Suggested[] = [], hand: { piece: string; learnedOn: number } | null = null;
+  let empty = 0, biggest = 0, sameInARow = 0, row = 0, before = '';
+  const first: Record<string, number> = {};
+  for (let day = 0; day < days; day++) {
+    if (hand && hand.learnedOn <= day) known.add(hand.piece);
+    const done = wins.get(day);
+    if (done) won.add(done);
+    const today = shiftDay(start, day);
+    if (hand && workedOn({ lastDay: shiftDay(start, Math.min(day, hand.learnedOn)), won: won.has(hand.piece) }, today)) continue;
+    const found = suggestToday({ offered, levels: student.levels, levelled, known, won, inHand: hand?.piece, log, today });
+    if (found === null) { empty++; continue; }
+    log = found.log;
+    row = found.shown.piece === before ? row + 1 : 1;
+    before = found.shown.piece;
+    sameInARow = Math.max(sameInARow, row);
+    if (random.next() >= student.takes) continue;
+    log = withTaken(log, found.shown.piece, today);
+    const piece = offered.find((p) => p.id === found.shown.piece)!;
+    biggest = Math.max(biggest, found.shown.step);
+    if ((piece.demand.hands ?? 0) === 2) first.left ??= day + 1;
+    if ((piece.demand.hands ?? 0) >= 3) first.two ??= day + 1;
+    const took = known.has(piece.id) ? 0 : learnPiece(piece.chart, { pieceId: piece.id, numbers, theory, seed: seed * 100 + known.size, gate: GAME_GATE, days: days - day, firstSight: firstSight(found.shown.step) }).learnedOn ?? days;
+    hand = { piece: piece.id, learnedOn: day + took };
+    if (student.stagesIn !== null) wins.set(day + Math.max(1, took + student.stagesIn), piece.id);
+  }
+  return { days, empty, learned: [...known], sameInARow, named: new Set(log.map((s) => s.piece)).size, biggest, leftHand: first.left ?? null, twoHands: first.two ?? null };
+}

@@ -6,6 +6,7 @@ import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PlaceId, SceneId, StringKey } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { PieceStatus } from '../curriculum/play';
+import type { Outing } from './habits';
 import type { Haunt } from './haunts';
 import type { WorldState } from './worldState';
 
@@ -17,6 +18,8 @@ export interface PresenceInput {
   readonly characters: readonly CharacterDef[];
   /** The scenes open to this player (ft_1_19): a character is only ever in one of them; absent, all of a character's own. */
   readonly openScenes?: readonly Haunt[] | undefined;
+  /** What the student's walk out is settled by (ft_1_25.AC8, AC9); absent, a plain day's first. */
+  readonly outing?: Outing | undefined;
   readonly world: WorldState;
   readonly curriculum: Curriculum;
   /** A.11, for the teacher's schedule and Kiur. */

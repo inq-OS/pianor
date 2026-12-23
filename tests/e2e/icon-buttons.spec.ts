@@ -20,7 +20,7 @@ async function tooltipOf(page: Page, key: string, index: number): Promise<string
 async function openRoom(page: Page): Promise<void> {
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
-  await page.waitForFunction(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Pick a piece to learn'));
+  await page.waitForFunction(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'The piece\'s map'));
 }
 
 test.describe('icon buttons', () => {

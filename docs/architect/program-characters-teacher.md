@@ -47,7 +47,7 @@ Decisions filed with the contracts: the save as documents (core_11, a futureproo
 
 ## 3. Parts
 
-The parts of the programme are named by their features; what is done is in each feature file's status. Three parts are held, each a tag in its feature file: the characters walking the map ([ft_1_24](../features/ft_1_24-scene-runtime-and-map-walkers.md)), the border guard, the third character ([ft_1_22](../features/ft_1_22-conversations-and-phrase-book.md)), and the teacher's statistics, calendar and requests ([ft_1_26](../features/ft_1_26-teachers-screen.md)).
+The parts of the programme are named by their features; what is done is in each feature file's status. Two parts are held, each a tag in its feature file: the border guard, the third character ([ft_1_22](../features/ft_1_22-conversations-and-phrase-book.md)), and the teacher's statistics, calendar and requests ([ft_1_26](../features/ft_1_26-teachers-screen.md)).
 
 
 ## Appendix: contracts
@@ -171,6 +171,7 @@ interface CharacterDef {
   readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number }; // d132: meeting counted in practice minutes, the cool-down after a lost tug in clean plays of that piece (3; ft_1_21.AC13, ft_1_25.AC3), never in hours
   readonly scenes?: readonly SceneId[];           // the only scenes it may be present in; absent, any (d376)
   readonly likes?: Likes;                         // the kinds of place that draw it, each with a weight (d376)
+  readonly habits?: readonly Habit[];             // what draws it elsewhere at an hour, in a wind, or once the student has played enough (d377)
   readonly places?: Readonly<Record<SceneId, PlaceId>>;  // where it stands in a scene; absent, the scene's last place
 }
 ```
