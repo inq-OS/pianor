@@ -107,4 +107,4 @@ Every slice that adds or changes a musical element runs the auto-player sweep be
 
 - The guitarist's own ballads come first (Nuages, Manoir de mes rêves, Anouman), kept private; arranged once the importer's triplet work is in, from tabs or recordings so the melodies are exact.
 - AX-3 provisional: swing ratio 2 to 1 for every tempo; real players swing less at speed ([core_09](../features/core_09-notation-growth.md) keeps the work).
-- IDEA: the shrinking exchange and the pump and the tune (program-concepts section 9) played in the manouche style.
+- IDEA: the student plays the pump (bass note, then chord) under a character's tune, then the two swap, in the manouche style; the turns of an exchange shrink from four bars to two to one and end on the close played three times together.
