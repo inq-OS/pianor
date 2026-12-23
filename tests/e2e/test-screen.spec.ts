@@ -58,6 +58,8 @@ test.describe('a test on the road (core_16)', () => {
     await expect.poll(() => roadNodes(page)).toEqual([expect.objectContaining({ id: 'check', state: 'suggested' }), expect.objectContaining({ id: 'whole', state: 'open' })]);
     await clickButton(page, 'road', await sceneButton(page, 'road', 'Test'));
     await waitForScene(page, 'test');
+    // the test's pay lifts Theory over its first level, which the end shows (ft_1_79.AC7)
+    await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { addTrainerXp(skill: string, xp: number): Promise<unknown> } }).profiles.addTrainerXp('theory', 49.95));
     // one open dot an item, no words (d312)
     await expect.poll(async () => (await sceneTexts(page, 'test')).filter((t) => t === '•')).toHaveLength(8);
     await shot(page, '1-test-ask');
@@ -65,6 +67,8 @@ test.describe('a test on the road (core_16)', () => {
     await expect.poll(async () => (await shown(page)).result).toMatchObject({ items: 8, firstTry: 8 });
     expect((await shown(page)).passed).toBe(true);
     await expect.poll(async () => (await sceneTexts(page, 'test')).includes('8/8')).toBe(true);
+    expect(await sceneTexts(page, 'test')).toContain('2');
+    await page.screenshot({ path: 'test-results/skills-risen-test.png' });
     await shot(page, '2-test-passed');
     // kept in the knowledge document: the best share and a test record
     await expect.poll(() => page.evaluate(async () => ((await window.__game.registry.get('context').profiles.knowledge()) as { tests?: Record<string, number> }).tests?.['steps-test'])).toBe(1);

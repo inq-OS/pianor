@@ -38,6 +38,7 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 - **ft_0_10.AC15** The note-name, ear, chord, scale, touch and tune trainers show at the top left what the items of the step in use have paid of all they hold, as two numbers over a gold bar that fills and never empties, with a tick once it is all paid; another step shows its own. A drill, which draws from many steps, shows none.
 - **ft_0_10.AC16** Each part of a piece (its chunk of bars) secured in Learn pays once, when its confirmation play counts: its share of ten clean plays of the piece at the pace the student learned it, never above the written tempo, through the buffer; of a two-hand piece the play of one hand alone pays none, as it earns no prize (ft_1_32 rule 13, AX-3 provisional); the XP stands on the screen for a moment. Started over or learned again a part pays nothing more, and a piece learned before this rule pays none for its parts. Whole plays pay as before (AC9).
 - **ft_0_10.AC17** Transposing, endings, major or minor and the steady beat pay by the step, not the tune: each step holds 20 XP and pays them out by AC11's rule, a round that counts as a right answer (`stepAnswer`). A lesson's line and a place in the test pay once; played again they pay only what the answer is better by.
+- **ft_0_10.AC18** A cleared step of a tune trainer that still holds XP comes back for one round, first, on a later day (`stepToAskAgain`), until three later days have paid the rest; that round, asked cold, counts as a whole row, and the row of the step now waits. The repeat sign stands before its number. A visit asks one such step; a missed one waits for another day; a step that paid all, or one cleared before AC17, never comes back. A character's rounds ask none.
 
 ## Where XP is going ([d356](../decisions/game.md#d356))
 
@@ -78,7 +79,6 @@ One rule for every exercise that asks the same items again and again (AC11, AC15
 
 Found on simulated students (trust the shape, not the figure): all the exercises together hold about 5,100 XP (640 of it the steps of the tune trainers; lesson lines are not counted), rank 12 of 20, so the last ranks need music. One who knows every note takes what the note names hold in about nine minutes. A rule that pays for one good run pays a beginner 60 to 90 of 100 XP for notes not known yet; counting later days brings that to 30 to 42. One who stays at seven right in ten earns for about three weeks and then nothing more, until the mistakes get fewer.
 
-- TODO(R2): a step of a tune trainer cleared after a miss still holds most of its XP, which later days pay; the trainer goes on to the next step, so it should ask such a step again on a later day by itself (today the student picks it on the strip).
 - TODO(painter, R2): the bar of AC15 (`drawPot`): plain numbers and a plain bar today.
 
 ## Farming map

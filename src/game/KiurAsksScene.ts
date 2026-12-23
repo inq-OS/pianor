@@ -40,6 +40,8 @@ const START_MS = 500;
 const VELOCITY = 90;
 /** A wrong key flashes red this long (ms of wall time). */
 const WRONG_FLASH_MS = 700;
+/** How long the last answer stands when the visit raised a skill or the rank. */
+const ROSE_MS = 2000;
 /** The dots of the visit: right at the first try, missed, not answered yet (d312: marks, no words). */
 const DOT: Record<ShoulderDot, { mark: string; colour: number }> = {
   right: { mark: MARK.right, colour: C.green },
@@ -83,6 +85,7 @@ export class KiurAsksScene extends PixelScene {
 
   init(data: KiurAsksData): void {
     // a finished card pays once, as a line read (ft_0_10.AC10)
+    this.riseFrom();
     const pay = this.linePay();
     // a miss plays the card's lesson's short form (core_17 rule 6)
     this.run = new ShoulderRun(data.cards ?? [], `shoulder-${Date.now()}`, pay, () => performance.now(), () => new Date().toISOString(), shortFormNotes);
@@ -113,7 +116,8 @@ export class KiurAsksScene extends PixelScene {
         // the first miss of a card: Kiur plays its answer, which the student copies (rule 3)
         if (before?.phase === 'ask') this.later(WRONG_FLASH_MS, () => this.playAnswer());
       } else if (result.cardDone) {
-        if (this.run.current() === null) this.later(WRONG_FLASH_MS, () => this.leave());
+        // a level reached stays long enough to be read
+        if (this.run.current() === null) this.later(this.roseOnVisit().length > 0 ? ROSE_MS : WRONG_FLASH_MS, () => this.leave());
         else this.later(0, () => this.startCard());
       }
       this.redraw();
@@ -145,7 +149,8 @@ export class KiurAsksScene extends PixelScene {
     const kiurW = Math.ceil(KIUR_SIZE.w / ART_DETAIL);
     this.fineImage(4 * ART_DETAIL, (STAFF_TOP - 2) * ART_DETAIL, KIUR_PERCHED).setName('kiurShoulder');
     this.drawDots();
-    if (!now) return;
+    // what the answers raised, once the last card is done, so it is never read as part of a question (ft_1_79)
+    if (!now) return void this.markLine(width / 2, LINE_Y, this.roseOnVisit(), C.gold);
     this.markLine(width / 2, LINE_Y, this.lineParts(now.card, now.phase), C.white);
     const asked = now.phase === 'ask';
     // the ask: the given note and the "?"; the copy: the given note and the whole answer, the cursor on the awaited one

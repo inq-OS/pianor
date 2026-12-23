@@ -80,6 +80,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected step!: Step;
   /** The step the student picked on the strip, until its row clears it; null: the first not cleared. */
   private picked: Step | null = null;
+  /** The round asks a cleared step again (ft_0_10.AC18); a visit has one such round, its first. */
+  private again = false;
+  private askedAgain = false;
   protected session: PlaySession | null = null;
   private listenAlong: ListenAlong | null = null;
   protected phase: 'play' | 'over' = 'play';
@@ -178,6 +181,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
+    this.askedAgain = false;
     this.pay = this.exercisePay();
     this.tunes = transposeTunes(tunePieces(pieces.list()), profiles.learningRecords, profiles.learnSettings);
     // back from Settings with the character already well, or no tune to play: nothing more to ask here
@@ -248,12 +252,17 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const { profiles } = contextOf(this), { progress } = this, { steps } = this.kind;
     this.logLeft();
     this.rounds += 1;
+    // from the stand a step known on an earlier day comes back for the visit's first round, if it still holds XP
+    const due = this.ask || this.picked || this.askedAgain ? null : profiles.stepToAskAgain(this.kind.pay, progress.cleared);
+    this.askedAgain = true;
+    const back = steps.filter((s) => s.id === due);
     const now = this.picked ?? steps.find((s) => s.id === stepNow(steps.map((o) => o.id), progress))!;
     const who = { level: profiles.progress.level.level, inHand: profiles.chosenInHand ?? null, last: progress.last };
-    for (const step of [now, ...steps.filter((s) => s !== now)]) {
+    for (const step of [...back, now, ...steps.filter((s) => s !== now && s.id !== due)]) {
       const round = this.makeRound(this.tunes, who, step, `${Date.now().toString(36)}-${this.rounds}`);
       if (!round) continue;
       this.step = step;
+      this.again = step.id === due;
       this.start(round);
       return true;
     }
@@ -314,7 +323,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** A note went wrong in a round that counted `before`: if it does not now, leaving the round does not save the row. */
   protected keepMiss(before: boolean): void {
-    if (before && !this.counts()) void this.keep(afterStepMiss(this.progress));
+    if (before && !this.counts() && !this.again) void this.keep(afterStepMiss(this.progress));
   }
 
   /** Nothing sounds or will sound by itself while the round runs on the clock, but the key `keep`. */
@@ -327,16 +336,17 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** Every note is there: the round is counted, kept and paid, and the whole tune sounds. */
   protected finish(): void {
     const { round, step, progress } = this, counted = this.counts();
-    const next = afterStepRound(progress, step.id, counted, roundKey(round), this.kind.row());
+    // a step asked again leaves the row of the step now as it is
+    const next = this.again ? { ...progress, rounds: progress.rounds + 1, last: roundKey(round) } : afterStepRound(progress, step.id, counted, roundKey(round), this.kind.row());
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
     void this.keep(next);
     const { profiles } = contextOf(this), before = profiles.progress;
     // the step is what pays, and its record tells on which days it was known (ft_0_10.AC17)
     const item = this.stepItem;
-    const xp = this.pay(item, stepAnswer(counted, this.wrongKeys));
+    const xp = this.pay(item, stepAnswer(counted, this.wrongKeys, this.again));
     void profiles.keepAnswers([{ item, firstTry: counted }], false);
-    this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp, rose: this.risen(before) ?? [] };
+    this.ended = { row: !counted ? 0 : this.again ? 1 : rowToward(progress, step.id) + 1, xp, rose: this.risen(before) ?? [] };
     this.logRound({ counted, xp: this.ended.xp });
     this.keepHelp(counted);
     this.phase = 'over';
@@ -453,10 +463,12 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     // a character's ailment shows its own picture and count, not the exercise's pot
     this.drawPot(ask ? null : stepWorth(this.stepItem));
     const sign = this.stepSign ? ['  ', this.stepSign] : [];
+    // a step that comes back says so, or it would look like steps lost
+    const back = this.again ? [TOOL_ICONS.repeat, ' '] : [];
     const step = ask
       ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
-      : this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length })), ...sign], C.white);
-    const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? rowToward(this.progress, this.step.id), need(), TICK);
+      : this.markLine(width / 2 - 24, COUNT_Y, [...back, TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length })), ...sign], C.white);
+    const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? (this.again ? 0 : rowToward(this.progress, this.step.id)), this.again ? 1 : need(), TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     if (this.ended && this.ended.xp > 0) {

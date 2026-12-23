@@ -16,7 +16,7 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
-import { exercisePot, ExerciseSitting, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
+import { exercisePot, ExerciseSitting, stepToAskAgain, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
 import type { LinePay } from '../../core/progression/playXp';
 import type { Skill } from '../../core/progression/skillLevels';
 import type { PlayMeasure } from '../../core/progression/playXp';
@@ -347,8 +347,8 @@ export class ProfileService {
   }
 
   /**
-   * How a lesson, Kiur's questions or the test pays a finished line (ft_0_10.AC10): by `lineXp`, priced by how new or due its
-   * item is today, through the trainer XP's buffer, the item recorded at once, so a lost round cannot take it away; saved in
+   * How a lesson, Kiur's questions or the test pays a finished line (ft_0_10.AC10): by `lineXp`, one of Kiur's questions
+   * by how new or due it is today, a lesson's or a test's line once (AC17), through the trainer XP's buffer, the item recorded at once, so a lost round cannot take it away; saved in
    * the background, and `saving` (when given) follows that save (whether it was stored). Returns the whole XP moved on.
    */
   linePay(saving?: (saved: Promise<boolean>) => void): LinePay {
@@ -402,6 +402,12 @@ export class ProfileService {
   /** What the items of an exercise's step have paid the player of what they hold (ft_0_10.AC15). */
   exercisePot(worth: ExerciseWorth): ExercisePot {
     return exercisePot(this.active.trainerItems ?? {}, worth);
+  }
+
+  /** The cleared step a tune trainer asks again today, null when none is due (ft_0_10.AC18). */
+  stepToAskAgain<S extends string>(trainer: string, cleared: readonly S[]): S | null {
+    const today = dayString(this.options.now?.() ?? new Date()), { id, day } = this.sitting;
+    return stepToAskAgain(trainer, cleared, this.active.trainerItems ?? {}, today, (item) => id === this.active.id && day.day === today && day.has(item));
   }
 
   /** The trainers' finished sessions, the latest last. */

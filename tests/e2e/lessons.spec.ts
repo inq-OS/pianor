@@ -71,6 +71,8 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.waitForTimeout(1500);
     await shot(page, 'show');
     await expect.poll(async () => (await run(page)).step, { timeout: 10_000 }).toBe('copy');
+    // a hair under the second level of Theory: the end shows it was reached (ft_1_79.AC7)
+    await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { addTrainerXp(skill: string, xp: number): Promise<unknown> } }).profiles.addTrainerXp('theory', 49.95));
     const before = await totalXp(page);
     await shot(page, 'copy');
     await playItem(page);
@@ -115,7 +117,8 @@ test.describe('theory lessons (ft_1_39)', () => {
     await shot(page, 'check');
     while ((await run(page)).step === 'check') await playItem(page);
     await expect.poll(async () => (await run(page)).medal).toBe('gold');
-    expect(await sceneTexts(page, 'lesson')).toContain('8/8');
+    expect(await sceneTexts(page, 'lesson')).toEqual(expect.arrayContaining(['8/8', '2']));
+    await page.screenshot({ path: 'test-results/skills-risen-lesson.png' });
     await shot(page, 'done');
     expect(await totalXp(page)).toBeGreaterThan(before);
     // the medal and the steps are kept in the knowledge document (core_14, ft_1_39 slice 2), and the book's suggestion moves on

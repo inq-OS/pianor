@@ -98,7 +98,6 @@ export const stringsEt: Record<StringKey, string> = {
   'card.passes': 'Läbimängimisi',
   'card.fiveStars': 'Viie tähega lood',
   'card.tugsWon': 'Võidud tegelaste üle',
-  'card.earPoints': 'Punktid kuulmise järgi',
   'room.door': 'Uks',
   'room.book': 'Raamat',
   'room.theory': 'Noodinimed',

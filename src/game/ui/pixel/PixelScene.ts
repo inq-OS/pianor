@@ -1718,6 +1718,17 @@ export abstract class PixelScene extends Phaser.Scene {
     return risen.length === 0 ? null : risen.flatMap((marks, i) => (i === 0 ? marks : [' ', ...marks]));
   }
 
+  /** The progress a visit is measured from (`riseFrom`). */
+  private visitStart: ProgressSummary | null = null;
+  /** A visit whose pay comes line by line begins here: `roseOnVisit` tells what rose since (ft_1_79 rule 5). */
+  protected riseFrom(): void {
+    this.visitStart = contextOf(this).profiles.progress;
+  }
+
+  protected roseOnVisit(): readonly MarkPart[] {
+    return (this.visitStart && this.risen(this.visitStart)) ?? [];
+  }
+
   /** The step's pot as drawn, for tests; null while a screen shows none. */
   protected potShown: ExercisePot | null = null;
 
