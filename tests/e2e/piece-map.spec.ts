@@ -23,6 +23,13 @@ const learning = (page: Page) => page.evaluate(() => (window.__game.scene.getSce
 test('ft_1_62.AC5 ft_1_62.AC4 the room\'s empty sheet opens Kiur\'s Learn book, and the piece learned becomes the piece in hand', async ({ page }) => {
   const errors = await toRoom(page);
   expect(await inHand(page)).toBeUndefined();
+  // nothing suggested either (core_26): the teacher's switch
+  await page.evaluate(async () => {
+    await window.__game.registry.get('context').profiles.updateLearnSettings({ suggest: false });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('profile');
+  });
+  await waitForScene(page, 'profile');
   await press(page, 'profile', 'Pick a piece to learn');
   await waitForScene(page, 'menu');
   expect(await sceneTexts(page, 'menu')).toContain('Learn with Kiur');

@@ -1,0 +1,138 @@
+// Covers core_26.AC1, core_26.AC2, core_26.AC4, core_26.AC6: the piece suggested to play next, from the menu to the keys.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+
+/** From the start screen into the room of the first player, who has played nothing. */
+async function toRoom(page: Page) {
+  const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  return errors;
+}
+/** The room opened again, so it reads the save. */
+async function roomAgain(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('profile');
+  });
+  await waitForScene(page, 'profile');
+}
+async function press(page: Page, key: string, label: string): Promise<void> {
+  await expect.poll(() => sceneButton(page, key, label)).toBeGreaterThanOrEqual(0);
+  await clickButton(page, key, await sceneButton(page, key, label));
+}
+/** `piece` in hand since long ago and not practised (as a save from before the day was kept). */
+const leftForDays = (page: Page, piece: string) => page.evaluate(async (id) => {
+  const profiles = window.__game.registry.get('context').profiles;
+  await profiles.holdPiece(id);
+  delete profiles.active.inHandOn;
+}, piece);
+/** Plays the first note the practice screen waits for. */
+async function playFirstNote(page: Page): Promise<void> {
+  const midi = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { chart: { notes: { midi: number }[] } }).chart.notes[0]!.midi);
+  await playWithVirtualPiano(page, [midi]);
+}
+const inHand = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.chosenInHand as string | undefined);
+const suggestions = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.suggestions as { piece: string; taken?: boolean }[]);
+const playing = (page: Page) => page.evaluate(() => {
+  const scene = window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string }; learn: unknown };
+  return { piece: scene.fullChart.id, learning: scene.learn !== null };
+});
+/** What the room's buttons that lead to a next piece are called. */
+const nextLabels = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).map((b) => b.options.label).filter((l) => l.startsWith('Next')));
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOT_DIR) await page.waitForTimeout(1500).then(() => page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }));
+};
+
+test('core_26.AC1 a new student\'s map holds a piece to begin with, one press from the keys, and it becomes the piece in hand', async ({ page }) => {
+  const errors = await toRoom(page);
+  await expect.poll(async () => (await suggestions(page)).length).toBe(1);
+  const { piece } = (await suggestions(page))[0]!;
+  expect(await inHand(page)).toBeUndefined();
+  const title = await page.evaluate((id) => window.__game.registry.get('context').pieces.find(id).chart.title as string, piece);
+  await expect.poll(() => sceneTexts(page, 'profile')).toContain(title);
+  await shot(page, 'room-new-student');
+  await press(page, 'profile', 'Notes');
+  await waitForScene(page, 'practice');
+  expect(await playing(page)).toEqual({ piece, learning: true });
+  // only looked at so far: its first note takes it in hand
+  expect(await inHand(page)).toBeUndefined();
+  await playFirstNote(page);
+  await expect.poll(() => inHand(page)).toBe(piece);
+  expect(await suggestions(page)).toEqual([expect.objectContaining({ piece, taken: true })]);
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+test('core_26.AC4 beside a piece left alone a pointer opens the next one; beside a piece being worked on there is none', async ({ page }) => {
+  const errors = await toRoom(page);
+  await leftForDays(page, 'both-hands');
+  await roomAgain(page);
+  await expect.poll(async () => (await nextLabels(page)).length).toBe(1);
+  expect(await sceneTexts(page, 'profile')).toContain('Both Hands');
+  await shot(page, 'room-next-beside');
+  await press(page, 'profile', (await nextLabels(page))[0]!);
+  await waitForScene(page, 'practice');
+  const { piece, learning } = await playing(page);
+  expect([piece === 'both-hands', learning]).toEqual([false, true]);
+  // a look and Back: the piece in hand is still there, and the pointer beside it names the same piece
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'profile');
+  await expect.poll(() => sceneTexts(page, 'profile')).toContain('Both Hands');
+  expect(await inHand(page)).toBe('both-hands');
+  await expect.poll(async () => (await nextLabels(page)).length).toBe(1);
+  await press(page, 'profile', (await nextLabels(page))[0]!);
+  await waitForScene(page, 'practice');
+  expect((await playing(page)).piece).toBe(piece);
+  await playFirstNote(page);
+  await expect.poll(() => inHand(page)).toBe(piece);
+  // just taken in hand, it is being worked on
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'profile');
+  await expect.poll(() => sceneButton(page, 'profile', 'The piece\'s map')).toBeGreaterThanOrEqual(0);
+  expect(await nextLabels(page)).toEqual([]);
+  expectNoErrors(errors);
+});
+
+test('core_26.AC2 core_26.AC6 a teacher\'s piece is shown instead, and the teacher\'s switch leaves the sheet empty', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: 'both-hands', deadline: '1990-01-01', priority: 5 }] });
+  });
+  await roomAgain(page);
+  await expect.poll(() => sceneTexts(page, 'profile')).toContain('Both Hands');
+  await expect.poll(() => nextLabels(page)).toEqual(['Next on your road']);
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [] });
+    await profiles.updateLearnSettings({ suggest: false });
+  });
+  await roomAgain(page);
+  await expect.poll(() => sceneButton(page, 'profile', 'Pick a piece to learn')).toBeGreaterThanOrEqual(0);
+  expect(await nextLabels(page)).toEqual([]);
+  expectNoErrors(errors);
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('core_26.AC4 the pointer\'s first tap names the suggested piece, the next opens it', async ({ page }) => {
+    const errors = await toRoom(page);
+    await leftForDays(page, 'both-hands');
+    await roomAgain(page);
+    await expect.poll(async () => (await nextLabels(page)).length).toBe(1);
+    const label = (await nextLabels(page))[0]!;
+    const at = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', label));
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(() => page.evaluate((l) => (window.__game.scene.getScene('profile').buttons as { options: { label: string }; tooltipShown: string | null }[]).find((b) => b.options.label === l)?.tooltipShown, label)).toBe(label);
+    await page.waitForTimeout(500);
+    await shot(page, 'room-next-named');
+    expect(await activeScene(page)).toBe('profile');
+    await page.touchscreen.tap(at.x, at.y);
+    await waitForScene(page, 'practice');
+    expectNoErrors(errors);
+  });
+});

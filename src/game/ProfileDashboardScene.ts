@@ -102,8 +102,8 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { dayString } from '../io/teacher/teacherDesk';
 import { parentText } from '../core/text/parentText';
 import { itemsWithPrizes, loadRoad, prizesEarnedBy, roadMap, roadOffer, type RoadData } from './road/roadData';
-import type { PlayerRoad } from '../core/plans/playerRoad';
-import { openSuggested } from './road/openNode';
+import { nextRoad, type PlayerRoad } from '../core/plans/playerRoad';
+import { openRoadNode, openSuggested } from './road/openNode';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { polygon, pt } from './ui/sharp/shapes';
 import { fullAccess } from './fullAccess';
@@ -122,7 +122,8 @@ import { openOverlay } from './scenes';
 import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
-import { gatesOf, LAYER_NAME, pressGate, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
+import { readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
 import { PAPER } from './ui/sharp/pieceMapShapes';
@@ -381,6 +382,8 @@ export class ProfileDashboardScene extends PixelScene {
   private deskButtons: PixelButton[] = [];
   /** The piece in hand at the room's foot (ft_1_62 rule 5): null with none, undefined until it is read on this visit. */
   private held: HeldPiece | null | undefined = undefined;
+  /** The piece suggested to play next beside the one in hand (core_26); null while there is none. */
+  private suggested: Chart | null = null;
 
   constructor() {
     super('profile');
@@ -533,8 +536,10 @@ export class ProfileDashboardScene extends PixelScene {
     this.worldSaves = false;
     this.road = null;
     this.held = undefined;
-    void readPieceInHand(contextOf(this)).then((held) => {
+    this.suggested = null;
+    void readHand(contextOf(this)).then(({ held, next }) => {
       this.held = held;
+      this.suggested = next;
       if (this.sys.isActive()) this.redraw();
     });
     this.tug = null;
@@ -826,6 +831,7 @@ export class ProfileDashboardScene extends PixelScene {
       // the whole sheet under the title opens it, as the sheet with a piece pulls the map out
       const press = onScreen(layout.box, screen);
       this.button({ ...rectCentre(press), label, tooltip: label, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => (roadGiven ? startScene(this, 'road') : startScene(this, 'menu', { forKiur: 'learn', holds: true })) });
+      this.nextStepMark(layout);
       return;
     }
     const gates = gatesOf(contextOf(this), held.chart);
@@ -863,9 +869,7 @@ export class ProfileDashboardScene extends PixelScene {
     const open = t(hasRoad ? 'room.roadChart' : 'pieceMap.open');
     const press = onScreen(written, screen);
     const strip = this.button({ ...rectCentre(press), label: open, tooltip: `${whole}: ${open}`, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
-    // the next step's pointer at the title's far end, by the curled corner
-    const end = onTable(layout.table, to.x, to.y);
-    this.nextStepMark({ x: end.x - 6, y: end.y, w: 6, h: 6 });
+    this.nextStepMark(layout);
     // the lit gate over the strip: one press for the daily grind
     const next = gates.findIndex((g) => g.next);
     const at = marks[next];
@@ -901,18 +905,30 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * The tucked map's next step (ft_1_45 rule 5, AC2): a gold pointer at the strip's top right corner, one press from the room
-   * to the suggested node of the first plan, or to the test on a link when that comes first. Nothing without a road or a next
-   * step. A plain placeholder: TODO(painter, R2) in ft_1_45 dresses it.
+   * The tucked map's next step (ft_1_45 rule 5, AC2): a gold pointer at the title's far end, by the curled corner, one press
+   * from the room to the suggested node of the first plan that has one, or to the test on a link when that comes first; with
+   * no plan's step, to the piece suggested beside the one in hand (core_26), named in its bubble. Nothing with neither. A
+   * plain placeholder: TODO(painter, R2) in ft_1_45 dresses it.
    */
-  private nextStepMark(strip: Rect): void {
-    const first = this.road?.roads[0];
-    if (first === undefined || (first.road.suggested === null && first.road.suggestedTest === null)) return;
+  private nextStepMark(layout: TuckedLayout): void {
+    const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested;
+    if (step === null && piece === null) return;
+    const end = onTable(layout.table, layout.title.to.x, layout.title.to.y);
     // a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
-    const mark = { x: strip.x + strip.w - 5, y: strip.y - 5, w: 11, h: 11 };
+    const mark = { x: end.x - 5, y: end.y - 5, w: 11, h: 11 };
     const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
     this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX).setName('roadNext'));
-    this.button({ ...rectCentre(mark), label: t('room.roadNext'), tooltip: t('room.roadNext'), picture: createBitmap(mark.w, mark.h), onClick: () => openSuggested(this, first.road, 'profile', first.plan) });
+    const label = step === null && piece ? t('room.suggested', { title: pieceTitle(piece) }) : t('room.roadNext');
+    // a finger has no hover to read the piece's name by: its first tap says it, the next opens it (the ergonomics review)
+    let said = false;
+    const open = () => {
+      if (step) openSuggested(this, step.road, 'profile', step.plan);
+      else if (this.input.activePointer.wasTouch && !said) {
+        said = true;
+        button.sayName();
+      } else if (piece) openRoadNode(this, { kind: 'piece', id: piece.id, ref: piece.id }, 'profile');
+    };
+    const button: PixelButton = this.button({ ...rectCentre(mark), label, tooltip: label, picture: createBitmap(mark.w, mark.h), onClick: open });
   }
 
   /**

@@ -1,5 +1,5 @@
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_ORDERS, AUTOTRAIN_RULES, type AutotrainAid, type AutotrainNumber, type AutotrainSettings } from '../../core/autotrain/rules';
-import { endingOn, learnNoteLoop, learnPulseHelp, modesOn, steadyOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
+import { endingOn, learnNoteLoop, learnPulseHelp, modesOn, steadyOn, suggestOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
 import { conceptFormOn } from '../../core/exchange/concept';
 import { COUNTS_FROM } from '../../core/learn/performance';
 import { NOTE_LOOP_RULES } from '../../core/learn/noteLoop';
@@ -15,7 +15,7 @@ import { t } from '../../core/text/strings';
  */
 
 /** The aids, a Yes and No line each: Notes' loop of a missed note, Pulse's, the book's, the oak spirit's new questions, the stand's trainers on known tunes, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
-export const LEARN_HELP_LINES = ['noteLoop', 'pulseClick', 'tidyCard', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', ...AUTOTRAIN_AIDS] as const;
+export const LEARN_HELP_LINES = ['noteLoop', 'pulseClick', 'tidyCard', 'suggest', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', ...AUTOTRAIN_AIDS] as const;
 export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
 
 /** The Tempo layer's numbers, a stepped line each, in the order of `AUTOTRAIN_RULES`. */
@@ -43,6 +43,8 @@ export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
       return learnPulseHelp(settings);
     case 'tidyCard':
       return tidyCardOn(settings);
+    case 'suggest':
+      return suggestOn(settings);
     case 'conceptExchange':
       return conceptFormOn(settings.conceptExchange);
     case 'transpose':
@@ -78,6 +80,11 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
       const next: LearnSettings = { ...settings };
       delete next.tidyCard;
       return on ? next : { ...next, tidyCard: false };
+    }
+    case 'suggest': {
+      const next: LearnSettings = { ...settings };
+      delete next.suggest;
+      return on ? next : { ...next, suggest: false };
     }
     case 'conceptExchange': {
       const next: LearnSettings = { ...settings };
@@ -212,6 +219,8 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
       return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
     case 'tidyCard':
       return t('teacher.learnHelp.note.tidyCard', { n: TIDY_RULES.overPieces });
+    case 'suggest':
+      return t('teacher.learnHelp.note.suggest');
     case 'conceptExchange':
       return t('teacher.learnHelp.note.conceptExchange');
     case 'transpose':
@@ -240,7 +249,7 @@ export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: Le
   const per = Math.max(1, Math.floor(rows));
   const parts: Record<LearnHelpPart, LearnHelpEntry[]> = {
     learn: [...(['noteLoop', 'pulseClick'] as const).map((aid) => ({ aid })), { counts: true }],
-    book: (['tidyCard', 'conceptExchange'] as const).map((aid) => ({ aid })),
+    book: (['tidyCard', 'suggest', 'conceptExchange'] as const).map((aid) => ({ aid })),
     stand: (['transpose', 'ending', 'modes', 'steady'] as const).map((aid) => ({ aid })),
     tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
     numbers: TEMPO_NUMBERS.map((number) => ({ number })),
