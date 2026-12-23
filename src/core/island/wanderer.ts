@@ -47,7 +47,7 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
     {
-      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads'],
+      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads', 'plaza'],
       unwell: { ailment: { need: 'home', picture: 'far-home' }, chance: 0.25, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
     },
   ],

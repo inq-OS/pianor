@@ -1891,8 +1891,8 @@ interface AskedExchange {
 }
 
 /** A scene an exit can lead to: one of the adventure scenes the game registers. */
-function isAdventureScene(id: string): id is 'knoll' | 'crossroads' | 'docks' {
-  return id === 'knoll' || id === 'crossroads' || id === 'docks';
+function isAdventureScene(id: string): id is 'knoll' | 'crossroads' | 'docks' | 'plaza' {
+  return id === 'knoll' || id === 'crossroads' || id === 'docks' || id === 'plaza';
 }
 
 /** Where actor `id` stands in the view's back-to-front order; one off the stage sorts first (it is hidden). */

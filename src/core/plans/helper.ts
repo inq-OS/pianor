@@ -278,7 +278,7 @@ export function missedPieces(log: PracticeLog, pieces: readonly string[]): Misse
 }
 
 /** The scenes of Keri a helper may stand in (never the room, d354); an open one is drawn for the day. `AX-3 provisional:` the wanderer's. */
-export const HELPER_SCENES: readonly string[] = ['knoll', 'docks', 'crossroads'];
+export const HELPER_SCENES: readonly string[] = ['knoll', 'docks', 'crossroads', 'plaza'];
 
 /**
  * The helper standing in a scene of Keri today (ft_1_55.AC6, d354): the first one open today, in one of `HELPER_SCENES` that is

@@ -48,6 +48,13 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     birds: 'two gulls fly as a flock by day and in the half light',
     small: 'fireflies light up and fade over the grass from dusk to dawn',
   },
+  plaza: {
+    fire: 'a thin thread of smoke rises from the far knoll\'s fire by day and in the half light; the windows\' lamps burn steady behind their glass, as does the lighthouse\'s beam',
+    water: 'the sea is lit live: strokes come and go on their own',
+    wind: 'every carnival flag swings from its rope, harder as a gust reaches it; clouds surge with the gusts and the smoke bends',
+    birds: 'four gulls fly as a flock over the sea by day and in the half light; one sits on the chimney, two on the skerry',
+    small: 'fireflies light up and fade over the meadow from dusk to dawn',
+  },
 };
 
 /** What is wrong with a place's list: an answer missing, too short to say anything, or a `none:` with no reason. Empty when it is in order. */

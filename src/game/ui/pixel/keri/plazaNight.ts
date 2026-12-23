@@ -44,6 +44,8 @@ const PLACES = ((): Map<number, readonly [readonly number[], number]> => {
 
 /** The steps a lamp's light falls off in: from this much light on, how far up the lamplight's run the palest stone stands, and how pale a thing must be to turn warm at all. */
 const STEPS = [[0.74, 1, 0.14], [0.5, 0.88, 0.16], [0.34, 0.74, 0.2], [0.22, 0.6, 0.34], [0.14, 0.48, 0.6]] as const;
+/** How far down its run a thing sinks where no light falls. */
+const DARK = 0.56;
 const GREEN = new Set([...F.bush, ...F.far]);
 
 /** Lays the night over a finished picture. `great` is the lighthouse's own light, cool and wide; `lamps` are the warm ones. */
@@ -61,8 +63,14 @@ export function nightfall(pic: Uint8Array, w: number, spot: Spot, tris: readonly
     // what was near black stays so, right beside the warmest light
     if (step && t > step[2]) { pic[i] = of(F.lamp, step[1] * clamp01(1.3 * t - 0.2)); continue; }
     const cool = reaches(great, high, at.p, at.n) * rag;
-    pic[i] = of(run, t * (warm > 0.09 ? 0.92 : cool > 0.5 ? 0.86 : cool > 0.34 ? 0.76 : cool > 0.2 ? 0.66 : 0.56));
+    pic[i] = of(run, t * (warm > 0.09 ? 0.92 : cool > 0.5 ? 0.86 : cool > 0.34 ? 0.76 : cool > 0.2 ? 0.66 : DARK));
   }
+}
+
+/** What no light reaches, in the night's own tone: the flags on their ropes. */
+export function unlit(c: number): number {
+  const own = PLACES.get(c);
+  return own ? of(own[0], own[1] * DARK) : c;
 }
 
 /** The night sky: stars in its dark part, and the lighthouse's beam that stands across it, two flat steps of paler blue from the tower to the picture's edge. */

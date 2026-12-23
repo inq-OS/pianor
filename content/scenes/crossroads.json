@@ -65,6 +65,18 @@
       "to": "knoll",
       "name": "map.scene.knoll",
       "arrow": "right"
+    },
+    {
+      "id": "to-plaza",
+      "area": {
+        "x": 345,
+        "y": 165,
+        "w": 95,
+        "h": 50
+      },
+      "to": "plaza",
+      "name": "map.scene.plaza",
+      "arrow": "up-right"
     }
   ]
 }

@@ -1,7 +1,13 @@
+import { PLAZA_WAY, type PlazaPlan } from '../../../../core/layout/plaza.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import type { World } from '../../../../core/world/world.ts';
+import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
+import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import type { SmokeTones } from '../paint/smoke.ts';
 import { add, Build, cross, dot, mul, norm, rayOf, seen, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { bushAt } from './kit/bushes.ts';
@@ -9,25 +15,25 @@ import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea, type SeaGround } from './kit/water.ts';
 import { boardLeaf, roofTone, wallTone, type Look } from './plazaHouses.ts';
 import { F, of, R, SHARED } from './plazaInks.ts';
-import { nightfall, nightSky, type Lamp } from './plazaNight.ts';
+import { nightfall, nightSky, unlit, type Lamp } from './plazaNight.ts';
 import { brickTone, DRUM, drumReach, drumTone, rimTone } from './plazaTower.ts';
-import { anchor, bunting, creels, flying, gull, net, oars, rack, ring, rock, sailing, shallows, sign, skerry, standing, well, wheel, type Put } from './plazaProps.ts';
+import { anchor, bunting, creels, gull, net, oars, rack, ring, rock, sailing, shallows, sign, skerry, standing, well, wheel, type Put } from './plazaProps.ts';
 import { serpents } from './plazaSerpent.ts';
 import { paintShoreTree } from './shoreTree.ts';
 import { paintEarth, paintTree, treeShade, type TreeAge, type TreeInks } from './plazaTree.ts';
 
 /**
- * The village plaza seen from over the cinema's roof, looking west (`shelf/docs/keri/scene-square.md`): the round of worn
+ * The village plaza seen from over the cinema's roof, looking west (`docs/keri/scene-plaza.md`): the round of worn
  * cobbles with its bed in the middle of the picture, where the player plants a tree (`plazaTree.ts`), the way in between the red shed and the lighthouse, the path to
- * the pier round the old boat shed. A first pass: the paving, the bed and the far knoll are painted, the houses, the lighthouse
- * and the land round them are plain blocks that hold their place, their colour and their shade.
+ * the pier round the old boat shed. It is painted once; what lives in it (the clouds, the sea, the flags, the smoke) is
+ * handed to the game apart, which moves it on the place's wind.
  *
  * Metres: the lighthouse is the origin, x east, z north, y up from the sea, as in the world model
  * (`content/world/keri.json`). The paving follows the 1991 game's town streets: a pale ground of worn stone with no
  * drawn joints, warm rounded cobbles in drifts, and the cast shade carrying the plane.
  */
 
-export const PLAZA_W = 640, PLAZA_H = 360;
+const PLAZA_W = 640, PLAZA_H = 360;
 const DEG = Math.PI / 180;
 type Flat = readonly [number, number];
 
@@ -37,7 +43,7 @@ export const plazaPalette = (phase: SkyPhase): readonly number[] => SHARED.at(ph
 // ---- where things are
 
 const EYE: V3 = [48, 19, -19], AT: V3 = [8.4, 5.5, -24.8];
-export const plazaView = (): View => viewFrom(EYE, AT, 320 / Math.tan(30 * DEG), 320, 230);
+const lookOver = (): View => viewFrom(EYE, AT, 320 / Math.tan(30 * DEG), 320, 230);
 /** The sun stands in the south-west, behind the houses: their near walls lie in shade and their shadows come toward the viewer. */
 const SUN = norm([-0.55, 0.98, -0.7]);
 /** The plaza's level over the sea, its middle and its half widths. */
@@ -63,15 +69,19 @@ const off = (line: readonly Flat[], x: number, z: number): number => {
   }
   return best;
 };
-/** How far inside the coast a place is, in metres (below 0 on the sea). */
-function inland(coast: readonly Flat[], x: number, z: number): number {
-  let best = 1e9, inside = false;
-  for (let i = 0, j = coast.length - 1; i < coast.length; j = i++) {
-    const [a, b] = coast[j]!, [c, d] = coast[i]!, dx = c - a, dz = d - b, t = clamp01(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz + 1e-9));
-    best = Math.min(best, Math.hypot(x - a - dx * t, z - b - dz * t));
-    if (b > z !== d > z && x < a + ((z - b) / (d - b)) * dx) inside = !inside;
-  }
-  return inside ? best : -best;
+/** Tells how far inside the coast a place is, in metres (below 0 on the sea). Asked for every pixel, so the coast is laid out flat once. */
+function shoreOf(coast: readonly Flat[]): (x: number, z: number) => number {
+  const count = coast.length, side = Float64Array.from(coast.flatMap(([a, b], i) => { const [c, d] = coast[(i + 1) % count]!; return [a, b, c - a, d - b, 1 / ((c - a) ** 2 + (d - b) ** 2 + 1e-9)]; }));
+  return (x, z) => {
+    let best = Infinity, inside = false;
+    for (let i = 0; i < side.length; i += 5) {
+      const px = x - side[i]!, pz = z - side[i + 1]!, dx = side[i + 2]!, dz = side[i + 3]!, t = Math.max(0, Math.min(1, (px * dx + pz * dz) * side[i + 4]!));
+      const ox = px - dx * t, oz = pz - dz * t, far = ox * ox + oz * oz;
+      if (far < best) best = far;
+      if (pz < 0 !== pz < dz && px < (pz / dz) * dx) inside = !inside;
+    }
+    return (inside ? 1 : -1) * Math.sqrt(best);
+  };
 }
 
 /** The nineties' lean: what stands tall fans out from the picture's middle, more the higher it is. */
@@ -202,7 +212,7 @@ const windowLamps = (): Lamp[] => [
   shining(2, 3.5, 1.85, 1.5, 5), shining(2, 10.6, 1.85, 1.5, 5),
   shining(1, 3, 2, 1.9, 4.4), shining(1, 9.6, 2, 1.9, 4.4),
 ];
-/** Where no lamp reaches: what hangs in the air (the flags, the roofs' ironwork) keeps the night's own colours. */
+/** Where no lamp reaches: what stands up in the air (the roofs' ironwork) keeps the night's own colours. */
 const AIR: V3 = [0, 1000, 0];
 /** The lighthouse's own light, over the picture's edge. It is told higher than it hangs, or the gallery's rim would keep it off the whole plaza. */
 const GREAT_LIGHT: Lamp = { at: [2, LEVEL + 46, -3], strong: 1.6, reach: 38 };
@@ -211,9 +221,29 @@ const GREAT_LIGHT: Lamp = { at: [2, LEVEL + 46, -3], strong: 1.6, reach: 38 };
 
 interface Ground { p: V3; far: number; inland: number }
 
-/** Paints the plaza at an hour. `coast` is the island's outline from the world model, in metres; `age` is how far the player's tree has grown. */
-export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age: TreeAge = 'none'): Uint8Array {
-  const w = PLAZA_W, h = PLAZA_H, view = plazaView(), stage = new Stage(w, h, view), pic = new Uint8Array(w * h), b = new Build();
+/** The painted plaza at one hour, as `sceneLife.ts` shows it. */
+export interface PlazaPicture {
+  palette: readonly number[];
+  /** The whole picture, its sky bare: one look, for nothing in it is painted in a loop. */
+  frames: Bitmap[];
+  /** What stands before the sky where the clouds go: the lighthouse. */
+  fore: Overlay;
+  clouds: { x: number; y: number; bitmap: Bitmap }[];
+  /** The sea's strokes, lit as the game runs (`paint/live.ts`). */
+  water: LiveWater;
+  /** The gulls' colour, a place of the palette. */
+  gull: number;
+  /** The tones of the thread of smoke over the far knoll's fire. */
+  smoke: SmokeTones;
+  /** The carnival flags in still air, back to front, each with its corner in the picture; the wind moves them (`sway.ts`). */
+  flags: { x: number; y: number; bitmap: Bitmap }[];
+  /** The ropes they hang on, laid over them. */
+  ropes: Overlay;
+}
+
+/** Paints the plaza of `world` at an hour; `age` is how far the player's tree has grown. */
+export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: TreeAge = 'none'): PlazaPicture {
+  const inland = shoreOf(world.coast), { w, h } = plan.fine, view = lookOver(), stage = new Stage(w, h, view), pic = new Uint8Array(w * h), b = new Build();
   b.bend = fan;
   HOUSES.forEach((q, k) => house(b, q, k + 1));
   tower(b);
@@ -235,23 +265,27 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   };
   const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) pic[py * w + px] = c; };
   const brush = brushOn({ width: w, height: h, pixels: pic }, SHARED, phase, -0.7);
-  const night = brush.hour.night, horizon = Math.round(seen(view, add(EYE, mul(FLAT, 5000)))[1]);
+  const night = brush.hour.night, dusk = phase === 'dusk', { horizon } = plan;
   const ground = new Array<Ground | undefined>(w * h);
   for (let y = horizon + 1; y < h; y++) for (let x = 0; x < w; x++) {
     const d = rayOf(view, x, y), hit = (lvl: number): V3 => add(EYE, mul(d, (lvl - EYE[1]) / d[1]));
-    let p = hit(LEVEL), deep = inland(coast, p[0], p[2]);
-    if (deep < 14) for (let k = 0; k < 3; k++) { p = hit(Math.max(0, Math.min(LEVEL, 0.17 * deep))); deep = inland(coast, p[0], p[2]); }
+    let p = hit(LEVEL), deep = inland(p[0], p[2]);
+    if (deep < 14) for (let k = 0; k < 3; k++) { p = hit(Math.max(0, Math.min(LEVEL, 0.17 * deep))); deep = inland(p[0], p[2]); }
     ground[y * w + x] = { p, far: dot(sub(p, EYE), view.ahead), inland: deep };
   }
   paintSky(put, w, horizon);
-  paintSea(brush, ground, horizon);
+  const sky = pic.slice(), live = new LiveRecorder(w, h, () => pic, horizon, PLAZA_WAY, R.foam);
+  live.on = true;
+  paintSea({ ...brush, live }, ground, horizon, phase === 'day');
+  live.on = false;
+  const open = pic.slice();
   for (let i = 0; i < pic.length; i++) { const g = ground[i], c = g && g.inland <= 0 && g.far < 118 ? shallows(i % w, Math.floor(i / w), -g.inland) : undefined; if (c !== undefined) pic[i] = c; }
   offshore(put);
   for (let i = 0; i < pic.length; i++) {
     const g = ground[i];
     if (g && g.inland > 0 && g.far < stage.far[i]! - 0.02) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
     const made = stage.made[i]!, x = i % w, y = Math.floor(i / w);
-    if (made) pic[i] = block(stage, i, shaded, night);
+    if (made) pic[i] = block(stage, i, shaded, night || dusk);
     else if (g && g.inland > 0) pic[i] = land(g, x, y, shaded);
   }
   const hidden = (x: number, y: number, far: number): boolean => stage.far[Math.round(y) * w + Math.round(x)]! < far;
@@ -262,11 +296,11 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
     if (y > 113 && stage.made[i]) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
     pic[i] = c;
   }, (x, y) => ground[y * w + x]!.p);
-  const open: Put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h && !stage.made[y * w + x]) pic[y * w + x] = c; };
-  boulders(open, ground);
-  flowers(open, ground, stage);
+  const free: Put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h && !stage.made[y * w + x]) pic[y * w + x] = c; };
+  boulders(free, ground);
+  flowers(free, ground, stage);
   growth(put, ground, hidden, shaded);
-  sign(open, 485, 147);
+  sign(free, 485, 147);
   for (const q of [...WILD].sort((a, c) => seen(view, [c.x, c.y, c.z])[2] - seen(view, [a.x, a.y, a.z])[2])) {
     const [x, y, far] = seen(view, [q.x, q.y, q.z]), r = (q.r * view.k) / far, clear = { ...brush, put: (px: number, py: number, c: number): void => { if (!hidden(px, py, far)) put(px, py, c); } };
     bushAt(clear, [{ x, y, r }, { x: x - r * 0.9, y: y + r * 0.35, r: r * 0.7 }, { x: x + r * 0.85, y: y + r * 0.4, r: r * 0.66 }], F.bush, Math.round(q.x * 5), y + r * 0.7);
@@ -280,23 +314,39 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   gull(put, perch[0], perch[1]);
   const bare = pic.slice();
   serpents(put);
-  bunting(put);
-  const hung = pic.map((c, i) => (c === bare[i] ? 0 : 1));
-  // by night the sea's dark tones stand further apart to the eye: the day's grain would be static there
-  if (!night) grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
+  const high = pic.map((c, i) => (c === bare[i] ? 0 : 1)), before = pic.map((c, i) => (c === sky[i] ? 0 : 1)), covered = pic.map((c, i) => (c === open[i] ? 0 : 1));
+  // in the half light and by night the sea's tones stand further apart to the eye: the day's grain would be static there
+  if (phase === 'day') grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
   grain(pic, w, [{ run: F.lime, dash: 2 }], { seed: 8, strength: 0.05 });
   if (night) {
     nightSky(pic, w, horizon);
     const up: V3 = [0, 1, 0], three = (a: Float32Array, i: number): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!];
-    nightfall(pic, w, (i) => (hung[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i) } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
+    nightfall(pic, w, (i) => (high[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i) } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
   }
-  return pic;
+  live.settle();
+  const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
+  for (let i = 0; i < w * Math.max(...clouds.map((c) => c.y + c.bitmap.height)); i++) if (before[i]) fore.pixels[i] = pic[i]!;
+  return {
+    palette: plazaPalette(phase), frames: [picture], fore: cropTogether([fore]), clouds, water: live.seal(picture, (i) => covered[i] === 1), gull: F.cloud[0]!,
+    smoke: { light: of(F.cloud, 1), mid: of(F.cloud, 0.66), root: of(F.crag, 0.6), shade: of(F.cloud, 0.66) },
+    ...strings(w, h, night),
+  };
+}
+
+/** The strings of flags, every cloth and the ropes on their own; no lamp reaches them by night. */
+function strings(w: number, h: number, night: boolean): Pick<PlazaPicture, 'flags' | 'ropes'> {
+  const cloths: Bitmap[] = [], ropes = createBitmap(w, h);
+  const on = (b: Bitmap): Put => (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) b.pixels[y * w + x] = night ? unlit(c) : c; };
+  bunting(() => { const b = createBitmap(w, h); cloths.push(b); return on(b); }, on(ropes));
+  return { flags: cloths.map((b) => { const { x, y, frames } = cropTogether([b]); return { x, y, bitmap: frames[0]! }; }), ropes: cropTogether([ropes]) };
 }
 
 const CLOUDS: readonly { at: Flat; spec: CurlSpec }[] = [
   { at: [330, 30], spec: { length: 82, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
+  { at: [470, 12], spec: { length: 60, girth: 4, belly: 0.4, neck: 0.8, taper: 0.8, bend: 1, wave: 2, phase: 0.6 } },
+  { at: [30, 16], spec: { length: 74, girth: 9, belly: 0.65, neck: 0.8, taper: 0.9, bend: 3, wave: 1, phase: 0.5, head: { size: 9, turns: 1.1 } } },
   { at: [168, 6], spec: { length: 112, girth: 17, belly: 0.75, neck: 0.9, taper: 1, bend: 5, wave: 1, phase: 0.2, head: { size: 15, turns: 1.2 } } },
 ];
 function paintSky(put: (x: number, y: number, c: number) => void, w: number, horizon: number): void {
@@ -304,16 +354,12 @@ function paintSky(put: (x: number, y: number, c: number) => void, w: number, hor
     const row = y >> 1;
     put(x, y, of(F.sky, clamp01(0.42 + 0.54 * (y / horizon) + 0.12 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5))));
   }
-  for (const { at, spec } of CLOUDS) {
-    const c = tintedCloud(spec, true, R.cloud);
-    c.pixels.forEach((v, i) => { if (v) put(at[0] + (i % c.width), at[1] + Math.floor(i / c.width), v); });
-  }
 }
 
-function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], horizon: number): void {
+function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], horizon: number, day: boolean): void {
   const w = PLAZA_W, side = (p: V3): Flat => { const d = sub(p, EYE); return [dot(d, ACROSS), dot(d, FLAT)]; };
   const region: SeaGround = {
-    width: w, height: PLAZA_H, horizon, glint: brush.hour.night ? -9999 : 120, stands: [],
+    width: w, height: PLAZA_H, horizon, glint: day ? 120 : -9999, stands: [],
     place(x, y) {
       const g = x >= 0 && x < w && y > horizon && y < PLAZA_H ? ground[Math.floor(y) * w + Math.floor(x)] : undefined;
       if (!g || g.inland > 0) return null;
@@ -516,16 +562,11 @@ function knoll(put: (x: number, y: number, c: number) => void, place: (x: number
   // it lies over toward the sea
   paintShoreTree((px, py, c) => put(758 - px, py, c), 379, 123, (px, py) => py > between(RISE, 758 - px) + 1);
 }
-/** The fire place: trodden earth with a ragged edge, a ring of stones, the embers, and a thread of smoke that leans with the wind. */
+/** The fire place: trodden earth with a ragged edge, a ring of stones, the embers; the game draws its thread of smoke. */
 function firePlace(put: (x: number, y: number, c: number) => void, x: number, y: number): void {
   for (let dx = -10; dx <= 10; dx++) for (let dy = -2; dy <= 3; dy++) if (Math.hypot(dx / 9.4, (dy - 0.5) / 2.4) + 0.4 * (noise2(dx / 2, dy, 447) - 0.5) < 1) put(x + dx, y + dy, of(F.tan, 0.36));
   for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(x + dx, y + dy, of(F.crag, 0.9)); put(x + 1 + dx, y + dy, of(F.crag, 0.5)); }
   for (const dx of [-1, 0, 1, 2]) put(x + dx, y, of(F.ember, dx === 1 ? 0.8 : 0.5));
-  for (let k = 0; k < 44; k++) {
-    if (k > 34 && hash2(k, 1, 434) > 0.6) continue;
-    const at = Math.round(x + 1 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.24);
-    for (let j = 0; j < (k > 26 ? 2 : 1); j++) put(at + j, y - 3 - k, of(F.cloud, k < 26 ? 1 : 0.66));
-  }
 }
 
 /** Grass that has come up at the plaza's rim, along the paths and in a joint here and there: tufts of a few blades, all leaning with the wind. */
@@ -601,14 +642,13 @@ function flowers(put: Put, ground: readonly (Ground | undefined)[], stage: Stage
     if (g.far < 75) { put(x + 1, y, c); put(x, y + 1, kind === 0 ? R.rose[2]! : of(F.tan, 0.6)); }
   }
 }
-/** What the sea holds: two skerries with surf round them, a small boat under sail, gulls on the wing. */
+/** What the sea holds: two skerries with surf round them, a small boat under sail. */
 function offshore(put: Put): void {
   sailing(put, 232, 82);
   skerry(put, 78, 126, [[-17, 1, 5, 4], [0, 0, 11, 11], [15, 2, 8, 6], [27, 3, 3, 3]], 4);
   skerry(put, 288, 110, [[-6, 0, 4, 4], [3, 1, 7, 6], [13, 2, 3, 2]], 9);
   standing(put, 74, 115);
   standing(put, 90, 121);
-  for (const [x, y, up] of [[96, 78, true], [112, 84, false], [104, 96, true], [316, 74, false]] as const) flying(put, x, y, up);
 }
 
 /** A dark line round each block in the darkest tone of its own colour, open here and there toward the sun. */

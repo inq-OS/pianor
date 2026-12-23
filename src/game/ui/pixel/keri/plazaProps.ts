@@ -38,10 +38,6 @@ export function gull(put: Put, x: number, y: number): void {
 export function standing(put: Put, x: number, y: number): void {
   lay(put, x, y - 5, ['.WW..', 'YWW..', '..WWS', '..WSS', '...Y.'], { W: F.cloud[0]!, S: of(F.crag, 0.5), Y: of(F.tan, 0.8) });
 }
-/** One on the wing, far off. */
-export function flying(put: Put, x: number, y: number, up: boolean): void {
-  lay(put, x, y, up ? ['W.....W', '.WW.WW.', '...W...'] : ['..WWW..', 'WW.W.WW'], { W: F.cloud[0]! });
-}
 
 /** A stone at the shore or in the meadow: a dome with a broken back, lit from the left, a dark foot. `wide` is half its width. */
 export function rock(put: Put, x: number, y: number, wide: number, high: number, seed: number): void {
@@ -185,14 +181,17 @@ function rope(put: Put, line: Rope, thick: boolean): void {
   }
 }
 const KNOT = [[-2, -2, 0.9], [-1, -3, 1], [0, -3, 0.8], [1, -2, 0.6], [-2, -1, 0.6], [1, -1, 0.3], [-1, 1, 0.4], [0, 1, 0.3], [-3, 2, 0.8], [-3, 3, 0.6], [-4, 4, 0.6], [-1, 3, 0.5], [-1, 4, 0.5]] as const;
-/** The strings of carnival flags: from roof to roof, and the near one across the picture's corner. */
-export function bunting(put: Put): void {
+/**
+ * The strings of carnival flags: from roof to roof, and the near one across the picture's corner. The flags and their ropes
+ * are painted apart, as the wind moves the cloths and not the ropes: `cloth` is asked where each next flag goes.
+ */
+export function bunting(cloth: () => Put, line: Put): void {
   for (const q of ROOFS) {
-    q.flags.forEach((f, n) => flag(put, q.rope, f, n + f[0]));
-    rope(put, q.rope, false);
-    for (const [x, y] of [q.rope[0]!, q.rope[q.rope.length - 1]!]) for (const [i, j] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) put(x + i, y + j, of(F.tan, j < 0 || i < 0 ? 0.96 : 0.36));
+    q.flags.forEach((f, n) => flag(cloth(), q.rope, f, n + f[0]));
+    rope(line, q.rope, false);
+    for (const [x, y] of [q.rope[0]!, q.rope[q.rope.length - 1]!]) for (const [i, j] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) line(x + i, y + j, of(F.tan, j < 0 || i < 0 ? 0.96 : 0.36));
   }
-  NEAR.flags.forEach((f, n) => flag(put, NEAR.rope, f, n));
-  rope(put, NEAR.rope, true);
-  for (const [i, j, t] of KNOT) put(291 + i, 326 + j, of(F.tan, t));
+  NEAR.flags.forEach((f, n) => flag(cloth(), NEAR.rope, f, n));
+  rope(line, NEAR.rope, true);
+  for (const [i, j, t] of KNOT) line(291 + i, 326 + j, of(F.tan, t));
 }
