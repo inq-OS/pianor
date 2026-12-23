@@ -1,6 +1,6 @@
 /**
  * How main is taken into a branch that was built on another branch, or that went on after its own pull request merged.
- * A pull request lands on main as one new commit (a squash), so git does not see that the branch holds that work already
+ * Main holds its older pull requests as one new commit each (a squash), so git does not see that the branch holds that work already
  * and finds a conflict between the branch and its own older text. The way round, with no history rewritten: main up to
  * just before the squash is merged as usual, then the squash itself is recorded as merged with the branch's files left as
  * they are (`-s ours`), since all it brings is in the branch; then the rest of main is merged. Work the branch took back

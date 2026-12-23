@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { deadPointers, itemsIn, netChange, oddTags, tally, waitsOn } from './todo';
 
@@ -53,5 +57,35 @@ describe('the list of work tags (d116)', () => {
     const items = itemsIn('docs/features/core_01-x.md', '- TODO(R2): a');
     const sources = new Map([['src/a.ts', '// TODO(R2) in core_01\n// TODO(R2) in core_02: gone']]);
     expect(deadPointers(sources, items)).toEqual([{ file: 'src/a.ts', line: 2, id: 'core_02' }]);
+  });
+
+  it('counts the change from main as it stood that day, not from a branch merged later', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pianor-todo-'));
+    const run = (command: string, args: string[], day = 1): string => {
+      const at = `2000-01-${String(day).padStart(2, '0')}T12:00:00Z`;
+      const who = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
+      const r = spawnSync(command, args, { cwd: dir, encoding: 'utf8', env: { ...process.env, ...who, GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at } });
+      if (r.status !== 0) throw new Error(r.stderr);
+      return r.stdout;
+    };
+    const write = (name: string, text: string, day: number): void => {
+      writeFileSync(join(dir, 'docs', name), text);
+      run('git', ['add', '-A']);
+      run('git', ['commit', '-qm', name], day);
+    };
+    try {
+      run('git', ['init', '-q', '-b', 'main']);
+      mkdirSync(join(dir, 'docs'));
+      write('a.md', '- TODO(R2): a red door.\n', 1);
+      run('git', ['checkout', '-q', '-b', 'side']);
+      write('b.md', '- TODO(R2): a blue boat.\n', 5);
+      run('git', ['checkout', '-q', 'main']);
+      write('c.md', 'No tag here.\n', 3);
+      run('git', ['merge', '-q', '--no-ff', '--no-edit', 'side'], 10);
+      const out = run(process.execPath, [join(process.cwd(), 'node_modules/tsx/dist/cli.mjs'), join(process.cwd(), 'tools/docs/todo-cli.ts'), '--since', '2000-01-07']);
+      expect(out).toContain('1 then, 1 new or reworded, 0 gone');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
