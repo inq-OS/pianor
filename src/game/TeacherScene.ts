@@ -21,6 +21,7 @@ import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
+import { SIGHT_ICONS } from './ui/pixel/sightArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
 
@@ -292,6 +293,8 @@ export class TeacherScene extends TeacherPage {
       // a young player: the key light after a wait, colour notes later (ft_1_61)
       { label: t('teacher.young'), icon: TOOL_ICONS.young, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherYoung', { player: this.player }) },
       { label: t('teacher.learnHelp'), icon: TOOL_ICONS.learn, onClick: () => startScene(this, 'teacherLearnHelp', { player: this.player }) },
+      // Kiur's placing round: when it comes, what it found, its levels taken back (ft_1_74)
+      { label: t('teacher.startLevels'), icon: SIGHT_ICONS.level, onClick: () => startScene(this, 'teacherStartLevels', { player: this.player }) },
       { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') },
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];
