@@ -45,11 +45,12 @@ test.describe('the teacher\'s recall cards (core_15)', () => {
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, name));
     const asking = () => page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks'));
-    for (let i = 0; i < 12 && !(await asking()); i++) {
-      await page.keyboard.press('Space');
-      await page.waitForTimeout(500);
-    }
-    await expect.poll(asking, { timeout: 15_000 }).toBe(true);
+    // Space turns the page only while someone talks; with nobody talking it would open the room's first object
+    const talks = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
+    await expect.poll(async () => {
+      if (await talks()) await page.keyboard.press('Space');
+      return asking();
+    }, { timeout: 30_000, intervals: [500] }).toBe(true);
     const cards = await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { run: { current(): { card: { id: string } } | null } }).run.current()?.card.id);
     expect(cards).toBe('teacher#d1-play-half-up');
     expectNoErrors(errors);

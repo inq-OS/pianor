@@ -1,0 +1,54 @@
+import { demandOf } from '../../core/concepts';
+import type { Chart } from '../../core/chart';
+import { lastPractised, suggestOn } from '../../core/learn/progress';
+import { pieceLearned } from '../../core/learn/route';
+import { SUGGEST_RULES, suggestable, suggestToday, workedOn, type OfferedPiece } from '../../core/suggest';
+import { dayString } from '../../io/teacher/teacherDesk';
+import type { GameContext } from '../context';
+import { isStudy, piecesThatAreOn, type Piece } from '../pieceList';
+import { HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../profile/ladders';
+import { gatesOf } from './pieceInHand';
+
+/** The ladders a piece is measured on; a player holds a level on every one but the hands (core_22 rule 18). */
+const LEVELLED = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
+const MEASURED = [...LEVELLED, HANDS_LADDER];
+const LEVELLED_IDS: ReadonlySet<string> = new Set(LEVELLED.map((l) => l.id));
+
+/** Demands already found: a chart is never changed in place. */
+const demands = new WeakMap<Chart, OfferedPiece['demand']>();
+function offeredOf(piece: Piece): OfferedPiece {
+  const { chart, difficulty } = piece;
+  const demand = demands.get(chart) ?? demandOf(chart, MEASURED).demand;
+  demands.set(chart, demand);
+  return { id: chart.id, demand, points: difficulty ?? 0, study: isStudy(piece) };
+}
+
+type Context = Pick<GameContext, 'profiles' | 'pieces'>;
+
+const allWon = (context: Pick<GameContext, 'profiles'>, chart: Chart) => gatesOf(context, chart).every((g) => g.state === 'won');
+
+/** Whether a piece in hand leaves room for a suggestion: it is not being worked on, and the teacher left suggestions on. */
+export function idle(context: Pick<GameContext, 'profiles'>, inHand: Chart, now: Date): boolean {
+  const { profiles } = context;
+  return suggestOn(profiles.learnSettings) && !workedOn({ since: profiles.inHandSince, lastDay: lastPractised(profiles.learnProgressOf(inHand.id)), won: allWon(context, inHand) }, dayString(now));
+}
+
+/**
+ * The piece suggested to the active player today (core_26), kept in their save so it stays the same all day; null when the
+ * teacher switched the suggestion off or no piece is left. The caller has looked first whether a teacher's plan has a next
+ * step, and whether the piece in hand is being worked on (`idle`).
+ */
+export function readSuggestion(context: Context, inHand: Chart | null, now: Date): Chart | null {
+  const { profiles, pieces } = context;
+  const today = dayString(now);
+  if (!suggestOn(profiles.learnSettings)) return null;
+  const offered = piecesThatAreOn(pieces.list(), profiles.hiddenPieces).filter((p) => p.status === 'approved' && suggestable(p));
+  const played = profiles.progress.pieces;
+  const known = new Set(offered.map((p) => p.chart).filter((c) => pieceLearned(c, profiles.learnProgressOf(c.id), profiles.learnSettings) || (played[c.id]?.bestAccuracy ?? 0) >= SUGGEST_RULES.knownShare).map((c) => c.id));
+  const won = new Set(offered.map((p) => p.chart).filter((c) => known.has(c.id) && allWon(context, c)).map((c) => c.id));
+  const found = suggestToday({ offered: offered.map(offeredOf), levels: profiles.ladderLevels, levelled: LEVELLED_IDS, known, won, inHand: inHand?.id, log: profiles.suggestions, today });
+  if (found === null) return null;
+  // a save that fails costs only the record: the same piece is chosen again on the next visit
+  void profiles.keepSuggestions(found.log);
+  return pieces.find(found.shown.piece)?.chart ?? null;
+}

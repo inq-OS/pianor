@@ -30,6 +30,12 @@ describe('the piece in hand (ft_1_62 rule 1)', () => {
     expect(pieceInHand({ chosen: 'gone', week: 'minuet', has })).toEqual({ piece: 'minuet', from: 'week' });
     expect(pieceInHand({ chosen: 'gone', week: 'gone', has })).toBeNull();
   });
+
+  it('ft_1_62.AC1 is a plan\'s next piece before a suggested one, and the week piece before both', () => {
+    expect(pieceInHand({ week: 'minuet', plan: 'ode', suggested: 'fern', has })).toEqual({ piece: 'minuet', from: 'week' });
+    expect(pieceInHand({ plan: 'ode', suggested: 'fern', has })).toEqual({ piece: 'ode', from: 'plan' });
+    expect(pieceInHand({ plan: 'gone', suggested: 'fern', has })).toEqual({ piece: 'fern', from: 'suggested' });
+  });
 });
 
 describe('the gates of a piece (ft_1_62 rules 2 and 3)', () => {
