@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
 import { lineXp } from './playXp';
-import { addTrainerSession, addTrainerXp, addTugRecord, payStreak, throughBuffer, deriveProgress, emptyProfile, payLine, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import type { ExerciseAnswer } from './exercisePay';
+import { addTrainerSession, addTrainerXp, addTugRecord, payExercise, throughBuffer, deriveProgress, emptyProfile, payLine, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -103,30 +104,6 @@ describe('a finished lesson line is paid once by its line and how new or due its
   });
 });
 
-describe('a scale or triad round is paid once, by how new or due its shape is (ft_1_29.AC9)', () => {
-  const DAY = '1998-10-27';
-
-  it('records the shape and adds its XP: three full runs while it is new, then less', () => {
-    let p = profile();
-    const paid: number[] = [];
-    for (let i = 0; i < 4; i++) {
-      const out = payTrainerRun(p, { key: 'shape:0:major:scale:RH', base: 10.4 }, DAY, config);
-      paid.push(out.xp);
-      p = out.profile;
-    }
-    expect(paid).toEqual([10, 10, 11, 2]);
-    expect(p.trainerItems?.['shape:0:major:scale:RH']).toMatchObject({ n: 4, day: DAY, today: 4 });
-    expect(deriveProgress(p, config).totalXp).toBe(33);
-    expect(p.xpCarry).toBeCloseTo(0.8);
-  });
-
-  it('two clean C major scales no longer reach level 2 (the level needs 100 XP)', () => {
-    let p = profile();
-    for (let i = 0; i < 2; i++) p = payTrainerRun(p, { key: 'shape:0:major:scale:RH', base: 10 }, DAY, config).profile;
-    expect(deriveProgress(p, config).level.level).toBe(1);
-  });
-});
-
 describe('finished trainer sessions are kept on the profile (no save version bump)', () => {
   const record = { trainer: 'note', at: '1998-10-27T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 } as const;
 
@@ -152,35 +129,33 @@ describe('finished trainer sessions are kept on the profile (no save version bum
   });
 });
 
-describe('a streak answer is paid by how new or due its item is, so the easiest step is no farm (ft_0_10.AC11)', () => {
+describe('an exercise is paid for doing better than before, through the buffer (ft_0_10.AC11)', () => {
   const DAY = '1998-10-27';
+  const RIGHT: ExerciseAnswer = { how: 'right', full: 10 };
+  const play = (answers: number, keys: number, from = profile()) => {
+    let p = from;
+    for (let i = 0; i < answers; i++) p = payExercise(p, `note:${48 + (i % keys)}`, RIGHT, Math.min(1, (i + 1) / 10), DAY, config).profile;
+    return p;
+  };
+  const xpOf = (p: ReturnType<typeof profile>) => deriveProgress(p, config).totalXp;
 
-  it('ft_0_10.AC11 five keys answered at the top of the streak all day pay a bounded sum, a tenth of the unguarded pay', () => {
+  it('ft_0_10.AC11 five keys answered all day pay fifty XP in all, however long, and nothing the days after', () => {
+    const p = play(500, 5);
+    expect(xpOf(p)).toBe(50); // unguarded: 5000
+    expect(payExercise(p, 'note:48', RIGHT, 1, '1998-10-28', config).paid).toBe(0);
+  });
+
+  it('ft_0_10.AC11 more keys hold more, so the next step pays again', () => {
+    expect(xpOf(play(500, 25))).toBe(250);
+    expect(xpOf(play(500, 7, play(500, 5)))).toBe(70);
+  });
+
+  it('ft_0_10.AC11 the item is saved with what it has paid, fractions wait in the buffer, and the save stays valid', () => {
     let p = profile();
-    let paid = 0;
-    for (let i = 0; i < 500; i++) {
-      const out = payStreak(p, 10, `note:${[60, 62, 64, 65, 67][i % 5]}`, DAY, config);
-      paid += out.paid;
-      p = out.profile;
-    }
-    expect(deriveProgress(p, config).totalXp).toBe(paid);
-    expect(paid).toBeLessThan(500); // unguarded: 5000
-  });
-
-  it('ft_0_10.AC11 a wider step pays more for the same answers, since each key comes back less often', () => {
-    const day = (keys: number) => {
-      let p = profile();
-      for (let i = 0; i < 200; i++) p = payStreak(p, 10, `note:${48 + (i % keys)}`, DAY, config).profile;
-      return deriveProgress(p, config).totalXp;
-    };
-    expect(day(25)).toBeGreaterThan(2 * day(5));
-  });
-
-  it('ft_0_10.AC11 the item is recorded and a new day pays in full again; nothing below 0', () => {
-    const first = payStreak(profile(), 3, 'ear:60', DAY, config);
-    expect(first.paid).toBe(3);
-    expect(first.profile.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1 });
-    expect(payStreak(first.profile, -4, 'ear:60', DAY, config).paid).toBe(0);
+    for (const midi of [60, 62, 64, 65]) p = payExercise(p, `ear:${midi}`, { ...RIGHT, how: 'missed' }, 0.025, DAY, config).profile;
+    expect(xpOf(p)).toBe(1);
+    expect(p.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1, paid: 0.25 });
+    expect(profileSchema.parse(p)).toEqual(p);
   });
 });
 

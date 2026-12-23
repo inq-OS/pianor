@@ -1,5 +1,6 @@
 // Covers ft_1_22.AC1 and AC10 for the second character, the Prangli fisherman: he stands in the docks' hut, is "???"
-// until asked who he is, and tells where his first tune comes from before teaching it.
+// until asked who he is, and tells where his first tune comes from before teaching it; and ft_1_25.AC7, AC8: a student
+// meets him in an open scene, and he moves on.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
@@ -35,6 +36,113 @@ async function pressToChoices(page: Page): Promise<void> {
     await page.keyboard.press('Space');
   }
 }
+
+test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
+  test('ft_1_25.AC7 a student with practice behind them finds him from the room and the map, in one open place, and may ask for his song', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
+      // he comes today for sure, and nobody else does
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false } } } }))) throw new Error('the curriculum was not saved');
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // an hour of practice: he may be met after 30 minutes
+    await page.evaluate(async () => {
+      const start = Date.now() - 2 * 3_600_000;
+      const bars = Array.from({ length: 121 }, (_, i) => ({ at: new Date(start + i * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
+      if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
+    });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    const found: string[] = [];
+    for (const [name, scene] of [['Grassy knoll', 'knoll'], ['Crossroads', 'crossroads'], ['Village plaza', 'plaza'], ['The jetty', 'docks']] as const) {
+      await waitForScene(page, 'keriMap');
+      let key: string = scene;
+      await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', name));
+      await waitForScene(page, key);
+      await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, key);
+      await letGameRun(page, 3, 50);
+      const place = key;
+      // the docks' characters are met in the hut, two ways on
+      if (place === 'docks') {
+        for (const [from, way, to] of [['docks', 'The thatched hut', 'docks-hut'], ['docks-hut', 'Inside the hut', HUT]] as const) {
+          await clickButton(page, from, await sceneButton(page, from, way));
+          await waitForScene(page, to);
+          await letGameRun(page, 3, 50);
+        }
+        key = HUT;
+        await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, key);
+      }
+      const him = await sceneButton(page, key, '???');
+      if (him >= 0) {
+        found.push(place);
+        await clickButton(page, key, him);
+        const line = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: TalkState | null }).talkState, key);
+        await expect.poll(line).toMatchObject({ node: 'hello', line: 'talk.fisherman.hello' });
+        for (let i = 0; i < 12 && (await line())?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+        expect((await line())?.choices).toContain('talk.fisherman.askTeach');
+        await page.keyboard.press('Escape');
+        await expect.poll(line).toBeNull();
+      }
+      await page.keyboard.press('Escape');
+    }
+    expect(found).toHaveLength(1);
+    // back in the room Kiur says where he stands
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
+    await waitForScene(page, 'profile');
+    const where = { knoll: 'by the bonfire place', crossroads: 'at the crossroads', plaza: 'on the village plaza', docks: 'at the docks' }[found[0]!];
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text)).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
+  /** Practice of `count` half minutes, the last of them ending at `until`. */
+  const practise = (page: Page, until: string, count: number) => page.evaluate(async ([end, n]) => {
+    const bars = Array.from({ length: n + 1 }, (_, i) => ({ at: new Date(Date.parse(end) - (n - i) * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
+    if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
+  }, [until, count] as const);
+  /** From the map into a scene; where the fisherman is, as the scene has it. */
+  const whereIn = async (page: Page, name: string, key: string) => {
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', name));
+    await waitForScene(page, key);
+    const today = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { today: { picked: Record<string, string> } | null }).today?.picked.fisherman ?? null, key);
+    await expect.poll(today).not.toBeNull();
+    return today();
+  };
+
+  test('ft_1_25.AC8 ten more minutes of practice move him, but only once the student has been back in the room', async ({ page }) => {
+    // a day whose seventh move takes him from the plaza to the crossroads
+    const errors = await openGame(page, '?device=virtual&now=1998-06-21T15:00:00', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false } } } }))) throw new Error('the curriculum was not saved');
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await practise(page, '1998-06-21T13:00:00', 121);
+    // into the menu and back, so the room reads the practice
+    await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('profile'); });
+    await waitForScene(page, 'profile');
+    await letGameRun(page, 5, 100);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    expect(await whereIn(page, 'Village plaza', 'plaza')).toBe('plaza');
+    // practice while the student is out changes nothing until they have been home
+    await practise(page, '1998-06-21T14:00:00', 21);
+    await page.keyboard.press('Escape');
+    expect(await whereIn(page, 'Crossroads', 'crossroads')).toBe('plaza');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
+    await waitForScene(page, 'profile');
+    await letGameRun(page, 5, 100);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    expect(await whereIn(page, 'Crossroads', 'crossroads')).toBe('crossroads');
+    expectNoErrors(errors);
+  });
+});
 
 test.describe('the Prangli fisherman at the docks', () => {
   test('ft_1_22.AC10 the fisherman is "???" until asked who he is; then his name shows and he tells about his first tune', async ({ page }) => {

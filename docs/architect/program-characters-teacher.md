@@ -169,7 +169,10 @@ interface CharacterDef {
   readonly phrases: Readonly<Partial<Record<1 | 2 | 3, readonly PieceId[]>>>;  // by tug level; ids of phrase pieces (difficulty 1 to 3, d138)
   readonly prizes?: readonly ItemId[];            // the prize ladder: a won tug at level N gives rung N (d132, ft_1_21.AC18)
   readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number }; // d132: meeting counted in practice minutes, the cool-down after a lost tug in clean plays of that piece (3; ft_1_21.AC13, ft_1_25.AC3), never in hours
-  readonly scenes: readonly SceneId[];            // where it may be present
+  readonly scenes?: readonly SceneId[];           // the only scenes it may be present in; absent, any (d376)
+  readonly likes?: Likes;                         // the kinds of place that draw it, each with a weight (d376)
+  readonly habits?: readonly Habit[];             // what draws it elsewhere at an hour, in a wind, or once the student has played enough (d377)
+  readonly places?: Readonly<Record<SceneId, PlaceId>>;  // where it stands in a scene; absent, the scene's last place
 }
 ```
 
@@ -274,6 +277,7 @@ interface PresenceInput {
   readonly practiceMinutesToday: number;
   readonly cleanPlaysSinceLostTug: Readonly<Record<CharacterId, number>>;  // from the practice log: clean plays of `lastLostTug.piece` after `lastLostTug.at`, per character with one
   readonly characters: readonly CharacterDef[];
+  readonly openScenes?: readonly Haunt[];         // the scenes open to the player: id, area, kinds (d376); absent, a character's own
   readonly world: WorldState;
   readonly curriculum: Curriculum;
   readonly statuses: readonly PieceStatus[];      // A.11, for the teacher's schedule and Kiur
@@ -287,7 +291,7 @@ interface Presence {
   readonly day: DayString;
   readonly characters: Readonly<Record<CharacterId, { readonly where: Whereabouts; readonly phase: 'arriving' | 'present' | 'leaving' }>>;
   readonly teacherBoat: { readonly progress: number } | null;   // 0 far out to 1 landed, from the nearest deadline
-  readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey }[];  // Kiur's hints
+  readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey; readonly scene?: SceneId }[];  // Kiur's hints
 }
 ```
 

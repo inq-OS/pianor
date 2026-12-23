@@ -1,0 +1,46 @@
+{
+  "id": "minuet-in-g-petzold",
+  "title": "Minuet in G",
+  "titles": {
+    "et": "Menuett G-duur"
+  },
+  "composer": "Christian Petzold",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First phrase",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second phrase",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "three-beats",
+    "two-hands",
+    "loud-and-soft"
+  ],
+  "source": "Christian Petzold (died 1733), Minuet in G major from the Notebook for Anna Magdalena Bach (1725), BWV Anh. 114, public domain; its first half, without ornaments; the tempo and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

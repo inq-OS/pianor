@@ -7,6 +7,7 @@ import type { StaffLayout } from '../core/layout/staffTypes';
 import { noteLabel } from '../core/text/noteName';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
+import { ItemTally } from '../core/trainer/practiceRecord';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
 import { TRAINER_TOUCHES, TouchRound, type TouchChoice } from '../core/trainer/touchTrainer';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -49,6 +50,7 @@ export class TouchTrainerScene extends PixelScene {
   /** The wrong key on the staff beside the awaited note (d312), until the next right key. */
   private playedWrong: { midi: number; reason: WrongReason } | null = null;
   private level: number | null = null;
+  private readonly asked = new ItemTally();
   private overAtMs: number | null = null;
   private roundCount = 0;
   private leaving = false;
@@ -101,6 +103,7 @@ export class TouchTrainerScene extends PixelScene {
     const chart = this.round.chart;
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     contextOf(this).awaited?.(state.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` });
+    this.drawPot(this.round.worth);
     // after the round, one objective line: the notes played with the asked touch, of the line's, and the XP
     if (this.overAtMs !== null) this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
     if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
@@ -144,7 +147,8 @@ export class TouchTrainerScene extends PixelScene {
     this.overAtMs = null;
     this.level = null;
     this.roundCount += 1;
-    this.round = new TouchRound(this.choice, this.runPay());
+    this.round = new TouchRound(this.choice, this.exercisePay());
+    this.asked.show(this.round.item, performance.now());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       if (this.overAtMs !== null) {
@@ -153,11 +157,16 @@ export class TouchTrainerScene extends PixelScene {
       }
       const result = this.round.press(event);
       if (result.verdict === 'ignored' || result.verdict === 'over') return;
-      if (result.verdict === 'wrong') this.playedWrong = { midi: result.midi, reason: result.reason };
-      else if (result.verdict === 'correct') this.playedWrong = null;
+      if (result.verdict === 'wrong') {
+        this.playedWrong = { midi: result.midi, reason: result.reason };
+        this.asked.miss();
+      } else if (result.verdict === 'correct') this.playedWrong = null;
       // the round is over once the last key is up: every hold is known
       if (this.round.finished) {
         this.overAtMs = performance.now();
+        // a line with no note in the asked touch does not show it
+        if (this.round.right === 0) this.asked.miss();
+        this.asked.right(performance.now());
         this.level = this.settle() ?? this.level;
       }
       this.redraw();
@@ -171,6 +180,8 @@ export class TouchTrainerScene extends PixelScene {
     const { profiles } = contextOf(this);
     const before = profiles.progress.level.level;
     this.round.settle();
+    // the line played or left goes into the practice record, whose days the pay reads (ft_0_10.AC11)
+    void contextOf(this).profiles.keepAnswers(this.asked.take(), false);
     return levelReached(before, profiles.progress.level.level);
   }
 

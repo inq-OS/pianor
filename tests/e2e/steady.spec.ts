@@ -3,7 +3,7 @@
 import { type Page } from '@playwright/test';
 import { PACE_COLOURS } from '../../src/core/layout/beatLane';
 import { expect, test } from './fixtures';
-import { clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'steady';
 const SHOTS = process.env.SHOT_DIR;
@@ -120,9 +120,11 @@ test.describe('A steady beat (ft_1_77)', () => {
       await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
       await waitForScene(page, 'teacherLearnHelp');
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
-      await page.evaluate(() => { const v = window.__game.scene.getScene('teacherLearnHelp') as unknown as { page: number; redraw(): void }; v.page = 3; v.redraw(); });
       // a note with no room for it is left out: all four stand, on the 1920x1080 screen where a line is shortest
       const ends = lang === 'en' ? ['another key.', 'finds its end.', 'minor, or back.', 'it evenly.'] : ['helistikus.', 'leiab lõpu.', 'või tagasi.', 'ühtlaselt.'];
+      // the stand's page, wherever the pages before it leave it
+      const next = lang === 'en' ? 'Next' : 'Järgmine';
+      while (!(await sceneTexts(page, 'teacherLearnHelp')).join(' ').includes(ends[0]!)) await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', next));
       for (const end of ends) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
       await shot(page, `teacher-${lang}`);
       expectNoErrors(errors);
