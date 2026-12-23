@@ -2,6 +2,7 @@ import { EFFECTS } from '../core/sound/effects';
 import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
+import { hasBacking } from '../core/backing/songBacking';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
@@ -2834,7 +2835,7 @@ export class PracticeScene extends PixelScene {
     const tools: MenuItem[] = this.preview ? [] : [
       { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
       { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
-      { label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() },
+      ...(hasBacking(this.fullChart) ? [{ label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() }] : []),
     ];
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },

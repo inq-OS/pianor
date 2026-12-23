@@ -29,6 +29,8 @@ export interface RoundNote {
 }
 
 export interface Round {
+  /** The track it is a round of. */
+  readonly track: BackingTrack;
   readonly notes: readonly RoundNote[];
   /** What plays the chords. */
   readonly sound: BackingInstrument;
@@ -69,15 +71,15 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null): R
     const light = part === 'chords' && track.feel === 'pompe' && written.tick % pulseTicks(track.meter) !== 0;
     return { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], written.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, backing.bars.length * barMs) };
   });
-  return { notes, sound: track.sound, barMs, bars: backing.bars.length };
+  return { track, notes, sound: track.sound, barMs, bars: backing.bars.length };
 }
 
 /** Where in the form a time into the round lies: the bar, counted over the whole round, and the place of its chord in it. */
-export function placeAt(track: BackingTrack, round: Round, ms: number): { bar: number; chord: number } {
+export function placeAt(round: Round, ms: number): { bar: number; chord: number } {
   const length = round.bars * round.barMs;
   const into = ((ms % length) + length) % length;
   const bar = Math.min(round.bars - 1, Math.floor(into / round.barMs));
-  const chords = playedBars(track)[bar]!.chords;
+  const chords = playedBars(round.track)[bar]!.chords;
   const total = chords.reduce((sum, c) => sum + c.beats, 0);
   let beat = ((into - bar * round.barMs) / round.barMs) * total;
   const chord = chords.findIndex((c) => (beat -= c.beats) < 0);

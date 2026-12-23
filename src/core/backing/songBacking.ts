@@ -4,7 +4,7 @@
  */
 import type { Chart } from '../chart/schema.ts';
 import { keyAt } from '../chart/key.ts';
-import { PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
+import { PIECE_BPM, PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
 import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
 import { degreeIn, numeralOf, type BackingKey, type ChordSuffix, type DegreeChord } from './degree.ts';
 import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, type BackingBar, type BackingTrack, type Feel } from './track.ts';
@@ -86,15 +86,25 @@ function feelFor(chart: Chart): Feel {
   return chart.swing ? 'pompe' : 'turns';
 }
 
-/** The song's backing, or null for a piece with no whole bar or one whose meter changes. */
-export function songBacking(chart: Chart): SongBacking | null {
+/** The bar the song's round begins with, after a pick-up, or null for a piece with no whole bar or one whose meter changes. */
+function firstBar(chart: Chart): number | null {
   if (chart.meterMap.length > 1) return null;
+  const { num, den } = meterAt(chart.meterMap, 0);
+  const first = chart.bars.findIndex((b) => b.endTick - b.startTick >= ticksPerBar({ num, den }, PPQ));
+  return first < 0 || first > 1 ? null : first;
+}
+
+/** Whether a piece has a backing at all. */
+export const hasBacking = (chart: Chart): boolean => firstBar(chart) !== null;
+
+/** The song's backing, or null for a piece that has none. */
+export function songBacking(chart: Chart): SongBacking | null {
+  const first = firstBar(chart);
+  if (first === null) return null;
   const { num, den } = meterAt(chart.meterMap, 0);
   const meter = { num, den };
   const beats = pulsesPerBar(meter);
   const full = ticksPerBar(meter, PPQ);
-  const first = chart.bars.findIndex((b) => b.endTick - b.startTick >= full);
-  if (first < 0 || first > 1) return null;
   const { sounding, harmony } = readMusic(chart);
   const { fifths, mode } = keyAt(chart.keyMap, 0);
   const key = { fifths, mode };
@@ -113,7 +123,7 @@ export function songBacking(chart: Chart): SongBacking | null {
   const pickUp = Math.min(length, ...sounding.tune.filter((n) => n.tick < start).map((n) => n.tick - start + length));
   return {
     track: {
-      schemaVersion: BACKING_SCHEMA_VERSION, ...key, meter, bpm: chart.tempoMap[0]!.bpm, feel: feelFor(chart), swing: chart.swing === true, sound: 'guitar',
+      schemaVersion: BACKING_SCHEMA_VERSION, ...key, meter, bpm: Math.min(PIECE_BPM.max, Math.max(PIECE_BPM.min, chart.tempoMap[0]!.bpm)), feel: feelFor(chart), swing: chart.swing === true, sound: 'guitar',
       sections: [...kept].map(([name, own]) => ({ name, bars: barsText(own.map((b) => b.chords)) })), form: cut.map((s) => s.name),
     },
     sure: Object.fromEntries([...kept].map(([name, own]) => [name, own.map((b) => b.sure)])),

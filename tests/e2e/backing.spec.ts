@@ -51,6 +51,19 @@ test.describe('backing tracks (ft_1_81)', () => {
     const xp = await totalXp(page);
     await press(page, 'Play');
     await expect.poll(() => playing(page)).toBe(true);
+    // a section opened while the band plays stays open until the band is there, and from then on the screen follows it
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { begun: boolean } | null } }).player.where()?.begun)).toBe(true);
+    const turns = await page.evaluate(async () => {
+      const scene = window.__game.scene.getScene('backing') as unknown as Shown & { openTurn(turn: number): void; player: { where(): { pending: boolean } | null } };
+      scene.openTurn(1);
+      const seen: number[] = [];
+      for (let i = 0; i < 200 && (seen.length < 5 || scene.player.where()?.pending); i++) {
+        seen.push(scene.turn);
+        await new Promise((done) => setTimeout(done, 40));
+      }
+      return seen;
+    });
+    expect(new Set(turns)).toEqual(new Set([1]));
     await page.evaluate(() => window.__virtualDevice!.press(60, 80));
     await expect.poll(() => page.evaluate(() => [...(window.__game.scene.getScene('backing') as unknown as Shown).held])).toEqual([60]);
     await page.keyboard.press('Space');

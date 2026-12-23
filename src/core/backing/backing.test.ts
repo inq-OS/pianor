@@ -167,7 +167,7 @@ describe('a round in time (ft_1_81 rule 5)', () => {
   it('finds the bar and the chord a moment lies in, round after round', () => {
     const t = track('I | IV V', { bpm: 120 });
     const round = roundOf(t);
-    expect([0, 2100, 3100, 4100].map((ms) => placeAt(t, round, ms))).toEqual([{ bar: 0, chord: 0 }, { bar: 1, chord: 0 }, { bar: 1, chord: 1 }, { bar: 0, chord: 0 }]);
+    expect([0, 2100, 3100, 4100].map((ms) => placeAt(round, ms))).toEqual([{ bar: 0, chord: 0 }, { bar: 1, chord: 0 }, { bar: 1, chord: 1 }, { bar: 0, chord: 0 }]);
   });
 });
 

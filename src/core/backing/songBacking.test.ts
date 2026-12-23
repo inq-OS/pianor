@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart/schema';
-import { backingTrackSchema } from './track';
+import { compilePiece } from '../piece/compile';
+import { roundOf } from './round';
+import { FEELS, backingTrackSchema } from './track';
 import { backingChart } from './feel';
 import { SURE_FROM, songBacking } from './songBacking';
 
@@ -48,6 +50,24 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
       const read = bars(abc, { meter });
       expect(backingTrackSchema.safeParse(read.track).success).toBe(true);
       expect(chartSchema.safeParse(backingChart(read.track)).success).toBe(true);
+    }
+  });
+
+  it('a tempo no track may have is brought into the bounds, so the kept track loads again', () => {
+    const chart = chartFromAbc('C E G E | C4 |]');
+    expect(backingTrackSchema.safeParse(songBacking({ ...chart, tempoMap: [{ tick: 0, bpm: 12 }] })!.track).success).toBe(true);
+  });
+
+  it('ft_1_81.AC7 every shipped piece in one meter has a track the schema takes, that plays in every way', () => {
+    const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
+    const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
+    for (const [path, abc] of Object.entries(abcs)) {
+      const chart = compilePiece({ abc, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart!;
+      const read = songBacking(chart);
+      expect(read !== null, path).toBe(chart.meterMap.length === 1);
+      if (!read) continue;
+      expect(backingTrackSchema.safeParse(read.track).success, path).toBe(true);
+      for (const feel of FEELS) expect(roundOf({ ...read.track, feel }, { key: read.track, notes: read.tune }).notes.length, path).toBeGreaterThan(0);
     }
   });
 });
